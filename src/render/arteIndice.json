@@ -1,5 +1,7 @@
 {
 "cols": 8,
+"figCols": 8,
+"figuras": [],
 "retratos": [
 "arcana",
 "dama:ambar",
@@ -21,5 +23,28 @@
 "norte:escarcha",
 "norte:mamut"
 ],
-"laminas": []
+"laminas": [
+"lam_hielo0",
+"lam_hielo1",
+"lam_hielo2",
+"lam_hielo3",
+"lam_hielo4",
+"lam_hielo5",
+"lam_hielo6",
+"lam_mar0",
+"lam_mar1",
+"lam_mar2",
+"lam_mar3",
+"lam_mar4",
+"lam_mar5",
+"lam_mar7",
+"lam_mar8",
+"lam_topo0",
+"lam_topo1",
+"lam_topo2",
+"lam_topo3",
+"lam_topo4",
+"lam_topo5",
+"lam_topo7"
+]
 }

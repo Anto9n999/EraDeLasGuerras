@@ -2467,7 +2467,7 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 .saga-carta p { margin: 6px 0; }
 @media (max-width: 640px) { .saga-hab img { width: 84px; height: 84px; } .saga-hab p { font-size: 15px; } }
 .saga-carta p, .saga-carta .nota { color: inherit; }
-.saga-lam { display: block; width: 100%; aspect-ratio: 288 / 112; image-rendering: pixelated; border: 3px solid var(--latón-osc); border-radius: 6px; margin-bottom: 8px; box-sizing: border-box; }
+.saga-lam { display: block; width: 100%; aspect-ratio: 576 / 228; image-rendering: pixelated; border: 3px solid var(--latón-osc); border-radius: 6px; margin-bottom: 8px; box-sizing: border-box; }
 @media (max-height: 520px) { .saga-lam { width: auto; height: 34vh; max-width: 100%; margin: 0 auto 4px; } }
 
 /* v0.99.380: tarjeta de hito y «próximo» */
@@ -2545,7 +2545,7 @@ body.sin-anim #carta-hito { animation: none; }
 @media (max-width: 860px) { .ts-guia .tg-cons { grid-template-columns: 1fr; } .ts-guia .tg-pts { grid-template-columns: auto 1fr; } .ts-guia .tg-niv { grid-column: 1 / 3; } .ts-guia article { min-height: 120px; } .tab-saber .ts-guia { top: 96px; } }
 
 /* ===== v0.99.423: escenas ilustradas (pixel art) en cartas y menús ===== */
-.lam-esc { display: block; width: 100%; aspect-ratio: 192 / 76; image-rendering: pixelated; border: 3px solid var(--latón-osc); border-radius: 6px; box-sizing: border-box; background: #e8dfc8; }
+.lam-esc { display: block; width: 100%; aspect-ratio: 576 / 228; image-rendering: pixelated; border: 3px solid var(--latón-osc); border-radius: 6px; box-sizing: border-box; background: #e8dfc8; }
 #carta-his .hoja > .lam-esc { grid-column: 1 / -1; }
 .ce-caja { width: min(640px, calc(100vw - 32px)); text-align: center; }
 .ce-caja .lam-esc { margin-bottom: 12px; } .ce-caja h2 { margin: 2px 0 6px; } .ce-caja p { margin: 0 0 14px; font-size: 18px; }
@@ -2564,3 +2564,7 @@ body.sin-anim #carta-hito { animation: none; }
 .harem-sala.con-escena .harem-fila { padding-top: 10px; min-height: 0; }
 .consorte.elegida { animation: elegida .9s ease-out; }
 @keyframes elegida { 0%, 60% { background: rgba(242, 194, 48, .45); border-radius: 8px; } 100% { background: transparent; } }
+/* v0.99.427: las escenas se enseñan a su tamaño exacto o al doble (nunca a medias, que estropea los píxeles) */
+@media (min-width: 660px) { .saga-caja, .ce-caja { width: auto; max-width: none; } .saga-caja > .lam-esc, .saga-caja > .saga-lam, .ce-caja > .lam-esc { box-sizing: content-box; width: 576px; height: 228px; max-width: none; margin-left: auto; margin-right: auto; } .saga-caja > :not(canvas), .ce-caja > :not(canvas) { max-width: 1158px; } }
+@media (min-width: 1240px) and (min-height: 740px) { .saga-caja > .lam-esc, .saga-caja > .saga-lam, .ce-caja > .lam-esc { width: 1152px; height: 456px; } .saga-caja .saga-hab { font-size: 19px; } }
+@media (min-width: 660px) { #carta-his .hoja { width: 626px; } #carta-his .hoja > .lam-esc { box-sizing: content-box; width: 576px; height: 228px; } }
