@@ -31,6 +31,11 @@ describe('el bosque del aserradero', () => {
     const b = nuevo(); expect(BA.ponCasilla(b, 7, 10, false)).toBe(false);
     BA.ponCasilla(b, 9, 10, false); BA.ponCasilla(b, 8, 10, false); BA.quitaCasilla(b, 9, 10); expect(b.arboles).toHaveLength(0);
   });
+  it('partidas de antes: el aserradero ya puesto recibe árboles adultos y no baja de rendimiento', () => {
+    const b = nuevo(); delete b.arboles; const libre = (x: number, y: number) => !(x >= 10 && x < 13 && y >= 10 && y < 12);
+    expect(BA.adoptar(b, libre, (x) => x === 9)).toBe(true); expect(b.arboles).toHaveLength(12); expect(BA.factorArboles(b)).toBe(1.5); expect(BA.adoptar(b, libre, () => true)).toBe(false);
+    const c = nuevo(); delete c.arboles; expect(BA.adoptar(c, (x, y) => x === 9 && y === 10, () => false)).toBe(false); expect(c.arboles).toBeUndefined(); expect(c.sinSitio).toBe(1); // sin hueco: la regla de antes
+  });
   it('el guardabosques planta las casillas vacías', () => {
     const b = nuevo(); b.vivero = true; BA.ponCasilla(b, 9, 10, false); BA.avanzar(b, 61, 1); expect(BA.faseDe(BA.arbolesDe(b)[0])).toBe('brote');
   });

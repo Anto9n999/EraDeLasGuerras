@@ -6,6 +6,7 @@
 // (transportistas.ts) y las obras los obreros (obras.ts): cada uno hace lo suyo. Sin DOM.
 import * as HU from './huella';
 import * as PA from './parcelas';
+import { arbolDeTurno } from './bosqueAserradero';
 import type { Economia, Ciudad, Edificio, TipoEd } from './economia';
 import { DEF, activo, CLASE } from './economia';
 import * as AN from './andar';
@@ -35,10 +36,13 @@ const OFICIO: Partial<Record<TipoEd, Oficio>> = {
 };
 export const oficioDe = (t: TipoEd): Oficio => CLASE[t] ?? OFICIO[t] ?? 'otro';
 
+/** De cada cuatro leñadores, tres van a los árboles que tocan y uno se queda en la sierra */
+const alArbol = (b: Edificio, i: number): Punto | null => { const a = b.arboles && i % 4 !== 3 ? arbolDeTurno(b, i % 4) : null; return a && { x: a[0] + 0.5 + (i % 2 ? 0.3 : -0.3), y: a[1] + 0.95 }; };
 /** El sitio concreto donde trabaja el i-ésimo trabajador de un edificio (los edificios ocupan 2×2 casillas). */
 export function puestoEn(b: Edificio, i: number): Punto {
   const o = oficioDe(b.tipo);
   if (o === 'campo') return PA.sitioEnParcela(b, i); // v0.99.66: en su parcela
+  if (o === 'lena') { const a = alArbol(b, i); if (a) return a; }
   if (o === 'lena') return { x: b.x + 2.7, y: b.y + 1.2 + (i % 4) * 0.6 }; // junto a la pila de troncos
   if (o === 'pico') return { x: b.x - 0.6, y: b.y + 1.0 + (i % 4) * 0.6 }; // en la pared de roca / boca de la mina
   if (o === 'pesca') return { x: b.x + 0.3 + (i % 3) * 0.7, y: b.y + HU.tam(b)[1] + 0.8 };
@@ -53,6 +57,7 @@ export function sobreEn(b: Edificio, i: number): Sobre | null {
   const o = oficioDe(b.tipo), orden = b.y + HU.tam(b)[1] + 0.02, x0 = b.x, y0 = b.y;
   if (o === 'campo') { const p = PA.sitioEnParcela(b, i); return { x: p.x, y: p.y, orden: p.y + 0.02 }; } // v0.99.66: repartidos por la parcela (campos y corrales)
   if (o === 'pico') return b.tipo === 'cantera' ? { x: x0 + 0.35 + (i % 3) * 0.45, y: y0 + 1.7 + (Math.floor(i / 3) % 2) * 0.2, orden } : { x: x0 + 0.45 + (i % 3) * 0.55, y: y0 + 1.55 + (Math.floor(i / 3) % 2) * 0.3, orden }; // en el foso de la cantera / boca de la mina
+  if (o === 'lena') { const a = alArbol(b, i); if (a) return { ...a, orden: a.y + 0.02 }; }
   if (o === 'lena') return { x: x0 + 1.25 + (i % 2) * 0.5, y: y0 + 1.75, orden }; // en la sierra, delante del cobertizo
   if (o === 'pesca') return { x: x0 + 0.4 + (i % 3) * 0.6, y: y0 + 1.7, orden }; // en el embarcadero
   if (o === 'forja') return null; // v0.99.63: herreros, fundidores y mecánicos trabajan DENTRO (se ve la fragua encendida)
