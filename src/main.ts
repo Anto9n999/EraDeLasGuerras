@@ -4780,7 +4780,7 @@ function bestiarioReinosHtml() {
 }
 function bestiarioHtml() {
   const n = estado.noche, dia = diaReino(), pob = Math.floor(estado.eco.poblacion), nivel = NC.nivelNoche(pob);
-  return `<div class="dato">🌙 Día <b>${dia}</b> de tu reino · <b>${pob}</b> habitantes (cuantos más, más monstruos y más distintos) · 🧪 elixir: <b>${n.elixir}</b> dosis · ${NC.ORDEN_POCIMAS.map((p) => `${NC.POCIMAS[p].icono} ${n.pocimas[p] ?? 0}`).join(' · ')} · 🎭 cambiapieles cazados: ${n.cazados} · vecinos perdidos: ${n.victimas}</div><div class="arb-hab">${NC.ORDEN_NOC.map((t) => {
+  return `<div class="dato">🌙 Día <b>${dia}</b> de tu reino · <b>${pob}</b> habitantes (cuantos más, más monstruos y más distintos) · 🧪 elixir: <b>${n.elixir}</b> dosis${NC.ORDEN_POCIMAS.filter((p) => n.pocimas[p]).map((p) => ` · ${esc(NC.POCIMAS[p].nombre)}: <b>${n.pocimas[p]}</b>`).join('')} · 🎭 cambiapieles cazados: ${n.cazados} · vecinos perdidos: ${n.victimas}</div><div class="arb-hab">${NC.ORDEN_NOC.map((t) => {
     const d = NC.NOCTURNOS[t], visto = n.vistos.includes(t);
     return `<div class="arb-hrama"><div class="rama-t">${visto ? d.icono + ' ' + d.nombre : '❓ ???'}</div><small>Aparece con ${NC.pobDe(t)} habitantes${nivel >= d.dia ? ' · <b>ya ronda</b>' : ''}</small>${visto ? `<p>${d.desc}</p><p class="arb-abre">Contra: ${d.contra}</p>` : '<p>Aún no lo has visto. Llegará cuando el pueblo crezca.</p>'}</div>`;
   }).join('')}</div>${bestiarioReinosHtml()}${islasHtml()}`;
