@@ -28,6 +28,8 @@ export class Escena {
   bola(c: V3, r: number, s: Tinta, sombra = true) { this.bolas.push({ c: this.a(c), r, g: this.g, s, sombra, q: this.marca }); }
   /** cambia la forma de pintar de todo lo montado */
   envolver(f: (s: Tinta) => Tinta) { for (const c of [...this.caras, ...this.bolas]) c.s = f(c.s); }
+  /** corre de lado todo lo montado */
+  mover(x: number, y: number) { for (const c of this.caras) c.o = [c.o[0] + x, c.o[1] + y, c.o[2]]; for (const b of this.bolas) b.c = [b.c[0] + x, b.c[1] + y, b.c[2]]; }
   /** agranda todo lo montado (con su dibujo) respecto al (0,0,0) */
   escalar(k: number) { const f = (s: Tinta): Tinta => (u, v) => s(u / k, v / k); for (const c of this.caras) { c.o = c.o.map((q) => q * k) as V3; c.lu *= k; c.lv *= k; c.s = f(c.s); } for (const b of this.bolas) { b.c = b.c.map((q) => q * k) as V3; b.r *= k; } }
   /** caja recta; `s` recibe la cara ('x' lados ±x, 'y' lados ±y, 'z' arriba); u a lo largo, v hacia abajo desde arriba */

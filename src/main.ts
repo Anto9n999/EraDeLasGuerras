@@ -9301,13 +9301,14 @@ function actualizar(dt: number) {
     const vn = nav ? (gaviotaMar() ? SG.GAVIOTA.vel : VZ.velFlota(flotaTipos(), r.y < 0)) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) * factorEter(r.x, r.y, dx, dy) : 1), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, rompeHielo(), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || (monturaVuela() && M.tipoEn(x, y) === T.ACANTILADO) || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
     // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
-    const vuelaR = !nav && monturaVuela(), roca = (x: number, y: number) => { const q = M.tipoEn(x, y); return q === T.ACANTILADO || q === M.T.PARED_SUBT; }, enRoca = !nav && !vuelaR && ![[0.27, 0], [-0.27, 0], [0, 0.27], [0, -0.27]].some(([a, b]) => roca(r.x + a, r.y + b));
+    const vuelaR = !nav && monturaVuela(), palmo = MZV.lugar()?.clase === 'castillo' ? 0.2 : 0.27, roca = (x: number, y: number) => { const q = M.tipoEn(x, y); return q === T.ACANTILADO || q === M.T.PARED_SUBT; }, enRoca = !nav && !vuelaR && ![[palmo, 0], [-palmo, 0], [0, palmo], [0, -palmo]].some(([a, b]) => roca(r.x + a, r.y + b));
     // las paredes de roca tienen cuerpo: no basta con que la casilla sea otra, el Rey se queda a un palmo
-    const chocaRoca = (x: number, y: number) => enRoca && M.tipoEn(x, y) !== T.ESCALERA && [[0.27, 0], [-0.27, 0], [0, 0.27], [0, -0.27]].some(([a, b]) => roca(x + a, y + b));
+    const chocaRoca = (x: number, y: number) => enRoca && M.tipoEn(x, y) !== T.ESCALERA && [[palmo, 0], [-palmo, 0], [0, palmo], [0, -palmo]].some(([a, b]) => roca(x + a, y + b));
     const toca = (x: number, y: number) => CUERPO_REY.some(([a, b]) => solidoRey(x + a, y + b));
     const atascado = nav || toca(r.x, r.y), choca = (x: number, y: number) => (!atascado && toca(x, y)) || chocaRoca(x, y);
     if (hieloMalRey(nx, r.y)) { /* v0.99.152: la montura pesada no pisa el hielo */ } else if (pisa(nx, r.y) && !choca(nx, r.y)) r.x = nx; else if (!pisa(nx, r.y)) cambiarAguaTierra(nx, r.y);
     if (hieloMalRey(r.x, ny)) { /* idem */ } else if (pisa(r.x, ny) && !choca(r.x, ny)) r.y = ny; else if (!pisa(r.x, ny)) cambiarAguaTierra(r.x, ny);
+    { const g = MZV.ladear(r.x, r.y, dx, dy); if (g) { const x = r.x + g[0] * vel * dt * 0.5, y = r.y + g[1] * vel * dt * 0.5; if (pisa(x, y) && !choca(x, y)) { r.x = x; r.y = y; } } } // en el castillo se pasa por las puertas sin tener que atinar
     if (estado.modo === 'rey' && !nav && !vuelaR) { // v0.99.412: ¿empuja contra el borde de un acantilado?
       const fx = dx * vel * vn * dt - (r.x - antesX), fy = dy * vel * vn * dt - (r.y - antesY), libre = (x: number, y: number) => pisa(x, y) && !toca(x, y); // lo que la roca no le ha dejado avanzar
       if (Math.hypot(fx, fy) < vel * vn * dt * 0.5) bordeT = Math.max(0, bordeT - dt * 2);
@@ -10885,7 +10886,7 @@ function dibujar3D(dt: number) {
   const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = eraVista(), e = esc3(), ahora = performance.now(), sReal = cam.s;
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   const sit = preparar3D(dt);
-  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round((climaForzado.hora ?? h) * 20) + luz * 1000; if (cam.y >= M.Y_SUP) sol3 = -1; else if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.hora ?? (climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h), luz); } }
+  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round((climaForzado.hora ?? h) * 20) + luz * 1000; if (cam.y >= M.Y_SUP) { sol3 = -1; if (M.hueco()?.casa) v.alumbrarCasa(luzCastillo()); } else if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.hora ?? (climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h), luz); } }
   MP.ponerProyeccion(null);
   // 1) la capa del suelo: calles, parcelas, barrios, planos y mapas de información
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null;
@@ -16718,6 +16719,7 @@ function faunaViva(): AnimalVivo[] {
   const vistos = new Set<string>();
   const zonas = w ? [[x0, y0, x1, y1], [r.x - 14, r.y - 14, r.x + 14, r.y + 14]] : [[r.x - 14, r.y - 14, r.x + 14, r.y + 14]];
   for (const [ax, ay, bx, by] of zonas) for (const a of FA.salvajesEn(ax, ay, bx, by, M.tipoEn, cazados, ms)) {
+    if (M.enMaz(a.x, a.y) && M.hueco()?.casa) continue; // dentro del castillo no hay bichos de las cuevas
     if (vistos.has(a.clave) || !vigilado(a.x, a.y)) continue; // v0.99.415: donde nadie mira, ni se mueven
     if (FA.FAUNA[a.id].hab !== 'aire' && M.esUrbano(a.x, a.y)) continue; // v0.99.131: sin fieras sueltas dentro de las ciudades NPC
     vistos.add(a.clave);
@@ -17164,6 +17166,7 @@ function dibujarPinchos(q: { x: number; y: number; f: number }) {
   for (const [a, b] of [[-5, -4], [0, -5], [5, -4], [-3, 0], [3, 0], [-5, 4], [0, 4], [5, 4]]) { const h = 8 * q.f; R('#3a3a44', a - 1, b - h * 0.5, 2, h * 0.5); R('#8a8e9c', a - 0.5, b - h * 0.8, 1, h * 0.8); R('#e8ecf4', a - 0.5, b - h, 0.6, h * 0.5); }
 }
 /** mete al Rey (y a las tropas que lleva al lado) en un sitio montado en el hueco del subsuelo */
+const luzCastillo = () => ICA.luzDeCasa(luzAhora(), climaForzado.hora ?? CL.horaDe(RLJ.ahora()));
 function entrarLugar(l: M3.Lugar, salir: (r: MZV.Resultado) => void, reliquia?: (jefe: boolean) => string | null, musica: string | null = 'noche.mp3', punto?: (id: string) => void) {
   const m = estado.mil, r = estado.rey, o = { x: r.x, y: r.y }; if (m.rey.muerto > 0 || m.captura || MZV.dentro()) return;
   if (m.navegando) return avisar('Baja primero del barco.');
@@ -17177,7 +17180,8 @@ function entrarLugar(l: M3.Lugar, salir: (r: MZV.Resultado) => void, reliquia?: 
     crear: (t, x, y, ex) => C.crearUnidad(estado.mil, t as TipoU, 'horda', x, y, ex as Partial<Unidad>).id, unidad: (id) => estado.mil.unidades.find((u) => u.id === id), quitarUnidades: () => { estado.mil.unidades = estado.mil.unidades.filter((u) => u.zona !== MZV.ZONA); },
     herir: heridas, curar: (f) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * f); JG.flotar(r.x, r.y - 1.8, 'Vida', '#8aff9a'); }, avisar: (t, k) => avisar(t, k as 'bien'), sonar: (n, v) => A.sonar(n as never, v), flotar: JG.flotar, chispas: (x, y, c) => JG.estallido(x, y - 0.3, 8, c, 3, { vida: 0.45, t: 0.14 }),
     visto: (t) => { if (DS.descubrir(estado.descubierto, IX.claveCriatura(t))) avisar(`Anotado en el Libro: ${CU.CRIATURAS[t].nombre}`, 'bien'); }, reliquia, musica: A.musicaEscena, punto, fuera: () => { const c = estado.ciudad; return c ? m.unidades.filter((u) => u.horda && u.vida > 0 && Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 14).length : 0; },
-    redibujar: (todo) => { sitios3.t = 0; if (todo) { sitios3 = { l: [], t: 0, x: 1e9, y: 0, intentos: 0 }; v3d?.cuevaNueva(); } },
+    luz: luzCastillo, huella: (q, rot) => (en3D() && v3d ? v3d.huella([[q, 0, 0]], rot) : null),
+    redibujar: (todo) => { sitios3.t = 0; if (l.clase === 'castillo') v3d?.alumbrarCasa(luzCastillo()); if (todo) { sitios3 = { l: [], t: 0, x: 1e9, y: 0, intentos: 0 }; v3d?.cuevaNueva(); } },
     salir: (res) => {
       for (const u of estado.mil.unidades) if (M.enMaz(u.x, u.y)) { u.x = o.x + (Math.random() - 0.5) * 2.4; u.y = o.y + 0.6 + Math.random() * 1.6; u.orden = undefined; u.ruta = undefined; }
       if (M.enMaz(r.x, r.y)) { r.x = o.x; r.y = o.y; } estado.mil.proyectiles = []; asegurarSuelo(); irAlRey(); firmaMochila = ''; velo(); salir(res); guardar(); },
@@ -19537,7 +19541,7 @@ IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: l
   trazar: (x0: number, y0: number, x1: number, y1: number, tz: TrazoPlan = 'camino') => { if (!pintandoCamino) alternarCaminos(true); trazo = tz; empezarTramo(x0, y0); tramo!.x1 = x1; tramo!.y1 = y1; tramo!.quitar = casillasTramo(tramo!).every(([x, y]) => hayAlgoParaQuitar(x, y)); cerrarTramo(); const n = casillasPlan().length; confirmarPlan(); return n; },
   plan: () => ({ plan, coste: costePlan() }),
   sinCalle: () => estado.eco.edificios.filter(sinCalle).map((b) => b.id),
-  solido: (x: number, y: number) => solido(x, y), solidoRey: (x: number, y: number) => solidoRey(x, y), enemigo: (x: number, y: number) => C.crearUnidad(estado.mil, 'espadachin' as TipoU, 'horda', x, y, {}).id, vel: (v?: number) => { if (v !== undefined) ponerVelocidad(v); return [velTiempo, RLJ.verDesfase(), ritmo.vivo, alto3]; },
+  dentro: () => MZV.lugar(), solido: (x: number, y: number) => solido(x, y), solidoRey: (x: number, y: number) => solidoRey(x, y), enemigo: (x: number, y: number) => C.crearUnidad(estado.mil, 'espadachin' as TipoU, 'horda', x, y, {}).id, vel: (v?: number) => { if (v !== undefined) ponerVelocidad(v); return [velTiempo, RLJ.verDesfase(), ritmo.vivo, alto3]; },
   colocar: (t: TipoEd | null) => { if (t) { abrirMenu(); elegirEdificio(t); } else colocando = null; },
   raton: (x: number, y: number) => { raton = { x, y }; ratonPx = null; },
   seleccionar: (s: number | 'castillo' | null) => seleccionar(s),

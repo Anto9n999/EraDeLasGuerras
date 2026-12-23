@@ -8,6 +8,7 @@ import { FORMACIONES, FORMAS3D, MENUDO, TINTES, conifera, derrubio, faldon, mure
 import { SITIOS } from './sitios';
 import { HUMO_ORILLAS, MODULOS3D, ORILLAS } from './orillas';
 import { MAZMORRA } from './mazmorraModelos';
+import { INTERIOR, muro } from './casaModelos';
 import { MENUDENCIAS, PAISAJES, VAHO } from './paisajes';
 import { AGRANDA, CUEVAS } from './cuevasModelos';
 import { REINOS } from './reinos';
@@ -40,6 +41,8 @@ export function modelos(): Modelo[] {
   for (const [pre, l] of [['a_', FORMAS3D], ['p_', MENUDO], ['f_', FORMACIONES], ['p_', MENUDENCIAS], ['f_', PAISAJES]] as const) for (const [n, f] of Object.entries(l)) for (let k = 0; k < 2; k++) m(pre + n + k, (e) => { f(e, k); if (pre === 'a_') e.escalar(1.18 + k * 0.24); else if (pre === 'p_') e.escalar(1.1); }, n === 'fumarola' ? [[0, 0, 20]] : VAHO[n] ?? []);
   for (const [n, [v, f]] of Object.entries(CUEVAS)) for (let k = 0; k < v; k++) m('z_' + n + k, (e) => { f(e, k); const z = AGRANDA[n]; if (z) e.escalar(z * (1 + (k - (v - 1) / 2) * 0.16)); }, n === 'geiser' ? [[k ? 4 : -4, k ? -5 : -3, 16]] : []);
   for (const [n, f] of Object.entries(MAZMORRA)) m('q_' + n, f, n === 'caldera' ? [[12, 0, 122]] : []); // muebles de las mazmorras
+  for (const [n, f] of Object.entries(INTERIOR)) m('en_' + n, f, n === 'caldera' ? [[6, 0, 63]] : []); // muebles del castillo
+  for (const rem of [0, 1]) for (let k = 0; k < 3; k++) for (const est of ['k', 'l']) m(`pared${est}${rem}${k}`, (e) => muro(e, est === 'l', k, ESC));
   for (const [n, f] of Object.entries(SITIOS)) m('s_' + n, f, n === 'mz_forja' ? [[24, -14, 108]] : n === 'descanso' ? [[0, 14, 16]] : n === 'fortalezacaida' ? [[-60, 10, 20], [70, -30, 20]] : []);
   for (const [n, f] of Object.entries(ORILLAS)) m('w_' + n, f, HUMO_ORILLAS[n] ?? []);
   for (const [n, f] of Object.entries(REINOS)) m('r_' + n, f, n === 'f_fabrica' ? [[50, -34, 144], [24, -34, 122]] : n === 'm_forja' ? [[78, -46, 234], [-80, -50, 198]] : n === 'taberna' ? [[-30, 0, 72]] : []);
