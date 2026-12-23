@@ -19486,7 +19486,8 @@ function actualizarTutorial() {
   document.body.style.setProperty('--tut-b', (y < innerHeight / 3 ? y + cj.offsetHeight + 6 : 0) + 'px');
   // pantalla pequeña con la ventana de fundar: si no cabe sin taparla, se calla (la ventana ya lo dice todo)
   // en el móvil los diálogos llenan la pantalla: mientras haya uno abierto que no sea el señalado, también se calla
-  const chica = innerWidth <= 760 || innerHeight <= 520, otro = chica && [...document.querySelectorAll<HTMLElement>('.dlg:not([hidden]), #panel-ed:not([hidden])')].some((d) => d.offsetWidth > 0 && !(el && d.contains(el)));
+  // en pantalla grande, solo los consejos (terminado el tutorial), que se montaban sobre la esquina del menú: vuelven al cerrarlo
+  const chica = innerWidth <= 760 || innerHeight <= 520, otro = (chica || TU.nucleoTerminado(tu)) && [...document.querySelectorAll<HTMLElement>(chica ? '.dlg:not([hidden]), #panel-ed:not([hidden])' : '.dlg:not([hidden])')].some((d) => d.offsetWidth > 0 && !(el && d.contains(el)));
   if (otro) foco.hidden = true; // si no, el hueco iluminado caía sobre un botón cualquiera del panel (Derribar)
   cj.style.visibility = otro || c.dlgFundar && r && x < r.right && x + cj.offsetWidth > r.left && y < r.bottom && y + cj.offsetHeight > r.top ? 'hidden' : '';
 }
