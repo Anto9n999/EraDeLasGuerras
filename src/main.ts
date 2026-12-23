@@ -657,6 +657,7 @@ function cargar(d: Datos | null) {
     estado.traiciones.rebelion = null; // los rebeldes tampoco se guardan
     estado.anales = ANL.normalizar(d.anales);
     estado.preparativos = PRP.normalizar(d.preparativos);
+    colaAv.historia = CAV.normalizarHistoria(d.avisos);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
@@ -688,7 +689,7 @@ function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey').map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    sagas: estado.sagas, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado }; // v0.99.355: los territorios no se guardaban
+    avisos: colaAv.historia, sagas: estado.sagas, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -873,7 +874,7 @@ function tickBandas(dt: number, eco: Economia) {
     let g = BND.sitioGuarida(c.x, c.y, c.radio, Math.floor(ahora));
     for (let i = 1; i < 24 && !transitable(g.x, g.y); i++) g = BND.sitioGuarida(c.x, c.y, c.radio, Math.floor(ahora) + i);
     k.activa = { x: g.x, y: g.y, robado: 0 }; bandaSpawn = false;
-    avisar('🦹 La pobreza y la falta de policía han dado alas a una BANDA: ha montado su guarida a las afueras. El crimen no bajará hasta que la asaltes con el Rey y tus tropas (o pon policía y da trabajo para que no vuelva).', 'mal'); guardar();
+    avisar('🦹 Una BANDA monta su guarida a las afueras. Asáltala con el Rey y tus tropas; con policía y trabajo no volverá.', 'mal'); guardar();
   }
   if (hayPlaza()) estado.emerg.crimen = Math.max(0, estado.emerg.crimen - PZ.efectos(piezasPlaza()).crimenMin * dt / 60); // v0.99.188: la picota
   const b = k.activa; if (!b) { ultRobado = -1; return; }
@@ -927,7 +928,7 @@ function tickAsaltadores(dt: number, eco: Economia) {
   lista.forEach((t, i) => { const a = (i / lista.length) * Math.PI * 2; C.crearUnidad(estado.mil, t as C.TipoU, 'horda', cx + Math.cos(a) * 1.8, cy + Math.sin(a) * 1.4, { zona: clave, casa, mult }); });
   asaltoBanda = { id: b.id, era, clave, x: cx, y: cy };
   A.sonar('horda', 0.6);
-  avisar(z === 3 ? `Emboscada en los caminos de las Tierras Reinadas: ${b.nombre} (${lista.length}) va a por tu Rey. Son muy peligrosos: lucha con tu ejército o huye.` : `Asaltadores en el camino: ${b.nombre} (${lista.length}) sale al paso de tu Rey. Véncelos y te quedas su botín.`, 'mal');
+  avisar(z === 3 ? `Emboscada: ${b.nombre} (${lista.length}) va a por tu Rey. Lucha con tu ejército o huye.` : `Asaltadores: ${b.nombre} (${lista.length}) corta el paso a tu Rey. Véncelos y te quedas su botín.`, 'mal');
 }
 /** v0.99.189: puentes habitados: el Rey sobre un puente pulsa E para levantar una casa (o pasarla a tienda). */
 function puenteHabCerca() {
@@ -2310,7 +2311,7 @@ function usarRapido(que: 'cura' | 'vigor') {
   const rr = estado.mil.rey; if (rr.muerto > 0 || usoCd > 0 || bebiendoT > 0) return;
   if (que === 'cura' && rr.vida >= C.vidaRey(estado.mil)) { JG.flotar(estado.rey.x, estado.rey.y - 1.6, 'Vida llena', '#e8f0ff'); return; }
   const id = FL.mejorPara(estado.mochila, que);
-  if (!id) { avisar(que === 'cura' ? 'No llevas nada para curarte. Desde la mochila puedes hacer vendas; las pociones buenas, en el Laboratorio alquímico.' : 'No llevas nada para la resistencia. Desde la mochila puedes hacer infusiones; el tónico, en el Laboratorio alquímico; la cecina, en la Taberna.', 'mal'); A.sonar('golpe', 0.3); return; }
+  if (!id) { avisar(que === 'cura' ? 'No llevas nada para curarte. Haz vendas en la mochila o pociones en el Laboratorio alquímico.' : 'No llevas nada para la resistencia. Haz infusiones en la mochila o cecina en la Taberna.', 'mal'); A.sonar('golpe', 0.3); return; }
   const u = FL.usar(estado.mochila, estado.efectos, id, RLJ.ahora(), E.duracionPociones(estado.eco)); if (!u) return;
   limpiarEstados(FL.USO[id]?.limpia);
   const x = estado.rey.x, y = estado.rey.y;
@@ -3751,10 +3752,10 @@ function cicloNoche(dt: number) {
     sacarGuardianes();
     if (lunaHoy) {
       const h = estado.mil.horda; h.proxima = Math.min(h.proxima, 30); h.oleada += 2;
-      avisar(`🔴 ¡LUNA ROJA! Esta noche salen ${total} criaturas más fuertes de lo normal y una horda llega en 30 s. Si abates a la mayoría, al amanecer el pueblo te premia con oro y esquirlas de luna.`, 'mal'); A.sonar('horda');
-    } else if (NC.diasHastaLuna(dia, RT.cadaLuna(estado.retos)) === 1) avisar('🔴 Mañana por la noche sale la luna roja: prepara farolas, guardias, murallas y pócimas.', 'mal');
-    if (total) avisar(`🌙 Cae la noche del día ${dia}: se acercan ${lista.map(([t, k]) => `${k} ${NC.NOCTURNOS[t].nombre.toLowerCase()}`).join(', ')}. ${inc.lamesombras ? '💡 Las farolas los espantan.' : ''} (Bestiario: ⇧Y)`, 'mal');
-    else if (nivel < NC.NOCTURNOS.lamesombras.dia) avisar(`🌙 Noche tranquila: el pueblo aún es pequeño. Cuando pase de ${NC.pobDe('lamesombras')} habitantes, criaturas de la noche rondarán la ciudad: pon farolas.`, '');
+      avisar(`🔴 ¡LUNA ROJA! ${total} criaturas más fuertes y una horda en 30 s. Abate a la mayoría antes del amanecer y habrá premio.`, 'mal'); A.sonar('horda');
+    } else if (NC.diasHastaLuna(dia, RT.cadaLuna(estado.retos)) === 1) avisar('🔴 Mañana, luna roja: prepara farolas, guardias, murallas y pócimas.', 'mal');
+    if (total) avisar(`🌙 Cae la noche: se acercan ${lista.map(([t, k]) => `${k} ${NC.NOCTURNOS[t].nombre.toLowerCase()}`).join(', ')}. ${inc.lamesombras ? '💡 Las farolas los espantan.' : 'Ten guardias y al Rey cerca.'}`, 'mal');
+    else if (nivel < NC.NOCTURNOS.lamesombras.dia && !nocheTranquila) { nocheTranquila = true; avisar(`🌙 Noche tranquila. Con ${NC.pobDe('lamesombras')} habitantes vendrán criaturas: pon farolas antes.`, ''); }
   } else {
     let n2 = 0;
     const idsLuna = new Set(lunaIds), lunaVivas = estado.mil.unidades.filter((u) => idsLuna.has(u.id) && u.vida > 0).length; // v0.99.26: las que siguen vivas al amanecer
@@ -3775,6 +3776,7 @@ function cicloNoche(dt: number) {
   }
 }
 // ---- v0.99.295: mecánicas de los monstruos nuevos (ratas, espectro de la fragua, aullador, ánima; la camada al morir) ----
+let nocheTranquila = false; // se dice una vez, no cada noche
 let azufreHoy = false, ceraHoy = false, sismoHoy = false, pozoHoy = false, vigiliaHoy = false, avisoSed = 0, salHoy = false, golemCongela = false;
 const ladronBotin = new Map<number, E.Edificio>();
 const reyFase = new Map<number, number>();
@@ -3939,7 +3941,7 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
     estado.logros.campamentos++; hazana('campamento');
     if (r.vuelo) { // las cuatro capitales: la tecnología de vuelo polar
       estado.z4.vuelo = true; A.sonar('victoria', 1, 0); JG.confeti(estado.rey.x, estado.rey.y - 2, 160);
-      setTimeout(() => avisar('🌬 ¡Se te han rendido los cuatro reinos del hielo! Sus ingenieros te enseñan la TECNOLOGÍA DE VUELO POLAR: ahora puedes poner estabilizadores a tus voladores (en la Forja del Ascenso o en el panel ❄ del Puerto/Biblioteca) y entrenar tropas polares (Jinete de búho nival en el Cuartel, Rompevientos en el Hangar). Lo que no tenga estabilizadores sigue sin poder cruzar las turbulencias.', 'bien'), 1500);
+      setTimeout(() => avisar('🌬 ¡Los cuatro reinos del hielo se rinden! Aprendes el VUELO POLAR: pon estabilizadores a tus voladores en la Forja del Ascenso. También puedes entrenar tropas polares en el Cuartel y el Hangar.', 'bien'), 1500);
     }
   } else if (tipo === 'reino-saqueado') {
     const q = RN.ciudadDe(clave);
@@ -4243,7 +4245,7 @@ function derivaMar(r: { x: number; y: number }, dt: number) {
     const ef = MRA.efectoTormenta(st, r.x, r.y, cascoReforzado(), t); ddx += ef.empuje.dx; ddy += ef.empuje.dy;
     if (ef.dano > 0) { estado.mil.rey.vida = Math.max(1, estado.mil.rey.vida - ef.dano * dt); if (JG.ajustes.destellos && Math.random() < dt * 2) reyHerido = 0.2; }
     if (ef.rayo && performance.now() > rayoT) { rayoT = performance.now() + 1500; A.sonar('golpe', 0.7); JG.sacudir(0.4); }
-    if (performance.now() > marAvisoT) { marAvisoT = performance.now() + 15000; avisar(ef.dano > 0 ? 'Una tormenta zarandea tu barco: las olas te hieren. Sal de ella o refuerza el casco (casco de vapor, o Escuela de Capitanes en la era 3).' : 'Una tormenta te arrastra, pero tu casco reforzado aguanta.', ef.dano > 0 ? 'mal' : ''); }
+    if (performance.now() > marAvisoT) { marAvisoT = performance.now() + 15000; avisar(ef.dano > 0 ? 'La tormenta hiere al Rey: sal de ella o refuerza el casco (casco de vapor o Escuela de Capitanes).' : 'Una tormenta te arrastra, pero tu casco reforzado aguanta.', ef.dano > 0 ? 'mal' : ''); }
   }
   const nx = r.x + ddx * dt, ny = r.y + ddy * dt;
   if (navegaRey(M.tipoEn(nx, r.y))) r.x = nx;
@@ -4396,7 +4398,7 @@ function tickHijos(dt: number) {
   const crecian = estado.hijos.lista.filter((h) => HJ.esBebe(h));
   for (const h of HJ.tick(estado.hijos, l, dt, Math.random)) {
     A.sonar('victoria', 0.5); JG.flotar(estado.rey.x, estado.rey.y - 3, h.mujer ? '¡HA NACIDO UNA PRINCESA!' : '¡HA NACIDO UN PRÍNCIPE!', '#ffd8f0', true);
-    avisar(`${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}: ${h.nombre}. ${HJ.esNoble(h) ? 'Sangre noble: valdrá para todo.' : 'Su madre no es noble: valdrá para bodas, no para la guerra.'} Será un bebé durante ${HJ.BEBE_S / 60} min; luego tendrá 18 años (Harén, Comedor).`, 'bien');
+    avisar(`${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}: ${h.nombre}. ${HJ.esNoble(h) ? 'Sangre noble: podrá gobernar y luchar' : 'Sin sangre noble: servirá para bodas'} cuando crezca, en ${HJ.BEBE_S / 60} min.`, 'bien');
     firmaHarem = ''; guardar();
   }
   for (const h of crecian) if (!HJ.esBebe(h)) { avisar(`${h.nombre} ya tiene 18 años: decide su destino en el Comedor del harén.`, 'bien'); firmaHarem = ''; guardar(); }
@@ -7175,10 +7177,11 @@ function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
   t = IC.quitarEmojis(t).replace(/^[\s·:,—-]+/, '').replace(/\s{2,}/g, ' ').trim(); // v0.99.337: las notificaciones, sin emoticonos ni iconos (regla del usuario)
   if (!t) return;
   // en cola (colaAvisos.ts): lo urgente y la respuesta a un clic salen ya; lo demás, de uno en uno y juntando los iguales
-  for (const v of caja.children) if (v.textContent === t && !v.classList.contains('fuera')) return;
+  for (const v of caja.children) if ((v as Toast).av?.texto === t && !v.classList.contains('fuera')) return;
   const ev = window.event, seg = performance.now() / 1000, a = CAV.clasificar(t, tipo, seg, !!ev && /^(click|pointer|mouse|touch|key|change|submit)/.test(ev.type));
   colaAv.anotar({ texto: t, tipo, t: RLJ.ahora() });
   if (CAV.soloLibro(t)) { $('b-libro').classList.add('pulso'); setTimeout(() => $('b-libro').classList.remove('pulso'), 2500); return; }
+  if (CAV.soloLista(t)) return;
   if (a.clase === 'respuesta') {
     if (ev && ev === evRespuesta) { a.clase = 'normal'; colaAv.meter(a); } // un clic, una respuesta: lo demás que provoca, en cola
     else { evRespuesta = ev; for (const v of [...caja.children] as Toast[]) if (v.av?.clase === 'respuesta' || movilAv()) v.quitar?.(); ponerToast(a); }
@@ -7202,7 +7205,8 @@ function moverCola() {
 }
 function ponerToast(a: CAV.Aviso) {
   const caja = $('aviso'), el = document.createElement('div') as Toast;
-  el.className = 'toast ' + a.tipo; el.textContent = a.texto; el.title = 'Ver los últimos avisos'; el.av = a; el.nace = performance.now() / 1000;
+  el.className = 'toast ' + a.tipo; el.textContent = CAV.resumir(a.texto); el.title = 'Ver los últimos avisos';
+  if (TACTIL) { const v = document.createElement('button'); v.className = 'av-ver'; v.textContent = 'Ver'; v.setAttribute('aria-label', 'Ver los últimos avisos'); v.onclick = (e) => { e.stopPropagation(); el.quitar!(); abrirAvisos(); }; el.appendChild(v); } el.av = a; el.nace = performance.now() / 1000;
   caja.appendChild(el);
   // v0.99.203: con el cursor encima de los avisos se paran TODOS (así no se mueven), y al quitarlo vuelven a contar desde cero
   const dura = CAV.duracion(a) * 1000;
@@ -7222,8 +7226,9 @@ function ponerToast(a: CAV.Aviso) {
 }
 /** Los últimos avisos, por si alguno se fue sin leer (se abre pulsando un aviso o desde «Tu ciudad pide»). */
 function abrirAvisos() {
-  const hace = (ms: number) => { const m = Math.round((RLJ.ahora() - ms) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : `hace ${Math.round(m / 60)} h`; };
-  $('avisos-cuerpo').innerHTML = colaAv.historia.length ? colaAv.historia.map((h) => `<div class="dato ${h.tipo}"><small>${hace(h.t)}</small> ${esc(h.texto)}</div>`).join('') : '<p class="sub">Aún no hay avisos.</p>';
+  const hace = (ms: number) => { const m = Math.round((RLJ.ahora() - ms) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 2880 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
+  colaAv.sinVer = 0;
+  $('avisos-cuerpo').innerHTML = colaAv.historia.length ? colaAv.historia.map((h) => `<div class="dato ${h.tipo}"><small>${hace(h.t)}${h.n ? ` · ${h.n} veces` : ''}</small> ${esc(h.texto)}</div>`).join('') : '<p class="sub">Aún no hay avisos.</p>';
   $('dlg-avisos').hidden = false;
 }
 $('b-cerrar-avisos').onclick = () => { $('dlg-avisos').hidden = true; };
@@ -8122,10 +8127,10 @@ function mirarHitos(dt: number) {
   // v0.99.286: la Era Polar llega con el continente helado; sus edificios, con cada hallazgo
   if (polarAbierta() && !(eco.hallazgos ?? []).includes('era_polar')) eco.hallazgos = [...(eco.hallazgos ?? []), 'era_polar']; // v0.99.290: abre el Bastión, el Invernadero y los Baños termales
   const pol = SAB.alcanzarHallazgos(s, eco.hallazgos ?? []);
-  if (pol.length) avisar(`Era Polar: ya puedes construir ${pol.join(', ')}.`, 'bien');
+  if (pol.length && s.polar) avisar(`Era Polar: ya puedes construir ${pol.join(', ')}.`, 'bien');
   if (polarAbierta() && !s.polar) {
     s.polar = true; A.sonar('victoria'); anotarCronica('era', 'Era Polar');
-    avisar('¡Tu pueblo entra en la Era Polar! Piedra azul, latón y éter: en el Árbol del Saber se abre el anillo del continente helado.', 'bien');
+    avisar(`¡Tu pueblo entra en la Era Polar! Se abre el anillo helado del Árbol del Saber${pol.length ? ` y ya puedes construir ${pol.join(', ')}` : ''}.`, 'bien');
   }
 }
 /** Partidas de antes del árbol: se sabe todo lo que ya se tenía o se podía hacer en su era. */
@@ -8795,7 +8800,7 @@ $('panel-ed').addEventListener('click', (e) => {
       const d = CRT.DEF[esp.origen]; estado.eco.rec.oro += d.dote; if (!estado.emerg.his.reina && !co.reina) co.reina = esp.origen;
       A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 160); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡BODA EN EL NORTE!', '#bfe8ff', true);
       cartaEscena('esc_boda', 'Boda real', `${esp.nombre}, ${d.titulo}`, 'Las campanas suenan en los dos reinos.');
-      avisar(`💍 El Rey se casa con ${esp.nombre}, ${d.titulo}. Su reino celebra la unión con una dote de ${d.dote} oro. ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
+      avisar(`💍 El Rey se casa con ${esp.nombre}, ${d.titulo}. Dote: +${d.dote} oro. ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
       firmaImperios = ''; firmaHarem = ''; firmaPanel = ''; guardar(); break; }
     case 'campos': if (b?.tipo === 'granja') elegirCampos(b.id); break;
     case 'vivero': if (b && b.tipo === 'aserradero' && !b.vivero && E.puedePagar(estado.eco, BQ.COSTE_VIVERO)) { E.pagar(estado.eco, BQ.COSTE_VIVERO); b.vivero = true; A.sonar('terminado', 0.5, 200); avisar('🌱 Vivero plantado: el guardabosques replantará el bosque de alrededor.', 'bien'); firmaPanel = ''; guardar(); } break; // v0.99.181
@@ -11944,7 +11949,7 @@ function tickZ4(dt: number) {
   }
   // turbulencias: nada que vuele entra en la Z4 hasta vencer a sus reinos
   for (const u of m.unidades) if (u.bando === 'rey' && (u.y < 1 || u.y > M.ALTO - 1) && !ARD.esBarco(u.tipo) && !ASC.cruzaTurbulencias(C.DEFU[u.tipo], u)) { // v0.99.150: sólo pasan los voladores con estabilizadores polares (v0.99.306: también al sur, Z5)
-    u.y = u.y < 1 ? 1.5 : M.ALTO - 1.5; if ((turbT -= dt) <= 0) { turbT = 20; avisar(Z4.vueloPermitido(z) ? '🌪 Turbulencias del norte: este volador no tiene estabilizadores polares. Pónselos en la Forja del Ascenso o en el panel ❄ del Puerto/Biblioteca.' : '🌪 Turbulencias del norte: nada que vuele puede cruzar hacia el continente helado. Vence a los cuatro reinos del hielo para aprender el vuelo polar.', 'mal'); }
+    u.y = u.y < 1 ? 1.5 : M.ALTO - 1.5; if ((turbT -= dt) <= 0) { turbT = 20; avisar(Z4.vueloPermitido(z) ? '🌪 Turbulencias: este volador necesita estabilizadores polares (Forja del Ascenso, Puerto o Biblioteca).' : '🌪 Turbulencias: volando no se puede cruzar. Vence a los cuatro reinos del hielo para aprender el vuelo polar.', 'mal'); }
   }
   // el frío de la Z4
   tickVentisca(dt); tickVentiscaSur();
@@ -11953,14 +11958,14 @@ function tickZ4(dt: number) {
     const k = (estado.mil.navegando ? Z4.FRIO_BARCO : 1) * (r.y >= M.ALTO ? Z5.FRIO_Z5_POR_SEG / Z4.FRIO_POR_SEG : 1); // la Z5 es más fría
     m.rey.vida -= C.vidaRey(m) * Z4.FRIO_POR_SEG * k * dt; // si llega a 0, el combate lo da por caído (vuelve a su castillo)
     for (const u of m.unidades) if (u.bando === 'rey' && Z4.hielaAqui(u.y) && !C.DEFU[u.tipo].vuela && !abrigo(u.x, u.y)) u.vida -= C.vidaMax(u) * Z4.FRIO_POR_SEG * dt;
-    if ((frioT -= dt) <= 0) { frioT = 25; avisar(Z4.tienePlano(z, 'climatizada') ? '🥶 ¡Frío mortal! Construye las armaduras climatizadas (panel del Puerto o de la Biblioteca) o vuelve al sur.' : `🥶 ¡Frío mortal! Sin ARMADURAS CLIMATIZADAS, el Rey y sus tropas se congelan. Es una tecnología perdida: excava yacimientos en las Tierras Reinadas (${z.frag.climatizada}/${Z4.FRAG_NEC}).`, 'mal'); }
+    if ((frioT -= dt) <= 0) { frioT = 25; avisar(Z4.tienePlano(z, 'climatizada') ? '🥶 ¡Frío mortal! Vuelve al sur o fabrica armaduras climatizadas (Puerto o Biblioteca).' : `🥶 ¡Frío mortal! Vuelve al sur. Las ARMADURAS CLIMATIZADAS se aprenden en yacimientos de las Tierras Reinadas (${z.frag.climatizada}/${Z4.FRAG_NEC}).`, 'mal'); }
   }
   // v0.99.324: la temperatura de las cuevas de la Z5 (cada bioma tiene la suya): las cavernas heladas congelan y la fundición y el corazón de la Tierra abrasan
   if (M.enSubt(r.x, r.y) && m.rey.muerto <= 0 && !trucos.dios) {
     const bs = biomaSubtEn(r.x, r.y), extremo = bs && Math.abs(bs.calor) >= 0.85 ? bs : null;
     if (extremo && !Z4.protegidoFrio(z) && !abrigo(r.x, r.y)) {
       m.rey.vida -= C.vidaRey(m) * Z5.FRIO_Z5_POR_SEG * Math.abs(extremo.calor) * dt;
-      if ((frioT -= dt) <= 0) { frioT = 25; avisar(extremo.calor < 0 ? '¡Aquí hace un frío mortal! Las cavernas de hielo eterno necesitan las armaduras climatizadas (Z4) o una hoguera de puesto.' : '¡Aquí abrasa! Sin armaduras climatizadas (Z4) el calor de la fundición y del corazón de la Tierra te consume: vuelve a una zona templada.', 'mal'); }
+      if ((frioT -= dt) <= 0) { frioT = 25; avisar(extremo.calor < 0 ? '¡Frío mortal! Necesitas armaduras climatizadas o la hoguera de un puesto: vuelve atrás.' : '¡Aquí abrasa! Necesitas armaduras climatizadas: vuelve a una zona templada.', 'mal'); }
     }
   }
 }
@@ -12530,7 +12535,7 @@ function domarTrompapala(p: FP.Trompapala) {
   (estado.z4.domadas ??= []).push(p.clave);
   C.crearUnidad(estado.mil, 'trompapala', 'rey', p.x, p.y);
   A.sonar('entrenar'); JG.confeti(p.x, p.y - 1, 40);
-  avisar('🐘 ¡Has domado una TROMPAPALA! Va con tus tropas y, por donde pasa en la nieve, aparta la nieve con su trompa-pala: deja una senda por la que tus tropas normales y monturas pesadas van a buena velocidad. A los 20 min la nieve la vuelve a tapar.', 'bien');
+  avisar('🐘 ¡Has domado una TROMPAPALA! Va con tus tropas y abre una senda en la nieve por la que todos corren más (dura 20 min).', 'bien');
   firmaPanel = ''; guardar();
 }
 function dibujarTrompapalaSalvaje(p: FP.Trompapala) {
@@ -12617,9 +12622,9 @@ function cambiarAguaTierra(x: number, y: number) {
   } else if ((t === T.MAR_HELADO || t === T.HIELO_GRUESO) && gaviotaMar()) { // v0.99.376
     if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar('La Gaviota Negra no rompe hielo: se abriría como una nuez. Cambia de barco en tierra (Diario o Puerto).', 'mal'); }
   } else if (t === T.MAR_HELADO && !Z4.puedeRomperHielo(estado.z4)) { // v0.99.149: la banquisa de la Z4
-    if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.tienePlano(estado.z4, 'rompehielos') ? '🧊 La banquisa del norte: tienes el plano del ROMPEHIELOS. Constrúyelo en tu Puerto (panel del Puerto).' : `🧊 Hielo hasta donde alcanza la vista: sólo un ROMPEHIELOS lo cruza. Es una tecnología perdida: excava yacimientos de los Antiguos en las Tierras Reinadas (${estado.z4.frag.rompehielos}/${Z4.FRAG_NEC} fragmentos del plano).`, 'mal'); }
+    if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.tienePlano(estado.z4, 'rompehielos') ? '🧊 La banquisa solo la cruza un ROMPEHIELOS: ya tienes el plano, constrúyelo en tu Puerto.' : `🧊 Solo un ROMPEHIELOS cruza este hielo. Busca su plano en los yacimientos de las Tierras Reinadas (${estado.z4.frag.rompehielos}/${Z4.FRAG_NEC} fragmentos del plano).`, 'mal'); }
   } else if (t === T.HIELO_GRUESO && !estado.z5.rompehielosPesado) { // v0.99.306: el hielo grueso de la Z5
-    if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.puedeRomperHielo(estado.z4) ? '🧊 Hielo GRUESO del sur: tu rompehielos no lo rompe. Hace falta el ROMPEHIELOS PESADO (panel del Puerto, pestaña de tecnologías perdidas).' : '🧊 Un hielo enorme cierra el sur. Primero hace falta un rompehielos (Z4) y después uno pesado.', 'mal'); }
+    if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.puedeRomperHielo(estado.z4) ? '🧊 Hielo grueso: tu rompehielos no puede. Hace falta el ROMPEHIELOS PESADO (Puerto).' : '🧊 Un hielo enorme cierra el sur: hace falta un rompehielos, y luego uno pesado.', 'mal'); }
   } else if (t === T.MAR_BRAVO && !TC.tiene(estado.eco, 'casco_vapor')) { // v0.99.16
     if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar('🌊 Olas como casas: el MAR BRAVO del Poniente hunde los barcos de vela. Investiga «Casco de vapor» (navegación, era del Vapor) para cruzarlo.', 'mal'); }
   } else if (M.VELOCIDAD[t] > 0 && !MAR.navegable(t)) {
@@ -13174,7 +13179,7 @@ function actualizarCombate(dt: number) {
   compartirJefes(dt);
   for (const s of sucesos) {
     if (s.tipo === 'aviso' && s.bajas) estado.emerg.sit.caidos += s.bajas; // v0.99.102: bajas propias (monumento)
-    if (s.tipo === 'farola-quemada') { apagadasHoy.add(Number(s.clave)); lucesC = null; verNoc('polilla'); if (s.desde) JG.flotar(s.desde.x, s.desde.y - 1, '🔥 ¡farola quemada!', '#ff9a3a'); if (!avisoPolilla) { avisoPolilla = true; avisar('🦋 ¡Las Polillas de brasa queman tus farolas! Se quedan apagadas hasta el amanecer: pon guardias y torres cerca de las luces.', 'mal'); } continue; }
+    if (s.tipo === 'farola-quemada') { apagadasHoy.add(Number(s.clave)); lucesC = null; verNoc('polilla'); if (s.desde) JG.flotar(s.desde.x, s.desde.y - 1, '🔥 ¡farola quemada!', '#ff9a3a'); if (!avisoPolilla) { avisoPolilla = true; avisar('🦋 ¡Las Polillas de brasa apagan tus farolas hasta el amanecer! Pon guardias o torres junto a las luces.', 'mal'); } continue; }
     if (s.tipo === 'espantado') { if (s.desde) JG.flotar(s.desde.x, s.desde.y - 1, '💡 ¡huye de la luz!', '#ffe680'); continue; }
     if (s.tipo === 'ascenso') { avisar(s.texto, 'bien'); A.sonar('objetivo', 0.5); firmaEj = ''; continue; }
     if (s.tipo === 'moral') { avisar(s.texto, estado.mil.moral! < 0.5 ? 'mal' : 'bien'); firmaEj = ''; continue; }
@@ -13251,7 +13256,7 @@ function actualizarCombate(dt: number) {
     } else if (s.tipo === 'botin') avisar('¡Campamento saurio arrasado!');
     else if (s.tipo === 'saqueo') {
       const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
-      if (!hordaSaqueadaAviso) { hordaSaqueadaAviso = true; avisar(estadoDefensa().cerrada ? 'Han llegado al castillo. Pon fosos junto a la muralla (frenan a los escaladores) y torres (derriban los globos).' : 'Han llegado al castillo sin que nada los pare: cierra la ciudad con murallas y fosos.', 'mal'); } // v0.99.416: los vecinos solo mueren si los pillan en la calle o tiran su casa
+      if (!hordaSaqueadaAviso) { hordaSaqueadaAviso = true; avisar(estadoDefensa().cerrada ? 'Han llegado al castillo. Pon fosos (frenan a los escaladores) y torres (derriban los globos).' : 'Han llegado al castillo sin que nada los pare: cierra la ciudad con murallas y fosos.', 'mal'); } // v0.99.416: los vecinos solo mueren si los pillan en la calle o tiran su casa
       for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - frac));
       avisar(s.texto);
       if (s.fuego && c && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.4: clan de la Ceniza
@@ -13264,7 +13269,7 @@ function actualizarCombate(dt: number) {
       const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length;
       if (soltero && estado.pueblo.reloj < GRACIA_DINASTIA) { // v0.99.268: la primera hora de reinado no se acaba la dinastía
         if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
-        avisar(`El Rey ha caído, pero se recupera en su castillo. Aviso: pasada la primera hora de reinado, si muere sin esposa se acaba la dinastía (quedan ${Math.ceil((GRACIA_DINASTIA - estado.pueblo.reloj) / 60)} min). Cásate pronto: Palacio, Harén.`, 'mal');
+        avisar(`El Rey ha caído y se recupera en su castillo. Cásate antes de ${Math.ceil((GRACIA_DINASTIA - estado.pueblo.reloj) / 60)} min: después, si muere sin esposa, se acaba la partida.`, 'mal');
         return;
       }
       if (soltero && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
@@ -13281,7 +13286,7 @@ function actualizarCombate(dt: number) {
       aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117
       { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
         const hr = HR.alMorirRey(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000);
-        if (hr.luto) avisar(`🖤 ${hr.luto.nombre} guarda luto por el Rey caído (${HR.LUTO_REINA / 60} min sin bono ni corona). ${hr.nueva ? `El nuevo Rey reina con ${hr.nueva.nombre}.` : 'No hay otra esposa libre: el nuevo Rey reina sin Reina por ahora.'}`, 'mal');
+        if (hr.luto) avisar(`🖤 ${hr.luto.nombre} guarda luto ${HR.LUTO_REINA / 60} min (sin su bono). ${hr.nueva ? `El nuevo Rey reina con ${hr.nueva.nombre}.` : 'No hay otra esposa libre: el nuevo Rey reina sin Reina por ahora.'}`, 'mal');
         firmaImperios = ''; firmaHarem = '';
       }
       { const g = PB.reyMuere(estado.pueblo); if (g >= 20) avisar(`⚖️ El pueblo duda de la corona: el Rey ha caído ${PB.muertesRecientes(estado.pueblo)} veces en poco tiempo (paciencia −${g}). ¡Cuidado o te destronarán!`, 'mal'); }
@@ -13487,7 +13492,7 @@ function alternarTactico(si = !tactico) {
   if (si && !estado.mil.unidades.some((u) => u.bando === 'rey' && u.vida > 0)) { avisar('No tienes tropas a las que dar órdenes.'); return; }
   tactico = si;
   if (!si) { selTropas.clear(); cajaSel = null; }
-  avisar(si ? '⚔ Modo táctico: clic en tus tropas o arrastra un recuadro para elegirlas; luego clic donde ir o en un enemigo. G = que vuelvan contigo. Z/Esc = salir.' : 'Modo táctico desactivado');
+  avisar(si ? '⚔ Modo táctico: elige tropas con un clic o un recuadro y luego el sitio o el enemigo. G: que vuelvan. Z: salir.' : 'Modo táctico desactivado');
   pintarEjercito(true);
 }
 /** Clic del modo táctico: elige tropas (con Mayús. añade) o, si ya hay elegidas, les manda ir o atacar. */
@@ -14074,7 +14079,7 @@ function tickGranVentisca(dt: number) {
   const N = estado.turnos.norte; if (!estado.hielo.colonias.length) return;
   const antes = VN.faseVentisca(N.vent).fase; N.vent.t += dt; const f = VN.faseVentisca(N.vent);
   if (f.fase !== antes) {
-    if (f.fase === 'aviso') { avisar(`🌨 ¡Se acerca la GRAN VENTISCA! Llega en ${Math.ceil(f.falta / 60)} min y dura ${VN.DURA_VENTISCA / 60}: las calderas necesitarán mucho más calor (sobrecárgalas o pon un dragón mejor), habrá más accidentes y congelaciones.`, 'mal'); A.sonar('horda', 0.8); }
+    if (f.fase === 'aviso') { avisar(`🌨 ¡Se acerca la GRAN VENTISCA! Llega en ${Math.ceil(f.falta / 60)} min y dura ${VN.DURA_VENTISCA / 60}: sobrecarga las calderas o pon un dragón mejor.`, 'mal'); A.sonar('horda', 0.8); }
     else if (f.fase === 'ventisca') { avisar('🌨 ¡La Gran Ventisca azota las colonias del norte!', 'mal'); A.sonar('horda', 1); }
     else avisar('🌤 La Gran Ventisca ha pasado.', 'bien');
     firmaPanel = '';
@@ -17295,7 +17300,7 @@ function minasYCuevas(paso: number, era: number) {
       else { ms.cerradas[b.id] = 180; b.asig = Math.max(0, (b.asig ?? 0) - res.bajasMineros); avisar(`⛏☠ Las criaturas de una cueva arrasan la mina de ${nombre}: ${res.bajasMineros} mineros perdidos y ${res.bajasGuardias} soldados caídos.`, 'mal'); }
     } else {
       ms.alertas[id] = { prof, amenaza: am, t: 240 };
-      avisar(`🚨 ¡Una mina de ${nombre} ha chocado con una cueva! No hay soldados cerca: ve con el Rey y pulsa E junto a la mina para defender a los mineros (te quedan 4 min).`, 'mal'); A.sonar('horda', 0.7);
+      avisar(`🚨 ¡Una mina de ${nombre} da con una cueva! Ve con el Rey y pulsa E junto a ella para salvar a los mineros (4 min).`, 'mal'); A.sonar('horda', 0.7);
     }
     firmaPanel = ''; guardar();
   }
@@ -17946,7 +17951,7 @@ function revisarGuia() {
 let firmaGuia = '';
 // ---------------- v0.98 «Tu ciudad pide»: el equilibrio de la ciudad, a la vista ----------------
 let avisoEsposa = false, firmaBalance = '', balanceT = 0, balanceAbierto: string | null = null;
-const nivelPrevio = new Map<string, BL.Nivel>();
+const nivelPrevio = new Map<string, BL.Nivel>(), arregladoEn = new Map<string, number>(); // «arreglado» como mucho cada 5 min por cosa: si va y viene, no lo repite
 /** El primer edificio sugerido que ya se puede construir (desbloqueado). */
 function sugerenciaPosible(d: BL.Diagnostico): TipoEd | null {
   for (const t of d.sugiere) if (t in E.DEF && !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1)) return t;
@@ -17960,7 +17965,7 @@ function tickPueblo(dt: number) {
   // en el tutorial no se puede perder
   const tutorial = !(TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado);
   for (const ev of PB.tick(pb, { pop: eco.poblacion, viv, animo, dt, diaS: CL.DIA_MS / 1000 })) {
-    if (ev === 'manif-empieza') { avisar('✊ ¡MANIFESTACIÓN! Los vecinos sin casa llevan 2 días durmiendo a la puerta del castillo. Hasta que no les des casa, trabajan menos y están enfadados.', 'mal'); A.sonar('horda', 0.5); JG.sacudir(0.3); }
+    if (ev === 'manif-empieza') { avisar('✊ ¡MANIFESTACIÓN! Hay vecinos sin casa desde hace 2 días: trabajan menos hasta que construyas casas.', 'mal'); A.sonar('horda', 0.5); JG.sacudir(0.3); }
     else if (ev === 'manif-acaba') { avisar('🏠 Todos tienen casa: la manifestación se disuelve. ¡Vivan el Rey!', 'bien'); A.tintineo('mision'); }
     else if (ev === 'aviso') avisar(`⚖️ La paciencia del pueblo baja al ${Math.round(pb.paciencia)} %: ${PB.motivoFin(pb, { pop: eco.poblacion, animo })}. Si llega a 0, te destronan.`, 'mal');
     else if (ev === 'fin') { if (tutorial) pb.paciencia = 30; else gameOver(PB.motivoFin(pb, { pop: eco.poblacion, animo })); }
@@ -18050,7 +18055,7 @@ function tickAsedioFinal(dt: number) {
     if (llego && fi.asedio) {
       FN.fracasar(fi); A.sonar('derrota');
       for (const u of estado.mil.unidades) if (u.asedioFinal) { u.vida = 0; u.fuera = true; }
-      avisar('💀 El Rey Saurio ha llegado a tu ciudad, la ha saqueado y se retira con sus tribus. El asedio ha fracasado: refuerza tus defensas y desafíale otra vez desde el panel del Rey.', 'mal');
+      avisar('💀 El Rey Saurio saquea tu ciudad y se retira. Refuerza tus defensas y desafíale otra vez desde el panel del Rey.', 'mal');
       anotarCronica('asedio', `Fue el intento número ${fi.intentos}.`); guardar(); return;
     }
   }
@@ -18202,7 +18207,7 @@ function pintarBalance() {
   // cuando un problema se arregla, se celebra: así se entiende qué ha hecho cada edificio
   for (const d of ds) {
     const antes = nivelPrevio.get(d.id);
-    if (antes && antes !== 'bien' && d.nivel === 'bien') { avisar(`✔ ${d.icono} ${d.texto}: ¡arreglado!`, 'bien'); A.tintineo('mision', 1.1, 800); }
+    if (antes && antes !== 'bien' && d.nivel === 'bien' && RLJ.ahora() - (arregladoEn.get(d.id) ?? 0) > 300000) { arregladoEn.set(d.id, RLJ.ahora()); avisar(`✔ ${d.icono} ${d.texto}: ¡arreglado!`, 'bien'); A.tintineo('mision', 1.1, 800); }
     else if (antes === 'bien' && d.nivel === 'mal') A.sonar('menu-abrir', 0.5, 2000);
     nivelPrevio.set(d.id, d.nivel);
   }
@@ -18219,7 +18224,7 @@ function pintarBalance() {
     return `<div class="bal ${d.nivel}${abierta ? ' abierta' : ''}" data-bal="${d.id}"><span class="ico">${d.icono}</span><span class="txt">${d.texto}</span><i class="barra"><i style="width:${Math.round(d.barra * 100)}%"></i></i>` +
       (abierta ? `<p>${d.consejo}</p>${sug ? `<button class="mini primario" data-bal-ed="${sug}">🏗 ${E.DEF[sug].nombre}</button>` : ''}` : '') + '</div>';
   };
-  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'} · <button class="bal-av" data-avisos title="Los últimos avisos">Avisos</button></span></div>` + pet +
+  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'} · <button class="bal-av" data-avisos title="Los últimos avisos">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)} sin ver)` : ''}</button></span></div>` + pet +
     malos.map(linea).join('') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>` + prox;
 }
 /** En pantallas pequeñas la tarjeta no cabe: «Tu ciudad pide» es el primer apartado de Vecinos. */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ColaAvisos, clasificar, duracion, soloLibro, TOPE_COLA, CADUCA } from './colaAvisos';
+import { ColaAvisos, clasificar, duracion, soloLibro, soloLista, resumir, normalizarHistoria, TOPE_COLA, CADUCA, CADUCA_MAL, TOPE_HISTORIA } from './colaAvisos';
 
 describe('cola de avisos', () => {
   it('lo urgente pasa delante y lo malo antes que lo bueno', () => {
@@ -24,10 +24,21 @@ describe('cola de avisos', () => {
   });
   it('lo corriente del Libro no interrumpe; lo raro sí', () => {
     expect(soloLibro('Descubierto: Vaca')).toBe(true); expect(soloLibro('Descubierto: Colibrí (Poco común)')).toBe(true); expect(soloLibro('Descubierto: Fénix (Legendario)')).toBe(false); expect(soloLibro('Llega el otoño')).toBe(false);
+    expect(soloLista('Amanece: 3 criaturas de la noche vuelven a esconderse.')).toBe(true); expect(soloLista('Cae la noche: se acercan 2 lobos.')).toBe(false);
   });
   it('no crece sin fin, caduca y da tiempo a leer', () => {
     const c = new ColaAvisos(); for (let i = 0; i < 20; i++) c.meter(clasificar('Aviso ' + i, i === 0 ? 'mal' : '', 0));
-    expect(c.cola).toHaveLength(TOPE_COLA); expect(c.cola[0].texto).toBe('Aviso 0'); expect(c.sacar(CADUCA + 1)).toBeUndefined();
+    expect(c.cola).toHaveLength(TOPE_COLA); expect(c.cola[0].texto).toBe('Aviso 0'); expect(c.sinVer).toBe(20 - TOPE_COLA);
+    expect(c.sacar(CADUCA + 1)!.texto).toBe('Aviso 0'); expect(c.sinVer).toBe(19); c.meter(clasificar('¡Sin madera!', 'mal', 0)); expect(c.sacar(CADUCA_MAL + 1)).toBeUndefined();
     expect(duracion(clasificar('x'.repeat(100), '', 0))).toBeGreaterThan(6);
+  });
+  it('la lista junta lo repetido y se guarda con la partida', () => {
+    const c = new ColaAvisos(); for (const [i, x] of ['A', 'B', 'A', 'A'].entries()) c.anotar({ texto: x, tipo: '', t: i });
+    expect(c.historia).toEqual([{ texto: 'A', tipo: '', t: 3, n: 3 }, { texto: 'B', tipo: '', t: 1 }]); expect(normalizarHistoria(JSON.parse(JSON.stringify(c.historia)))).toEqual(c.historia);
+    expect(normalizarHistoria(undefined)).toEqual([]); expect(normalizarHistoria([null, { texto: 1 }, ...Array(90).fill({ texto: 'x', tipo: 'raro', t: 1 })])).toHaveLength(TOPE_HISTORIA);
+  });
+  it('lo largo se resume por frases', () => {
+    expect(resumir('Corto.')).toBe('Corto.'); const t = resumir(`Una frase que dice lo importante de verdad ahora mismo. ${'palabra '.repeat(30)}`); expect(t).toBe('Una frase que dice lo importante de verdad ahora mismo. …');
+    expect(resumir('palabra '.repeat(30)).length).toBeLessThan(134);
   });
 });
