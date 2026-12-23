@@ -18628,7 +18628,7 @@ async function abrirModo(modo: MJ.Modo) {
     cuerpo.innerHTML = `<h3>Nueva partida</h3>
       <div class="opcion" style="display:block">
         <p><input id="mj-nombre-partida" type="text" maxlength="24" placeholder="Nombre de la partida" value="Partida ${l.length + 1}" data-test="nombre-partida"></p>
-        <p>Mapa: <label><input type="radio" name="mj-mapa-solo" value="actual" checked> <span><b>${MJ.NOMBRE_MAPA.actual}</b> (el de siempre)</span></label><br>
+        <p>Mapa: <label><input type="radio" name="mj-mapa-solo" value="actual" checked> <span><b>${MJ.NOMBRE_MAPA.actual}</b>: el mundo diseñado para empezar</span></label><br>
         <label><input type="radio" name="mj-mapa-solo" value="procedural" data-test="solo-mapa-procedural"> <span><b>${MJ.NOMBRE_MAPA.procedural}</b>: otro mundo al azar con las mismas zonas (continente en el centro, Mar del Poniente al oeste, Tierras Reinadas al este y el norte helado)</span></label></p>
         <div class="botones"><button class="primario" data-mj="solo-nueva" data-test="solo-nueva">Crear partida</button></div>
       </div>
@@ -18695,7 +18695,7 @@ async function accionModo(b: HTMLElement) {
     const l = partidasSolo(), nombre = $<HTMLInputElement>('mj-nombre-partida').value.trim().slice(0, 24);
     const no = MJ.motivoNoNuevaPartida(l, nombre); if (no) return errorModos(no);
     const proc = document.querySelector<HTMLInputElement>('#modos-cuerpo input[name="mj-mapa-solo"]:checked')?.value === 'procedural';
-    const p: MJ.PartidaSolo = { id: MJ.nuevoIdPartida(RLJ.ahora()), nombre, mapa: proc ? 'procedural' : 'actual', semilla: proc ? MJ.nuevaSemilla() : 0, creada: RLJ.ahora() };
+    const p: MJ.PartidaSolo = { id: MJ.nuevoIdPartida(RLJ.ahora()), nombre, mapa: proc ? 'procedural' : 'actual', semilla: proc ? MJ.nuevaSemilla() : MJ.SEMILLA_MAPA_NUEVO, creada: RLJ.ahora() };
     guardarIndicePartidas([p, ...l]);
     return cambiarModoJuego(MJ.configDePartida(p));
   }
@@ -18726,7 +18726,7 @@ async function accionModo(b: HTMLElement) {
     else if (a === 'quitar') { if (!(await N.quitarAmistad(b.dataset.uid!))) return errorModos('No se pudo quitar.'); }
     else if (a === 'crear-sala') {
       const proc = document.querySelector<HTMLInputElement>('#modos-cuerpo input[name="mj-mapa"]:checked')?.value === 'procedural';
-      const codigo = MJ.nuevoCodigo(), semilla = proc ? MJ.nuevaSemilla() : 0;
+      const codigo = MJ.nuevoCodigo(), semilla = proc ? MJ.nuevaSemilla() : MJ.SEMILLA_MAPA_NUEVO;
       const nombre = $<HTMLInputElement>('mj-nombre-sala').value.trim().slice(0, 24) || 'Partida privada';
       const e = await N.guardarSala({ codigo, nombre, mapa: proc ? 'procedural' : 'actual', semilla, invitados: marcados('nueva') });
       if (e) return errorModos(e);
