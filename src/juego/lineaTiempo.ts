@@ -1,12 +1,13 @@
 // LA LÍNEA DEL TIEMPO: qué se va desbloqueando en cada rato de juego, en orden. No es una lista escrita a mano: se saca de los hitos de
 // población (arbolSaber.ts), el ritmo de los sucesos (ritmo.ts), los menús (desbloqueos.ts) y las tropas (combate.ts), así que lo nuevo
-// entra solo. La usan la Guía del Jugador (Ayuda) y scripts/linea-tiempo.mjs. Un test vigila que la forma sea un triángulo suave.
+// entra solo. La usan la Guía del Jugador (Ayuda) y scripts/guia-jugador.mjs. Un test vigila que la forma sea un triángulo suave.
 //
 // LOS MINUTOS SON APROXIMADOS: los edificios llegan por población y los sucesos por minutos. Para ponerlo todo en la misma línea se cuenta
 // lo que tarda en llegar cada vecino (`ritmoLlegada`) si nunca faltan casas ni comida: es lo más rápido que se puede ir; lo normal es tardar más.
 import { DEF, REQUISITO, ritmoLlegada, nuevaEconomia, type TipoEd } from './economia';
 import { DEFU, ENTRENABLES, type TipoU } from './combate';
 import { ERA_POLAR, HITOS, HITO_DE, NODOS_S, NODO_S, motivoNo, nombreEra, nuevo } from './arbolSaber';
+import { esZ4 } from './vehiculosZ4'; // vehículos de nieve y rompehielos: los dan los reinos del hielo
 import { ERA_TODO, RITMO } from './ritmo';
 import { AL_FUNDAR, IDS_PIEZAS, PIEZAS, type IdPieza, type Progreso } from './desbloqueos';
 
@@ -47,7 +48,7 @@ const TODO: Novedad[] = [], SUELTAS: Novedad[] = [];
   for (const h of HITOS) for (const id of h.eds) edificio(NODO_S[id].ref as TipoEd, { era: h.era, pob: h.pob, min: minutosDe(h.pob), como: `Llega con ${h.pob} habitantes${eraTxt(h.era)}.` });
   // tropas: las de cada edificio y era van juntas; se pueden aprender desde que existe el edificio y se está en su era
   const G = new Map<string, TipoU[]>();
-  for (const t of ENTRENABLES) { const k = `${NODO_S['tr:' + t].era}:${DEFU[t].en ?? 'cuartel'}`; G.set(k, [...(G.get(k) ?? []), t]); }
+  for (const t of ENTRENABLES) { const k = `${esZ4(t) ? ERA_POLAR : NODO_S['tr:' + t].era}:${DEFU[t].en ?? 'cuartel'}`; G.set(k, [...(G.get(k) ?? []), t]); }
   for (const [k, ts] of G) {
     const [e, en] = k.split(':'), h = hitoDe(en), polar = +e === ERA_POLAR || h === undefined, a = polar ? null : [HITOS[h], primerHito(+e)].sort((x, y) => y.pob - x.pob)[0];
     const nov: Novedad = { id: 'tr:' + k, clase: 'tropas', ref: en, nombre: `Tropas: ${DEF[en as TipoEd].nombre}`, desc: `${ts.length > 1 ? 'Tropas nuevas' : 'Tropa nueva'}: ${ts.map((t) => DEFU[t].nombre).join(', ')}.`, tropas: ts.map((t) => DEFU[t].nombre), ed: en as TipoEd,

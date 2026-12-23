@@ -10,6 +10,8 @@ export interface CtxGuia {
 export interface SeccionGuia { id: string; nombre: string; html: (c: CtxGuia) => string; /** al terminar de pintarla (por ejemplo, para bajar hasta «estás aquí») */ alAbrir?: (caja: HTMLElement) => void }
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+/** el nombre corto de debajo de un dibujo: las palabras largas se pueden partir con guion */
+export const corto = (s: string) => s.replace(/[\p{L}]{10,}/gu, (p) => p.replace(/(?<=..[aeiouáéíóú])(?=[bcdfgjklmnpqrstvz][aeiouáéíóú])/gi, '\u00AD'));
 export const imgEd = (t: TipoEd, era = 1) => `<img alt="" data-foto="ed:${t}:${era}">`;
 export const imgTropa = (t: string) => `<img alt="" data-foto="tr:${t}">`;
 /** atributos de un botón que, al tocarlo, enseña abajo su título, un dato corto y la explicación */

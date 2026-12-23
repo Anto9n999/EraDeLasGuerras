@@ -2732,7 +2732,7 @@ function barraTrazo() {
   $('bt-castillo').hidden = !estado.ciudad || !AZ.abierto(era, estado.ciudad.nivel);
   const txt = trazo === 'castillo' ? barraCastillo() : trazo === 'muelle' ? `⚓ Muelle · ${cs(ARD.costeMuelle(era))} por casilla · arrastra sobre el agua desde la orilla (cerca de tu ciudad) · cada ${ARD.CASILLAS_AMARRE} casillas, un amarre para un barco de guerra · tienes ${am} amarre${am === 1 ? '' : 's'}` : trazo === 'rampa' ? `⛰ Rampa · ${cs(M.COSTE_RAMPA)} · toca el borde recto de un acantilado para tallar una rampa: tu gente, tus tropas y tú podréis subir y bajar por ahí` : trazo === 'distrito' ? `🗺 Distritos · gratis · arrastra para pintar el distrito elegido (sobre él, lo borra) · ${distrito}` : trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
   $('bt-modo').hidden = trazo === 'parada' || trazo === 'rampa' || trazo === 'castillo'; $('bt-poner').classList.toggle('activo', !trazoQuita); $('bt-quitar').classList.toggle('activo', trazoQuita);
-  { const def = ['muro', 'puerta', 'torreon'].includes(trazo), pob = estado.eco.poblacion, ve: Record<string, boolean> = { camino: !def, calzada: !def && era >= 2, rampa: !def, parada: !def && (era >= 3 || !!estado.eco.lineas?.length), distrito: !def && (pob >= 40 || era >= 2), muelle: !def && (era >= 2 || !!estado.eco.muelles?.length), muro: def, puerta: def, torreon: def }; b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => { if (x.id !== 'bt-castillo') x.hidden = ve[x.dataset.trazo!] === false && x.dataset.trazo !== trazo; }); }
+  { const def = ['muro', 'puerta', 'torreon'].includes(trazo), pob = estado.eco.poblacion, ve: Record<string, boolean> = { camino: !def, calzada: !def && era >= K.ERA_TRAZO.calzada, rampa: !def, parada: !def && (era >= K.ERA_TRAZO.parada || !!estado.eco.lineas?.length), distrito: !def && (pob >= 40 || era >= 2), muelle: !def && (era >= K.ERA_TRAZO.muelle || !!estado.eco.muelles?.length), muro: def, puerta: def, torreon: def }; b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => { if (x.id !== 'bt-castillo') x.hidden = ve[x.dataset.trazo!] === false && x.dataset.trazo !== trazo; }); }
   b.classList.toggle('de-castillo', trazo === 'castillo'); // solo las estancias: así tapa menos
   const firma = trazo + '|' + trazoQuita + '|' + lineaSel + '|' + distritoSel + '|' + txt;
   if (b.dataset.f === firma) return;
@@ -3087,7 +3087,7 @@ function veredicto(x: number, y: number, quitar: boolean, tz: TrazoPlan = trazo 
     case 'camino': {
       if (hayCamino(x, y) || hayPuente(x, y)) return 'ya';
       const t = M.tipoEn(x, y);
-      if (MAR.navegable(t) || t === T.ACANTILADO) return E.eraDe(estado.eco) >= 4 ? 'puente' : 'no';
+      if (MAR.navegable(t) || t === T.ACANTILADO) return E.eraDe(estado.eco) >= K.ERA_TRAZO.puente ? 'puente' : 'no';
       return motivoNoCamino(x, y) || MU.bloquea(estado.eco, x, y, false) ? 'no' : 'ok';
     }
     case 'muelle': { // v0.99.60: los muelles del puerto, sobre el agua y pegados a tierra o a otro muelle
@@ -3311,7 +3311,7 @@ const COSTE_PUENTE: Coste = { hierro: 6, piedra: 6 }, COSTE_TUNEL: Coste = { pie
 let avisoPuenteT = 0;
 function ponerPuente(x: number, y: number) {
   const aviso = (t: string) => { if (performance.now() - avisoPuenteT > 2500) { avisoPuenteT = performance.now(); avisar(t, 'mal'); } return false; };
-  if (E.eraDe(estado.eco) < 4) return aviso('Los puentes y túneles llegan en la Era Industrial.');
+  if (E.eraDe(estado.eco) < K.ERA_TRAZO.puente) return aviso('Los puentes y túneles llegan en la Era Industrial.');
   const c = estado.ciudad, r = estado.rey;
   const cerca = (c && Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) <= c.radio + 6) || Math.hypot(x + 0.5 - r.x, y + 0.5 - r.y) <= 40;
   if (!cerca) return aviso('Los puentes se hacen cerca de tu territorio o de tu Rey.');
@@ -7500,7 +7500,14 @@ function abrirAyuda() { $('dlg-ayuda').hidden = false; A.sonar('menu-abrir'); ve
 /** Ayuda: la Guía del Jugador (interfaz/guiaJugador.ts: ahí se añaden secciones) y los controles. */
 let ayudaTab = 'guia';
 /** el dibujo de una clave de la guía: «ed:cuartel:2» (edificio y era) o «tr:lancero» */
-function fotoGuia(clave: string): string { const [k, id, era] = clave.split(':'); return k === 'ed' ? fotoEd(id as TipoEd, 0, +era) : (spriteU as unknown as Record<string, HTMLCanvasElement[]>)[id]?.[0]?.toDataURL() ?? ''; }
+/** Los dibujos de la Guía del Jugador: «ed:cuartel:2», «tr:lancero», «bg:acemila» (víveres), «cg:1» (convoy de una colonia) y «ve:…» (vehículos). */
+function fotoGuia(clave: string): string {
+  const [k, id, era] = clave.split(':');
+  if (k === 'bg') return spriteBagaje(id as BG.IdBagaje).toDataURL();
+  if (k === 'cg') return VH.spriteCarga[+id][1][0].toDataURL();
+  if (k === 've') return (id === 'linea' ? VH.spriteLinea[+era] : id === 'barco' ? VH.spriteBarco[+era] : id === 'loco' ? VH.spriteLoco[+era] : id === 'vagon' ? VH.spriteVagon[era as keyof typeof VH.spriteVagon] : id === 'dirigible' ? VH.spriteDirigible[+era] : id === 'polar' ? (era === 'loco' ? VH.spriteLocoPolar : VH.spriteVagonPolar[era as keyof typeof VH.spriteVagonPolar])[1] : VH.spriteCaravana)[0].toDataURL();
+  return k === 'ed' ? fotoEd(id as TipoEd, 0, +era) : (spriteU as unknown as Record<string, HTMLCanvasElement[]>)[id]?.[0]?.toDataURL() ?? '';
+}
 function verAyuda() {
   for (const b of document.querySelectorAll<HTMLElement>('#dlg-ayuda [data-ay]')) b.classList.toggle('on', b.dataset.ay === ayudaTab);
   $('ay-guia').hidden = ayudaTab !== 'guia'; $('ay-controles').hidden = ayudaTab !== 'controles'; if (ayudaTab !== 'guia') return;
@@ -19077,7 +19084,7 @@ async function iniciar() {
 
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
-  fotoGuia, iconoUI, // para scripts/linea-tiempo.mjs
+  fotoGuia, iconoUI, // para scripts/guia-jugador.mjs
   trozos: () => CT.estado(), // v0.99.371
   his: { ctx: () => ctxHistoria(), flecha: () => lugarFlecha(), lugar: (i: string, d: HIS.Donde) => lugarHistoria(i, d), k: () => estado.emerg.his }, // pruebas de los modos historia
   saga: { est: () => estado.sagas, topo: () => plazasTopo(), obj: (id: SG.IdSaga) => SG.pasoDe(estado.sagas, id)?.obj.t, empezar: (id: SG.IdSaga) => empezarSaga(id), confesar: () => SG.confesion(estado.sagas), sitio: ponerSitioSaga, cumplir: cumplirSaga, esc: () => escSaga, sigue: seguirEscenaSaga, infil: () => infil, quemar: () => { quemadoHasta = 0; }, charla: charlaSaga, html: seccionSagas, acc: accSaga, lugar: lugarSaga, corre: () => gaviotaMar(), ir: (x: number, y: number) => { estado.rey.x = x; estado.rey.y = y; irAlRey(); } }, // v0.99.376 (pruebas)

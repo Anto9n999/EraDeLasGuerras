@@ -265,7 +265,7 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
   Todo edificio, pieza, tropa o tecnología nueva entra sola en el árbol (un test lo comprueba).
 - **Forma de triángulo suave (pedido del usuario, 23-12):** primero pocas cosas nuevas y cada rato alguna más, sin que se abra mucho. Se mide con `forma()` de `juego/lineaTiempo.ts` (edificios, tropas, menús
   y sucesos por rato) y lo vigila `lineaTiempo.test.ts`: si falla al añadir contenido, se mueve de hito en `LISTA_HITOS` (se puede apuntar en una era posterior a la suya) o de minuto en `RITMO` (`antes` = edificios que lo previenen).
-- **Guía del Jugador** (Ayuda, H): `interfaz/guiaJugador.ts`; una sección nueva = un archivo con un `SeccionGuia` (piezas en `guiaPiezas.ts`) apuntado en `SECCIONES`. Página suelta `apuntes/LINEA_TIEMPO.html`: `node scripts/linea-tiempo.mjs`
+- **Guía del Jugador** (Ayuda, H): `interfaz/guiaJugador.ts`; una sección nueva = un archivo con un `SeccionGuia` (piezas en `guiaPiezas.ts`) apuntado en `SECCIONES`. Hay tres: línea del tiempo, ejército (`juego/guiaMilitar.ts`) y transporte (`juego/guiaTransporte.ts`); `guiaJugador.test.ts` falla si una tropa, edificio militar o transporte no sale. Página suelta `apuntes/GUIA_JUGADOR.html`: `node scripts/guia-jugador.mjs` (tarda 2 min)
   (solo PC, con Edge); no se edita a mano: volver a pasarlo cuando cambie lo que se desbloquea.
 
 ## Últimas versiones

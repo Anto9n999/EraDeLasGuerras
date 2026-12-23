@@ -19,6 +19,9 @@ const MAQUINAS = ['catapulta', 'artilleria', 'obus', 'ariete', 'tanque', 'tanque
 const AIRE = ['pterodactilo', 'wyvern', 'jinete_wyvern', 'ornitoptero', 'globo_saurio', 'aeronave_saurio', 'globo_bombas', 'dirigible_guerra'] as TipoU[];
 const AGUA = ['pirata', 'pirata_tierra', 'capitan_pirata', 'marino_bastion', 'naufrago', 'kraken', 'leviatan', 'dragon_marino', 'acechador'] as TipoU[];
 
+/** Con su nombre, para la Guía del Jugador. */
+export const GRUPOS_DINO: [string, TipoU[]][] = [['infantería', INFANTERIA], ['tiradores', TIRADORES], ['máquinas de guerra', MAQUINAS], ['voladores', AIRE], ['gente y monstruos del agua', AGUA]];
+
 export const CABALLERIA_DINO: Record<TipoDino, DefDino> = {
   jinete_tirano: { nombre: 'Jinete tirano', dino: 'tiranosaurio', papel: 'Caballería de choque', desc: 'Tiranosaurios con jinetes de choque: entran en las formaciones enemigas y las aplastan. CARGA ×2,5 y cada mordisco salpica a los de al lado.',
     vida: 620, ataque: 34, alcance: 1.7, vel: 4.6, cd: 1.4, coste: { comida: 420, hierro: 120, acero: 40, oro: 260 }, entreno: 40, era: 3, montura: true, fuerte: INFANTERIA, esp: { carga: 2.5, area: 0.5 } },

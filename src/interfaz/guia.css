@@ -1,4 +1,4 @@
-/* Guía del Jugador (Ayuda): blanco y crema. La usa también la página suelta (scripts/linea-tiempo.mjs). */
+/* Guía del Jugador (Ayuda): blanco y crema. La usa también la página suelta (scripts/guia-jugador.mjs). */
 .gj { display: flex; flex-direction: column; min-height: 0; color: var(--ci-t); }
 .gj[hidden], .gj-det[hidden] { display: none; }
 .gj-secs { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
@@ -8,7 +8,7 @@
 .gj-det { display: flex; gap: 14px; align-items: center; padding: 10px 14px; background: var(--ci-f3); border: 1px solid var(--ci-b); border-radius: 6px; margin-top: 8px; }
 .gj-det > img { width: 64px; height: 64px; object-fit: contain; flex: none; } .gj-det > div { flex: 1; min-width: 0; }
 .gj-det b { font: 600 19px/1.2 var(--f-titulo); color: var(--ci-o); } .gj-det i { display: block; font-style: normal; font-weight: 700; font-size: 14px; }
-.gj-det p { margin: 2px 0 0; font-size: 15px; color: var(--ci-t); max-height: 5.6em; overflow-y: auto; }
+.gj-det p { margin: 2px 0 0; font-size: 15px; color: var(--ci-t); max-height: 5.6em; overflow-y: auto; white-space: pre-line; }
 .gj .gj-det-x { flex: none; padding: 6px 12px; font: 600 14px var(--f-texto); color: var(--ci-t); background: var(--ci-f2); border: 1px solid var(--ci-b); border-radius: 4px; box-shadow: none; }
 
 /* línea del tiempo: el color de cada era en el borde izquierdo y en la silueta */
@@ -42,6 +42,18 @@
   .lt-sil { height: 40px; margin: 2px 8px 6px; } .lt-sil small { font-size: 11px; } .lt-cab { padding: 6px 10px 2px; } .lt .lt-cab p { font-size: 13.5px; }
   .gj-det { padding: 6px 10px; gap: 10px; margin-top: 4px; } .gj-det > img { width: 46px; height: 46px; } .gj-det b { font-size: 16px; } .gj-det p { font-size: 13.5px; max-height: 4.2em; } .gj .lt-era { font-size: 15px; padding: 3px 12px; }
 }
+/* Ejército y Transporte: filas por edificio, con sus módulos en grupos */
+.fv .c-pie { --k: #c4523a; } .fv .c-montura { --k: #8a6a2c; } .fv .c-maquina { --k: #6b7280; } .fv .c-aire { --k: #4f9ccf; } .fv .c-mar { --k: #2f6f94; } .fv .c-casa { --k: #cbb98f; } .fv .c-defensa { --k: #7a5ca8; }
+.fv .c-vecinos { --k: #4f8f5a; } .fv .c-carga { --k: #d39a1f; } .fv .c-soldados { --k: #c4523a; } .fv .c-via { --k: #cbb98f; }
+.fv .lt-c { justify-content: flex-start; align-items: flex-start; gap: 6px 8px; padding-right: 8px; }
+.fv .lt-clases { flex-wrap: wrap; gap: 4px 6px; } .fv .lt-clases button { padding: 3px 9px; font: 400 13px var(--f-texto); color: var(--ci-t); background: var(--ci-f2); border: 1px solid var(--ci-l); border-radius: 12px; box-shadow: none; }
+.fv .lt-clases button::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 5px; border-radius: 3px; background: var(--k); vertical-align: -1px; } .fv .lt-clases button.on { background: var(--ci-f3); border-color: var(--k); box-shadow: 0 0 0 1px var(--k); }
+.fv .lt-f { width: 70px; } .fv .lt-f.apaga { opacity: 0.18; }
+.fv-ir { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 14px 9px; } .fv .fv-ir button { padding: 4px 12px; font: 600 14px var(--f-texto); color: #fffdf7; background: var(--e); border: 0; border-radius: 4px; box-shadow: none; text-shadow: 0 1px 2px #0006; } .fv .fv-ir .aqui { outline: 2px solid var(--ci-o); outline-offset: 1px; }
+.gj .fv .lt-era { top: 0; scroll-margin-top: 0; } .fv .lt-era em { margin-left: 12px; padding: 1px 9px; font: 700 13px var(--f-texto); color: #fffdf7; background: var(--ci-o); border-radius: 10px; text-shadow: none; }
+.fv-g { background: var(--ci-f); border: 1px solid var(--ci-l); border-radius: 6px; } .fv-g > div { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; } .fv-g.solo { align-self: center; } .fv-g.solo > div { display: none; }
+.fv .fv-m { display: block; width: 100%; padding: 3px 8px; font: 600 13px/1.2 var(--f-texto); text-align: left; color: var(--ci-o); background: none; border: 0; border-radius: 6px; box-shadow: none; } .fv .fv-m:hover, .fv .fv-m.sel { background: var(--ci-f3); filter: none; transform: none; }
+@media (max-width: 960px), (max-height: 520px) { .fv .lt-f { width: 46px; } .fv .lt-c { gap: 3px 5px; } .fv .fv-m { font-size: 12px; padding: 2px 5px; } .fv-ir { padding: 2px 10px 6px; gap: 4px; } .fv .fv-ir button { padding: 3px 8px; font-size: 12.5px; } .fv .lt-clases button { font-size: 12px; padding: 2px 7px; } }
 @media (max-width: 560px) { .lt-r { grid-template-columns: 1fr; } .lt-r header { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; padding-top: 6px; } .lt-sil small { font-size: 9.5px; } }
 
 /* el cuadro de Ayuda: pestañas arriba, sin barras dobles */
