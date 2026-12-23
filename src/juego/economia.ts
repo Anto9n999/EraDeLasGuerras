@@ -524,6 +524,10 @@ export function buscarTrabajo(e: Economia, t: Record<Recurso, number>): Edificio
   b.asig = (b.asig ?? 0) + 1;
   return b;
 }
+/** Edificios a los que se ha puesto a mano menos gente de la que admiten. */
+export const limitados = (e: Economia) => e.edificios.filter((b) => activo(b) && b.colonia === undefined && b.tope !== undefined && b.tope < puestos(b));
+/** Quita los límites puestos a mano y coloca a todos los que estén libres. */
+export function quitarLimites(e: Economia) { for (const b of e.edificios) if (b.tope !== undefined) b.tope = undefined; repartirAuto(e); }
 /** Casillas hasta el almacén (o castillo) más cercano. */
 export function distAlmacen(e: Economia, ciudad: Ciudad, b: Edificio) {
   let d = Math.hypot(b.x - ciudad.x, b.y - ciudad.y);
