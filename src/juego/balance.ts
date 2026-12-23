@@ -18,6 +18,7 @@ export interface Diagnostico {
   texto: string; consejo: string;
   /** edificios que lo arreglarían, en orden de preferencia */
   sugiere: TipoEd[];
+  /** lo que se arregla con un botón en vez de con un edificio */ arregla?: 'limites';
 }
 const ORDEN: Record<Nivel, number> = { mal: 0, aviso: 1, bien: 2 };
 export const productoresDe = (r: Recurso) => E.ORDEN_ED.filter((t) => E.DEF[t].produce?.r === r);
@@ -54,8 +55,11 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   }
   // 👷 trabajo: puestos frente a vecinos
   {
-    const puestos = E.trabajadoresNecesarios(e), manos = HOG.adultos(e), sobran = manos - puestos;
-    if (puestos > manos) {
+    const puestos = E.trabajadoresNecesarios(e), manos = HOG.adultos(e), sobran = manos - puestos, parados = E.libres(e), lim = E.limitados(e), huecos = lim.reduce((s, b) => s + E.puestos(b) - (b.asig ?? 0), 0);
+    if (parados >= 1 && huecos > 0) { // hay gente y hay puestos, pero se limitaron a mano: un solo aviso con la causa
+      const nom = [...new Set(lim.map((b) => E.DEF[b.tipo].nombre.toLowerCase()))];
+      out.push({ id: 'trabajo', icono: '👷', nivel: 'aviso', barra: 0.6, texto: `${parados} sin trabajo y ${huecos} ${huecos > 1 ? 'puestos cerrados' : 'puesto cerrado'}`, consejo: `Limitaste a mano los trabajadores de ${lim.length > 1 ? `${lim.length} edificios` : 'un edificio'} (${nom.slice(0, 3).join(', ')}${nom.length > 3 ? '…' : ''}). Quita los límites y se colocarán solos.`, sugiere: [], arregla: 'limites' });
+    } else if (puestos > manos) {
       const ef = manos / puestos, sitio = viv - pob;
       out.push({ id: 'trabajo', icono: '👷', nivel: ef < 0.7 ? 'mal' : 'aviso', barra: ef, texto: `${puestos - manos > 1 ? `Faltan ${puestos - manos} trabajadores` : 'Falta 1 trabajador'} (rinden al ${Math.round(ef * 100)} %)`,
         // v0.99.438: con camas libres pedía «más casas» mientras al lado decía que sobraba sitio

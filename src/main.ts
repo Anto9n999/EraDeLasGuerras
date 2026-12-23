@@ -50,6 +50,7 @@ import { retratoPrincesa } from './render/princesasNorte';
 import * as GN from './juego/ganado';
 import * as BA from './juego/bosqueAserradero';
 import * as HOG from './juego/hogares';
+import * as CCA from './juego/cercaCampamento';
 import * as AR from './mundo/arboles';
 import { spriteArbol } from './render/arboles';
 import * as NB from './juego/niebla';
@@ -8959,7 +8960,10 @@ $('panel-ed').addEventListener('click', (e) => {
       t.apeaderos = n + 1; avisar(`🚉 Apeadero construido en la vía: el tren comercia por el camino (+${Math.round(FC.BONO_APEADERO * 100)} % de carga).`, 'bien'); A.sonar('construir'); firmaPanel = ''; break; }
     case 'vagon-': { const t = (eco.tren = FC.normalizar(eco.tren)), i = +el.dataset.v!, v = t.vagones[i]; if (!v) break;
       t.vagones.splice(i, 1); for (const [r, q] of Object.entries(FC.devolucion(v)) as [Recurso, number][]) eco.rec[r] += q; firmaPanel = ''; break; }
-    case 'repartir': { E.repartirAuto(eco); break; }
+    case 'repartir': { E.quitarLimites(eco); break; }
+    case 'contratar': { // solo oro: no gasta vecinos, comida ni madera
+      const t = el.dataset.u as TipoU, p = C.precioContrato(t, soldadosRey()); if (eco.rec.oro < p) { avisar('No tienes oro suficiente.', 'mal'); break; }
+      eco.rec.oro -= p; C.entrenar(estado.mil, t); A.sonar('entrenar'); avisar(`${C.DEFU[t].nombre} contratado por ${p} de oro.`, 'bien'); guardar(); break; }
     case 'colonos': { if (b) { const n = el.dataset.n === 'justos' ? COL.colonosJustos(eco.colonias![b.id], E.puestosColonia(eco, b.id), E.plazasColonia(eco, b.id)) : +el.dataset.n!; const q = E.moverColonos(eco, b.id, n); if (!q && n > 0) avisar('No caben más colonos (construye casas en la colonia) o no te quedan ciudadanos.'); } break; } // v0.78
     case 'exp-s': { expSold = Math.max(EX.MIN_TROPAS, Math.min(30, expSold + +el.dataset.d!)); firmaPanel = ''; break; } // v0.80
     case 'exp-m': { expMin = Math.max(EX.MIN_MINEROS, Math.min(EX.MAX_MINEROS, expMin + +el.dataset.d!)); firmaPanel = ''; break; }
@@ -13477,7 +13481,7 @@ function actualizarCombate(dt: number) {
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
     nivelEn: M.nivelEn,
-    ciudad: c,
+    ciudad: c, topeOleada: c ? C.topeOleada(Math.floor(eco.poblacion), c.nivel, E.eraDe(eco)) : undefined,
     torres: cadaRato('torres', () => eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', foso: b.tipo === 'foso', alto: M.esMeseta(b.x + 1, b.y + 1), era: b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'foso' || b.tipo === 'trampa' || b.tipo === 'canon' || b.tipo === 'tesla' ? E.eraDe(eco) : undefined }))
       .concat(MU.torreones(eco).map((m) => { const [x, y] = K.deClave(m.k); return { x: x + 0.5, y: y + 0.5, nivel: 1, alto: true, era: E.eraDe(eco) }; })).concat(AZ.torres(eco).map((q) => ({ x: q.x, y: q.y, nivel: q.nivel, alto: true, era: E.eraDe(eco) }))))
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: gaviotaMar() ? SG.GAVIOTA.nivelCanon : E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: !gaviotaMar() && E.eraDe(eco) >= 3, id: 'barco' }] : [])
@@ -14812,6 +14816,12 @@ function anadirModulo(b: Edificio, id: MOD.IdModulo) {
   avisar(`${d.icono} ${d.nombre} añadido: ya puedes ${b.tipo === 'cuartel' ? 'entrenar sus tropas' : 'fabricar sus vehículos'}.`, 'bien');
   firmaPanel = ''; guardar();
 }
+const soldadosRey = () => estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length + estado.mil.cola.length;
+/** Contratar con oro a los soldados de a pie que ya sabes entrenar. */
+function contratarHtml() {
+  const n = soldadosRey(), L = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === 'cuartel' && (C.DEFU[t].era ?? 1) <= E.eraDe(estado.eco) && !MAQUINAS.has(t) && !C.NECESITA_CRIADERO.has(t) && !MOD.moduloDe(t) && !C.DEFU[t].tec && !ASC.esPolar(t) && E.sabe(estado.eco, 'tr:' + t)).slice(-3);
+  return L.length ? pliegue('contratar', 'Contratar con oro', `<p class="tenue">Vienen de otras tierras: no salen de tus vecinos. Cuantos más soldados tienes, más piden.</p><div class="acciones">${L.map((t) => { const p = C.precioContrato(t, n); return `<button data-acc="contratar" data-u="${t}" data-test="contratar-${t}" ${estado.eco.rec.oro >= p ? '' : 'disabled'}>${C.DEFU[t].nombre} (${p} oro)</button>`; }).join('')}</div>`) : '';
+}
 function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);
   const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
@@ -14826,7 +14836,7 @@ function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   });
   filas.sort((a, b) => +b[1].includes('class="tropa "') - +a[1].includes('class="tropa "')); // lo que ya se puede, primero
   const mods = MOD.esModular(edificio) ? panelModulos(hechos, era, edificio) : '', nm = MOD.modulosDeEd(edificio);
-  return `${cola}${conResto('tropas-' + edificio, filas, 'más adelante', 'tropas')}${mods ? pliegue('modulos-' + edificio, `Módulos · ${nm.filter((id) => hechos.has(id)).length} de ${nm.length} (abren más ${edificio === 'cuartel' ? 'tropas' : 'vehículos'})`, mods) : ''}`;
+  return `${cola}${edificio === 'cuartel' ? contratarHtml() : ''}${conResto('tropas-' + edificio, filas, 'más adelante', 'tropas')}${mods ? pliegue('modulos-' + edificio, `Módulos · ${nm.filter((id) => hechos.has(id)).length} de ${nm.length} (abren más ${edificio === 'cuartel' ? 'tropas' : 'vehículos'})`, mods) : ''}`;
 }
 
 let firmaEj = '';
@@ -18378,11 +18388,19 @@ function flechasHorda() {
 }
 
 // ---------------- Guía de primeros pasos ----------------
+/** el campamento al que manda la guía: se busca solo cuando toca ese objetivo, cada medio minuto */
+let campGuia: { t: number; k: C.Campamento | null } | null = null;
+function campamentoGuia(): C.Campamento | null {
+  const c = estado.ciudad; if (!c) return null; if (campGuia && performance.now() - campGuia.t < 30000) return campGuia.k;
+  const R = CCA.RADIO, L = C.campamentosEn(c.x - R, c.y - R, c.x + R, c.y + R, transP).filter((k) => Math.hypot(k.x - c.x, k.y - c.y) > c.radio + 14 && (estado.mil.arrasados[k.clave] ?? 0) <= RLJ.ahora());
+  const facil = L.filter((k) => k.nivel === 1); campGuia = { t: performance.now(), k: CCA.masCercano(c, facil, transP) ?? CCA.masCercano(c, L, transP) }; return campGuia.k;
+}
+const tocaCampamento = () => !!estado.ciudad && G.PASOS[estado.guia.paso]?.id === 'campamento';
 function contextoGuia(): G.Contexto {
   return { ciudad: estado.ciudad, eco: estado.eco, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length, hordasSuperadas: estado.logros.hordas, campamentos: estado.logros.campamentos, capturas: estado.logros.capturas, crias: estado.logros.crias, nivelRey: H.nivelDe(estado.reino.xp), navegado: !!estado.logros.navegado || !!estado.mil.navegando, reliquias: estado.eco.reliquias?.length ?? 0 };
 }
 function revisarGuia() {
-  const hechos = G.comprobar(estado.guia, contextoGuia());
+  const hechos = G.comprobar(estado.guia, { ...contextoGuia(), hayCampamento: tocaCampamento() ? !!campamentoGuia() : undefined });
   if (!hechos.length) return;
   const ultimo = hechos[hechos.length - 1];
   A.sonar('objetivo');
@@ -18665,14 +18683,16 @@ function pintarBalance() {
   box.hidden = false;
   // lo que ya piden el objetivo o una petición no se abre solo: una cosa, un sitio
   const pt = estado.peticiones.actual, dicho = (d: BL.Diagnostico) => { const s = sugerenciaPosible(d); return pt?.diag === d.id || (!!s && (s === edObjetivo() || !!pt?.tipos.includes(s))); };
-  const tarjetas = pet.split('class="peticion').length - 1, primera = tarjetas > 1 ? undefined : malos.find((d) => !dicho(d)), caben = balanceTodo ? 99 : Math.max(2, (innerHeight < 860 && tarjetas ? 3 : 5) - tarjetas), quedan = malos.length - caben;
+  const tarjetas = pet.split('class="peticion').length - 1, primera = tarjetas > 1 ? undefined : malos.find((d) => !dicho(d)), caben = balanceTodo ? 99 : Math.max(2, (innerHeight < 860 && tarjetas ? 3 : 5) - tarjetas);
   const linea = (d: BL.Diagnostico) => {
     const sug = sugerenciaPosible(d), abierta = balanceAbierto ? balanceAbierto === d.id : d === primera;
     return `<div class="bal ${d.nivel}${abierta ? ' abierta' : ''}" data-bal="${d.id}"><span class="ico">${d.icono}</span><span class="txt">${d.texto}</span><i class="barra"><i style="width:${Math.round(d.barra * 100)}%"></i></i>` +
-      (abierta ? `<p>${d.consejo}</p>${sug ? `<button class="mini primario" data-bal-ed="${sug}">🏗 ${E.DEF[sug].nombre}</button>` : ''}` : '') + '</div>';
+      (abierta ? `<p>${d.consejo}</p>${sug ? `<button class="mini primario" data-bal-ed="${sug}">🏗 ${E.DEF[sug].nombre}</button>` : ''}${d.arregla === 'limites' ? '<button class="mini primario" data-bal-limites data-test="quitar-limites">Quitar los límites</button>' : ''}` : '') + '</div>';
   };
-  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'} · <button class="bal-av" data-avisos title="Los últimos avisos (entre paréntesis, los que no llegaron a salir)">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)})` : ''}</button></span></div>` + pet +
-    malos.slice(0, caben).map(linea).join('') + (quedan > 0 || balanceTodo && malos.length > 2 ? `<button class="bal-mas" data-balmas>${balanceTodo ? 'Ver menos' : `+${quedan} más`}</button>` : '') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>` + prox;
+  // con peticiones encima, lo grave y la falta de casa van antes: si no, quedan debajo y no se ven
+  const orden = [...malos].sort((a, b) => +(b.nivel === 'mal') - +(a.nivel === 'mal') || +(b.id === 'vivienda') - +(a.id === 'vivienda')), arriba = tarjetas ? orden.filter((d) => d.nivel === 'mal' || d.id === 'vivienda').slice(0, 2) : [], resto = orden.filter((d) => !arriba.includes(d)), cabenR = balanceTodo ? 99 : Math.max(1, caben - arriba.length);
+  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'} · <button class="bal-av" data-avisos title="Los últimos avisos (entre paréntesis, los que no llegaron a salir)">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)})` : ''}</button></span></div>` + arriba.map(linea).join('') + pet +
+    resto.slice(0, cabenR).map(linea).join('') + (resto.length > cabenR || balanceTodo && malos.length > 2 ? `<button class="bal-mas" data-balmas>${balanceTodo ? 'Ver menos' : `+${resto.length - cabenR} más`}</button>` : '') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>` + prox;
 }
 /** En pantallas pequeñas la tarjeta no cabe: «Tu ciudad pide» es el primer apartado de Vecinos. */
 const balanceEnVecinos = () => getComputedStyle($('balance')).display === 'none' && !$('balance').hidden;
@@ -18680,6 +18700,7 @@ $('balance').addEventListener('click', clicBalance);
 function clicBalance(e: Event) {
   const t = e.target as HTMLElement;
   if (t.closest('[data-avisos]')) { abrirAvisos(); return; }
+  if (t.closest('[data-bal-limites]')) { E.quitarLimites(estado.eco); avisar('Límites quitados: los que estaban libres ya tienen trabajo.', 'bien'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); return; }
   if (t.closest('[data-balmas]')) { balanceTodo = !balanceTodo; firmaBalance = ''; balanceT = 0; pintarBalance(); return; }
   if (t.closest('[data-esposa]')) { estado.desbloqueado.imperios = 1; actualizarBotones(); abrirImperios(); return; }
   { const ab = t.closest<HTMLElement>('[data-aud]'); if (ab) { responderAudiencia(ab.dataset.aud === 'si'); firmaBalance = ''; balanceT = 0; pintarBalance(); return; } }
@@ -18717,7 +18738,8 @@ function pintarGuia() {
   $('mini-obj').hidden = !vis;
   if (!vis) return;
   const p = G.PASOS[g.paso], faltan = PDI.vecinosQueFaltan(estado.eco.saber, p.id, estado.eco.poblacion);
-  const firma = `${g.paso}${g.oculta}${faltan}`;
+  const camp = tocaCampamento() ? campamentoGuia() : null, donde = camp ? rumboA(camp.x, camp.y) : '';
+  const firma = `${g.paso}${g.oculta}${faltan}${donde}`;
   if (firma === firmaGuia) return;
   firmaGuia = firma;
   box.classList.toggle('plegada', g.oculta);
@@ -18726,11 +18748,13 @@ function pintarGuia() {
     ? `<button data-guia="mostrar" data-test="guia-mostrar">Guía ${g.paso + 1}/${G.PASOS.length}: ${p.titulo}</button>`
     : `<div class="cab"><b>Objetivo ${g.paso + 1} de ${G.PASOS.length}</b><button data-guia="ocultar" title="Plegar">–</button></div>
        <div class="pasos"><div style="width:${(g.paso / G.PASOS.length) * 100}%"></div></div>
-       <div class="obj">${p.titulo}</div><p>${p.texto}</p>${faltan ? `<small>${E.DEF[PDI.EDIFICIO_DE[p.id] as TipoEd].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}`;
+       <div class="obj">${p.titulo}</div><p>${p.texto}</p>${faltan ? `<small>${E.DEF[PDI.EDIFICIO_DE[p.id] as TipoEd].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${donde}.</p>` : ''}${G.sePuedeDejar(g) ? `<div class="acciones">${camp ? '<button class="mini primario" data-guia="ver">Ver dónde está</button>' : ''}<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button></div>` : ''}`;
 }
 $('guia').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-guia]');
   if (!b) return;
+  if (b.dataset.guia === 'ver') { const k = campamentoGuia(); if (k) { revelar(k.x, k.y, 12); if (estado.modo === 'rey') cambiarModo('aerea'); cam.x = k.x; cam.y = k.y; } return; }
+  if (b.dataset.guia === 'dejar') { estado.guia.paso++; firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
   estado.guia.oculta = b.dataset.guia === 'ocultar';
   firmaGuia = '';
   pintarGuia();

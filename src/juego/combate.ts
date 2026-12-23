@@ -507,6 +507,8 @@ export const ladoPantalla = { f: (dx: number, _dy: number) => dx < 0 };
 const aIzquierda = (dx: number, dy: number) => ladoPantalla.f(dx, dy);
 /** Saurios de la oleada n (1, 2, 3…) según el nivel del castillo. */
 export const tamHorda = (oleada: number, nivelCastillo: number, era = 1) => 1 + Math.floor(oleada * 1.5) + (nivelCastillo - 1) * 2 + (era - 1) * 2;
+/** Hasta qué oleada cuenta la fuerza de la horda: crece con la ciudad (vecinos, castillo y era), no solo con el tiempo. Si la ciudad mengua, la siguiente viene más floja. */
+export const topeOleada = (vecinos: number, nivelCastillo: number, era: number) => 1 + Math.floor(vecinos / 12) + nivelCastillo + (era - 1) * 2;
 export const CAPTURA_S = 2.5, AGOTADA_S = 15, DIST_CAPTURA = 2.2, DIST_HUEVO = 2.6;
 
 export function nuevoCombate(): Combate {
@@ -568,6 +570,7 @@ export interface Entorno {
   /** segundos que un enemigo cuerpo a cuerpo levanta el arma antes de pegar al Rey (0 = pega al instante): da tiempo a esquivar o a parar */ amago?: number;
   /** v0.99.65: lo que para la armadura del Rey por tipo de daño (0-0,75) y daño que devuelve (púas) */ resistRey?: Partial<Record<AG.TipoDano, number>>; espinasRey?: number;
   rey: { x: number; y: number };
+  /** fuerza máxima de la próxima horda (topeOleada) */ topeOleada?: number;
   ciudad: { x: number; y: number; radio: number; nivel: number; rot?: number } | null;
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; alto?: boolean; era?: number; id?: string }[];
   /** v0.50: puestos avanzados: cerca de ellos el Rey se cura deprisa. */
@@ -851,8 +854,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     else if (c.horda.proxima <= 0) {
       c.horda.proxima = ENTRE_HORDAS;
       c.horda.oleada++;
+      const fuerza = Math.min(c.horda.oleada, env.topeOleada ?? Infinity);
       const era = env.era ?? 1;
-      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada + (c.horda.extra ?? 0), Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
+      const n = Math.max(2, Math.round(tamHorda(fuerza + (c.horda.extra ?? 0), Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
       c.horda.extra = undefined;
       // v0.99.246: antes de salir, la horda mira tu ejército y tus defensas, y recuerda cómo le fue la última vez
       const mem = (c.ia ??= IA.nuevaMemoria());
@@ -871,7 +875,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
       if (EJS.hordaPropia(plan?.imperio)) {
         // v0.99.123: si la manda un imperio o reino con ejército propio, la horda son SUS soldados
-        const tipos = EJS.tropa(plan!.imperio, n), m0 = (1 + 0.04 * Math.max(0, c.horda.oleada - 5)) * EJS.escalaEra(era);
+        const tipos = EJS.tropa(plan!.imperio, n), m0 = (1 + 0.04 * Math.max(0, fuerza - 5)) * EJS.escalaEra(era);
         for (const t of tipos) crear(c, t, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan!.imperio, mult: m0 });
         const cuenta: Record<string, number> = {}; for (const t of tipos) cuenta[DEFU[t].nombre] = (cuenta[DEFU[t].nombre] ?? 0) + 1;
         sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `¡Te ataca un ejército! Lo manda: ${plan!.texto}. Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${v > 1 ? HO.plural(k.toLowerCase()) : k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
@@ -879,14 +883,14 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         c.horda.inicial = c.unidades.filter((x) => x.horda && x.vida > 0).length; c.horda.desbandada = false; // v0.99.247
       } else {
         // v0.99.4: cada horda la trae un clan (hordas.ts), con su caudillo y su habilidad; si la manda un imperio, lo contrata él
-        const ph = HO.planHorda(c.horda.oleada, era, n, Math.random, c.horda.clan, IA.pesosPapel(mem));
+        const ph = HO.planHorda(fuerza, era, n, Math.random, c.horda.clan, IA.pesosPapel(mem));
         c.horda.clan = HO.siguienteClan(era, Math.random);
         for (const vi of ph.variantes) {
           const v = HO.VARIANTES[vi];
-          crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * (1 + 0.04 * Math.max(0, c.horda.oleada - 5)) });
+          crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * (1 + 0.04 * Math.max(0, fuerza - 5)) });
         }
         // v0.99.8: especialistas de asedio: escaladores, transportes voladores con tropas dentro y voladores
-        const pa = AS.planAsedio(c.horda.oleada, era, n), ci = HO.CLANES.indexOf(ph.clan), m0 = 1 + 0.04 * Math.max(0, c.horda.oleada - 5);
+        const pa = AS.planAsedio(fuerza, era, n), ci = HO.CLANES.indexOf(ph.clan), m0 = 1 + 0.04 * Math.max(0, fuerza - 5);
         const tropa = ph.variantes.filter((vi) => HO.VARIANTES[vi].papel.id !== 'caudillo');
         for (let i = 0; i < pa.escaladores; i++) crear(c, 'escalador', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
         for (let i = 0; i < pa.arietes; i++) crear(c, 'ariete_saurio', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
@@ -1516,6 +1520,8 @@ function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano 
   }
 }
 
+/** Soldado que viene de fuera a cambio solo de oro (no sale de tus vecinos): lo que cuesta entrenarlo y su paga, más caro cuantos más soldados tengas. */
+export const precioContrato = (tipo: TipoU, soldados: number) => Math.round(((50 + Object.values(DEFU[tipo].coste ?? {}).reduce((s, n) => s + (n ?? 0), 0)) * (1 + 0.05 * soldados)) / 5) * 5;
 export function entrenar(c: Combate, tipo: TipoU) {
   c.cola.push({ tipo, t: DEFU[tipo].entreno ?? 8 });
 }
