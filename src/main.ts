@@ -11054,7 +11054,7 @@ function dibujar3D(dt: number) {
   } else v.ponerCapa(null, capaXY[0] - LADO_CAPA / 2, capaXY[1] - LADO_CAPA / 2, LADO_CAPA, LADO_CAPA);
   // 2) personajes, animales y edificios sin modelo: cada uno en su celda, con su dibujo de siempre
   if (ahora > tCeldas) {
-    tCeldas = ahora + (adapta.paso > 1 ? 30 : 0); lam3 ??= lienzo(2048, altoLam) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; if (lam3.c.height !== altoLam) lam3.c.height = altoLam;
+    tCeldas = ahora + (adapta.paso > 1 ? 30 : estado.modo === 'rey' ? 0 : 12); lam3 ??= lienzo(2048, altoLam) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; if (lam3.c.height !== altoLam) lam3.c.height = altoLam;
     const g = lam3.c.getContext('2d')!, L: Lam3[] = [], sombra: [number, number, number][] = []; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 2048, altoLam); encima3D = []; cielo3D = [];
     const objs = listaObjetos(ajenas, c, Math.max(32, cam.s)), tarea: { w: number; h: number; o: Obj; s: number; x?: number; y?: number; baja: number; sube: number }[] = [];
     if (colocando && cr && !v.tieneModelo(colocando, era)) { const q = { id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }; objs.push({ y: cr.y, ed: q, f: () => dibujarEdificio(q, 0.7) }); }
@@ -11066,16 +11066,16 @@ function dibujar3D(dt: number) {
       if (o.t) { tarea.push({ w: o.t[0], h: o.t[1], o, s: MP3, baja: 16, sube: 0 }); continue; }
       tarea.push(o.p ? { w: 72, h: 80, o, s: MP3, baja: 16, sube: 0 } : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
     }
-    tarea.sort((a, b) => b.h - a.h); let x = 0, y = 0, fila = 0, falta = false;
+    const borde = 420 * e; tarea.sort((a, b) => b.h - a.h); let x = 0, y = 0, fila = 0, falta = false;
     for (const q of tarea) {
       if (x + q.w > 2048) { x = 0; y += fila; fila = 0; } if (y + q.h > altoLam) { falta = true; continue; } const cx = x, cy = y; x += q.w; fila = Math.max(fila, q.h);
-      const k = { x: q.x ?? NaN, y: q.y ?? NaN, ax: cx + q.w / 2, ay: cy + q.h - q.baja }; celda = k; g.save(); g.beginPath(); g.rect(cx, cy, q.w, q.h); g.clip();
-      MP.ponerProyeccion(cam, (a, b) => { if (Number.isNaN(k.x)) { k.x = a; k.y = b; } return [k.ax + (a - k.x) * q.s, k.ay + (b - k.y) * q.s]; }); // el primer punto que pide es donde pisa
-      conCamara(g, { x: cam.x, y: cam.y, s: q.s, W: 2048, H: 2048 }, q.o.f); g.restore(); celda = null; if (Number.isNaN(k.x)) continue;
+      const k = { x: q.x ?? NaN, y: q.y ?? NaN, ax: cx + q.w / 2, ay: cy + q.h - q.baja }; let fuera = false; // fuera de la pantalla: no gasta celda celda = k; g.save(); g.beginPath(); g.rect(cx, cy, q.w, q.h); g.clip();
+      MP.ponerProyeccion(cam, (a, b) => { if (Number.isNaN(k.x)) { k.x = a; k.y = b; if (!q.o.rey) { const [X, Y] = v.aPantalla(a, b); if (X < -borde || Y < -borde || X > cam.W + borde || Y > cam.H + borde) { fuera = true; k.ax = k.ay = -9e3; } } } return [k.ax + (a - k.x) * q.s, k.ay + (b - k.y) * q.s]; }); // el primer punto que pide es donde pisa
+      conCamara(g, { x: cam.x, y: cam.y, s: q.s, W: 2048, H: 2048 }, q.o.f); g.restore(); celda = null; if (fuera || Number.isNaN(k.x)) { x = cx; continue; }
       const pie = q.o.ed || q.o.cas ? (HU3(q.o, c)) : 0, s3 = q.o.vuela ? v.aire(k.x, k.y) : v.sitio(k.x, k.y - pie); if (salto && q.o.rey) s3[2] = SAL.alturaSalto(Math.min(1, salto.t / salto.dur), v.sitio(salto.x0, salto.y0)[2], v.sitio(salto.x1, salto.y1)[2], 26); L.push({ rey: q.o.rey, x: s3[0], y: s3[1], z: s3[2], r: [cx, cy, q.w, q.h], ax: q.w / 2, ay: q.baja + q.sube, w: q.w, h: q.h }); if (q.o.p) sombra.push(s3);
     }
     // la lámina, solo tan alta como haga falta (se sube a la tarjeta 30 veces por segundo)
-    MP.ponerProyeccion(null); altoLam = falta ? Math.min(2048, altoLam * 2) : y + fila < altoLam * 0.4 && altoLam > 256 ? altoLam / 2 : altoLam; v.motor.ponerVivas(L, sombra, lam3.c);
+    MP.ponerProyeccion(null); altoLam = falta ? Math.min(2048, altoLam * 2) : y + fila < altoLam * 0.4 && altoLam > 256 ? altoLam / 2 : altoLam; v.motor.ponerVivas(L, sombra, L.length ? lam3.c : null, y + fila);
     // luces que no salen de un modelo: el farol del Rey y las farolas
     const luces: number[][] = []; if (c && estado.mil.rey.muerto <= 0) luces.push([...v.sitio(estado.rey.x, estado.rey.y), estado.rey.y >= M.Y_SUP ? 0.9 : 0.7, 1]); for (const b of eds) if (b.tipo === 'farola' && b.obra <= 0 && !v.tieneModelo(b.tipo, era) && Math.abs(b.x - cam.x) < VE3 && Math.abs(b.y - cam.y) < VE3) luces.push([...v.sitio(b.x + 1, b.y + 1), 0.9, 1]); v.motor.ponerExtras(luces);
   }
@@ -18675,12 +18675,14 @@ function htmlPeticion(): string {
 }
 /** El edificio que pide el objetivo de ahora (si se ve). */
 function edObjetivo(): TipoEd | null { const g = estado.guia; return g.oculta || g.paso >= G.PASOS.length ? null : (PDI.EDIFICIO_DE[G.PASOS[g.paso].id] as TipoEd | undefined) ?? null; }
-let balanceTodo = false;
+let balanceTodo = false, balancePend = false;
+/** dónde estaba la cámara y cuándo se movió por última vez */
+let marcha = { x: 0, y: 0, s: 1, t: -1e9 };
 function pintarBalance() {
   const box = $('balance'), c = estado.ciudad;
   if (!c || enInicio || enTutorial() || !estado.desbloqueado['construir' as DB.IdPieza]) { box.hidden = true; return; } // en el tutorial manda el tutorial
   const ahora = performance.now();
-  if (ahora - balanceT < 900 && firmaBalance) return;
+  if (firmaBalance && ahora - balanceT < (ahora - marcha.t < 200 ? 3000 : 900)) return; // con el mapa en marcha, más de tarde en tarde
   balanceT = ahora;
   const ds = BL.diagnostico(estado.eco, c);
   // cuando un problema se arregla, se celebra: así se entiende qué ha hecho cada edificio
@@ -19464,7 +19466,6 @@ function hud() {
   pintarRPG();
   pintarGuia();
   pintarHisHud(); revisarCartaHistoria();
-  pintarBalance();
   const r = estado.rey;
   const tRey = M.tipoEn(r.x, r.y), arbolRey = AR.especieEn(tRey, Math.floor(r.x), Math.floor(r.y));
   $('i-terreno').textContent = M.NOMBRE_TIPO[tRey] + (arbolRey >= 0 ? ' · 🌳 ' + AR.ESPECIES[arbolRey].nombre : '');
@@ -19626,7 +19627,8 @@ function bucle(ahora: number) {
   if (ahora > tMini) { tMini = ahora + 110; dibujarMinimapa(); }
   cicloNube();
   hudT += dt;
-  if (hudT > 0.15) { hudT = 0; hud(); }
+  if (Math.hypot(cam.x - marcha.x, cam.y - marcha.y) * cam.s > 2 || Math.abs(cam.s / marcha.s - 1) > 0.004) marcha = { x: cam.x, y: cam.y, s: cam.s, t: performance.now() };
+  if (balancePend && hudT > 0.06) { balancePend = false; pintarBalance(); } else if (hudT > 0.15) { hudT = 0; hud(); balancePend = true; } // en otro fotograma: los dos juntos daban un tirón
   RD.correr(monitor, 3); // v0.99.89: tareas de fondo solo si el equipo va sobrado
   requestAnimationFrame(bucle);
 }
