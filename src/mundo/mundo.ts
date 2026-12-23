@@ -296,6 +296,8 @@ function continenteSur(x: number, y: number) {
   c -= (1 - suave(bq, bq + 900, d)) * 0.95; if (d < BANQUISA_SUR) c = Math.min(c, 0.4);
   const b = (Math.min(wx - 2000, ANCHO - wx, SUR - d) - 1300 * orla(x, y, 606)) / 2200;
   if (b < 1) c -= (1 - Math.max(0, b)) * (1 - Math.max(0, b)) * 1.3;
+  // v0.99.440: icebergs sueltos por el hielo grueso, como en la banquisa del norte
+  if (enBandaIceberg(y) && c < 0.4) { const isl = fbm(x / 110, y / 110, S + 305, 3), zona = fbm(x / 1500, y / 1500, S + 306, 2); if (zona > 0.42 && isl > 0.7) return 0.5 + (isl - 0.7) * 2.6; }
   // v0.99.332: tierra firme bajo los dos biomas únicos (con un borde suave hasta la costa de alrededor)
   const zu = Math.min(distZona(PRADO_UNI, x, y, 331), distZona(GLACIAR_ROSA, x, y, 332));
   if (zu < 1.3) { const w = 1 - suave(1, 1.3, zu); c = c * (1 - w) + 0.66 * w; }
@@ -441,7 +443,7 @@ function sierra(x: number, y: number, h: number) {
 function alturaBase(x: number, y: number, c = continente(x, y)) {
   if (c < 0.5) return 0;
   let h = sierra(x, y, altura(x, y, c) * 2.3);
-  if (y < 0) h = alturaNorte(x, y, h);
+  if (y < 0 || y >= ALTO) h = alturaNorte(x, y, h);
   else if (x < 0) h = alturaPoniente(x, y, h);
   else if (x >= ANCHO_VIEJO) h = alturaReinado(x, y, h);
   return h;
@@ -519,7 +521,8 @@ export const centrosGrietas = (): { x: number; y: number; r: number }[] => {
 function alturaNorte(x: number, y: number, h: number) {
   return enBandaIceberg(y) ? Math.min(NIVEL_MAX + 0.99, h + 1.4) : h;
 }
-export const enBandaIceberg = (y: number) => -y > DESHIELO + 300 && -y < BANQUISA - 300;
+/** franja con icebergs: la banquisa del norte (Z4) y, desde la v0.99.440, la del sur (Z5) */
+export const enBandaIceberg = (y: number) => { const d = y < 0 ? -y : y - ALTO; return d > DESHIELO + 300 && d < BANQUISA - 300; };
 /** Altura continua medida en niveles (la terraza de un punto es su parte entera). Bajo el mar, 0. Con los valles de los ríos. */
 export function alturaNiveles(x: number, y: number, c = continente(x, y)) {
   if (y >= Y_SUP) return 0; // la capa subterránea es llana
@@ -937,6 +940,7 @@ function biomaPoniente(x: number, y: number, nivel: number, b: number): number {
 }
 /** v0.99.306: Z5. Desierto de nieve (más helado que la Z4), con cumbres y glaciares en lo alto. */
 function biomaSur(x: number, y: number, nivel: number): number {
+  if (enBandaIceberg(y)) return T.ICEBERG; // v0.99.440
   if (enPradoUni(x, y)) return T.PRADO_UNICORNIO; // v0.99.332
   if (enGlaciarRosa(x, y)) return T.HIELO_ROSA;
   if (nivel >= NIVEL_NIEVE - 1) return T.CUMBRE;

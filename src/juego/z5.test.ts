@@ -7,6 +7,14 @@ describe('z5', () => {
     expect(new Set(Z.MINERALES.map((m) => m.id)).size).toBe(100);
     for (const b of Z.BIOMAS_Z5) { expect(b.minerales.length).toBe(5); expect(b.animales.length).toBeGreaterThanOrEqual(3); expect(b.monstruos.length).toBeGreaterThanOrEqual(2); expect(b.vegetacion.length).toBeGreaterThanOrEqual(2); }
   });
+  it('la llave de la Z5 se consigue en la Z4: un reino rendido y materiales de sus colonias', () => {
+    const z = Z.nuevoZ5(), hay = (h: number, p: number) => (m: string) => (m === 'petroleo' ? p : h);
+    expect(Z.motivoPesado(z, false, true, 4, hay(99, 99))).toMatch(/rompehielos normal/);
+    expect(Z.motivoPesado(z, true, true, 0, hay(99, 99))).toMatch(/reino del hielo/);
+    expect(Z.motivoPesado(z, true, true, 1, hay(3, 99))).toMatch(/tienes 3/);
+    expect(Z.motivoPesado(z, true, false, 1, hay(12, 10))).toMatch(/Puerto/);
+    expect(Z.motivoPesado(z, true, true, 1, hay(12, 10))).toBeNull();
+  });
   it('rompehielos pesado y bombas', () => {
     expect(Z.puedeCruzarHieloGrueso(1)).toBe(false); expect(Z.puedeCruzarHieloGrueso(2)).toBe(true);
     const z = Z.nuevoZ5();
