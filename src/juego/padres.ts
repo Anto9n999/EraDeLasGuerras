@@ -2,6 +2,7 @@
 // entre 30 (15 y 15). Al menos uno tiene que ser noble: sin sangre noble no hay corona. Cada uno da bonos distintos
 // que leen las mismas funciones que el árbol de habilidades (habilidades.ts). Al confirmar se cuenta un pequeño
 // contexto aleatorio (solo narrativo) según la pareja elegida.
+import { coma } from './numeros';
 
 /** Lo que puede mejorar un padre. ataque/vida: puntos fijos del Rey; el resto, fracciones (0.1 = +10 %) o puntos de felicidad. */
 export type ClaveBono = 'ataque' | 'vida' | 'vel' | 'impuestos' | 'obras' | 'felicidad' | 'venta' | 'investigacion' | 'captura' | 'recurso' | 'bestias' | 'tropas';
@@ -154,8 +155,8 @@ export const bono = (e: ConPadres, k: ClaveBono) => (e.padres ? bonosDe(e.padres
 
 const PCT = (v: number) => `+${Math.round(v * 100)} %`;
 const TXT: Record<ClaveBono, (v: number) => string> = {
-  ataque: (v) => `+${v} de ataque del Rey`, vida: (v) => `+${v} de vida del Rey`, vel: (v) => `el Rey camina ${PCT(v)} más rápido`,
-  impuestos: (v) => `${PCT(v)} de oro de impuestos`, obras: (v) => `obras ${PCT(v)} más rápidas`, felicidad: (v) => `+${v} de felicidad`,
+  ataque: (v) => `+${coma(v)} de ataque del Rey`, vida: (v) => `+${v} de vida del Rey`, vel: (v) => `el Rey camina ${PCT(v)} más rápido`,
+  impuestos: (v) => `${PCT(v)} de oro de impuestos`, obras: (v) => `obras ${PCT(v)} más rápidas`, felicidad: (v) => `+${coma(v)} de felicidad`,
   venta: (v) => `el mercado paga ${PCT(v)} al vender`, investigacion: (v) => `investigación ${PCT(v)} más rápida`,
   captura: (v) => `${PCT(v)} de probabilidad de capturar bestias`, recurso: (v) => `${PCT(v)} de comida, madera y piedra`,
   bestias: (v) => `${PCT(v)} de vida de tus bestias`, tropas: (v) => `${PCT(v)} de ataque de tropas y torres`,

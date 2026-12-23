@@ -6,6 +6,7 @@
 // espadas da fama de espadas, entrenar tropas da fama de ejército, navegar da fama de mar... Aprender un punto gasta la
 // fama de su rama. Las ramas de un arma o armadura concreta solo crecen usándola; para abrir una nueva sirve la fama de combate.
 // Al empezar solo se sabe: el castillo, la casa, el campo y las armas básicas.
+import { coma } from './numeros';
 import { DEF, ORDEN_ED, REQUISITO, type TipoEd, type Saber, type Coste } from './economia';
 import { APARTADOS } from './menuConstruir';
 import { DEFU, ENTRENABLES, type TipoU } from './combate';
@@ -73,8 +74,6 @@ function tipoPieza(id: string, d: { hueco: string; nombre: string; tipo?: string
 
 /** v0.99.287: las estadísticas del Rey que se entrenan en el árbol (cuánto da cada nivel). */
 export type StatRey = 'vida' | 'ataque' | 'vel' | 'defensa' | 'aguante' | 'ritmo' | 'regen';
-/** decimales con coma, como en todo el juego */
-const coma = (v: number, dec: number) => String(+v.toFixed(dec)).replace('.', ',');
 export const STATS_REY: { id: StatRey; nombre: string; desc: string; paso: number; texto: (v: number) => string }[] = [
   { id: 'vida', nombre: 'Vigor', desc: 'Más vida máxima', paso: 6, texto: (v) => `${Math.round(v)} de vida` },
   { id: 'ataque', nombre: 'Fuerza', desc: 'Más daño con cada golpe', paso: 0.5, texto: (v) => `${coma(v, 1)} de daño` },

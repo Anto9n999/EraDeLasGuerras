@@ -1,5 +1,6 @@
 // v1.7: EL LIBRO DEL MUNDO (índice/bestiario). Lógica pura: arma las entradas de cada capítulo a partir de los datos del juego.
 // Cada entrada tiene una clave de descubrimiento: si el jugador la conoce se ve entera; si no, solo la silueta y «???».
+import { coma } from './numeros';
 import * as DS from './descubrimiento';
 import * as RZ from './rarezas';
 import * as PS from './pesca';
@@ -82,12 +83,12 @@ export function todas(): Entrada[] {
     L.push({ id, cap: 'tropas', nombre: u.nombre, desc: u.desc, clave: claveTropa(id), rareza: rarezaPorNivel((u.era ?? 0) * 3 + 1), subtitulo: u.en ? `Se entrena en: ${u.en}` : 'Se entrena en: cuartel', datos: [...datosU(u), `💰 Coste: ${coste}`] });
   }
   for (const [id, q] of Object.entries(H.EQUIPO)) {
-    const b = [q.ataque ? `⚔ +${q.ataque} ataque` : '', q.vida ? `❤ +${q.vida} vida` : '', q.vel ? `👟 +${q.vel} velocidad` : '', q.oro ? `🪙 +${q.oro} oro` : ''].filter(Boolean);
+    const b = [q.ataque ? `⚔ +${q.ataque} ataque` : '', q.vida ? `❤ +${q.vida} vida` : '', q.vel ? `👟 +${coma(q.vel)} velocidad` : '', q.oro ? `🪙 +${q.oro} oro` : ''].filter(Boolean);
     L.push({ id, cap: 'armas', nombre: q.nombre, desc: q.desc, clave: claveEquipo(id), rareza: rarezaPorNivel(q.nivel), subtitulo: `${q.hueco} · nivel ${q.nivel}`, datos: [...b, `🔨 Se forja con: ${Object.entries(q.coste).map(([k, v]) => `${v} ${k}`).join(', ')}`] });
   }
-  for (const p of MI.PICOS) L.push({ id: p.id, cap: 'armas', nombre: p.nombre, desc: `Abre los minerales de dureza ${p.nivel}.`, clave: clavePico(p.id), rareza: rarezaPorTier(p.nivel), subtitulo: `pico · nivel ${p.nivel}`, color: p.color, datos: [`⛏ Dureza que rompe: ${p.nivel}`, `🛠 Aguanta ${p.durabilidad} golpes`, `⚡ Velocidad ×${p.velocidad}`] });
+  for (const p of MI.PICOS) L.push({ id: p.id, cap: 'armas', nombre: p.nombre, desc: `Abre los minerales de dureza ${p.nivel}.`, clave: clavePico(p.id), rareza: rarezaPorTier(p.nivel), subtitulo: `pico · nivel ${p.nivel}`, color: p.color, datos: [`⛏ Dureza que rompe: ${p.nivel}`, `🛠 Aguanta ${p.durabilidad} golpes`, `⚡ Velocidad ×${coma(p.velocidad)}`] });
   for (const m of Z5.MINERALES) { const b = Z5.biomaZ5(m.bioma)!; L.push({ id: 'z5_' + m.id, cap: 'minerales', nombre: m.nombre, desc: `Mineral exclusivo del bioma «${b.nombre}» (cuevas del sur, Z5). Con él se talla un amuleto o se levanta una estatua.`, clave: claveMineralZ5(m.id), rareza: rarezaPorTier(m.rareza * 2), subtitulo: `cueva · rareza ${m.rareza}`, color: b.color, datos: [`Bioma: ${b.nombre}`, `Amuleto: sube ${m.stat} un ${Z5.BONO_AMULETO[m.rareza]} %`, 'Se pica en los filones de las cuevas (E)'] }); }
-  for (const m of Object.values(MI.MINERALES)) L.push({ id: m.id, cap: 'minerales', nombre: m.nombre, desc: `Mineral de dureza ${m.tier}. Da ${m.rec}.`, clave: claveMineral(m.id), rareza: rarezaPorTier(m.tier), subtitulo: `${m.icono} nivel ${m.tier}`, color: m.color, datos: [`⛏ Pico mínimo: nivel ${m.tier}`, `📦 Se convierte en: ${m.rec} (×${m.mult})`, `🌍 Aparece en: ${m.amb.join(', ')}`] });
+  for (const m of Object.values(MI.MINERALES)) L.push({ id: m.id, cap: 'minerales', nombre: m.nombre, desc: `Mineral de dureza ${m.tier}. Da ${m.rec}.`, clave: claveMineral(m.id), rareza: rarezaPorTier(m.tier), subtitulo: `${m.icono} nivel ${m.tier}`, color: m.color, datos: [`⛏ Pico mínimo: nivel ${m.tier}`, `📦 Se convierte en: ${m.rec} (×${coma(m.mult)})`, `🌍 Aparece en: ${m.amb.join(', ')}`] });
   for (const [id, d] of Object.entries(E.DEF)) L.push({ id, cap: 'edificios', nombre: d.nombre, desc: d.desc, clave: claveEdificio(id), rareza: rarezaPorPoder(Object.values(d.coste).reduce((a, n) => a + (n ?? 0), 0) / 4), datos: [`🔨 Coste: ${Object.entries(d.coste).map(([k, v]) => `${v} ${k}`).join(', ') || 'gratis'}`, `👷 Trabajadores: ${d.trabajadores}`, `⏱ Obra: ${d.obra} s`] });
   for (const i of IM.IMPERIOS) L.push({ id: i.id, cap: 'imperios', nombre: i.nombre, desc: i.lema, clave: DS.claveImperio(i.id), rareza: i.actitud === 'hostil' ? 'Raro' : i.actitud === 'neutral' ? 'Poco común' : 'Común', subtitulo: `${i.vocacion} · ${i.actitud}`, color: i.color, datos: [`🏛 Capital: ${i.capital}`, `🏘 Aldeas: ${i.aldeas.join(', ')}`] });
   for (const id of RZ.IDS_RAREZA) { const r = RZ.def(id); L.push({ id, cap: 'rarezas', nombre: r.nombre, desc: r.desc, clave: RZ.claveRareza(id), rareza: DS.RAREZAS[Math.min(4, r.rareza)], color: r.c1, subtitulo: `${r.forma === 'flor' ? 'flor' : 'criatura'} · sale ${RZ.NOMBRE_COND[r.cond]}`, datos: [`Solo sale ${RZ.NOMBRE_COND[r.cond]}`] }); } // v0.99.363

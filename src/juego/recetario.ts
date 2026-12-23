@@ -1,6 +1,7 @@
 /** v0.93: RECETARIO DEL REINO. 30 recetas que se preparan UNA vez y dan una mejora PERMANENTE (al Rey o a la ciudad).
  *  Cada una pide muestras de plantas concretas (del registro del reino: se gastan), un ingrediente de la mochila y oro.
  *  Entre todas piden TODAS las plantas del juego: lo común primero, lo raro y de temporada en las últimas. */
+import { coma } from './numeros';
 import { PLANTAS, IDS_PLANTAS, rarezaPlanta, type IdItem } from './flora';
 
 export const NUM_RECETAS = 30;
@@ -17,7 +18,7 @@ export interface RecetaReino { id: string; nombre: string; mejora: Mejora; valor
 export const muestrasDe = (id: string) => { const r = rarezaPlanta(id); return r === 'Común' ? 3 : r === 'Poco común' ? 2 : 1; };
 /** Valor de la mejora: vida y ataque en puntos; el resto, en tanto por uno (0.03 = +3 %). */
 export const valorDe = (m: Mejora, i: number) => (m === 'vida' ? 15 + i * 3 : m === 'ataque' ? 1 + Math.floor(i / 6) : Math.round((0.02 + i * 0.001) * 1000) / 1000);
-const textoMejora = (m: Mejora, v: number) => (m === 'vida' ? `+${v} de vida máxima del Rey` : m === 'ataque' ? `+${v} de ataque del Rey` : m === 'obras' ? `obras un ${Math.round(v * 1000) / 10} % más rápidas` : `+${Math.round(v * 1000) / 10} % de ${m}`);
+const textoMejora = (m: Mejora, v: number) => (m === 'vida' ? `+${v} de vida máxima del Rey` : m === 'ataque' ? `+${v} de ataque del Rey` : m === 'obras' ? `obras un ${coma(v * 100, 1)} % más rápidas` : `+${coma(v * 100, 1)} % de ${m}`);
 
 const orden = [...IDS_PLANTAS].sort((a, b) => (PLANTAS[b].rar ?? PLANTAS[b].peso) - (PLANTAS[a].rar ?? PLANTAS[a].peso));
 export const RECETAS_REINO: RecetaReino[] = Array.from({ length: NUM_RECETAS }, (_, i) => {

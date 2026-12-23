@@ -1,6 +1,7 @@
 // v0.99.195 — FICHA de un edificio para el menú de construir (como los menús de Cities: Skylines o del modo
 // construir de Los Sims): todo lo que hay que saber ANTES de colocarlo, en datos ordenados. Lógica pura: el dibujo,
 // en main.ts (menú y tarjeta flotante al pasar el ratón o mantener pulsado en el móvil).
+import { coma } from './numeros';
 import { DEF, ERAS, NOMBRE_RECURSO, REQUISITO, RECURSOS, type Economia, type Recurso, type TipoEd, eraDe, faltaRequisito } from './economia';
 import { texto as textoHogar } from './hogares';
 import { textoMejoraEra, tieneMejoraEra } from './mejorasEra';
@@ -58,7 +59,7 @@ export function fichaEdificio(t: TipoEd, eco: Economia, nivelCastillo = 1, libre
   if (d.vivienda) datos.push({ icono: '🏠', etiqueta: 'Vivienda', valor: textoHogar(d.vivienda), bien: true });
   if (d.almacen) datos.push({ icono: '📦', etiqueta: 'Almacén', valor: `+${d.almacen} de capacidad`, bien: true });
   if (d.trabajadores) datos.push({ icono: '👷', etiqueta: 'Trabajadores', valor: `${d.trabajadores}` });
-  datos.push({ icono: '⏱', etiqueta: 'Obra', valor: d.obra >= 60 ? `${Math.round(d.obra / 6) / 10} min` : `${d.obra} s` });
+  datos.push({ icono: '⏱', etiqueta: 'Obra', valor: d.obra >= 60 ? `${coma(d.obra / 60, 1)} min` : `${d.obra} s` });
   if (d.unico) datos.push({ icono: '⭐', etiqueta: 'Único', valor: 'solo uno por reino' });
   const rq = textoRequisitos(t);
   if (rq) datos.push({ icono: '🔑', etiqueta: 'Requisitos', valor: rq, mal: estado === 'bloqueado' });

@@ -3,6 +3,7 @@
 // saqueadas…) y los nodos altos, además, con saberes de las islas del Poniente y materiales del Confín.
 // El árbol del Poniente guarda las llaves de las Tierras Reinadas: sin la Máscara de éter el miasma mata al Rey,
 // sin el Escudo del Confín sus guarniciones pegan mucho más y sin Rompesellos sus capitales son invencibles.
+import { coma } from './numeros';
 import type { IdSaber } from './islas';
 import type { IdMat } from './confin';
 
@@ -90,12 +91,10 @@ export const NODO = Object.fromEntries(NODOS.map((n) => [n.id, n])) as Record<st
 export const ramasDe = (a: IdArbol) => [...new Set(NODOS.filter((n) => n.arbol === a).map((n) => n.rama))];
 export const iconoRama = (a: IdArbol, rama: string) => NODOS.find((n) => n.arbol === a && n.rama === rama)?.icono ?? '•';
 
-/** como mucho un decimal, y con coma */
-const coma = (v: number) => String(+v.toFixed(1)).replace('.', ',');
 const NOMBRE_EF: Record<Efecto, (v: number) => string> = {
-  rey_vida: (v) => `+${coma(v)} de vida del Rey`, rey_ataque: (v) => `+${coma(v)} de ataque del Rey`, rey_vel: (v) => `Rey +${Math.round(v * 100)} % más rápido`,
+  rey_vida: (v) => `+${coma(v, 1)} de vida del Rey`, rey_ataque: (v) => `+${coma(v, 1)} de ataque del Rey`, rey_vel: (v) => `Rey +${Math.round(v * 100)} % más rápido`,
   tropas_ataque: (v) => `+${Math.round(v * 100)} % de ataque de tus tropas`, impuestos: (v) => `+${Math.round(v * 100)} % de impuestos`, venta: (v) => `+${Math.round(v * 100)} % en las ventas`,
-  felicidad: (v) => `+${coma(v)} de felicidad`, obras: (v) => `obras un ${Math.round(v * 100)} % más rápidas`, investigacion: (v) => `investigación un ${Math.round(v * 100)} % más rápida`,
+  felicidad: (v) => `+${coma(v, 1)} de felicidad`, obras: (v) => `obras un ${Math.round(v * 100)} % más rápidas`, investigacion: (v) => `investigación un ${Math.round(v * 100)} % más rápida`,
   recurso: (v) => `+${Math.round(v * 100)} % de todos los recursos`, comida: (v) => `+${Math.round(v * 100)} % de comida`, barco: (v) => `barco un ${Math.round(v * 100)} % más rápido`,
   captura: (v) => `+${Math.round(v * 100)} % de captura`, vida_bestias: (v) => `+${Math.round(v * 100)} % de vida de tus bestias`,
   dano_confin: () => 'daño normal en las Tierras Reinadas', mascara: () => 'inmune al miasma', rompesellos: () => 'rompe los sellos de las capitales', miasma_mayor: () => 'inmune al miasma de la Corona',
