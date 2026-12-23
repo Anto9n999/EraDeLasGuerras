@@ -344,7 +344,7 @@ body.ci #panel-ed .pe-pie .pe-mejora:disabled { color: #5a4a30; background: #e2d
 }
 /* móvil: colocando, la barra de abajo se quita y deja sitio al terreno */
 @media (max-width: 760px), (max-height: 520px) { body:is(.colocando-ed, .colocando-castillo) #ci-barra { display: none; } #colocar-castillo, #colocar-ed { bottom: max(8px, env(safe-area-inset-bottom)); padding: 5px 10px; min-width: 0; width: min(440px, calc(100vw - 12px)); box-sizing: border-box; } }
-@media (max-width: 760px), (max-height: 520px) { #colocar-ed .cc-boton, #colocar-castillo .cc-boton { width: 48px; height: 48px; flex: none; } #colocar-ed :is(#ce-rot, #ce-menu), #cc-buscar { width: 42px !important; height: 42px !important; } #colocar-ed, #colocar-castillo { gap: 7px; } #ce-texto, #cc-texto { flex: 1; font-size: 13px; line-height: 1.2; } }
+@media (max-width: 760px), (max-height: 520px) { #colocar-ed .cc-boton, #colocar-castillo .cc-boton { width: 48px; height: 48px; flex: none; } #colocar-ed :is(#ce-rot, #ce-menu), #cc-buscar, #cc-rot { width: 42px !important; height: 42px !important; } #colocar-ed, #colocar-castillo { gap: 7px; } #ce-texto, #cc-texto { flex: 1; font-size: 13px; line-height: 1.2; } }
 @media (max-width: 760px), (max-height: 520px) { body:is(.colocando-ed, .colocando-castillo, .eligiendo-campos) #carta-hito, body:has(#tut:not([hidden])) #carta-hito { display: none !important; } }
 /* móvil: con el Rey no salen los recursos; que no quede su fila en blanco */
 @media (max-width: 760px) { body:has(#ci-top.rey) { --ci-alto: 48px; } #ci-top.rey #ci-rec { display: none; } }

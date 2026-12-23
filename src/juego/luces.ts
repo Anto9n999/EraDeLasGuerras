@@ -3,6 +3,7 @@
 //  · Casas iluminadas → menos delincuencia y más ánimo (las calles a oscuras dan miedo).
 //  · De noche, las torres apuntan mal a los enemigos que están a oscuras (−30 % de daño).
 //  · v0.99.12: algunos monstruos nocturnos no se atreven a entrar en la luz.
+import { frenteCastillo } from './escalas';
 import type { Economia, Edificio, TipoEd } from './economia';
 import { valorEra } from './mejorasEra';
 
@@ -16,9 +17,9 @@ export const OSCURIDAD_TORRES = 0.7;
 
 const terminado = (b: Edificio) => b.obra <= 0;
 /** Todas las luces de la ciudad (centro de cada edificio de 2×2). */
-export function lucesDe(e: Economia, castillo?: { x: number; y: number } | null): Luz[] {
+export function lucesDe(e: Economia, castillo?: { x: number; y: number; rot?: number } | null): Luz[] {
   const era = e.era ?? 1, l: Luz[] = [];
-  if (castillo) l.push({ x: castillo.x + 0.5, y: castillo.y + 0.5, r: LUZ_CASTILLO });
+  if (castillo) l.push({ ...frenteCastillo(castillo, 0.5, 0.5), r: LUZ_CASTILLO });
   for (const b of e.edificios) {
     if (!terminado(b)) continue;
     const r = b.tipo === 'farola' ? valorEra('farola', era) + 0.5 * (b.nivel - 1) : LUZ_FIJA[b.tipo];

@@ -4,10 +4,11 @@
 import type { Coste, Economia } from './economia';
 import { eraDe, pagar, puedePagar } from './economia';
 import { clave, deClave } from './caminos';
+import { casillaCastillo, deFrente, pasoCastillo } from './escalas';
 
 export type Estancia = 'a' | 'g' | 't' | 'd' | 'm' | 's' | 'c' | 'v' | 'b' | 'j';
 export interface Pieza { k: number; p: string }
-export interface Base { x: number; y: number; w: number; h: number }
+export interface Base { x: number; y: number; w: number; h: number; rot?: number }
 type Efecto = 'vivienda' | 'felicidad' | 'impuestos' | 'almacen' | 'ataque' | 'saber' | 'rey' | 'abrigo' | 'torres';
 interface Def { nombre: string; coste: Coste; ef: Efecto; /** lo que da cada estancia y hasta dónde llega */ da: number; tope: number; txt: (v: number) => string }
 const pct = (v: number) => `${Math.round(v * 1000) / 10} %`, n1 = (v: number) => String(Math.round(v * 10) / 10);
@@ -46,16 +47,16 @@ export const hay = (e: Economia) => !!e.alcazar?.length;
 export const macizas = (e: Economia) => (e.alcazar ?? []).filter((q) => q.p !== 'j').map((q) => q.k);
 export function coste(e: Economia, id: Estancia): Coste { const f = encarece(cuantas(e)), c: Coste = {}; for (const [r, v] of Object.entries(ESTANCIAS[id].coste)) (c as Record<string, number>)[r] = Math.round((v as number) * f); return c; }
 
-/** el núcleo como casillas con plantas: 'n' cuerpo, 'b' muralla, 'l' patio de losas, 'j' jardín, 'v' torres de las esquinas; con los niveles sube también el centro. La fila de abajo es el patio de la puerta. */
+/** el núcleo como casillas con plantas: 'n' cuerpo, 'b' muralla, 'l' patio de losas, 'j' jardín, 'v' torres de las esquinas; con los niveles sube también el centro. La fila de la puerta es el patio. */
 export function nucleo(b: Base, nivel: number): Map<number, string> {
-  const m = new Map<number, string>(); if (nivel <= 3) return m; const n = plantasNucleo(nivel), H = b.h - 1, W = b.w;
+  const m = new Map<number, string>(); if (nivel <= 3) return m; const n = plantasNucleo(nivel), { w: W, h: alto } = deFrente(b), H = alto - 1, pon = (i: number, j: number, p: string) => m.set(clave(...casillaCastillo(b, i, j)), p);
   if (W >= 7 && H >= 5) { // castillo de verdad: muralla con adarve, patio de armas y torre del homenaje al fondo, más alta por el centro
     const muro = Math.max(1, Math.min(3, n - 1)), fondo = H - 3;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const orilla = i === 0 || j === 0 || i === W - 1 || j === H - 1, esq = (i === 0 || i === W - 1) && (j === 0 || j === H - 1), casa = i >= 2 && i < W - 2 && j < fondo, alta = i >= 3 && i < W - 3 && j >= 1 && j < fondo - 1;
-      m.set(clave(b.x + i, b.y + j), esq ? 'v'.repeat(muro + 2) : casa ? 'nn' + 'g'.repeat(Math.max(0, n - 2 + (alta ? 2 : 0) - 1)) + 'n' : orilla ? 'b'.repeat(muro) : j === H - 2 && (i === 1 || i === W - 2) ? 'j' : 'l'); }
+      pon(i, j, esq ? 'v'.repeat(muro + 2) : casa ? 'nn' + 'g'.repeat(Math.max(0, n - 2 + (alta ? 2 : 0) - 1)) + 'n' : orilla ? 'b'.repeat(muro) : j === H - 2 && (i === 1 || i === W - 2) ? 'j' : 'l'); }
     return m; }
-  const cx = b.x + b.w / 2, cy = b.y + H / 2;
-  for (let j = 0; j < H; j++) for (let i = 0; i < b.w; i++) { const x = b.x + i, y = b.y + j, esq = (i === 0 || i === b.w - 1) && (j === 0 || j === H - 1), centro = nivel >= 5 && Math.abs(x + 0.5 - cx) < 1.1 && Math.abs(y + 0.5 - cy) < 1.1; m.set(clave(x, y), esq ? 'v'.repeat(n + 1) : 'n'.repeat(n + (centro ? (nivel >= 7 ? 2 : 1) : 0))); }
+  const cx = W / 2, cy = H / 2;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const esq = (i === 0 || i === W - 1) && (j === 0 || j === H - 1), centro = nivel >= 5 && Math.abs(i + 0.5 - cx) < 1.1 && Math.abs(j + 0.5 - cy) < 1.1; pon(i, j, esq ? 'v'.repeat(n + 1) : 'n'.repeat(n + (centro ? (nivel >= 7 ? 2 : 1) : 0))); }
   return m; }
 
 const VEC = [[0, 1], [-1, 0], [0, -1], [1, 0]];
@@ -64,7 +65,7 @@ const dentro = (b: Base, x: number, y: number) => x >= b.x && x < b.x + b.w && y
 export function motivo(e: Economia, b: Base, nivel: number, x: number, y: number, id: Estancia): string | null {
   if (!abierto(eraDe(e), nivel)) return 'El castillo se amplía desde la Era del Hierro.';
   if (dentro(b, x, y)) return 'Ahí está el castillo.';
-  if (x >= b.x && x < b.x + b.w && y >= b.y + b.h && y < b.y + b.h + 2) return 'Delante de la puerta hay que dejar paso.';
+  if (dentro(pasoCastillo(b, 2), x, y)) return 'Delante de la puerta hay que dejar paso.';
   if (Math.hypot(x + 0.5 - b.x - b.w / 2, y + 0.5 - b.y - b.h / 2) > LEJOS) return 'Demasiado lejos del castillo.';
   const p = en(e, x, y); if (!p) return null;
   if (id === 'j') return 'El jardín va en el suelo.';
@@ -74,7 +75,7 @@ export function motivo(e: Economia, b: Base, nivel: number, x: number, y: number
 }
 /** ¿se puede salir andando de la puerta del castillo? */
 function puertaLibre(b: Base, tapa: (x: number, y: number) => boolean) {
-  const R = LEJOS + 3, cx = Math.floor(b.x + b.w / 2), cy = b.y + b.h, vis = new Set<number>([clave(cx, cy)]), cola: [number, number][] = [[cx, cy]];
+  const R = LEJOS + 3, [cx, cy] = casillaCastillo(b, Math.floor(deFrente(b).w / 2), deFrente(b).h), vis = new Set<number>([clave(cx, cy)]), cola: [number, number][] = [[cx, cy]];
   for (let i = 0; i < cola.length; i++) { const [x, y] = cola[i]; if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) >= R) return true; for (const [a, c] of VEC) { const k = clave(x + a, y + c); if (vis.has(k) || dentro(b, x + a, y + c) || tapa(x + a, y + c)) continue; vis.add(k); cola.push([x + a, y + c]); } }
   return false; }
 /** qué casillas de un plano se pueden construir, en orden: cada una tiene que tocar el castillo, otra estancia u otra del plano */
