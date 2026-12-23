@@ -346,3 +346,12 @@ body.ci #panel-ed .pe-pie .pe-mejora:disabled { color: #5a4a30; background: #e2d
 @media (max-width: 760px), (max-height: 520px) { body:is(.colocando-ed, .colocando-castillo, .eligiendo-campos) #carta-hito, body:has(#tut:not([hidden])) #carta-hito { display: none !important; } }
 /* móvil: con el Rey no salen los recursos; que no quede su fila en blanco */
 @media (max-width: 760px) { body:has(#ci-top.rey) { --ci-alto: 48px; } #ci-top.rey #ci-rec { display: none; } }
+/* tumbado: el aviso, a la izquierda de la guía; con el Rey, «Ciudad» y «Saber» arriba y el marcador del Rey entero abajo */
+@media (max-height: 520px) and (min-width: 761px) {
+  body.ci:has(#tut:not([hidden])) #aviso { left: 8px !important; transform: none; width: auto; max-width: calc(100vw - 290px); top: calc(var(--ci-alto) + 8px) !important; }
+  body:has(#ci-barra.rey) { --ci-barra: 0px; }
+  #ci-barra.rey { left: 6px; right: auto; top: calc(var(--ci-alto) + 6px); bottom: auto; border-radius: 5px; padding: 3px; flex-direction: row; } #ci-barra.rey .ci-b { min-width: 52px; height: 46px; } #ci-barra.rey hr { display: none; }
+  body.m-rey #hud-rpg { bottom: 0 !important; } body.ci.m-rey #b-accion, body.ci.m-rey #b-grito { bottom: 112px !important; min-height: 40px; padding: 6px 16px; font-size: 15px; }
+  body.m-rey #joystick { translate: 0 0; bottom: 96px; width: 96px; height: 96px; } body.m-rey #b-espada { translate: 0 0; bottom: 104px; } body.m-rey #b-hacha { translate: 0 0; bottom: 92px; }
+  body.m-rey #mapa-caja { position: fixed; top: calc((var(--ci-alto) + 6px) / .72); right: 10px; bottom: auto; margin: 0; zoom: .72; }
+}

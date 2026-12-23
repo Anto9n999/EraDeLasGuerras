@@ -6519,7 +6519,7 @@ function cambiarModo(m?: 'rey' | 'aerea') {
   if (!estado.ciudad) { estado.modo = 'aerea'; return; }
   if ((m ?? (estado.modo === 'rey' ? 'aerea' : 'rey')) === 'aerea' && bloqueada('vista')) return;
   estado.modo = m ?? (estado.modo === 'rey' ? 'aerea' : 'rey');
-  if (estado.modo === 'rey') { irAlRey(); colocando = null; /* v0.99.211: en la vista RPG no se construye */ zoomObjetivo = ZOOM_RPG; /* v0.99.215: cámara de RPG, cerca del Rey */ } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
+  if (estado.modo === 'rey') { irAlRey(); colocando = null; if (pintandoCamino) alternarCaminos(false); if (campoDe !== null) elegirCampos(null); /* con las calles abiertas el Rey se quedaba sin palanca */ /* v0.99.211: en la vista RPG no se construye */ zoomObjetivo = ZOOM_RPG; /* v0.99.215: cámara de RPG, cerca del Rey */ } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
   actualizarBotones();
 }
 /** C / Inicio: lleva la cámara al Rey. La vista solo cambia con la V (v0.18). */

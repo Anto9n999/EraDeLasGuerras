@@ -990,7 +990,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
       b.obra -= dt * TC.ritmoObras(e) * heroeObras * ritmoObra(e, b.id, b.falta);
       if (b.obra <= 0) {
         b.obra = 0;
-        avisos.push(b.nivel > 1 ? `${DEF[b.tipo].nombre} mejorado a nivel ${b.nivel}` : `${DEF[b.tipo].nombre} terminado`);
+        avisos.push(b.nivel > 1 ? `Mejora terminada: ${DEF[b.tipo].nombre}, nivel ${b.nivel}.` : `Obra terminada: ${DEF[b.tipo].nombre}.`);
       }
     }
   // v0.21: investigación en la Biblioteca
