@@ -10,7 +10,7 @@ describe('modelos de lo que va de pie', () => {
   });
   it('todos los modelos que pide sitiosDePie existen', () => {
     const a = t.indexOf('function sitiosDePie('), b = t.indexOf('\n}\n', a), cuerpo = t.slice(a, b), faltan: string[] = [];
-    for (const [, n] of cuerpo.matchAll(/'((?:w|s|r|z)_[a-z_0-9]+)'/g)) if (!hay.has(n) && !['a', 'b', 'c'].every((e) => hay.has(n + e))) faltan.push(n);
+    for (const [, n] of cuerpo.matchAll(/'((?:w|s|r|z)_[a-z_0-9]+)'/g)) if (!hay.has(n) && ![['a', 'b', 'c'], ['0', '1']].some((l) => l.every((e) => hay.has(n + e)))) faltan.push(n); // variantes: letra (a, b, c) o número de casa (0, 1)
     expect(faltan).toEqual([]);
   });
 });
