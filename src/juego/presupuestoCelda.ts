@@ -18,6 +18,8 @@ export function conPresupuesto<T>(ms: number, f: () => T): { v: T; completo: boo
 /** Lo lanza quien mira terreno que aún no está calculado (main.ts): la celda se deja para luego y otro hilo hace ese trozo.
  *  oscuro: es que cae en la niebla; no hace falta volver a por ella hasta que se descubra. */
 export const FALTA = { oscuro: false };
+/** la comprobación de main.ts (lanza FALTA), para los módulos que leen el terreno por su cuenta */
+export const TERRENO: { mira: ((x: number, y: number) => unknown) | null } = { mira: null };
 /** Mira una celda nueva y la guarda. Devuelve false si no quedaba tiempo o si su terreno no ha llegado todavía. */
 export function mirarCelda<T>(cache: Map<string, T>, k: string, f: () => T): boolean {
   if (!quedaTiempo()) return false;

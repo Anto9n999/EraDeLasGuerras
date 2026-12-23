@@ -39,7 +39,7 @@ self.onmessage = async (e: MessageEvent<Pedido>) => {
   for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) {
     const tx = M.X_MIN + x * paso + 8, ty = M.Y_MIN + y * paso + 8, m = M.muestra(tx, ty), i = (y - y0) * w + x;
     tipo[i] = m.tipo; nivel[i] = m.nivel;
-    if (m.tipo === M.T.PROFUNDO) cont[i] = M.continente(tx, ty);
+    if (m.tipo === M.T.PROFUNDO || m.tipo === M.T.MAR_HELADO || m.tipo === M.T.HIELO_GRUESO) cont[i] = M.continente(tx, ty);
   }
   yo.postMessage({ y0, tipo, nivel, cont }, [tipo.buffer, nivel.buffer, cont.buffer]);
 };
