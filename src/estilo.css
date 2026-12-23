@@ -2549,7 +2549,7 @@ body.sin-anim #carta-hito { animation: none; }
 .caja.harem:has(.sala-gente) > .lam-franja { display: none; } /* con la sala y su gente, la cabecera sobra */
 @media (min-width: 1270px) and (min-height: 700px) { .caja.harem { width: 1204px; } } /* cabe la sala a 2x exactos */
 .sala-marco { overflow-x: auto; margin: 0 auto 10px; border: 3px solid var(--latón-osc); border-radius: 6px; box-sizing: content-box; max-width: calc(100% - 6px); width: fit-content; scrollbar-width: thin; }
-.sala-marco > .sala-gente { display: block; height: auto; max-width: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; } /* el ancho lo pone anchoSala(): píxeles enteros; si no cabe, se desliza */
+.sala-marco > .sala-gente { display: block; height: auto; aspect-ratio: 1152 / 600; max-height: none; max-width: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; } /* el ancho lo pone anchoSala(): píxeles enteros; si no cabe, se desliza */
 .sala-pags { display: flex; justify-content: center; align-items: center; gap: 10px; margin: -4px 0 10px; font-size: 14px; color: var(--tinta); }
 .harem-sala.con-escena { background: #f6f1e4 !important; box-shadow: none; border-color: var(--latón-osc); }
 .harem-sala.con-escena .harem-fila { padding-top: 10px; min-height: 0; }

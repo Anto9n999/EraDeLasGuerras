@@ -23,6 +23,12 @@ def figura(i,crudo='crudo',ret=True,info=None):
     R=retrato(i) if ret is True else ret; X=extra('fig_'+i)
     p=np.array(voto(im,w,h,56,False,1.0)[0].convert('RGB')); a=np.array(Image.fromarray((M*255).astype('uint8')).resize((w,h),Image.BOX))>127
     for _ in range(2): borde=a&~binary_erosion(a,np.ones((3,3))); a&=~(borde&(np.abs(p.astype(int)-fondo).max(2)<40))
+    if X.get('tapa'):   # huecos que no lo son (piel o tela del color del fondo): se rellenan
+        G,m=label(~a); f=set(np.unique(np.concatenate([G[0],G[:,0],G[:,-1],G[-1]])))
+        yb0=np.where(a.any(1))[0].max()+1
+        for hx,hy in X['tapa']:
+            j=G[hy-(FH-1-yb0),hx-(FW-w)//2]
+            if j and j not in f: a|=G==j
     G,m=label(a,np.ones((3,3))); g=np.bincount(G.ravel()); g[0]=0; a=G==g.argmax()
     if R is not None:
         # encajar el retrato (puede moverse un poco) y llevar los colores del cuerpo a los del retrato

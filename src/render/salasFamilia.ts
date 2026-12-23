@@ -87,7 +87,7 @@ export function pintarSala(lz: HTMLCanvasElement, fondo: string, gente: Persona[
   const c = lz.getContext('2d')!; c.imageSmoothingEnabled = false; c.drawImage(i, 0, 0, ANCHO, ALTO); const sitio = colocar(gente.length);
   gente.map((p, k) => ({ p, s: sitio[k], k })).sort((a, b) => a.s.y - b.s.y || b.k - a.k).forEach(({ p, s, k }) => {
     const z = cuerpo(p); if (!z) return; const x = s.x - (z.width >> 1), y = s.y - z.height, sube = Math.sin(t * 1.6 + k * 1.9) > 0.2 ? 1 : 0, corte = Math.round(z.height * 0.62);
-    const an = p.clave.startsWith('hijo:n') ? 60 : 76; c.fillStyle = 'rgba(40,24,40,.28)'; c.fillRect(s.x - an, s.y - 6, an * 2, 6); c.fillRect(s.x - an + 8, s.y - 10, an * 2 - 16, 14); // sombra en el suelo
+    const an = p.clave.startsWith('hijo:n') ? 60 : 76; c.fillStyle = 'rgba(40,24,40,.28)'; for (let d = -8; d <= 5; d++) { const m = Math.round(an * Math.sqrt(1 - ((d + 1.5) / 7.5) ** 2)); c.fillRect(s.x - m, s.y - 4 + d, m * 2, 1); } // sombra en el suelo
     c.drawImage(z, 0, corte, z.width, z.height - corte, x, y + corte, z.width, z.height - corte); c.drawImage(z, 0, 0, z.width, corte, x, y + sube, z.width, corte); // respiran
     if (p.reina && !LLEVA_CORONA.has(p.clave)) { const f = figura(p.clave)!; corona(c, s.x + f.cx, y + f.cy + sube, p.clave === 'rey' ? TONO : PLATA); }
   });
