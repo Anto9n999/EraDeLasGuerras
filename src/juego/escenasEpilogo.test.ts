@@ -1,3 +1,4 @@
+import { recorte as recorteEp } from './escenasEpilogo';
 import { describe, expect, it } from 'vitest';
 import { IDS, HISTORIAS } from './historias';
 import type { IdFinal } from './historias';
@@ -20,5 +21,12 @@ describe('epílogos (v0.99.147)', () => {
   });
   it('la visita a tu esposa existe para las 14 (Reina y consorte)', () => {
     for (const id of IDS) for (const rn of [true, false]) { const e = visitaDe(id, rn, 'Hola', 0.5); expect(e.guion[e.guion.length - 1].t).toBe('cumple'); expect(e.pistas.length).toBe(3); expect(e.sinDama).toBeFalsy(); }
+  });
+});
+describe('recorte del estandarte', () => {
+  it('no parte palabras ni deja comillas abiertas', () => {
+    expect(recorteEp('Corto.')).toBe('Corto.');
+    const t = recorteEp('Una frase entera. ' + 'Otra frase algo más larga que la primera. '.repeat(8)); expect(t.length).toBeLessThanOrEqual(171); expect(t).toMatch(/[.!?…»]$/);
+    const q = recorteEp('Empieza bien. Y dice: «' + 'palabra '.repeat(40) + '».'); expect((q.match(/«/g) ?? []).length).toBe((q.match(/»/g) ?? []).length);
   });
 });

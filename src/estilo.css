@@ -2229,7 +2229,7 @@ body:has(#dlg-padres:not([hidden])) #tut { display: none; }
 /* v0.99.256: hijos del Rey en el harén */
 .harem-pest { display: flex; gap: 6px; justify-content: center; margin: 4px 0 8px; } /* v0.99.257: salas del harén */
 .consorte.hijo { flex-basis: 150px; }
-.hijo-destinos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; width: 100%; margin-top: 4px; } /* v0.99.266 */
+.hijo-destinos { display: flex; flex-wrap: wrap; gap: 3px; width: 100%; margin-top: 4px; } .hijo-destinos .mini { flex: 1 1 auto; } /* v0.99.266 */
 .hijo-destinos .mini { margin: 0 !important; font-size: 10px; padding: 3px 2px; line-height: 1.1; min-height: 0; }
 .harem-salita .consorte .placa { background: rgba(255, 248, 232, 0.88); backdrop-filter: blur(1px); }
 .harem-salita .harem-fila { padding-top: 150px; }

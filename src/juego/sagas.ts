@@ -87,6 +87,14 @@ export function objetivo(ps: Paso, p: Prog): string {
   }
 }
 
+/** Lo que hay que hacer ahora. Si aún no hay sitio (el Rey se ha ido de esa parte del mundo), dice adónde volver. */
+const VOLVER: Record<IdSaga, string> = {
+  mar: 'Vuelve al mar del oeste: allí sabrás adónde ir.',
+  hielo: 'Vuelve al continente helado, al norte, más allá del mar de hielo: al pisarlo sabrás adónde ir.',
+  topo: 'Vuelve a bajar a las cuevas del sur: al llegar sabrás adónde ir.',
+};
+export const queHacer = (id: IdSaga, ps: Paso, p: Prog): string => (!p.sitio && ps.obj.t !== 'confesiones' ? VOLVER[id] : objetivo(ps, p));
+
 // ---------------- recompensas de cada saga ----------------
 export const tieneGaviota = (e: EstadoSagas) => !!e.prog.mar?.fin;
 /** LA GAVIOTA NEGRA: el barco más rápido del juego, sólo de transporte. No rompe hielo, no lleva escolta ni máquinas, cabe poca
