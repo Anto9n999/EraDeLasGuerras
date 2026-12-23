@@ -70,9 +70,11 @@ export class ColaAvisos {
   /** El siguiente que toca (lo urgente, lo malo y luego por orden); lo que lleva mucho esperando ya no viene a cuento. */
   sacar(t: number, soloUrgente = false, enGuerra = false): Aviso | undefined {
     if (enGuerra) for (const x of this.cola) if (x.tipo !== 'mal') x.t = t; // las buenas noticias esperan a que acabe la pelea, sin caducar
-    const n = this.cola.length; this.cola = this.cola.filter((x) => x.clase === 'urgente' || t - x.t < (x.tipo === 'mal' ? CADUCA_MAL : CADUCA)); this.sinVer += n - this.cola.length;
+    const n = this.cola.length; this.cola = this.cola.filter((x) => x.clase === 'urgente' || t - x.t < (x.tipo === 'mal' || FAMILIA.test(x.texto) ? CADUCA_MAL : CADUCA)); this.sinVer += n - this.cola.length;
     let k = -1; this.cola.forEach((x, i) => { if ((!soloUrgente || x.clase === 'urgente') && (!enGuerra || x.tipo === 'mal') && (k < 0 || peso(x) > peso(this.cola[k]))) k = i; });
     return k < 0 ? undefined : this.cola.splice(k, 1)[0];
   }
 }
-const peso = (a: Aviso) => (a.clase === 'urgente' ? 4 : 0) + (a.tipo === 'mal' ? 2 : a.tipo === 'bien' ? 1 : 0);
+/** Lo de la familia del Rey (bodas, nacimientos, mayoría de edad, herencia) pasa delante de lo corriente y aguanta más en la cola. */
+const FAMILIA = /^El Rey se casa con |ha dado a luz|ya tiene 18 años|toma la corona|guarda luto/;
+const peso = (a: Aviso) => (a.clase === 'urgente' ? 4 : 0) + (FAMILIA.test(a.texto) ? 2 : 0) + (a.tipo === 'mal' ? 2 : a.tipo === 'bien' ? 1 : 0);

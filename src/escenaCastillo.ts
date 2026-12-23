@@ -201,6 +201,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   const PASEO: EC.Punto[] = ['izq2', 'der2', 'biblio', 'mapas', 'capilla', 'armeria', 'vestibulo', 'fuera_izq', 'fuera_der'];
   const cortesanos: ActorV[] = ((lugar === 'tienda' ? ['guardia', 'criado', 'guardia'] : ['noble', 'criado', 'consejero']) as EC.Aspecto[]).map((asp, k) => { const a = nuevo('cort' + k, { id: 'cort' + k, nombre: CORTESANOS[lugar][k], retrato: '🙂', aspecto: asp, en: PASEO[k * 3], color: k === 0 ? aclarar(est.techoL, -0.2) : undefined }, PT[PASEO[k * 3]]); a.saltoT = -(2 + k * 3); return a; });
   for (const c of cortesanos) actores.set(c.id, c);
+  let separado = false;
   const rey = { x: PT.puerta.x as number, y: PT.puerta.y as number, dir: 1 as Dir, paso: 0, mov: false };
   const encontradas = new Set<number>();
   let i = 0, fase: 'guion' | 'elige' | 'tras' | 'salida' = 'guion', tras: EC.Paso[] = [], eligio: 'a' | 'b' | null = null, cumplio = false;
@@ -436,7 +437,9 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     else if (pistaAbierta && texto) texto.t = Math.min(texto.x.length, texto.t + dt * 45);
     else if (p?.t === 'ir') { const o = PT[p.a]; if (Math.hypot(o.x - rey.x, o.y - rey.y) < 1.3) { cx.sonar('objetivo', 0.3); siguiente(); } }
     else if (p?.t === 'habla') { const a = actores.get(p.q); if (a && Math.hypot(a.x - rey.x, a.y - rey.y) < 1.6) { rey.dir = Math.abs(a.x - rey.x) > Math.abs(a.y - rey.y) ? (a.x > rey.x ? 2 : 3) : (a.y > rey.y ? 0 : 1); siguiente(); } }
-    if (fase === 'salida' && Math.hypot(PT.puerta.x - rey.x, PT.puerta.y - rey.y) < 1.1) salir();
+    // solo sale por la puerta si antes se ha separado de ella (al entrar está justo al lado: si no, el salón se cerraba solo y no se podía decorar)
+    const aPuerta = Math.hypot(PT.puerta.x - rey.x, PT.puerta.y - rey.y); if (aPuerta > 1.8) separado = true;
+    if (fase === 'salida' && separado && !decorando && aPuerta < 1.1) salir();
   }
   function objetivo(): { x: string; a?: { x: number; y: number } } | null {
     const p = pasoActual();

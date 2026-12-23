@@ -46,3 +46,10 @@ describe('cola de avisos', () => {
     expect(resumir('palabra '.repeat(30)).length).toBeLessThan(134);
   });
 });
+describe('avisos de la familia', () => {
+  it('una boda sale antes que lo corriente y no se cae de la cola llena', () => {
+    const c = new ColaAvisos(); c.meter(clasificar('El Rey se casa con Marta.', 'bien', 0));
+    for (let i = 0; i < 12; i++) c.meter(clasificar(`Aviso malo ${i}`, 'mal', 1));
+    expect(c.sacar(100)?.texto).toContain('se casa');
+  });
+});

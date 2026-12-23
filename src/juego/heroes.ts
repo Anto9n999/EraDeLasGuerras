@@ -8,7 +8,7 @@ import { PIEZAS_REY } from './arsenalRey';
 import { ESCUDO, PARTE_CORTA, PARTE_CUCHILLO } from './equipoRey';
 
 export interface Aspecto extends Blason { capa: string; corona: 'oro' | 'hierro' | 'laton' | 'eter'; estandarte: string; /** v0.99.235: creador de personaje */ peinado?: string; barba?: string; marca?: string; ojos?: string; complemento?: string; /** -2 (muy bajo) … 2 (muy alto) */ altura?: number }
-export interface Linaje { dinastia: string; nombre: string; generacion: number; /** v0.99.234: nombre del imperio y de la capital elegidos al empezar */ imperio?: string; capital?: string; bautizado?: boolean }
+export interface Linaje { dinastia: string; nombre: string; generacion: number; /** el número que lleva su nombre, cuando un hijo con nombre propio heredó la corona (si no, la generación) */ orden?: number; /** v0.99.234: nombre del imperio y de la capital elegidos al empezar */ imperio?: string; capital?: string; bautizado?: boolean }
 export interface DatosRey {
   /** v0.99.222: zona más lejana a la que ha llegado (1-4; armas de efecto) */
   zonaMax?: number;
@@ -91,10 +91,11 @@ export const heroeActivo = (r: DatosRey | undefined, h: IdHeroe, ahora: number) 
 // ---------------- linaje ----------------
 const ROMANOS: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
 export function romano(n: number) { let s = ''; for (const [v, r] of ROMANOS) while (n >= v) { s += r; n -= v; } return s; }
-export const nombreRey = (l: Linaje) => `${l.nombre} ${romano(l.generacion)} de ${l.dinastia}`;
+export const nombreRey = (l: Linaje) => `${l.nombre} ${romano(l.orden ?? l.generacion)} de ${l.dinastia}`;
 /** El Rey ha caído: reina su heredero (siguiente generación) y hereda el 80 % de la experiencia. */
-export function heredar(r: DatosRey) {
-  r.linaje.generacion++;
+export function heredar(r: DatosRey, hijo?: string) {
+  const l = r.linaje; l.generacion++;
+  if (hijo && hijo !== l.nombre) { l.nombre = hijo; l.orden = 1; } else if (l.orden) l.orden++;
   r.xp = Math.floor(r.xp * 0.8);
   return nombreRey(r.linaje);
 }
