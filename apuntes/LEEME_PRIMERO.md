@@ -145,6 +145,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## PENDIENTE (lo único que queda anotado)
+- **ARTE, pedido del usuario (23-12-2026), en este orden:** 1) escenas (`lam_*`, `esc_*`) con MÁS resolución que 384×152, que «le falta»; 2) en el harén, una escena de la sala
+  con las esposas y consortes que tengas representadas dentro (Reina con corona; la de luto, apagada); 3) en la sala de la familia (Comedor), los hijos representados igual (bebé, niño o mayor, con el pelo de su madre).
 - **PEDIDO GRANDE 3 (23-12-2026, tras jugar; EN MARCHA; las preguntas, al final).** Marcar HECHO al acabar cada punto:
   1. HECHO (0.99.414). Pantallas de carga con símbolo girando; ningún menú visible si aún no se puede tocar (p. ej. empezar partida).
   2. HECHO (0.99.414). Menús SIN marrón oscuro: la paleta clara (blanco/crema). El menú nuevo gusta: solo cambiar la paleta. (REGLA FIJA)

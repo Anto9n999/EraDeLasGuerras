@@ -25,11 +25,11 @@ ks=sorted(M); C=8; H=Image.new('RGB',(C*T,(len(ks)+C-1)//C*T))
 for n,k in enumerate(ks): H.paste(celda(M[k]),(n%C*T,n//C*T))
 H.save(R+'public/arte/retratos.webp',lossless=True,quality=100,method=6)
 L=[]
-W2,H2=[int(x) for x in (os.environ.get('LAM') or '384x152').split('x')]
+W2,H2=[int(x) for x in (os.environ.get('LAM') or '576x228').split('x')]
 for i in ids:
     if i.startswith(('lam_','esc_')):
         L.append(i); d=R+f'public/arte/{i}.webp'
         if os.path.exists(d) and os.path.getmtime(d)>os.path.getmtime(f'crudo/{OTRO.get(i,i)}.png') and 'LAM' not in os.environ: continue
-        im=Image.open(f'crudo/{OTRO.get(i,i)}.png'); w,h=im.size; W3,H3=(320,180) if i=='esc_portada' else (W2,H2); hh=round(w*H3/W3); y=(h-hh)//2; voto(im.crop((0,max(0,y),w,min(h,y+hh))),W3,H3,48,False,1.12)[0].convert('RGB').save(R+f'public/arte/{i}.webp',lossless=True,quality=100,method=6)
+        im=Image.open(f'crudo/{OTRO.get(i,i)}.png'); w,h=im.size; W3,H3=(640,360) if i=='esc_portada' else (W2,H2); hh=round(w*H3/W3); y=(h-hh)//2; voto(im.crop((0,max(0,y),w,min(h,y+hh))),W3,H3,64,False,1.12)[0].convert('RGB').save(R+f'public/arte/{i}.webp',lossless=True,quality=100,method=6)
 json.dump({'cols':C,'retratos':ks,'laminas':L},open(R+'src/render/arteIndice.json','w'),ensure_ascii=False,indent=0)
 print(len(ks),'retratos',len(L),'laminas',os.popen(f'du -sh {R}public/arte').read())
