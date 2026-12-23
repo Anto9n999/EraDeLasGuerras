@@ -25,7 +25,7 @@ def codifica(A,ref,metal=None):
     return O
 def capa(A,B,caja,umbral=46,cierra=2,minimo=14):
     """Lo que cambia de B respecto a A dentro de la caja: máscara limpia."""
-    x0,y0,x1,y1=caja; D=np.abs(A-B).max(2)>umbral; M=np.zeros_like(D); M[y0:y1,x0:x1]=D[y0:y1,x0:x1]; M=binary_fill_holes(binary_closing(M,iterations=cierra)); L,n=label(M,np.ones((3,3))); t=np.bincount(L.ravel()); t[0]=0
+    x0,y0,x1,y1=caja; D=np.abs(A-B).max(2)>umbral; M=np.zeros_like(D); M[y0:y1,x0:x1]=D[y0:y1,x0:x1]; M=binary_fill_holes(binary_closing(np.pad(M,4,mode='edge'),iterations=cierra)[4:-4,4:-4]); L,n=label(M,np.ones((3,3))); t=np.bincount(L.ravel()); t[0]=0
     return np.isin(L,np.where(t>=max(minimo,t.max()*.08))[0])
 # --- lo que se dibuja a mano, en píxeles de 128, sobre la cara de la base (ojos en x 46-57 y 66-79, y 44-48; nariz x 57-62; boca y 67-71) ---
 def ojos(O):
