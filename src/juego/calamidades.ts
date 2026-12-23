@@ -14,7 +14,7 @@ export const nuevasCalamidades = (): Calamidades => ({ basura: 0, sequia: 0, pla
 export const normalizarCal = (x?: Partial<Calamidades>): Calamidades => ({ ...nuevasCalamidades(), ...(x ?? {}) });
 
 /** Lo que la calamidad necesita saber de la ciudad. `niv` = suma de niveles de cada tipo de edificio terminado. */
-export interface Ciudad { niv: Record<string, number>; poblacion: number; felicidad: number; crimen: number; policia: number; oro: number; era: number; casas: number; /** ¿es invierno? */ invierno?: boolean; /** protección extra contra plagas (mascotas) */ extraPlaga?: number }
+export interface Ciudad { niv: Record<string, number>; poblacion: number; felicidad: number; crimen: number; policia: number; oro: number; era: number; casas: number; /** ¿ya se puede construir el cementerio? (sin decirlo, sí) */ puedeCementerio?: boolean; /** ¿es invierno? */ invierno?: boolean; /** protección extra contra plagas (mascotas) */ extraPlaga?: number }
 const n = (c: Ciudad, ...t: string[]) => t.reduce((a, k) => a + (c.niv[k] ?? 0), 0);
 
 /** Protección 0-0,9 contra cada calamidad según lo que hayas construido. */
@@ -71,7 +71,7 @@ export function efectos(k: Calamidades, c: Ciudad, ahora: number): { prod: numbe
   if (k.plaga > ahora) comida *= 0.7;
   if (k.huelga > ahora) prod *= 0.6;
   if (c.invierno && c.era >= 3 && c.poblacion >= 15) animo -= Math.round(5 * (1 - Math.min(1, n(c, 'caldera') / Math.max(1, Math.ceil(c.casas / 10))))); // v0.99.95: calderas de barrio
-  if (c.poblacion >= 30) animo += n(c, 'cementerio') > 0 ? Math.min(6, Math.round(2 * n(c, 'cementerio'))) : -3; // sin cementerio, la gente sufre
+  if (n(c, 'cementerio') > 0) { if (c.poblacion >= 30) animo += Math.min(6, Math.round(2 * n(c, 'cementerio'))); } else if (c.poblacion >= 30 && c.puedeCementerio !== false) animo -= 3; // sin cementerio, la gente sufre (si ya se puede hacer)
   animo -= Math.round(k.basura / 12) + Math.min(10, Math.round((k.mendigos / Math.max(1, c.poblacion)) * 40));
   return { prod, animo, comida };
 }

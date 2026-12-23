@@ -52,6 +52,8 @@ const FRANJAS: Record<string, [string, number]> = {
 export function ponerFranjas() {
   for (const [id, [n, y]] of Object.entries(FRANJAS)) {
     const caja = document.querySelector<HTMLElement>(`#${id} > .caja`); if (!caja || !hayLamina(n) || caja.querySelector(':scope > .lam-franja')) continue;
-    const z = document.createElement('canvas'); z.className = 'lam-esc lam-franja'; z.dataset.lam = n; z.width = 192; z.height = 76; z.setAttribute('aria-hidden', 'true'); z.style.objectPosition = `50% ${y}%`; caja.prepend(z);
+    // el lienzo va dentro de una ventanita que lo recorta: así se ve a 1x o 2x exactos y los píxeles no se deforman
+    const f = document.createElement('div'), z = document.createElement('canvas'); f.className = 'lam-franja'; f.style.setProperty('--y', String(y / 100)); f.setAttribute('aria-hidden', 'true');
+    z.className = 'lam-esc'; z.dataset.lam = n; z.width = 576; z.height = 228; f.append(z); caja.prepend(f);
   }
 }
