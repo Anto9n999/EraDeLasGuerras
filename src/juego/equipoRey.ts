@@ -12,7 +12,7 @@ export const HUECOS_REY: { id: HuecoRey; nombre: string; desc: string }[] = [
   { id: 'larga', nombre: 'Arma larga', desc: 'Mano principal: espadas, hachas, lanzas, arcos, mosquetes…' },
   { id: 'corta', nombre: 'Arma corta', desc: 'Segunda arma: suma la mitad de su ataque y golpeas un 10 % más rápido.' },
   { id: 'cuchillo', nombre: 'Cuchillo', desc: 'Suma un tercio de su ataque y despiezas mejor las presas: más botín al cazar.' },
-  { id: 'escudo', nombre: 'Escudo', desc: 'Vida extra y mejor guardia: mantén Q para parar los golpes de frente.' },
+  { id: 'escudo', nombre: 'Escudo', desc: 'Vida extra y mejor guardia: mantén Q o el clic derecho para parar los golpes de frente. No va con arma larga.' },
   { id: 'armadura', nombre: 'Armadura', desc: 'Vida y resistencias.' },
   { id: 'amuleto', nombre: 'Amuleto', desc: 'Efectos especiales.' },
 ];
@@ -50,22 +50,23 @@ export const ESCUDOS: DefEscudo[] = (Object.keys(MATS_ESCUDO) as MatEscudo[]).fl
   return { id: `esc_${f}_${m}`, nombre: `${F.nombre} ${M.de}`, desc: `para ${Math.round(parada * 100)} % del golpe · +${vida} de vida${F.vel ? ` · ${F.vel > 0 ? '+' : ''}${Math.round(F.vel * 100)} % velocidad` : ''} · ${F.desc}`, forma: f, material: m, nivel, coste: M.coste, parada, vida, vel: F.vel, rareza: M.rareza };
 }));
 export const ESCUDO: Record<string, DefEscudo> = Object.fromEntries(ESCUDOS.map((e) => [e.id, e]));
-/** Parada de la guardia: con escudo, la del escudo; sin escudo, con el arma (60 %). */
-export const paradaDe = (escudo?: string | null) => (escudo && ESCUDO[escudo] ? ESCUDO[escudo].parada : 0.6);
+/** Parada de la guardia: con escudo, la del escudo; sin escudo, con el arma (45 %: menos que el escudo más pequeño). */
+export const paradaDe = (escudo?: string | null) => (escudo && ESCUDO[escudo] ? ESCUDO[escudo].parada : 0.45);
+/** Aguante que cuesta parar un golpe: el escudo cansa menos que el arma, y cuanto más grande, menos. */
+export const costeParar = (base: number, escudo?: string | null) => (escudo && ESCUDO[escudo] ? Math.round(base * (1 - 0.6 * ESCUDO[escudo].parada)) : base);
 /** Motivo por el que no se puede forjar un escudo (null = se puede). */
 export function motivoNoEscudo(id: string, nivelRey: number, hayHerreria: boolean, puedePagar: (c: Coste) => boolean, tiene: string[]): string | null {
   const e = ESCUDO[id];
   if (!e) return 'No existe';
   if (tiene.includes(id)) return null;
-  if (!hayHerreria) return 'Construye una Herrería';
+  if (!hayHerreria && e.material !== 'madera') return 'Construye una Herrería'; // los de madera los hace un carpintero: hay escudo desde el primer día
   if (nivelRey < e.nivel) return `Nivel ${e.nivel}`;
   if (!puedePagar(e.coste)) return 'Faltan recursos';
   return null;
 }
 
 /** v0.99.221 (regla del usuario): el escudo SOLO se lleva con arma corta o cuchillo; con un arma larga (de dos manos) no. */
-export function motivoNoEscudoArma(principal: 'larga' | 'corta' | 'cuchillo' | null, hayCorta: boolean, hayCuchillo: boolean): string | null {
-  if (principal === 'larga') return 'el escudo solo se lleva con arma corta o cuchillo: quita el arma larga';
-  if (!principal && !hayCorta && !hayCuchillo) return 'el escudo solo se lleva con arma corta o cuchillo: equipa una';
-  return null;
+export function motivoNoEscudoArma(principal: 'larga' | 'corta' | 'cuchillo' | null): string | null {
+  if (principal === 'larga') return 'el arma larga ocupa las dos manos: quítatela';
+  return null; // sin arma forjada el Rey lleva su espada de siempre, de una mano: también vale
 }

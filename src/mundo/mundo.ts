@@ -1268,9 +1268,10 @@ export const FRAC_ARBOL: Record<number, number> = { [T.BOSQUE]: 0.17, [T.SELVA]:
 /** ¿Hay un árbol dibujado en esta casilla? (mismo azar que el dibujo del mapa; solo se tala donde se ve un árbol). */
 export const hayArbol = (t: number, x: number, y: number) => { const f = FRAC_ARBOL[t]; return f !== undefined && azar(Math.floor(x), Math.floor(y), 77) >= 1 - f; };
 /** Tala la casilla (si es bosque o selva con árbol). Devuelve true si había árbol. */
-export function talar(x: number, y: number, ahora = RLJ.ahora()) {
+/** `suelto`: es uno de los árboles de adorno de la vista 3D (arbolSuelto en tres/vista.ts), que no están en el mapa */
+export function talar(x: number, y: number, ahora = RLJ.ahora(), suelto = false) {
   x = Math.floor(x); y = Math.floor(y);
-  if (!hayArbol(tipoEn(x, y), x, y)) return false;
+  if (suelto ? talados.has(claveCasilla(x, y)) : !hayArbol(tipoEn(x, y), x, y)) return false;
   talados.set(claveCasilla(x, y), ahora);
   return true;
 }

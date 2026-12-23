@@ -486,3 +486,11 @@ body.ci #barra-trazo #bt-texto:has(.bt-modelos[open]) { max-height: min(170px, 4
 }
 @media (max-height: 520px) { .tab-saber .ts-cuenta { display: none; } .tab-saber .ts-cab button { white-space: nowrap; } }
 @media (max-height: 520px) and (min-width: 721px) { .tab-saber .ts-cab { gap: 6px; } .tab-saber .ts-cab button { flex: none; padding: 4px 9px; } .tab-saber .ts-cab .ts-busca { flex: 1 1 60px; min-width: 60px; } .tab-saber .ts-cab b { font-size: 16px; white-space: nowrap; } }
+/* ---- lo que lleva el Rey en la mano (arma, hacha o pico) ---- */
+#b-espada img { width: 62%; height: 62%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+#b-hacha { place-items: center; align-content: center; padding: 2px; line-height: 1; }
+#b-hacha img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+#b-hacha small { display: block; font-size: 12px; font-weight: 700; }
+@media (pointer: coarse) { #b-hacha { display: grid; } }
+.manos { display: flex; gap: 8px; margin: 6px 0; } .manos button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; } .manos img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; }
+@media (pointer: coarse) and (max-height: 500px) { #fardo { top: 150px; } } /* bajo el minimapa: arriba tapaba los avisos */
