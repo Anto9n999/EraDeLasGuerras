@@ -13,7 +13,7 @@ describe('edificios del mapa mental (v0.46)', () => {
       const c = C.nuevoCombate();
       const u: C.Unidad = { id: c.sigId++, tipo: 'saqueador', bando: 'horda', x: 5000, y: 5000, vida: 36, cd: 0, flip: false, paso: 0, golpe: 0 };
       c.unidades.push(u);
-      c.unidades.push({ id: c.sigId++, tipo: 'lancero', bando: 'rey', x: 5006, y: 5000, vida: 45, cd: 0, flip: false, paso: 0, golpe: 0, orden: { x: 5006, y: 5000 } } as C.Unidad);
+      c.unidades.push({ id: c.sigId++, tipo: 'lancero', bando: 'rey', x: 5005, y: 5000, vida: 45, cd: 0, flip: false, paso: 0, golpe: 0, orden: { x: 5005, y: 5000 } } as C.Unidad);
       for (let t = 0; t < 0.5; t += 0.1) C.actualizarCombate(c, env({ rey: { x: 5008, y: 5000 }, torres }), 0.1);
       return Math.hypot(u.x - 5000, u.y - 5000);
     };

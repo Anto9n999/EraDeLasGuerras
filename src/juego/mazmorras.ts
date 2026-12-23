@@ -1,6 +1,7 @@
 /** v0.99.24: mazmorras. Ruinas con escalera repartidas por el mapa; dentro, salas unidas por pasillos,
  *  una llave escondida, la puerta del jefe, cofres, pinchos y antorchas. Se recorren con la escena de cueva.
  *  Cada vez que se vence al jefe, la mazmorra se rearma más difícil (nivel +1) y con mejor botín. Solo lógica. */
+import { fuera } from '../mundo/despejado';
 import { azar, T, esAgua, ALTO } from '../mundo/mundo';
 import * as CU from './cuevas';
 import * as BZ from './bestiarioMazmorras';
@@ -58,7 +59,8 @@ export function mazmorraDe(ci: number, cj: number, tipoEn: (x: number, y: number
   const nivel = Math.max(1, Math.min(5, 1 + Math.floor(d / 1700 + azar(ci, cj, 9104) * 1.4)));
   return { clave: claveMaz(ci, cj), x, y, tema: temaDe(t, azar(ci, cj, 9105)), nivel, semilla: Math.floor(azar(ci, cj, 9106) * 1e9) };
 }
-export function mazmorrasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, centro = 8192): Mazmorra[] {
+export const mazmorrasEn = (...a: Parameters<typeof mazmorrasEn0>) => fuera(mazmorrasEn0(...a));
+function mazmorrasEn0(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, centro = 8192): Mazmorra[] {
   y1 = Math.min(y1, ALTO - 1); if (y0 > y1) return []; // v0.99.306: el desierto nevado (Z5) no hereda esto del mundo de arriba
   const out: Mazmorra[] = [];
   for (let cj = Math.floor(y0 / CELDA_MAZ); cj <= Math.floor(y1 / CELDA_MAZ); cj++)

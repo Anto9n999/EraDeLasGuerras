@@ -1,3 +1,4 @@
+import * as RLJ from '../reloj';
 /** v0.99.175: mapas de información de la ciudad y de TODAS las colonias, al estilo de Cities: Skylines.
  *  Seis capas que se pintan encima del mapa: temperatura, relieve, tráfico, calidad del aire, belleza y
  *  precio del suelo. Módulo puro: main.ts le pasa el terreno, los edificios y la carga de las calles, y
@@ -111,7 +112,7 @@ interface Natural { t: number; tipo: Entrada['tipoEn']; nivel: Entrada['nivelEn'
 let natural: Natural | null = null;
 const MARGEN = 7;
 function naturalDe(e: Entrada): Natural {
-  const n0 = natural, ahora = Date.now();
+  const n0 = natural, ahora = RLJ.ahora();
   if (n0 && n0.tipo === e.tipoEn && n0.nivel === e.nivelEn && n0.x0 === e.x0 && n0.y0 === e.y0 && n0.w === e.w && n0.h === e.h && ahora - n0.t < 600000) return n0;
   const n = e.w * e.h, W = e.w + 2 * MARGEN, H = e.h + 2 * MARGEN, tg = new Int16Array(W * H), ng = new Float32Array(W * H).fill(NaN), arbol = new Uint8Array(n), bel = new Float32Array(n);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) tg[j * W + i] = e.tipoEn(e.x0 - MARGEN + i, e.y0 - MARGEN + j);

@@ -60,7 +60,7 @@ export const TIPOS_GUERRA: Record<IdTipoGuerra, { nombre: string; desc: string; 
   mandoble: { nombre: 'Mandoble', base: 7, vel: -0.04, desc: 'espadón a dos manos: barrido enorme y lento', g: { forma: 'barrido', alcance: 3, min: 0, ancho: -0.25, mult: 1.45, cd: 0.62, empuje: 0.8, sonido: 'pesado', efecto: 'retroceso' } },
   alabarda: { nombre: 'Alabarda', base: 6, desc: 'pincha en línea y engancha: empuja lejos', g: { forma: 'lanza', alcance: 3.1, min: 0.6, ancho: 0.55, mult: 1.2, cd: 0.45, empuje: 1.2, sonido: 'perforar', efecto: 'retroceso' } },
   pica: { nombre: 'Pica', base: 5, desc: 'larguísima en línea: para tener lejos a los jinetes', g: { forma: 'lanza', alcance: 3.8, min: 0.8, ancho: 0.45, mult: 1.1, cd: 0.42, empuje: 0.9, sonido: 'perforar', efecto: 'perforar' } },
-  guadana: { nombre: 'Guadaña', base: 8, vel: -0.02, desc: 'NO golpea de cerca (menos de 1,7 casillas), pero de lejos siega con muchísimo daño', g: { forma: 'guadana', alcance: 3.6, min: 1.7, ancho: -0.1, mult: 1.9, cd: 0.6, empuje: 0.2, sonido: 'silbido', efecto: 'robo' } },
+  guadana: { nombre: 'Guadaña', base: 8, vel: -0.02, desc: 'NO golpea de cerca (menos de 1 casilla), pero de lejos siega con muchísimo daño', g: { forma: 'guadana', alcance: 3.6, min: 1.7, ancho: -0.1, mult: 1.9, cd: 0.6, empuje: 0.2, sonido: 'silbido', efecto: 'robo' } },
   maza_armas: { nombre: 'Maza de armas', base: 6, vel: -0.02, desc: 'aplasta en un círculo delante y ATURDE', g: { forma: 'aplastar', alcance: 1.3, min: 0, ancho: 1.05, mult: 1.35, cd: 0.5, empuje: 0.35, sonido: 'pesado', efecto: 'aturdir' } },
   martillo_pesado: { nombre: 'Martillo pesado', base: 8, vel: -0.05, desc: 'el golpe más bruto: círculo grande y aturde más', g: { forma: 'aplastar', alcance: 1.6, min: 0, ancho: 1.4, mult: 1.7, cd: 0.72, empuje: 0.6, sonido: 'pesado', efecto: 'aturdir' } },
   mangual: { nombre: 'Mangual', base: 6, vel: -0.02, desc: 'bola con cadena: GIRA alrededor del Rey', g: { forma: 'giro', alcance: 2.3, min: 0.5, ancho: -1, mult: 1.05, cd: 0.5, empuje: 0.6, sonido: 'cadena', efecto: 'aturdir' } },
@@ -84,7 +84,7 @@ export const TIPOS_GUERRA: Record<IdTipoGuerra, { nombre: string; desc: string; 
   espada_bastarda: { nombre: 'Espada bastarda', base: 6, desc: 'a mano y media: arco algo más largo y pesado que la espada larga', g: { forma: 'arco', alcance: 2.7, min: 0, ancho: 0.2, mult: 1.15, cd: 0.42, empuje: 0.55, sonido: 'tajo' } },
   estoque: { nombre: 'Estoque', base: 5, desc: 'estocada que ATRAVIESA armaduras: perfora y busca el hueco', g: { forma: 'estocada', alcance: 3.2, min: 0, ancho: 0.4, mult: 1.3, cd: 0.36, empuje: 0.2, sonido: 'perforar', efecto: 'perforar' } },
   falcata: { nombre: 'Falcata', base: 5, vel: 0.02, desc: 'hoja curvada hacia dentro: tajo corto y brutal que hace sangrar mucho', g: { forma: 'tajo_corto', alcance: 1.9, min: 0, ancho: -0.1, mult: 1.2, cd: 0.3, empuje: 0.3, sonido: 'tajo', efecto: 'sangrado' } },
-  hoz_guerra: { nombre: 'Hoz de guerra', base: 6, desc: 'guadaña corta: NO da pegado (menos de 1 casilla), siega a media distancia', g: { forma: 'guadana', alcance: 2.8, min: 1, ancho: -0.05, mult: 1.5, cd: 0.45, empuje: 0.15, sonido: 'silbido', efecto: 'sangrado' } },
+  hoz_guerra: { nombre: 'Hoz de guerra', base: 6, desc: 'guadaña corta: NO da pegado (a menos de media casilla), siega a media distancia', g: { forma: 'guadana', alcance: 2.8, min: 1, ancho: -0.05, mult: 1.5, cd: 0.45, empuje: 0.15, sonido: 'silbido', efecto: 'sangrado' } },
   kusarigama: { nombre: 'Kusarigama', base: 4, vel: 0.03, desc: 'hoz con cadena: latigazo larguísimo que engancha y hace sangrar', g: { forma: 'latigo', alcance: 4.8, min: 0, ancho: 0.45, mult: 0.95, cd: 0.4, empuje: -0.4, sonido: 'cadena', efecto: 'sangrado' } },
   maza_estrella: { nombre: 'Lucero del alba', base: 7, vel: -0.03, desc: 'maza de púas: aplasta, aturde y desgarra', g: { forma: 'aplastar', alcance: 1.4, min: 0, ancho: 1.15, mult: 1.5, cd: 0.58, empuje: 0.45, sonido: 'pesado', efecto: 'sangrado' } },
   rompeespadas: { nombre: 'Rompeespadas', base: 3, vel: 0.05, desc: 'daga dentada de parar: abanico corto y rapidísimo que ATURDE (desarma)', g: { forma: 'tajo_corto', alcance: 1.4, min: 0, ancho: -0.35, mult: 0.7, cd: 0.2, empuje: 0.1, sonido: 'tajo', efecto: 'aturdir' } },
@@ -229,7 +229,12 @@ export const PIEZAS_GUERRA: PiezaGuerra[] = generar();
 export const PIEZA_GUERRA: Record<string, PiezaGuerra> = Object.fromEntries(PIEZAS_GUERRA.map((p) => [p.id, p]));
 
 /** Golpe por defecto (la espada de siempre, = combate.ts ESPADA). */
-export const GOLPE_BASE: Golpe = { forma: 'arco', alcance: 2.2, min: 0, ancho: 0.3, mult: 1, cd: 0.36, empuje: 0.45, sonido: 'tajo' };
+/** el mismo golpe, más corto y más estrecho */
+export function acortar(g: Golpe): Golpe {
+  const recto = g.forma === 'estocada' || g.forma === 'lanza' || g.forma === 'latigo' || g.forma === 'aplastar';
+  return { ...g, alcance: Math.max(1.2, Math.round(g.alcance * 70) / 100), min: Math.round(g.min * 60) / 100, ancho: g.forma === 'giro' ? g.ancho : recto ? Math.round(g.ancho * 75) / 100 : Math.round((g.ancho + (1 - g.ancho) * 0.3) * 100) / 100 };
+}
+export const GOLPE_BASE: Golpe = { forma: 'arco', alcance: 1.55, min: 0, ancho: 0.5, mult: 1, cd: 0.36, empuje: 0.45, sonido: 'tajo' };
 
 /**
  * ¿Le da el golpe a un enemigo que está en (dx, dy) respecto al Rey, mirando hacia (vx, vy) (unitario)?

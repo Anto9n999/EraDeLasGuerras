@@ -23,7 +23,7 @@ const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Unidades que lleva un obrero en cada viaje. */
 export const CARGA = 40;
 /** Casillas por segundo andando. */
-export const VEL_OBRERO = 3.2;
+export const VEL_OBRERO = 2.4;
 /** Como mucho trabajan a la vez en la misma obra. */
 export const MAX_POR_OBRA = 3;
 

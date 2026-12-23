@@ -41,6 +41,8 @@ const ESPESOS = new Set<number>([T.BOSQUE, T.SELVA, T.TAIGA, T.SECUOYAS]);
 const RAMO = ['#f0d040', '#f07ab0', '#6a90f0', '#ffffff', '#f06a3a', '#b48af0'];
 const ESTRATOS = new Set<number>([T.DESIERTO, T.ARENA, T.SABANA, T.TIERRAS_ROJAS, T.CANON]), COLUMNAS = new Set<number>([T.VOLCAN, T.ISLA_VOLCANICA, T.GRIETA_DRAGONES]);
 
+/** rejilla cuadrada (n × n) de cuadraditos de 1/8 de casilla, con el edificio en el centro */
+export interface Huella { m: Uint8Array; n: number }
 type Parte = [m: string, dx: number, dy: number, r?: number];
 /** edificios de la Era Tribal con un solo modelo, que se llama como ellos; en la del Hierro es el mismo nombre con h_ */
 const TRIBALES = ['pesqueria', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
@@ -189,6 +191,21 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
   interface Pedido { d: number; k: string; a: number; b: number; f: string; l: Ed[]; c: Castillo | null; p: Rincon[]; w: Tramo[]; s: Sitio[] }
   let cola: Pedido[] = [], tRepaso = 0, xAntes = 1e9, yAntes = 0, vuelta = 0; const ESPIRAL: [number, number][] = []; for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) ESPIRAL.push([i, j]); ESPIRAL.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
   /** prepara lo que se ve alrededor de (x, y): rehace unos pocos trozos por fotograma (ms = tiempo que puede gastar). Devuelve cuántos de los que se ven faltan. */
+  let llano = 0;
+  // ---------------- Lo que ocupa de verdad cada edificio (para que el Rey choque con el dibujo y no con la casilla) ----------------
+  const huellas = new Map<string, Huella>();
+  /** cuadraditos de 6 puntos (8 por casilla) ocupados a la altura del cuerpo del Rey, con el centro del edificio en el centro */
+  function huella(partes: readonly (readonly [m: string, dx: number, dy: number, r?: number, z?: number])[], rot: number): Huella {
+    const k = rot + '|' + partes.map((p) => p.join()).join('|'), ya = huellas.get(k); if (ya) return ya; const P = 6, N = 128, m = new Uint8Array(N * N), marca = (x: number, y: number) => { const i = Math.floor(x / P) + N / 2, j = Math.floor(y / P) + N / 2; if (i > 0 && j > 0 && i < N - 1 && j < N - 1) m[j * N + i] = 1; };
+    for (const [mod, dx, dy, rr = 0, z0 = 0] of partes) {
+      const [a, b] = rot === 0 ? [dx, dy] : rot === 1 ? [-dy, dx] : rot === 2 ? [-dx, -dy] : [dy, -dx], c = motor.cuerpo(mod, (rot + rr) & 3), bajo = 7 - z0, alto = 42 - z0;
+      for (const f of c.caras) { const zs = [f.o[2], f.o[2] + f.u[2], f.o[2] + f.v[2], f.o[2] + f.u[2] + f.v[2]]; if (Math.max(...zs) < bajo || Math.min(...zs) > alto) continue; const nu = Math.min(80, Math.ceil(Math.hypot(...f.u) / 4)), nv = Math.min(80, Math.ceil(Math.hypot(...f.v) / 4)); for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const s = i / (nu || 1), t = j / (nv || 1), z = f.o[2] + f.u[2] * s + f.v[2] * t; if (z >= bajo && z <= alto) marca(a + f.o[0] + f.u[0] * s + f.v[0] * t, b + f.o[1] + f.u[1] * s + f.v[1] * t); } }
+      for (const q of c.bolas) if (q.c[2] + q.r > bajo && q.c[2] - q.r < alto) for (let i = -q.r; i <= q.r; i += 4) for (let j = -q.r; j <= q.r; j += 4) if (i * i + j * j <= q.r * q.r) marca(a + q.c[0] + i, b + q.c[1] + j);
+    }
+    // lo de dentro de las paredes también es sólido: se riega desde fuera y lo que queda seco se rellena
+    const fuera = new Uint8Array(N * N), cola = [0]; fuera[0] = 1; while (cola.length) { const q = cola.pop()!, i = q % N, j = (q / N) | 0; for (const [e, s] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + e, v = j + s, w = v * N + u; if (u < 0 || v < 0 || u >= N || v >= N || fuera[w] || m[w]) continue; fuera[w] = 1; cola.push(w); } }
+    for (let i = 0; i < m.length; i++) if (!fuera[i]) m[i] = 1; const h = { m, n: N }; huellas.set(k, h); return h;
+  }
   function preparar(x: number, y: number, eds: Ed[], era: number, cast: Castillo | null, libre: (x: number, y: number) => boolean, visto: (x: number, y: number) => boolean, dt: number, firmaCalles: string, patios: Rincon[], muros: Tramo[] = [], sitios: Sitio[] = [], gasto = 6): number {
     motor.tejadosNevados(era < 6); // la Era Polar va sin nieve en los tejados (pedido del usuario)
     const cx = Math.floor(x / LADO), cy = Math.floor(y / LADO), ms = performance.now(), salto = Math.hypot(x - xAntes, y - yAntes) > 60; xAntes = x; yAntes = y; vistoAhora = visto; libreAhora = libre;
@@ -213,13 +230,18 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
     let n = 0; while (cola.length) { const q = cola[0]; if (n && performance.now() - ms > tope) break; if (!n && performance.now() - ms > tope * 1.5) break; if (q.d >= 300 && n) break; /* lo que aún no se ve, de uno en uno */ n++; cola.shift(); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) asegura(q.a + i, q.b + j); sucios.delete(q.k); const antes = hechos.get(q.k)?.t ?? null, t = hacer(q.a, q.b, q.l, era, q.c, libre, q.p, q.w, q.s, antes); if (salto) t.nace = -9; hechos.set(q.k, { t, f: q.f, cx: q.a, cy: q.b }); motor.ponerMar(t, mares.get(q.k) ?? NADA); }
     for (let i = 0; i < 6; i++) { const [a, b] = ESPIRAL[vuelta++ % ESPIRAL.length]; if (puesta[hueco(cx + a, cy + b)] === firmaT(cx + a, cy + b)) ponerNiebla(cx + a, cy + b); }
     for (const [k, h] of hechos) if (Math.abs(h.cx - cx) > ALCANCE || Math.abs(h.cy - cy) > ALCANCE) { motor.quitarTrozo(h.t); hechos.delete(k); } else h.t.pos = [(h.cx * LADO + LADO / 2 - O[0]) * U, (h.cy * LADO + LADO / 2 - O[1]) * U, 0];
-    const z = altura(x, y) + 14 + ola(x, y).z * 0.45; zSuave = salto ? z : zSuave + (z - zSuave) * (1 - Math.exp(-dt * 6)); const [a, b] = local(x, y); motor.cam.foco = [a, b, zSuave]; return cola.filter((q) => q.d < 100).length;
+    let zs = altura(x, y); if (llano > 0) { let n = 1; for (let i = 0; i < 12; i++) { const an = i * 2.4, d = llano * Math.sqrt((i + 1) / 12); zs += altura(x + Math.cos(an) * d, y + Math.sin(an) * d); n++; } zs /= n; } // mirando el mapa, la altura media de lo que se ve: al cruzar un acantilado la cámara no pega botes
+    const z = zs + 14 + ola(x, y).z * 0.45; zSuave = salto ? z : zSuave + (z - zSuave) * (1 - Math.exp(-dt * (llano > 0 ? 3.5 : 6))); const [a, b] = local(x, y); motor.cam.foco = [a, b, zSuave]; return cola.filter((q) => q.d < 100).length;
   }
   /** edificio (id), 'castillo' o null en ese punto de la pantalla */
   const edificioEn = (X: number, Y: number): number | 'castillo' | null => { const m = motor.marcaEn(X, Y); if (m === 249) return 'castillo'; for (const [id, k] of marcas) if (k === m) return id; return null; };
   /** enseña el edificio que se va a colocar, con sus casillas en verde o rojo */
   function fantasma(q: { tipo: string; x: number; y: number; rot: number; mal: boolean; era: number } | null) { if (!q) { motor.ponExtra([]); return; } const r = HU.rectDe(q), l = partesDe(q.tipo, q.era, 0) ?? [], z = M.nivelEn(q.x, q.y) * ESC, [cx, cy] = local(q.x + r.w / 2, q.y + r.h / 2), L: Puesto[] = l.map(([m, dx, dy]) => { const [a, b] = q.rot === 0 ? [dx, dy] : q.rot === 1 ? [-dy, dx] : q.rot === 2 ? [-dx, -dy] : [dy, -dx]; return { m, x: cx + a, y: cy + b, z: z + 1, r: q.rot }; });
     for (const [x, y] of HU.casillas(q)) { const [a, b] = local(x + 0.5, y + 0.5); L.push({ m: q.mal ? 'no' : 'si', x: a, y: b, z: altura(x + 0.5, y + 0.5) + 3, r: 0 }); } motor.ponExtra(L); }
+  /** vista previa suelta: modelos (x, y en casillas; dx, dy en puntos) y casillas en verde o rojo */
+  function poner3(P: { m: string; x: number; y: number; dx: number; dy: number; r: number }[], Q: [x: number, y: number, bien: boolean][]) {
+    motor.ponExtra([...P.map((p): Puesto => { const [a, b] = local(p.x, p.y); return { m: p.m, x: a + p.dx, y: b + p.dy, z: altura(p.x, p.y) + 1, r: p.r }; }), ...Q.map(([x, y, si]): Puesto => { const [a, b] = local(x + 0.5, y + 0.5); return { m: si ? 'si' : 'no', x: a, y: b, z: altura(x + 0.5, y + 0.5) + 3, r: 0 }; })]);
+  }
   /** casillas en plano a la altura que toque (ampliar el castillo) */
   const marcar = (l: [x: number, y: number, alto: number, bien: boolean][]) => motor.ponExtra(l.map(([x, y, h, si]) => { const [a, b] = local(x + 0.5, y + 0.5); return { m: si ? 'si' : 'no', x: a, y: b, z: altura(x + 0.5, y + 0.5) + 4 + h, r: 0 }; }));
   /** punto del mundo que hay bajo la pantalla a una altura dada sobre el nivel n del terreno */
@@ -229,7 +251,7 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
   /** sitio de lo que vuela: a la altura media de lo de alrededor, sin bajar nunca del suelo que tiene debajo */
   const aire = (x: number, y: number): V3 => { let s = 0, m = viva(x, y); for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 1.4 + (i % 4) * 1.5, z = altura(x + Math.cos(a) * r, y + Math.sin(a) * r); s += z; } m = Math.max(m, s / 12); return [...local(x, y), m + 14]; };
   const ponerCapa = (c: HTMLCanvasElement | null, x: number, y: number, w: number, h: number) => { const [a, b] = local(x, y); motor.ponerCapa(c, a, b, w * U, h * U); };
-  return { motor, preparar, escala, minimo, mareaNueva: () => { ver++; }, /** al montar o quitar la mazmorra del hueco (src/mundo/hueco.ts) */ cuevaNueva: () => { M.olvidar(); olvidarAdornos(); ver++; planta = ''; cueva = ''; for (const [k, h] of hechos) if (h.cy * LADO >= M.Y_SUP - LADO) sucios.add(k); }, ola, oleaje, calles, piezas, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0),
-    /** el edificio en pequeño, para los menús (rot = cuartos de vuelta) */ foto: (tipo: string, era: number, rot = 0, an = 68, al = 60) => { const l = partesDe(tipo, era, 0); return l ? foto(l.map(([m, dx, dy]) => { const [x, y] = rot === 0 ? [dx, dy] : rot === 1 ? [-dy, dx] : rot === 2 ? [-dx, -dy] : [dy, -dx]; return [motor.cuerpo(m, rot), x, y] as [ReturnType<typeof motor.cuerpo>, number, number]; }), an, al) : null; }, aPantalla, aMundo, altura, sitio, aire, edificioEn, fantasma, marcar, aAltura, elegir, castillo3D, ponerCapa, medir: (W: number, H: number) => { if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } } };
+  return { motor, preparar, huella, /** 0 = la cámara sigue el suelo que pisa el Rey; más = la altura media en esas casillas a la redonda */ allanar: (r: number) => { llano = r; }, escala, minimo, mareaNueva: () => { ver++; }, /** al montar o quitar la mazmorra del hueco (src/mundo/hueco.ts) */ cuevaNueva: () => { M.olvidar(); olvidarAdornos(); ver++; planta = ''; cueva = ''; for (const [k, h] of hechos) if (h.cy * LADO >= M.Y_SUP - LADO) sucios.add(k); }, ola, oleaje, calles, piezas, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0),
+    /** el edificio en pequeño, para los menús (rot = cuartos de vuelta) */ foto: (tipo: string, era: number, rot = 0, an = 68, al = 60) => { const l = partesDe(tipo, era, 0); return l ? foto(l.map(([m, dx, dy]) => { const [x, y] = rot === 0 ? [dx, dy] : rot === 1 ? [-dy, dx] : rot === 2 ? [-dx, -dy] : [dy, -dx]; return [motor.cuerpo(m, rot), x, y] as [ReturnType<typeof motor.cuerpo>, number, number]; }), an, al) : null; }, aPantalla, aMundo, altura, sitio, aire, edificioEn, fantasma, marcar, poner3, aAltura, elegir, castillo3D, ponerCapa, medir: (W: number, H: number) => { if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } } };
 }
 export type Vista = Awaited<ReturnType<typeof crearVista>>;

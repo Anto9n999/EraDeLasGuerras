@@ -10,7 +10,7 @@ import * as AN from './andar';
 import * as IND from './industria';
 import type { Pisable } from './ruta';
 
-export const VEL_CAMION = 4.6;
+export const VEL_CAMION = 3.6;
 export const CARGA_CAMION = 40;
 /** No van a por menos de esto (salvo que la puerta esté llena). */
 export const MIN_CARGA = 10;

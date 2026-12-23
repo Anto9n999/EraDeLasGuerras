@@ -59,7 +59,7 @@ describe('v0.99.65 armería de guerra', () => {
     expect(P.rg_espada_larga_mithril.golpe!.cd).toBeLessThan(base.cd);
     expect(P.rg_espada_larga_meteorito.golpe!.cd).toBeGreaterThan(base.cd);
     expect(P.rg_espada_larga_meteorito.golpe!.empuje).toBeGreaterThan(base.empuje);
-    expect(P.rg_espada_larga_coral.golpe!.alcance).toBeGreaterThan(base.alcance);
+    expect(P.rg_espada_larga_coral.golpe!.alcance).toBeGreaterThan(AG.acortar(base).alcance);
     expect(P.rg_martillo_vapor_bronce).toBeTruthy();
     expect(P.rg_gambeson_guerra_mithril).toBeUndefined(); // los materiales nuevos son solo para armas
   });

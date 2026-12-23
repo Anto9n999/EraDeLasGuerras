@@ -519,3 +519,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.411: Version de escritorio para Windows (.exe): usa la grafica potente del PC, pantalla completa y se actualiza sola
 - v0.99.412: Mundo mejorado: mar garantizado entre zonas, costas naturales, un clima con sentido, sierras con picos y valles, lagos redondeados, casi el doble de rampas; y el Rey puede tirarse por los acantilados
 - v0.99.413: Arbol del Saber con guia para principiantes (tres consejos segun tu reino, ramas gratis y sectores que se abren a su tiempo), sucesos que esperan su momento y animales arreglados
+- v0.99.414: Pantallas de carga, menús claros, control del tiempo, giro de cámara con el Rey, choques según el dibujo, alcance corto y nueva marca de puntería, vistas previas en 3D, muralla dentro del reino y torreones sueltos

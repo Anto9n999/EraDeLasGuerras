@@ -6,7 +6,7 @@
 // · Mítica: la pieza única de cada jefe de mar.
 // Usa los huecos de siempre (heroes.ts EQUIPO): arma y armadura. Lógica pura.
 import type { Coste } from './economia';
-import { PIEZAS_GUERRA, MATS_GUERRA, TIPOS_GUERRA, TIPOS_ARM, type Golpe, type EfectoArma, type TipoDano } from './armasGuerra';
+import { acortar, PIEZAS_GUERRA, MATS_GUERRA, TIPOS_GUERRA, TIPOS_ARM, type Golpe, type EfectoArma, type TipoDano } from './armasGuerra';
 import type { Materiales } from './confin';
 import { PIEZAS_FUSION, type Receta } from './fusiones';
 import { MINERALES } from './minerales';
@@ -126,6 +126,9 @@ export function descTipo(t: string): string {
 /** Color y brillo del material de una pieza (de las 108 de antes o de las 400 de guerra). */
 export const colorMat = (m: string) => (MATERIALES_ARS as Record<string, { color: string; luz: string }>)[m] ?? MATS_GUERRA[m as keyof typeof MATS_GUERRA] ?? { color: MINERALES[m]?.color ?? '#888', luz: '#ffffff' };
 export const PIEZA_REY: Record<string, PiezaRey> = Object.fromEntries(PIEZAS_REY.map((p) => [p.id, p]));
+// v0.99.414 (pedido del usuario): las armas de mano llegaban demasiado lejos y barrían demasiado. Aquí se encogen todas a la vez;
+// las que disparan se quedan como estaban y las diferencias entre unas y otras se conservan.
+for (const p of PIEZAS_REY) if (p.golpe && p.golpe.forma !== 'disparo') p.golpe = acortar(p.golpe);
 export const esPiezaRey = (id: string) => id in PIEZA_REY;
 export const unicaDe = (jefe: string) => UNICAS.find((u) => u.unica === jefe) ?? null;
 

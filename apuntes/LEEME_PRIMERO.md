@@ -131,6 +131,36 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## PENDIENTE (lo único que queda anotado)
+- **PEDIDO GRANDE 3 (23-12-2026, tras jugar; EN MARCHA; las preguntas, al final).** Marcar HECHO al acabar cada punto:
+  1. HECHO (0.99.414). Pantallas de carga con símbolo girando; ningún menú visible si aún no se puede tocar (p. ej. empezar partida).
+  2. HECHO (0.99.414). Menús SIN marrón oscuro: la paleta clara (blanco/crema). El menú nuevo gusta: solo cambiar la paleta. (REGLA FIJA)
+  3. HECHO (0.99.414). Choque del Rey con los edificios según el DIBUJO, no la casilla (para construir sigue siendo la casilla).
+  4. HECHO (0.99.414). Personalizar al Rey: que cambie solo el personaje, sin recargar el menú entero.
+  5. HECHO (0.99.414). En modo construcción no se ven estructuras sin descubrir.
+  6. HECHO (0.99.414). Al poner el castillo por primera vez: quitar las estructuras del juego en el área edificable y un poco más (menos ciudades y cosas de otros jugadores), y que no impidan fundar.
+  7. Z1 y Z3 con continentes marcados, no un megacontinente (sin romper los reinos de la Z3).
+  8. No dibujar ni mover animales/enemigos que el jugador no ve o no debería ver; menos entidades al alejar la cámara.
+  9. Dobles rampas que dejan un agujero al vacío.
+  10. HECHO (0.99.414). Las vistas previas de las construcciones no se ven.
+  11. HECHO (0.99.414). El cambio de altura de la cámara va mal.
+  12. HECHO (0.99.414). Un jugador: pausa, play y velocidad del tiempo a su gusto.
+  13. HECHO (0.99.414). Animales, gente y Rey van demasiado rápido.
+  14. HECHO (0.99.414). Relámpagos demasiado seguidos.
+  15. HECHO (0.99.414). El ritmo solo empieza al golpear a un enemigo y se quita a los 10 s sin golpes.
+  16. HECHO (0.99.414). Alcance de los ataques del Rey demasiado grande; cambiar la V de puntería por algo que se entienda.
+  17. El material solo cuenta cuando alguien lo lleva a un almacén/castillo. Límite de almacenaje por almacén y castillo.
+  18. Menos habitantes al inicio y crecimiento más tranquilo.
+  19. E junto al castillo: el Rey entra y se queda dentro (refugio); interior según era y tamaño.
+  20. HECHO (0.99.414). Girar la cámara yendo con el Rey.
+  21. HECHO (0.99.414). Muralla solo dentro de los límites del reino (revisar otros; caminos y vías sí pueden salir). Torreones como edificios, no pintando.
+  22. Vecinos y mochila divididos en apartados con iconos.
+  23. Más edificios de comida de mar (mejillones, etc.) para desbloquear.
+  24. Árbol genealógico: solo la familia del Rey y solo los que ha tenido el jugador (reyes, esposas, descendencia).
+  25. Mapas de información como Cities: Skylines, con números en el suelo. Quitar «rendimiento» de Vecinos (a ajustes).
+  26. HECHO (0.99.414). Barra de materiales: poder desplazarla a los lados cuando hay muchos.
+  27. Ante un ataque, los vecinos se meten en casa y desaparecen; si rompen su casa o los pillan por el camino, mueren.
+  28. La mascota del Rey no se entiende: desbloquear más tarde y pulirla.
+  29. Optimizar más. Al acabar todo: buscar errores, comparar con juegos parecidos y mejorar.
 - **REGLA DE ORO DEL USUARIO (22-12-2026): hasta que salga la v1 NO importa lo que les pase a las partidas actuales.** Se puede cambiar mapa, guardado y balance sin migrar nada.
 - **VERSIÓN DE PC (0.99.411):** carpeta `escritorio/` (leer su `LEEME.md`). Electron porque deja forzar la gráfica potente y trae su propio motor (Tauri usa el Edge de Windows). Se actualiza solo desde la web; el `.exe` está en la release `pc` de GitHub.
 - **PEDIDO (22-12-2026):** (a) versión de escritorio (.exe) que aproveche mejor el PC que el navegador; (b) en el mapa, separación mínima clara entre cada zona; (c) mejorar el generador de mundo (ahora sí se puede cambiar el relieve ya existente).
@@ -218,7 +248,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.402: Vista de lejos: castillos macizos con sus murallas, tejados enteros mientras carga y sombras más finas.
 - v0.99.403: Las cuevas de la Zona 5 en 3D: 20 biomas con su propia luz, plantas, cristales, lava y paredes en terrazas, de cerca y de lejos
 - v0.99.404: La vista de lejos, rehecha como una maqueta limpia y varias veces más rápida: colores lisos, árboles y edificios de pocas caras, y campamentos, nidos, minerales, cuevas y torres en 3D
 - v0.99.405: Mar con olas de verdad en 3D: el agua sube y baja, rompe en la orilla, los barcos se mecen y dejan estela, y con tormenta se embravece. Todos los biomas mejorados: dunas, pozas termales, brea, chatarra, cristales gigantes, hielo azul con grietas, vetas de éter, pilares de roca, flores gigantes y más.
@@ -230,3 +259,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.411: Version de escritorio para Windows (.exe): usa la grafica potente del PC, pantalla completa y se actualiza sola
 - v0.99.412: Mundo mejorado: mar garantizado entre zonas, costas naturales, un clima con sentido, sierras con picos y valles, lagos redondeados, casi el doble de rampas; y el Rey puede tirarse por los acantilados
 - v0.99.413: Arbol del Saber con guia para principiantes (tres consejos segun tu reino, ramas gratis y sectores que se abren a su tiempo), sucesos que esperan su momento y animales arreglados
+- v0.99.414: Pantallas de carga, menús claros, control del tiempo, giro de cámara con el Rey, choques según el dibujo, alcance corto y nueva marca de puntería, vistas previas en 3D, muralla dentro del reino y torreones sueltos

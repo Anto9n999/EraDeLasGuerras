@@ -2,6 +2,7 @@
 // siga con niebla (torres en ruinas, estatuas, árboles colosales, faros, arcos, obeliscos, hogueras), ATALAYAS (el Rey sube
 // y descubre mucho mapa) y el MAPA DEL PRIMER REY: en cada una de las 5 zonas hay una estatua del Primer Rey que guarda un
 // trozo del mapa; con los 5 se ve dónde está su trono, y allí espera el jefe más difícil del juego. Funciones puras.
+import { fuera } from '../mundo/despejado';
 import { azar, X_MIN, Y_MIN, ANCHO, Y_SUP } from '../mundo/mundo';
 
 export const CELDA_LUG = 512;
@@ -66,7 +67,8 @@ export function lugarDe(ci: number, cj: number, vale: (x: number, y: number) => 
   const t = esp?.porClave.get(l.clave); return t ? { ...l, tipo: t } : l;
 }
 /** Lugares de un rectángulo (en casillas). */
-export function lugaresEn(x0: number, y0: number, x1: number, y1: number, vale: (x: number, y: number) => boolean, esp?: Especiales, guarida?: (x: number, y: number) => boolean): Lugar[] {
+export const lugaresEn = (...a: Parameters<typeof lugaresEn0>) => fuera(lugaresEn0(...a));
+function lugaresEn0(x0: number, y0: number, x1: number, y1: number, vale: (x: number, y: number) => boolean, esp?: Especiales, guarida?: (x: number, y: number) => boolean): Lugar[] {
   const out: Lugar[] = [];
   for (let cj = Math.floor(y0 / CELDA_LUG); cj <= Math.floor(y1 / CELDA_LUG); cj++)
     for (let ci = Math.floor(x0 / CELDA_LUG); ci <= Math.floor(x1 / CELDA_LUG); ci++) {

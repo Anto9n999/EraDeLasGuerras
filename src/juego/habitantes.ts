@@ -121,6 +121,6 @@ export function actualizar(hab: Habitante[], fase: Fase | ((h: Habitante) => Fas
       h.dest = k;
     }
     h.estado = 'anda';
-    if (AN.avanzar(h, h.vel * (huye ? 1.8 : 1) * dt)) { h.x = d.x; h.y = d.y; }
+    if (AN.avanzar(h, h.vel * (huye ? 1.5 : 0.7) * dt)) { h.x = d.x; h.y = d.y; }
   }
 }

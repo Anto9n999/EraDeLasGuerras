@@ -12,7 +12,7 @@ import * as AN from './andar';
 import type { Pisable } from './ruta';
 
 export const CARGA_T = 30;
-export const VEL_T = 3.4;
+export const VEL_T = 2.5;
 /** No van a por menos de esto (salvo que el edificio esté lleno). */
 export const MIN_RECOGIDA = 8;
 

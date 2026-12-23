@@ -3,6 +3,7 @@
  *  firmar tratados, aguantar una vigilia…) y deja un premio. Al final de cada historia el Rey se casa con su
  *  protagonista: una ESPOSA con bonificaciones para todo el mandato. Una de ellas es la Reina (bono entero); las demás
  *  son consortes (un tercio del bono). Las decisiones cambian el final y la bonificación. Lógica pura (sin DOM). */
+import * as RLJ from '../reloj';
 import { NOMBRE_RECURSO, type Recurso } from './economia';
 import { HIST_RPG } from './historiasRpg';
 import { HIST_ENEMISTAD } from './historiasEnemistad';
@@ -456,7 +457,7 @@ export function bonoFinal(id: IdHist, fin: IdFinal): Bono {
   return b;
 }
 /** Bonificación total del mandato: la Reina da su bono entero, cada otra esposa un tercio y los legados (finales sin boda) el suyo. */
-export function efectos(s: Historias, ahoraSeg = Date.now() / 1000): Required<Bono> {
+export function efectos(s: Historias, ahoraSeg = RLJ.ahora() / 1000): Required<Bono> {
   const t: Required<Bono> = { prod: 0, oro: 0, comida: 0, ataque: 0, animo: 0, consumo: 0 };
   for (const id of IDS) {
     const p = s.prog[id]; if (!p?.fin || !p.final) continue;

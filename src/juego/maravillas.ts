@@ -2,6 +2,7 @@
 // todos). Los reyes llevan allí oro, piedra y hierro: cada aporte suma puntos a su bando (su alianza o él solo). El primer
 // bando que llega a META la termina y es suya para siempre: todos sus miembros reciben su bono. El servidor guarda el
 // progreso (era_maravillas); sin nube, el progreso es local y la maravilla es tuya al acabarla.
+import { fuera } from '../mundo/despejado';
 import { azar, nombreProcedural } from '../mundo/mundo';
 import type { Recurso } from './economia';
 import { quedaTiempo } from './presupuestoCelda';
@@ -49,7 +50,8 @@ function sitioDe(i: number, j: number, transitable: (x: number, y: number) => bo
 }
 
 /** Solares de maravilla dentro del rectángulo (deterministas y cacheados). */
-export function sitiosEn(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean, escalera: (x: number, y: number) => number): Sitio[] {
+export const sitiosEn = (...a: Parameters<typeof sitiosEn0>) => fuera(sitiosEn0(...a));
+function sitiosEn0(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean, escalera: (x: number, y: number) => number): Sitio[] {
   const out: Sitio[] = [];
   for (let j = Math.floor((y0 - 130) / REGION); j <= Math.floor((y1 + 130) / REGION); j++)
     for (let i = Math.floor((x0 - 130) / REGION); i <= Math.floor((x1 + 130) / REGION); i++) {

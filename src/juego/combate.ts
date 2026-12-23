@@ -1,3 +1,4 @@
+import { fuera } from '../mundo/despejado';
 import * as INS from './instruccion';
 import { FICHAS_ZONA } from './bestiasZona';
 import * as AE from './armasEnemigas';
@@ -276,7 +277,7 @@ export function tiposHorda(era: number): TipoU[] {
   return [...(['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era), ...HN.hordaNuevaDe(era)]; // v0.99.66: + 16 nuevos
 }
 // ---------------- La espada del Rey (la maneja el jugador) ----------------
-export const ESPADA = { alcance: 2.2, angulo: 0.3, cd: 0.36, empuje: 0.45 }; // angulo = coseno mínimo (≈ 145° de arco)
+export const ESPADA = { alcance: 1.55, angulo: 0.5, cd: 0.36, empuje: 0.45 }; // angulo = coseno mínimo (≈ 145° de arco)
 const pendientes: Suceso[] = [];
 /** Vector de la dirección del Rey: 0 abajo, 1 arriba, 2 derecha, 3 izquierda. */
 export const vectorDir = (dir: number): [number, number] => (dir === 0 ? [0, 1] : dir === 1 ? [0, -1] : dir === 2 ? [1, 0] : [-1, 0]);
@@ -498,7 +499,7 @@ export const vidaRey = (c: Combate) => REY.vida + (c.reyExtra?.vida ?? 0);
 /** primera oleada a los 25 minutos de juego y luego una cada 14 (pedido del usuario: antes 8 y 6, no daba tiempo a nada) */
 export const PRIMERA_HORDA = 1500, ENTRE_HORDAS = 840;
 /** paso general de tropas y bestias: las velocidades de las fichas se multiplican por esto (todo iba demasiado deprisa) */
-export const RITMO = 0.6;
+export const RITMO = 0.48;
 /** ¿ese movimiento va hacia la izquierda de la pantalla? main.ts lo cambia al girar la cámara 3D */
 export const ladoPantalla = { f: (dx: number, _dy: number) => dx < 0 };
 const aIzquierda = (dx: number, dy: number) => ladoPantalla.f(dx, dy);
@@ -516,7 +517,8 @@ export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
 // ---------------- Campamentos (deterministas, repartidos por el mundo) ----------------
 export const CELDA_CAMP = 44;
 export interface Campamento { clave: string; x: number; y: number; nivel: number; /** v0.99.14: guarnición propia (ciudades de los reinos, fauna) y su fuerza. */ guardia?: TipoU[]; mult?: number; /** v0.99.28: variantes de clan de cada guardia (fortalezas) */ vars?: number[]; /** v0.99.141: villano con nombre que baja al campo (historias) */ jefe?: { tipo: TipoU; nombre: string; mult: number } }
-export function campamentosEn(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean): Campamento[] {
+export const campamentosEn = (...a: Parameters<typeof campamentosEn0>) => fuera(campamentosEn0(...a));
+function campamentosEn0(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean): Campamento[] {
   const out: Campamento[] = [];
   for (let j = Math.floor(y0 / CELDA_CAMP); j <= Math.floor(y1 / CELDA_CAMP); j++)
     for (let i = Math.floor(x0 / CELDA_CAMP); i <= Math.floor(x1 / CELDA_CAMP); i++) {
@@ -532,7 +534,8 @@ export function campamentosEn(x0: number, y0: number, x1: number, y1: number, tr
   return out;
 }
 /** Nidos de bestias en la zona, sin los que caen encima de un campamento saurio. */
-export function nidosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Nido[] {
+export const nidosEn = (...a: Parameters<typeof nidosEn0>) => fuera(nidosEn0(...a));
+function nidosEn0(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Nido[] {
   const camps = campamentosEn(x0 - 14, y0 - 14, x1 + 14, y1 + 14, transitable);
   return B.nidosEn(x0, y0, x1, y1, tipoEn, transitable).filter((n) => n.y >= 0 && n.y < ALTO && camps.every((k) => dist(k, n) > 14)); // v0.99.150: los dinosaurios no viven en el hielo
 }

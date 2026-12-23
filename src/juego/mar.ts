@@ -2,6 +2,7 @@
 // a bordo (salen del mapa) y bajan con él al pisar tierra. Por mares, lagos y ríos se navega más rápido que a pie.
 // En alta mar aparecen barcos piratas saurios; el barco del Rey dispara solo (como una torre). En las playas de las
 // islas hay tesoros que se recogen al pasar (vuelven a los 30 min).
+import { fuera } from '../mundo/despejado';
 import { azar, T, ALTO } from '../mundo/mundo';
 import type { Recurso } from './economia';
 import { quedaTiempo, registrar, centroCelda } from './presupuestoCelda';
@@ -68,7 +69,8 @@ function tesoroDeCelda(i: number, j: number, tipoEn: (x: number, y: number) => n
     }
   return null;
 }
-export function tesorosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Tesoro[] {
+export const tesorosEn = (...a: Parameters<typeof tesorosEn0>) => fuera(tesorosEn0(...a));
+function tesorosEn0(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Tesoro[] {
   y1 = Math.min(y1, ALTO - 1); if (y0 > y1) return []; // v0.99.306: el desierto nevado (Z5) no hereda esto del mundo de arriba
   const out: Tesoro[] = [];
   // el punto puede quedar hasta 70 casillas fuera de su celda: mirar también las vecinas

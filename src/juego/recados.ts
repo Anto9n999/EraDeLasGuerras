@@ -63,7 +63,7 @@ export function actualizar(lista: Recado[], dt: number, pisable: Pisable): Recad
       if (ru === 'no') { r.fase = 'fin'; continue; } // sin camino: se queda en casa
       r.dest = k;
     }
-    if (AN.avanzar(r, r.vel * (r.nino ? 1.25 : 1) * dt)) { r.x = d.x; r.y = d.y; }
+    if (AN.avanzar(r, r.vel * (r.nino ? 0.95 : 0.75) * dt)) { r.x = d.x; r.y = d.y; }
   }
   return lista.filter((r) => r.fase !== 'fin');
 }

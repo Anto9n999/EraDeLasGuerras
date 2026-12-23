@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#2a1e12" />
+  <meta name="theme-color" content="#f6f1e4" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Era de las Guerras</title>
@@ -12,7 +12,25 @@
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/estilo.css" />
 </head>
-<body class="en-inicio">
+<body class="en-inicio cargando">
+  <!-- pantalla de carga (src/cargando.ts): aquí y con su estilo, para que salga antes que nada -->
+  <style>
+    #cargando { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 14px; background: #f6f1e4; color: #33281a; font: 400 16px/1.4 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif; text-align: center; transition: opacity .35s; }
+    #cargando[hidden] { display: none; } #cargando.fuera { opacity: 0; pointer-events: none; }
+    #cargando h1 { margin: 0; font: 600 clamp(34px, 6vw, 58px)/1 'Pixelify Sans', ui-monospace, monospace; color: #8a3a1e; }
+    #cargando svg { width: 168px; height: 118px; overflow: visible; } #cargando svg g g { animation: cg-gira 5s linear infinite; will-change: transform; } #cargando svg .b g { animation: cg-gira 3.5s linear infinite reverse; }
+    @keyframes cg-gira { to { transform: rotate(360deg); } }
+    #cargando .cg-b { width: min(340px, 78vw); height: 10px; background: #e2d8c2; border-radius: 5px; overflow: hidden; } #cg-barra { height: 100%; background: #8a3a1e; transform: scaleX(.02); transform-origin: 0 0; transition: transform .3s; }
+    #cargando p { margin: 0; } #cg-consejo { max-width: min(440px, 84vw); min-height: 44px; margin-top: 12px !important; color: #75654c; }
+  </style>
+  <div id="cargando" role="status" aria-live="polite">
+    <h1>Era de las Guerras</h1>
+    <svg viewBox="-60 -52 168 104" aria-hidden="true"><g><g fill="#8a3a1e"><path fill-rule="evenodd" d="M36.9 -8.9L47.4 -7.3L47.4 7.3L36.9 8.9L35.1 14.5L42.7 22.0L34.1 33.8L24.6 28.9L19.9 32.4L21.6 42.9L7.7 47.4L2.9 37.9L-2.9 37.9L-7.7 47.4L-21.6 42.9L-19.9 32.4L-24.6 28.9L-34.1 33.8L-42.7 22.0L-35.1 14.5L-36.9 8.9L-47.4 7.3L-47.4 -7.3L-36.9 -8.9L-35.1 -14.5L-42.7 -22.0L-34.1 -33.8L-24.6 -28.9L-19.9 -32.4L-21.6 -42.9L-7.7 -47.4L-2.9 -37.9L2.9 -37.9L7.7 -47.4L21.6 -42.9L19.9 -32.4L24.6 -28.9L34.1 -33.8L42.7 -22.0L35.1 -14.5ZM15 0A15 15 0 1 0 -15 0A15 15 0 1 0 15 0Z"/></g></g><g class="b" transform="translate(74 14)"><g fill="#c9973a"><path fill-rule="evenodd" d="M22.6 -7.9L32.2 -7.1L32.2 7.1L22.6 7.9L20.3 12.8L25.6 20.8L14.6 29.6L7.9 22.7L2.7 23.8L-0.3 33.0L-14.1 29.9L-12.8 20.3L-17.0 17.0L-26.0 20.4L-32.1 7.6L-23.9 2.7L-23.9 -2.7L-32.1 -7.6L-26.0 -20.4L-17.0 -17.0L-12.8 -20.3L-14.1 -29.9L-0.3 -33.0L2.7 -23.8L7.9 -22.7L14.6 -29.6L25.6 -20.8L20.3 -12.8ZM9 0A9 9 0 1 0 -9 0A9 9 0 1 0 9 0Z"/></g></g></svg>
+    <p id="cg-texto">Abriendo el juego</p>
+    <div class="cg-b"><div id="cg-barra"></div></div>
+    <p id="cg-consejo"></p>
+  </div>
+  <script>try { if (sessionStorage.getItem('era.autojugar')) document.getElementById('cg-texto').textContent = 'Preparando tu partida'; } catch (e) {}</script>
   <canvas id="juego3d" hidden></canvas>
   <canvas id="juegolejos" hidden></canvas>
   <canvas id="juego"></canvas>
@@ -430,10 +448,6 @@
     <div class="portada">
       <h1>Era de las Guerras</h1>
       <p class="lema">Escamas, vapor y coronas</p>
-      <div id="inicio-carga">
-        <p id="carga-texto">Dibujando el mundo…</p>
-        <div class="barra"><div id="carga-barra"></div></div>
-      </div>
       <div id="inicio-menu" hidden>
         <button id="b-jugar" class="primario grande" data-test="jugar">Jugar</button>
         <div id="modos-inicio" data-test="modos-inicio">

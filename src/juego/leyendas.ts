@@ -1,6 +1,7 @@
 // v0.26b: LEYENDAS DEL MUNDO. Guaridas de jefes (dragón ancestral en volcanes y cumbres; kraken y leviatán en alta
 // mar), ruinas antiguas con guardianes que guardan reliquias y planos de inventos, y las reliquias en sí.
 // Todo es determinista por la semilla (igual para todos); lo conseguido se guarda en la economía.
+import { fuera } from '../mundo/despejado';
 import { azar, T, VELOCIDAD } from '../mundo/mundo';
 import type { Recurso } from './economia';
 import { quedaTiempo, registrar, centroCelda } from './presupuestoCelda';
@@ -66,9 +67,11 @@ function enRect<V extends { x: number; y: number }>(celda: number, margen: numbe
     }
   return out;
 }
-export const guaridasEn = (x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number) =>
+export const guaridasEn = (...a: Parameters<typeof guaridasEn0>) => fuera(guaridasEn0(...a));
+const guaridasEn0 = (x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number) =>
   enRect(CELDA_JEFE, 100, cacheJ, (i, j) => guaridaDe(i, j, tipoEn), x0, y0, x1, y1);
-export const ruinasEn = (x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number) =>
+export const ruinasEn = (...a: Parameters<typeof ruinasEn0>) => fuera(ruinasEn0(...a));
+const ruinasEn0 = (x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number) =>
   enRect(CELDA_RUINA, 45, cacheR, (i, j) => ruinaDe(i, j, tipoEn), x0, y0, x1, y1);
 
 // ---------------- reliquias ----------------

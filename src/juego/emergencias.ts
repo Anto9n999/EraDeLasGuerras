@@ -1,4 +1,5 @@
 /** v1.4: incendios, delincuencia y salud de la ciudad (lógica pura). Bomberos, policía y hospitales mejoran con la era. */
+import * as RLJ from '../reloj';
 import * as LU from './luces';
 import * as E from './economia';
 import { valorEra } from './mejorasEra';
@@ -79,7 +80,7 @@ export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { r
 // cada 200 ms (o al cambiar el número de edificios) y se reutiliza.
 let cacheL: { arr: E.Edificio[]; n: number; t: number; m: Map<E.TipoEd, E.Edificio[]> } | null = null;
 const lista = (e: E.Economia, t: E.TipoEd): E.Edificio[] => {
-  const ahora = Date.now();
+  const ahora = RLJ.ahora();
   if (!cacheL || cacheL.arr !== e.edificios || cacheL.n !== e.edificios.length || ahora - cacheL.t > 200 || ahora < cacheL.t) {
     const m = new Map<E.TipoEd, E.Edificio[]>();
     for (const b of e.edificios) if (E.activo(b)) { const l = m.get(b.tipo); if (l) l.push(b); else m.set(b.tipo, [b]); }

@@ -1,6 +1,7 @@
 // v0.25: SANTUARIOS DE ÉTER. En medio de glaciares y arrecifes (casillas a las que no se llega andando ni en barco)
 // hay cristales arcanos. Solo se recogen volando: con el Rey montado en una bestia voladora o con tropas que vuelan
 // a su lado, pulsando E a menos de RADIO_SANTUARIO casillas. Vuelven a crecer a la hora.
+import { fuera } from '../mundo/despejado';
 import { azar, T, VELOCIDAD, ALTO } from '../mundo/mundo';
 import { navegable } from './mar';
 import type { Recurso } from './economia';
@@ -42,7 +43,8 @@ function deCelda(i: number, j: number, tipoEn: (x: number, y: number) => number)
     }
   return null;
 }
-export function santuariosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Santuario[] {
+export const santuariosEn = (...a: Parameters<typeof santuariosEn0>) => fuera(santuariosEn0(...a));
+function santuariosEn0(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Santuario[] {
   y1 = Math.min(y1, ALTO - 1); if (y0 > y1) return []; // v0.99.306: el desierto nevado (Z5) no hereda esto del mundo de arriba
   const out: Santuario[] = [];
   // el punto puede quedar hasta 90 casillas fuera de su celda: mirar también las vecinas
