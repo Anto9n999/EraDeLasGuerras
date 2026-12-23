@@ -16819,7 +16819,7 @@ function cerrarMochila() { $('dlg-mochila').hidden = true; }
 function pintarMochila() {
   const ahora = RLJ.ahora();
   const ef = (Object.keys(FL.NOMBRE_EFECTO) as FL.IdEfecto[]).filter((k) => FL.activo(estado.efectos, k, ahora)).map((k) => `${FL.NOMBRE_EFECTO[k]} ${Math.ceil(((estado.efectos[k] ?? 0) - ahora) / 1000)} s`);
-  const firma = JSON.stringify([estado.mochila, estado.equipo, estado.registro.plantas, estado.eco.recetario, Math.floor(estado.eco.rec.madera / 5), ef.length, Math.floor(estado.eco.rec.oro / 10), Math.floor(ahora / 1000)]);
+  const firma = JSON.stringify([estado.mochila, estado.equipo, estado.registro.plantas, estado.eco.recetario, Math.floor(estado.eco.rec.madera / 5), ef, Math.floor(estado.eco.rec.oro / 10)]); // los segundos que quedan van dentro de «ef»: sin efectos no se rehace cada segundo (se perdían clics)
   if (firma === firmaMochila) return;
   firmaMochila = firma;
   const inv = (t: FL.TipoItem[]) => FL.IDS_ITEMS.filter((id) => t.includes(FL.ITEMS[id].tipo) && FL.cuantos(estado.mochila, id) > 0);
