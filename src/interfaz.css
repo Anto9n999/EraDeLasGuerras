@@ -107,7 +107,7 @@ body.ci #balance .bal { padding: 5px 8px; margin: 3px 0; } body.ci #balance .bal
 body.ci #balance .bal p { font-size: 13px; }
 
 /* ---- derecha: el edificio elegido ---- */
-body.ci #panel-ed { position: fixed; z-index: 6; top: calc(var(--ci-alto) + 10px); right: 10px; left: auto; bottom: auto; transform: none; width: 350px; max-width: calc(100vw - 20px); max-height: calc(100vh - var(--ci-alto) - var(--ci-barra) - 34px); padding: 0; overflow: hidden; border-radius: 5px; border: 2px solid var(--ci-b); }
+body.ci #panel-ed { position: fixed; z-index: 6; top: calc(var(--ci-alto) + 10px); right: 10px; left: auto; bottom: auto; transform: none; width: 350px; max-width: calc(100vw - 20px); max-height: calc(100vh - var(--ci-alto) - var(--ci-barra) - 34px) !important; padding: 0; overflow: hidden; border-radius: 5px; border: 2px solid var(--ci-b); }
 body.ci #panel-ed:not([hidden]) { display: flex; flex-direction: column; }
 .pe-cab { flex: none; display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 10px; padding: 7px 8px 7px 10px; background: linear-gradient(#fffdf8, #f4eee0); color: var(--ci-t); }
 .pe-cab > img { width: 52px; height: 46px; object-fit: contain; } .pe-cab h3 { margin: 0 !important; font-size: 19px !important; line-height: 1.1; color: var(--ci-o) !important; } .pe-cab small, .pe-cab .sub { margin: 0 !important; font-size: 12.5px !important; color: var(--ci-s) !important; font-weight: 400; }
@@ -122,10 +122,14 @@ body.ci:has(#tira-ed:not([hidden])) #lado-izq { max-height: calc(100vh - var(--c
 
 /* ---- avisos ---- */
 body.ci #aviso, body.ci.m-aerea #aviso { top: calc(var(--ci-alto) + 10px) !important; left: 50% !important; width: min(480px, calc(100vw - 700px)); min-width: 280px; }
+/* la tarjeta de hito, abajo: arriba están los avisos y a los lados la guía y el edificio elegido */
 body.ci #carta-hito { top: calc(var(--ci-alto) + 12px); padding: 8px 14px 10px; }
+body.ci.m-aerea #carta-hito { top: auto; bottom: calc(var(--ci-barra) + 22px); max-width: min(560px, calc(100vw - 600px)); padding: 8px 14px 10px; }
+body.ci.m-aerea:has(#panel-ed:not([hidden])) #carta-hito { left: calc(50vw - 40px); max-width: min(560px, calc(100vw - 670px)); }
 body.ci #b-accion { bottom: calc(var(--ci-barra) + 22px); }
 body.ci:has(:is(#tira-ed, #barra-trazo, #barra-campos):not([hidden])) #carta-hito { display: none; }
 
+@media (max-width: 1100px) { .ci-hora { padding: 0 5px; } #ci-rec { gap: 3px; } #ci-rec .ci-r { padding: 0 5px 0 4px; gap: 4px; } #ci-rec .ci-r > img { width: 21px; height: 21px; } #ci-top .ci-m { width: 32px; } #ci-top .ci-horda { padding: 0 7px 0 5px; } #ci-ciudad b { max-width: 130px; } }
 @media (max-width: 1250px) { #ci-rec .ci-r small { display: none; } #ci-barra .ci-b { min-width: 58px; } }
 @media (max-width: 999px) {
   :root { --ci-barra: 62px; }
@@ -136,9 +140,12 @@ body.ci:has(:is(#tira-ed, #barra-trazo, #barra-campos):not([hidden])) #carta-hit
   #tira-ed { width: 100vw; max-width: none; bottom: 62px; border-radius: 0; } .te-cab label, #mc-busca { display: none; }
   body.ci.m-aerea #carta-hito, body.ci.m-aerea:has(#panel-ed:not([hidden])) #carta-hito { z-index: 5; left: auto; right: 8px; bottom: 70px; transform: none; max-width: calc(100vw - 236px); }
   body.ci #lado-izq { width: 210px; } body.ci #guia p, body.ci #balance { display: none; }
-  body.ci #panel-ed { left: 6px; right: 6px; width: auto; top: auto; bottom: 68px; max-height: 58vh; }
+  body.ci #panel-ed { left: 6px; right: 6px; width: auto; top: auto; bottom: 68px; max-height: 58vh !important; }
   body.ci #aviso, body.ci.m-aerea #aviso { width: calc(100vw - 20px); top: calc(var(--ci-alto) + 60px) !important; }
 }
+
+@media (max-width: 719px) { body.ci.m-aerea #carta-hito, body.ci.m-aerea:has(#panel-ed:not([hidden])) #carta-hito { left: 8px; width: auto; max-width: none; } }
+@media (max-height: 520px) { body.ci .ch-eds { gap: 6px; } body.ci .ch-eds button { width: 74px; padding: 4px 2px; } }
 
 /* ---- v0.99.410: dentro de una mazmorra ---- */
 #maz-info { position: fixed; z-index: 12; top: calc(var(--ci-alto, 46px) + 10px); left: 12px; min-width: 190px; padding: 8px 14px 9px; display: grid; gap: 2px; color: #33281a; background: #fbf7ecf0; border: 2px solid #b8a988; border-radius: 4px; pointer-events: none; }
