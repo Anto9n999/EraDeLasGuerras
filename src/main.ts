@@ -7956,6 +7956,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   { if (solapan(r, pasoCastillo(rectCastillo(c), 2))) return 'Delante de la puerta del castillo hay que dejar paso.'; } // v0.99.7
   if (!plat && !CA.PISABLES.has(tipo)) { // v0.99.7: los edificios son sólidos (lo que va sobre una plataforma se sube por su escalera): ninguna puerta puede quedar tapada
     const puerta = HU.puertaRect({ tipo, x, y }, rot);
+    if (solapan(puerta, rectCastillo(c)) || AZ.en(estado.eco, puerta.x, puerta.y) || AZ.en(estado.eco, puerta.x + 1, puerta.y)) return 'La puerta quedaría contra el castillo: deja una casilla libre delante.';
     if (estado.eco.edificios.some((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(puerta, rectEd(b)))) return 'La puerta quedaría tapada por otro edificio (deja una casilla libre delante).';
     const tapa = estado.eco.edificios.find((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(r, HU.puertaRect(b)));
     if (tapa) return `Taparías la puerta de ${E.DEF[tapa.tipo].nombre.toLowerCase()} (deja una casilla libre delante).`;
@@ -8141,6 +8142,7 @@ function botonesPrioridad(p = OB.PRIO_NORMAL) {
 function textoObra(id: number, falta?: Coste) {
   if ((id === OB.ID_CASTILLO ? estado.ciudad?.mejora?.prioridad : estado.eco.edificios.find((b) => b.id === id)?.prioridad) === 0) return '⏸ Obra en pausa: los obreros no vendrán hasta que le quites la pausa.';
   const n = OB.trabajando(estado.eco, id), lleva = (estado.eco.obreros ?? []).filter((o) => o.obj === id && o.estado === 'lleva').length;
+  if (OB.sinCamino(estado.eco, id)) return '⚠ Los obreros no pueden llegar a la puerta: hazles paso o derriba la obra y ponla en otro sitio.';
   if (falta && !OB.vacia(falta)) return `🧱 Faltan por llevar: ${E.RECURSOS.filter((r) => falta[r]).map((r) => `${Math.ceil(falta[r]!)} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}${lleva ? ` · ${lleva} obrero${lleva > 1 ? 's' : ''} de camino` : ' · esperando obreros libres'}`;
   const b = estado.eco.edificios.find((e) => e.id === id), mz = b?.despejar?.length ?? 0;
   if (mz) return n ? `🪓 ${n} obrero${n > 1 ? 's' : ''} despejando el terreno: quedan ${mz} matas y árboles` : `🌳 Hay que despejar ${mz} matas y árboles: esperando obreros libres`;

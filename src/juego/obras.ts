@@ -65,6 +65,9 @@ function mover(o: Obrero, a: Punto, paso: number) {
 /** Obreros que están trabajando ahora mismo en la obra `id`. */
 export const trabajando = (e: Economia, id: number) => (e.obreros ?? []).filter((o) => o.estado === 'obra' && o.obj === id).length;
 
+/** Los obreros han probado a ir a la obra `id` y no hay camino por tierra. */
+export const sinCamino = (e: Economia, id: number) => (e.obreros ?? []).some((o) => o.noLlega?.includes(id)) && !(e.obreros ?? []).some((o) => o.obj === id && o.estado !== 'vuelve');
+
 /** Mueve a los obreros: cargar → llevar → construir → volver. `vel` en casillas/s. */
 export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel = VEL_OBRERO, pisable?: Pisable) {
   const ob = (e.obreros ??= []);
@@ -98,6 +101,7 @@ export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel =
   };
   for (const o of ob) {
     if (o.estado === 'libre') {
+      if (o.noLlega && Math.random() < dt / 20) o.noLlega = undefined; // lo vuelven a intentar de vez en cuando: si no tenían otra obra, no iban nunca más aunque ya hubiera paso
       // 1) llevar material a una obra a la que aún le falte algo que nadie lleva (la más cercana)
       let mejor: Sitio | null = null, carga: Carga = {};
       for (const s of [...lista].sort(orden(o))) {
@@ -114,7 +118,7 @@ export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel =
         continue;
       }
       // 2) ir a trabajar a una obra que ya tiene todo y le faltan manos
-      const sit = lista.filter((s) => vacia(s.falta) && ob.filter((x) => (x.estado === 'obra' || x.estado === 'va') && x.obj === s.id).length < MAX_POR_OBRA).sort(orden(o))[0];
+      const sit = lista.filter((s) => vacia(s.falta) && !o.noLlega?.includes(s.id) && ob.filter((x) => (x.estado === 'obra' || x.estado === 'va') && x.obj === s.id).length < MAX_POR_OBRA).sort(orden(o))[0];
       if (sit) { o.estado = 'va'; o.obj = sit.id; }
       continue;
     }
@@ -124,6 +128,7 @@ export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel =
       const llega = ir(o, s);
       if (llega === 'no') { (o.noLlega ??= []).push(s.id); o.estado = 'vuelve'; o.ruta = undefined; continue; } // no hay camino por tierra
       if (!llega) continue;
+      for (const x of ob) if (x.noLlega) x.noLlega = x.noLlega.filter((i) => i !== s.id); // hay paso: que lo sepan todos
       if (o.estado === 'lleva' && o.carga) { quitarFalta(s, o.carga); o.carga = undefined; }
       o.estado = vacia(s.falta) ? 'obra' : 'vuelve';
       o.ruta = undefined;
