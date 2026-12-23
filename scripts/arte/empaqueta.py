@@ -1,5 +1,5 @@
 # crudo/*.png -> public/arte/retratos.webp + láminas + src/render/arteIndice.json
-import json,glob,os,sys; from voto import *; from PIL import Image
+import json,glob,os,sys; from voto import *; from ojos import retocar; from PIL import Image
 R='/home/user/EraDeLasGuerras/'; os.makedirs(R+'public/arte',exist_ok=True); os.makedirs('hecho_voto',exist_ok=True)
 VIL={'gorrak':'Gorrak Colmillo Rojo','barbanegra':'Barbanegra el Desollador','sombra':'Sombra Verde, rey de los saqueadores','alquitran':'Capitán Alquitrán','kharn':'Kharn Máscara de Hollín','rask':'Rask, corsario de Mordaunt','vexilo':'Legado Magno Vexilo','engranaje':'General Engranaje, mano del Rey Relojero',
  '=act_ceniza_gharr':'Gharr Tizón, el caudillo','=act_laton_capataz':'Capataz mayor Ferrus','=act_brea_baron':'Barón Graso','=act_eter_archimago':'Archimago Vesper','=act_tormenta_vharos':'Vharos el Trueno','=act_draconis_ignaroth':'Emperador Ignaroth','=act_legion_tribuno':'Tribuno Varro'}
@@ -20,7 +20,7 @@ T=128
 def celda(i):
     h=f'hecho_voto/{i}.png'
     if not os.path.exists(h) or os.path.getmtime(h)<max(os.path.getmtime(f'crudo/{i}.png'),os.path.getmtime('voto.py')): voto(Image.open(f'crudo/{i}.png'),T,T)[0].save(h)
-    return Image.open(h).convert('RGB')
+    return retocar(i,Image.open(h))
 ks=sorted(M); C=8; H=Image.new('RGB',(C*T,(len(ks)+C-1)//C*T))
 for n,k in enumerate(ks): H.paste(celda(M[k]),(n%C*T,n//C*T))
 H.save(R+'public/arte/retratos.webp',lossless=True,quality=100,method=6)

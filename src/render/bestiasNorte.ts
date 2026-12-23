@@ -136,7 +136,6 @@ function sierpe(fr: number) {
   capa('#e8fff4', junto(poli([[57, hy - 4], [54, hy - 12], [60, hy - 5]]), poli([[61, hy - 5], [62, hy - 13], [64, hy - 5]])), '#2a4a3a'); // cuernos
   R('#c8a0ff', 60, hy - 2, 2, 2); R('#ffffff', 60, hy - 2, 1, 1); R('#ffffff', 66, hy + 1, 1, 1); R('#ffffff', 68, hy + 2, 1, 1); R('#ff6a9a', 65, hy + 2, 4, 1); // ojo, dientes, lengua
   for (let x = 8; x < 54; x += 6) { const y = ys(x); R('#c8a0ff', x, y - 1, 2, 1); R('#ffffff', x + 3, y + 1, 1, 1); } // escamas que brillan
-  for (let i = 0; i < 6; i++) R(i % 2 ? '#c8a0ff' : '#7affc8', 2 + i * 9, 38 - (i % 3) - fr, 1, 1); // chispas de luz
   return c;
 }
 /** El lobo más grande del mundo: melena, cola alzada, zancada, siete manchas de luna en la frente. */
