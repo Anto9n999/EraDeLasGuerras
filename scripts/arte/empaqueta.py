@@ -37,5 +37,5 @@ for i in ids:
 L=sorted(set(L)|{os.path.basename(f)[:-5] for f in glob.glob(R+'public/arte/*.webp') if os.path.basename(f).startswith(('lam_','esc_','sala_'))})   # las ya publicadas siguen aunque aquí no esté su crudo
 from figuras import todas; FG,FC=([],8) if 'fig_' in SIN else todas(R)
 import hashlib; ver=lambda f:hashlib.md5(open(f,'rb').read()).hexdigest()[:8] if os.path.exists(f) else ''
-json.dump({'v':ver(R+'public/arte/retratos.webp'),'vf':ver(R+'public/arte/figuras.webp'),'cols':C,'figCols':FC,'figuras':FG,'retratos':ks,'laminas':L},open(R+'src/render/arteIndice.json','w'),ensure_ascii=False,indent=0)
+_j=R+'src/render/arteIndice.json'; _a=json.load(open(_j)); json.dump({**{k:_a[k] for k in('rey','vr') if k in _a},'v':ver(R+'public/arte/retratos.webp'),'vf':ver(R+'public/arte/figuras.webp'),'cols':C,'figCols':FC,'figuras':FG,'retratos':ks,'laminas':L},open(R+'src/render/arteIndice.json','w'),ensure_ascii=False,indent=0)
 print(len(ks),'retratos',len(L),'laminas',os.popen(f'du -sh {R}public/arte').read())
