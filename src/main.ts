@@ -19103,7 +19103,7 @@ async function iniciar() {
   correr: (seg: number) => { for (let i = 0; i < seg * 20; i++) { RLJ.correr(0.05, 2); actualizar(0.05); } }, // v0.99.416 (pruebas): el tiempo de juego, sin dibujar
   asaltos: () => [...asaltos.values()].map((a) => ({ clave: a.clave, activo: asaltosActivos.has(a.clave), rotas: a.rotas, n: a.tipos.length, R: a.R, fx: a.fx, fy: a.fy, danadas: a.vida.filter((v, i) => v < a.max[i]).length })), // pruebas v0.99.194
   estado, cam, M, E, stats, red, D,
-  interrogar: (id: number) => interrogar(id), abrirFundar: () => abrirFundar(), atacar: () => atacarRey(), hachazo: () => hachazo(),
+  interrogar: (id: number) => interrogar(id), abrirFundar: () => abrirFundar(), atacar: (dx?: number, dy = 0) => atacarRey(dx === undefined ? undefined : [dx, dy]), hachazo: () => hachazo(),
   pvp: {
     buzon: () => refrescarBuzon().then(() => buzon), vecinas: () => refrescarVecinas().then(() => vecinas),
     pestana: (p: Pestana) => cambiarPestana(p), puntos: () => misPuntos(),
