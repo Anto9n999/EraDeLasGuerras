@@ -2,6 +2,7 @@
  *  Y el aspecto en el juego de las tres piezas únicas (Sable de la Sin Puerto, Capa de Nadie, Armadura Vacía). */
 import { type Ctx, R, P, circ, elipse } from './vehiculos';
 import { crearBarcosEnemigos } from './barcosEnemigos';
+import { pintarEscena } from './arteEscenas';
 import type { IdSaga } from '../juego/sagas';
 import type { TipoSaga } from '../juego/barcosEnemigos';
 
@@ -147,6 +148,8 @@ export const LAMINAS: Record<IdSaga, Dib[]> = { mar: MAR, hielo: HIELO, topo: TO
 export type Escenario = number | 'premio' | 'sombras';
 /** Pinta la ilustración en `lz` (288×112) para el segundo `t`. */
 export function pintarLamina(lz: HTMLCanvasElement, id: IdSaga, cual: Escenario, t: number) {
+  if (pintarEscena(lz, typeof cual === 'number' ? `lam_${id}${cual}` : `esc_${cual}_${id}`, t)) return; // v0.99.423: ilustración
+  if (lz.width !== W) { lz.width = W; lz.height = H; }
   const c = lz.getContext('2d')!, f = cual === 'premio' ? PREMIO[id] : cual === 'sombras' ? SOMBRAS[id as 'hielo' | 'topo'] : LAMINAS[id][cual]; if (!f) return;
   c.clearRect(0, 0, W, H); f(c, t);
 }
