@@ -2132,8 +2132,8 @@ function desvio3(px: number, py: number, s: number): [number, number] { const { 
 function inclinarCam(d: number) { const min = ESC3D.altoMinimo(cam.H, ESC3D.pixeles(cam.s)); alto3 = Math.max(min, Math.min(ESC3D.ALTO_MAXIMO, Math.max(min, alto3) + d)); }
 let anclaZoom: [number, number] | null = null; // punto de la pantalla que se queda quieto al acercar o alejar
 function cargarVista3D() {
-  if (v3d || v3dCarga) return; v3dCarga = true;
-  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar('Este navegador no puede mostrar el juego en 3D (necesita WebGL 2): sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
+  if (v3d || v3dCarga) return; v3dCarga = true; const programas = import('./tres/lejos').then((L) => L.compilarLejos($<HTMLCanvasElement>('juegolejos'))); programas.catch(() => { /* salta más abajo */ });
+  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), await programas, v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar('Este navegador no puede mostrar el juego en 3D (necesita WebGL 2): sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
 }
 /** ¿ese movimiento del mapa va hacia la izquierda de la pantalla? (con la cámara girada no basta con mirar la x) */
 function aIzq3(dx: number, dy: number) { if (!en3D()) return dx < 0; const g = v3d!.motor.cam.giro; return dx * Math.sin(g) - dy * Math.cos(g) < 0; }

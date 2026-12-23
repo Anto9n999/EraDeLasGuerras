@@ -3,6 +3,7 @@
 //  1) el terreno: un solo rectángulo; cada píxel busca en una cuadrícula (bioma y altura por casilla, o por cada 2, 4, 8…) dónde choca su mirada
 //  2) las sombras de árboles y edificios, aplastadas sobre el suelo   3) árboles, edificios y sitios: triángulos lisos (maqueta.ts)
 import * as M from './terreno';
+import { compilar, type Programa } from './programas';
 import { ARTE, rgb } from './cuevas';
 import { SUBT_H, SUBT_W, enImperio } from '../mundo/subterraneo';
 import * as MP from '../render/mapa';
@@ -98,12 +99,13 @@ export interface Pieza { m: string; x: number; y: number; z: number; r: number; 
 /** un montón de piezas ya simplificadas y subidas a la tarjeta */
 interface Malla { v: WebGLVertexArrayObject; b: WebGLBuffer; n: number; o: [number, number]; f: string }
 
-export function crearLejos(lienzo: HTMLCanvasElement, motor: Motor, mascara: HTMLCanvasElement, memoria: () => HTMLCanvasElement) {
-  const gl = lienzo.getContext('webgl2', { antialias: false, alpha: false, stencil: true, depth: true, powerPreference: 'high-performance' })!; if (!gl) throw new Error('sin WebGL2');
-  const movil = Math.min(innerWidth, innerHeight) < 620, N = movil ? 512 : 768, NB = N / BLOQUE;
-  interface Prog { p: WebGLProgram; U: Record<string, WebGLUniformLocation | null> }
-  const programa = (vs: string, fs: string): Prog => { const p = gl.createProgram()!; for (const [k, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) { const q = gl.createShader(k)!; gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q) ?? 'sombreado'); gl.attachShader(p, q); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'enlace'); const U: Prog['U'] = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i)!.name; U[n] = gl.getUniformLocation(p, n); } return { p, U }; };
-  const pTierra = programa(VERT, FRAG), pArbol = programa(VERT_COSA(true), FRAG_COSA), pCasa = programa(VERT_COSA(false), FRAG_COSA), vacio = gl.createVertexArray();
+const contexto = (lienzo: HTMLCanvasElement) => { const gl = lienzo.getContext('webgl2', { antialias: false, alpha: false, stencil: true, depth: true, powerPreference: 'high-performance' })!; if (!gl) throw new Error('sin WebGL2'); return gl; };
+/** los programas de esta vista: se piden al empezar la carga, a la vez que los de cerca */
+export const FUENTES: Record<'tierra' | 'arbol' | 'casa', [string, string]> = { tierra: [VERT, FRAG], arbol: [VERT_COSA(true), FRAG_COSA], casa: [VERT_COSA(false), FRAG_COSA] };
+export const compilarLejos = (lienzo: HTMLCanvasElement) => compilar(contexto(lienzo), FUENTES);
+export function crearLejos(lienzo: HTMLCanvasElement, P: Record<keyof typeof FUENTES, Programa>, motor: Motor, mascara: HTMLCanvasElement, memoria: () => HTMLCanvasElement) {
+  const gl = contexto(lienzo), movil = Math.min(innerWidth, innerHeight) < 620, N = movil ? 512 : 768, NB = N / BLOQUE;
+  const { tierra: pTierra, arbol: pArbol, casa: pCasa } = P, vacio = gl.createVertexArray();
   const nueva = (w: number, h: number, fi: number, f: number, d: ArrayBufferView | null, lisa = false) => { const x = gl.createTexture()!; gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, fi, w, h, 0, f, gl.UNSIGNED_BYTE, d); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, lisa ? gl.LINEAR : gl.NEAREST], [gl.TEXTURE_MAG_FILTER, lisa ? gl.LINEAR : gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return x; };
   const sube = (x: WebGLTexture, w: number, h: number, f: number, d: Uint8Array) => { gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, f, gl.UNSIGNED_BYTE, d); };
   const subeC = (x: WebGLTexture, c: HTMLCanvasElement) => { gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); };
@@ -215,11 +217,11 @@ export function crearLejos(lienzo: HTMLCanvasElement, motor: Motor, mascara: HTM
     if (nieblaN !== nieblaTam) { nieblaN = nieblaTam; if (hondo) subeC(tNieb, memoria()); else if (ciudad) subeC(tNieb, mascara); }
     const S = Math.sin(cam.giro), C = Math.cos(cam.giro), Z = Math.sin(cam.alto), A = Math.cos(cam.alto), o = a.o, arte = hondo ? ARTE[M.biomaSubt(cam.x, cam.y)] : null, prof = (Math.hypot(cam.W, cam.H / Z) / cam.k) * 1.5 + 60; plantar(ms);
     gl.viewport(0, 0, W, H); [a.tex, b.tex, tMundo, tPal, tVia, tNieb, a.liso, b.liso, tMundoS].forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); });
-    const usa = ({ p, U }: Prog) => { gl.useProgram(p); const f = (n: string, ...v: number[]) => { const l = U[n]; if (l) (v.length === 1 ? gl.uniform1f(l, v[0]) : v.length === 2 ? gl.uniform2f(l, v[0], v[1]) : v.length === 3 ? gl.uniform3f(l, v[0], v[1], v[2]) : gl.uniform4f(l, v[0], v[1], v[2], v[3])); }; ['c0', 'c1', 'c2', 'pal', 'via', 'nieb', 's0', 's1', 's2'].forEach((n, i) => { if (U[n]) gl.uniform1i(U[n], i); });
+    const usa = ({ p, u: U }: Programa) => { gl.useProgram(p); const f = (n: string, ...v: number[]) => { const l = U[n]; if (l) (v.length === 1 ? gl.uniform1f(l, v[0]) : v.length === 2 ? gl.uniform2f(l, v[0], v[1]) : v.length === 3 ? gl.uniform3f(l, v[0], v[1], v[2]) : gl.uniform4f(l, v[0], v[1], v[2], v[3])); }; ['c0', 'c1', 'c2', 'pal', 'via', 'nieb', 's0', 's1', 's2'].forEach((n, i) => { if (U[n]) gl.uniform1i(U[n], i); });
       if (U.o2) gl.uniform2i(U.o2, o[0] - M.X_MIN, o[1] - M.Y_MIN); f('tam', W, H); f('foco', cam.x - o[0], cam.y - o[1]); f('rNieb', M.ANCHO_TOTAL, M.ALTO_TOTAL); f('k', cam.k); f('px', cam.px); f('hN', cam.hN); f('dia', dia); f('t', (ms / 1000) % 3600); f('zf', cam.zf); f('cueva', hondo ? 1 : 0); f('suav', cam.suav); f('prof', prof); f('R', S, -C, 0); f('U', -Z * C, -Z * S, A); f('S', sol[0], sol[1], sol[2]); f('nieve', est === 'invierno' && !hondo ? 1 : 0); f('crece', crece);
       if (arte) { f('amb', 0.4 + arte.amb[0] * 0.6, 0.4 + arte.amb[1] * 0.6, 0.4 + arte.amb[2] * 0.6); f('aura', arte.aura[0], arte.aura[1], arte.aura[2]); } f('rCue', -M.X_MIN, M.Y_SUP - M.Y_MIN, SUBT_W, SUBT_H); return f; };
     gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.clearDepth(1); gl.clearStencil(0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-    { const f = usa(pTierra); if (pTierra.U.o1) gl.uniform2i(pTierra.U.o1, o[0] - b.o[0], o[1] - b.o[1]); f('paso', a.p, b.p, PG); f('N', N); f('frio', est === 'invierno' ? 1 : 0); f('cima', tope * cam.hN + 0.1); f('rVia', rVia[0] - o[0], rVia[1] - o[1]); f('lVia', rVia[2]); f('faceta', cam.g * 2); f('diag', diag() ? 1 : 0); gl.bindVertexArray(vacio); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    { const f = usa(pTierra); if (pTierra.u.o1) gl.uniform2i(pTierra.u.o1, o[0] - b.o[0], o[1] - b.o[1]); f('paso', a.p, b.p, PG); f('N', N); f('frio', est === 'invierno' ? 1 : 0); f('cima', tope * cam.hN + 0.1); f('rVia', rVia[0] - o[0], rVia[1] - o[1]); f('lVia', rVia[2]); f('faceta', cam.g * 2); f('diag', diag() ? 1 : 0); gl.bindVertexArray(vacio); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.depthFunc(gl.LEQUAL);
     const cosas = (sombra: number) => {
       if (mallaArbol.some((m) => m.cuantos)) { const f = usa(pArbol); f('sombra', sombra); f('osc', 0.6, 0.7, 0.86); f('ori', oArb[0] - o[0], oArb[1] - o[1]); for (const m of mallaArbol) if (m.cuantos) { gl.bindVertexArray(m.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, m.cuantos); } }

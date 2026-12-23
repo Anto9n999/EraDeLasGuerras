@@ -112,6 +112,9 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   Siguen con el estilo antiguo: soldados a pie, anquilosaurio, oso de guerra, grifo con jinete, peces, serpientes e insectos.
 
 ## Trampas conocidas
+- Sombreadores en Windows (Direct3D): cada función se copia en cada llamada, y muchas ramas con `return` multiplican el tiempo de compilar (llegó a 46 s,
+  dos veces). Ruidos de cuatro en cuatro (`ru4`), una sola salida por función, una sola salida de color por programa (con dos se recompila al pintar) y
+  todo por `tres/programas.ts`, que no bloquea. En la nube no se nota: medir con Edge y `--use-angle=d3d11`.
 - Tests que vigilan reglas: todo ingrediente de `FL.ITEMS` debe estar en alguna receta; los valores de `mejorasEra` no bajan;
   `POSICIONES` de imperios válidas para el mapa actual.
 - `eco.porteo = true` solo en directo: la producción espera en `b.stock` a los transportistas. En la simulación de «mientras
