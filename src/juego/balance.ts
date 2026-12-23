@@ -70,7 +70,7 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   {
     let peor: Recurso | null = null, fr = 0;
     for (const r of E.RECURSOS) if (r !== 'oro' && t[r] > 0 && e.rec[r] / cap > fr) { fr = e.rec[r] / cap; peor = r; }
-    if (peor && fr >= 0.97) out.push({ id: 'almacen', icono: '📦', nivel: 'aviso', barra: 1 - fr, texto: `Almacén lleno de ${E.NOMBRE_RECURSO[peor].toLowerCase()}`, consejo: 'Lo que se produce de más se tira. Amplía con un almacén, gástalo en obras o véndelo en el mercado.', sugiere: ['almacen', 'mercado'] });
+    if (peor && fr >= 0.97) out.push({ id: 'almacen', icono: '📦', nivel: 'aviso', barra: 1 - fr, texto: `Almacén lleno de ${E.NOMBRE_RECURSO[peor].toLowerCase()}`, consejo: 'Los transportistas esperan y la producción se para. Amplía con un almacén, gástalo en obras o véndelo en el mercado.', sugiere: ['almacen', 'mercado'] });
   }
   // 🏘 servicios de las casas (comida, agua, fe, ocio cerca): más categoría = más vecinos e impuestos
   {

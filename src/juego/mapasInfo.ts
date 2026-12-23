@@ -5,8 +5,8 @@ import * as RLJ from '../reloj';
  *  aquí se calcula el valor de cada casilla de una ventana (por «sellos»: cada fuente suma en un círculo).
  *  El precio del suelo sí cuenta en el juego: las casas en suelo caro pagan algo más de impuestos. */
 
-export type Capa = 'temperatura' | 'relieve' | 'trafico' | 'aire' | 'belleza' | 'precio';
-export const CAPAS: Capa[] = ['temperatura', 'relieve', 'trafico', 'aire', 'belleza', 'precio'];
+export type Capa = 'temperatura' | 'relieve' | 'trafico' | 'aire' | 'belleza' | 'precio' | 'gente' | 'servicios';
+export const CAPAS: Capa[] = ['temperatura', 'relieve', 'trafico', 'aire', 'belleza', 'precio', 'gente', 'servicios'];
 
 export interface InfoCapa { nombre: string; icono: string; bajo: string; alto: string; /** colores del degradado, de bajo a alto */ cols: [number, number, number][]; desc: string }
 export const INFO: Record<Capa, InfoCapa> = {
@@ -16,6 +16,8 @@ export const INFO: Record<Capa, InfoCapa> = {
   aire: { nombre: 'Calidad del aire', icono: '💨', bajo: 'limpio', alto: 'humo', cols: [[70, 200, 230], [150, 210, 120], [200, 180, 80], [130, 90, 60], [70, 50, 50]], desc: 'El humo de forjas, fábricas y minas. Los bosques y parques lo limpian; el taller pone filtros.' },
   belleza: { nombre: 'Belleza', icono: '🌸', bajo: 'fea', alto: 'preciosa', cols: [[90, 80, 70], [160, 140, 110], [170, 210, 120], [80, 200, 120], [230, 120, 220]], desc: 'Parques, plazas, fuentes, templos, agua y bosques la suben; el ruido y el humo la bajan.' },
   precio: { nombre: 'Precio del suelo', icono: '💰', bajo: 'barato', alto: 'caro', cols: [[60, 60, 120], [80, 140, 170], [120, 200, 120], [240, 210, 70], [255, 240, 160]], desc: 'Belleza + aire limpio + calles cerca del castillo − ruido. Las casas en suelo caro pagan hasta un 30 % más de impuestos.' },
+  gente: { nombre: 'Habitantes', icono: '👥', bajo: 'pocos', alto: 'muchos', cols: [[210, 230, 245], [120, 180, 225], [50, 120, 200], [30, 60, 140]], desc: 'Cuántos vecinos viven en cada casa.' },
+  servicios: { nombre: 'Bomberos, guardia y sanidad', icono: '🚒', bajo: 'nadie llega', alto: 'bien atendido', cols: [[210, 50, 40], [235, 150, 60], [235, 220, 110], [90, 190, 90]], desc: 'Lo bien que llegan bomberos, guardia y sanidad a cada sitio. En rojo, casas sin nadie que las ayude.' },
 };
 
 /** Grados de cada bioma (índices de mundo.T). */
@@ -49,6 +51,9 @@ export interface Entrada {
   castillo?: { x: number; y: number } | null;
   /** v0.99.382: solo hacen falta estas casillas (índices) del precio; las demás se quedan a 0 */
   solo?: readonly number[];
+  /** v0.99.415: vecinos de un edificio (0 si no es una casa) y cobertura media de los servicios en un punto (0 a 1) */
+  gente?: (b: Fuente) => number;
+  servicio?: (x: number, y: number) => number;
   /** filtros del taller (0..1 que se quita al humo) */
   filtro?: number;
 }
@@ -138,6 +143,15 @@ export function calcular(capa: Capa, e: Entrada): Float32Array {
     for (let j = 0; j < e.h; j++) for (let i = 0; i < e.w; i++) { const c = e.carga?.(e.x0 + i, e.y0 + j) ?? -1; a[j * e.w + i] = c < 0 ? NaN : c; }
     return a;
   }
+  if (capa === 'gente') {
+    a.fill(NaN);
+    for (const b of e.edificios) { const v = e.gente?.(b) ?? 0; if (v > 0) for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const x = b.x + i - e.x0, y = b.y + j - e.y0; if (x >= 0 && y >= 0 && x < e.w && y < e.h) a[y * e.w + x] = v; } }
+    return a;
+  }
+  if (capa === 'servicios') { // de 4 en 4 casillas: cambia despacio y así no pesa
+    for (let j = 0; j < e.h; j += 4) for (let i = 0; i < e.w; i += 4) { const v = 100 * (e.servicio?.(e.x0 + i + 2, e.y0 + j + 2) ?? 0); for (let q = j; q < Math.min(e.h, j + 4); q++) for (let p = i; p < Math.min(e.w, i + 4); p++) a[q * e.w + p] = v; }
+    return a;
+  }
   if (capa === 'temperatura') {
     for (let j = 0; j < e.h; j++) for (let i = 0; i < e.w; i++) a[j * e.w + i] = tempBioma(e.tipoEn(e.x0 + i, e.y0 + j), e.y0 + j);
     for (const b of e.edificios) { const g = CALOR[b.tipo]; if (g) { const [x, y] = cen(b); sello(a, e, x, y, 5, g * (0.6 + 0.4 * b.nivel)); } }
@@ -181,6 +195,8 @@ export function rango(capa: Capa, capacidad = 12): [number, number] {
     case 'aire': return [0, 30];
     case 'belleza': return [-10, 25];
     case 'precio': return [0, 45];
+    case 'gente': return [0, 16];
+    case 'servicios': return [0, 100];
   }
 }
 /** Color de un valor (degradado entre los colores de la capa). */
@@ -199,7 +215,23 @@ export function texto(capa: Capa, v: number): string {
     case 'aire': return v < 2 ? 'limpio' : v < 8 ? 'algo de humo' : v < 18 ? 'humo' : 'irrespirable';
     case 'belleza': return v < 0 ? 'fea' : v < 6 ? 'normal' : v < 14 ? 'bonita' : 'preciosa';
     case 'precio': return `${Math.round(v * 2)} oro/casilla`;
+    case 'gente': return `${Math.round(v)} vecinos`;
+    case 'servicios': return `${Math.round(v)} %`;
   }
+}
+/** v0.99.415: el número que se escribe en el suelo (como en Cities: Skylines), corto. */
+export function numero(capa: Capa, v: number): string { const n = Math.round(capa === 'precio' ? v * 2 : v); return capa === 'temperatura' ? `${n}°` : capa === 'servicios' ? `${n}%` : `${n}`; }
+/** Los números que tocan en una ventana: uno por bloque de n×n casillas (alineados al mapa: no bailan al mover la cámara). En las capas con
+ *  huecos (calles, casas) se pone en la casilla de más valor de su bloque; en las demás, en el centro y con la media. */
+export function numeros(capa: Capa, vals: Float32Array, x0: number, y0: number, w: number, h: number, n: number): { x: number; y: number; v: number }[] {
+  const out: { x: number; y: number; v: number }[] = [], suelto = capa === 'trafico' || capa === 'gente';
+  for (let by = Math.ceil(y0 / n) * n; by + n <= y0 + h; by += n) for (let bx = Math.ceil(x0 / n) * n; bx + n <= x0 + w; bx += n) {
+    let s = 0, c = 0, mx = -Infinity, px = 0, py = 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = vals[(by + j - y0) * w + bx + i - x0]; if (v !== v) continue; if (capa === 'gente') { const k = (by + j - y0) * w + bx + i - x0; if (vals[k - 1] === vals[k - 1] || vals[k - w] === vals[k - w]) continue; } /* uno por casa: su esquina */ s += v; c++; if (v > mx) { mx = v; px = bx + i; py = by + j; } }
+    if (!c || (suelto && mx <= 0)) continue;
+    out.push(suelto ? { x: px + (capa === 'gente' ? 1 : 0.5), y: py + (capa === 'gente' ? 1 : 0.5), v: mx } : { x: bx + n / 2, y: by + n / 2, v: s / c });
+  }
+  return out;
 }
 /** Multiplicador de impuestos de una casa según el precio del suelo (1 a 1,3). */
 export const multImpuesto = (precio: number) => 1 + Math.max(0, Math.min(0.3, (precio - 15) / 100));

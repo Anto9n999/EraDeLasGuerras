@@ -18,7 +18,7 @@ import { INDUSTRIAL } from './industrial';
 import { ETEREO } from './etereo';
 import { BOREAL } from './boreal';
 export { P, TINTES };
-const TRIBALES = ['granja0', 'granja1', 'pesqueria', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
+const TRIBALES = ['granja0', 'granja1', 'pesqueria', 'almejero', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
 export const ESC = 52; // lo que sube cada nivel del terreno
 
 const piedraRedonda = (e: Escena, x: number, y: number, i: number) => { e.objeto(); e.bola([x, y, 1.4], 3.2 + azar(i, 3) * 1.2, liso(P.piedra, 0.3)); };

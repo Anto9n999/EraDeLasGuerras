@@ -2,7 +2,7 @@
 import { Escena, azar, liso } from '../render/iso/modelo';
 import { FUEGOS, P, arbol, calavera, cono, lenos, palo, ruido, vasija } from '../render/iso/tribal';
 import { fachada, mata, puerta, silleria, tabla, tejas, viga } from '../render/iso/casas';
-import { ALDEA, agua, bandera, barril, caja, carro, cartel, cesto, cruz, cupula, diana, escudo, fuego, huevo, lancero, losas, manta, menhir, mesa, monticulo, muneco, nido, pebetero, penas, roca, suelo, toldo, tonel } from './aldea';
+import { ALDEA, almejas, charca, ristra, agua, bandera, barril, caja, carro, cartel, cesto, cruz, cupula, diana, escudo, fuego, huevo, lancero, losas, manta, menhir, mesa, monticulo, muneco, nido, pebetero, penas, roca, suelo, toldo, tonel } from './aldea';
 import { HUMOS, almenas, campanario, casona, cercado, farol, grua, iglesia, libros, muroBajo, piramide, porche, rueda, sembrado, setos, terrazas, torreon, vidriera, yunque } from './medieval';
 
 type E = Escena; type Pal = string[];
@@ -24,6 +24,11 @@ const redomas = (e: E, x: number, y: number, z: number) => [P.verde, P.flor, P.a
 const estandarte = (e: E, x: number, y: number, h: number, m: Pal, w = 16) => { e.objeto(); palo(e, [x, y, 0], [x, y, h], 1.8, viga(2)); palo(e, [x - w / 2 - 2, y + 1, h - 4], [x + w / 2 + 2, y + 1, h - 4], 1.3, viga(3)); e.bola([x, y, h + 2], 3, liso(P.oro, 0.7)); manta(e, x, y + 2, h - 5, w, h * 0.55, m, cruz(w, h * 0.55), P.oro); };
 
 export const MEDIEVAL2: Record<string, (e: E) => void> = {
+  // ---- comida del mar ----
+  almejero: (e) => { suelo(e, 47, 47, 5, P.paja, 0.4); casona(e, -16, -22, 22, 15, { eje: 'x', tej: P.azul, hp: 24, s: 21 }); charca(e, 14, 20, 28, 20, 4); almejas(e, 20, 24, 1.5, 9, 6); almejas(e, 2, 18, 1.5, 7, 2); mesa(e, -32, 14, 9, 14, 3); almejas(e, -32, 8, 11, 6, 4); almejas(e, -32, 20, 11, 6, 7); carro(e, 28, -24, P.azul, P.hueso, 3); cesto(e, -18, 34, P.hueso, 5); cesto(e, -8, 40, P.azul, 2); farol(e, 42, -4, 24); },
+  mejillonera: (e) => { charca(e, 6, 8, 40, 36, 6); e.objeto(); for (const y of [-16, 6, 28]) palo(e, [-34, y, 20], [42, y, 20], 2.6, viga(y)); for (const x of [-28, -8, 12, 32]) palo(e, [x, -22, 23], [x, 36, 23], 2, viga(x)); for (const x of [-30, 38]) for (const y of [-16, 28]) { e.objeto(); e.cilindro([x, y, 1], 2, 17, () => 6, (u, v) => ({ m: v % 7 < 1.6 ? P.metal : P.roja, t: 0.2 }), liso(P.madera)); }
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) ristra(e, -18 + i * 15, -16 + k * 22, 19, 14, i + k * 4); casona(e, -26, -34, 15, 11, { eje: 'x', tej: P.azul, hp: 20, s: 23, vent: false }); almejas(e, 22, -36, 1, 14, 5, P.azul); barril(e, 40, -34, 2); cesto(e, 8, -38, P.azul, 3); },
+  ahumadero: (e) => { suelo(e, 46, 46, 6); redonda(e, -18, -14, 18, 40, 5, P.parda, 26); HUMOS.push([-18, -14, 70]); redonda(e, 20, -20, 13, 28, 7, P.parda, 18); HUMOS.push([20, -20, 49]); FUEGOS.push([-18, 6, 6, 0.5]); e.objeto(); e.caja([-24, 2, 0], [-12, 6, 12], () => liso(P.madera, -2)); for (const y of [16, 32]) { e.objeto(); for (const x of [-2, 40]) palo(e, [x, y, 0], [x, y, 28], 1.6, viga(x)); palo(e, [-4, y, 27], [42, y, 27], 1.3, viga(y)); for (let i = 0; i < 6; i++) { const x = 3 + i * 6.6; e.objeto(); for (const n of [1, -1]) e.cara([x - 2.5, y + n * 0.4, 26], [5, 0, 0], [0, 0, -14], [0, n, 0], (u, v) => ((v > 10 ? Math.abs(u - 2.5) < (v - 9.5) * 0.7 : Math.abs(u - 2.5) < 2.4 * Math.sin((v + 1) * 0.29)) ? { m: i % 3 ? P.ocre : P.azul, t: u < 1.6 ? 0.8 : 0 } : null)); } } lenos(e, -32, 24, 16, 3); barril(e, -14, 38, 1); barril(e, -26, 40, 3); },
   // ---- fe ----
   capilla: (e) => { losas(e, 46, 4); iglesia(e, 0, -8, 21, 28, 34, P.roja, 7); campanario(e, 0, -34, 8, 74, 3, P.roja); for (const x of [-34, 34]) mata(e, [x, 26, 0], 7, x, 6); farol(e, -30, 38, 26); },
   ermita: (e) => { terrazas(e, 0, -4, 42, 38, 2, 11, 5); e.en([-12, -14, 22], 0, () => { casona(e, 0, 0, 17, 19, { sillar: true, tej: P.parda, hp: 22, vent: false, s: 4 }); cruzPiedra(e, 0, 19, 42, 0.5, P.cal); }); arbol(e, 30, -22, 11, 5, 0.8); cruzPiedra(e, 32, 38, 0, 1); },

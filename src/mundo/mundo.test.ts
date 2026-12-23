@@ -2,7 +2,7 @@
 // tenga sentido (acantilados solo donde cambia el nivel) y que todo se pueda recorrer por escaleras.
 import { describe, it, expect } from 'vitest';
 import * as M from './mundo';
-import { T, LADO } from './mundo';
+import { T } from './mundo';
 
 const [IX, IY] = M.inicio();
 
@@ -40,21 +40,14 @@ describe('mundo procedural', () => {
         const t = M.tipoEn(x, y), n = M.nivelEn(x, y);
         let baja = false;
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) if (M.nivelEn(x + dx, y + dy) < n) baja = true;
-        // fila de arriba de una pared sur (las paredes sur miden 2 casillas)
-        if (!M.esAgua(M.sueloEn(x, y)) && !M.esAgua(M.sueloEn(x, y + 1)) && M.nivelEn(x, y + 1) === n && M.formaEn(x, y + 1) & LADO.S) baja = true;
         expect(t === T.ACANTILADO || t === T.ESCALERA || t === T.CASCADA, `${x},${y}`).toBe(baja);
         if (t === T.ESCALERA) {
           escaleras++;
           const e = M.escaleraEn(x, y);
           const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][e - 1];
-          // se baja por la escalera (en las paredes sur, 2 casillas) y arriba hay terreno pisable
-          let a = 1;
-          while (M.tipoEn(x + dx * a, y + dy * a) === T.ESCALERA) a++;
-          expect(M.nivelEn(x + dx * a, y + dy * a)).toBeLessThan(n);
-          expect(M.VELOCIDAD[M.tipoEn(x + dx * a, y + dy * a)]).toBeGreaterThan(0);
-          let b = 1;
-          while (M.tipoEn(x - dx * b, y - dy * b) === T.ESCALERA) b++;
-          expect(M.VELOCIDAD[M.tipoEn(x - dx * b, y - dy * b)]).toBeGreaterThan(0);
+          // v0.99.415: UNA casilla por rampa, que baja UN nivel justo (sin rampas dobles ni agujeros), con suelo pisable en las dos puntas
+          expect(M.nivelEn(x + dx, y + dy)).toBe(n - 1); expect(M.nivelEn(x - dx, y - dy)).toBe(n);
+          for (const q of [1, -1]) { const tq = M.tipoEn(x + dx * q, y + dy * q); expect(tq).not.toBe(T.ESCALERA); expect(M.VELOCIDAD[tq]).toBeGreaterThan(0); }
         }
       }
     expect(escaleras).toBeGreaterThan(20);
@@ -207,6 +200,12 @@ describe('cordilleras (v0.99.191)', () => {
     for (let y = cy - 70; y < cy + 70; y++) for (let x = cx - 70; x < cx + 70; x++) { const t = M.tipoEn(x, y); c[t] = (c[t] ?? 0) + 1; }
     expect(c[M.T.ALTA_MONTANA] ?? 0).toBeGreaterThan(1000);
     expect(c[M.T.ACANTILADO] ?? 0).toBeGreaterThan(140 * 140 * 0.04);
-    expect((c[M.T.ESCALERA] ?? 0) * 40).toBeLessThan(c[M.T.ACANTILADO]);
+    expect((c[M.T.ESCALERA] ?? 0) * 24).toBeLessThan(c[M.T.ACANTILADO]);
   });
+});
+
+describe('continentes marcados (v0.99.415)', () => {
+  const mar = (a: [number, number], b: [number, number]) => { let n = 0, max = 0; const N = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 60); for (let i = 0; i <= N; i++) { const t = i / N; if (M.continente(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) < 0.5) max = Math.max(max, ++n); else n = 0; } return max * 60; };
+  it('entre dos continentes de la Z1 siempre hay mar', () => { const C = M.CONTINENTES_Z1; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (const a of C[i]) for (const b of C[j]) expect(mar(a, b), `${a} ${b}`).toBeGreaterThan(700); });
+  it('cada reino de la Z3 tiene su continente', () => { const C = M.CONTINENTES_Z3; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) expect(mar(C[i], C[j]), `${C[i]} ${C[j]}`).toBeGreaterThan(700); });
 });

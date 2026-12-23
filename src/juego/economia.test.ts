@@ -57,7 +57,7 @@ describe('economía de la ciudad', () => {
     expect(eco.rec.madera).toBe(10000); // lo que ya había no se pierde
     const antes = E.capacidad(eco, c);
     ed(eco, 'almacen');
-    expect(E.capacidad(eco, c)).toBe(antes + 600);
+    expect(E.capacidad(eco, c)).toBe(antes + 400);
   });
 
   it('el mercado compra y vende', () => {

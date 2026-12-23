@@ -193,6 +193,26 @@ function conBorde(c: number, d: number, d0: number) {
   if (b < 1) c -= (1 - Math.max(b, -0.4)) ** 2 * 0.7;
   return d0 < MARGEN_ZONA + 300 ? Math.min(c, 0.42 + 0.25 * Math.max(0, d0 - MARGEN_ZONA) / 300) : c;
 }
+/** v0.99.415: CONTINENTES MARCADOS (pedido del usuario: «la z1 debería de haber continentes marcados y no ser un mega continente, lo mismo con
+ *  el z3, pero cuidado de no joder los reynos»). Cada continente es un grupo de puntos; la frontera entre dos grupos (torcida por el ruido) es un
+ *  mar abierto. En la Z1: el del inicio, el del noreste, el del suroeste y dos al sureste; en la Z3, un continente por reino (mismas semillas y pesos que
+ *  `reinoEn` de reinos.ts, así cada reino se queda entero en el suyo). */
+export const CONTINENTES_Z1: [number, number][][] = [
+  [[8200, 8200], [4600, 5200], [11600, 5200], [5200, 11600], [11800, 11200]], [[20480, 4096], [28150, 4000], [21700, 12000], [28000, 11500]],
+  [[4100, 19400], [4500, 27000], [12300, 28700], [12000, 21500]], [[20480, 20480], [28650, 20500]], [[20000, 28800], [28700, 28700]]];
+export const CONTINENTES_Z3: [number, number][] = [[ANCHO_VIEJO + 7000, Math.floor(ALTO * 0.17)], [ANCHO_VIEJO + 21000, Math.floor(ALTO * 0.28)], [ANCHO_VIEJO + 8000, Math.floor(ALTO * 0.78)], [ANCHO_VIEJO + 22000, Math.floor(ALTO * 0.72)], [ANCHO - 6000, Math.floor(ALTO * 0.5)]];
+/** casillas (más o menos) que faltan hasta la frontera con el continente de al lado */
+function aFrontera(d1: number, d2: number) { return (d2 - d1) / 2; }
+function fronteraZ1(x: number, y: number) {
+  let a = 1e9, b = 1e9; for (const g of CONTINENTES_Z1) { let d = 1e9; for (const p of g) d = Math.min(d, (x - p[0]) ** 2 + (y - p[1]) ** 2); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+  return aFrontera(Math.sqrt(a), Math.sqrt(b));
+}
+function fronteraZ3(x: number, y: number) {
+  let a = 1e9, b = 1e9; CONTINENTES_Z3.forEach((p, i) => { const d = Math.hypot(x - p[0], (y - p[1]) * 1.1) * (i === 4 ? 0.8 : 1); if (d < a) { b = a; a = d; } else if (d < b) b = d; });
+  return aFrontera(a, b);
+}
+/** abre el mar entre continentes: medio ancho `m` de agua segura y una costa en rampa; dentro, algo más de tierra firme */
+const abrirMar = (c: number, f: number, m: number) => (f < m ? Math.min(c, 0.34) - 0.1 * (1 - Math.max(0, f) / m) : f < m + 1100 ? Math.min(c, 0.34 + 0.5 * ((f - m) / 1100)) : c);
 /** "Continentalidad" de un punto: < 0.5 es mar. Lisa (sin detalle fino): sirve para niveles y vistas lejanas. */
 export function continente(x: number, y: number) {
   if (y < 0) return continenteNorte(x, y);
@@ -212,7 +232,7 @@ export function continente(x: number, y: number) {
   // archipiélagos: islas sueltas por los mares (no tocan el continente)
   const isl = fbm(x / 520 + 9.3, y / 520 - 4.1, S + 12, 3) + (fbm(x / 140, y / 140, S + 13, 2) - 0.5) * 0.12;
   if (c < 0.5 && isl > 0.68) c = Math.max(c, Math.min(0.62, 0.5 + (isl - 0.75) * 2.4));
-  c = tierraNueva(x, y, wx, wy, c);
+  c = abrirMar(tierraNueva(x, y, wx, wy, c), fronteraZ1(x + (qx - 0.5) * 7000, y + (qy - 0.5) * 7000), 620);
   // el borde de la zona es océano
   return conBorde(c, alBorde(wx, wy, 0, 0, ANCHO_VIEJO, ALTO, 4600) - 2300 * orla(x, y, 601), Math.min(x, ANCHO_VIEJO - x, y, ALTO - y));
 }
@@ -236,6 +256,8 @@ function continenteReinado(x: number, y: number) {
   c -= 0.5 * Math.max(0, 1 - rr / 0.08);
   const isl = fbm(x / 520 + 9.3, y / 520 - 4.1, S + 12, 3);
   if (c < 0.5 && isl > 0.7) c = Math.max(c, 0.56);
+  const f = fronteraZ3(x + (qx - 0.5) * 6000, y + (qy - 0.5) * 6000); if (c < 0.62) c = Math.min(0.62, c + 0.2 * suave(1300, 3400, f)); // el corazón de cada reino, más entero
+  c = abrirMar(c, f, 560);
   // el Estrecho del Confín al oeste y océano alrededor
   return conBorde(c, alBorde(wx, wy, ANCHO_VIEJO, 0, ANCHO, ALTO, 4600) - 2300 * orla(x, y, 602), Math.min(x - ANCHO_VIEJO, ANCHO - x, y, ALTO - y));
 }
@@ -1076,8 +1098,7 @@ export function muestra(x: number, y: number): { tipo: number; nivel: number } {
 
 // ---------------- Trozos (32×32) con acantilados y rampas ----------------
 // forma: bits de vecinos MÁS BAJOS: N 1, E 2, S 4, O 8, NE 16, SE 32, SO 64, NO 128.
-// S2 (256): fila de arriba de una pared sur (las paredes que miran al sur miden 2 casillas, como en los RPG).
-export const LADO = { N: 1, E: 2, S: 4, O: 8, NE: 16, SE: 32, SO: 64, NO: 128, S2: 256 } as const;
+export const LADO = { N: 1, E: 2, S: 4, O: 8, NE: 16, SE: 32, SO: 64, NO: 128 } as const;
 /** esc (rampa): 0 ninguna, 1 baja al N, 2 al E, 3 al S, 4 al O */
 export interface Trozo {
   cx: number; cy: number; tipos: Uint8Array; suelo: Uint8Array; nivel: Int8Array; forma: Uint16Array; esc: Uint8Array;
@@ -1120,12 +1141,8 @@ function calcularTrozo(cx: number, cy: number): Trozo {
       }
       frm[k] = f;
     }
-  // la fila de encima de cada pared sur también es pared
-  for (let j = 0; j < NP - 1; j++)
-    for (let i = 0; i < NP; i++) {
-      const k = j * NP + i;
-      if (frm[k + NP] & 4 && niv[k + NP] === niv[k] && !esAgua(sue[k]) && !esAgua(sue[k + NP])) frm[k] |= 256;
-    }
+  // v0.99.415: en 3D las paredes son verticales: ya no hay «fila de arriba» al sur (hacía rampas dobles con un agujero en medio y una franja
+  // llana por la que no se podía andar)
   const agua = (k: number) => esAgua(sue[k]);
   const llano = (k: number) => frm[k] === 0 && !agua(k);
   /** ¿La casilla k (índice con margen) es el pie de una escalera? Devuelve 1-4 o 0. */
@@ -1133,11 +1150,10 @@ function calcularTrozo(cx: number, cy: number): Trozo {
     if (agua(k)) return 0;
     const ort = frm[k] & 15;
     const d = ort === 1 ? 0 : ort === 2 ? 1 : ort === 4 ? 2 : ort === 8 ? 3 : -1;
-    if (d < 0 || (frm[k] & 0xf0) !== DIAG[d] || frm[k] & 256) return 0;
+    if (d < 0 || (frm[k] & 0xf0) !== DIAG[d]) return 0;
     const [dx, dy] = VEC[d];
     const abajo = k + dy * NP + dx;
-    let arriba = k - dy * NP - dx;
-    if (d === 2 && frm[arriba] === 256) arriba -= NP; // pared de 2: la escalera sube 2 casillas
+    const arriba = k - dy * NP - dx;
     const l1 = k + dx * NP + dy, l2 = k - dx * NP - dy; // vecinos a lo largo del borde
     const i = k % NP, j = (k / NP) | 0;
     const u = dx === 0 ? x0 + i : y0 + j, v = dx === 0 ? y0 + j : x0 + i;
@@ -1157,7 +1173,7 @@ function calcularTrozo(cx: number, cy: number): Trozo {
       let t = sue[k];
       if (frm[k]) {
         t = agua(k) ? T.CASCADA : T.ACANTILADO;
-        const e = frm[k] === 256 ? (escaleraEn(k + NP) === 3 ? 3 : 0) : escaleraEn(k);
+        const e = escaleraEn(k);
         if (e) { t = T.ESCALERA; esc[o] = e; }
       }
       tipos[o] = t;
@@ -1546,14 +1562,12 @@ export function rampaPosible(x: number, y: number): { celdas: [number, number][]
   const t = tipoEn(x, y);
   if (t === T.ESCALERA) return 'Ya hay una rampa.';
   if (t !== T.ACANTILADO) return 'Las rampas van en un acantilado (el borde de roca entre dos alturas).';
-  let f = formaEn(x, y), cx = x, cy = y;
-  if (f === LADO.S2) { cy = y + 1; f = formaEn(cx, cy); } // fila de arriba de una pared sur: la rampa empieza abajo
+  const f = formaEn(x, y), cx = x, cy = y;
   const ort = f & 15, d = ort === 1 ? 0 : ort === 2 ? 1 : ort === 4 ? 2 : ort === 8 ? 3 : -1;
   if (d < 0) return 'Aquí el acantilado hace esquina: busca un tramo recto.';
   const [dx, dy] = VEC[d];
   const celdas: [number, number][] = [[cx, cy]];
-  let ax = cx - dx, ay = cy - dy;
-  if (d === 2 && formaEn(ax, ay) === LADO.S2) { celdas.push([ax, ay]); ax -= dx; ay -= dy; } // pared sur de 2 casillas
+  const ax = cx - dx, ay = cy - dy;
   if (!andable(cx + dx, cy + dy)) return 'Abajo no se puede andar (agua o más roca).';
   if (!andable(ax, ay) || nivelEn(ax, ay) !== nivelEn(cx, cy)) return 'Arriba no se puede andar.';
   return { celdas, d: d + 1 };

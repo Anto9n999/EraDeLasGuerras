@@ -114,6 +114,21 @@ export function arbolesPorFamilia(f: Familias): RamaFamilia[] {
   return [...por.values()].sort((a, b) => Number(b.real) - Number(a.real) || b.n - a.n);
 }
 
+/** v0.99.415: EL ÁRBOL DEL JUGADOR: solo los reyes que ha llevado, sus esposas y su descendencia (ni familias del pueblo ni otra realeza). */
+export function arbolReal(f: Familias): { raices: NodoArbol[]; gente: Persona[]; n: number; gen: number; hist: string[] } {
+  const casa = new Set<number>(), reyes = f.gente.filter((p) => p.esRey || p.fueRey), cola = [...reyes];
+  while (cola.length) { const p = cola.pop()!; if (casa.has(p.id)) continue; casa.add(p.id); for (const h of f.gente) if (h.padres?.includes(p.id)) cola.push(h); }
+  const visto = new Set<number>(), gente: Persona[] = [];
+  const crea = (p: Persona): NodoArbol => {
+    visto.add(p.id); gente.push(p); const madre = f.gente.find((q) => casa.has(q.id) && q.padres?.includes(p.id))?.padres?.find((k) => k !== p.id), q = porId(f, p.pareja) ?? porId(f, madre), pa = q && !visto.has(q.id) ? q : undefined;
+    if (pa) { visto.add(pa.id); gente.push(pa); }
+    return { p, pa, hijos: f.gente.filter((h) => casa.has(h.id) && !visto.has(h.id) && !!h.padres && h.padres.includes(p.id)).sort((x, y) => y.edad - x.edad).map((h) => crea(h)) };
+  };
+  const raices = f.gente.filter((p) => casa.has(p.id) && !p.padres?.some((k) => casa.has(k))).sort((x, y) => Number(!!x.esRey) - Number(!!y.esRey)).flatMap((p) => (visto.has(p.id) ? [] : [crea(p)]));
+  const prof = (n: NodoArbol): number => 1 + Math.max(0, ...n.hijos.map(prof));
+  return { raices, gente, n: gente.length, gen: Math.max(0, ...raices.map(prof)), hist: f.hist.filter((t) => gente.some((p) => t.includes(`${p.nombre} ${p.familia}`))) };
+}
+
 // v0.99.239: EL REY DEL JUGADOR en el árbol genealógico: él, su esposa (la Reina) y, cuando muere, su hijo como nuevo Rey.
 export interface DatosReal { nombre: string; dinastia: string; esposa?: { nombre: string; titulo: string } | null }
 export function sincronizarRey(f: Familias, d: DatosReal, azar: () => number = Math.random): Persona {

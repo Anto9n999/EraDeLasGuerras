@@ -33,7 +33,7 @@ it.skipIf(!process.env.MAPA)('vista previa del mundo', () => {
       tipos[m.tipo]++;
       if (!M.esAgua(m.tipo)) hist[m.nivel]++;
       const k = M.esAgua(m.tipo) ? 1 : 0.82 + m.nivel * 0.05;
-      const c = COL[m.tipo];
+      const c = COL[m.tipo] ?? [150, 110, 150];
       img.set([Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)], (y * w + x) * 3);
     }
   const ms = performance.now() - t0;

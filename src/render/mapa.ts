@@ -273,7 +273,7 @@ function crearContinente(cx: number, cy: number) {
 function colorCasilla(t: M.Trozo, k: number): [number, number, number] {
   const tipo = t.tipos[k];
   if (tipo === T.ACANTILADO) {
-    const r = rocaDe(t.suelo[k], t.nivel[k]).rgb, f = t.forma[k] & (LADO.S | LADO.S2) ? 0.78 : 1;
+    const r = rocaDe(t.suelo[k], t.nivel[k]).rgb, f = t.forma[k] & LADO.S ? 0.78 : 1;
     return [r[0] * f, r[1] * f, r[2] * f];
   }
   if (tipo === T.ESCALERA) return [205, 198, 182];

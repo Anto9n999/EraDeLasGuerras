@@ -3,7 +3,7 @@
 import { azar, liso, type Escena, type Tinta } from '../render/iso/modelo';
 import { FUEGOS, P, lenos, palo } from '../render/iso/tribal';
 import { EPOCA, ETER, INDUSTRIA, POLAR, chapa, gema, mata, silleria, tabla, viga } from '../render/iso/casas';
-import { bandera, barril, caja, cruz, diana, escudo, losas, manta, menhir, mesa, muneco, penas, roca, suelo, tonel } from './aldea';
+import { almejas, charca, bandera, barril, caja, cruz, diana, escudo, losas, manta, menhir, mesa, muneco, penas, roca, suelo, tonel } from './aldea';
 import { HUMOS, almenas, casona, engranaje, farol, grua, libros, muroBajo, setos, terrazas, torreon, vidriera } from './medieval';
 import { columnas, cruzPiedra, estandarte, estatuilla, gradas, redonda } from './medieval2';
 
@@ -43,6 +43,7 @@ const canonazo = (e: E, x: number, y: number, z: number, L: number, r: number, m
 const globo = (e: E, x: number, y: number, z: number, L: number, r: number, m: Pal, m2: Pal) => { const n = 11; e.objeto(); e.cilindro([x - L / 2, y, z], 0, L, (t) => Math.max(1, r * Math.sin(Math.acos(Math.max(-1, Math.min(1, 1 - 2 * t)))) ** 0.8), (u, v) => ({ m: Math.floor((u / r) * 1.6) % 2 ? m : m2, t: v % (L / n) < 1.2 ? -1 : 0.4 }), liso(m), n); };
 
 export const VAPOR: Record<string, (e: E) => void> = {
+  langostera: (e) => { charca(e, 10, 14, 36, 30, 5); casona(e, -26, -24, 17, 20, { sillar: true, tej: P.roja, hp: 26, s: 31 }); grua(e, 22, -26, 58, 4, P.madera); const jaula = (x: number, y: number, z: number, s: number) => { e.objeto(); e.caja([x - 9, y - 7, z], [x + 9, y + 7, z + 10], () => (u, v) => (u % 4 < 1.2 || v % 4 < 1.2 ? { m: P.madera, t: 0.4 } : { m: P.roja, t: azar(u >> 1, v >> 1, s) > 0.5 ? 0.6 : -1.4 })); }; for (const [x, y, z, s] of [[28, 30, 2, 1], [6, 34, 2, 2], [29, 30, 13, 3], [34, 6, 2, 4], [-30, 18, 1, 5], [-30, 36, 1, 6], [-30, 27, 12, 7]] as const) jaula(x, y, z, s); almejas(e, 12, 10, 1.5, 6, 3, P.roja); },
   // ---- fe ----
   templo_sol: (e) => { patio(e, 70, 46, 5); const z = gradas(e, 0, -6, 64, 38, 3, 5, P.ocre); e.en([0, -8, z], 0, () => { e.objeto(); e.caja([-44, -24, 0], [44, 18, 40], (c) => (c === 'z' ? liso(P.ocre, 0.5) : silleria(P.ocre, 5, 7))); columnas(e, -44, 44, 24, 0, 38, 7, P.cal, 3.6); e.objeto(); e.caja([-50, -28, 41], [50, 30, 48], (c) => (c === 'z' ? liso(P.ocre, 0.7) : (u) => ({ m: u % 8 < 4 ? P.oro : P.ocre, t: 0.5 }))); domo(e, 0, -2, 48, 22, P.oro, false); rayos(e, 0, 26, 64, 12, P.oro); porton(e, 0, 19, 18, 28); }); for (const x of [-58, 58]) { e.objeto(); e.caja([x - 5, 32, 0], [x + 5, 42, 30], () => silleria(P.ocre, 3, 5)); domo(e, x, 37, 30, 6, P.oro, false); } },
   templo_luna: (e) => { patio(e, 70, 46, 6); for (const [x, r, H] of [[-44, 17, 56], [44, 17, 56]] as const) { redonda(e, x, -12, r, H, 4 + x, null, 0, P.cal); domo(e, x, -12, H, r - 2, P.azul); } e.objeto(); e.caja([-30, -34, 0], [30, 16, 46], (c) => (c === 'z' ? roca(3, 0.4) : silleria(P.cal, 6, 7))); domo(e, 0, -10, 46, 25, P.azul, false); luna(e, 0, -10, 90, 15, P.oro); columnas(e, -26, 26, 22, 0, 34, 5, P.cal); e.objeto(); e.caja([-32, 14, 37], [32, 28, 43], () => liso(P.azul, 0.8)); porton(e, 0, 17, 16, 27); pila(e, -44, 30, 11); pila(e, 44, 30, 11); },

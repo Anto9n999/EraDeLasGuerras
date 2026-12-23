@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import * as E from './economia';
+import * as RF from './refugio';
+import * as AN from './andar';
+const c = { x: 0, y: 0, nivel: 1, radio: 14, nombre: 'P' } as unknown as E.Ciudad;
+const casa = (e: E.Economia, x: number) => { const b = { id: e.sigId++, tipo: 'casa', x, y: 0, obra: 0, obraTotal: 1, nivel: 1, factor: 1 } as unknown as E.Edificio; e.edificios.push(b); return b; };
+describe('v0.99.415: a cubierto', () => {
+  it('la alarma suena antes de que lleguen, no por algo lejano', () => { expect(RF.hayAlarma(c, [{ x: 25, y: 0 }])).toBe(true); expect(RF.hayAlarma(c, [{ x: 40, y: 0 }])).toBe(false); });
+  it('todos acaban dentro', () => {
+    const g = [{ id: 1, x: 5, y: 0 }, { id: 2, x: -6, y: 3 }], d = new Set<number>();
+    for (let i = 0; i < 80; i++) { AN.reponer(); RF.aCubierto(g, [{ x: 0, y: 0 }], 0.1, 3, () => true, d); }
+    expect(d.size).toBe(2);
+  });
+  it('una casa golpeada cae, mueren los suyos y queda en obras; las demás no', () => {
+    const e = E.nuevaEconomia(); e.poblacion = 20; const a = casa(e, 10), b = casa(e, 30), n = RF.viven(e, c, a); expect(n).toBeGreaterThan(0);
+    let caidas: { muertos: number }[] = []; for (let i = 0; i < 100 && !caidas.length; i++) caidas = RF.golpearCasas(e, c, [{ x: 11, y: 2, ataque: 20 }], 1, 0.2);
+    expect(caidas[0].muertos).toBe(n); expect(e.poblacion).toBe(20 - n); expect(a.obra).toBeGreaterThan(0); expect(b.obra).toBe(0);
+  });
+  it('si dejan de golpearla, se repone', () => { const e = E.nuevaEconomia(), a = casa(e, 10); a.dano = 50; RF.golpearCasas(e, c, [], 1, 5); expect(a.dano!).toBeLessThan(50); });
+});

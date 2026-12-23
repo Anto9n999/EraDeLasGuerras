@@ -178,7 +178,7 @@ describe('era del Vapor (v0.23)', () => {
     const c = ciudad(1);
     const cap1 = E.capacidad(e, c);
     e.era = 5;
-    expect(E.capacidad(e, c) - cap1).toBe(600 * 2); // el almacén pasa de 600 a 1800
+    expect(E.capacidad(e, c) - cap1).toBe(400 * 2); // el almacén pasa de 400 a 1200
     e.era = 1;
     const v1 = E.precioMercado(e, 'hierro', 100, false);
     e.era = 5;

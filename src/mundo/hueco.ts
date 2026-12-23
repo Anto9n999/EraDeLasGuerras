@@ -4,6 +4,7 @@
 import { SUBT_W } from './subterraneo';
 export const ANCHO = 384, X = SUBT_W + 64, Y = 64;
 export interface Capa { w: number; h: number; t: Uint8Array; /** bioma (0 a 19) que da el suelo, la roca y la luz */ bioma: number; /** levantada por manos: paredes rectas y suelo liso */ obra: boolean; /** pavimento de lo levantado (clase de suelo de sombreado.ts): 21 losas, 24 tablones, 25 chapas */ piso?: number;
+  /** v0.99.415: un sitio habitado y barrido (el castillo): sin escombros, cristales ni plantas */ limpio?: boolean;
   /** resplandor en el suelo: casilla (y * w + x) → [cálido, frío] de 0 a 1 */ luz: Map<number, [number, number]>;
   /** casillas con muebles, puertas o trampas: ahí no crece nada */ quieto?: Set<number> }
 let capa: Capa | null = null;

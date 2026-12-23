@@ -59,7 +59,7 @@
     <div id="ejercito" hidden></div>
   </div>
   <!-- Modo REY (RPG): vida, nivel y atajos de pociones/comida -->
-  <div id="capas-info" hidden style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;background:rgba(20,18,30,0.9);border:1px solid #b8945a;border-radius:6px;padding:6px 10px;width:300px;font-size:12px;color:#eee"></div>
+  <div id="capas-info" hidden></div>
   <div id="rpg">
     <div class="rpg-cab"><b id="rpg-niv">Nv 1</b><span id="rpg-titulo"></span><span id="rpg-efectos"></span></div>
     <div class="rpg-barra vida"><i id="rpg-vida"></i><span id="rpg-vida-t"></span></div>
@@ -245,7 +245,7 @@
   <div id="cartel" hidden></div>
   <div id="dlg-ciudadania" class="dlg" hidden>
     <div class="caja reinos">
-      <h2>Ciudadanos: horarios, ánimo y religión</h2>
+      <h2>Vecinos</h2>
       <div id="ciudadania-cuerpo"></div>
       <div class="fila"><button id="b-cerrar-ciudadania" class="primario">Cerrar · N</button></div>
     </div>
@@ -407,6 +407,7 @@
       <label class="casilla"><input id="op-clima" type="checkbox" /> Lluvia, nieve y noche (desactívalo si el juego va lento)</label>
         <label class="casilla">Calidad de imagen <select id="op-calidad"><option value="auto">Automática (baja sola si va lento)</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja (equipos lentos)</option></select></label>
       <label class="casilla"><input id="op-fidelidad" type="checkbox" data-test="op-fidelidad" /> Alta fidelidad al alejar: el mapa y sus detalles se ven completos desde mucho más lejos (gasta bastante más memoria; para ordenadores potentes)</label>
+      <p id="op-rendimiento" class="nota"></p>
       <label class="casilla"><input id="op-tercera" type="checkbox" /> Modo Rey en tercera persona (cámara inclinada detrás del Rey · Mayús+V)</label>
       <details class="op-visuales"><summary>Efectos visuales</summary><div id="op-visuales"></div></details>
       <button id="b-repetir-tut">Repetir el tutorial</button>

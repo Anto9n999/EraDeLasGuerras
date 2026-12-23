@@ -31,15 +31,16 @@ const MUEBLES: Record<MZ.Tema, { sala: string[]; jefe: string }> = {
   abismo_aurora: { sala: ['altar', 'huesos', 'columnarota'], jefe: 'altar' },
 };
 /** muebles que cortan el paso: medio lado del cuadro que ocupan, en casillas (0 = solo la suya) */
-export const SOLIDO: Record<string, number> = { columna: 0, columnarota: 0, sarcofago: 1, estatua: 0, altar: 0, trono: 1, caldera: 1, yunque: 0, engranaje: 0, barriles: 0, vagoneta: 1, coral: 0, farol: 0, estandarte: 0, oro: 1, capullo: 0, brasero: 0, fuente: 1, cofre: 0 };
+export const SOLIDO: Record<string, number> = { columna: 0, columnarota: 0, sarcofago: 1, estatua: 0, altar: 0, trono: 1, caldera: 1, yunque: 0, engranaje: 0, barriles: 0, vagoneta: 1, coral: 0, farol: 0, estandarte: 0, oro: 1, capullo: 0, brasero: 0, fuente: 1, cofre: 0, /* v0.99.415: los del castillo */ mesa: 1, cama: 1, estante: 0, armero: 0, chimenea: 0, lampara: 0 };
 
 export interface Mueble { m: string; x: number; y: number; /** cuartos de vuelta */ r: number }
 export interface Cosa { x: number; y: number }
 export interface Puerta extends Cosa { /** casillas que cierra */ c: [number, number][]; /** corta un pasillo que va de norte a sur */ ns: boolean }
 export interface Bicho3 extends Cosa { tipo: string; mult: number; jefe?: boolean }
 export interface Lugar {
-  clase: 'mazmorra' | 'cueva'; clave: string; nombre: string; capa: Capa; tinte: [string, string, string]; ini: Cosa; salida: Cosa; muebles: Mueble[]; cofres: Cosa[]; menas: (Cosa & { mineral: string })[];
+  clase: 'mazmorra' | 'cueva' | 'castillo'; clave: string; nombre: string; capa: Capa; tinte: [string, string, string]; ini: Cosa; salida: Cosa; muebles: Mueble[]; cofres: Cosa[]; menas: (Cosa & { mineral: string })[];
   llave: Cosa | null; puertas: Puerta[]; pinchos: [number, number][]; fuentes: Cosa[]; bichos: Bicho3[]; /** sala del jefe */ jefe: { x: number; y: number; w: number; h: number } | null; nivel: number; mult: number; /** defensa de una mina: hay que echar a todas */ defensa?: boolean;
+  /** v0.99.415: sitios del castillo donde el Rey puede hacer algo */ puntos?: { x: number; y: number; r: number; id: string; texto: string }[];
 }
 function rng(sem: number) { let a = sem >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const VEC: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -47,7 +48,7 @@ const VEC: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export function alcanza(t: Uint8Array, w: number, desde: Cosa, tapa?: Set<number>): Uint8Array {
   const v = new Uint8Array(t.length), k0 = Math.floor(desde.y) * w + Math.floor(desde.x), cola = [k0], pasa = (k: number) => (t[k] === SUELO || t[k] === SALIDA) && !tapa?.has(k); if (!pasa(k0)) return v; v[k0] = 1;
   while (cola.length) { const k = cola.pop()!; for (const d of [1, -1, w, -w]) if (!v[k + d] && pasa(k + d)) { v[k + d] = 1; cola.push(k + d); } } return v; }
-export const casillasDe = (q: Mueble): [number, number][] => { const n = SOLIDO[q.m]; if (n === undefined) return []; const o: [number, number][] = [], x = Math.floor(q.x), y = Math.floor(q.y); if (!n) return [[x, y]]; const an = q.m === 'sarcofago' || q.m === 'vagoneta', a = an && q.r & 1 ? 1 : 2, b = an ? 3 - a : 2; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) o.push([Math.round(q.x - a / 2) + i, Math.round(q.y - b / 2) + j]); return o; };
+export const casillasDe = (q: Mueble): [number, number][] => { const n = SOLIDO[q.m]; if (n === undefined) return []; const o: [number, number][] = [], x = Math.floor(q.x), y = Math.floor(q.y); if (!n) return [[x, y]]; const an = q.m === 'sarcofago' || q.m === 'vagoneta' || q.m === 'mesa', a = an && q.r & 1 ? 1 : 2, b = an ? 3 - a : 2; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) o.push([Math.round(q.x - a / 2) + i, Math.round(q.y - b / 2) + j]); return o; };
 
 /** el suelo de casillas del plano, al doble */
 function ampliar(m: CU.MapaCueva): { w: number; h: number; t: Uint8Array } {

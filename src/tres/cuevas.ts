@@ -75,7 +75,8 @@ function nuevo(x: number, y: number): Adorno | null {
   const t = M.tipoEn(x, y); if (t === T.LAVA_SUBT || t === T.SALIDA_SUBT || t === T.ESCALERA) return null; const A = ARTE[M.biomaSubt(x, y)], v = M.azar(x, y, 301), w = M.azar(x, y, 302), n = M.nivelEn(x, y), fx = 0.5 + (M.azar(x, y, 303) - 0.5) * 0.5, fy = 0.5 + (M.azar(x, y, 304) - 0.5) * 0.5, r = Math.floor(M.azar(x, y, 305) * 4);
   const hace = (p: Planta | null): Adorno | null => p && { m: p[0][0] === '!' ? p[0].slice(1) + (w < 0.5 ? 0 : 1) : 'z_' + p[0] + Math.floor(w * (VERS[p[0]] ?? 2)), x: fx, y: fy, r, t: p[2], luz: p[3] ?? 0 };
   if (t === T.AGUA_SUBT) return A.agua && ruido(x / 6, y / 6, 311) > 0.6 && v < A.agua[1] * 4 ? hace(A.agua) : null;
-  if (M.esPared(x, y)) return M.hondoEn(x, y) < 3 || v > 0.05 ? null : hace(['!p_penasco', 1, [A.roca, A.piso, A.filo]]);
+  if (M.esPared(x, y)) return (M.enMaz(x, y) && HUECO.actual()?.limpio) || M.hondoEn(x, y) < 3 || v > 0.05 ? null : hace(['!p_penasco', 1, [A.roca, A.piso, A.filo]]);
+  if (M.enMaz(x, y) && HUECO.actual()?.limpio) return null; // el castillo, bien barrido
   const llano = (R: number) => { for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (M.nivelEn(x + i, y + j) !== n || M.tipoEn(x + i, y + j) === T.ESCALERA) return false; return true; }, junto = !llano(1);
   if (M.enMaz(x, y)) { // mazmorras: nada donde hay muebles; y en las levantadas, solo cosas pequeñas junto a las paredes
     if (HUECO.quieta(x, y - M.Y_SUP)) return null; const obra = HUECO.deObra(x), l = (obra ? A.pie : junto ? A.pie : [...A.corro, ...A.claro]).filter((p) => !GRANDES.has(p[0]) && (!obra || p[0] !== 'pico')); return obra ? (junto ? hace(elige(l, v * 2.4)) : v < 0.012 ? hace(piedras(A.roca, 1)) : null) : hace(elige(l, junto ? v * 1.3 : v * 2.6)); }

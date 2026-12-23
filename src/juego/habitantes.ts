@@ -27,7 +27,7 @@ export interface Habitante extends AN.Andante {
 
 const OFICIO: Partial<Record<TipoEd, Oficio>> = {
   granja: 'campo', ganaderia: 'campo', aserradero: 'lena', cantera: 'pico', mina: 'pico', mina_carbon: 'pico', mina_cobre: 'pico', mina_yac: 'pico', pozo_eter: 'pico',
-  pesqueria: 'pesca', herreria: 'forja', forja: 'forja', fundicion: 'forja', latoneria: 'forja', aceria: 'forja', taller: 'forja', fabrica: 'forja', garaje: 'forja',
+  pesqueria: 'pesca', almejero: 'pesca', mejillonera: 'pesca', langostera: 'pesca', ostreria: 'pesca', algario: 'pesca', herreria: 'forja', forja: 'forja', fundicion: 'forja', latoneria: 'forja', aceria: 'forja', taller: 'forja', fabrica: 'forja', garaje: 'forja',
   mercado: 'tienda', almacen: 'tienda', despensa: 'tienda', taberna: 'tienda', banco: 'tienda', gremio: 'tienda', cochera: 'tienda', puerto: 'tienda', estacion: 'tienda',
   biblioteca: 'sabio', universidad: 'sabio', observatorio: 'sabio', academia: 'sabio', gabinete: 'sabio', laboratorio: 'sabio', embajada: 'sabio', ayuntamiento: 'sabio',
   cuartel: 'guardia', torre: 'guardia', canon: 'guardia', tesla: 'guardia', muralla: 'guardia', comisaria: 'guardia', arsenal: 'guardia', campo_tiro: 'guardia', ballesta: 'guardia', bomberos: 'guardia',
@@ -104,7 +104,7 @@ export const destinoDe = (h: Habitante, fase: Fase): Punto => (fase === 'trabajo
 
 /** Mueve a todos según la fase del día. Un vecino al que no hay camino espera en casa (no atraviesa acantilados). */
 /** v0.99.248 (IA): `peligro` = ¿hay enemigos cerca de este punto? Entonces el vecino deja lo que hace y corre a esconderse en casa. */
-export function actualizar(hab: Habitante[], fase: Fase | ((h: Habitante) => Fase), dt: number, pisable: Pisable, peligro?: (x: number, y: number) => boolean) {
+export function actualizar(hab: Habitante[], fase: Fase | ((h: Habitante) => Fase), dt: number, pisable: Pisable, peligro?: (x: number, y: number) => boolean, prisa = false) {
   for (const h of hab) {
     const huye = h.estado !== 'casa' && !!peligro?.(h.x, h.y);
     const d = huye ? h.casa : destinoDe(h, typeof fase === 'function' ? fase(h) : fase), k = `${d.x.toFixed(2)},${d.y.toFixed(2)}`;
@@ -121,6 +121,6 @@ export function actualizar(hab: Habitante[], fase: Fase | ((h: Habitante) => Fas
       h.dest = k;
     }
     h.estado = 'anda';
-    if (AN.avanzar(h, h.vel * (huye ? 1.5 : 0.7) * dt)) { h.x = d.x; h.y = d.y; }
+    if (AN.avanzar(h, h.vel * (prisa ? 2 : huye ? 1.5 : 0.7) * dt)) { h.x = d.x; h.y = d.y; }
   }
 }

@@ -273,7 +273,9 @@ export function casaAlta(ctx: Ctx, k: Mat, pisos: number): [number, number] {
 }
 const px = (ctx: Ctx, c: string, x: number, y: number) => R(ctx, c, x, y, 1, 1);
 
-export const FACHADAS = { ...BASE, ...FACHADAS_MILITAR, ...FACHADAS_SERVICIOS, ...FACHADAS_INDUSTRIA, ...FACHADAS_BESTIAS, ...FACHADAS_CIUDAD, ...FACHADAS_FE, ...FACHADAS_HIELO, ...FACHADAS_ETER, ...FACHADAS_INDUSTRIAL, ...FACHADAS_CADENAS, ...FACHADAS_VIVIENDA, ...FACHADAS_ARBOL };
+/** los de comida del mar solo se dibujan en 3D (src/tres): aquí, de reserva, la pesquería */
+const DEL_MAR = { almejero: BASE.pesqueria, mejillonera: BASE.pesqueria, ahumadero: BASE.pesqueria, langostera: BASE.pesqueria, ostreria: BASE.pesqueria, algario: BASE.pesqueria };
+export const FACHADAS = { ...BASE, ...DEL_MAR, ...FACHADAS_MILITAR, ...FACHADAS_SERVICIOS, ...FACHADAS_INDUSTRIA, ...FACHADAS_BESTIAS, ...FACHADAS_CIUDAD, ...FACHADAS_FE, ...FACHADAS_HIELO, ...FACHADAS_ETER, ...FACHADAS_INDUSTRIAL, ...FACHADAS_CADENAS, ...FACHADAS_VIVIENDA, ...FACHADAS_ARBOL };
 export type TipoRehecho = keyof typeof FACHADAS;
 export const REHECHOS = Object.keys(FACHADAS) as TipoRehecho[];
 void valla;

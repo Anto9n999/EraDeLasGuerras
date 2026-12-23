@@ -19,7 +19,7 @@ export const VOCACIONES: Record<IdVoc, DefVoc> = {
     eds: { mercado: 3, gremio: 3, almacen: 1, galeria_comercial: 3, aduana: 2, terminal_carga: 2, joyeria: 2, sastreria: 2, telar: 1, bodega: 1, estacion: 2 },
     ef: { oro: 0.12 }, pega: { prod: -0.03 }, extra: 'más oro de impuestos y del comercio' },
   agricola: { nombre: 'Ciudad agrícola', desc: 'Campos hasta donde alcanza la vista: comida de sobra, pero poco oro.',
-    eds: { granja: 2, ganaderia: 3, molino: 2, despensa: 1, criadero: 1, corral: 1, invernadero_termal: 3, conservera: 2, conserveria_imperial: 3, pesqueria: 1, establo: 1 },
+    eds: { granja: 2, ganaderia: 3, molino: 2, despensa: 1, criadero: 1, corral: 1, invernadero_termal: 3, conservera: 2, conserveria_imperial: 3, pesqueria: 1, almejero: 1, mejillonera: 1, langostera: 1, algario: 2, ahumadero: 1, establo: 1 },
     ef: { comida: 0.2 }, pega: { oro: -0.03 }, extra: 'las granjas dan un 20 % más de comida por nivel' },
   tecnologica: { nombre: 'Ciudad tecnológica', desc: 'Laboratorios y máquinas del éter: todo rinde más y se gasta menos.',
     eds: { laboratorio: 3, tesla: 3, gabinete: 2, observatorio: 2, pozo_eter: 2, destileria_eter: 3, garaje: 2, hangar: 2, taller_zepelines: 3, reloj: 2, colegio_eter: 3 },
@@ -31,7 +31,7 @@ export const VOCACIONES: Record<IdVoc, DefVoc> = {
     eds: { banco: 4, ayuntamiento: 1, embajada: 2, mansion: 2, joyeria: 1, censo: 1, aduana: 1, taller_real: 2 },
     ef: { oro: 0.1 }, pega: { animo: -2 }, extra: 'más oro, y el oro guardado da intereses' },
   portuaria: { nombre: 'Ciudad portuaria', desc: 'Muelles, barcos y pescado: comida y comercio por mar.',
-    eds: { puerto: 4, pesqueria: 2, astillero: 3, faro_costa: 2, faro: 1, dique: 2, molino_coral: 2, escuela_naval: 2, terminal_carga: 1 },
+    eds: { puerto: 4, pesqueria: 2, mejillonera: 2, langostera: 2, ostreria: 2, ahumadero: 1, astillero: 3, faro_costa: 2, faro: 1, dique: 2, molino_coral: 2, escuela_naval: 2, terminal_carga: 1 },
     ef: { comida: 0.08, oro: 0.06 }, pega: { prod: -0.02 }, extra: 'comida y oro del mar' },
 };
 export const IDS_VOC = Object.keys(VOCACIONES) as IdVoc[];

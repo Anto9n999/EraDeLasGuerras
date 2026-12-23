@@ -18,7 +18,7 @@ test('cada edificio con vista 3D usa modelos que existen, y caben en las paletas
 });
 test('toda la Era Tribal tiene modelo 3D, y andamio de su tamaño', () => {
   const hay = new Set(modelos().map((m) => m.n)), T = (Object.keys(DEF) as TipoEd[]).filter((t) => (DEF[t].era ?? 1) === 1 && !['aeropuerto', 'santuario_norte', 'pabellon_princesas', 'forja_ascenso'].includes(t)); // esos cuatro los abre un hallazgo lejano, no la aldea
-  expect(T.length).toBe(24);
+  expect(T.length).toBe(25);
   for (const t of T) { expect(MODELOS[t]?.(1, 0, 1), t).toBeTruthy(); const [w, h] = tam({ tipo: t }, 0); expect(hay.has(`obra${w}${h}`), `${t} ${w}x${h}`).toBe(true); }
   const H = (Object.keys(DEF) as TipoEd[]).filter((t) => (DEF[t].era ?? 1) <= 2 && !['aeropuerto', 'santuario_norte', 'pabellon_princesas', 'forja_ascenso'].includes(t)); expect(H.length).toBeGreaterThan(100);
   for (const era of [3, 4, 5, 6]) for (const t of (Object.keys(DEF) as TipoEd[]).filter((t) => (DEF[t].era ?? 1) <= era)) { expect(MODELOS[t]?.(era, 0, 1), `${t} en la era ${era}`).toBeTruthy(); const [w, h] = tam({ tipo: t }, 0); expect(hay.has(`obra${w}${h}`), `${t} ${w}x${h}`).toBe(true); }

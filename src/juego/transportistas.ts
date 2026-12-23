@@ -31,6 +31,13 @@ export function numTransportistas(e: Economia) {
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const puerta = (b: { tipo?: string; x: number; y: number; rot?: number }) => HU.puertaPunto({ ...b, tipo: b.tipo ?? '' }, 0.4);
 
+/** v0.99.415: con el Rey lejos no se dibuja a nadie andando, pero la entrega sigue costando viajes: lo que hay en las puertas llega al
+ *  almacén al ritmo de los transportistas que tengas (un viaje de ida y vuelta cada VIAJE segundos), nunca de golpe. */
+export const VIAJE = 24;
+export function entregarLejos(e: Economia, ciudad: Ciudad, dt: number, carga = CARGA_T) {
+  let q = (numTransportistas(e) * carga * dt) / VIAJE; const cap = capacidad(e, ciudad), l = e.edificios.filter((b) => (b.stock ?? 0) > 0 && b.colonia === undefined && recursoEd(b)).sort((a, b) => (b.stock ?? 0) - (a.stock ?? 0));
+  for (const b of l) { if (q <= 0) break; const r = recursoEd(b)!, n = Math.min(q, b.stock!, r === 'oro' ? Infinity : Math.max(0, cap - e.rec[r])); if (n <= 0) continue; e.rec[r] += n; b.stock! -= n; q -= n; }
+}
 /** Mueve a los transportistas. `carga` y `vel` ya incluyen la cochera. Devuelve lo que han descargado este paso. */
 export function actualizarTransportistas(e: Economia, ciudad: Ciudad, dt: number, pisable: Pisable, carga = CARGA_T, vel = VEL_T) {
   const tr = (e.transportistas ??= []);

@@ -63,9 +63,9 @@ describe('Árbol del Saber', () => {
     expect(AS.HITOS[s.hitos!].pob).toBeGreaterThan(26);
     expect(AS.alcanzarHitos(s, AS.HITOS[s.hitos!].pob, 1).length).toBe(1);
   });
-  it('v0.99.388: la Tribal tiene 24 edificios y nada de lo suyo pide hierro ni cosas de después', () => {
+  it('v0.99.388: la Tribal tiene 25 edificios y nada de lo suyo pide hierro ni cosas de después', () => {
     const LEJOS = ['aeropuerto', 'santuario_norte', 'pabellon_princesas', 'forja_ascenso'], T = Object.keys(DEF).filter((t) => (DEF[t as 'casa'].era ?? 1) === 1 && !LEJOS.includes(t));
-    expect(T.length).toBe(24);
+    expect(T.length).toBe(25);
     for (const t of T) { expect(DEF[t as 'casa'].coste.hierro, t).toBeUndefined(); for (const r of REQUISITO[t as 'casa']?.ed ?? []) expect(T, `${t} pide ${r}`).toContain(r); }
     for (const [u, d] of Object.entries(DEFU)) if ((d.era ?? 1) === 1) expect(d.coste?.hierro, u).toBeUndefined();
     const s = AS.nuevo(); AS.alcanzarHitos(s, 1000, 1); for (const t of T) expect(s.ap, t).toContain('ed:' + t);

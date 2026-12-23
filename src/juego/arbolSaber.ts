@@ -97,7 +97,7 @@ function construir(): NodoS[] {
 
   // ---- edificios: cada apartado del menú de construir es una rama; dentro, de era en era ----
   const SECTOR_AP: Record<string, IdSector> = { ciudad: 'ciudad', servicios: 'ciudad', defensa: 'ciudad', recursos: 'oficios', industria: 'oficios', comercio: 'oficios', ciencia: 'saber', ejercito: 'ejercito', bestias: 'bestias' };
-  const AL_MAR = new Set<string>(['puerto', 'astillero', 'escuela_naval', 'faro_costa', 'pesqueria', 'molino_coral', 'faro']);
+  const AL_MAR = new Set<string>(['puerto', 'astillero', 'escuela_naval', 'faro_costa', 'pesqueria', 'almejero', 'mejillonera', 'ahumadero', 'langostera', 'ostreria', 'algario', 'molino_coral', 'faro']);
   const visto = new Set<string>(), subs: { sector: IdSector; id: string; nombre: string; eds: TipoEd[] }[] = [];
   for (const a of APARTADOS) for (const sb of a.subs) {
     const eds = sb.eds.filter((t) => t in DEF && !visto.has(t)); eds.forEach((t) => visto.add(t)); if (!eds.length) continue;
@@ -253,13 +253,13 @@ const POB_ERA: number[][] = [
 /** el orden en que llegan los edificios de cada era (los que no estén aquí van detrás, de barato a caro) */
 const ORDEN_LLEGADA: string[][] = [
   // v0.99.388: la Tribal se queda con lo justo para levantar una aldea; lo demás llega en la Era del Hierro
-  ['aserradero', 'cantera', 'pesqueria', 'cuartel', 'torre', 'plaza', 'farola', 'almacen', 'trampa', 'foso', 'mercado', 'despensa', 'criadero', 'establo', 'corral', 'ganaderia', 'puesto', 'campo_tiro', 'oratorio', 'herbolario', 'cementerio', 'domador'],
-  ['mina', 'fuente', 'molino', 'biblioteca', 'taberna', 'parque', 'herreria', 'escuela', 'bomberos', 'vertedero', 'lavadero', 'cuerpo_guardia', 'incubadora', 'posada', 'censo', 'templo', 'refugio', 'dique', 'capilla', 'ermita',
+  ['aserradero', 'cantera', 'almejero', 'pesqueria', 'cuartel', 'torre', 'plaza', 'farola', 'almacen', 'trampa', 'foso', 'mercado', 'despensa', 'criadero', 'establo', 'corral', 'ganaderia', 'puesto', 'campo_tiro', 'oratorio', 'herbolario', 'cementerio', 'domador'],
+  ['mina', 'mejillonera', 'fuente', 'ahumadero', 'molino', 'biblioteca', 'taberna', 'parque', 'herreria', 'escuela', 'bomberos', 'vertedero', 'lavadero', 'cuerpo_guardia', 'incubadora', 'posada', 'censo', 'templo', 'refugio', 'dique', 'capilla', 'ermita',
     'hospital', 'comisaria', 'muralla', 'puerta_ciudad', 'ballesta', 'hospicio', 'orfanato', 'leproseria', 'telar', 'bodega', 'cochera', 'embajada', 'fundicion', 'sala_armas', 'arsenal', 'escuela_sacerdotes', 'enfermeria_monastica', 'monasterio', 'campanario', 'cartografo', 'casa_fieras', 'ayuntamiento', 'monumento', 'estatua',
     'laboratorio', 'relicario', 'abadia', 'puerto', 'mina_yac', 'aduana', 'gremio', 'capilla_militar', 'templo_guerra', 'altar_piedra', 'teatro', 'hipodromo', 'joyeria', 'camara_comercio', 'trono', 'academia', 'taller', 'oficina_colonial', 'colonia', 'plataforma_secuoya', 'altar_eter', 'templo_escamas',
     'bloque_pisos', 'calabozo', 'faro_costa', 'astillero', 'escuela_naval', 'nido_dragones', 'mansion'],
-  ['forja', 'caldera', 'tuberias', 'canon', 'mina_carbon', 'mina_cobre', 'latoneria', 'central_bomberos', 'banos', 'gabinete', 'jefatura', 'tesla', 'estacion', 'templo_engranajes', 'universidad', 'hospital_general', 'taller_zepelines', 'fabrica_automatas'],
-  ['fabrica', 'tablonera', 'hilanderia', 'sastreria', 'molino_vapor', 'conservera', 'ebanisteria', 'aceria', 'laminadora', 'pozo_mina', 'terminal_carga', 'galeria_comercial', 'banco', 'garaje', 'fabrica_maquinaria', 'fabrica_bombas', 'fuerte_ladrillo'],
+  ['forja', 'langostera', 'caldera', 'tuberias', 'canon', 'mina_carbon', 'mina_cobre', 'latoneria', 'central_bomberos', 'banos', 'gabinete', 'jefatura', 'tesla', 'estacion', 'templo_engranajes', 'universidad', 'hospital_general', 'taller_zepelines', 'fabrica_automatas'],
+  ['fabrica', 'ostreria', 'tablonera', 'hilanderia', 'sastreria', 'molino_vapor', 'conservera', 'ebanisteria', 'aceria', 'laminadora', 'pozo_mina', 'terminal_carga', 'galeria_comercial', 'banco', 'garaje', 'fabrica_maquinaria', 'fabrica_bombas', 'fuerte_ladrillo'],
   ['pozo_eter', 'destileria_eter', 'jardin_flotante', 'hangar', 'colegio_eter', 'faro', 'reloj'],
 ];
 const NOMBRES_HITO = [
