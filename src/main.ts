@@ -511,7 +511,8 @@ let camGuardada = { x: cam.x, y: cam.y, s: 32 };
 let zoomObjetivo = 32;
 /** v0.99.215: zoom de la vista RPG: por defecto bastante cerca del Rey, y no se puede alejar más de ZOOM_RPG_MIN */
 const ZOOM_RPG = 80, ZOOM_RPG_MIN = 14;
-const S_MIN = 0.05, S_MAX = 560; // con 560 el Rey ocupa media pantalla
+const S_MIN = 0.05; /** tope al acercar: más cerca solo se verían los puntos del dibujo. Crece con la pantalla */
+const sMax = () => (estado.modo === 'rey' ? 170 : 110) * dpr * Math.max(0.85, Math.min(1.6, innerHeight / 810));
 
 // construcción / selección
 let colocando: TipoEd | null = null;
@@ -590,7 +591,7 @@ function cargar(d: Datos | null) {
     if (d.eco && (d.mapaV ?? 1) < 2) migrarClaves(d); // v0.99.13: el mundo es el doble de ancho
     if ((d.mapaV ?? 1) === 2) d.nieblaVieja = 2048; // v0.99.16: la niebla cuenta también el Mar del Poniente
     RLJ.ponerDesfase(MODO_JUEGO.modo === 'solo' ? d.desfase ?? 0 : 0);
-    if (d.cam) { cam.x = d.cam.x; cam.y = d.cam.y; zoomObjetivo = cam.s = d.cam.s; }
+    if (d.cam) { cam.x = d.cam.x; cam.y = d.cam.y; zoomObjetivo = cam.s = Math.min(d.cam.s, sMax()); }
     if (d.modo) estado.modo = d.modo;
     if (d.mil) estado.mil = { ...C.nuevoCombate(), ...d.mil, proyectiles: [], captura: null };
     if (d.establo) estado.establo = { ...B.nuevoEstablo(), ...d.establo };
@@ -2599,7 +2600,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && moviendoCompania !== null) { moviendoCompania = null; avisar('Orden cancelada.'); return; }
   if (e.code === 'Escape' && tactico) { if (selTropas.size) { selTropas.clear(); avisar('Selección vacía. Esc otra vez para salir del modo táctico.'); } else alternarTactico(false); return; }
   if (e.code === 'Escape') { if (eligiendoSitio) elegirSitio(false); else if (campoDe !== null) elegirCampos(null); else if (colocando) { colocando = null; moviendo = null; } else if ($('tira-ed').hidden || !menuArriba()) { seleccionar(null); cerrarMenu(); } }
-  if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.4);
+  if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomObjetivo = Math.min(sMax(), zoomObjetivo * 1.4);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.4);
   const dig = /^Digit([0-9])$/.exec(e.code);
   if (dig && document.getElementById('rueda')?.hidden === false) { elegirCompRueda(+dig[1] - 1); return; } // con la rueda abierta, 1-9 elige compañía
@@ -6706,7 +6707,7 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 function zoomAlrededor(f: number, px: number, py: number) {
-  const nuevo = Math.max(S_MIN, Math.min(S_MAX, zoomObjetivo * f));
+  const nuevo = Math.max(S_MIN, Math.min(sMax(), zoomObjetivo * f));
   if (en3D()) anclaZoom = estado.modo === 'aerea' ? [px, py] : null; // lo que hay bajo el cursor se queda en su sitio (actualizar)
   else if (estado.modo === 'aerea') {
     const wx = cam.x + (px - cam.W / 2) / cam.s, wy = cam.y + (py - cam.H / 2) / cam.s;
@@ -7772,7 +7773,7 @@ $('b-libro').onclick = () => abrirLibro(ctxLibro);
 $('b-capas').onclick = () => ponerCapaInfo(capaInfo ? null : 'temperatura'); // v0.99.175
 $('capas-info').onclick = (ev) => { const b = (ev.target as HTMLElement).closest('[data-capa]') as HTMLElement | null; if (b) ponerCapaInfo((b.dataset.capa || null) as MPI.Capa | null); };
 $('b-cerrar-ayuda').onclick = () => cerrarAyuda();
-$('b-zoom-mas').onclick = () => { zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.6); };
+$('b-zoom-mas').onclick = () => { zoomObjetivo = Math.min(sMax(), zoomObjetivo * 1.6); };
 $('b-zoom-menos').onclick = () => { zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.6); };
 function verCiudad() {
   const c = estado.ciudad;
@@ -9349,7 +9350,7 @@ function actualizar(dt: number) {
   if (estado.ciudad) DPJ.ponerReino(estado.ciudad.x, estado.ciudad.y, estado.ciudad.radio); else DPJ.ponerReino();
   actualizarSolidos(); if (estado.modo === 'rey') actualizarMacizoRey();
   if (!enInicio) cicloNoche(dt); // v0.99.12
-  if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(ZOOM_RPG_MIN, Math.min(S_MAX, zoomObjetivo)); // v0.99.215: en la vista RPG no se aleja demasiado // RPG: cámara cercana (hasta primer plano del Rey)
+  if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(ZOOM_RPG_MIN, Math.min(sMax(), zoomObjetivo)); // v0.99.215: en la vista RPG no se aleja demasiado // RPG: cámara cercana (hasta primer plano del Rey)
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
     if (estado.sociedad.infantil) for (const r of Object.values(estado.imperios)) if (r && typeof r === 'object' && 'rel' in r) (r as IM.RelImperio).rel = TI.fama((r as IM.RelImperio).rel, dt, true); // v0.99.186: mala fama
@@ -19719,7 +19720,7 @@ IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: l
   motivo: (t: TipoEd, x: number, y: number) => motivoNoColocar(t, x, y),
   /** v0.99.7: traza una línea con la herramienta de caminos (camino, calzada, muro…) y la confirma. */
   giro3D: (a: number) => { if (v3d) v3d.motor.cam.giro += a; },
-  alto3D: (a: number) => { alto3 = a; },
+  alto3D: (a?: number) => (a === undefined ? v3d?.motor.cam.alto : (alto3 = a)), bajoRaton: (x: number, y: number) => plano3(x * dpr, y * dpr),
   pantalla3D: (x: number, y: number, h: number) => { const [a, b] = v3d!.sitio(x, y), z = M.nivelEn(x, y) * 52 + h, [X, Y] = v3d!.motor.aPantalla(a, b, z); return [X / dpr, Y / dpr]; },
   seleccionarCastillo: () => seleccionar('castillo'),
   trazarCastillo: (id: typeof estanciaSel, x0: number, y0: number, x1: number, y1: number, hacer = true) => { if (!pintandoCamino) alternarCaminos(true); trazo = 'castillo'; estanciaSel = id; empezarTramo(x0, y0); TZ.mover(tramo!, x1, y1); cerrarTramo(); const n = AZ.cuantas(estado.eco); if (hacer) confirmarPlan(); return AZ.cuantas(estado.eco) - n; },
