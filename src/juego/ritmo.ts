@@ -14,7 +14,7 @@ export const RITMO: DefRitmo[] = [
   { id: 'asaltadores', nombre: 'Bandidos', min: 18, pob: 12, aviso: 'Se habla de bandidos en los caminos: no te alejes de la ciudad sin un arma y algo de escolta.', llega: 'los bandidos ya asaltan a quien anda lejos de su ciudad.' },
   { id: 'incendios', nombre: 'Incendios', min: 25, pob: 20, era: 2, aviso: 'Con tanta gente y tanta leña, pronto habrá incendios: piensa en un parque de bomberos y en pozos.', llega: 'Desde ahora puede haber incendios.' },
   { id: 'augurios', nombre: 'Augurios', min: 30, pob: 20, aviso: '', llega: 'la gente mira al cielo y se asusta con lo que no entiende. Un oratorio ayuda a explicarlo.' },
-  { id: 'forasteros', nombre: 'Forasteros', min: 35, pob: 24, aviso: '', llega: 'llegan viajeros, refugiados y predicadores de otras tierras. Las leyes de acogida están en Ciudadanía.' },
+  { id: 'forasteros', nombre: 'Forasteros', min: 35, pob: 24, aviso: '', llega: 'llegan viajeros, refugiados y predicadores de otras tierras. Las leyes de acogida están en Vecinos.' },
   { id: 'noches', nombre: 'Monstruos de la noche', min: 40, pob: 25, aviso: 'De noche se oyen cosas raras fuera de la muralla: pronto llegarán los monstruos nocturnos y los impostores. Un cuerpo de guardia ayuda.', llega: 'Las noches ya traen monstruos e impostores.' },
   { id: 'crisis', nombre: 'Crisis de temporada', min: 60, pob: 35, aviso: 'Los viejos del pueblo temen un mal año: guarda comida en el almacén.', llega: 'Ya puede haber crisis de temporada (sequías, heladas, plagas).' },
   { id: 'rival', nombre: 'El Rey Rival', min: 70, pob: 40, aviso: 'Otro rey ha oído hablar de ti y no le gusta lo que oye.', llega: 'un rey enemigo te ha elegido como rival: aprenderá de cada pelea contigo.' },

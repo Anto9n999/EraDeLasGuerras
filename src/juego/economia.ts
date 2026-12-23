@@ -194,7 +194,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   },
   almacen: { nombre: 'Almacén', desc: 'Guarda 400 más de cada recurso. El castillo guarda poco: cuando se llena, los transportistas esperan y se deja de producir.', coste: { madera: 80, piedra: 40 }, obra: 15, trabajadores: 2, almacen: 400 },
   mercado: { nombre: 'Mercado', desc: 'Compra y vende recursos a cambio de oro.', coste: { madera: 100, piedra: 60 }, obra: 18, trabajadores: 3 },
-  cuartel: { nombre: 'Cuartel', desc: 'Entrena lanceros, honderos y jinetes de raptor. Cada soldado es un ciudadano menos y come 0,3 de comida/min.', coste: { madera: 100, piedra: 60 }, obra: 25, trabajadores: 4 },
+  cuartel: { nombre: 'Cuartel', desc: 'Entrena lanceros, honderos y jinetes de raptor. Cada soldado es un vecino menos y come 0,3 de comida/min.', coste: { madera: 100, piedra: 60 }, obra: 25, trabajadores: 4 },
   torre: { nombre: 'Torre de vigía', desc: 'Dispara a los enemigos que entran en tu territorio.', coste: { madera: 40, piedra: 70 }, obra: 18, trabajadores: 2 },
   criadero: { nombre: 'Criadero de reptiles', desc: 'Corral para tus bestias: +4 plazas por nivel. Las parejas de la misma especie ponen huevos. Desde aquí se montan y se mandan al ejército.', coste: { madera: 120, piedra: 60, oro: 40 }, obra: 20, trabajadores: 3 },
   incubadora: { nombre: 'Incubadora de vapor', desc: 'Empolla huevos de bestia (90 s). Cada nivel añade un hueco y sube la probabilidad de crías raras y legendarias.', coste: { madera: 80, piedra: 100, hierro: 20 }, obra: 22, trabajadores: 2 },
@@ -286,7 +286,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   sala_armas: { nombre: 'Sala de armas', desc: 'Aquí el Rey elige su clase (guerrero, cazador, arcanista, caudillo... y otras ocultas que dependen de su conciencia). Cada clase da bonos y un golpe especial que se carga golpeando. Cambia con cada era y sus bonos crecen.', coste: { madera: 120, piedra: 100, hierro: 30, oro: 120 }, obra: 18, trabajadores: 1, unico: true },
   camara_comercio: { nombre: 'Cámara de comercio y oficios', desc: 'Aquí el Rey declara la vocación de la ciudad (industrial, turística, comercial, agrícola, tecnológica, universitaria, financiera o portuaria) según los edificios que ya tiene. Da una ventaja que crece con esos edificios y una pequeña pega. Cambia con cada era.', coste: { madera: 140, piedra: 120, oro: 200 }, obra: 20, trabajadores: 2, unico: true },
   cartografo: { nombre: 'Casa del cartógrafo', desc: 'Compra los mapas que dibuja el Rey al explorar (oro por cada zona nueva del mapa) y vende pistas: mapas de mazmorras, de mazmorras selladas y de cofres enterrados. Cambia con cada era.', coste: { madera: 100, piedra: 60, oro: 80 }, obra: 16, trabajadores: 1, unico: true },
-  censo: { nombre: 'Oficina del censo', desc: 'Cuenta a los vecinos: el panel de Ciudadanos da datos exactos y se recauda mejor (más oro).', coste: { madera: 80, piedra: 60, oro: 60 }, obra: 14, trabajadores: 1, unico: true },
+  censo: { nombre: 'Oficina del censo', desc: 'Cuenta a los vecinos: el panel de Vecinos da datos exactos y se recauda mejor (más oro).', coste: { madera: 80, piedra: 60, oro: 60 }, obra: 14, trabajadores: 1, unico: true },
   aduana: { nombre: 'Aduana', desc: 'Cobra los peajes y caza el contrabando: más oro con peaje y más vigilancia.', coste: { piedra: 150, madera: 80, oro: 100 }, obra: 18, trabajadores: 2, unico: true },
   refugio: { nombre: 'Refugio', desc: 'Sótano o búnker donde se acoge a refugiados y vecinos ante hordas y desgracias.', coste: { piedra: 120, madera: 60 }, obra: 16, trabajadores: 1 },
   puerta_ciudad: { nombre: 'Puerta de la ciudad', desc: 'Portón con puente levadizo: se cierra sola de noche o con horda. Más vigilancia contra espías y contrabando y menos tensión.', coste: { piedra: 200, madera: 100, hierro: 40 }, obra: 20, trabajadores: 1, unico: true },
@@ -473,7 +473,7 @@ export function efEd(e: Economia, b: Edificio) {
   const n = puestos(b);
   return n === 0 ? 1 : Math.min(1, b.asig / n);
 }
-/** Cambia los trabajadores de un edificio (sin pasarse de sus puestos ni de los ciudadanos libres). Devuelve true si cambió. */
+/** Cambia los trabajadores de un edificio (sin pasarse de sus puestos ni de los vecinos libres). Devuelve true si cambió. */
 export function asignar(e: Economia, id: number, delta: number) {
   const b = e.edificios.find((x) => x.id === id);
   if (!b || b.colonia !== undefined) return false;
@@ -1025,7 +1025,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   const viv = vivienda(e, ciudad);
   e.crece += dt;
   if (e.rec.comida <= 0 && t.comida < 0) {
-    if (e.crece >= 10) { e.crece = 0; e.poblacion = Math.max(1, e.poblacion - 1); avisos.push('¡Hambre! Un ciudadano abandona la ciudad'); }
+    if (e.crece >= 10) { e.crece = 0; e.poblacion = Math.max(1, e.poblacion - 1); avisos.push('¡Hambre! Un vecino abandona la ciudad'); }
   } else if (e.sinCrecer) { // v0.99.33: epidemia: no llega nadie
     e.crece = 0;
   } else if (e.poblacion < viv && e.rec.comida > 5 && felicidad(e) >= 30) {

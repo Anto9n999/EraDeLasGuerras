@@ -7808,11 +7808,9 @@ function hitosCiudad() {
   const dado = darPremio({ rec, items: [], xp: 40 * eco.hitosPob, rareza: 2 });
   A.sonar('victoria'); A.tintineo('cofre');
   for (let i = 0; i < 5; i++) setTimeout(() => JG.confeti(c.x + (Math.random() - 0.5) * 6, c.y - 1.5, 50), i * 200);
-  JG.anillo(c.x, c.y, '#9bff7a', c.radio, 1.2); JG.flotar(c.x, c.y - 4, `¡${c.nombre.toUpperCase()} ES ${h.rango.toUpperCase()}!`, '#c8ff9a', true); JG.destello(0.4);
-  avisar(`🎉 ¡${c.nombre} ya es ${h.rango} (${eco.poblacion} vecinos)! ${h.frase} El pueblo te regala: ${dado.map((t) => t.replace(/<img[^>]*>\s*/, '')).join(', ')}.`, 'bien');
-  const sg = HC.siguiente(eco.hitosPob);
-  if (sg) setTimeout(() => avisar(`Siguiente rango: ${sg.rango} a los ${sg.pob} vecinos.`), 2500);
-  anotarCronica('hito', h.rango); guardar();
+  JG.anillo(c.x, c.y, '#9bff7a', c.radio, 1.2); JG.flotar(c.x, c.y - 4, `¡${h.pob} VECINOS!`, '#c8ff9a', true); JG.destello(0.4);
+  avisar(`🎉 ¡${c.nombre} ya pasa de ${h.pob} vecinos! ${h.frase} El pueblo te regala: ${dado.map((t) => t.replace(/<img[^>]*>\s*/, '')).join(', ')}.`, 'bien');
+  anotarCronica('hito', SAB.HITOS[(eco.saber?.hitos ?? 0) - 1]?.nombre ?? h.rango); // un solo nombre de rango: el de la tarjeta de hito guardar();
 }
 /** v0.45: avanza la mejora del castillo (solo con los materiales llevados y obreros trabajando en ella). */
 function avanzarCastillo(dt: number) {
@@ -8487,7 +8485,7 @@ function pintarPanel() {
     html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas</p>
       <div class="dato">Soberano <b>${rangoRey().titulo}</b></div>${KS.proximoRango(c.nivel, controlActual()) ? `<p class="nota">${KS.proximoRango(c.nivel, controlActual())}</p>` : ''}
       <div class="dato">Población <b>${eco.poblacion} / ${E.vivienda(eco, c)}</b></div>
-      <div class="dato">Ciudadanos <b>${Math.floor(eco.poblacion)}</b> · colocados <b>${E.asignados(eco)}</b> · <b style="color:${E.libres(eco) ? 'var(--aviso)' : 'var(--bien)'}">${E.libres(eco)} sin trabajo</b> <button data-acc="repartir">Repartir solos</button></div>
+      <div class="dato">Vecinos <b>${Math.floor(eco.poblacion)}</b> · colocados <b>${E.asignados(eco)}</b> · <b style="color:${E.libres(eco) ? 'var(--aviso)' : 'var(--bien)'}">${E.libres(eco)} sin trabajo</b> <button data-acc="repartir">Repartir solos</button></div>
       <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso (castillo <b>${E.cabeCastillo(c.nivel)}</b>${E.capacidad(eco, c) > E.cabeCastillo(c.nivel) ? `, almacenes <b>${E.capacidad(eco, c) - E.cabeCastillo(c.nivel)}</b>` : ': haz almacenes para guardar más'})</div>
       <div class="dato">👷 Obreros <b>${(eco.obreros ?? []).length}</b> · ${(eco.obreros ?? []).filter((o) => o.estado !== 'libre').length} ocupados</div>
@@ -8959,7 +8957,7 @@ const DESC_REC: Partial<Record<E.Recurso, string>> = { comida: 'la come tu gente
   const fila = (r: E.Recurso) => `<div class="rec" title="${E.NOMBRE_RECURSO[r]}: ${DESC_REC[r] ?? ''} Lo que tienes / lo que cabe en tus almacenes, y lo que ganas por minuto."><img id="ico-${r}" alt=""><b id="r-${r}">0</b><small id="t-${r}"></small></div>`;
   // v0.99.205: a la izquierda, solo los materiales que el jugador elija en el Inventario de recursos (por defecto los básicos)
   $('recursos').innerHTML = E.RECURSOS.map(fila).join('') +
-    `<div class="rec" title="Habitantes: ciudadanos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small id="t-pob">habitantes</small></div>` +
+    `<div class="rec" title="Vecinos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small id="t-pob">habitantes</small></div>` +
     `<div class="rec" id="rec-casa" title="Casas: vecinos con casa / plazas de vivienda. Los que no tienen casa duermen a la puerta del castillo; si en 2 días no les das casa, se manifiestan."><img id="ico-casa" alt=""><b id="r-casa">0</b><small id="t-casa"></small></div>` +
     `<div class="rec" id="rec-pac" hidden title="Paciencia del pueblo: baja si la ciudad se vacía, si están muy descontentos, si se manifiestan o si el Rey muere una y otra vez. Si llega a 0, te destronan y se acaba la partida."><img id="ico-pac" alt=""><b id="r-pac">100 %</b><small id="t-pac" class="neg">paciencia</small></div>` +
     `<div id="rec-fijados"></div>` +
@@ -13935,7 +13933,7 @@ function htmlTurno(s: TN.EstadoTurno, camas: number, attr: string, notaCamas: st
     + `<div class="dato">Pincel: ${VD.FASES.map((f) => `<button class="mini${f === pincelCol ? ' activo' : ''}" ${attr}="pincel" data-f="${f}" style="border-color:${VD.COLOR_FASE[f]}">${VD.NOMBRE_FASE[f]}</button>`).join(' ')} <small>(máx. ${max} h de trabajo por ley)</small></div>`
     + `<div class="dato">Trabajo <b>${ef.trabajo} h</b> → producción <b>×${n(ef.prod)}</b> · accidentes ${ef.acc < 0.004 ? 'muy raros' : ef.acc < 0.012 ? 'frecuentes' : '¡muy frecuentes!'} · heridos: <b>${s.heridos.length}</b> · camas: <b>${camas * LYN.efectos(leyesN()).camasMult}</b>${camas ? '' : ` <span style="color:var(--mal)">(${notaCamas})</span>`}</div>`
     + `<div class="dato">Descontento: <b style="color:${col}">${Math.round(s.descontento)} %</b> (${ef.animo > 0 ? '+' : ''}${ef.animo.toFixed(1).replace('.', ',')} %/min${ef.causas.length ? ': ' + ef.causas.join(', ') : ''}) · muertos recientes: <b>${Math.floor(s.muertos)}</b>/${TN.REVUELTA_MUERTOS} · colonos <b>${TN.etiqueta(s)}</b></div>`
-    + `<p class="nota">Cada colonia tiene su propio horario (la capital tiene el suyo en Ciudadanía). Más horas de trabajo = más producción, pero más accidentes y más enfado. Los accidentes no se evitan del todo: con cama de hospital el herido se cura; sin cama, se muere. Si el descontento llega al 100 % o mueren ${TN.REVUELTA_MUERTOS} en poco tiempo, la colonia se rebela y se independiza con sus tropas. Las leyes se firman en la Casa de Ultramar.</p>`;
+    + `<p class="nota">Cada colonia tiene su propio horario (la capital tiene el suyo en Vecinos). Más horas de trabajo = más producción, pero más accidentes y más enfado. Los accidentes no se evitan del todo: con cama de hospital el herido se cura; sin cama, se muere. Si el descontento llega al 100 % o mueren ${TN.REVUELTA_MUERTOS} en poco tiempo, la colonia se rebela y se independiza con sus tropas. Las leyes se firman en la Casa de Ultramar.</p>`;
 }
 /** v0.99.177: Libro de Leyes del Norte (en el panel de la Casa de Ultramar). */
 function panelLeyes() {
@@ -15533,7 +15531,7 @@ function pintarPanteon() {
       <details class="lore"><summary>Leyenda</summary>${esc(d.lore)}</details></div></div>`;
   };
   $('panteon-cuerpo').innerHTML = !so.propia
-    ? `<div class="harem-vacio">Aún no tienes religión propia. Construye un Templo y funda la tuya en 👥 Ciudadanía: según los dogmas que elijas (de 0 a ${SO.MAX_DOGMAS}) vendrán unos dioses u otros. Sin dogmas también hay dios: Áxion, el del Cientifismo.</div>`
+    ? `<div class="harem-vacio">Aún no tienes religión propia. Construye un Templo y funda la tuya en 👥 Vecinos: según los dogmas que elijas (de 0 a ${SO.MAX_DOGMAS}) vendrán unos dioses u otros. Sin dogmas también hay dios: Áxion, el del Cientifismo.</div>`
     : `<p class="nota">✨ <b>${esc(so.propia.nombre)}</b> · ${Math.round(fe * 100)} % de tus vecinos convertidos. ${c.enTemplo ? '🔱 <b>El Rey está en tu Templo</b>: puede celebrar rituales.' : '🔱 Los rituales se celebran con el Rey en tu Templo.'}
       Favor 40 o más: el dios bendice; por debajo de 20, castiga. Al principio el pueblo se queja de los dioses estrictos; cuando se convierte, lo que les ofende cuenta de verdad.</p>
       <div class="panteon-sala" style="background-image:url(${fondoPanteon()})"><div class="harem-fila">${ids.map(carta).join('')}</div></div>`;
@@ -19460,7 +19458,7 @@ function vidaSocial(dt: number) {
   { const pr = RT.premioEra(estado.retos, E.eraDe(eco)); if (pr) { eco.rec.oro += pr.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + pr.esquirlas; avisar(`🏅 ¡Medalla de reto! Llegas a la era ${E.eraDe(eco)} con ${estado.retos.reglas.length} regla${estado.retos.reglas.length > 1 ? 's' : ''} de reto: +${pr.oro} oro y ${pr.esquirlas} esquirla${pr.esquirlas > 1 ? 's' : ''} de luna.`, 'bien'); A.sonar('victoria'); guardar(); } }
   { const cf = CNC.efectos(estado.conciencia.valor); eco.oroMult += cf.oro + bonoClase('oro'); eco.ajusteAnimo += cf.animo; eco.ataqueMult += bonoClase('tropas') + (estado.rivalAliado ? 0.05 : 0); }
   { const x = estratos(), ef = ES.efectos(x.an, x.peso); eco.oroMult += ef.oro; eco.prodMult *= 1 + ef.prod; eco.ajusteAnimo += ef.animo; // v0.99.368
-    if (ef.huelga !== huelgaAvisada) { huelgaAvisada = ef.huelga; avisar(ef.huelga ? '¡Huelga! Los trabajadores dejan las herramientas: «' + ES.frase('obreros', x.an.obreros) + '» Míralo en Ciudadanía.' : 'Se acaba la huelga: los trabajadores vuelven al tajo.', ef.huelga ? 'mal' : 'bien'); if (ef.huelga) anotarCronica('crisis', 'huelga general'); } }
+    if (ef.huelga !== huelgaAvisada) { huelgaAvisada = ef.huelga; avisar(ef.huelga ? '¡Huelga! Los trabajadores dejan las herramientas: «' + ES.frase('obreros', x.an.obreros) + '» Míralo en Vecinos.' : 'Se acaba la huelga: los trabajadores vuelven al tajo.', ef.huelga ? 'mal' : 'bien'); if (ef.huelga) anotarCronica('crisis', 'huelga general'); } }
   OD.recuperar(estado.oferta, paso); { const cp = EM.costePresu(eco); eco.rec.oro = Math.max(0, eco.rec.oro - cp * paso / 60); eco.ajusteAnimo += EM.animoPresu(eco); } // v0.99.367
   { const v = efVoc(); eco.oroMult += v.oro; eco.comidaMult += v.comida; eco.prodMult *= 1 + v.prod; eco.consumoMult += v.consumo; eco.ajusteAnimo += v.animo; eco.ataqueMult += v.ataque; // v0.99.366
     if (estado.vocacion.actual === 'financiera') eco.rec.oro += VOC.interes(eco.rec.oro, VOC.nivel(ptsVoc()[estado.vocacion.actual])) * paso / 60; } // v0.99.364: conciencia del Rey
@@ -19615,7 +19613,7 @@ function vidaSocial(dt: number) {
       if (estado.ciudad && !enInicio) {
         const nv = NEU.visibles(eco.poblacion), antes = estado.emerg.neu.visibles;
         const r = NEU.tick(estado.emerg.neu, eco.poblacion, paso);
-        if (nv > antes) { avisar('🏘 Tus exploradores hallan una aldea libre en la comarca: ábrela en Ciudadanos.', 'bien'); firmaCiu = ''; }
+        if (nv > antes) { avisar('🏘 Tus exploradores hallan una aldea libre en la comarca: ábrela en Vecinos.', 'bien'); firmaCiu = ''; }
         eco.rec.oro = Math.max(0, eco.rec.oro + r.oro); eco.rec.comida += r.comida;
         for (const m of r.avisos) { avisar(m.texto, m.tipo); firmaCiu = ''; }
       }
