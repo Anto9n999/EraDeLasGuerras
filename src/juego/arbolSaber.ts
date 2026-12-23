@@ -398,8 +398,11 @@ export function bonoRey(s: Saber | undefined): Record<StatRey, number> {
   for (const id of s.ap) if (id.startsWith('rs:')) { const st = id.split(':')[1] as StatRey; if (st in r) r[st] += paso[st]; }
   return r;
 }
-/** El siguiente hito por lograr (o null). */
-export const siguienteHito = (s: Saber) => HITOS[s.hitos ?? 0] ?? null;
+/** El siguiente hito que trae algo nuevo (o null): el tutorial abre antes de tiempo algunos edificios, y anunciarlos de premio no tiene sentido. */
+export function siguienteHito(s: Saber): Hito | null {
+  const ap = new Set(s.ap);
+  return HITOS.slice(s.hitos ?? 0).find((h) => h.eds.some((id) => !ap.has(id))) ?? null;
+}
 export const famaDe = (s: Saber, pool: string) => s.fama?.[pool] ?? 0;
 
 /** Nombre legible de una rama de fama. */
