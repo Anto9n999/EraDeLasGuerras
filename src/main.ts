@@ -9231,7 +9231,7 @@ function pintarInventarioRec(todo = false) {
     }).join(''); };
   if (invPest === 'materiales') html = E.RECURSOS.map((r) => {
     const ok = disponibleRec(r), v = Math.floor(eco.rec[r]);
-    return fila(`<img src="${iconoRecurso[r]}" alt="">`, E.NOMBRE_RECURSO[r], ok ? DESC_REC[r] ?? '' : 'Aún no lo conoces: llega en eras más avanzadas.', `<b>${v}</b>${r === 'oro' ? '' : `<small>/${cap}</small>`}<small class="${t[r] < 0 ? 'neg' : 'pos'}">${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min</small>`, r, ok);
+    return fila(`<img src="${iconoRecurso[r]}" alt="">`, E.NOMBRE_RECURSO[r], ok ? DESC_REC[r] ?? '' : 'Aún no lo conoces: llega en eras más avanzadas.', `<b>${v}</b>${r === 'oro' ? '' : `<small>/${cap}</small>`}<small class="${E.textoRitmo(t[r])[0] === '-' ? 'neg' : 'pos'}">${E.textoRitmo(t[r])}/min</small>`, r, ok);
   }).join('') + (E.eraDe(eco) >= 4 || IND.MERCS.some((k) => (eco.merc?.[k] ?? 0) > 0) ? mercs() : '');
   else if (invPest === 'minerales') html = MI.NOMBRE_TIER.map((nt, tier) => {
     const ids = MI.mineralesTier(tier), vistos = ids.filter((k) => eq.vistos?.[k]).length;
@@ -9308,8 +9308,8 @@ function pintarRecursos() {
     pulsoRecurso(r, v);
     { const q = $('r-' + r), h = r === 'oro' ? `${v}` : `${v}<span class="cap">/${cap}</span>`; if (q.dataset.h !== h) { q.dataset.h = h; q.innerHTML = h; } clase(q, r !== 'oro' && v >= cap ? 'lleno' : ''); }
     const tt = $('t-' + r);
-    texto(tt, `${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}${estrecha ? '' : '/min'}`);
-    clase(tt, t[r] < 0 ? 'neg' : '');
+    const rt = E.textoRitmo(t[r]); texto(tt, `${rt}${estrecha ? '' : '/min'}`);
+    clase(tt, rt[0] === '-' ? 'neg' : '');
   }
   pintarFijados();
   if (document.getElementById('dlg-inv-rec')?.hidden === false && performance.now() - invRecT > 1000) { invRecT = performance.now(); pintarInventarioRec(); }

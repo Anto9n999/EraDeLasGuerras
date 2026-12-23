@@ -885,6 +885,11 @@ export function simularColonias(e: Economia, ciudad: Ciudad, dt: number, azar: (
 }
 /** v0.47: cuánto cabe en la puerta de un edificio antes de que deje de producir (si nadie lo recoge). */
 export const stockMax = (b: Edificio) => 60 * b.nivel;
+/** Lo que se gana o se gasta por minuto, para enseñarlo: por debajo de uno, con un decimal (la leña de una casa en invierno); nunca «-0». */
+export function textoRitmo(v: number): string {
+  const n = Math.abs(v) < 1 ? Math.round(v * 10) / 10 : Math.round(v);
+  return n < 0 ? `${n}`.replace('.', ',') : `+${Math.abs(n)}`.replace('.', ',');
+}
 /** Variación neta por minuto de cada recurso. */
 export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 0 };

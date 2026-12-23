@@ -110,6 +110,9 @@ describe('invierno: las casas piden madera (v1.9)', () => {
     } finally { E.ponerEstacion(0); }
     expect(E.lenaInvierno(eco)).toBe(0);
   });
+  it('el ritmo por minuto nunca se enseña como «-0»', () => {
+    expect([-0.3, -0.02, 0, -0, 0.4, -0.97, 1.4, -2.6, 19.7].map(E.textoRitmo)).toEqual(['-0,3', '+0', '+0', '+0', '+0,4', '-1', '+1', '-3', '+20']);
+  });
 });
 
 describe('casas de varias plantas (v0.99.53)', () => {
