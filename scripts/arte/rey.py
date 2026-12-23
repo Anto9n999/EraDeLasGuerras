@@ -40,7 +40,7 @@ def ojos(O):
             for y,l in((46,60),(47,120),(48,170)): P(x,y,(l,l,0))
         for y in(46,47): P(ix+1,y,N); P(ix+2,y,N)
         P(ix+2,46,(255,255,255))
-        for x in range(x0+2,x1-1): P(x,49,(150,0,150)) if False else P(x,49,(84,1,84)) if x in(ix,ix+1,ix+2,ix+3) else P(x,49,(100,1,100))
+        for x in range(x0+2,x1-1): P(x,49,(150,0,150)) if False else P(x,49,(84,0,84)) if x in(ix,ix+1,ix+2,ix+3) else P(x,49,(100,0,100))
     return O
 def vacia(): return np.zeros((128,128,4),int)
 def linea(Z,pts,c):
@@ -49,7 +49,7 @@ def marcas(cara):
     M={}
     Z=vacia(); linea(Z,[(71,34),(73,40)],(196,64,60)); linea(Z,[(75,51),(78,60)],(196,64,60)); linea(Z,[(72,34),(74,40)],(255,196,176)); linea(Z,[(76,51),(79,60)],(255,196,176)); M['cicatriz']=Z
     Z=vacia()
-    for x,y in((49,54),(52,56),(55,53),(66,54),(69,56),(72,54),(75,57),(57,57),(63,57),(47,57),(71,59),(51,59)): Z[y,x]=(70,1,70,255) if False else (88,1,88,255)
+    for x,y in((49,54),(52,56),(55,53),(66,54),(69,56),(72,54),(75,57),(57,57),(63,57),(47,57),(71,59),(51,59)): Z[y,x]=(70,0,70,255) if False else (88,0,88,255)
     M['pecas']=Z
     Z=vacia()
     for y,l in((52,(214,44,40)),(53,(214,44,40)),(54,(150,24,30)),(57,(214,44,40)),(58,(214,44,40)),(59,(150,24,30))):
@@ -72,7 +72,7 @@ def pendiente(x=86,y=60):
 def prueba(O,pelo='#5a3a22',ropa='#b8322e',piel='#f0c8a0',oj='#3a78c8',metal='#e8b020'):
     """Lo mismo que hace colorearRey en el juego, para mirar aquí."""
     h=lambda s:np.array([int(s[i:i+2],16) for i in(1,3,5)],float); D=O[...,:3].astype(int); R=D.astype(float).copy(); r,g,b=D[...,0],D[...,1],D[...,2]
-    for m,c,l,p in(((r==0)&(g==0)&(b>0),pelo,b,0),((r==0)&(b==0)&(g>0),ropa,g,0),((g==0)&(r==b)&(r>0),piel,r,1),((g==1)&(r==b)&(r>1),piel,r,1),((b==0)&(r==g)&(r>0),oj,r,0),((r==0)&(g==b)&(g>0),metal,g,0)):
+    for m,c,l,p in(((r==0)&(g==0)&(b>0),pelo,b,0),((r==0)&(b==0)&(g>0),ropa,g,0),((g==0)&(r==b)&(r>0),piel,r,1),((b==0)&(r==g)&(r>0),oj,r,0),((r==0)&(g==b)&(g>0),metal,g,0)):
         k=(l/128.)[...,None]; q=h(c); e=np.array([.72,1.05,1.15] if p else [1.06,1,.9]); v=np.where(k<=1,q*np.power(np.maximum(k,1e-6),e),q+(255-q)*np.minimum(.85,(k-1)*.62)); R[m]=v[m]
     return Image.fromarray(R.clip(0,255).astype('uint8'))
 def pon(D,Z): D=D.copy(); m=Z[...,3]>0; D[m]=Z[m][:,:3]; return D
