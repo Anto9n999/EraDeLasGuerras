@@ -9057,7 +9057,7 @@ function actualizar(dt: number) {
   let dx = 0, dy = 0;
   const k = teclas;
   // modo Rey: con el botón del ratón pulsado se sigue golpeando (la recarga marca el ritmo)
-  if (estado.modo === 'rey' && ratonPx && !lejos3) raton = aMundo(...ratonPx); // la cámara se mueve con el Rey: lo que hay bajo el ratón cambia aunque no se toque
+  if (ratonPx && ((estado.modo === 'rey' && !lejos3) || (colocando && !colocaMovil()))) raton = aMundo(...ratonPx); // la cámara se mueve con el Rey: lo que hay bajo el ratón cambia aunque no se toque
   if (estado.modo === 'rey' && botonRey >= 0 && botonRey !== 3 && estado.mil.rey.cd <= 0 && aturdidoRey() <= 0) { const v = haciaRaton(); if (botonRey === 2) hachazo(v); else atacarRey(v); }
   if (k.has('KeyW') || k.has('ArrowUp')) dy -= 1;
   if (k.has('KeyS') || k.has('ArrowDown')) dy += 1;
