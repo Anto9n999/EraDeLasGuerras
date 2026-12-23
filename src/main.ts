@@ -4566,7 +4566,7 @@ function nobleRescatado(isla: M.Isla) {
 }
 function panelCalabozo(): string {
   const C = estado.calabozo, cap = celdasCalabozo();
-  const psM = SG.pasoDe(estado.sagas, 'mar'), h0 = psM ? `<h4>La Gaviota Negra</h4><div class="dato"><b>${esc(psM.titulo)}</b>: ${esc(SG.objetivo(psM, estado.sagas.prog.mar!))}</div>` : estado.sagas.prog.mar ? '' : `<p class="sub">Dicen que todos los piratas cuentan la misma mentira. Interroga a un capitán y escucha bien.</p>`; // v0.99.376
+  const psM = SG.pasoDe(estado.sagas, 'mar'), h0 = psM ? `<h4>La Gaviota Negra</h4><div class="dato"><b>${esc(psM.titulo)}</b>: ${esc(SG.queHacer('mar', psM, estado.sagas.prog.mar!))}</div>` : estado.sagas.prog.mar ? '' : `<p class="sub">Dicen que todos los piratas cuentan la misma mentira. Interroga a un capitán y escucha bien.</p>`; // v0.99.376
   let h = htmlFamaPirata() + h0 + `<h4>Presos (${C.presos.length}/${cap})</h4>`;
   if (!C.presos.length) h += `<p class="sub">Vacío. Vence al capitán de una guarida o de un nido pirata del Poniente y lo traerás aquí.</p>`;
   for (const p of C.presos) h += `<div class="dato"><b>${esc(p.nombre)}</b> (de ${esc(p.isla)})${p.importante ? ' · pez gordo' : ''} · ${['blando', 'duro', 'durísimo'][p.rudeza]}${p.fallos ? ` · ${p.fallos}/${CZ.MAX_FALLOS} sin hablar` : ''} ${p.espera > 0 ? `<small>descansa ${Math.ceil(p.espera)} s</small>` : `<button class="mini primario" data-acc="interrogar" data-v="${p.id}">Interrogar</button>`}</div>`;
@@ -17497,7 +17497,7 @@ function finPasoSaga(id: SG.IdSaga, op?: number) {
     if (pr) avisar(pr, 'bien'); return;
   }
   const n = SG.pasoDe(estado.sagas, id)!; A.sonar('objetivo');
-  avisar(`${pr ? pr + '. ' : ''}«${s.titulo}»: ${n.titulo}. ${SG.objetivo(n, estado.sagas.prog[id]!)}`, 'bien');
+  avisar(`${pr ? pr + '. ' : ''}«${s.titulo}»: ${n.titulo}. ${SG.queHacer(id, n, estado.sagas.prog[id]!)}`, 'bien');
 }
 /** Piezas únicas de las sagas acabadas (también para quien las terminó antes de que existieran). */
 function piezasSaga() {
@@ -17652,7 +17652,7 @@ function seccionSagas(): string {
     if (!p) { h += `<div class="carta saga-carta"><b>${esc(s.zona)}</b><div class="nota">Aquí hay una historia por descubrir. ${esc(s.comoEmpieza)}</div></div>`; continue; }
     const hechos = SG.recorrido(e, id), d = p.sitio ? Math.round(Math.hypot(p.sitio.x - estado.rey.x, p.sitio.y - estado.rey.y)) : 0;
     h += `<div class="carta saga-carta"><b>${esc(s.titulo)}</b> <span class="nota">${esc(s.zona)} · capítulo ${Math.min(p.paso + 1, s.pasos.length)} de ${s.pasos.length}</span>`;
-    if (ps) h += `<p><b>${esc(ps.titulo)}.</b> ${esc(ps.diario)}</p><p class="nota">${esc(sagaCumplida(id) ? 'Hecho: la historia sigue en cuanto haya calma.' : SG.objetivo(ps, p))}${p.sitio ? ` Está ${rumboA(p.sitio.x, p.sitio.y)}.` : ''}</p>
+    if (ps) h += `<p><b>${esc(ps.titulo)}.</b> ${esc(ps.diario)}</p><p class="nota">${esc(sagaCumplida(id) ? 'Hecho: la historia sigue en cuanto haya calma.' : SG.queHacer(id, ps, p))}${p.sitio ? ` Está ${rumboA(p.sitio.x, p.sitio.y)}.` : ''}</p>
       <button class="mini ${e.seguida === id ? '' : 'primario'}" data-saga="seguir:${id}">${e.seguida === id ? 'Dejar de seguir' : 'Seguir (flecha azul)'}</button>${id === 'hielo' && p.paso > 0 && p.sitio && d > 300 && trineoPuede() ? ' <button class="mini primario" data-saga="trineo">Ir en el trineo de Ilse (tú solo)</button>' : ''}`;
     else h += `<p>${esc(SG.epilogo(e, id))}</p><p class="nota">${esc(s.recompensa)}</p>${id === 'mar' ? botonGaviota() : ''}`;
     if (hechos.length) h += `<details><summary class="nota">Capítulos vividos (${hechos.length})</summary><div class="nota">${hechos.map(esc).join(' · ')}</div></details>`;

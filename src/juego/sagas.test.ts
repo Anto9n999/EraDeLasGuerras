@@ -60,3 +60,12 @@ describe('sagas v0.99.376', () => {
       if (id === 'mar') { const ref = usados.filter((u) => u.startsWith('refugio:')); expect(ref).toHaveLength(2); expect(new Set(ref).size).toBe(1); } }
   });
 });
+describe('objetivo de una saga lejos de su tierra', () => {
+  it('dice adónde volver en vez de «un sitio por descubrir»', () => {
+    for (const id of SG.IDS_SAGA) {
+      const e = SG.nuevo(); SG.empezar(e, id); const p = e.prog[id]!;
+      SAGAS[id].pasos.forEach((ps) => { p.sitio = null; expect(SG.queHacer(id, ps, p)).not.toContain('por descubrir'); });
+      const ps = SAGAS[id].pasos.find((x) => x.obj.t === 'charla')!; p.sitio = { x: 1, y: 1, r: 5, nombre: 'Brumlia' }; expect(SG.queHacer(id, ps, p)).toContain('Brumlia');
+    }
+  });
+});
