@@ -809,6 +809,9 @@ let evActual: { ev: EV.EventoEst; hasta: number } | null = null;
 /** v0.49: evento global (PvE) activo para todo el mundo. */
 let gActual: ReturnType<typeof EG.globalEn> = null;
 let gAvisadoProx = 0, gAnunciado = 0;
+/** segundos de reinado antes de que asomen los eventos globales. */
+const CALMA_EVENTOS = 900;
+const enTutorial = () => !(TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado);
 /** Para las pruebas: forzar el tiempo y la luz. */
 const climaForzado: { tiempo?: CL.Tiempo; luz?: number; hora?: number; estacion?: CL.Estacion } = {};
 const estAhora = (): CL.Estacion => climaForzado.estacion ?? CL.estacionDe(RLJ.ahora());
@@ -979,8 +982,8 @@ function actualizarClima() {
     evActual = nuevo;
   }
   { // v0.49: eventos globales
-    const g = EG.globalEn(t);
-    if (!enInicio && (g?.desde ?? 0) !== gAnunciado) {
+    const g = EG.globalEn(t), ve = !enInicio && !!c && estado.pueblo.reloj >= CALMA_EVENTOS && !enTutorial(); // al empezar no se cuenta lo del mundo entero
+    if (ve && (g?.desde ?? 0) !== gAnunciado) {
       gAnunciado = g?.desde ?? 0;
       if (g) {
         avisar(`${g.ev.icono} EVENTO GLOBAL · ${g.ev.nombre}: ${g.ev.texto} (todo el mundo, ${Math.round(EG.DURACION_G / 60000)} min)`, g.ev.id === 'gran_invasion' || g.ev.id === 'luna_sangre' ? 'mal' : 'bien');
@@ -990,10 +993,10 @@ function actualizarClima() {
     }
     gActual = g;
     const eg = $('evento-global');
-    eg.hidden = !g || enInicio;
+    eg.hidden = !g || !ve;
     if (g) { eg.className = g.ev.id === 'gran_invasion' || g.ev.id === 'luna_sangre' ? 'malo' : ''; eg.innerHTML = `${g.ev.icono} <b>${g.ev.nombre}</b> · ${Math.ceil((g.hasta - t) / 60000)} min${g.ev.id === 'gran_invasion' && invEst && invEst.b === INV.bloqueDe(t) ? ` · <span title="Entre todos los reyes: cada horda rechazada suma. Al acabar cobras los tramos alcanzados.">${INV.textoProgreso(invEst.total, invEst.mio)}</span>` : ''}`; eg.title = `Evento global (todo el mundo a la vez): ${g.ev.texto}`; }
     const px = g ? null : EG.proximoGlobal(t, 2);
-    if (px && px.desde - t < 5 * 60 * 1000 && gAvisadoProx !== px.desde && !enInicio) { gAvisadoProx = px.desde; avisar(`${px.ev.icono} Dentro de ${Math.ceil((px.desde - t) / 60000)} min empieza un evento global: ${px.ev.nombre}. ¡Prepárate!`); }
+    if (px && px.desde - t < 5 * 60 * 1000 && gAvisadoProx !== px.desde && ve) { gAvisadoProx = px.desde; avisar(`${px.ev.icono} Dentro de ${Math.ceil((px.desde - t) / 60000)} min empieza un evento global: ${px.ev.nombre}. ¡Prepárate!`); }
   }
   ponerEstacionMapa(estAhora()); M.ponerHielo(estAhora() === 'invierno'); // v0.99.109: río helado
   if (c && !enInicio && E.sinLena(estado.eco) && t - avisoLenaT > 90000) { avisoLenaT = t; avisar('🥶 ¡Sin madera! Las casas pasan frío y el ánimo cae. Pon más aserraderos o talar leña.', 'mal'); }
@@ -2713,7 +2716,7 @@ function barraTrazo() {
   document.body.classList.toggle('trazando', pintandoCamino);
   if (!pintandoCamino) return;
   const era = E.eraDe(estado.eco), cs = (c: E.Coste) => textoRec(c);
-  const r = K.resumen(analisisVial, estado.eco.edificios), trafico = ` · 🚦 ${r.atascos ? `<b class="neg">${r.atascos} tramos atascados</b>` : 'sin atascos'} · frenados ${r.frenados} · aislados ${r.aislados} · rendimiento ${Math.round(r.media * 100)} %`;
+  const r = K.resumen(analisisVial, estado.eco.edificios), detalle = `Tráfico: ${r.atascos} tramos atascados · edificios frenados ${r.frenados} · aislados ${r.aislados} · rendimiento ${Math.round(r.media * 100)} %`, trafico = r.atascos ? ` · <b class="neg" title="${detalle}">${r.atascos} ${r.atascos > 1 ? 'tramos atascados' : 'tramo atascado'}</b>` : ''; // al trazar, solo el precio (y los atascos, si los hay)
   const vh = MO.elegido('linea', era, estado.eco.modelos), ls = LN.lineasDe(estado.eco), sl = servicioLinea;
   lineaSel = Math.min(lineaSel, Math.max(0, ls.length - 1));
   const np = ls[lineaSel]?.length ?? 0, el = sl?.lineas[lineaSel];
@@ -18097,7 +18100,7 @@ function htmlPeticion(): string {
 }
 function pintarBalance() {
   const box = $('balance'), c = estado.ciudad;
-  if (!c || enInicio || !estado.desbloqueado['construir' as DB.IdPieza]) { box.hidden = true; return; }
+  if (!c || enInicio || enTutorial() || !estado.desbloqueado['construir' as DB.IdPieza]) { box.hidden = true; return; } // en el tutorial manda el tutorial
   const ahora = performance.now();
   if (ahora - balanceT < 900 && firmaBalance) return;
   balanceT = ahora;
