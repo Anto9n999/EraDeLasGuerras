@@ -28,7 +28,7 @@ export function iniciar(nuevoHilo: () => Worker, copiaLS: Record<string, string>
     for (let i = 0; i < n; i++) {
       const t = nuevoHilo();
       t.onmessage = (e: MessageEvent<{ cx: number; cy: number; ver: number; t?: M.Trozo; lejos?: BloqueLejos[] }>) => (e.data.lejos ? recibirLejos(t, e.data.lejos, e.data.ver) : recibir(t, e.data));
-      t.onerror = () => { apagado = true; };
+      t.onerror = () => { apagado = true; lejos.falla(); };
       hilos.push(t); libres.push(t);
     }
   } catch { apagado = true; }
