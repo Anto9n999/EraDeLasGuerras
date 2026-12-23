@@ -1,3 +1,4 @@
+import FINOS from './iconos32.json';
 // v0.99.6 «Iconos propios». Un juego de iconos de 12×12 píxeles dibujados a mano con la paleta del juego (latón, cuero,
 // madera, acero) para que la interfaz no dependa de los emojis del sistema (que cambian de un móvil a otro y no pegan
 // con el pixel art). `iconizar()` cambia los emojis conocidos de un texto por su icono; un observador del DOM lo hace
@@ -148,8 +149,19 @@ const DE_EMOJI: Record<string, string> = {
   '❤': 'corazon', '💚': 'corazon', '💧': 'gota', '🛏': 'cama', '🍺': 'jarra', '🧺': 'cesta', '💤': 'zzz', '🙏': 'oracion', '⚡': 'rayo', '💵': 'dinero', '🧳': 'mochila', '🍽': 'pan', '🌸': 'planta',
 };
 const cache = new Map<string, string>();
+/** v0.99.449: iconos finos de 32×32 (los hace `scripts/arte/iconos_hoja.py --juego`): colores y, por casilla, el número de color (base 32; «.» = nada).
+ *  Mandan sobre los de 12×12, que quedan para los que aún no tienen el suyo. */
+export const ICONOS32 = FINOS as unknown as Record<string, [string[], string]>;
+function lienzoFino([col, d]: [string[], string]): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d')!;
+  for (let i = 0; i < 1024; i++) if (d[i] !== '.') { g.fillStyle = '#' + col[parseInt(d[i], 32)]; g.fillRect(i & 31, i >> 5, 1, 1); }
+  return c;
+}
+/** clase de la etiqueta <img>: los finos se ven algo más grandes */
+const clase = (n: string) => (ICONOS32[n] ? 'px-ico px-fino' : 'px-ico');
 /** Dibuja el icono (canvas) a `escala` píxeles por píxel. */
 export function lienzoIcono(nombre: string, escala = 2): HTMLCanvasElement | null {
+  const fino = ICONOS32[nombre]; if (fino) return lienzoFino(fino);
   const arte = ARTE[nombre];
   if (!arte) return null;
   const c = document.createElement('canvas'); c.width = 12 * escala; c.height = 12 * escala;
@@ -188,7 +200,7 @@ export const quitarSueltos = (t: string) => t.replace(PICTO, (m) => (FLECHA[m.tr
 export const tieneEmoji = (t: string) => { RE.lastIndex = 0; return RE.test(t); };
 /** Cambia en un HTML los emojis conocidos por su icono. */
 export function iconizar(html: string): string {
-  return html.replace(RE, (m, e: string) => { const u = urlIcono(DE_EMOJI[e]); return u ? `<img class="px-ico" src="${u}" alt="${m}">` : m; });
+  return html.replace(RE, (m, e: string) => { const u = urlIcono(DE_EMOJI[e]); return u ? `<img class="${clase(DE_EMOJI[e])}" src="${u}" alt="${m}">` : m; });
 }
 /** otro arreglo que se aplica a todo texto que se pinta, en el HTML y en los lienzos (con el dedo: sin nombres de teclas) */
 let filtro: ((t: string) => string) | null = null;
@@ -208,7 +220,7 @@ function iconizarTexto(n: Text) {
     const u = urlIcono(DE_EMOJI[m[1]]);
     if (!u) continue;
     if (m.index! > i) f.append(t.slice(i, m.index));
-    const img = document.createElement('img'); img.className = 'px-ico'; img.src = u; img.alt = m[0];
+    const img = document.createElement('img'); img.className = clase(DE_EMOJI[m[1]]); img.src = u; img.alt = m[0];
     f.append(img);
     i = m.index! + m[0].length;
   }
@@ -237,8 +249,8 @@ export function vigilar(raiz: HTMLElement = document.body) {
 export function pintarEmoji(ctx: CanvasRenderingContext2D, e: string, x: number, y: number, tam: number) {
   const c = iconoDeEmoji(e);
   if (!c) return; // v0.99.264: sin icono propio no se pinta nada (nada de emoticonos)
-  const t = Math.max(12, Math.round(tam / 12) * 12), suave = ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled = false;
+  const fino = c.width === 32, t = fino ? Math.max(14, Math.round(tam * 1.15)) : Math.max(12, Math.round(tam / 12) * 12), suave = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = fino && t % 32 !== 0; // encogido sin suavizar se comería filas
   ctx.drawImage(c, Math.round(x - t / 2), Math.round(y - t / 2), t, t);
   ctx.imageSmoothingEnabled = suave;
 }
