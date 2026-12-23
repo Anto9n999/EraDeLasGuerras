@@ -15252,7 +15252,7 @@ function almacenCercaRey() {
 function entrarAlmacen() {
   const a = almacenCercaRey(); if (!a) return;
   if (ctxHistoria().hostil(a.h.imperio) && !reySinEscolta()) { avisar('📦 Es un reino hostil: con soldados cerca no te dejan entrar. Ve solo.', 'mal'); return; }
-  const c = ctxHistoria(), falta = Object.entries(a.rec).filter(([r, v]) => (c.rec[r] ?? 0) < (v ?? 0)).map(([r, v]) => `${(v ?? 0) - Math.floor(c.rec[r] ?? 0)} de ${r}`);
+  const c = ctxHistoria(), falta = Object.entries(a.rec).filter(([r, v]) => (c.rec[r] ?? 0) < (v ?? 0)).map(([r, v]) => `${(v ?? 0) - Math.floor(c.rec[r] ?? 0)} de ${NOM_REC[r] ?? r}`);
   enCueva = true; minando = null; teclas.clear(); A.musicaEscena('mercado.mp3'); A.sonar('gente', 0.4);
   iniciarCastillo({
     escena: EL.almacenDe(a.id, a.p.cap, nombreImpH(a.h.imperio), HIS.textoRec(a.rec), falta.length ? falta.join(', ') : null, a.q.t === 'puerto'), faccion: a.h.imperio, reino: a.nombre,

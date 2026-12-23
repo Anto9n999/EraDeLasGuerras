@@ -13,6 +13,7 @@ import { spriteMueble } from './render/muebles';
 import { spriteAdorno, miniatura } from './render/adornos';
 import * as DCO from './juego/decoracion';
 import * as SR from './juego/salonRey';
+import * as PE from './juego/pasoEscena';
 type IdMueble = string;
 /** v0.99.272: sprite de cualquier pieza (mueble ganado o adorno fabricado) */
 const spritePiezaDeco = (id: string, adorno: string) => (DCO.existe(id) && !(DCO.IDS_MUEBLE as string[]).includes(id) ? spriteAdorno(id) : spriteMueble(id as DCO.IdMueble, adorno));
@@ -216,7 +217,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     base.addEventListener('pointermove', (ev) => { if (base.hasPointerCapture(ev.pointerId)) mover(ev); });
     const suelta = () => { joy = { x: 0, y: 0 }; knob.style.left = knob.style.top = '45px'; };
     base.addEventListener('pointerup', suelta); base.addEventListener('pointercancel', suelta);
-    const b = document.createElement('button'); b.textContent = '🔍'; b.style.cssText = 'position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;font-size:32px;background:rgba(40,28,16,0.8);color:#fff;border:3px solid #c8a24a;pointer-events:auto;touch-action:none';
+    const b = document.createElement('button'); b.textContent = '🔍'; b.style.cssText = 'position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;font-size:32px;background:rgba(251,246,234,0.92);color:#33281a;border:3px solid #c8a24a;pointer-events:auto;touch-action:none';
     b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); accion(); }); ui.appendChild(b); mandos.push(b);
   }
   const btnSalir = document.createElement('button'); btnSalir.textContent = '🚪 Salir';
@@ -225,7 +226,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   // v0.99.180: modo decorar (solo en tu castillo)
   let decorando = false, selMueble: IdMueble | null = null, camUlt = { cxm: 0, cym: 0, T: 32 };
   const barraDeco = document.createElement('div');
-  barraDeco.style.cssText = 'position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;gap:6px;width:min(96vw,900px);padding:8px;background:rgba(24,18,12,0.92);border:2px solid #c8a040;border-radius:10px;pointer-events:auto;color:#f2ead8;font-size:13px';
+  barraDeco.style.cssText = 'position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;gap:6px;width:min(96vw,900px);padding:8px;background:rgba(251,246,234,0.97);border:2px solid #c8a040;border-radius:10px;pointer-events:auto;color:#33281a;font-size:13px';
   ui.appendChild(barraDeco);
   let catDeco = 'ganados';
   const pintarBarra = () => {
@@ -237,11 +238,11 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     const enCat = cat.filter((m) => m.cat === catDeco), vis = enCat.filter((m) => m.n > 0 || m.sabe || catDeco === 'ganados'), ocultos = enCat.length - vis.length;
     const sel = cat.find((m) => m.id === selMueble);
     barraDeco.style.flexWrap = 'wrap'; barraDeco.style.justifyContent = 'center';
-    barraDeco.innerHTML = `<div style="width:100%;display:flex;flex-wrap:${estrecho ? 'nowrap' : 'wrap'};overflow-x:auto;gap:4px;justify-content:${estrecho ? 'flex-start' : 'center'}">${cats.map((c) => `<button data-cat="${c}" style="flex:none;padding:3px 8px;border-radius:5px;border:1px solid #8a6a3a;background:${c === catDeco ? '#c8a040' : 'rgba(60,44,24,0.9)'};color:${c === catDeco ? '#1a1208' : '#f2ead8'};font-size:12px;cursor:pointer">${NOMC[c] ?? c}</button>`).join('')}</div>`
-      + `<div style="width:100%;font-size:12px;text-align:center;color:#e8dcb8">${cx.deco?.resumen?.() ?? ''}${sel ? ` · <b>${sel.nombre}</b> x${sel.n}${sel.coste ? ` · fabricar: ${sel.coste}` : ''}${sel.n || !sel.coste ? '' : sel.sabe ? '' : ` · ${sel.como}`}` : ' · Elige una pieza y toca el suelo (o un muro, si es de pared); toca una puesta para quitarla.'}${sel?.sabe && cx.deco?.fabricar ? ` <button data-fab="${sel.id}" style="margin-left:6px;padding:2px 10px;border-radius:5px;border:1px solid #ffd24a;background:${sel.paga ? '#3a6a2a' : '#4a3a2a'};color:#fff;cursor:pointer;font-size:12px">Fabricar</button>` : ''}</div>`
+    barraDeco.innerHTML = `<div style="width:100%;display:flex;flex-wrap:${estrecho ? 'nowrap' : 'wrap'};overflow-x:auto;gap:4px;justify-content:${estrecho ? 'flex-start' : 'center'}">${cats.map((c) => `<button data-cat="${c}" style="flex:none;padding:3px 8px;border-radius:5px;border:1px solid #8a6a3a;background:${c === catDeco ? '#e8c874' : '#fffdf6'};color:#33281a;font-size:12px;cursor:pointer">${NOMC[c] ?? c}</button>`).join('')}</div>`
+      + `<div style="width:100%;font-size:12px;text-align:center;color:#5a4a32">${cx.deco?.resumen?.() ?? ''}${sel ? ` · <b>${sel.nombre}</b> x${sel.n}${sel.coste ? ` · fabricar: ${sel.coste}` : ''}${sel.n || !sel.coste ? '' : sel.sabe ? '' : ` · ${sel.como}`}` : ' · Elige una pieza y toca el suelo (o un muro, si es de pared); toca una puesta para quitarla.'}${sel?.sabe && cx.deco?.fabricar ? ` <button data-fab="${sel.id}" style="margin-left:6px;padding:2px 10px;border-radius:5px;border:1px solid #ffd24a;background:${sel.paga ? '#3a7a2a' : '#e8dfc8'};color:${sel.paga ? '#fff' : '#75654c'};cursor:pointer;font-size:12px">Fabricar</button>` : ''}</div>`
       + `<div style="width:100%;display:flex;flex-wrap:${estrecho ? 'nowrap' : 'wrap'};overflow-x:auto;gap:4px;justify-content:${estrecho ? 'flex-start' : 'center'};max-height:${estrecho ? 'none' : '132px'};overflow-y:auto">`
-      + vis.map((m) => { const sp = spritePiezaDeco(m.id, est.adorno); return `<button data-m="${m.id}" title="${(m.nombre + ' · ' + (m.coste ? 'fabricar: ' + m.coste : m.como)).replace(/"/g, '&quot;')}" style="position:relative;flex:none;width:44px;height:48px;padding:0;border-radius:6px;border:2px solid ${m.id === selMueble ? '#ffd24a' : m.n ? '#8a6a3a' : '#4a3a2a'};background:${m.n ? 'rgba(70,52,28,0.95)' : 'rgba(30,24,18,0.75)'};cursor:pointer"><img src="${miniatura(sp, m.id + est.adorno, 40)}" width="40" height="40" style="image-rendering:pixelated;opacity:${m.n || m.sabe ? 1 : 0.4}"><span style="position:absolute;right:2px;bottom:0;font-size:10px;color:${m.n ? '#fff' : '#a89878'}">${m.n}</span></button>`; }).join('')
-      + (ocultos ? `<div style="flex:none;align-self:center;font-size:11px;color:#a89878;padding:0 6px">+${ocultos} planos por aprender (mejora el castillo)</div>` : '') + '</div>';
+      + vis.map((m) => { const sp = spritePiezaDeco(m.id, est.adorno); return `<button data-m="${m.id}" title="${(m.nombre + ' · ' + (m.coste ? 'fabricar: ' + m.coste : m.como)).replace(/"/g, '&quot;')}" style="position:relative;flex:none;width:44px;height:48px;padding:0;border-radius:6px;border:2px solid ${m.id === selMueble ? '#c8842a' : m.n ? '#c8a874' : '#ddd2b8'};background:${m.n ? '#fffdf6' : '#efe7d4'};cursor:pointer"><img src="${miniatura(sp, m.id + est.adorno, 40)}" width="40" height="40" style="image-rendering:pixelated;opacity:${m.n || m.sabe ? 1 : 0.4}"><span style="position:absolute;right:2px;bottom:0;font-size:10px;color:${m.n ? '#fff' : '#a89878'}">${m.n}</span></button>`; }).join('')
+      + (ocultos ? `<div style="flex:none;align-self:center;font-size:11px;color:#75654c;padding:0 6px">+${ocultos} planos por aprender (mejora el castillo)</div>` : '') + '</div>';
   };
   barraDeco.addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement; ev.stopPropagation();
@@ -251,7 +252,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   });
   if (cx.deco?.poner) {
     const bd = document.createElement('button'); bd.textContent = 'Decorar';
-    bd.style.cssText = 'position:absolute;right:calc(110px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));padding:6px 12px;font-size:15px;background:rgba(40,28,16,0.85);color:#ffe8a8;border:2px solid #c8a040;border-radius:8px;cursor:pointer;pointer-events:auto';
+    bd.style.cssText = 'position:absolute;right:calc(110px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));padding:6px 12px;font-size:15px;background:#fbf6ea;color:#8a3a1e;font-weight:600;border:2px solid #c8a040;border-radius:8px;cursor:pointer;pointer-events:auto';
     bd.addEventListener('click', (ev) => { ev.stopPropagation(); decorando = !decorando; bd.textContent = decorando ? 'Hecho' : 'Decorar'; barraDeco.style.display = decorando ? 'flex' : 'none'; for (const m of mandos) m.style.display = decorando ? 'none' : ''; if (decorando) pintarBarra(); });
     ui.appendChild(bd);
   }
@@ -275,7 +276,16 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   };
   const ku = (ev: KeyboardEvent) => { teclas.delete(ev.code); if (!fin) ev.stopImmediatePropagation(); };
   addEventListener('keydown', kd, true); addEventListener('keyup', ku, true);
-  cv.addEventListener('mousedown', (ev) => { if (decorando) tocarDeco(ev); else accion(); });
+  /** tocar o pinchar el suelo: el Rey anda hasta allí; si se toca una pista, la mira al llegar */
+  let camino: { x: number; y: number }[] = [], miraAlLlegar = false, haAndado = 0;
+  cv.addEventListener('mousedown', (ev) => {
+    if (decorando) return tocarDeco(ev);
+    if (bloqueado()) return accion();
+    const r = cv.getBoundingClientRect(), x = ((ev.clientX - r.left) * (cv.width / r.width) + camUlt.cxm) / camUlt.T, y = ((ev.clientY - r.top) * (cv.height / r.height) + camUlt.cym) / camUlt.T;
+    const pi = e.pistas.findIndex((p, k) => !encontradas.has(k) && Math.hypot(PT[p.en].x - x, PT[p.en].y - y) < 1.3), c = pistaCerca();
+    if (c >= 0 && (pi === c || Math.hypot(rey.x - x, rey.y - y) < 1.2)) { camino = []; return accion(); }
+    miraAlLlegar = pi >= 0; camino = PE.caminoA(solido, pl.w, pl.h, rey, pi >= 0 ? PT[e.pistas[pi].en] : { x, y });
+  });
 
   function salir() {
     if (fin) return; fin = true;
@@ -345,7 +355,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   function mostrarCartas() {
     cartas.style.display = 'flex'; cartas.innerHTML = '';
     // v0.99.182: en el móvil las dos cartas van una encima de otra y por encima de los mandos táctiles
-    cartas.style.flexDirection = innerWidth < 600 ? 'column' : 'row'; cartas.style.bottom = tactil ? '190px' : '6%';
+    cartas.style.flexDirection = innerWidth < 600 ? 'column' : 'row'; cartas.style.bottom = '6%';
     for (const c of ['a', 'b'] as const) {
       const o = cx.opciones[c], b = document.createElement('button');
       b.style.cssText = `flex:1;text-align:left;padding:12px 14px;border-radius:10px;border:3px solid ${est.adorno};background:#fbf6ea;color:#33281a;font-size:15px;cursor:pointer`;
@@ -391,15 +401,19 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     for (let k = parts.length - 1; k >= 0; k--) if (parts[k].t <= 0) parts.splice(k, 1);
     for (const o of ondas) o.t += dt; while (ondas.length && ondas[0].t > 1.6) ondas.shift();
     // el Rey
+    if (bloqueado()) { joy = { x: 0, y: 0 }; camino = []; }
+    if (tactil && !decorando) for (const m of mandos) { const v = bloqueado() ? 'hidden' : ''; if (m.style.visibility !== v) { m.style.visibility = v; if (v) m.dispatchEvent(new Event('pointercancel')); } }
     let mx = joy.x, my = joy.y;
     if (teclas.has('KeyA') || teclas.has('ArrowLeft')) mx -= 1; if (teclas.has('KeyD') || teclas.has('ArrowRight')) mx += 1;
     if (teclas.has('KeyW') || teclas.has('ArrowUp')) my -= 1; if (teclas.has('KeyS') || teclas.has('ArrowDown')) my += 1;
     rey.mov = false;
     ambT -= dt; if (ambT <= 0) { ambT = 7 + Math.random() * 5; const amb = AMBIENTE[lugar]; if (amb) cx.sonar(amb, 0.22); } // v0.99.148: sonido de ambiente
+    if (mx || my) { camino = []; miraAlLlegar = false; }
+    let v = 4.2 * dt;
+    if (!mx && !my && camino.length) { mx = camino[0].x - rey.x; my = camino[0].y - rey.y; const d = Math.hypot(mx, my); if (d <= v) { v = d; camino.shift(); if (!camino.length && miraAlLlegar) { miraAlLlegar = false; accion(); } } }
     if (!bloqueado() && (mx || my)) {
-      const l = Math.hypot(mx, my), v = 4.2 * dt, nx = rey.x + mx / l * v, ny = rey.y + my / l * v, r = 0.3;
-      if (!solido(nx - r, rey.y) && !solido(nx + r, rey.y) && !solido(nx - r, rey.y + 0.25) && !solido(nx + r, rey.y + 0.25)) rey.x = nx;
-      if (!solido(rey.x - r, ny) && !solido(rey.x + r, ny) && !solido(rey.x - r, ny + 0.25) && !solido(rey.x + r, ny + 0.25)) rey.y = ny;
+      const q = PE.pasoRey(solido, rey.x, rey.y, mx, my, v); if (q.x === rey.x && q.y === rey.y) camino = []; else haAndado += dt;
+      rey.x = q.x; rey.y = q.y;
       rey.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? 2 : 3) : (my > 0 ? 0 : 1); rey.paso += dt; rey.mov = true;
       pasoT -= dt; if (pasoT <= 0) { pasoT = 0.36; cx.sonar('paso', 0.35); }
     }
@@ -420,6 +434,8 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (fase === 'elige') return { x: 'Decide: elige una de las dos cartas.' };
     return null;
   }
+  /** parte un texto en líneas que caben en `w` con la letra actual */
+  function partir(t: string, w: number) { const r: string[] = []; let l = ''; for (const p of t.split(' ')) { const q = l ? l + ' ' + p : p; if (l && g.measureText(q).width > w) { r.push(l); l = p; } else l = q; } r.push(l); return r; }
   function dibujar() {
     const W = cv.width, H = cv.height, Z = decorando ? Math.max(1.5, Math.min(W / (pl.w * P), (H - barraDeco.offsetHeight - 70) / (pl.h * P))) : Math.max(2, Math.floor(Math.min(W / (17 * P), H / (12 * P)))), T = P * Z; // v0.99.180: al decorar se ve la sala entera
     let cxm = rey.x * T - W / 2, cym = rey.y * T - H / 2;
@@ -493,15 +509,25 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (luz > 0) { g.fillStyle = `rgba(255,248,220,${Math.min(0.55, luz * 0.4)})`; g.fillRect(0, 0, W, H); }
     // objetivo: marca y flecha
     const ob = objetivo();
-    if (ob?.a) { const bx = sx(ob.a.x), by = sy(ob.a.y) - T * 0.9 + Math.sin(anim * 5) * 4; g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(bx - 8, by - 10); g.lineTo(bx + 8, by - 10); g.lineTo(bx, by); g.fill(); g.strokeStyle = '#3a2a10'; g.lineWidth = 2; g.stroke(); }
+    if (ob?.a) {
+      const bx = sx(ob.a.x), by = sy(ob.a.y) - T * 0.9 + Math.sin(anim * 5) * 4, m = 34, qx = Math.max(m, Math.min(W - m, bx)), qy = Math.max(m + H * 0.1, Math.min(H - m, by)), fuera = Math.abs(qx - bx) > 6 || Math.abs(qy - by) > 6, an = fuera ? Math.atan2(by - qy, bx - qx) : Math.PI / 2;
+      g.save(); g.translate(qx, qy); g.rotate(an); const k = fuera ? 1.7 : 1; g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(-10 * k, -8 * k); g.lineTo(-10 * k, 8 * k); g.lineTo(0, 0); g.closePath(); g.fill(); g.strokeStyle = '#3a2a10'; g.lineWidth = 2; g.stroke(); g.restore(); // si el sitio no se ve, la flecha se queda en el borde y señala hacia allí
+    }
     // franjas de cine durante el guion
     const cine = bloqueado() && fase !== 'elige' && !pistaAbierta, fr = cine ? Math.round(H * 0.07) : 0;
     if (fr) { g.fillStyle = '#000'; g.fillRect(0, 0, W, fr); g.fillRect(0, H - fr, W, fr); }
     // cabecera: sala y objetivo
-    g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px ${LETRA}`; g.textAlign = 'left'; g.textBaseline = 'top';
-    g.fillStyle = 'rgba(251,246,234,0.94)'; const tit = e.sala.includes(cx.reino) ? `${NL.icono} ${e.sala}` : `${NL.icono} ${e.sala} · ${cx.reino}`; g.fillRect(8, fr + 8, g.measureText(tit).width + 20, H * 0.022 + 14); g.fillStyle = '#8a3a1e'; g.fillText(tit, 18, fr + 15);
-    if (ob) { const t = `🎯 ${ob.x}`; g.font = `${Math.max(13, Math.round(H * 0.022))}px ${LETRA}`; const w = g.measureText(t).width + 20; g.fillStyle = 'rgba(251,246,234,0.94)'; g.fillRect(8, fr + H * 0.022 + 28, w, H * 0.022 + 14); g.fillStyle = '#33281a'; g.fillText(t, 18, fr + H * 0.022 + 35); }
-    if (e.pistas.length) { const t = `🔍 Pistas ${encontradas.size}/${e.pistas.length}`; g.font = `${Math.max(12, Math.round(H * 0.019))}px ${LETRA}`; g.fillStyle = 'rgba(251,246,234,0.88)'; g.fillRect(8, fr + H * 0.044 + 50, g.measureText(t).width + 16, H * 0.019 + 10); g.fillStyle = '#75654c'; g.fillText(t, 16, fr + H * 0.044 + 55); }
+    g.textAlign = 'left'; g.textBaseline = 'top';
+    let yc = fr + 8; const libre = W - 16 - (cx.deco?.poner ? 220 : 120);
+    const rotulo = (t: string, tam: number, col: string, negrita = false) => {
+      g.font = `${negrita ? 'bold ' : ''}${tam}px ${LETRA}`; const ls = partir(t, Math.max(140, Math.min(libre, 620) - 20)), w = Math.max(...ls.map((l) => g.measureText(l).width)) + 20, h = ls.length * (tam + 4) + 10;
+      g.fillStyle = 'rgba(251,246,234,0.94)'; g.fillRect(8, yc, w, h); g.fillStyle = col; ls.forEach((l, k) => g.fillText(l, 18, yc + 6 + k * (tam + 4))); yc += h + 6;
+    };
+    const tam = Math.max(13, Math.round(H * 0.022));
+    rotulo(e.sala.includes(cx.reino) ? `${NL.icono} ${e.sala}` : `${NL.icono} ${e.sala} · ${cx.reino}`, tam, '#8a3a1e', true);
+    if (ob) rotulo(`🎯 ${ob.x}`, tam, '#33281a');
+    if (e.pistas.length) rotulo(`🔍 Pistas ${encontradas.size}/${e.pistas.length}`, Math.max(12, Math.round(H * 0.019)), '#75654c');
+    if (ob?.a && haAndado < 1.5 && !bloqueado()) { const t = tactil ? 'Toca el suelo o usa la palanca para andar' : 'Flechas, WASD o clic en el suelo para andar · E para mirar'; g.font = `${tam}px ${LETRA}`; const w = g.measureText(t).width + 24, y = H - tam - 34 - (tactil && W < 640 ? 170 : 0); g.fillStyle = 'rgba(251,246,234,0.94)'; g.fillRect((W - w) / 2, y, w, tam + 14); g.fillStyle = '#33281a'; g.fillText(t, (W - w) / 2 + 12, y + 7); }
     const pc = pistaCerca(); if (pc >= 0 && !texto && fase !== 'elige') { const q = PT[e.pistas[pc].en]; g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px ${LETRA}`; g.textAlign = 'center'; const t = tactil ? `🔍 ${e.pistas[pc].nombre}` : `🔍 ${e.pistas[pc].nombre} (E)`; const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(251,246,234,0.94)'; g.fillRect(sx(q.x) - w / 2, sy(q.y) - T * 1.9, w, 24); g.fillStyle = '#33281a'; g.fillText(t, sx(q.x), sy(q.y) - T * 1.9 + 5); g.textAlign = 'left'; }
     // caja de diálogo (no al decorar: la barra de muebles ocupa ese sitio)
     if (texto && !decorando) {
@@ -509,7 +535,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       const estrecho = W < 600, fs = Math.max(14, Math.min(19, Math.round(H * 0.026))), rp0 = texto.q === 'narr' ? 0 : estrecho ? 56 : 128, bw = Math.min(W - 24, 900), tw = bw - Math.min(rp0, 132) - (rp0 ? 44 : 32);
       g.font = `${texto.q === 'narr' ? 'italic ' : ''}${fs}px ${LETRA}`;
       let nl = 1; { let l = ''; for (const p of texto.x.split(' ')) { const pr = l ? l + ' ' + p : p; if (g.measureText(pr).width > tw) { nl++; l = p; } else l = pr; } }
-      const nom0 = nombreDe(texto.q), bh = Math.max(estrecho ? 80 : 120, Math.min(estrecho ? H * 0.5 : 156, 28 + (nom0 ? fs + 8 : 0) + nl * (fs + 5))), bx = (W - bw) / 2, by = H - bh - fr - 14 - (tactil ? 170 : 0);
+      const nom0 = nombreDe(texto.q), bh = Math.max(estrecho ? 80 : 120, Math.min(H * 0.5, 28 + (nom0 ? fs + 8 : 0) + nl * (fs + 5))), bx = (W - bw) / 2, by = H - bh - fr - 14;
       g.fillStyle = '#fbf6ea'; g.fillRect(bx, by, bw, bh); g.strokeStyle = est.adorno; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
       const rp = Math.min(rp0, bh - 24), ri = retratoImg(texto.q, texto.q === 'narr' ? 'normal' : EM.emocionDe(texto.x));
       if (ri) { g.imageSmoothingEnabled = false; g.drawImage(ri, bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); }
@@ -523,7 +549,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       g.fillText(lin, tx, yy);
       if (texto.t >= texto.x.length && Math.sin(anim * 6) > 0) { g.fillStyle = '#8a3a1e'; g.fillText('▼', bx + bw - 28, by + bh - fs - 10); }
     }
-    if (avisoT > 0) { g.font = `bold ${Math.max(14, Math.round(H * 0.024))}px ${LETRA}`; g.textAlign = 'center'; const w = g.measureText(aviso).width + 24; g.fillStyle = 'rgba(120,30,20,0.9)'; g.fillRect(W / 2 - w / 2, H * 0.42, w, 34); g.fillStyle = '#fff'; g.fillText(aviso, W / 2, H * 0.42 + 9); g.textAlign = 'left'; }
+    if (avisoT > 0) { g.font = `bold ${Math.max(14, Math.round(H * 0.024))}px ${LETRA}`; g.textAlign = 'center'; const fa = Math.max(14, Math.round(H * 0.024)), ls = partir(aviso, Math.min(W - 48, 700)), w = Math.max(...ls.map((l) => g.measureText(l).width)) + 24; g.fillStyle = 'rgba(251,246,234,0.97)'; g.fillRect(W / 2 - w / 2, H * 0.42, w, ls.length * (fa + 5) + 16); g.strokeStyle = '#b8322e'; g.lineWidth = 2; g.strokeRect(W / 2 - w / 2, H * 0.42, w, ls.length * (fa + 5) + 16); g.fillStyle = '#8a1e16'; ls.forEach((l, k) => g.fillText(l, W / 2, H * 0.42 + 9 + k * (fa + 5))); g.textAlign = 'left'; }
   }
   function bucle(t: number) {
     if (fin) return;
@@ -531,7 +557,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     tick(dt); dibujar(); requestAnimationFrame(bucle);
   }
   cx.sonar('puerta', 0.7);
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__castillo = { ver: () => ({ fase, i, paso: pasoActual(), obj: objetivo(), rey: { ...rey }, pistas: encontradas.size, pistasPos: e.pistas.map((q) => PT[q.en]) }), ir: (x: number, y: number) => { rey.x = x; rey.y = y; } };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__castillo = { ver: () => ({ fase, i, paso: pasoActual(), obj: objetivo(), rey: { ...rey }, pistas: encontradas.size, pistasPos: e.pistas.map((q) => PT[q.en]) }), ir: (x: number, y: number) => { rey.x = x; rey.y = y; }, pant: (x: number, y: number) => [(x * camUlt.T - camUlt.cxm) * innerWidth / cv.width, (y * camUlt.T - camUlt.cym) * innerHeight / cv.height] };
   empezarPaso();
   requestAnimationFrame(bucle);
   return { salir };
