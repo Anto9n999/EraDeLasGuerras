@@ -221,3 +221,6 @@ body:has(#maz-info:not([hidden])) :is(#lado-izq, #guia) { display: none !importa
 .apartados .carta { background: #fbf8f1; background-image: none; border: 1px solid #e0d6c0; border-left: 4px solid #c8a870; box-shadow: none; }
 #capas-info .mi-lista img { width: 18px; height: 18px; image-rendering: pixelated; flex: none; }
 .carta, .reino-fila, .tec { background: #fbf8f1; background-image: none; box-shadow: none; }
+.bal-av { padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: #8a5a1a !important; font-size: 12px; text-decoration: underline; cursor: pointer; }
+#avisos-cuerpo { max-height: 56vh; overflow: auto; } #avisos-cuerpo .dato { border-left: 4px solid #d8cba8; } #avisos-cuerpo .bien { border-left-color: #5e9a3a; } #avisos-cuerpo .mal { border-left-color: #b0412e; } #avisos-cuerpo small { color: #8a7a5a; margin-right: 6px; }
+@media (pointer: coarse) { #aviso .toast { pointer-events: none; } } /* en el móvil el aviso no se come el arrastre (calles, mapa) */

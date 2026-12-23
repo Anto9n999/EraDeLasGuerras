@@ -337,6 +337,7 @@ import * as ANL from './juego/anales';
 import * as PRP from './juego/preparativos';
 import * as UIC from './interfaz';
 import './interfaz.css';
+import * as CAV from './juego/colaAvisos';
 import * as PDI from './juego/pedidos';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
@@ -2513,6 +2514,7 @@ addEventListener('keydown', (e) => {
   if (!$('dlg-imperios').hidden) { if (e.code === 'Escape' || (e.code === 'KeyI' && !escribiendo())) cerrarImperios(); return; }
   if (!$('dlg-tren-polar').hidden) { if (e.code === 'Escape' || e.code === 'KeyE') cerrarEstacionPolar(); return; } // v0.99.155
   if (!$('dlg-caldera').hidden) { if (e.code === 'Escape' || e.code === 'KeyE') cerrarCaldera(); return; } // v0.99.173
+  if (!$('dlg-avisos').hidden) { if (e.code === 'Escape') $('dlg-avisos').hidden = true; return; }
   if (!$('dlg-informes').hidden) { if (e.code === 'Escape' || (e.code === 'KeyP' && !escribiendo())) $('dlg-informes').hidden = true; return; }
   if (!$('dlg-rey').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && !escribiendo())) cerrarRey(); return; }
   if (!$('dlg-arbol').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && e.shiftKey && !escribiendo())) cerrarArbol(); return; }
@@ -7153,28 +7155,60 @@ function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
   }
   t = t.replace(/<\/?[a-z][^>]*>/gi, ''); // los avisos son texto: sin etiquetas (los nombres de las piezas traen color)
   t = IC.quitarEmojis(t).replace(/^[\s·:,—-]+/, '').replace(/\s{2,}/g, ' ').trim(); // v0.99.337: las notificaciones, sin emoticonos ni iconos (regla del usuario)
-  // no repetir el mismo aviso si ya está en pantalla
+  if (!t) return;
+  // en cola (colaAvisos.ts): lo urgente y la respuesta a un clic salen ya; lo demás, de uno en uno y juntando los iguales
   for (const v of caja.children) if (v.textContent === t && !v.classList.contains('fuera')) return;
-  const el = document.createElement('div');
-  el.className = 'toast ' + tipo;
-  el.textContent = t;
+  const ev = window.event, seg = performance.now() / 1000, a = CAV.clasificar(t, tipo, seg, !!ev && /^(click|pointer|mouse|touch|key|change|submit)/.test(ev.type));
+  colaAv.anotar({ texto: t, tipo, t: RLJ.ahora() });
+  if (CAV.soloLibro(t)) { $('b-libro').classList.add('pulso'); setTimeout(() => $('b-libro').classList.remove('pulso'), 2500); return; }
+  if (a.clase === 'respuesta') {
+    if (ev && ev === evRespuesta) { a.clase = 'normal'; colaAv.meter(a); } // un clic, una respuesta: lo demás que provoca, en cola
+    else { evRespuesta = ev; for (const v of [...caja.children] as Toast[]) if (v.av?.clase === 'respuesta' || movilAv()) v.quitar?.(); ponerToast(a); }
+  } else colaAv.meter(a);
+  if (!colaT) colaT = window.setTimeout(moverCola, 250);
+}
+type Toast = HTMLElement & { av?: CAV.Aviso; nace?: number; parar?: () => void; contar?: () => void; quitar?: () => void };
+const colaAv = new CAV.ColaAvisos();
+let colaT = 0, evRespuesta: Event | undefined;
+const movilAv = () => innerWidth < 760 || innerHeight < 520;
+/** Pone lo siguiente de la cola si hay hueco: dos avisos a la vez (uno en el móvil); lo urgente aparta a lo que no lo es. */
+function moverCola() {
+  colaT = 0;
+  const caja = $('aviso'), hay = ([...caja.children] as Toast[]).filter((v) => !v.classList.contains('fuera')), t = performance.now() / 1000, tope = movilAv() ? 1 : 2;
+  const espera = avisosParados || !!document.querySelector('.dlg:not([hidden])') || (movilAv() && !!document.querySelector('#carta-hito:not(.fuera)'));
+  let a: CAV.Aviso | undefined;
+  if (hay.length < tope) a = colaAv.sacar(t, espera);
+  else { const v = hay.find((x) => x.av?.clase !== 'urgente'); if (v && (a = colaAv.sacar(t, true))) { const seVio = t - (v.nace ?? 0) > 1.8; v.quitar?.(); if (!seVio && v.av?.clase === 'normal') colaAv.meter(v.av); } }
+  if (a) ponerToast(a);
+  if (colaAv.cola.length) colaT = window.setTimeout(moverCola, a ? 900 : 300);
+}
+function ponerToast(a: CAV.Aviso) {
+  const caja = $('aviso'), el = document.createElement('div') as Toast;
+  el.className = 'toast ' + a.tipo; el.textContent = a.texto; el.title = 'Ver los últimos avisos'; el.av = a; el.nace = performance.now() / 1000;
   caja.appendChild(el);
-  while (caja.children.length > (avisosParados ? 6 : 3)) caja.firstElementChild!.remove();
-  // v0.99.203: dura unos segundos y se va; con el cursor encima de los avisos se paran TODOS (así no se mueven),
-  // y al quitarlo vuelven a contar desde cero
-  const dura = Math.min(6000, 2500 + t.length * 35);
+  // v0.99.203: con el cursor encima de los avisos se paran TODOS (así no se mueven), y al quitarlo vuelven a contar desde cero
+  const dura = CAV.duracion(a) * 1000;
   let t1 = 0, t2 = 0;
   const parar = () => { clearTimeout(t1); clearTimeout(t2); el.classList.remove('fuera'); };
-  const contar = () => { parar(); t1 = window.setTimeout(() => el.classList.add('fuera'), dura); t2 = window.setTimeout(() => el.remove(), dura + 450); };
-  (el as HTMLElement & { parar?: () => void; contar?: () => void }).parar = parar;
-  (el as HTMLElement & { parar?: () => void; contar?: () => void }).contar = contar;
-  el.addEventListener('pointerenter', () => { avisosParados = true; for (const v of caja.children) (v as HTMLElement & { parar?: () => void }).parar?.(); });
-  el.addEventListener('pointerleave', () => window.setTimeout(() => {
-    if (caja.querySelector('.toast:hover')) return;
-    avisosParados = false; for (const v of caja.children) (v as HTMLElement & { contar?: () => void }).contar?.();
-  }, 60));
-  if (avisosParados) parar(); else contar();
+  const irse = (en: number) => { t1 = window.setTimeout(() => el.classList.add('fuera'), en); t2 = window.setTimeout(() => el.remove(), en + 450); };
+  el.parar = parar; el.contar = () => { parar(); irse(dura); }; el.quitar = () => { clearTimeout(t1); clearTimeout(t2); el.remove(); };
+  if (!TACTIL) {
+    el.addEventListener('pointerenter', () => { avisosParados = true; for (const v of caja.children) (v as Toast).parar?.(); });
+    el.addEventListener('pointerleave', () => window.setTimeout(() => {
+      if (caja.querySelector('.toast:hover')) return;
+      avisosParados = false; for (const v of caja.children) (v as Toast).contar?.();
+    }, 60));
+  }
+  el.addEventListener('click', () => { avisosParados = false; el.quitar!(); if (!TACTIL) abrirAvisos(); });
+  if (avisosParados) parar(); else el.contar();
 }
+/** Los últimos avisos, por si alguno se fue sin leer (se abre pulsando un aviso o desde «Tu ciudad pide»). */
+function abrirAvisos() {
+  const hace = (ms: number) => { const m = Math.round((RLJ.ahora() - ms) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : `hace ${Math.round(m / 60)} h`; };
+  $('avisos-cuerpo').innerHTML = colaAv.historia.length ? colaAv.historia.map((h) => `<div class="dato ${h.tipo}"><small>${hace(h.t)}</small> ${esc(h.texto)}</div>`).join('') : '<p class="sub">Aún no hay avisos.</p>';
+  $('dlg-avisos').hidden = false;
+}
+$('b-cerrar-avisos').onclick = () => { $('dlg-avisos').hidden = true; };
 let avisosParados = false;
 /** Progreso del jugador (lo que leen los desbloqueos de interfaz). */
 function progresoUI(): DB.Progreso {
@@ -18124,11 +18158,14 @@ function pintarBalance() {
     return `<div class="bal ${d.nivel}${abierta ? ' abierta' : ''}" data-bal="${d.id}"><span class="ico">${d.icono}</span><span class="txt">${d.texto}</span><i class="barra"><i style="width:${Math.round(d.barra * 100)}%"></i></i>` +
       (abierta ? `<p>${d.consejo}</p>${sug ? `<button class="mini primario" data-bal-ed="${sug}">🏗 ${E.DEF[sug].nombre}</button>` : ''}` : '') + '</div>';
   };
-  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'}</span></div>` + pet +
+  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'} · <button class="bal-av" data-avisos title="Los últimos avisos">Avisos</button></span></div>` + pet +
     malos.map(linea).join('') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>` + prox;
 }
 $('balance').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
+  if (t.closest('[data-avisos]')) { abrirAvisos(); return; }
+  if (t.closest('[data-esposa]')) { estado.desbloqueado.imperios = 1; actualizarBotones(); abrirImperios(); return; }
+  { const ab = t.closest<HTMLElement>('[data-aud]'); if (ab) { responderAudiencia(ab.dataset.aud === 'si'); firmaBalance = ''; balanceT = 0; pintarBalance(); return; } }
   const tz = t.closest<HTMLElement>('[data-traicion]'); // v0.99.40: conjura de un noble
   if (tz && estado.traiciones.conjura) { resolverConjura(tz.dataset.traicion as TRC.Salida); return; }
   const cj = t.closest<HTMLElement>('[data-consejo]'); // v0.99.34: plan de un consejero
@@ -19383,7 +19420,7 @@ function vidaSocial(dt: number) {
   { // v0.99.31: medallas de ciudad
     const torres = eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'canon' || b.tipo === 'tesla') && b.obra <= 0).length, casas = eco.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0);
     const cm = MDL.tick(estado.medallas, { pob: Math.floor(eco.poblacion), mansiones: casas.filter((b) => CF.categoria(b) === 4).length, sinTecho: PB.sinTecho(eco.poblacion, E.vivienda(eco, c)), animo: SO.animoTotal(so, eco), sinComida: eco.rec.comida <= 0, luz: LU.cobertura(eco), casas: casas.length, distritos: eco.distritos?.length ?? 0, lineas: eco.lineas?.length ?? 0, edificios: eco.edificios.filter((b) => b.obra <= 0).length, torres, tiene: (t) => E.tiene(eco, t) }, paso);
-    for (const id of cm.nuevas) { const d = MDL.MEDALLAS[id]; anotarCronica('medalla', d.nombre); avisar(`🏅 ¡Medalla de ciudad: ${d.icono} ${d.nombre}! (${d.desc}) Mientras lo mantengas: ${MDL.textoBono(d.bono)}.`, 'bien'); A.sonar('objetivo'); }
+    for (const id of cm.nuevas) { const d = MDL.MEDALLAS[id]; anotarCronica('medalla', d.nombre); avisar(`🏅 ¡Medalla de ciudad: ${d.icono} ${d.nombre}! Mientras lo mantengas: ${MDL.textoBono(d.bono)}.`, 'bien'); A.sonar('objetivo'); }
     for (const id of cm.recuperadas) { const d = MDL.MEDALLAS[id]; avisar(`🏅 Recuperas la medalla ${d.icono} ${d.nombre}: vuelve ${MDL.textoBono(d.bono)}.`, 'bien'); }
     for (const id of cm.perdidas) { const d = MDL.MEDALLAS[id]; avisar(`🏅 Pierdes la medalla ${d.icono} ${d.nombre} (ya no se cumple: ${d.desc.toLowerCase()}). Se va ${MDL.textoBono(d.bono)}.`, 'mal'); }
     if (cm.nuevas.length + cm.recuperadas.length + cm.perdidas.length) { firmaPanel = ''; guardar(); }
