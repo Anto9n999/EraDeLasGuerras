@@ -79,7 +79,7 @@ export function resumen(p: PlanHorda): string {
   const partes = [...cuenta.entries()].sort((a, b) => b[1] - a[1]).map(([nom, n]) => `${n} ${n > 1 ? plural(nom) : nom}`);
   return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0] ?? '';
 }
-const plural = (s: string) => (/[aeiou]$/.test(s) ? s + 's' : s.endsWith('án') ? s.slice(0, -2) + 'anes' : s + 'es');
+export const plural = (s: string): string => (/ /.test(s) ? s.replace(/^\S+/, (p) => plural(p)).replace(/^(\S+) (blindad|pesad|montad|ligér|liger|mecánic|acorazad)([oa])\b/, '$1 $2$3s') : /[aeiouáé]$/.test(s) ? s + 's' : /z$/.test(s) ? s.slice(0, -1) + 'ces' : /[íú]?ón$/.test(s) ? s.slice(0, -2) + 'ones' : s.endsWith('án') ? s.slice(0, -2) + 'anes' : s + 'es');
 
 /** Elige el clan de la próxima horda (los de tu era salen el doble). */
 /** v0.99.28: clanes cuya fortaleza ya cayó: no vuelven a mandar hordas (lo pone main.ts). */

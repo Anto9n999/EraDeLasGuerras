@@ -43,3 +43,9 @@ describe('v0.99.4 hordas con clanes', () => {
     expect(cr.racha).toBe(0); expect(cr.mejor).toBe(2);
   });
 });
+
+describe('v0.99.438 plurales', () => {
+  it('los de los ejércitos', () => {
+    expect(['incursor de la ceniza', 'caudillo de la ceniza', 'chamán', 'dragón', 'capataz', 'guardia', 'lancero montado'].map(HO.plural)).toEqual(['incursores de la ceniza', 'caudillos de la ceniza', 'chamanes', 'dragones', 'capataces', 'guardias', 'lanceros montados']);
+  });
+});

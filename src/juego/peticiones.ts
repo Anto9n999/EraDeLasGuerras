@@ -48,6 +48,18 @@ export function conArticulo(t: TipoEd): string {
   return `${art} ${nom.charAt(0).toLowerCase()}${nom.slice(1)}`;
 }
 
+const esFem = (t: TipoEd) => FEM.has(t) || /as?$/.test(E.DEF[t].nombre.split(' ')[0]);
+/** v0.99.438: «la granja», «el almacén», «los baños de vapor» */
+export function conEl(t: TipoEd): string {
+  const nom = E.DEF[t].nombre, pl = /s$/.test(nom.split(' ')[0]);
+  return `${esFem(t) ? (pl ? 'las' : 'la') : pl ? 'los' : 'el'} ${nom.charAt(0).toLowerCase()}${nom.slice(1)}`;
+}
+/** «a la granja», «al almacén» / «de la granja», «del almacén» */
+export const conA = (t: TipoEd) => `a ${conEl(t)}`.replace(/^a el /, 'al ');
+export const conDe = (t: TipoEd) => `de ${conEl(t)}`.replace(/^de el /, 'del ');
+/** Terminación del participio: reducid + «o», «a», «os», «as» */
+export const terminacion = (t: TipoEd) => (esFem(t) ? 'a' : 'o') + (/s$/.test(E.DEF[t].nombre.split(' ')[0]) ? 's' : '');
+
 /** Edificios terminados (de la ciudad, no colonias) de alguno de esos tipos. */
 export const contar = (e: Economia, tipos: TipoEd[]) => e.edificios.filter((b) => tipos.includes(b.tipo) && b.obra <= 0 && b.colonia === undefined).length;
 
