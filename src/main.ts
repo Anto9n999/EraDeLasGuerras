@@ -4973,7 +4973,7 @@ const tieneTrofeos = (id: string) => { const d = H.EQUIPO[id], p = ARM.PIEZA[id]
 /** v0.92: lo que pide la pieza, con lo que tienes (los animales que aún no conoces salen como ❓ con su rareza y dónde viven). */
 function textoTrofeos(id: string) {
   const d = H.EQUIPO[id], p = ARM.PIEZA[id], c = ctxArmeria(), sabe = (f: FA.IdFauna) => DS.sabe(estado.descubierto, DS.claveFauna(f)) || (c.trofeos[f] ?? 0) > 0;
-  const nom = (f: FA.IdFauna) => (sabe(f) ? FA.FAUNA[f].nombre : `❓ ${DS.rarezaDe(FA.FAUNA[f].peso).toLowerCase()} de ${donde(FA.FAUNA[f].terreno)}`);
+  const nom = (f: FA.IdFauna) => (sabe(f) ? FA.FAUNA[f].nombre : `❓ ${FA.rarezaFauna(f).toLowerCase()} de ${donde(FA.FAUNA[f].terreno)}`);
   const ok = (b: boolean) => `<span style="color:${b ? 'var(--bien)' : 'var(--aviso)'}">`;
   const partes = (Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]).map(([t, n]) => `${FL.ITEMS[t].icono} ${Math.min(n, FL.cuantos(estado.mochila, t))}/${n}`);
   if (p) {
@@ -7039,10 +7039,10 @@ function requisitosCastilloHtml(c: Ciudad) {
   return `<div class="req-cast">${items.map(([ok, t]) => `<span class="${ok ? 'ok' : 'no'}">${ok ? '✔' : '✘'} ${t}</span>`).join('')}</div>`;
 }
 // ---------------- v0.92: OFRENDAS DEL CASTILLO ----------------
-/** Especies que hay ahora en tus granjas terminadas. */
+/** Especies que hay ahora en tus granjas ganaderas. */
 function especiesGranja(): Set<string> {
-  const era = E.eraDe(estado.eco), s = new Set<string>();
-  for (const b of estado.eco.edificios) if (b.tipo === 'granja' && E.activo(b) && b.colonia === undefined) for (const id of FA.animalesDe(b.id, b.nivel, era)) s.add(id);
+  const s = new Set<string>();
+  for (const b of estado.eco.edificios) if (E.activo(b) && b.colonia === undefined) for (const c of b.corral ?? []) s.add(c.id);
   return s;
 }
 const faltaOfrenda = (c: Ciudad) => OFR.falta(c.nivel + 1, estado.equipo);
@@ -8636,7 +8636,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.arboles ? b.arboles.map((a) => BA.faseDe(a)[0]).join('') + (b.arboles.some((a) => a.m) ? '' : Math.floor(RLJ.ahora() / 10000)) + b.vivero + Math.floor(eco.rec.oro / 10) + (eco.semillas ?? 0) : ''}${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(RLJ.ahora()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'plaza' ? JSON.stringify(piezasPlaza()) : ''}-${b.tipo === 'aserradero' ? Math.round(densidadTala(b.x, b.y) * 20) + ':' + +E.puedePagar(eco, BQ.COSTE_VIVERO) + ':' + !!b.vivero : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
+    firma = `${b.tipo === 'ganaderia' ? (b.corral ?? []).map((c) => [c.id, c.n, c.guarda, Math.floor((c.cria ?? 0) / 30)]).join() + Math.floor(eco.rec.oro / 10) + (eco.rec.comida > 5) : ''}${b.arboles ? b.arboles.map((a) => BA.faseDe(a)[0]).join('') + (b.arboles.some((a) => a.m) ? '' : Math.floor(RLJ.ahora() / 10000)) + b.vivero + Math.floor(eco.rec.oro / 10) + (eco.semillas ?? 0) : ''}${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(RLJ.ahora()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'plaza' ? JSON.stringify(piezasPlaza()) : ''}-${b.tipo === 'aserradero' ? Math.round(densidadTala(b.x, b.y) * 20) + ':' + +E.puedePagar(eco, BQ.COSTE_VIVERO) + ':' + !!b.vivero : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
     else {
@@ -8897,6 +8897,8 @@ $('panel-ed').addEventListener('click', (e) => {
       avisar(`💍 El Rey se casa con ${esp.nombre}, ${d.titulo}. Dote: +${d.dote} oro. ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
       firmaImperios = ''; firmaHarem = ''; firmaPanel = ''; guardar(); break; }
     case 'campos': if (b?.tipo === 'granja') elegirCampos(b.id); break;
+    case 'guarda+': case 'guarda-': if (b) { const i = +el.dataset.v!; GN.ponerGuarda(b, i, (b.corral?.[i]?.guarda ?? 0) + (el.dataset.acc === 'guarda+' ? 1 : -1)); guardar(); } break;
+    case 'comprar-ganado': if (b?.tipo === 'ganaderia') { const id = el.dataset.v as FA.IdFauna, p = GN.precioPareja(id); if (eco.rec.oro < p) avisar('No tienes oro bastante.', 'mal'); else if (GN.cabeEn(b, id) >= 2) { eco.rec.oro -= p; GN.meter(b, id, 2); faunaT = 0; A.voz(FA.FAUNA[id].voz, 0.8, 0); A.sonar('construir', 0.4); avisar(`Llega una pareja de ${FA.FAUNA[id].plural} a los corrales.`, 'bien'); guardar(); } } break;
     case 'arboles': if (b?.tipo === 'aserradero') { b.arboles ??= []; elegirCampos(b.id); } break;
     case 'brotes': if (b?.arboles) plantarVacias(b); break;
     case 'vivero': if (b && b.tipo === 'aserradero' && !b.vivero && E.puedePagar(estado.eco, BQ.COSTE_VIVERO)) { E.pagar(estado.eco, BQ.COSTE_VIVERO); b.vivero = true; A.sonar('terminado', 0.5, 200); avisar('🌱 Vivero plantado: el guardabosques replantará el bosque de alrededor.', 'bien'); firmaPanel = ''; guardar(); } break; // v0.99.181
@@ -16552,7 +16554,7 @@ function actualizarMochila(dt: number) {
   granjaT -= dt;
   if (granjaT <= 0) {
     granjaT = 5;
-    const era = E.eraDe(estado.eco), todos = estado.eco.edificios.filter((b) => b.tipo === 'granja' && b.obra <= 0).flatMap((b) => FA.animalesDe(b.id, b.nivel, era));
+    const todos = estado.eco.edificios.filter((b) => b.obra <= 0).flatMap((b) => (b.corral ?? []).flatMap((c) => Array.from({ length: c.n }, () => c.id)));
     granjaRate = FL.produccionGranja(todos);
   }
   for (const [it, r] of Object.entries(granjaRate) as [FL.IdItem, number][]) {
@@ -16670,6 +16672,7 @@ interface AnimalVivo extends AND.Andar {
   clave: string; id: FA.IdFauna; x: number; y: number; flip: boolean; mueve: boolean; semilla: number; dom: boolean;
   /** v0.97: casa (donde nació), vida, segundos de pánico, de carga (fieras) y de destello al recibir un golpe */
   hx: number; hy: number; vida: number; vmax: number; susto: number; carga: number; golpe: number; cd: number;
+  /** va detrás del Rey hacia los corrales (su puesto en la fila) */ arreo?: number;
   /** v0.99.64: radio del corral (ganado de una granja ganadera: no sale de su cercado) */ corral?: number;
 }
 const TIPOS_AGUA = new Set<number>([T.PROFUNDO, T.COSTA, T.LAGO, T.RIO, T.ARRECIFE]);
@@ -16704,26 +16707,19 @@ function faunaViva(): AnimalVivo[] {
   }
   // los que siguen huyendo fuera de la zona no desaparecen de golpe
   for (const v of faunaPorClave.values()) if (!v.dom && vigilado(v.x, v.y) && !vistos.has(v.clave) && !estado.mil.arrasados[v.clave] && (v.susto > 0 || (w && v.x > x0 && v.x < x1 && v.y > y0 && v.y < y1))) { vistos.add(v.clave); out.push(v); }
-  const era = E.eraDe(estado.eco); camposFauna.clear();
+  camposFauna.clear();
   for (const b of estado.eco.edificios) {
     if (b.tipo === 'granja' && Math.abs(b.x - cam.x) < 60 && Math.abs(b.y - cam.y) < 60) for (const k of PA.camposDe(b)) camposFauna.add(k);
-    if (b.tipo !== 'granja' || b.obra > 0 || b.x < x0 - 4 || b.x > x1 + 4 || b.y < y0 - 4 || b.y > y1 + 4) continue;
-    const [gw, gh] = HU.tam({ tipo: b.tipo }, b.rot ?? 0), gx = b.x + gw / 2, gy = b.y + gh + 0.8; // delante de la granja, no dentro
-    FA.animalesDe(b.id, b.nivel, era).forEach((id, i) => {
-      const k = `g${b.id}.${i}`;
-      const v = faunaPorClave.get(k) ?? { clave: k, id, x: gx, y: gy, flip: false, mueve: false, semilla: b.id * 31 + i, dom: true, hx: gx, hy: gy, vida: 1, vmax: 1, susto: 0, carga: 0, golpe: 0, cd: 0 };
-      out.push(v);
-    });
   }
+  (estado.eco.arreo ?? []).forEach((id, i) => { const k = `arreo${i}${id}`; out.push(faunaPorClave.get(k) ?? { clave: k, id, x: r.x - 0.8, y: r.y + 0.5, flip: false, mueve: false, semilla: i * 17 + 3, dom: true, arreo: i + 1, hx: r.x, hy: r.y, vida: 1, vmax: 1, susto: 0, carga: 0, golpe: 0, cd: 0 }); }); // los que el Rey lleva a los corrales
   // v0.99.64: el ganado domesticado de las granjas ganaderas, cada especie en su corral
-  const dome = estado.eco.domesticados ?? [];
-  if (dome.length) for (const b of estado.eco.edificios) {
-    if (b.tipo !== 'ganaderia' || b.obra > 0 || b.x < x0 - 4 || b.x > x1 + 4 || b.y < y0 - 4 || b.y > y1 + 4) continue;
-    GN.corralesDe(b.id, b.nivel, dome).forEach((id, c) => {
-      const pc = Math.min(FA.FAUNA[id].tam >= 1.2 ? 3 : 5, GN.porCorral(b.nivel, era)); // los que caben a la vista
+  for (const b of estado.eco.edificios) {
+    if (!b.corral?.length || b.obra > 0 || b.x < x0 - 4 || b.x > x1 + 4 || b.y < y0 - 4 || b.y > y1 + 4) continue;
+    b.corral.slice(0, 5).forEach(({ id, n }, c) => {
+      const pc = Math.min(FA.FAUNA[id].tam >= 1.2 ? 4 : 7, n); // los que caben a la vista
       const bl = PA.bloquesDe(b)[c], cx = bl.x + 1, cy = bl.y + 1.25, rad = 0.55; // v0.99.66: cada especie en su corral de la parcela
       for (let i = 0; i < pc; i++) {
-        const k = `p${b.id}.${c}.${i}`;
+        const k = `p${b.id}.${id}.${i}`;
         out.push(faunaPorClave.get(k) ?? { clave: k, id, x: cx, y: cy, flip: false, mueve: false, semilla: b.id * 53 + c * 7 + i, dom: true, hx: cx, hy: cy, vida: 1, vmax: 1, susto: 0, carga: 0, golpe: 0, cd: 0, corral: rad });
       }
     });
@@ -16823,12 +16819,18 @@ function mordisco(a: AnimalVivo, presa: AnimalVivo) {
   if (cerca) { JG.estallido(presa.x, presa.y - 0.4, 12, [...JG.COLOR.polvo, ...JG.COLOR.sangre], 4, { g: 5, vida: 0.6, t: 0.18 }); A.voz(FA.FAUNA[presa.id].voz, 0.6, 0); }
 }
 function moverFauna(dt: number) {
+  llevarGanado(dt);
   const r = estado.rey, ms = RLJ.ahora(), reyVivo = estado.mil.rey.muerto <= 0;
   const salvajes = faunaViva().filter((v) => !v.dom);
   for (const a of faunaViva()) {
     const d = FA.FAUNA[a.id];
     a.golpe = Math.max(0, a.golpe - dt); a.cd = Math.max(0, a.cd - dt);
     let tx: number, ty: number, vel: number;
+    if (a.arreo) { // sigue al Rey en fila; si se queda atrás, corre
+      const d0 = Math.hypot(r.x - a.x, r.y - a.y), q = 0.6 + a.arreo * 0.8; if (d0 > 22) { a.x = r.x - 0.8; a.y = r.y + 0.5; }
+      const mov = d0 > q ? AND.andar(a, r.x, r.y, d0 > q + 2 ? 7 : 3.4, dt, (x, y) => pisableAnimal(a.id, x, y)) : 0; a.mueve = mov > 0.2 * dt; if (mov > 0.25 * dt) AND.mirar(a, aIzq3(a.vx ?? 0, a.vy ?? 0), dt);
+      continue;
+    }
     if (a.dom && !a.corral) { // v0.99.413: los de la granja andan de verdad (antes atravesaban las casas)
       const p = FA.paseo(a.hx, a.hy, a.semilla, ms, 2.4 + (a.semilla % 3) * 0.3, 0.5), mov = AND.andar(a, p.x, p.y, 1.2, dt, (x, y) => pisableAnimal(a.id, x, y) || (d.hab === 'agua' && !solido(x, y)));
       a.mueve = mov > 0.2 * dt; if (mov > 0.25 * dt) AND.mirar(a, aIzq3(a.vx ?? 0, a.vy ?? 0), dt);
@@ -16990,33 +16992,39 @@ function presaCerca(): AnimalVivo | null {
   }
   return mejor;
 }
-/** v0.99.64: panel de la granja ganadera: qué hay en cada corral y qué animales salvajes faltan por domesticar. */
+/** Ficha de la granja ganadera: los corrales, cuántos se guardan y de dónde sacar animales. */
 function panelGanaderia(b: Edificio) {
-  const eco = estado.eco, dome = eco.domesticados ?? [], era = E.eraDe(eco);
-  const cor = GN.corralesDe(b.id, b.nivel, dome), g = GN.produceGanaderia(b.id, b.nivel, era, dome, ME.valorEra('ganaderia', era));
-  const falta = GN.DOMESTICABLES.filter((s) => GN.domesticar(s, dome).length);
-  return `<h3>Corrales</h3>${cor.length ? `<p>${cor.map((id, i) => `Corral ${i + 1}: ${GN.porCorral(b.nivel, era)} ${FA.FAUNA[id].plural}`).join(' · ')}</p><p>Dan ${g.comida.toFixed(1)} de comida${g.oro ? ` y ${g.oro.toFixed(1)} de oro` : ''} por minuto.</p>`
-    : '<p class="mal">Los corrales están vacíos: el Rey tiene que DOMESTICAR antes algún animal salvaje (acércate con comida y pulsa E).</p>'}
-    <p class="tenue">Domesticado: ${dome.length ? dome.map((g2) => FA.FAUNA[g2 as FA.IdFauna].nombre).join(', ') : 'nada todavía'}.</p>
-    ${falta.length ? `<p class="tenue">Por domesticar: ${falta.map((s) => `${FA.FAUNA[s].nombre} → ${GN.domesticar(s, dome).map((g2) => FA.FAUNA[g2].plural).join(' y ')}`).join(' · ')}. Cada intento cuesta ${GN.COMIDA_DOMAR} de comida.</p>` : ''}`;
+  const eco = estado.eco, max = GN.aforo(b.nivel), cor = b.corral ?? [], mul = E.multGanaderia(eco), g = GN.produceGanaderia(b, mul), me = ME.valorEra('ganaderia', E.eraDe(eco)), nom = (id: FA.IdFauna) => FA.FAUNA[id].plural;
+  const para = !cor.length ? 'No da nada porque está vacía. Compra una pareja aquí abajo, o captura animales salvajes con el Rey y tráelos.' : !(b.asig ?? 1) ? 'Nadie cuida del ganado: asigna trabajadores. Sin ellos no cría ni da nada.' : eco.rec.comida <= 5 ? 'Sin comida en el almacén, el ganado no cría.' : '';
+  const filas = cor.map((c, i) => { const falta = c.n < 2 ? 'hace falta una pareja para criar' : c.n >= max ? 'corral lleno: ya no cría' : `próxima cría en ${Math.max(1, Math.ceil((GN.CRIA_S - (c.cria ?? 0)) / Math.floor(c.n / 2) / 60))} min`;
+    return `<div class="seccion"><b>${nom(c.id)[0].toUpperCase() + nom(c.id).slice(1)}: ${c.n} de ${max}</b><div class="pista">${falta}${c.n > c.guarda ? ` · se sacrifican ${c.n - c.guarda}` : ''}</div><div class="dato">Se guardan <button data-acc="guarda-" data-v="${i}" ${c.guarda > 0 ? '' : 'disabled'}>−</button> <b>${c.guarda}</b> <button data-acc="guarda+" data-v="${i}" data-test="guarda-mas" ${c.guarda < max ? '' : 'disabled'}>+</button> <small>los demás dan ${Math.round(GN.carneDe(c.id) * me)} de comida cada uno</small></div></div>`; }).join('');
+  const venta = GN.enVenta.filter((id) => GN.cabeEn(b, id) >= 2).map((id) => { const p = GN.precioPareja(id); return `<button data-acc="comprar-ganado" data-v="${id}" data-test="ganado-${id}" ${eco.rec.oro >= p ? '' : 'disabled'}>2 ${nom(id)} (${p} oro)</button>`; }).join('');
+  return `<h3>Corrales: ${cor.length} de ${GN.corrales(b.nivel)}</h3>${para ? `<p style="color:var(--mal)" data-test="ganado-para">${para}</p>` : `<div class="dato">Dan <b>${g.comida.toFixed(1)} comida</b>${g.oro ? ` y <b>${g.oro.toFixed(1)} oro</b>` : ''} por minuto, y comen ${g.pienso.toFixed(1)}. La carne, aparte: unos ${cor.reduce((s, c) => s + GN.carneMin(c, b.nivel) * me, 0).toFixed(1)} por minuto.</div>`}${filas}
+    ${venta ? pliegue('ganado', 'Comprar una pareja', `<div class="acciones">${venta}</div>`) : ''}
+    <p class="tenue">Para capturar: acércate con el Rey a un animal salvaje (${GN.DOMESTICABLES.map((s) => `${FA.FAUNA[s].nombre.toLowerCase()} → ${nom(GN.criaDe(s))}`).join(', ')}), pulsa E y llévalo hasta los corrales. Cada intento cuesta ${GN.COMIDA_DOMAR} de comida.</p>`;
 }
-/** v0.99.64: con una granja ganadera, E junto a un uro, un muflón, un jabalí… intenta domesticarlo (cuesta comida). */
+/** ¿hay una granja ganadera terminada con sitio para lo que salga de este animal salvaje? (cuentan los que ya lleva el Rey) */
+function sitioGanado(id: FA.IdFauna): boolean {
+  if (!GN.esDomesticable(id) || !estado.ciudad) return false; const g = GN.criaDe(id), lleva = estado.eco.arreo ?? [];
+  return estado.eco.edificios.some((b) => b.tipo === 'ganaderia' && b.obra <= 0 && GN.cabeEn(b, g) > lleva.filter((q) => q === g).length);
+}
+/** Con una granja ganadera, E junto a un uro, un muflón, un jabalí… intenta capturarlo (cuesta comida). Luego hay que llevarlo a los corrales. */
 function intentarDomar(a: AnimalVivo): boolean {
   if (!GN.esDomesticable(a.id) || !estado.ciudad) return false;
-  const eco = estado.eco, nuevos = GN.domesticar(a.id, eco.domesticados ?? []);
-  if (!nuevos.length) return false; // ya domesticado: ahora se caza como siempre
-  if (!eco.edificios.some((b) => b.tipo === 'ganaderia' && b.obra <= 0)) {
-    if (performance.now() - avisoDomarT > 6000) { avisoDomarT = performance.now(); avisar(`🐄 Este ${FA.FAUNA[a.id].nombre.toLowerCase()} se podría DOMESTICAR si tuvieras una Granja ganadera terminada. Sin ella, lo cazas.`, ''); }
+  const eco = estado.eco, cria = GN.criaDe(a.id);
+  if (!sitioGanado(a.id)) {
+    if (performance.now() - avisoDomarT > 6000) { avisoDomarT = performance.now(); avisar(eco.edificios.some((b) => b.tipo === 'ganaderia' && b.obra <= 0) ? `No queda sitio en los corrales para más ${FA.FAUNA[cria].plural}. Lo cazas.` : `Este ${FA.FAUNA[a.id].nombre.toLowerCase()} se podría capturar si tuvieras una granja ganadera. Sin ella, lo cazas.`, ''); }
     return false;
   }
+  if ((eco.arreo ?? []).length >= GN.MAX_ARREO) { avisar(`Ya llevas ${GN.MAX_ARREO} animales: déjalos antes en los corrales.`, 'mal'); return true; }
   if (eco.rec.comida < GN.COMIDA_DOMAR) { avisar(`Necesitas ${GN.COMIDA_DOMAR} de comida para ganarte su confianza.`, 'mal'); return true; }
   eco.rec.comida -= GN.COMIDA_DOMAR;
   if (Math.random() < GN.probDomar(a.id)) {
-    (eco.domesticados ??= []).push(...nuevos);
-    estado.mil.arrasados[a.clave] = RLJ.ahora() + FA.REAPARECE_MS; // se lo llevan a la granja
+    (eco.arreo ??= []).push(cria); for (const g of GN.domesticar(a.id, eco.domesticados ?? [])) (eco.domesticados ??= []).push(g);
+    estado.mil.arrasados[a.clave] = RLJ.ahora() + FA.REAPARECE_MS;
     A.sonar('objetivo'); A.voz(FA.FAUNA[a.id].voz, 0.9, 0);
-    JG.flotar(a.x, a.y - 1.4, '❤ ¡Domesticado!', '#ffe0b0');
-    avisar(`🐄 ¡Has domesticado ${FA.FAUNA[a.id].nombre.toLowerCase()}! Desde ahora tus granjas ganaderas crían ${nuevos.map((g) => FA.FAUNA[g].plural).join(' y ')}.`, 'bien');
+    JG.flotar(a.x, a.y - 1.4, '¡Capturado!', '#ffe0b0');
+    avisar(`${FA.FAUNA[a.id].nombre} capturado: te sigue. Llévalo hasta los corrales de tu granja ganadera.`, 'bien');
     faunaT = 0; guardar();
   } else {
     a.susto = FA.SUSTO_GOLPE; A.voz(FA.FAUNA[a.id].voz, 0.7, 0);
@@ -17024,6 +17032,18 @@ function intentarDomar(a: AnimalVivo): boolean {
     avisar(`Se ha comido la comida y se ha asustado. Prueba otra vez (${Math.round(GN.probDomar(a.id) * 100)} % cada intento).`, '');
   }
   return true;
+}
+/** Los animales que lleva el Rey entran en los corrales al llegar; las partidas de antes reciben los suyos. */
+let arreoT = 0;
+function llevarGanado(dt: number) {
+  if ((arreoT += dt) < 0.5) return; arreoT = 0; const eco = estado.eco, r = estado.rey;
+  for (const b of eco.edificios) if (b.tipo === 'ganaderia' && !b.corral && GN.adoptar(b, E.eraDe(eco), eco.domesticados ?? [])) { faunaT = 0; avisar('Tu ganado ya cría y se sacrifica: en la ficha de la granja ganadera decides cuántos se guardan.', 'bien'); }
+  if (!eco.arreo?.length) return;
+  for (const b of eco.edificios) {
+    if (b.tipo !== 'ganaderia' || b.obra > 0 || Math.hypot(b.x + 1 - r.x, b.y + 1 - r.y) > GN.DIST_CORRAL) continue;
+    const antes = eco.arreo.length; eco.arreo = eco.arreo.filter((id) => !GN.meter(b, id, 1)); const n = antes - eco.arreo.length;
+    if (n) { faunaT = 0; faunaPorClave.forEach((v, k) => { if (v.arreo) faunaPorClave.delete(k); }); firmaPanel = ''; A.sonar('objetivo', 0.6); avisar(n > 1 ? `${n} animales entran en los corrales.` : 'El animal entra en los corrales.', 'bien'); guardar(); }
+  }
 }
 let avisoDomarT = 0;
 function cazar(a: AnimalVivo): boolean {
@@ -17939,6 +17959,7 @@ function accion() {
   if (presa && intentarDomar(presa)) return; // v0.99.64: domesticar al antepasado salvaje del ganado
   if (presa) { atacarRey([presa.x - r.x, presa.y - 0.3 - r.y]); return; } // v0.97: se caza a espadazos
   if (aguaPesca()) { lanzarSedal(); return; } // v0.99.358
+  if (estado.eco.arreo?.length) { avisar('Llevas animales detrás: acércate a los corrales de tu granja ganadera para dejarlos.'); return; }
   avisar('Nada que capturar aquí. Debilita una bestia salvaje hasta dejarla agotada, o acércate a un nido.');
 }
 function montar(id: number | null) {
@@ -19270,7 +19291,7 @@ function pintarAccion() {
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
       if (n && C.huevosEn(m, n, RLJ.ahora()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
-      else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (pr) t = GN.esDomesticable(pr.id) && GN.domesticar(pr.id, estado.eco.domesticados ?? []).length && estado.eco.edificios.some((b) => b.tipo === 'ganaderia' && b.obra <= 0) ? `Domar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E · ${GN.COMIDA_DOMAR} de comida)` : `🗡 Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
+      else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (pr) t = sitioGanado(pr.id) ? `Capturar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E · ${GN.COMIDA_DOMAR} de comida)` : `🗡 Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
     }
     if (!t) {
       // v1.0: también las acciones nuevas, para poder jugar sin teclado
@@ -19545,7 +19566,7 @@ function descubrirCerca(dt: number) {
   const r = estado.rey;
   for (const a of faunaViva()) {
     if (Math.hypot(a.x - r.x, a.y - r.y) > DS.DIST_VISTA) continue;
-    if (DS.descubrir(estado.descubierto, DS.claveFauna(a.id))) avisar(`Descubierto: ${FA.FAUNA[a.id].nombre}${a.dom ? '' : ` (${DS.rarezaDe(FA.FAUNA[a.id].peso)})`}`, 'bien');
+    if (DS.descubrir(estado.descubierto, DS.claveFauna(a.id))) avisar(`Descubierto: ${FA.FAUNA[a.id].nombre}${a.dom ? '' : ` (${FA.rarezaFauna(a.id)})`}`, 'bien');
   }
   for (const u of estado.mil.unidades) if (u.imperio && DS.descubrir(estado.descubierto, DS.claveImperio(u.imperio))) avisar('🏰 ¡Descubres quién te ataca!', 'mal');
   for (const f of fortalezas()) {
@@ -19629,7 +19650,7 @@ function pintarCartel(cx: number, cy: number) {
   let c: ReturnType<typeof DS.cartel> | null = null, md = 1.1;
   for (const a of faunaViva()) {
     const d = Math.hypot(a.x - raton.x, a.y - raton.y);
-    if (d < md) { md = d; const f = FA.FAUNA[a.id]; c = DS.cartel(f.nombre, DS.rarezaDe(f.peso), DS.sabe(estado.descubierto, DS.claveFauna(a.id)), f.desc); }
+    if (d < md) { md = d; const f = FA.FAUNA[a.id]; c = DS.cartel(f.nombre, FA.rarezaFauna(a.id), DS.sabe(estado.descubierto, DS.claveFauna(a.id)), f.desc); }
   }
   for (const p of floraViva()) {
     const d = Math.hypot(p.x - raton.x, p.y - raton.y);
