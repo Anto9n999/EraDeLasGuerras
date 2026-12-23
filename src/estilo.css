@@ -2171,10 +2171,10 @@ body:has(#dlg-padres:not([hidden])) #tut { display: none; }
 .pad-hueco { display: flex; align-items: center; gap: 10px; width: 330px; padding: 8px; text-align: left; cursor: pointer; border-radius: 8px;
   border: 2px solid #8a6a30 !important; background: linear-gradient(180deg, #faf7f1, #f6f2e6) !important; color: #3a1e0a !important; box-shadow: 0 2px 0 #c8a868, inset 0 1px 0 #fff6d8 !important; }
 .pad-hueco.activo { border-color: #e8b830 !important; box-shadow: 0 0 0 3px #e8b83066, 0 0 12px #e8b83088 !important; }
-.pad-marco { flex: none; width: 96px; height: 96px; border-radius: 10px; display: grid; place-items: center;
+.pad-marco { flex: none; width: 138px; height: 138px; border-radius: 10px; display: grid; place-items: center;
   background: radial-gradient(circle at 50% 40%, #fcfbf7, #f7f3e8 60%, #c8a868); box-shadow: inset 0 0 0 3px #8a6a40, inset 0 0 0 5px #e8c060, inset 0 0 0 6px #5a3a10; }
 .pad-hueco.noble .pad-marco { box-shadow: inset 0 0 0 3px #8a6a40, inset 0 0 0 5px #ffd84a, inset 0 0 0 6px #5a3a10, 0 0 10px #ffd84a88; }
-.pad-marco img { width: 88px; height: 88px; image-rendering: pixelated; border-radius: 6px; }
+.pad-marco img { width: 128px; height: 128px; image-rendering: pixelated; border-radius: 6px; }
 .pad-marco span { font: 500 40px var(--f-titulo); color: #a8885a; }
 .pad-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .pad-info small { font: 800 10px system-ui, sans-serif; letter-spacing: 1.5px; text-transform: uppercase; color: #a07040; }
@@ -2194,7 +2194,7 @@ body:has(#dlg-padres:not([hidden])) #tut { display: none; }
 .pad-foto { position: relative; width: 84px; height: 84px; border-radius: 8px; display: grid; place-items: center; margin-bottom: 3px;
   background: radial-gradient(circle at 50% 40%, #fcfbf7, #f7f3e8 60%, #c8a868); box-shadow: inset 0 0 0 2px #8a6a40, inset 0 0 0 3px #e8c060; }
 .pad-carta.noble .pad-foto { box-shadow: inset 0 0 0 2px #8a6a40, inset 0 0 0 4px #ffd84a; }
-.pad-foto img { width: 76px; height: 76px; image-rendering: pixelated; border-radius: 5px; }
+.pad-foto img { width: 128px; height: 128px; image-rendering: pixelated; border-radius: 5px; }
 .pad-corona { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); padding: 1px 6px; border-radius: 3px; font: 800 8px system-ui, sans-serif; letter-spacing: 1.5px;
   color: #fff0c8; background: linear-gradient(180deg, #a83a2a, #6a1a16); box-shadow: 0 0 0 1px #e8c060; }
 .pad-carta b { font: 500 14px var(--f-titulo); margin-top: 4px; }
@@ -2214,10 +2214,10 @@ body:has(#dlg-padres:not([hidden])) #tut { display: none; }
 .pad-foto, .pad-marco { border-radius: 50% / 46% !important; background: radial-gradient(ellipse at 50% 35%, #5a4a3a, #2a1e14) !important;
   box-shadow: 0 0 0 3px #c8a050, 0 0 0 5px #6a4a18, 0 0 0 6px #e8c870, 0 3px 6px #0006 !important; overflow: hidden; }
 .pad-carta.noble .pad-foto, .pad-hueco.noble .pad-marco { box-shadow: 0 0 0 3px #e8c060, 0 0 0 5px #6a4a18, 0 0 0 6px #ffe080, 0 3px 6px #0006 !important; }
-.pad-foto { width: 72px !important; height: 86px !important; }
-.pad-foto img { width: 84px !important; height: 84px !important; border-radius: 0 !important; filter: sepia(.35) saturate(.85) contrast(1.06) brightness(.97); }
-.pad-marco { width: 86px !important; height: 104px !important; }
-.pad-marco img { width: 104px !important; height: 104px !important; border-radius: 0 !important; filter: sepia(.35) saturate(.85) contrast(1.06) brightness(.97); }
+.pad-foto { width: 112px !important; height: 128px !important; }
+.pad-foto img { width: 128px !important; height: 128px !important; max-width: none; border-radius: 0 !important; } /* 128 exactos: el dibujo mide 128×128 */
+.pad-marco { width: 112px !important; height: 128px !important; }
+.pad-marco img { width: 128px !important; height: 128px !important; max-width: none; border-radius: 0 !important; }
 .pad-corona { bottom: 2px !important; }
 /* v0.99.253: interrogatorio del calabozo (mismo pergamino que el de los padres) */
 #dlg-itg { z-index: 60; }
@@ -2546,7 +2546,7 @@ body.sin-anim #carta-hito { animation: none; }
 @media (max-height: 640px) { .caja > .lam-franja { display: none; } }
 
 /* retratos de 128: a tamaño menor se encogen suaves (con «pixelated» se comerían filas); a 128 y 256, píxel exacto */
-.pad-marco img { width: 128px !important; height: 128px !important; } .pad-foto img, .pad-anillo img { image-rendering: auto; }
+.pad-marco img { width: 128px !important; height: 128px !important; } .pad-anillo img { image-rendering: auto; }
 
 /* v0.99.427: salas del palacio con la gente dibujada dentro; debajo, las cartas sin el fondo antiguo */
 #harem-cuerpo { container-type: inline-size; }

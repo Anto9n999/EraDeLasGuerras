@@ -19136,7 +19136,7 @@ function pintarPadres() {
     const x = PD.POR_ID[id];
     const sel = padPaso === 'elegir' && padLado === lado ? ' activo' : '';
     if (!x) return `<button class="pad-hueco vacio${sel}" data-pad="lado" data-v="${lado}"><div class="pad-marco"><span>?</span></div><div class="pad-info"><small>${lado === 'padre' ? 'Tu padre' : 'Tu madre'}</small><b>Sin elegir</b><em>Elige abajo</em></div></button>`;
-    return `<button class="pad-hueco${sel}${x.noble ? ' noble' : ''}" data-pad="lado" data-v="${lado}"><div class="pad-marco"><img src="${retratoPadreUrl(x)}" alt=""></div><div class="pad-info"><small>${lado === 'padre' ? 'Tu padre' : 'Tu madre'} · ${x.noble ? 'noble' : 'plebeyo'}</small><b>${x.nombre}</b><i>${x.titulo}</i><em>${PD.textoBonos(x.bonos)}</em></div></button>`;
+    return `<button class="pad-hueco${sel}${x.noble ? ' noble' : ''}" data-pad="lado" data-v="${lado}"><div class="pad-marco"><img src="${retratoPadreUrl(x)}" alt=""></div><div class="pad-info"><small>${lado === 'padre' ? 'Tu padre' : 'Tu madre'} · ${x.noble ? 'noble' : x.mujer ? 'plebeya' : 'plebeyo'}</small><b>${x.nombre}</b><i>${x.titulo}</i><em>${PD.textoBonos(x.bonos)}</em></div></button>`;
   };
   if (padPaso === 'historia' && estado.reino.padres) {
     const o = estado.reino.padres;
