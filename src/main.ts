@@ -13263,9 +13263,9 @@ function actualizarCombate(dt: number) {
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length;
-      if (soltero && estado.pueblo.reloj < GRACIA_DINASTIA) { // v0.99.268: la primera hora de reinado no se acaba la dinastía
+      if (soltero && estado.pueblo.reloj < GRACIA_DINASTIA) { // v0.99.268: al principio del reinado no se acaba la dinastía
         if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
-        avisar(`El Rey ha caído, pero se recupera en su castillo. Aviso: pasada la primera hora de reinado, si muere sin esposa se acaba la dinastía (quedan ${Math.ceil((GRACIA_DINASTIA - estado.pueblo.reloj) / 60)} min). Cásate pronto: Palacio, Harén.`, 'mal');
+        avisar(`El Rey ha caído, pero se recupera en su castillo. Aviso: cuando acabe este margen, si muere sin esposa se acaba la dinastía (quedan ${Math.ceil((GRACIA_DINASTIA - estado.pueblo.reloj) / 60)} min). Cásate pronto: Palacio, Harén.`, 'mal');
         return;
       }
       if (soltero && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
@@ -17969,7 +17969,7 @@ function tickPueblo(dt: number) {
 }
 let finPartida = false;
 /** v0.99.268: segundos de reinado antes de que morir soltero acabe la dinastía. */
-const GRACIA_DINASTIA = 3600;
+const GRACIA_DINASTIA = 5700; // v0.99.431: 95 min (eran 60): la Era Tribal dura más y el margen sigue acabando pasada la Tribal
 function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   if (finPartida) return;
   finPartida = true;
