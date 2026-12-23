@@ -63,7 +63,8 @@ body.ci #horda.abierta { display: block !important; position: fixed; z-index: 8;
 #ci-top.rey #ci-rec { visibility: hidden; }
 
 /* ---- la tira de edificios ---- */
-#tira-ed { position: fixed; z-index: 6; left: 50%; bottom: calc(8px + var(--ci-barra) + 6px); transform: translateX(-50%); width: min(1120px, calc(100vw - 12px)); padding: 6px 8px 8px; border-radius: 5px; animation: ci-sube .14s ease-out; }
+#tira-ed { position: fixed; z-index: 6; left: 50%; bottom: calc(8px + var(--ci-barra) + 6px); transform: translateX(-50%); width: max-content; max-width: min(1120px, calc(100vw - 12px)); padding: 6px 8px 8px; border-radius: 5px; animation: ci-sube .14s ease-out; }
+body.poniendo #tira-ed:not(:hover) #mc-cuerpo { display: none; } body.poniendo #tira-ed:not(:hover) .te-cab { margin: 0; } /* mientras se coloca solo queda la cabecera: el terreno se ve; con el cursor encima vuelven las fichas */
 @keyframes ci-sube { from { transform: translate(-50%, 12px); opacity: 0; } }
 .te-cab { display: flex; align-items: center; gap: 10px; min-height: 32px; margin-bottom: 6px; }
 #mc-subs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 3px; overflow-x: auto; scrollbar-width: none; }
@@ -123,7 +124,7 @@ body.ci:has(#tira-ed:not([hidden])) #lado-izq { max-height: calc(100vh - var(--c
 body.ci #aviso, body.ci.m-aerea #aviso { top: calc(var(--ci-alto) + 10px) !important; left: 50% !important; width: min(480px, calc(100vw - 700px)); min-width: 280px; }
 body.ci #carta-hito { top: calc(var(--ci-alto) + 12px); padding: 8px 14px 10px; }
 body.ci #b-accion { bottom: calc(var(--ci-barra) + 22px); }
-body.ci:has(#tira-ed:not([hidden])) #carta-hito { display: none; }
+body.ci:has(:is(#tira-ed, #barra-trazo, #barra-campos):not([hidden])) #carta-hito { display: none; }
 
 @media (max-width: 1250px) { #ci-rec .ci-r small { display: none; } #ci-barra .ci-b { min-width: 58px; } }
 @media (max-width: 999px) {
@@ -132,7 +133,8 @@ body.ci:has(#tira-ed:not([hidden])) #carta-hito { display: none; }
   #ci-barra .ci-b { min-width: 56px; height: 52px; grid-template-rows: 28px auto; font-size: 11px; padding: 1px 4px; flex: none; } #ci-barra .ci-b img { width: 28px; height: 28px; }
   .ci-lista, #ci-barra.rey .ci-lista { position: fixed; top: auto; bottom: 66px; left: 6px; right: 6px; transform: none; grid-template-columns: 1fr 1fr; } .ci-lista h5 { grid-column: 1 / -1; }
   .ci-hora, #ci-ciudad span { display: none; } #ci-ciudad { padding: 0 4px !important; } #ci-rec { justify-content: flex-start; } #ci-rec .ci-r { padding: 0 6px 0 4px; } #ci-rec .ci-r b { font-size: 14px; } #ci-rec .ci-r > img { width: 20px; height: 20px; }
-  #tira-ed { width: 100vw; bottom: 62px; border-radius: 0; } .te-cab label, #mc-busca { display: none; }
+  #tira-ed { width: 100vw; max-width: none; bottom: 62px; border-radius: 0; } .te-cab label, #mc-busca { display: none; }
+  body.ci.m-aerea #carta-hito, body.ci.m-aerea:has(#panel-ed:not([hidden])) #carta-hito { z-index: 5; left: auto; right: 8px; bottom: 70px; transform: none; max-width: calc(100vw - 236px); }
   body.ci #lado-izq { width: 210px; } body.ci #guia p, body.ci #balance { display: none; }
   body.ci #panel-ed { left: 6px; right: 6px; width: auto; top: auto; bottom: 68px; max-height: 58vh; }
   body.ci #aviso, body.ci.m-aerea #aviso { width: calc(100vw - 20px); top: calc(var(--ci-alto) + 60px) !important; }

@@ -7384,6 +7384,7 @@ function botonCi(id: string, nombre?: string): UIC.BotonCi | null {
   return { id, nombre: nombre ?? b.querySelector('span')?.textContent?.trim() ?? '', ico: id === 'b-mochila' ? iconoUI('mochila') : id === 'b-corona' ? spritesRey[0][0].toDataURL() : id === 'b-reinos' ? iconoUI('bandera') : id === 'b-ciudadania' ? iconoPanel.gente : b.querySelector('img')?.src ?? '', tecla: b.querySelector('kbd')?.textContent ?? '', nuevo: b.classList.contains('nuevo'), activo: b.classList.contains('activo'), ayuda: b.title.replace(/\s*\([^)]*\)$/, '') };
 }
 function pintarInterfaz() {
+  document.body.classList.toggle('poniendo', !!colocando);
   const c = estado.ciudad, ahora = RLJ.ahora(), h = CL.horaDe(ahora), rey = estado.modo === 'rey' && !!c, tiraAb = !$('tira-ed').hidden;
   const recursos: UIC.VistaCi['recursos'] = [];
   if (c) for (const el of document.querySelectorAll<HTMLElement>('#recursos .rec')) {
@@ -8323,7 +8324,7 @@ function pintarMenu() {
       const l = x.eds.filter((t) => visibleEd(t) && alAlcance(t) && filtroPuedo(t)).sort((a, b) => +disponible(b) - +disponible(a));
       return l.length ? `<section>${sb || subs.length < 2 ? '' : `<h6>${x.nombre}</h6>`}<div>${l.map(botonEd).join('')}</div></section>` : '';
     }).join('');
-    const lejos = (sb ? sb.eds : MCO.edificiosDe(ap)).filter((t) => { if (!visibleEd(t)) return false; const v = menuTodo; menuTodo = false; const a = alAlcance(t); menuTodo = v; return !a; }).length;
+    const lejos = (sb && subs.length > 1 ? sb.eds : MCO.edificiosDe(ap)).filter((t) => { if (!visibleEd(t)) return false; const v = menuTodo; menuTodo = false; const a = alAlcance(t); menuTodo = v; return !a; }).length;
     html = (html || `<p class="te-vacio">${menuSoloPuedo ? 'Nada que puedas pagar ahora.' : 'Aún no hay nada aquí: llega más adelante.'}</p>`) + btTodo(lejos);
   }
   const cu = $('mc-cuerpo'), x0 = cu.dataset.ap === menuAp + menuSub ? cu.scrollLeft : 0; cu.dataset.ap = menuAp + menuSub; cu.innerHTML = html; cu.scrollLeft = x0;
