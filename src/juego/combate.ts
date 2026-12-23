@@ -507,8 +507,6 @@ export const ladoPantalla = { f: (dx: number, _dy: number) => dx < 0 };
 const aIzquierda = (dx: number, dy: number) => ladoPantalla.f(dx, dy);
 /** Saurios de la oleada n (1, 2, 3…) según el nivel del castillo. */
 export const tamHorda = (oleada: number, nivelCastillo: number, era = 1) => 1 + Math.floor(oleada * 1.5) + (nivelCastillo - 1) * 2 + (era - 1) * 2;
-/** Hasta qué oleada cuenta la fuerza de la horda: crece con la ciudad (vecinos, castillo y era), no solo con el tiempo. Si la ciudad mengua, la siguiente viene más floja. */
-export const topeOleada = (vecinos: number, nivelCastillo: number, era: number) => 1 + Math.floor(vecinos / 12) + nivelCastillo + (era - 1) * 2;
 export const CAPTURA_S = 2.5, AGOTADA_S = 15, DIST_CAPTURA = 2.2, DIST_HUEVO = 2.6;
 
 export function nuevoCombate(): Combate {

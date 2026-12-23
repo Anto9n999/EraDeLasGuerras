@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as E from './economia';
 import * as BL from './balance';
 import * as C from './combate';
+import { DEJA, saquear, topeOleada } from './fuerzaHorda';
 import * as G from './guia';
 const ed = (id: number, tipo: E.TipoEd, asig: number) => ({ id, tipo, x: id * 4, y: 9, nivel: 1, obra: 0, obraTotal: 1, factor: 1, asig }) as E.Edificio;
 const ciudad = { nombre: 'P', x: 0, y: 0, radio: 14, nivel: 1 } as E.Ciudad;
@@ -12,10 +13,11 @@ describe('segunda ronda', () => {
     E.quitarLimites(e); expect(E.libres(e)).toBe(0); expect(BL.diagnostico(e, ciudad).find((x) => x.id === 'trabajo')!.arregla).toBeUndefined();
   });
   it('la horda no pasa de lo que ha crecido la ciudad, y afloja si la ciudad mengua', () => {
-    expect(C.topeOleada(20, 2, 1)).toBeGreaterThanOrEqual(2); // la primera, a su hora y con su tamaño
-    expect(C.topeOleada(64, 3, 2)).toBeGreaterThanOrEqual(5); // quien va al ritmo previsto no lo nota
-    expect(C.topeOleada(25, 2, 1)).toBeLessThan(8); expect(C.topeOleada(78, 4, 2)).toBeLessThan(C.topeOleada(139, 4, 2));
+    expect(topeOleada(20)).toBeGreaterThanOrEqual(1); // la primera, a su hora y con su tamaño
+    for (const p of [30, 60, 150, 400, 1200]) expect(topeOleada(p)).toBeGreaterThan(1 + Math.floor((E.segundosHasta(p) - C.PRIMERA_HORDA) / C.ENTRE_HORDAS)); // quien va al ritmo previsto no lo nota
+    expect(topeOleada(25)).toBeLessThan(5); expect(topeOleada(78)).toBeLessThan(topeOleada(139)); expect(topeOleada(90)).toBeLessThan(11);
   });
+  it('una horda nunca vacía los almacenes', () => { let q = 1, r = 1000; for (let i = 0; i < 60; i++) { const s = saquear(q, 0.06); q = s.queda; r *= s.mult; } expect(r).toBeCloseTo(1000 * DEJA); });
   it('contratar cuesta más cuantos más soldados hay', () => { expect(C.precioContrato('lancero', 10)).toBeGreaterThan(C.precioContrato('lancero', 0)); });
   it('sin campamento al alcance, el objetivo pasa al siguiente', () => {
     const g = { paso: G.PASOS.findIndex((p) => p.id === 'campamento'), oculta: false }, c = { ciudad, eco: E.nuevaEconomia(), soldados: 0, hordasSuperadas: 1, campamentos: 0 };
