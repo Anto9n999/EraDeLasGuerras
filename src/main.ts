@@ -2076,7 +2076,7 @@ let escalaRender = 1;
 const adapta = RD.nuevoAdapta();
 let calidad: RD.Calidad = (() => { try { const v = localStorage.getItem('era.calidad'); return (v === 'alta' || v === 'media' || v === 'baja') ? v : 'auto'; } catch { return 'auto'; } })();
 function escalaObjetivo(): number {
-  if (usaTercera()) return 1;
+  if (usaTercera()) return 1; if (en3D()) return Math.min(1, 1 / dpr); // en 3D aquí solo van letreros y marcas: siempre nítidos (lo pesado va en los otros lienzos)
   if (calidad !== 'auto') return RD.escalaFija(calidad, dpr);
   const l = RD.escalones(dpr); return l[Math.min(adapta.paso, l.length - 1)];
 }
@@ -2145,6 +2145,8 @@ let lienzo3 = '';
 function desvio3(px: number, py: number, s: number): [number, number] { const { giro, alto } = v3d!.motor.cam, k = ESC3D.pixeles(s), a = (px - cam.W / 2) / k, b = (py - cam.H / 2) / k / Math.sin(alto), S = Math.sin(giro), C = Math.cos(giro); return [a * S + b * C, -a * C + b * S]; }
 /** sube o baja la cámara desde donde se ha pedido, no desde donde va llegando (si no, se comía parte del movimiento) */
 function inclinarCam(d: number) { const min = ESC3D.altoMinimo(cam.H, ESC3D.pixeles(cam.s)); alto3 = Math.max(min, Math.min(ESC3D.ALTO_MAXIMO, Math.max(min, alto3) + d)); }
+/** velocidad de la cámara libre (píxeles de pantalla por segundo, en los ejes del mapa) y de su giro */
+const velCam = { x: 0, y: 0, g: 0, t: 0 };
 let anclaZoom: [number, number] | null = null; // punto de la pantalla que se queda quieto al acercar o alejar
 function cargarVista3D() {
   if (v3d || v3dCarga) return; v3dCarga = true; const programas = import('./tres/lejos').then((L) => L.compilarLejos($<HTMLCanvasElement>('juegolejos'))); programas.catch(() => { /* salta más abajo */ });
@@ -4321,14 +4323,14 @@ function factorEter(x: number, y: number, dx: number, dy: number): number {
   const c = MRA.corrienteEter(x, y), m = Math.hypot(dx, dy) || 1; return c ? MRA.eterFavor(c, dx / m, dy / m) : 1;
 }
 function dibujarEter() { // ríos de luz azul visibles cuando se vuela o desde la era 5
-  if (!monturaVuela() && E.eraDe(estado.eco) < 5) return;
+  if ((!monturaVuela() && E.eraDe(estado.eco) < 5) || cam.s < 0.5) return; // con medio mundo a la vista solo eran rayas
   const w = cam.W / 2 / cam.s, ms = performance.now() / 400;
   ctx.save(); ctx.lineWidth = Math.max(2, 5 * cam.s); ctx.lineCap = 'round';
   for (let k = 0; k < MRA.N_ETER; k++) {
     const yc = MRA.yCorrienteEter(k, cam.x); if (Math.abs(yc - cam.y) > cam.H / 2 / cam.s + 40) continue;
-    const s = k % 2 ? -1 : 1; ctx.strokeStyle = 'rgba(120,200,255,0.35)'; ctx.beginPath();
+    const s = k % 2 ? -1 : 1; ctx.strokeStyle = `rgba(120,200,255,${lejos3 ? 0.14 : 0.35})`; ctx.beginPath();
     for (let i = -w; i <= w; i += 24) { const q = aPantalla(cam, cam.x + i, MRA.yCorrienteEter(k, cam.x + i)); i === -w ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); }
-    ctx.stroke(); ctx.strokeStyle = 'rgba(220,245,255,0.7)'; ctx.setLineDash([10 * cam.s, 40 * cam.s]); ctx.lineDashOffset = -s * ms * 20 * cam.s; ctx.stroke(); ctx.setLineDash([]);
+    ctx.stroke(); ctx.strokeStyle = `rgba(220,245,255,${lejos3 ? 0.22 : 0.7})`; ctx.setLineDash([10 * cam.s, 40 * cam.s]); ctx.lineDashOffset = -s * ms * 20 * cam.s; ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.restore();
 }
@@ -6616,7 +6618,7 @@ function zoomAlrededor(f: number, px: number, py: number) {
 
 const punteros = new Map<number, { x: number; y: number }>();
 let arrastre: { gira?: boolean; x: number; y: number; cx: number; cy: number; movido: boolean } | null = null;
-let pellizco: { d: number; a?: number } | null = null;
+let pellizco: { d: number; a?: number; m?: [number, number] } | null = null;
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId); ratonPx = [e.clientX, e.clientY];
   punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -6696,20 +6698,20 @@ canvas.addEventListener('pointermove', (e) => {
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (en3D()) { const g = Math.atan2(b.y - a.y, b.x - a.x); if (pellizco.a !== undefined) v3d!.motor.cam.giro += Math.atan2(Math.sin(g - pellizco.a), Math.cos(g - pellizco.a)); pellizco.a = g; }
     zoomAlrededor(d / pellizco.d, ((a.x + b.x) / 2) * dpr, ((a.y + b.y) / 2) * dpr);
-    pellizco.d = d;
+    pellizco.d = d; if (en3D() && estado.modo === 'aerea') { const mx = ((a.x + b.x) / 2) * dpr, my = ((a.y + b.y) / 2) * dpr; if (pellizco.m) { const p = plano3(...pellizco.m), q = plano3(mx, my); cam.x -= q[0] - p[0]; cam.y -= q[1] - p[1]; } pellizco.m = [mx, my]; } // con dos dedos también se arrastra
     return;
   }
   if (!arrastre) return;
   const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
   if (!arrastre.movido && Math.hypot(dx, dy) > 6) {
-    arrastre.movido = true;
+    arrastre.movido = true; velCam.x = velCam.y = velCam.g = 0; velCam.t = performance.now();
     canvas.classList.add('arrastrando');
     arrastre.cx = cam.x; arrastre.cy = cam.y; arrastre.x = e.clientX; arrastre.y = e.clientY;
   }
   if (arrastre.movido && en3D()) {
     const mo = v3d!.motor;
     if (arrastre.gira) { mo.cam.giro -= (e.clientX - arrastre.x) * 0.008; inclinarCam((e.clientY - arrastre.y) * 0.006); }
-    else { const a = plano3(arrastre.x * dpr, arrastre.y * dpr), b = plano3(e.clientX * dpr, e.clientY * dpr); cam.x -= b[0] - a[0]; cam.y -= b[1] - a[1]; }
+    else { const a = plano3(arrastre.x * dpr, arrastre.y * dpr), b = plano3(e.clientX * dpr, e.clientY * dpr); cam.x -= b[0] - a[0]; cam.y -= b[1] - a[1]; const t = performance.now(), d = Math.max(8, Math.min(80, t - velCam.t)) / 1000, k = ESC3D.pixeles(cam.s), f = 1 - Math.exp(-d * 25); velCam.t = t; velCam.x += (-((b[0] - a[0]) * k) / d - velCam.x) * f; velCam.y += (-((b[1] - a[1]) * k) / d - velCam.y) * f; } // al soltar sigue un poco: inercia
     arrastre.x = e.clientX; arrastre.y = e.clientY; arrastre.cx = cam.x; arrastre.cy = cam.y;
   } else if (arrastre.movido) {
     cam.x = arrastre.cx - ((e.clientX - arrastre.x) * dpr) / cam.s;
@@ -6736,7 +6738,7 @@ const soltar = (e: PointerEvent) => {
   const eraClic = arrastre && !arrastre.movido && punteros.size === 1;
   punteros.delete(e.pointerId);
   if (punteros.size < 2) pellizco = null;
-  if (punteros.size === 0) { arrastre = null; canvas.classList.remove('arrastrando'); }
+  if (punteros.size === 0) { if (arrastre?.movido && (e.type !== 'pointerup' || performance.now() - velCam.t > 70)) velCam.x = velCam.y = 0; if (!arrastre?.movido) velCam.x = velCam.y = 0; arrastre = null; canvas.classList.remove('arrastrando'); }
   if (eraClic && e.type === 'pointerup' && en3D() && !lejos3 && !colocando && !(eligiendoSitio && !estado.ciudad)) { const q = v3d!.edificioEn(e.clientX * dpr, e.clientY * dpr); if (q !== null) { seleccionar(q); return; } } // VISTA 3D: se toca el edificio que se ve, no la casilla de detrás
   if (eraClic && e.type === 'pointerup') clicEnMundo(aMundo(e.clientX, e.clientY));
 };
@@ -9144,7 +9146,7 @@ const enPeligro = () => { const r = estado.rey; return estado.mil.unidades.some(
 /** teclas de cámara: se mantienen pulsadas y gira o sube de seguido */
 function teclasCamara(dt: number) {
   if (!en3D() || enInicio || escribiendo()) return; const mo = v3d!.motor.cam;
-  if (teclas.has('Comma')) mo.giro += dt * 1.9; if (teclas.has('Period')) mo.giro -= dt * 1.9;
+  const g = (teclas.has('Comma') ? 1.9 : 0) - (teclas.has('Period') ? 1.9 : 0); velCam.g += (g - velCam.g) * (1 - Math.exp(-dt * (g ? 12 : 7))); if (!g && Math.abs(velCam.g) < 0.02) velCam.g = 0; if (!arrastre) mo.giro += velCam.g * dt;
   if (teclas.has('PageUp')) inclinarCam(dt * 0.9); if (teclas.has('PageDown')) inclinarCam(-dt * 0.9);
 }
 // ---------------- El tiempo en tus manos (solo «Un jugador») ----------------
@@ -9217,9 +9219,8 @@ function actualizar(dt: number) {
   if (!estado.ciudad && estado.modo !== 'aerea') { estado.modo = 'aerea'; actualizarBotones(); }
 
   if (estado.modo === 'aerea') {
-    const v = ((600 * dpr) / cam.s) * (correr ? 2.5 : 1);
-    cam.x += dx * v * dtCam;
-    cam.y += dy * v * dtCam;
+    const k3 = en3D() ? ESC3D.pixeles(cam.s) : cam.s, v = ((ESC3D.VEL_CAMARA * dpr) / k3) * (correr ? 2.5 : 1);
+    if (!arrastre && dtCam) { const q = v * k3 / Math.max(1, Math.hypot(dx, dy)); velCam.x = ESC3D.empuje(velCam.x, dx * q, dtCam); velCam.y = ESC3D.empuje(velCam.y, dy * q, dtCam); cam.x += (velCam.x / k3) * dtCam; cam.y += (velCam.y / k3) * dtCam; }
     if (!estado.ciudad) { cam.x += jx * v * dtCam; cam.y += jy * v * dtCam; dx = 0; dy = 0; } else { dx = jx; dy = jy; }
   } else {
     dx += jx; dy += jy;
@@ -10593,15 +10594,23 @@ function dibujar() {
   nombresMapa();
 }
 /** los nombres de mares y comarcas, al alejarse */
+/** De lejos, pocos nombres y separados: para cada escalón de zoom se eligen de una vez en todo el mundo, así no aparecen y desaparecen al mover la cámara */
+const nombresEsc = new Map<number, ReturnType<typeof M.nombres>>();
+function nombresLejos(k: number) {
+  const e = Math.round(Math.log2(k) * 2) / 2; let l = nombresEsc.get(e); if (l) return l;
+  const mira = (n: { x: number; y: number }, i: number) => (i * 2654435761 + n.x * 7 + n.y * 13) >>> 0, sep = (330 * dpr) / 2 ** e, ya = new Map<string, { x: number; y: number }[]>(); l = [];
+  for (const n of M.nombres().map((n, i) => ({ n, h: mira(n, i) })).sort((a, b) => a.h - b.h).map((q) => q.n)) { const i = Math.floor(n.x / sep), j = Math.floor(n.y / sep); let libre = true; for (let b = -1; b < 2 && libre; b++) for (let a = -1; a < 2; a++) if (ya.get(i + a + ',' + (j + b))?.some((q) => Math.hypot(q.x - n.x, q.y - n.y) < sep)) { libre = false; break; } if (!libre) continue; const q = i + ',' + j; ya.set(q, [...(ya.get(q) ?? []), n]); l.push(n); }
+  if (nombresEsc.size > 40) nombresEsc.clear(); nombresEsc.set(e, l); return l;
+}
 function nombresMapa() {
   const s = cam.s;
   if (s < 3) {
-    const ya: [number, number][] = [];
-    for (const n of M.nombres()) {
-      if (n.tipo === 'lugar' && s < 0.11) continue;
+    const k = lejos3 ? ESC3D.pixeles(s) : s, c = estado.ciudad && lejos3 ? aPantalla(cam, estado.ciudad.x, estado.ciudad.y) : null;
+    for (const n of lejos3 ? nombresLejos(k) : M.nombres()) {
+      if (!lejos3 && n.tipo === 'lugar' && s < 0.11) continue;
       const [x, y] = aPantalla(cam, n.x, n.y);
       if (x < -200 || y < -50 || x > cam.W + 200 || y > cam.H + 50) continue;
-      if (lejos3) { if (ya.some(([a, b]) => Math.abs(a - x) < 118 * dpr && Math.abs(b - y) < 20 * dpr)) continue; ya.push([x, y]); } // de lejos no se pisan unos a otros
+      if (c && Math.abs(c[0] - x) < 190 * dpr && Math.abs(c[1] - y) < 34 * dpr) continue; // no pisa el nombre de tu ciudad
       rotulo(n.texto, x, y, n.tipo === 'mar' ? 14 : 13, n.tipo === 'mar' ? '#cfe6ff' : '#f6ead2', n.tipo === 'mar');
     }
   }
@@ -10928,8 +10937,7 @@ function dibujarLejos3D() {
   v.dibujar(ahora, !!c, cam.y >= M.Y_SUP ? Math.floor(ahora / 500) : c ? niebla.size : -2, chica);
   // 3) encima, en 2D: personajes, letreros, órdenes y tiempo
   MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H); cargas3 = []; sueltos3 = [];
-  dibujarConvoyes(); dibujarFlota(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
-  const objs = listaObjetos(ajenas, c, s); objs.sort((a, b) => a.y - b.y);
+  const objs = objetosLejos(ajenas, c, chica); objs.sort((a, b) => a.y - b.y);
   for (const o of objs) {
     if (o.ed && (!chica || v3d!.tieneModelo((o.ed as Edificio).tipo, era))) continue;
     if (o.cas && c && (v3d!.castillo3D(c) || nucleoCastillo().size)) { if (estado.modo === 'rey') continue; rotuloCiudad(c); continue; }
@@ -10937,10 +10945,29 @@ function dibujarLejos3D() {
   }
   if (s >= 5) for (const q of lugs) if (q.rot && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -50 && x < cam.W + 200 && y < cam.H + 200) q.rot(x, y - (q.alto / 48) * 0.62 * v.cam.agr * v.cam.k - 8 * dpr); }
   for (const q of ajenas) rotuloCapital(q);
-  dibujarConvoyes(true); dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
+  dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
+  dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarClima(); barraEd();
   if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
   nombresMapa();
+}
+/** DE LEJOS (como un mapa): letreros de ciudades y sitios, tu ejército y el Rey. Ni gente, ni animales, ni avisos: el juego sigue igual por debajo, pero no se pinta */
+function objetosLejos(ajenas: CiudadPublica[], c: Ciudad | null, chica: boolean): Obj[] {
+  const s = cam.s, objs: Obj[] = [], era = eraVista(), R = Math.hypot(cam.W, cam.H / Math.sin(v3l!.cam.alto)) / 2 / v3l!.cam.k + 16, enV = (x: number, y: number) => Math.abs(x - cam.x) < R && Math.abs(y - cam.y) < R, pon = (y: number, f: () => void) => { objs.push({ y, f }); };
+  for (const v of ajenas) pon(v.y + 1.5, () => dibujarCastilloAjeno(v));
+  if (chica) for (const b of estado.eco.edificios) if (enV(b.x, b.y) && !v3d!.tieneModelo(b.tipo, era)) objs.push({ y: b.y + HU.tam(b)[1], ed: b, f: () => dibujarEdificio(b) });
+  for (const u of estado.mil.unidades) if ((u.bando !== 'salvaje' || u.horda) && enV(u.x, u.y) && (u.zona !== MZV.ZONA || MZV.descubierto(u.x, u.y)) && (u.bando === 'rey' || vigilado(u.x, u.y))) pon(u.y, () => dibujarUnidad(u));
+  for (const { d, p } of poblacionesVisibles()) pon(p.y + 1.5, () => dibujarImperio(d, p));
+  for (const q of hieloVisibles()) pon(q.y + 1.5, () => dibujarCiudadHielo(q)); for (const q of reinosVisibles()) pon(q.y + 1.5, () => dibujarCiudadReino(q));
+  for (const l of puertosVisibles()) pon(l.y + 3, () => dibujarPuertoLibre(l)); for (const p of pasosVisibles()) pon(p.y + 1, () => dibujarPaso(p)); for (const m of maravillasVisibles()) pon(m.y + 3, () => dibujarMaravilla(m));
+  objsSaga(objs); pon(-1e8, dibujarSueloSaga); pon(1e9, dibujarEncargoComarca);
+  for (const l of leyendasVisibles()) if (!leyenda3(l)) pon(l.y, () => dibujarLeyenda(l)); for (const g of jefesVisibles()) pon(g.y, () => dibujarGuarida(g)); for (const l of lugaresPNVisibles()) pon(l.y, () => dibujarLugarPN(l));
+  for (const g of arcanasVisibles()) pon(g.y, () => dibujarGuaridaArcana(g)); for (const n of nidosDragonVisibles()) pon(n.y, () => dibujarNidoDragon(n)); for (const y of antiguosVisibles()) pon(y.y, () => dibujarAntiguo(y));
+  for (const p of estado.z4.puestos ?? []) if (enV(p.x, p.y)) pon(p.y, () => dibujarPuesto(p)); for (const q of estado.hielo.colonias) if (enV(q.x, q.y)) { pon(q.y, () => dibujarColoniaHielo(q)); pon(q.y + 1, () => dibujarCalderaMapa(q)); }
+  if (cam.y >= M.Y_SUP && s >= 2) { for (const b of bocasVisibles()) pon(b.y, () => dibujarBoca(b)); if (s >= 3) for (const y of yacimientosVisibles()) pon(y.y, () => dibujarYacimiento(y)); }
+  if (volcanCiudad && volcanFase !== 'calma') pon(1e9, dibujarVolcan);
+  if (c) objs.push({ y: c.y + 1.5, cas: true, f: () => dibujarCastillo(c) }); if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, rey: true, f: dibujarRey });
+  for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) pon(cp.mision.y, () => dibujarPuestoComp(cp)); for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) pon(o.vy, () => dibujarOtroRey(o));
+  return objs;
 }
 /** las calles vistas de lejos: una raya del color del firme de cada era */
 function callesLejos(calles: Set<number>, era: number) { if (cam.s < 1.2) return; ctx.fillStyle = ['#b8885c', '#b8885c', '#d8b87c', '#9a948e', '#6a6670', '#dcd8e4', '#8aa4c4'][era] ?? '#9a948e'; for (const k of calles) { const [x, y] = K.deClave(k), [a, b] = aPantalla(cam, x, y); if (a > -9 && b > -9 && a < cam.W && b < cam.H) ctx.fillRect(a, b, Math.ceil(cam.s), Math.ceil(cam.s)); } }
@@ -11788,7 +11815,7 @@ function rotulo(t: string, x: number, y: number, tam: number, color: string, cur
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (x > 0 && x < ctx.canvas.width) { const m = Math.min(ctx.canvas.width / 2, ctx.measureText(t).width / 2 + 5 * dpr); x = Math.max(m, Math.min(ctx.canvas.width - m, x)); } // lo que se ve no se corta por el borde
-  ctx.lineWidth = 3 * dpr;
+  ctx.lineWidth = 3 * dpr; ctx.lineJoin = 'round';
   ctx.strokeStyle = 'rgba(20,12,4,0.85)';
   ctx.strokeText(t, x, y);
   ctx.fillStyle = color;

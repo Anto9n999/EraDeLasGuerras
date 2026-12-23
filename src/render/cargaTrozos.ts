@@ -42,14 +42,15 @@ function recibir(t: Worker, d: { cx: number; cy: number; ver: number; t?: M.Troz
 /** VISTA DE LEJOS: bloques de terreno a grandes trazos (src/tres/lectura.ts). `siguientes` da los más urgentes; `llega` los recibe */
 export interface BloqueLejos { p: number; x: number; y: number; d: Uint8Array; s: Uint8Array }
 export const lejos: { siguientes: ((n: number) => [number, number, number][]) | null; llega: ((b: BloqueLejos[]) => void) | null; falla: () => void } = { siguientes: null, llega: null, falla: () => {} };
-function recibirLejos(t: Worker, l: BloqueLejos[], ver: number) { libres.push(t); if (ver === M.versionTerreno) lejos.llega?.(l); else lejos.falla(); despachar(); }
-/** reparte el trabajo de la vista de lejos entre los hilos libres (deja uno para los trozos si hay cola) */
+let enLejos = 0;
+function recibirLejos(t: Worker, l: BloqueLejos[], ver: number) { enLejos--; libres.push(t); if (ver === M.versionTerreno) lejos.llega?.(l); else lejos.falla(); despachar(); }
+/** reparte el trabajo de la vista de lejos entre los hilos libres (si hay trozos en cola, como mucho la mitad de los hilos) */
 export function repartirLejos() {
   if (apagado || !lejos.siguientes) return;
-  while (libres.length > (cola.length && hilos.length > 1 ? 1 : 0)) {
+  while (libres.length && (!cola.length || enLejos < Math.max(1, hilos.length >> 1))) {
     const l = lejos.siguientes(3); if (!l.length) return;
     const t = libres.pop()!, ver = M.versionTerreno, prot = verDada.get(t) === ver ? undefined : M.protegidosLista();
-    verDada.set(t, ver); t.postMessage({ tipo: 'lejos', ls, semilla: M.SEMILLA, ver, prot, l });
+    enLejos++; verDada.set(t, ver); t.postMessage({ tipo: 'lejos', ls, semilla: M.SEMILLA, ver, prot, l });
   }
 }
 function despachar() {
