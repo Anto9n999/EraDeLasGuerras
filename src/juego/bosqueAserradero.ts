@@ -9,7 +9,7 @@ import { rectDe } from './huella';
  *  `m`: ya ha sido adulto alguna vez (cuenta para la madera). `s`: es un árbol silvestre del mapa, aún sin cortar */
 export interface ArbolParcela { k: number; t: number; m?: 1; s?: 1 }
 /** lo que hace falta de un edificio */
-export interface Aserradero { tipo: string; x: number; y: number; nivel: number; obra: number; rot?: number; vivero?: boolean; arboles?: ArbolParcela[]; /** segundos de tala acumulados */ tala?: number; /** segundos que lleva el guardabosques con el próximo brote */ siembra?: number }
+export interface Aserradero { tipo: string; x: number; y: number; nivel: number; obra: number; rot?: number; vivero?: boolean; arboles?: ArbolParcela[]; /** partida de antes sin hueco para la parcela: rinde según el terreno */ sinSitio?: 1; /** segundos de tala acumulados */ tala?: number; /** segundos que lleva el guardabosques con el próximo brote */ siembra?: number }
 /** la economía, para gastar las semillas del Rey */
 export interface ConSemillas { edificios: Aserradero[]; semillas?: number }
 
@@ -52,7 +52,8 @@ export function quitaCasilla(b: Aserradero, x: number, y: number): boolean {
 /** elige sola las casillas más cercanas hasta llenar; primero las que ya tienen árbol */
 export function rellenar(b: Aserradero, puede: (x: number, y: number) => boolean, silvestre: (x: number, y: number) => boolean): number {
   const r = rectDe(b as Parameters<typeof rectDe>[0]), cx = r.x + r.w / 2 - 0.5, cy = r.y + r.h / 2 - 0.5, l: [number, number, number, boolean][] = [];
-  for (let y = r.y - ALCANCE; y < r.y + r.h + ALCANCE; y++) for (let x = r.x - ALCANCE; x < r.x + r.w + ALCANCE; x++) if (puede(x, y)) { const s = silvestre(x, y); l.push([Math.hypot(x - cx, y - cy) - (s ? 2.5 : 0), x, y, s]); }
+  for (let y = r.y - ALCANCE; y < r.y + r.h + ALCANCE; y++) for (let x = r.x - ALCANCE; x < r.x + r.w + ALCANCE; x++) if (puede(x, y)) l.push([Math.hypot(x - cx, y - cy), x, y, silvestre(x, y)]);
+  const arb = l.filter((q) => q[3]); for (const q of l) if (q[3]) q[0] -= 5; else { let d = 6; for (const a of arb) d = Math.min(d, Math.hypot(a[1] - q[1], a[2] - q[2])); q[0] += d * 0.9; } // las vacías, camino de los árboles
   l.sort((p, q) => p[0] - q[0]); let n = 0;
   for (let puso = true; puso;) { puso = false; for (const [, x, y, s] of l) if (ponCasilla(b, x, y, s)) { n++; puso = true; break; } }
   return n;
@@ -76,6 +77,15 @@ export function plantarSemilla(eco: ConSemillas, x: number, y: number): boolean 
 /** lo que rinde según sus árboles: con la parcela llena, como el mejor bosque de antes. Los brotes que nunca han sido adultos no cuentan */
 export const factorArboles = (b: Aserradero): number => (1.5 * arbolesDe(b).filter((a) => a.m).length) / maxArboles(b.nivel);
 
+/** Partidas de antes: el aserradero ya puesto recibe su parcela llena de árboles, para que nadie se quede sin madera de golpe.
+ *  Si alrededor no caben ni la mitad, se queda con la regla de antes (`sinSitio`). */
+export function adoptar(b: Aserradero, puede: (x: number, y: number) => boolean, silvestre: (x: number, y: number) => boolean): boolean {
+  if (b.tipo !== 'aserradero' || b.arboles || b.sinSitio) return false;
+  b.arboles = []; rellenar(b, puede, silvestre);
+  if (b.arboles.length < maxArboles(b.nivel) / 2) { delete b.arboles; b.sinSitio = 1; return false; }
+  for (const a of arbolesDe(b)) { a.t = CRECE; a.m = 1; }
+  return true;
+}
 /** Pasa el tiempo: los árboles crecen y, si hay leñadores (`ritmo` 0-1), cortan los hechos y replantan. Devuelve los árboles cortados. */
 export function avanzar(b: Aserradero, dt: number, ritmo: number): ArbolParcela[] {
   const l = arbolesDe(b), caidos: ArbolParcela[] = [];
@@ -87,6 +97,17 @@ export function avanzar(b: Aserradero, dt: number, ritmo: number): ArbolParcela[
   const cada = CICLO / n; b.tala = Math.min(CICLO, (b.tala ?? 0) + dt * ritmo);
   while (b.tala >= cada) { const a = l.find(listo); if (!a) break; b.tala -= cada; caidos.push({ ...a }); a.t = 0; delete a.s; l.push(l.splice(l.indexOf(a), 1)[0]); } // al final de la cola: se turnan
   return caidos;
+}
+/** Avisa de cada árbol que cae (main.ts: el golpe, las hojas y la madera de su especie). Se llama antes de limpiar la casilla. */
+export const alCaer: { f: ((b: Aserradero, x: number, y: number, silvestre: boolean, madera: number) => void) | null } = { f: null };
+/** Por qué no da madera (null: va bien). Lo dice la ficha. */
+export function porQueNo(b: Aserradero, trabajadores: number): string | null {
+  const l = arbolesDe(b), vivos = l.filter((a) => a.t >= 0);
+  if (!l.length) return 'No da madera porque no tiene parcelas de árboles. Pulsa «Elegir parcelas» y marca casillas a su lado.';
+  if (!vivos.length) return 'No da madera porque sus parcelas están vacías. Planta brotes o elige casillas que ya tengan árboles.';
+  if (!trabajadores) return 'No da madera porque no tiene leñadores. Asígnale trabajadores.';
+  if (!l.some((a) => a.m)) { const s = CRECE - Math.max(...vivos.map((a) => a.t)); return `Aún no da madera: los brotes están creciendo. El primero se podrá cortar en ${s > 90 ? Math.ceil(s / 60) + ' minutos' : Math.ceil(s) + ' segundos'}.`; }
+  return null;
 }
 /** el árbol al que va el i-ésimo leñador (null: no hay ninguno hecho) */
 export function arbolDeTurno(b: Aserradero, i: number): [number, number] | null { const l = arbolesDe(b).filter(listo); return l.length ? deClave(l[i % Math.min(l.length, 3)].k) : null; }
