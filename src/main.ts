@@ -11838,9 +11838,11 @@ function aLaVista(t: string, x: number, y: number, tam: number) {
   const m = ctx.measureText(IC.quitarEmojis(t)).width / 2 + 10 * dpr, col = $('lado-izq').getBoundingClientRect(), izq = col.width && y < (col.bottom + 12) * dpr ? col.right * dpr : 0;
   return Math.max(izq + m, Math.min(cam.W - m, x));
 }
+/** el punto más bajo del castillo en la pantalla: girado, la puerta puede quedar detrás */
+function pieCastillo(c: Ciudad): [number, number] { const r = rectCastillo(c), P = [[0, 0], [r.w, 0], [0, r.h], [r.w, r.h]].map(([a, b]) => aPantalla(cam, r.x + a, r.y + b)); return [P.reduce((s, p) => s + p[0], 0) / 4, Math.max(...P.map((p) => p[1]))]; }
 /** el nombre de la ciudad, a la puerta del castillo; si el Rey está ahí, por debajo de sus pies */
 function rotuloCiudad(c: Ciudad) {
-  const t = `${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, pr = frenteCastillo(c, 2), [x, y0] = aPantalla(cam, pr.x, pr.y), [rx, ry] = aPantalla(cam, estado.rey.x, estado.rey.y), e = esc3(); let y = y0 + 10 * dpr;
+  const t = `${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, [x, y0] = c.rot ? pieCastillo(c) : aPantalla(cam, c.x, c.y + 2), [rx, ry] = aPantalla(cam, estado.rey.x, estado.rey.y), e = esc3(); let y = y0 + 10 * dpr;
   if (Math.abs(rx - x) < t.length * 4.6 * dpr + 14 * e && ry > y - 8 * dpr && ry - 50 * e < y + 10 * dpr) y = ry + 16 * dpr;
   rotulo(t, x, y, 15, '#fff3c4');
 }
