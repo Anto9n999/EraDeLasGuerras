@@ -35,6 +35,11 @@ describe('tutorial guiado', () => {
       expect(p.foco!(base())).toBe(`[data-ed="${id}"]`);
     }
   });
+  it('el paso del aserradero no acaba hasta que tiene árboles, y dice qué pulsar', () => {
+    const p = TU.NUCLEO.find((q) => q.id === 'aserradero')!, c = (sinArboles: TU.CtxTut['sinArboles']) => ({ ...base(), tiene: { aserradero: true }, sinArboles });
+    for (const [q, foco, txt] of [['elegir', '#bca-llenar', /Llenar solo/], ['plantar', '#bca-plantar', /Plantar/], ['cerrada', null, /Elegir parcelas/]] as const) { expect(p.hecho(c(q))).toBe(false); expect(p.foco!(c(q))).toBe(foco); expect(p.texto(true, c(q))).toMatch(txt); }
+    expect(p.hecho(c(null))).toBe(true);
+  });
   it('saltar y repetir', () => {
     const e = TU.nuevoTut(); TU.saltar(e); expect(TU.actual(e, base())).toBeNull();
     TU.repetir(e); expect(TU.actual(e, base())?.id).toBe('mover');

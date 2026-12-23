@@ -8461,9 +8461,9 @@ function elegirCampos(id: number | null) {
 }
 function barraCampos() {
   const b = granjaCampos(), el = $('barra-campos'); el.hidden = !b; document.body.classList.toggle('eligiendo-campos', !!b); if (!b) { campoDe = null; return; }
-  const bp = $('bca-plantar') as HTMLButtonElement; bp.hidden = true;
-  if (b.tipo === 'aserradero') { const l = BA.arbolesDe(b), v = l.filter((a) => a.t < 0).length, max = BA.maxArboles(b.nivel); $('bca-texto').innerHTML = `<b>Parcelas del aserradero: ${l.length} de ${max} · con árbol: ${l.length - v}</b><br><small>${v ? 'Las casillas vacías no dan madera hasta que plantas y el brote crece.' : 'Toca casillas a su lado. Si ya tienen un árbol, cuenta. Toca una tuya para quitarla.'}</small>`; ($('bca-llenar') as HTMLButtonElement).disabled = l.length >= max; if (v) { bp.hidden = false; bp.textContent = `Plantar ${v} (${textoBrotes(v)})`; bp.disabled = estado.eco.rec.oro < costeBrotes(v); } return; }
-  const n = PA.camposDe(b).length, m = PA.maxCampos(b.nivel); $('bca-texto').innerHTML = `<b>Campos de la granja: ${n} de ${m}</b><br><small>Toca las casillas de al lado para añadirlas; toca un campo para quitarlo. Cosecha: ${Math.round((PA.bonoCampos(b) / PA.BONO_PARCELA) * 100)} %</small>`; ($('bca-llenar') as HTMLButtonElement).disabled = n >= m;
+  const bp = $('bca-plantar') as HTMLButtonElement; bp.hidden = true; const manda = (id: string) => { for (const q of ['bca-llenar', 'bca-plantar', 'bca-listo']) $(q).classList.toggle('ok', q === id); }; // en verde, lo que toca ahora
+  if (b.tipo === 'aserradero') { const l = BA.arbolesDe(b), v = l.filter((a) => a.t < 0).length, max = BA.maxArboles(b.nivel); $('bca-texto').innerHTML = `<b>Parcelas del aserradero: ${l.length} de ${max} · con árbol: ${l.length - v}</b><br><small>${v ? 'Las casillas vacías no dan madera hasta que plantas y el brote crece.' : l.length ? 'Toca casillas a su lado. Si ya tienen un árbol, cuenta. Toca una tuya para quitarla.' : 'Sin árboles no da madera: llénalo solo o toca las casillas verdes de su lado.'}</small>`; ($('bca-llenar') as HTMLButtonElement).disabled = l.length >= max; if (v) { bp.hidden = false; bp.textContent = `Plantar ${v} (${textoBrotes(v)})`; bp.disabled = estado.eco.rec.oro < costeBrotes(v); } manda(!l.length ? 'bca-llenar' : v && !bp.disabled ? 'bca-plantar' : 'bca-listo'); return; }
+  const n = PA.camposDe(b).length, m = PA.maxCampos(b.nivel); $('bca-texto').innerHTML = `<b>Campos de la granja: ${n} de ${m}</b><br><small>Toca las casillas de al lado para añadirlas; toca un campo para quitarlo. Cosecha: ${Math.round((PA.bonoCampos(b) / PA.BONO_PARCELA) * 100)} %</small>`; ($('bca-llenar') as HTMLButtonElement).disabled = n >= m; manda(n ? 'bca-listo' : 'bca-llenar');
 }
 /** toca una casilla con la granja elegida: pone o quita un campo (arrastrando, sigue haciendo lo mismo) */
 function tocarCampo(x: number, y: number) {
@@ -19374,6 +19374,12 @@ let firmaRapido = '';
 $('rpg-rapido').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rapido]'); if (b) usarObjeto(b.dataset.rapido as FL.IdItem); });
 // ---------------- v1.5.2: tutorial guiado ----------------
 let tutInicio: { x: number; y: number } | null = null, tutPasoMostrado = '';
+/** tutorial: ¿el aserradero se ha quedado sin un solo árbol? Si no hay oro para plantar, no se insiste */
+function sinArboles(): TU.CtxTut['sinArboles'] {
+  const l = estado.eco.edificios.filter((b) => b.tipo === 'aserradero'); if (!l.length || l.some((b) => b.sinSitio || BA.arbolesDe(b).some((a) => a.t >= 0))) return null;
+  const v = BA.arbolesDe(granjaCampos() ?? l[0]).length; if (v && estado.eco.rec.oro < costeBrotes(v)) return null;
+  return granjaCampos()?.tipo !== 'aserradero' ? 'cerrada' : v ? 'plantar' : 'elegir';
+}
 function contextoTut(): TU.CtxTut {
   const eco = estado.eco, tipos: Record<string, boolean> = {};
   for (const b of eco.edificios) tipos[b.tipo] = true;
@@ -19382,7 +19388,7 @@ function contextoTut(): TU.CtxTut {
   return {
     movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('tira-ed').hidden, dlgFundar: dlg('dlg-fundar'),
     colocando, tiene: tipos, panelAbierto: !$('panel-ed').hidden && seleccion !== null, asignados: eco.edificios.some((b) => b.asig !== undefined && b.asig > 0 && E.DEF[b.tipo].trabajadores > 0),
-    dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0, suelta: !!eco.caminos?.length, granjaEnObras: !eco.edificios.some((b) => b.tipo === 'granja' && b.obra <= 0),
+    dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0, suelta: !!eco.caminos?.length, granjaEnObras: !eco.edificios.some((b) => b.tipo === 'granja' && b.obra <= 0), sinArboles: sinArboles(),
     piezas: estado.desbloqueado, movil: TACTIL,
   };
 }
@@ -19438,7 +19444,8 @@ function actualizarTutorial() {
   const tira = r && ['tira-ed', 'barra-trazo'].map((i) => $(i)).find((e) => !e.hidden && r.bottom > e.getBoundingClientRect().top), ty = tira ? Math.min(r!.top, tira.getBoundingClientRect().top) : 0;
   const zona = r && tira ? { left: r.left, width: r.width, top: ty, height: r.bottom - ty } : r;
   const [x, y] = TU.sitioCaja({ w: cj.offsetWidth, h: cj.offsetHeight }, { w: innerWidth, h: innerHeight }, foco.hidden || p.mapa?.(c) ? null : zona, Math.max(50, $('ci-top').offsetHeight));
-  cj.style.left = x + 'px'; cj.style.top = y + 'px';
+  const pr = $('panel-ed').hidden || (el && $('panel-ed').contains(el)) ? null : $('panel-ed').getBoundingClientRect(), tapa = pr && pr.width > 0 && x < pr.right && x + cj.offsetWidth > pr.left && y < pr.bottom && y + cj.offsetHeight > pr.top; // no tapar el panel abierto ni su botón de cerrar
+  cj.style.left = (tapa && pr.left - cj.offsetWidth - 10 >= 8 ? pr.left - cj.offsetWidth - 10 : x) + 'px'; cj.style.top = y + 'px';
   document.body.style.setProperty('--tut-b', (y < innerHeight / 3 ? y + cj.offsetHeight + 6 : 0) + 'px');
   // pantalla pequeña con la ventana de fundar: si no cabe sin taparla, se calla (la ventana ya lo dice todo)
   // en el móvil los diálogos llenan la pantalla: mientras haya uno abierto que no sea el señalado, también se calla
