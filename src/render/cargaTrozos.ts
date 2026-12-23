@@ -20,8 +20,10 @@ let apagado = false;
 export const stats = { pedidos: 0, llegados: 0, usados: 0, tarde: 0 };
 const clave = (cx: number, cy: number) => cy * 4096 + cx;
 
+/** Móviles y equipos con poca memoria. Cada hilo monta su propia copia del mundo (de 70 a 110 MB): ahí, los justos. */
+export const pocaMemoria = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4 || (typeof innerWidth === 'number' && Math.min(innerWidth, innerHeight) < 620);
 /** Arranca los hilos (dos, o tres si el ordenador tiene muchos núcleos: el resto queda para dibujar). */
-export function iniciar(nuevoHilo: () => Worker, copiaLS: Record<string, string>, n = (navigator.hardwareConcurrency || 4) >= 6 ? 3 : 2) {
+export function iniciar(nuevoHilo: () => Worker, copiaLS: Record<string, string>, n = (navigator.hardwareConcurrency || 4) >= 6 && !pocaMemoria() ? 3 : 2) {
   if (hilos.length || typeof Worker === 'undefined') return;
   ls = copiaLS;
   try {

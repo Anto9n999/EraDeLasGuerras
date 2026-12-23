@@ -6,6 +6,7 @@
 //  - Detalle (cerca):        pixel art completo, 16 píxeles por casilla: terrazas, paredes de roca, escaleras, cascadas
 // Solo se genera lo que la cámara ve, por orden de cercanía y con un presupuesto por fotograma.
 import * as M from '../mundo/mundo';
+import { pocaMemoria } from './cargaTrozos';
 import { T, LADO } from '../mundo/mundo';
 import { deco, COLOR_TIPO, TS, lienzo, cristalesAltos, DOBLES } from './sprites';
 import { ESCALA_DECO } from '../juego/escalas';
@@ -161,7 +162,8 @@ interface MuestrasVista { tipo: Uint8Array; nivel: Int8Array; cont: Float32Array
 function muestrearEnHilos(w: number, h: number, progreso: (f: number) => void): Promise<MuestrasVista> {
   if (typeof Worker === 'undefined') return Promise.reject(new Error('sin hilos'));
   const ls = copiaLS();
-  const nh = Math.max(2, Math.min(8, navigator.hardwareConcurrency || 4)), partes = nh * 3;
+  // se hace de fondo y solo la primera vez: con 8 hilos la memoria subía a 2,4 GB justo al abrir el juego (v0.99.445)
+  const nh = pocaMemoria() ? 1 : 2, partes = 24;
   const out: MuestrasVista = { tipo: new Uint8Array(w * h), nivel: new Int8Array(w * h), cont: new Float32Array(w * h) };
   return new Promise((ok, mal) => {
     let siguiente = 0, hechas = 0;

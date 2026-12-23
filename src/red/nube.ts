@@ -140,12 +140,12 @@ export function guardarAlCerrar(datos: object): void {
 export async function listarCiudades(): Promise<CiudadPublica[] | null> {
   if (!compartido) return null;
   if (!nubeConfigurada) return null;
-  const r = await conLimite(db().from('era_ciudades').select('user_id,jugador,nombre,x,y,nivel,radio,edificios,puntos,defensa,riqueza,era,tregua_hasta,fundada,bandera,reto').limit(2000), 8000, null);
+  const r = await conLimite(db().from('era_ciudades').select('user_id,jugador,nombre,x,y,nivel,radio,edificios,puntos,defensa,riqueza,era,tregua_hasta,fundada,bandera,reto,rot').limit(2000), 8000, null);
   if (!r || r.error || !r.data) return null;
   return r.data.map((f) => deFila(f as Record<string, unknown>)).filter((c): c is CiudadPublica => !!c);
 }
 
-export interface MiCiudad { nombre: string; x: number; y: number; nivel: number; radio: number; edificios: EdificioPublico[]; puntos: number; defensa: number; riqueza: Record<string, number>; era: number; bandera?: string; /** v0.99.37: modo reto (fuera del PvP) */ reto?: boolean }
+export interface MiCiudad { nombre: string; x: number; y: number; nivel: number; radio: number; edificios: EdificioPublico[]; puntos: number; defensa: number; riqueza: Record<string, number>; era: number; bandera?: string; /** v0.99.37: modo reto (fuera del PvP) */ reto?: boolean; /** cuartos de vuelta del castillo */ rot?: number }
 export type ResultadoCiudad = { ok: true } | { ok: false; cerca?: string; error: string };
 
 /** Publica (o actualiza) la ciudad del jugador en el mapa compartido. */
@@ -157,7 +157,7 @@ export async function publicarCiudad(c: MiCiudad): Promise<ResultadoCiudad> {
       user_id: cuenta.uid, jugador: cuenta.nombre, nombre: c.nombre.slice(0, 24), x: c.x, y: c.y,
       nivel: c.nivel, radio: c.radio, edificios: c.edificios.slice(0, 400),
       puntos: Math.round(c.puntos), defensa: Math.round(c.defensa), riqueza: c.riqueza, era: c.era,
-      ...(c.bandera ? { bandera: c.bandera } : {}), reto: !!c.reto,
+      ...(c.bandera ? { bandera: c.bandera } : {}), reto: !!c.reto, rot: c.rot ?? 0,
     });
     if (!error) return { ok: true };
     const cerca = nombreDeError(error.message);
