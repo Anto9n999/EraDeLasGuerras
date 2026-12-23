@@ -153,9 +153,9 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - **ARTE, pedido del usuario (23-12-2026), en este orden:** 1) escenas (`lam_*`, `esc_*`) con MÁS resolución que 384×152, que «le falta»; 2) en el harén, una escena de la sala
   con las esposas y consortes que tengas representadas dentro (Reina con corona; la de luto, apagada); 3) en la sala de la familia (Comedor), los hijos representados igual (bebé, niño o mayor, con el pelo de su madre).
   **RELEVO A OTRO CHAT (23-12-2026, 16:00; el usuario mandó parar y cambiar de chat). Todo está en `scripts/arte/`; leer su `LEEME.md`, apartado «Relevo».**
-  - PUBLICADO hasta 0.99.433: 19 princesas a 128 con ojos retocados, 67 de 74 ilustraciones (66 escenas a 576×228 y la portada, en inicio y carga), cabeceras de menús a 1x o 2x exactos, luz del mundo.
-  - DIBUJADO Y REVISADO, SIN PUBLICAR: 7 escenas (`esc_premio_hielo`, `esc_sombras_topo`, `esc_taberna`, `esc_escuela`, `esc_tesoro`, `esc_pan_mamut`, buenas; `esc_nacimiento`, mirar ampliada: parece tener dos cabezas de bebé, repetir si es así)
-    y las 3 salas (`sala_trono`, `sala_noche`, `sala_familia`, buenas). No publicar las salas hasta tener las figuras: saldrían vacías.
+  - PUBLICADO hasta 0.99.434: 19 princesas a 128 con ojos retocados, 73 de 74 ilustraciones (72 escenas a 576×228 y la portada, en inicio y carga), cabeceras de menús a 1x o 2x exactos, luz del mundo.
+  - FALTA 1 ESCENA: `esc_nacimiento` (confirmado: el bebé sale con una cabeza en cada punta). Repetir con otra semilla.
+  - DIBUJADO Y REVISADO, SIN PUBLICAR: las 3 salas (`sala_trono`, `sala_noche`, `sala_familia`, buenas). No publicarlas hasta tener las figuras: saldrían vacías.
   - DIBUJADO SIN REVISAR: 6 retratos de consortes (`corte_pueblo|mercader|noble` y `_b`): faltan los ojos a mano en `ojos.py`.
   - POR DIBUJAR (241, en orden, en `scripts/arte/pendiente.json`): 11 consortes, 11 hijos, 47 figuras de cuerpo entero (`fig_*`, para el harén y la familia) y luego personajes de historias, villanos, dioses, reyes, padres y emociones.
   - HARÉN Y FAMILIA: código hecho y publicado (`src/render/salasFamilia.ts`, ganchos en `main.ts`: `salaConGente`, `pintarGente`), se enciende solo al existir `sala_*` y `fig_*`. SIN PROBAR con dibujos de verdad: `figuras.py` (recorte del
@@ -287,7 +287,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.422: Tu ciudad pide: ahora dice que las casas están lejos de una despensa, fuente, templo, taberna o escuela, en vez de «sin comida»
 - v0.99.423: Retratos nuevos en pixel art de 64x64 para las 19 princesas (14 de las historias, 4 del norte y la arcana), con sus marcos. Hechos con un modelo de imagen abierto y gratuito (FLUX.2 klein, Apache 2.0) y pasados a rejilla y paleta de pixel art; ver scripts/arte. Preparado el sitio para láminas de escenas en historias, sagas, eras, bodas, final y menús.
 - v0.99.424: Retratos de las princesas a 128x128, busto entero y fondo (el formato que eligió el usuario), convertidos por votación de color: contornos seguidos y sin píxeles sueltos. Directriz de arte apuntada en CLAUDE.md y LEEME.
 - v0.99.425: Princesas: ojos retocados a mano (iris de tres tonos, pupila, brillo y blanco limpio) y cinco retratos rehechos (Marfil, Escudo, Legión, Corona, Aurora). Repaso de unos 2.800 dibujos: quitados los píxeles que flotaban sueltos alrededor de bestias de hielo, guardianes, exorcista y archimago.
@@ -299,3 +298,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.431: Portada ilustrada en la pantalla de inicio y en la de carga, y otras 21 escenas pixel art: eras, reinos vecinos, boda, consejo, mercado, templo, horda, victoria y derrota. Las cabeceras de los menús las usan a tamaño exacto (1x o 2x), sin píxeles deformados.
 - v0.99.432: PRINCIPIO MAS LARGO (el usuario dijo SI el 23-12): la primera media hora trae 14 cosas nuevas en vez de 35 y despues unas 15-18 cada media hora; la Tribal acaba hacia el minuto 74 (antes 47) y la primera horda llega hacia el 25; los hitos atrasados salen de uno en uno; el margen del Rey soltero pasa de 60 a 95 min. Paradas desde el Hierro, Carreta de vapor en el Taller de asedio y textos de Herreria y Cochera al dia.
 - v0.99.433: Tercera tanda de escenas ilustradas: el resto de reinos vecinos, dioses del norte, dragón, puerto, caravana, ataque, funeral y premios de las historias. Rehechas la fundación, la era industrial y cuatro que tenían fallos.
+- v0.99.434: Seis escenas ilustradas más: taberna, academia, tesoro, premio del hielo, túnel de los topos y dioses del mamut. Solo falta la del nacimiento.

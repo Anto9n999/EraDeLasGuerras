@@ -1,5 +1,12 @@
 [
 {
+"id": "esc_nacimiento",
+"seed": 11,
+"w": 1152,
+"h": 464,
+"prompt": "Pixel art scene illustration, 16-bit adventure game cutscene, limited palette, chunky crisp square pixels, cinematic wide composition, clear well lit scene with rich colours and visible details, the picture fills the whole frame edge to edge without dark borders. Royal bedroom by candlelight, a wooden cradle with a sleeping newborn baby wrapped in white cloth in the center; on the left the father, a king with gold crown, short brown beard and red cloak; on the right the mother, a queen with long blonde hair, small gold tiara and a long blue dress, both smiling at the baby. No text."
+},
+{
 "id": "corte_veterano",
 "seed": 3,
 "prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Daughter of a veteran captain, adult of 27, short brown hair, hazel eyes, brave smile, leather jacket over chainmail with a red scarf. Background: barracks yard. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
