@@ -7,7 +7,9 @@ describe('equipo del Rey', () => {
     expect(Q.ESCUDO.esc_torre_madera.parada).toBeGreaterThan(Q.ESCUDO.esc_broquel_madera.parada);
     expect(Q.ESCUDO.esc_torre_madera.vel).toBeLessThan(0);
     expect(Q.ESCUDO.esc_rodela_laton.vida).toBeGreaterThan(Q.ESCUDO.esc_rodela_madera.vida);
-    expect(Q.paradaDe(null)).toBe(0.6);
+    expect(Q.paradaDe(null)).toBeLessThan(Math.min(...Q.ESCUDOS.map((e) => e.parada))); // cualquier escudo para más que el arma
+    expect(Q.costeParar(22, 'esc_torre_madera')).toBeLessThan(Q.costeParar(22, 'esc_broquel_madera'));
+    expect(Q.costeParar(22, null)).toBe(22);
   });
   it('clases de arma y huecos', () => {
     expect(Q.claseArma('daga')).toBe('cuchillo');
@@ -18,7 +20,8 @@ describe('equipo del Rey', () => {
     expect(Q.cabeEn('larga', 'corta')).toBe(false);
   });
   it('forjar escudo: herrería, nivel y recursos', () => {
-    expect(Q.motivoNoEscudo('esc_rodela_madera', 1, false, () => true, [])).toMatch(/Herrería/);
+    expect(Q.motivoNoEscudo('esc_rodela_madera', 1, false, () => true, [])).toBeNull(); // los de madera, sin herrería
+    expect(Q.motivoNoEscudo('esc_rodela_bronce', 9, false, () => true, [])).toMatch(/Herrería/);
     expect(Q.motivoNoEscudo('esc_rodela_laton', 3, true, () => true, [])).toMatch(/Nivel/);
     expect(Q.motivoNoEscudo('esc_rodela_madera', 1, true, () => true, [])).toBeNull();
   });

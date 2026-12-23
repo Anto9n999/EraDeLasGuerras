@@ -62,9 +62,9 @@ describe('consumibles del Rey y escudo', () => {
     expect(FL.RECETAS.find((r) => r.id === 'venda')!.lugar).toBe('campo');
   });
   it('el escudo solo con arma corta o cuchillo', () => {
-    expect(motivoNoEscudoArma('larga', true, true)).not.toBe(null);
-    expect(motivoNoEscudoArma('corta', false, false)).toBe(null);
-    expect(motivoNoEscudoArma(null, false, true)).toBe(null);
-    expect(motivoNoEscudoArma(null, false, false)).not.toBe(null);
+    expect(motivoNoEscudoArma('larga')).not.toBe(null);
+    expect(motivoNoEscudoArma('corta')).toBe(null);
+    expect(motivoNoEscudoArma('cuchillo')).toBe(null);
+    expect(motivoNoEscudoArma(null)).toBe(null); // la espada de siempre es de una mano
   });
 });

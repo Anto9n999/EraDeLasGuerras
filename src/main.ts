@@ -2238,7 +2238,7 @@ function defensaRey(d: number, desde?: { x: number; y: number }): number {
   d *= 1 - Math.min(0.5, SAB.bonoRey(estado.eco.saber).defensa); // v0.99.287: Piel de hierro (Árbol del Saber)
   if (!bloqueando() || !desde) { if (estado.modo === 'rey' && desde && d >= 1) invulT = Math.max(invulT, 0.2); return d; } // un respiro tras cada golpe: una manada no lo clava en el sitio
   const r = estado.rey, [vx, vy] = miraRey;
-  const b = RPG.danoBloqueado(d, true, RPG.deFrente(r.x, r.y, vx, vy, desde.x, desde.y), resRey, paradaRey());
+  const b = RPG.danoBloqueado(d, true, RPG.deFrente(r.x, r.y, vx, vy, desde.x, desde.y), resRey, paradaRey(), EQ.costeParar(RPG.RES.bloqueo, escudoUsable()));
   if (escudoUsable() && b.dano < d) { // v0.99.226: lo parado lo aguanta el escudo; si se queda sin vida, se rompe un rato
     escudoVida.v -= d - b.dano; escudoVida.sinGolpe = 0;
     if (escudoVida.v <= 0) { escudoVida.v = 0; escudoVida.roto = 6; JG.flotar(r.x, r.y - 2, '¡Escudo roto!', '#ff8a70', true); A.sonar('golpe', 1); JG.sacudir(0.4); JG.estallido(r.x + vx * 0.6, r.y - 0.6, 18, ['#c8a060', '#6a4a20', '#e8e0d0'], 6, { g: 10, vida: 0.6, t: 0.14 }); }
@@ -2247,10 +2247,12 @@ function defensaRey(d: number, desde?: { x: number; y: number }): number {
   else if (b.dano < d) { JG.flotar(r.x, r.y - 1.6, 'Parado', '#e8f0ff'); A.sonar('clic', 0.7); JG.chispas(r.x + vx * 0.6, r.y - 0.6 + vy * 0.3, 10); JG.paron(0.05); JG.sacudir(0.12); } // v0.99.221: chispas y parón
   return b.dano;
 }
-/** cuánto para el bloqueo: sin escudo, con el arma (60 %); con escudo, lo que diga el escudo */
+/** cuánto para el bloqueo: sin escudo, con el arma (45 %); con escudo, lo que diga el escudo */
 const paradaRey = () => EQ.paradaDe(escudoUsable());
 /** v0.99.221: el escudo solo cuenta si va con arma corta o cuchillo (regla del usuario) */
-function motivoEscudoArma(): string | null { const e = estado.reino.equipo; return EQ.motivoNoEscudoArma(e.arma ? claseDe(e.arma) : null, !!e.corta, !!e.cuchillo); }
+function motivoEscudoArma(): string | null { const e = estado.reino.equipo; return EQ.motivoNoEscudoArma(e.arma ? claseDe(e.arma) : null); }
+/** al coger un arma larga desde la forja, el escudo se guarda (y se dice): antes se quedaba puesto sin servir */
+const guardaEscudo = () => { const e = estado.reino.equipo; if (e.escudo && motivoEscudoArma()) { e.escudo = null; avisar('El arma larga ocupa las dos manos: guardas el escudo. Póntelo otra vez en Equipo (Tab).', ''); } };
 const escudoUsable = () => (estado.reino.equipo.escudo && !motivoEscudoArma() && escudoVida.roto <= 0 ? estado.reino.equipo.escudo : null); // v0.99.226: roto, no para
 // ---------------- v0.99.221: CONSUMIBLES RÁPIDOS (R curar, F resistencia): usan lo mejor que lleve el Rey en la mochila.
 // Los remedios flojos (venda, infusión…) se hacen en cualquier sitio desde la mochila; los buenos, en la Taberna o el
@@ -5054,7 +5056,7 @@ $('dlg-rey').addEventListener('click', (e) => {
     avisar(`👑 Larga vida a ${H.nombreRey(r.linaje)}.`, 'bien');
   } else if (que === 'equipo') {
     const d = H.EQUIPO[v], p = ARM.PIEZA[v];
-    if ((r.forjadas ?? []).includes(v)) { r.equipo[d.hueco] = v; A.sonar('entrenar'); avisar(`Tu Rey se pone: ${d.nombre}.`, 'bien'); firmaRey = ''; return; }
+    if ((r.forjadas ?? []).includes(v)) { r.equipo[d.hueco] = v; guardaEscudo(); A.sonar('entrenar'); avisar(`Tu Rey se pone: ${d.nombre}.`, 'bien'); firmaRey = ''; return; }
     if (!E.sabe(estado.eco, 'pz:' + v) && SAB.NODO_S['pz:' + v]) return avisar(`${d.nombre}: apréndela antes en el Árbol del Saber (rama ${SAB.NODO_S['pz:' + v].sector === 'armaduras' ? 'Armaduras' : SAB.NODO_S['pz:' + v].sector === 'rey' ? 'Rey' : 'Armas del Rey'}).`, 'mal'); // v0.99.281
     if (AR2.PIEZA_REY[v]?.soloBotin) return avisar(`${d.nombre} no se forja: sale en cofres${AR2.PIEZA_REY[v].unica ? ' (es la pieza única de un jefe de mar)' : ''}.`, 'mal');
     { const er = AR2.PIEZA_REY[v]?.era; if (er && E.eraDe(estado.eco) < er) return avisar(`${d.nombre} solo se puede forjar desde la ${E.ERAS[er - 1].nombre}.`, 'mal'); } // v0.99.72
@@ -5074,7 +5076,7 @@ $('dlg-rey').addEventListener('click', (e) => {
     if (p) { for (const [f, n] of Object.entries(p.especies) as [string, number][]) RG.gastar(estado.registro, 'fauna', f, n); for (const [m, n] of p.minerales) estado.equipo.minerales[m] -= n; }
     (r.forjadas ??= []).push(v);
     firmaMochila = '';
-    r.equipo[d.hueco] = v as H.IdEquipo;
+    r.equipo[d.hueco] = v as H.IdEquipo; guardaEscudo();
     A.sonar('entrenar');
     avisar(`Tu Rey se equipa: ${d.nombre} (${d.desc}).`, 'bien');
   } else if (que === 'heroe') {
@@ -6253,6 +6255,11 @@ function haciaRaton(p = raton): [number, number] | null {
   const r = estado.rey, dx = p.x - r.x, dy = p.y - (r.y - 0.4);
   return Math.hypot(dx, dy) > 0.05 ? [dx, dy] : null;
 }
+/** hacia dónde se cubre: con el clic derecho, al ratón; con la tecla o el dedo, al enemigo más cercano (con el dedo no había forma de encararlo y el escudo no paraba nada) */
+function haciaDefensa(): [number, number] | null {
+  if (botonRey !== 3) { const r = estado.rey; let m: [number, number] | null = null, md = 5; for (const u of estado.mil.unidades) { if (u.vida <= 0 || (!C.hostiles('rey', u) && !(u.bando === 'salvaje' && !(u.agotada! > 0)))) continue; const d = Math.hypot(u.x - r.x, u.y - r.y); if (d < md) { md = d; m = [u.x - r.x, u.y - r.y]; } } if (m || TACTIL) return m; }
+  return haciaRaton();
+}
 /** El Rey se gira hacia un vector (para que el sprite mire hacia donde golpea). */
 function mirarHacia(v: [number, number]) {
   const r = estado.rey, [dx, dy] = v;
@@ -6655,7 +6662,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (estado.modo === 'rey' && punteros.size === 1 && !colocando && !enInicio) {
     const v = haciaRaton(raton);
     const arbol = !!raton && !!arbolCerca(raton.x, raton.y) && !!v && Math.hypot(v[0], v[1]) < 2.6;
-    if ((e.button === 2 && arbol) || (e.pointerType !== 'mouse' && arbol)) { botonRey = 2; hachazo(v); } else if (e.button === 1 || (e.button === 2 && en3D() && !enPeligro())) { e.preventDefault(); arrastre = { gira: true, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, movido: false }; return; } else if (e.button === 2) { botonRey = 3; } else if (e.button === 0) { botonRey = 0; atacarRey(v); } // v0.99.222: clic derecho = bloquear (sobre un árbol, hacha)
+    if ((e.button === 2 && arbol) || (e.pointerType !== 'mouse' && arbol)) { botonRey = 2; hachazo(v); } else if (e.button === 1 || (e.button === 2 && en3D() && !enPeligro())) { if (e.button === 2) botonRey = 3; /* se cubre al pulsar; si arrastra, gira la cámara */ e.preventDefault(); arrastre = { gira: true, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, movido: false }; return; } else if (e.button === 2) { botonRey = 3; } else if (e.button === 0) { botonRey = 0; atacarRey(v); } // v0.99.222: clic derecho = bloquear (sobre un árbol, hacha)
     arrastre = null;
     return;
   }
@@ -6693,7 +6700,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (!arrastre) return;
   const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
   if (!arrastre.movido && Math.hypot(dx, dy) > 6) {
-    arrastre.movido = true;
+    arrastre.movido = true; if (arrastre.gira) botonRey = -1;
     canvas.classList.add('arrastrando');
     arrastre.cx = cam.x; arrastre.cy = cam.y; arrastre.x = e.clientX; arrastre.y = e.clientY;
   }
@@ -9217,7 +9224,7 @@ function actualizar(dt: number) {
   }
 
   const r = estado.rey;
-  if (estado.modo === 'rey') { comboT = Math.max(0, comboT - dt); colaGolpe = Math.max(0, colaGolpe - dt); if (colaGolpe > 0 && estado.mil.rey.cd <= 0 && dashT <= 0) atacarRey(haciaRaton()); if (bloqueando()) { const v = haciaRaton(); if (v) mirarHacia(v); } }
+  if (estado.modo === 'rey') { comboT = Math.max(0, comboT - dt); colaGolpe = Math.max(0, colaGolpe - dt); if (colaGolpe > 0 && estado.mil.rey.cd <= 0 && dashT <= 0) atacarRey(haciaRaton()); if (bloqueando()) { const v = haciaDefensa(); if (v) mirarHacia(v); } }
   for (const [id, q] of desliz) if ((q.t -= dt) <= 0) desliz.delete(id);
   if (dashT > 0) { dx = dashX; dy = dashY; } // esquivando: sale disparado hacia donde iba
   const m = Math.hypot(dx, dy);
@@ -11259,6 +11266,8 @@ function dibujarEspada(rx: number, ry: number, k: number) {
     ctx.stroke();
     }
     angArma = en3D() ? base + ladoTajo * (-1.5 + Math.min(1, p * 1.7) * 3) : base - 1.2 + p * 2.4; ctx.rotate(angArma);
+  } else if (bloqueando()) { // en guardia: con escudo, el arma va atrás; sin él, cruzada delante del pecho
+    const lado = dirV === 3 ? -1 : 1; if (escudoUsable()) ctx.translate(-lado * 7 * k, -1 * k); else ctx.translate(-lado * 3 * k, 2 * k); angArma = escudoUsable() ? -Math.PI / 2 - lado * 0.5 : -Math.PI / 2 + lado * 0.75; ctx.rotate(angArma);
   } else { angArma = dirV === 1 ? -Math.PI / 2 - 0.4 : dirV === 0 ? Math.PI / 2 + 0.6 : dirV === 3 ? Math.PI + 0.5 : -0.5; ctx.rotate(angArma); }
   const eqW = armaRey === 'espada' ? equipoVisto('arma') : null, armaVista = eqW ? RQ.armaEnMano(eqW.tipo, eqW.col) : null;
   if (armaRey === 'hacha') {
@@ -11472,6 +11481,7 @@ function dibujarRey() {
     if (dashT > 0) { // estela de la esquiva
       ctx.save(); for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.3 / i; ctx.drawImage(spr, Math.round(rx - 8 * k - dashX * i * 5 * k), Math.round(ry - 15 * k - alto - dashY * i * 5 * k), Math.round(16 * k), Math.round(16 * k)); } ctx.restore();
     }
+    if (dirRey() === 1 && bloqueando() && escudoUsable()) dibujarGuardia(rx, ry - alto, k, 1); // de espaldas, el escudo asoma por detrás de él
     if (nada) { // v0.99.211: nadando: solo asoma de cintura para arriba, brazadas y ondas
       const t = performance.now() / 1000, br = Math.sin(t * 7), hund = Math.round((5 + (br > 0 ? 1 : 0)) * k);
       ctx.drawImage(spr, 0, 0, spr.width, spr.width * 10 / 16, Math.round(rx - 8 * k), Math.round(ry - 15 * k + hund), Math.round(16 * k), Math.round(10 * k));
@@ -11482,7 +11492,7 @@ function dibujarRey() {
       ctx.globalAlpha = 1;
       if (r.moviendo) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(rx + (br > 0 ? 6 : -8) * k), Math.round(ry - 8 * k + hund), Math.round(k), Math.round(k)); }
     } else { const ea = mont ? 1 : alturaRey().escala; ctx.drawImage(spr, Math.round(rx - 8 * k * ea), Math.round(ry - 15 * k * ea - (1 - ea) * k - alto - rebote * k), Math.round(16 * k * ea), Math.round(16 * k * ea)); } // v0.99.235: más alto o más bajo
-    if (bloqueando()) dibujarGuardia(rx, ry - alto, k, dirRey());
+    if (bloqueando() && escudoUsable()) { if (dirRey() !== 1) dibujarGuardia(rx, ry - alto, k, dirRey()); }
     else if (escudoUsable() && !nada && !nav) { // v0.99.212: el escudo colgado del brazo o a la espalda
       const ec = spriteEscudo(escudoUsable()!, estado.reino.aspecto.estandarte), D = dirRey(), t = D === 1 ? 8 : 7;
       const ox = D === 0 ? -8 : D === 1 ? -4 : D === 2 ? -7 : 0, oy = D === 1 ? -12 : -10;
@@ -11548,14 +11558,10 @@ function eraVista() { const n = Math.min(E.eraDe(estado.eco), 5); return n === 5
 const edListo = (t: E.TipoEd) => estado.eco.edificios.some((b) => b.tipo === t && E.activo(b));
 /** v0.99.211: el Rey en guardia: el escudo (o el arma cruzada) delante, hacia donde mira. */
 function dibujarGuardia(x: number, y: number, k: number, dir: number) {
-  const [vx, vy] = DIRV[dir], ex = Math.round(x + vx * 6 * k - 3 * k), ey = Math.round(y - 9 * k + vy * 3 * k);
-  const col = escudoVisto();
-  ctx.fillStyle = '#241a10'; ctx.fillRect(ex - k, ey - k, 8 * k, 9 * k);
-  ctx.fillStyle = col.M; ctx.fillRect(ex, ey, 6 * k, 7 * k);
-  ctx.fillStyle = col.L; ctx.fillRect(ex, ey, 6 * k, k); ctx.fillRect(ex, ey, k, 6 * k);
-  ctx.fillStyle = col.D; ctx.fillRect(ex + 2 * k, ey + 2 * k, 2 * k, 2 * k);
+  const id = escudoUsable(); if (!id) return; // sin escudo se cubre con el arma: la cruza dibujarEspada
+  const [vx, vy] = DIRV[dir], f = EQ.ESCUDO[id].forma, t = (f === 'broquel' ? 9 : f === 'paves' || f === 'torre' ? 13 : 11.5) * k, ancho = vx ? t * 0.72 : t; // de lado se ve más estrecho
+  ctx.drawImage(spriteEscudo(id, estado.reino.aspecto.estandarte), Math.round(x + vx * 6 * k - ancho / 2), Math.round(y - 6.5 * k + vy * 1.5 * k - t / 2), Math.round(ancho), Math.round(t));
 }
-const escudoVisto = (): { M: string; L: string; D: string } => { const e = escudoUsable() ? EQ.ESCUDO[escudoUsable()!] : null, m = e ? EQ.MATS_ESCUDO[e.material] : null; return m ? { M: m.color, L: m.luz, D: estado.reino.aspecto.estandarte } : { M: '#8a5a2a', L: '#b8804a', D: '#c8c8d0' }; };
 // ---------------- v0.99.213: RUEDA DE ÓRDENES (mantener T, como en ARK): se suelta T sobre la orden ----------------
 const ORDENES_RUEDA: { id: string; ico: string; nombre: string; desc: string; oficial?: boolean }[] = [
   { id: 'seguir', ico: 'bandera', nombre: 'Seguidme', desc: 'Las tropas sin oficial (y la compañía elegida) siguen al Rey.' },
@@ -11716,9 +11722,9 @@ function usarItemEquipo(id: string) {
     if (!tiene.includes(id)) {
       const no = EQ.motivoNoEscudo(id, H.nivelDe(r.xp), E.tiene(estado.eco, 'herreria'), (c) => E.puedePagar(estado.eco, c), tiene);
       if (no) { avisar(`${EQ.ESCUDO[id].nombre}: ${no}.`, 'mal'); return; }
-      E.pagar(estado.eco, EQ.ESCUDO[id].coste); tiene.push(id); avisar(`La Herrería forja: ${EQ.ESCUDO[id].nombre}.`, 'bien');
+      E.pagar(estado.eco, EQ.ESCUDO[id].coste); tiene.push(id); avisar(`${EQ.ESCUDO[id].material === 'madera' ? 'El carpintero te hace' : 'La Herrería forja'}: ${EQ.ESCUDO[id].nombre}.`, 'bien');
     }
-    { const no = motivoEscudoArma(); if (no) { avisar(`${EQ.ESCUDO[id].nombre}: ${no}.`, 'mal'); A.sonar('golpe', 0.3); pintarEquipoRey(); return; } }
+    if (motivoEscudoArma()) { avisar(`Guardas ${datosItem(e.arma!, 'larga').nombre.toLowerCase()}, que ocupa las dos manos, y empuñas tu espada con el escudo.`, ''); e.arma = null; }
     e.escudo = id;
   } else {
     // la misma pieza no puede ir en dos huecos a la vez
@@ -11726,7 +11732,7 @@ function usarItemEquipo(id: string) {
     if (h !== 'corta' && e.corta === id) e.corta = null;
     if (h !== 'cuchillo' && e.cuchillo === id) e.cuchillo = null;
     if (h === 'larga') e.arma = id; else if (h === 'armadura') e.armadura = id; else if (h === 'amuleto') e.amuleto = id; else e[h] = id;
-    if (e.escudo && motivoEscudoArma()) { e.escudo = null; avisar('Con un arma larga no se puede llevar escudo: te lo cuelgas a la espalda (desequipado).', 'mal'); } // v0.99.221
+    if (e.escudo && motivoEscudoArma()) { e.escudo = null; avisar('El arma larga ocupa las dos manos: guardas el escudo.', ''); } // v0.99.221
   }
   A.sonar('entrenar'); firmaRey = ''; pintarEquipoRey();
 }
@@ -11756,7 +11762,7 @@ function pintarDetalleEq() {
   const id = eqVer ?? huecoDe(eqHueco);
   if (!id || id === '-') { el.innerHTML = '<p class="eqr-ayuda">Pasa el ratón por una pieza para ver qué hace.</p>'; return; }
   const x = datosItem(id, eqHueco), col = AR2.COLOR_RAREZA_ARS[x.rareza] ?? '#d8d0c0';
-  const extra = eqHueco === 'escudo' && !(estado.reino.escudos ?? []).includes(id) ? `<p class="eqr-coste">Se forja en la Herrería · nivel ${x.nivel} · ${Object.entries(EQ.ESCUDO[id].coste).map(([k, n]) => `${n} ${E.NOMBRE_RECURSO[k as E.Recurso]?.toLowerCase() ?? k}`).join(', ')}</p>` : '';
+  const extra = eqHueco === 'escudo' && !(estado.reino.escudos ?? []).includes(id) ? `<p class="eqr-coste">${EQ.ESCUDO[id].material === 'madera' ? 'Lo hace el carpintero' : 'Se forja en la Herrería'} · nivel ${x.nivel} · ${Object.entries(EQ.ESCUDO[id].coste).map(([k, n]) => `${n} ${E.NOMBRE_RECURSO[k as E.Recurso]?.toLowerCase() ?? k}`).join(', ')}</p>` : '';
   el.innerHTML = `<div class="eqr-det-cab">${iconoEquipo(id, eqHueco, 48)}<div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small></div></div><p>${esc(x.desc)}</p>${extra}`;
 }
 /** la x para que un letrero quepa entero en lo que se ve del mapa (sin meterse debajo de la columna izquierda) */
