@@ -98,6 +98,7 @@ body.ci #barra-trazo #bt-modo { display: inline-flex; gap: 2px; margin-left: 10p
 body.ci #barra-trazo #bt-quitar.activo { background: #c0452a; color: #fff; border-color: #ffb098; }
 body.ci #barra-trazo .bt.ok, body.ci #barra-campos .bt.ok { background: #4f8a34; border-color: #a8dc7c; color: #fff; }
 body.ci #barra-trazo #bt-salir { margin-left: auto; order: 5; } body.ci #bt-texto { order: 9; flex-basis: 100%; font-size: 12.5px; font-weight: 400; line-height: 1.4; color: var(--ci-s); max-height: 92px; overflow-y: auto; } body.ci #bt-plan { order: 4; margin-left: 10px; width: auto; padding: 0; border: 0; }
+body.ci .bt-modelos summary { cursor: pointer; padding: 4px 0; font-weight: 700; color: var(--ci-o); }
 body.ci #bt-texto b { color: var(--ci-t); } body.ci #bt-texto .neg { color: var(--ci-mal); }
 
 /* ---- izquierda: qué hago ahora ---- */
@@ -338,7 +339,7 @@ body.ci #panel-ed .pe-pie .pe-mejora:disabled { color: #5a4a30; background: #e2d
 @media (max-width: 760px) {
   #ci-top { overflow: hidden; } #ci-ciudad { flex: 1 1 0 !important; min-width: 40px; padding: 0 2px !important; gap: 5px; overflow: hidden; } #ci-ciudad span { min-width: 0; } #ci-top .ci-horda { padding: 0 5px 0 3px; gap: 3px; } #ci-top .ci-horda b { font-size: 14px; }
   #ci-der .ci-vel button { width: 30px; } #ci-der { gap: 2px; } #ci-top .ci-m { width: 38px; }
-  body.ci #barra-trazo { width: 100vw; max-width: none; box-sizing: border-box; padding: 5px 6px; border-radius: 0; bottom: 62px; } body.ci #barra-trazo:not([hidden]) { gap: 5px; } body.ci #barra-trazo .bt { min-height: 40px; padding: 4px 9px; font-size: 13.5px; } body.ci #barra-trazo #bt-modo { margin: 0; padding: 0; border: 0; } body.ci #bt-plan { order: -1; flex: 1 0 100%; margin: 0; display: flex; align-items: center; gap: 6px; } body.ci #bt-plan[hidden] { display: none; } #bt-plan-txt { flex: 1; } body.ci #bt-texto { max-height: 34px; }
+  body.ci #barra-trazo { width: 100vw; max-width: none; box-sizing: border-box; padding: 5px 6px; border-radius: 0; bottom: 62px; } body.ci #barra-trazo:not([hidden]) { gap: 5px; } body.ci #barra-trazo .bt { min-height: 40px; padding: 4px 9px; font-size: 13.5px; } body.ci #barra-trazo #bt-modo { margin: 0; padding: 0; border: 0; } body.ci #bt-plan { order: -1; flex: 1 0 100%; margin: 0; display: flex; align-items: center; gap: 6px; } body.ci #bt-plan[hidden] { display: none; } #bt-plan-txt { flex: 1; } body.ci #bt-texto { max-height: 34px; } body.ci #bt-texto:has(.bt-modelos) { max-height: 96px; }
 }
 /* móvil: colocando, la barra de abajo se quita y deja sitio al terreno */
 @media (max-width: 760px), (max-height: 520px) { body:is(.colocando-ed, .colocando-castillo) #ci-barra { display: none; } #colocar-castillo, #colocar-ed { bottom: max(8px, env(safe-area-inset-bottom)); padding: 5px 10px; min-width: 0; width: min(440px, calc(100vw - 12px)); box-sizing: border-box; } }
