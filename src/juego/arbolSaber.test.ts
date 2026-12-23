@@ -117,4 +117,7 @@ describe('Árbol del Saber', () => {
   it('todas las eras tienen bastante que aprender (sin contar piezas sueltas del Rey)', () => {
     for (let e = 1; e <= 6; e++) expect(AS.NODOS_S.filter((n) => n.era === e && n.tipo !== 'pieza').length, `era ${e}`).toBeGreaterThanOrEqual(30);
   });
+  it('los decimales van con coma', () => {
+    for (const n of AS.NODOS_S) expect(n.desc ?? '', n.id).not.toMatch(/\d\.\d/);
+  });
 });

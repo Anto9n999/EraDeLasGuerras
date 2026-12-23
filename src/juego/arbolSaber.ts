@@ -73,14 +73,16 @@ function tipoPieza(id: string, d: { hueco: string; nombre: string; tipo?: string
 
 /** v0.99.287: las estadísticas del Rey que se entrenan en el árbol (cuánto da cada nivel). */
 export type StatRey = 'vida' | 'ataque' | 'vel' | 'defensa' | 'aguante' | 'ritmo' | 'regen';
+/** decimales con coma, como en todo el juego */
+const coma = (v: number, dec: number) => String(+v.toFixed(dec)).replace('.', ',');
 export const STATS_REY: { id: StatRey; nombre: string; desc: string; paso: number; texto: (v: number) => string }[] = [
   { id: 'vida', nombre: 'Vigor', desc: 'Más vida máxima', paso: 6, texto: (v) => `${Math.round(v)} de vida` },
-  { id: 'ataque', nombre: 'Fuerza', desc: 'Más daño con cada golpe', paso: 0.5, texto: (v) => `${+v.toFixed(1)} de daño` },
-  { id: 'vel', nombre: 'Zancada', desc: 'Anda y corre más deprisa', paso: 0.015, texto: (v) => `${Math.round(v * 1000) / 10} % de velocidad` },
-  { id: 'defensa', nombre: 'Piel de hierro', desc: 'Recibe menos daño', paso: 0.012, texto: (v) => `${Math.round(v * 1000) / 10} % menos daño` },
+  { id: 'ataque', nombre: 'Fuerza', desc: 'Más daño con cada golpe', paso: 0.5, texto: (v) => `${coma(v, 1)} de daño` },
+  { id: 'vel', nombre: 'Zancada', desc: 'Anda y corre más deprisa', paso: 0.015, texto: (v) => `${coma(v * 100, 1)} % de velocidad` },
+  { id: 'defensa', nombre: 'Piel de hierro', desc: 'Recibe menos daño', paso: 0.012, texto: (v) => `${coma(v * 100, 1)} % menos daño` },
   { id: 'aguante', nombre: 'Fuelle', desc: 'Recupera antes el aguante (correr, esquivar, parar)', paso: 0.04, texto: (v) => `${Math.round(v * 100)} % más rápido` },
-  { id: 'ritmo', nombre: 'Destreza', desc: 'Golpea más seguido', paso: 0.012, texto: (v) => `${Math.round(v * 1000) / 10} % menos espera entre golpes` },
-  { id: 'regen', nombre: 'Sangre real', desc: 'Recupera vida poco a poco, también en combate', paso: 0.0004, texto: (v) => `${Math.round(v * 10000) / 100} % de la vida por segundo` },
+  { id: 'ritmo', nombre: 'Destreza', desc: 'Golpea más seguido', paso: 0.012, texto: (v) => `${coma(v * 100, 1)} % menos espera entre golpes` },
+  { id: 'regen', nombre: 'Sangre real', desc: 'Recupera vida poco a poco, también en combate', paso: 0.0004, texto: (v) => `${coma(v * 100, 2)} % de la vida por segundo` },
 ];
 export const NIV_STAT = 18;
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII'];

@@ -78,4 +78,11 @@ describe('v0.99.65 armería de guerra', () => {
     expect(c.unidades[0].x).toBeLessThan(5);
     expect(c.unidades[0].x).toBeGreaterThan(0.5);
   });
+  it('el texto de un arma no dice dos veces el mismo efecto', () => {
+    for (const p of AR.PIEZAS_REY) for (const e of p.efectos ?? []) { // el del final no puede estar ya antes
+      const l = p.desc.split(' · '), ult = l.pop()!.split(', '), t = AG.NOMBRE_EFECTO[e as AG.EfectoArma];
+      if (l.length) expect(ult.includes(t) && l.join(' · ').includes(t), `${p.nombre}: ${p.desc}`).toBe(false);
+    }
+    expect(AG.conEfectos('barrido', ['sangrado', 'robo'])).toBe('barrido · hace sangrar, roba vida');
+  });
 });

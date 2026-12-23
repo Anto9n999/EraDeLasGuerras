@@ -9,7 +9,7 @@
 // · una PIEZA DE UN ANIMAL concreto cazado (colmillo, pluma, escama o ala): el colmillo hace sangrar, la pluma aligera,
 //   la escama empuja y el ala de insecto envenena.
 // Entre las 240 piden los 100 minerales, las 100 maderas y todos los animales de caza. Lógica pura.
-import { TIPOS_GUERRA, NOMBRE_EFECTO, type IdTipoGuerra, type Golpe, type EfectoArma } from './armasGuerra';
+import { TIPOS_GUERRA, conEfectos, type IdTipoGuerra, type Golpe, type EfectoArma } from './armasGuerra';
 import { MINERALES, minerales } from './minerales';
 import { ESPECIES, N_ESPECIES_BASE, type Forma } from '../mundo/arboles';
 import { FAUNA, IDS_FAUNA, ANIMALES_GRANJA, type IdFauna, type Categoria } from './fauna';
@@ -101,7 +101,7 @@ function generar(): PiezaFusion[] {
       out.push({
         id: `fx_${t}_${k}`, hueco: 'arma', nombre: `${d.nombre} de ${n1} y ${n2}`, nivel: 2 + Math.round((k * 18) / (VARIANTES - 1)), coste, mat: CONFIN[k],
         ataque, vel, rareza: RAREZA[k], tier: Math.round(tm), material: m1, tipo: t, golpe, efectos, soloBotin: false, receta, madera, era: d.era,
-        desc: `FUSIÓN · +${ataque} de ataque · aleación de ${n1} y ${n2} · ${asta} de ${E.nombre.toLowerCase()} (${W.rasgo}) · ${P.nombre} de ${FAUNA[f].nombre.toLowerCase()} (${P.rasgo}) · ${d.desc}${efectos.length ? ` · ${efectos.map((e) => NOMBRE_EFECTO[e]).join(', ')}` : ''}`,
+        desc: conEfectos(`FUSIÓN · +${ataque} de ataque · aleación de ${n1} y ${n2} · ${asta} de ${E.nombre.toLowerCase()} (${W.rasgo}) · ${P.nombre} de ${FAUNA[f].nombre.toLowerCase()} (${P.rasgo}) · ${d.desc}`, efectos),
       });
     }
   });

@@ -176,7 +176,7 @@ export function abrirTablero(o: OpcTablero): () => void {
     const nv = s.nivel ?? 1, x0 = SAB.xpPara(nv), x1 = SAB.xpPara(nv + 1), pr = Math.max(0, Math.min(1, ((s.xp ?? 0) - x0) / Math.max(1, x1 - x0))), hs = SAB.siguienteHito(s), pob = Math.floor(o.pob?.() ?? 0);
     const html = `<span>Nivel <b>${nv}</b></span><span class="ts-barra"><i style="width:${Math.round(pr * 100)}%"></i></span><span>${Math.floor(s.xp ?? 0)} / ${x1} de experiencia</span>`
       + `<span class="ts-pd">Puntos: <b>${s.pd ?? 0}</b></span>`
-      + (hs ? `<span>Siguiente hito: <b>${hs.nombre}</b> (${Math.min(pob, hs.pob)} / ${hs.pob} habitantes${hs.era > ctx.era ? ', en la ' + ERAS[hs.era - 1].nombre : ''}): ${hs.eds.length} edificios</span>` : '<span>Todos los hitos logrados</span>') + (o.novedad?.() ? `<span>${o.novedad!()}</span>` : '');
+      + (hs ? `<span>Siguiente hito: <b>${hs.nombre}</b> (${Math.min(pob, hs.pob)} / ${hs.pob} habitantes${hs.era > ctx.era ? ', en la ' + ERAS[hs.era - 1].nombre : ''}): ${hs.eds.length} edificio${hs.eds.length > 1 ? 's' : ''}</span>` : '<span>Todos los hitos logrados</span>') + (o.novedad?.() ? `<span>${o.novedad!()}</span>` : '');
     const fm = fondo.querySelector('.ts-fama')!; if (fm.innerHTML !== html) fm.innerHTML = html;
   }
 
