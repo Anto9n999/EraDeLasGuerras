@@ -135,7 +135,7 @@ export function causas(s: Sociedad, e: E.Economia): Causa[] {
   if (E.eraDe(e) < 2 && agua < pob) { /* v0.99.388: la aldea tribal bebe del río; las fuentes llegan en la Era del Hierro */ }
   else if (pob > agua) c.push({ texto: `Falta agua (${agua}/${pob}): construye fuentes`, valor: -Math.min(20, Math.round(((pob - agua) / pob) * 25)) });
   else if (pob > 0) c.push({ texto: 'Tienen agua cerca', valor: 3 });
-  if (pob > 15 && !e.edificios.some((b) => (b.tipo === 'despensa' || b.tipo === 'mercado') && E.activo(b))) c.push({ texto: 'No hay dónde comprar comida (despensa)', valor: -8 });
+  if (pob > 15 && (E.sabe(e, 'ed:mercado') || E.sabe(e, 'ed:despensa')) && !e.edificios.some((b) => (b.tipo === 'despensa' || b.tipo === 'mercado') && E.activo(b))) c.push({ texto: 'No hay dónde comprar comida (despensa)', valor: -8 });
   const tiene = (t: string) => e.edificios.filter((b) => b.tipo === t && E.activo(b)).length;
   for (const r of religiones(s)) {
     const share = fe(s, r.id);

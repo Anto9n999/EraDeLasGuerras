@@ -8073,7 +8073,7 @@ function famaS(pool: string, n: number) {
   if (SAB.ganar(s, pool, n) > 0) { A.sonar('victoria'); avisar(`Tu reino sube al nivel ${s.nivel}: tienes ${s.pd} puntos para el Árbol del Saber.`, 'bien'); } // v0.99.284
 }
 /** v0.99.284: hitos de población (como Cities: Skylines): al llegar a cierta gente se abren edificios nuevos y dan puntos */
-let hitoT = 0, ultEntrada = performance.now();
+let hitoT = 0, hitoEspera = 0, ultEntrada = performance.now();
 for (const ev of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(ev, () => { ultEntrada = performance.now(); }, { passive: true, capture: true });
 /** v0.99.380: al llegar a un hito sale una tarjeta con los dibujos de lo que se abre (se toca uno y se construye) y lo que vendrá después.
  *  No para el juego: se va sola, y con el cursor encima espera. */
@@ -8106,13 +8106,14 @@ function htmlProximo(): string {
     <div class="bp-eds">${h.eds.slice(0, 6).map((id) => `<img src="${fotoEd(SAB.NODO_S[id].ref as TipoEd)}" alt="" title="${esc(SAB.NODO_S[id].nombre)}">`).join('')}</div>${r && r.faltan <= 10 ? `<small>Se acerca: ${esc(r.d.nombre.toLowerCase())}</small>` : ''}</div>`;
 }
 function mirarHitos(dt: number) {
-  hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
+  hitoEspera -= dt; hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
   const eco = estado.eco, s = eco.saber; if (!s || !estado.ciudad) return;
   { // lo que piden el objetivo y el tutorial se puede hacer ya (pedidos.ts)
     const nv = PDI.abrir(s, PDI.hayQueAbrir(G.PASOS[estado.guia.paso]?.id, estado.tutorial.saltado ? undefined : TU.NUCLEO[estado.tutorial.paso]?.id, eco.edificios.some((b) => b.tipo === 'cuartel' && b.obra <= 0)));
     if (nv.length) { firmaMenu = ''; firmaPanel = ''; guardar(); }
   }
-  const hechos = SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco));
+  const hechos = hitoEspera > 0 ? [] : SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco), 1); // de uno en uno: al entrar en una era con mucha gente no llegan todos de golpe
+  if (hechos.length) hitoEspera = SAB.ESPERA_HITO_S;
   if (hechos.length && !enInicio) { cartaHito(hechos); firmaMenu = ''; firmaBalance = ''; guardar(); }
   else for (const h of hechos) {
     const ns = h.eds.map((id) => SAB.NODO_S[id].nombre);
@@ -13262,9 +13263,9 @@ function actualizarCombate(dt: number) {
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length;
-      if (soltero && estado.pueblo.reloj < GRACIA_DINASTIA) { // v0.99.268: la primera hora de reinado no se acaba la dinastía
+      if (soltero && estado.pueblo.reloj < GRACIA_DINASTIA) { // v0.99.268: al principio del reinado no se acaba la dinastía
         if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
-        avisar(`El Rey ha caído, pero se recupera en su castillo. Aviso: pasada la primera hora de reinado, si muere sin esposa se acaba la dinastía (quedan ${Math.ceil((GRACIA_DINASTIA - estado.pueblo.reloj) / 60)} min). Cásate pronto: Palacio, Harén.`, 'mal');
+        avisar(`El Rey ha caído, pero se recupera en su castillo. Aviso: cuando acabe este margen, si muere sin esposa se acaba la dinastía (quedan ${Math.ceil((GRACIA_DINASTIA - estado.pueblo.reloj) / 60)} min). Cásate pronto: Palacio, Harén.`, 'mal');
         return;
       }
       if (soltero && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
@@ -17968,7 +17969,7 @@ function tickPueblo(dt: number) {
 }
 let finPartida = false;
 /** v0.99.268: segundos de reinado antes de que morir soltero acabe la dinastía. */
-const GRACIA_DINASTIA = 3600;
+const GRACIA_DINASTIA = 5700; // v0.99.432: 95 min (eran 60): la Era Tribal dura más y el margen sigue acabando pasada la Tribal
 function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   if (finPartida) return;
   finPartida = true;
@@ -19961,7 +19962,7 @@ function nivEra(eco: Economia): Record<string, number> {
 /** v0.99.85: lo que las calamidades necesitan saber de la ciudad. */
 function ciudadCal(eco: Economia): CAL.Ciudad {
   const niv = nivEra(eco);
-  return { niv, poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), invierno: CL.estacionDe(RLJ.ahora()) === 'invierno', casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length, extraPlaga: ESP.protPlagaMascotas(entEsp(eco)) };
+  return { niv, puedeCementerio: E.sabe(eco, 'ed:cementerio'), poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), invierno: CL.estacionDe(RLJ.ahora()) === 'invierno', casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length, extraPlaga: ESP.protPlagaMascotas(entEsp(eco)) };
 }
 function responderAudiencia(si: boolean) {
   const r = FAC.resolver(estado.emerg.fac, si, estado.eco.rec as unknown as Record<string, number>);

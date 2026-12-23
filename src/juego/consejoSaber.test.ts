@@ -14,7 +14,7 @@ describe('consejos del Árbol del Saber', () => {
     expect(consejos(s, { era: 1 }, q({ eds: new Set(['cuartel']) }))[0].tema).toBe('tropa');
   });
   it('si falta comida u oro, lo dice', () => {
-    const s = SAB.nuevo(); SAB.alcanzarHitos(s, 24, 1); s.ap.push('tr:lancero');
+    const s = SAB.nuevo(); SAB.alcanzarHitos(s, 38, 1); s.ap.push('tr:lancero');
     expect(consejos(s, { era: 1 }, q({ comida: -3 }))[0].tema).toBe('comida'); expect(consejos(s, { era: 1 }, q({ oro: -3 }))[0].tema).toBe('oro');
   });
   it('sin puntos sigue aconsejando y dice lo que falta', () => { const s = SAB.nuevo(); s.pd = 0; const l = consejos(s, { era: 1 }, q()); expect(l.length).toBe(3); expect(l[0].falta).toMatch(/puntos/); });

@@ -21,7 +21,7 @@ export const COSTE_CAMINO = { piedra: 2 } as const;
  *  así que las rutas la prefieren. Se pone encima de un camino. */
 export const COSTE_CALZADA = { piedra: 8, madera: 2 } as const;
 /** Era en que llega cada cosa que se traza con la barra de caminos (la usan main.ts y la Guía del Jugador). */
-export const ERA_TRAZO = { camino: 1, rampa: 1, calzada: 2, muelle: 2, parada: 3, puente: 4, tunel: 4 } as const;
+export const ERA_TRAZO = { camino: 1, rampa: 1, calzada: 2, muelle: 2, parada: 2, puente: 4, tunel: 4 } as const;
 export const CAP_CALZADA = 2.5, PASO_CALZADA = 0.6;
 /** v0.73: los viajes largos cansan: hasta DIST_LIBRE pasos de ruta no pasa nada; después rinde menos (mínimo MIN_DIST). */
 export const DIST_LIBRE = 15, MIN_DIST = 0.75;

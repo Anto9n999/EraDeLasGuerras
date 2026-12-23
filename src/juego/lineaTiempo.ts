@@ -8,7 +8,7 @@ import { DEF, REQUISITO, ritmoLlegada, nuevaEconomia, type TipoEd } from './econ
 import { DEFU, ENTRENABLES, type TipoU } from './combate';
 import { ERA_POLAR, HITOS, HITO_DE, NODOS_S, NODO_S, motivoNo, nombreEra, nuevo } from './arbolSaber';
 import { esZ4 } from './vehiculosZ4'; // vehículos de nieve y rompehielos: los dan los reinos del hielo
-import { ERA_TODO, RITMO } from './ritmo';
+import { ERA_TODO, RIT, RITMO } from './ritmo';
 import { AL_FUNDAR, IDS_PIEZAS, PIEZAS, type IdPieza, type Progreso } from './desbloqueos';
 
 export type ClaseNovedad = 'edificio' | 'tropas' | 'menu' | 'suceso';
@@ -21,7 +21,7 @@ export interface Novedad {
 export interface Tramo { n: number; era: number; nombre: string; desdePob: number; hastaPob: number; desde: number; hasta: number; /** hitos que abarca (índices de HITOS) */ hitos: [number, number]; nov: Novedad[] }
 
 /** en cuántos ratos se parte cada era (cada rato son varios hitos seguidos) */
-export const RATOS_ERA = [5, 5, 4, 3, 2];
+export const RATOS_ERA = [4, 6, 4, 3, 2];
 
 /** Minutos de juego para llegar a esa población si nunca faltan casas ni comida (estimado). */
 export function minutosDe(pob: number): number { let s = 0; for (let p = nuevaEconomia().poblacion; p < pob; p++) s += ritmoLlegada(p); return s / 60; }
@@ -34,10 +34,10 @@ const hitoDe = (t: string) => HITO_DE['ed:' + t];
 const eraTxt = (e: number) => (e > 1 ? ` y la ${nombreEra(e)}` : '');
 const primerHito = (era: number) => HITOS.find((h) => h.era === era)!;
 
-/** Una partida corriente con esa población, para saber cuándo aparece cada menú (estimado: un edificio cada 4 vecinos, un soldado cada 4 desde el cuartel). */
+/** Una partida corriente con esa población, para saber cuándo aparece cada menú (estimado: un edificio cada 4 vecinos, un soldado cada 4 desde el cuartel; el Rey sube de nivel con la primera horda). */
 function partidaTipica(pob: number): Progreso {
   const hitos = HITOS.filter((h) => h.pob <= pob).length, cu = HITOS[hitoDe('cuartel')].pob, era = HITOS[Math.max(0, hitos - 1)].era, ed = Math.floor(pob / 4);
-  return { ciudad: true, nivelCiudad: 1, edificios: ed, casas: Math.floor(ed / 2), poblacion: pob, era, nivelRey: minutosDe(pob) >= 15 ? 2 : 1, soldados: Math.max(0, Math.floor((pob - cu) / 4)), imperiosVistos: 0, items: 0, enLinea: false, minerales: 0, hitos, minutos: minutosDe(pob), damas: 0, dioses: 0, fama: 0 };
+  return { ciudad: true, nivelCiudad: 1, edificios: ed, casas: Math.floor(ed / 2), poblacion: pob, era, nivelRey: minutosDe(pob) >= RIT.hordas.min + 5 ? 2 : 1, soldados: Math.max(0, Math.floor((pob - cu) / 4)), imperiosVistos: 0, items: 0, enLinea: false, minerales: 0, hitos, minutos: minutosDe(pob), damas: 0, dioses: 0, fama: 0 };
 }
 
 const TODO: Novedad[] = [], SUELTAS: Novedad[] = [];
@@ -93,3 +93,7 @@ export function llegada(v: Novedad, x: { sabe: (id: string) => boolean; menu: (i
 export const pideDespues = () => Object.keys(HITO_DE).flatMap((id) => (REQUISITO[id.slice(3) as TipoEd]?.ed ?? []).filter((t) => (hitoDe(t) ?? -1) > HITO_DE[id]).map((t) => `${id} pide ${t}`));
 /** tabla corta para mirar la forma: cuántas cosas nuevas hay en cada rato */
 export const forma = () => TRAMOS.map((t) => ({ rato: t.n, era: t.era, desde: Math.round(t.desde), hasta: Math.round(t.hasta), pob: `${t.desdePob}-${t.hastaPob}`, total: t.nov.length, ...Object.fromEntries(CLASES.map((c) => [c.id, t.nov.filter((v) => v.clase === c.id).length])) }));
+/** Cuántas cosas nuevas llegan en cada media hora de reloj (el último trozo puede ser más corto). */
+export const mediasHoras = () => { const r: number[] = []; for (const v of TRAMOS.flatMap((t) => t.nov)) { const k = Math.floor(v.min / 30); while (r.length <= k) r.push(0); r[k]++; } return r; };
+/** Minutos para poder salir de la Era Tribal. */
+export const salidaTribal = () => minutosDe(primerHito(2).pob);
