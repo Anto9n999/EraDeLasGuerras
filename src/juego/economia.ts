@@ -1079,7 +1079,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   } else if (e.poblacion > viv + Math.max(2, Math.ceil(viv * 0.15))) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion--; }
   } else e.crece = 0;
-  { const h = HOG.crecer(e, viv, dt); if (h.includes('se-va')) avisos.push('Un joven sin casa propia se marcha a buscarla a otra ciudad. Construye casas para que se queden.'); }
+  { const h = HOG.crecer(e, viv, dt, ritmoLlegada(e.poblacion)); if (h.includes('se-va')) avisos.push('Un joven sin casa propia se marcha a buscarla a otra ciudad. Construye casas para que se queden.'); }
   return avisos;
 }
 

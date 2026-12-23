@@ -19,6 +19,11 @@ describe('hogares', () => {
     let av = 0; for (let s = 0; s < 200; s++) av += H.crecer(e, 40, 1).filter((x) => x === 'mayor').length;
     expect(av).toBe(2); expect(H.sinCasaPropia(e, 40)).toBe(2); expect(e.poblacion).toBe(40); expect(H.sinCasaPropia(e, 44)).toBe(0);
   });
+  it('una ciudad que crece hasta 1000 vecinos con casas de sobra justas no se llena de jóvenes sin casa', () => {
+    const e: H.ConHogares = { poblacion: 4, ninos: 0 }; let peor = 0;
+    while (e.poblacion < 1000) { const viv = Math.ceil(e.poblacion * 1.3 / 4) * 4 + 4, r = E.ritmoLlegada(e.poblacion); H.crecer(e, viv, r, r); if (H.naceNino(e, viv)) e.ninos!++; e.poblacion++; peor = Math.max(peor, H.sinCasaPropia(e, viv)); }
+    expect(peor).toBeLessThanOrEqual(1); expect(H.ninos(e) / e.poblacion).toBeGreaterThan(0.33);
+  });
   it('si son demasiados sin casa, se van de uno en uno', () => { const e: H.ConHogares = { poblacion: 40, ninos: 10 }; H.crecer(e, 40, 1); const r = H.crecer(e, 40, H.SE_VA_S); expect(r).toContain('se-va'); expect(e.poblacion).toBe(39); });
   it('partidas de antes: nadie se queda en la calle al cargar y las plazas de más bajan poco a poco', () => {
     const e = E.nuevaEconomia(); delete e.ninos; e.poblacion = 40; e.edificios = [casa(1), casa(2), casa(3), casa(4), { ...casa(5), tipo: 'granja', asig: 4 }]; // antes: 8 + 4 × 8 = 40

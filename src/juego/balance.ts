@@ -56,7 +56,7 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   // 👷 trabajo: puestos frente a vecinos
   {
     const puestos = E.trabajadoresNecesarios(e), manos = HOG.adultos(e), sobran = manos - puestos, parados = E.libres(e), lim = E.limitados(e), huecos = lim.reduce((s, b) => s + E.puestos(b) - (b.asig ?? 0), 0);
-    if (parados >= 1 && huecos > 0) { // hay gente y hay puestos, pero se limitaron a mano: un solo aviso con la causa
+    if (parados >= 2 && huecos > 0) { // hay gente y hay puestos, pero se limitaron a mano: un solo aviso con la causa
       const nom = [...new Set(lim.map((b) => E.DEF[b.tipo].nombre.toLowerCase()))];
       out.push({ id: 'trabajo', icono: '👷', nivel: 'aviso', barra: 0.6, texto: `${parados} sin trabajo y ${huecos} ${huecos > 1 ? 'puestos cerrados' : 'puesto cerrado'}`, consejo: `Limitaste a mano los trabajadores de ${lim.length > 1 ? `${lim.length} edificios` : 'un edificio'} (${nom.slice(0, 3).join(', ')}${nom.length > 3 ? '…' : ''}). Quita los límites y se colocarán solos.`, sugiere: [], arregla: 'limites' });
     } else if (puestos > manos) {
