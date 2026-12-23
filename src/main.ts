@@ -15917,7 +15917,7 @@ function panelHistorias() {
     if (!k.ofrecidas.includes(id)) { const l = lugarHistoria(h.imperio, 'capital'); return [false, `<div class="dato">❔ <i>Algo pasa en ${esc(imp.nombre)}: ve con el Rey a su reino para descubrirlo.</i> <small>🧭 ${rumboA(l.pueblo.x, l.pueblo.y)}</small></div>`]; }
     const no = HIS.motivoNoEmpezar(k, id, c);
     return [true, `<div class="dato">${retratoDama(id)} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}, ${HIS.NOMBRE_TAM[h.tam]}) · ${HIS.NOMBRE_DINAMICA[h.dinamica]}${p ? ` · en pausa, capítulo ${p.cap + 1}` : ''} <small>${esc(h.resumen)}</small> <button class="mini" data-his="empezar:${id}" ${no ? `disabled title="${esc(no)}"` : ''}>${p ? '▶ Retomar' : '▶ Empezar'}</button></div>`];
-  }), 'por descubrir en otros reinos');
+  }), 'por descubrir en los reinos que conoces'), ocultas = HIS.IDS.filter((id) => !conocidoImpH(HIS.HISTORIAS[id].imperio)).length;
   const co = estado.emerg.cor, esposasCorte = co.esposas.map((e) => {
     const d = CRT.DEF[e.origen], reina = co.reina === e.origen;
     return `<div class="dato">${retratoCorte(e.origen, e.nombre)} <b>${esc(e.nombre)}</b>, ${d.titulo} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(d.bono)} ${reina ? '' : `<button class="mini" data-cor="reina:${e.origen}">👑 Hacerla Reina</button>`}</div>`;
@@ -15926,7 +15926,7 @@ function panelHistorias() {
     const h = HIS.HISTORIAS[id], reina = k.reina === id, b = HIS.bonoFinal(id, k.prog[id]!.final!);
     return `<div class="dato">${retratoDama(id)} <b>${esc(h.dama.nombre)}</b>, ${esc(h.dama.titulo)} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(b)} ${reina ? '' : `<button class="mini" data-his="reina:${id}">👑 Hacerla Reina</button>`}</div>`;
   }).join('');
-  const resumenMapa = `<p class="nota">🗺 Historias: <b>${k.ofrecidas.length}/${HIS.IDS.length}</b> descubiertas · <b>${HIS.IDS.filter((i) => k.prog[i]?.fin).length}</b> terminadas${k.activa ? ' · 1 en curso' : ''}.${k.ofrecidas.length < HIS.IDS.length ? ' Las que faltan salen abajo con su rumbo.' : ' ¡Las has descubierto todas!'}</p>`;
+  const resumenMapa = `<p class="nota">🗺 Historias: <b>${k.ofrecidas.length}/${HIS.IDS.length}</b> descubiertas · <b>${HIS.IDS.filter((i) => k.prog[i]?.fin).length}</b> terminadas${k.activa ? ' · 1 en curso' : ''}.${k.ofrecidas.length < HIS.IDS.length ? (ocultas ? ` ${ocultas > 1 ? `${ocultas} son` : 'Una es'} de reinos que aún no has encontrado.` : ' Las que faltan salen abajo con su rumbo.') : ' ¡Las has descubierto todas!'}</p>`;
   return `${esposas}${cuerpo ? '<h3>Tu historia en curso</h3>' + cuerpo : ''}${panelCorte()}<h3>📖 Historias de los reinos</h3>${resumenMapa}<p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${lista}`;
 }
 // ---------------- v0.99.136: TU HARÉN ----------------
@@ -16103,14 +16103,14 @@ function pintarImperios() {
     const boda = MAT.casada(estado.emerg.mat, d.id); // v0.99.121: ya no hay botón de boda (las esposas salen de los modos historia); las bodas de partidas antiguas se siguen viendo
     const bodaTxt = boda ? `<span class="nota">💍 Boda real${boda.heredero ? ' · 👶 heredero' : ` · heredero en ${Math.max(1, Math.ceil((MAT.NACE_T - boda.desde) / 60))} min`}</span>` : '';
     const resp = d.oleadas ? `<div class="nota" style="color:var(--mal)">☠ Responsable de las oleadas que atacan tu ciudad · poder ${Math.round(r.poder)} %. Recházalas para debilitarlo; o págale tributo / pide la paz.</div>` : '';
-    return `<div class="carta" style="border-left:4px solid ${d.color}"><div class="quien"><b style="color:${d.color}">${d.nombre}</b> · ${d.vocacion === 'militar' ? '⚔ Militar' : '🪙 Comercial'} · ${EMOJI_ACTITUD[act]}</div>
+    return `<div class="carta" style="border-left:4px solid ${d.color}"><div class="quien"><b style="color:${d.color}">${d.nombre}</b><span>${d.vocacion === 'militar' ? '⚔ Militar' : '🪙 Comercial'} · ${EMOJI_ACTITUD[act]}</span></div>
       <div class="nota">${d.lema} Capital: ${d.capital}, <span title="a ${dist} casillas">${lejania(dist)}</span>.</div>
       <div class="nota" style="color:${pers ? 'var(--bien)' : 'var(--tenue)'}">${pers ? '👑 Tu Rey está en su capital: negocias en persona (−40 % de coste, menos espera, piden menos confianza y los regalos cuentan el doble).' : `👑 Ve con el Rey a ${d.capital} (a menos de ${IM.DIST_PERSONA} casillas) para negociar en persona: sale más barato y piden menos confianza.`}</div>
       <div class="nota">${d.actitud === 'hostil' ? 'Siempre hostil' : `Relación <b>${Math.round(r.rel)}</b>`} · ${IM.NOMBRE_PACTO[r.pacto]}${tregua} · Poblados en tu influencia: <b>${IM.poblados_en_influencia(estado.influencia, d.id)}/${IM.poblados(d).length}</b></div>${resp}
       <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones} ${bodaTxt}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div>${contactos(d, r)}</div>`;
   };
   const tt = IM.tributoTotal(estado.influencia), ing = IM.ingresoComercio(estado.imperios, nv), def = IM.defensaAliados(estado.imperios, nv);
-  $('imperios-cuerpo').innerHTML = (estado.ciudad ? panelHistorias() : '') + '<h3>Los imperios</h3>' + `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + (imperiosConocidos().map(tarjeta).join('') || '<p class="nota">Aún no conoces ningún imperio. Explora lejos de tu ciudad (o compra mapas a mercaderes) para descubrirlos.</p>') + (estado.ciudad ? pliegue('territorios', 'Territorios', sinTitulo(panelTerritorios())) : '');
+  $('imperios-cuerpo').innerHTML = (estado.ciudad ? panelHistorias() : '') + '<h3>Los imperios</h3>' + `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1).replace('.', ',')} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + (imperiosConocidos().map(tarjeta).join('') || '<p class="nota">Aún no conoces ningún imperio. Explora lejos de tu ciudad (o compra mapas a mercaderes) para descubrirlos.</p>') + (estado.ciudad ? pliegue('territorios', 'Territorios', sinTitulo(panelTerritorios())) : '');
 }
 $('b-imperios').onclick = abrirImperios;
 $('b-cerrar-imperios').onclick = cerrarImperios;
@@ -16467,7 +16467,7 @@ function ganarTerritorio(clave: string, nombre: string, x: number, y: number) {
   const cas = ya?.casillas || TERR.casillasProvincia({ x, y }, sitiosCerca(x, y), tierraTerr);
   TERR.ganar(estado.terr, { clave, nombre, x, y }, cas, RLJ.ahora());
   if (N.nubeConfigurada && N.cuentaActual()) void N.tomarTerritorio(clave, nombre);
-  if (!ya) setTimeout(() => avisar(`Territorio: la provincia de ${nombre} (${cas.toLocaleString('es')} casillas) pasa a ser tuya y te paga ${TERR.oroPorMin(cas).toFixed(1)} de oro por minuto. Si otro jugador la vence, será suya.`, 'bien'), 2500);
+  if (!ya) setTimeout(() => avisar(`Territorio: la provincia de ${nombre} (${cas.toLocaleString('es')} casillas) pasa a ser tuya y te paga ${TERR.oroPorMin(cas).toFixed(1).replace('.', ',')} de oro por minuto. Si otro jugador la vence, será suya.`, 'bien'), 2500);
 }
 /** Lo que te paga la provincia de tu ciudad (Voronoi) y tus colonias (solo su zona edificable). Se calcula una vez cada 5 min. */
 let terrPropio = { t: -1e9, cas: 0, col: 0 }, terrRedT = -1e9;
@@ -16514,10 +16514,10 @@ function guarnicionVencida(k: string) {
 }
 function panelTerritorios() {
   const p = casillasPropias(), l = Object.values(estado.terr.mios).sort((a, b) => b.casillas - a.casillas), pe = Object.values(estado.terr.perdidos);
-  return `<h3>Territorios</h3><p class="nota">Cada provincia que dominas te paga oro (más cuantas más casillas tiene). No cambia nada más del juego. Total: <b>+${oroTerritoriosMin().toFixed(1)} oro/min</b>.</p><ul>` +
-    (estado.ciudad ? `<li>Tu ciudad: ${p.cas.toLocaleString('es')} casillas · +${TERR.oroPorMin(p.cas).toFixed(1)}/min</li>` : '') +
-    (p.col ? `<li>Tus colonias (zona edificable): ${p.col.toLocaleString('es')} casillas · +${TERR.oroPorMin(p.col).toFixed(1)}/min</li>` : '') +
-    l.map((t) => `<li>${t.nombre}: ${t.casillas.toLocaleString('es')} casillas · +${TERR.oroPorMin(t.casillas).toFixed(1)}/min</li>`).join('') + '</ul>' +
+  return `<h3>Territorios</h3><p class="nota">Cada provincia que dominas te paga oro (más cuantas más casillas tiene). No cambia nada más del juego. Total: <b>+${oroTerritoriosMin().toFixed(1).replace('.', ',')} oro/min</b>.</p><ul>` +
+    (estado.ciudad ? `<li>Tu ciudad: ${p.cas.toLocaleString('es')} casillas · +${TERR.oroPorMin(p.cas).toFixed(1).replace('.', ',')}/min</li>` : '') +
+    (p.col ? `<li>Tus colonias (zona edificable): ${p.col.toLocaleString('es')} casillas · +${TERR.oroPorMin(p.col).toFixed(1).replace('.', ',')}/min</li>` : '') +
+    l.map((t) => `<li>${t.nombre}: ${t.casillas.toLocaleString('es')} casillas · +${TERR.oroPorMin(t.casillas).toFixed(1).replace('.', ',')}/min</li>`).join('') + '</ul>' +
     (pe.length ? `<p class="nota">Perdidos (vence a la guarnición para recuperarlos): ${pe.map((t) => `${t.nombre} (de ${t.por})`).join(', ')}</p>` : '');
 }
 // ---------------- v0.99.334: POZOS DE MINA (unen la ciudad de arriba con las colonias de las cuevas) ----------------
