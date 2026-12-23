@@ -32,4 +32,18 @@ describe('tutorial guiado', () => {
     const e = TU.nuevoTut(); TU.saltar(e); expect(TU.actual(e, base())).toBeNull();
     TU.repetir(e); expect(TU.actual(e, base())?.id).toBe('mover');
   });
+  it('la tarjeta no tapa lo que señala, en ninguna pantalla', () => {
+    const caja = { w: 340, h: 210 };
+    for (const vista of [{ w: 1440, h: 810 }, { w: 1024, h: 600 }, { w: 844, h: 390 }]) for (const r of [{ left: vista.w / 2 - 215, top: vista.h / 2 - 125, width: 430, height: 250 }, { left: 20, top: vista.h - 70, width: 80, height: 60 }, { left: vista.w - 90, top: 4, width: 80, height: 40 }]) {
+      const [x, y] = TU.sitioCaja(caja, vista, r);
+      if (vista.w - r.width < 2 * caja.w && r.height > 100 && vista.h - r.height < 2 * caja.h) continue; // no cabe por ningún lado
+      expect(x < r.left + r.width && x + caja.w > r.left && y < r.top + r.height && y + caja.h > r.top).toBe(false);
+      expect(x).toBeGreaterThanOrEqual(0); expect(x + caja.w).toBeLessThanOrEqual(vista.w); expect(y).toBeGreaterThanOrEqual(0); expect(y + caja.h).toBeLessThanOrEqual(vista.h);
+    }
+  });
+  it('al fundar se trabaja sobre el mapa y, con la ventana abierta, el texto habla del nombre', () => {
+    const p = TU.NUCLEO.find((q) => q.id === 'fundar')!, c = { ...base(), eligiendo: true };
+    expect(p.mapa!(c)).toBe(true); expect(p.texto(false, c)).toMatch(/clic/);
+    expect(p.mapa!({ ...c, dlgFundar: true })).toBe(false); expect(p.texto(false, { ...c, dlgFundar: true })).toMatch(/nombre/);
+  });
 });

@@ -8,7 +8,7 @@ export interface CtxTut {
   /** v0.99.7: hay al menos una calle unida al castillo */ calle: boolean;
   piezas: Record<string, 1>; movil: boolean;
 }
-export interface PasoTut { id: string; titulo: string; texto: (movil: boolean) => string; foco?: (c: CtxTut) => string | null; manual?: boolean; hecho: (c: CtxTut) => boolean }
+export interface PasoTut { id: string; titulo: string; texto: (movil: boolean, c?: CtxTut) => string; /** se trabaja sobre el mapa: ni se oscurece ni se tapa */ mapa?: (c: CtxTut) => boolean; foco?: (c: CtxTut) => string | null; manual?: boolean; hecho: (c: CtxTut) => boolean }
 export interface EstadoTut { paso: number; saltado: boolean; vistos: Record<string, 1> }
 export const nuevoTut = (): EstadoTut => ({ paso: 0, saltado: false, vistos: {} });
 
@@ -18,7 +18,7 @@ const edif = (tipo: string) => () => `[data-ed="${tipo}"]`; // si la tira está 
 export const NUCLEO: PasoTut[] = [
   { id: 'mover', titulo: 'Mira el mundo', texto: (m) => t(m, 'Aún no tienes Rey: primero eliges dónde vivirá. Arrastra el mapa con el dedo (o el joystick) y pellizca para el zoom.', 'Aún no tienes Rey: primero eliges dónde vivirá. Mueve la cámara con W A S D (o arrastrando) y usa la rueda para el zoom.'), hecho: (c) => c.movido >= 5 || c.ciudad },
   { id: 'elegir', titulo: 'Elige dónde vivir', texto: () => 'Toca «Elegir sitio». Busca un llano con bosque, piedra y agua cerca: tu castillo no se podrá mover después.', foco: () => '#b-elegir', hecho: (c) => c.eligiendo || c.ciudad },
-  { id: 'fundar', titulo: 'Coloca tu castillo', texto: (m) => t(m, 'Toca el mapa: verás una vista previa. ✔ verde = vale, ✖ rojo = no vale. Toca otro sitio para moverlo y pulsa el ✔ verde para confirmar. Después pon un nombre.', 'Mueve el ratón y haz clic: verás una vista previa. ✔ verde = vale, ✖ rojo = no vale. Haz clic en otro sitio para moverlo y pulsa el ✔ (o Enter) para confirmar. Después pon un nombre.'), foco: (c) => (c.dlgFundar ? '#b-confirmar' : '#colocar-castillo'), hecho: (c) => c.ciudad },
+  { id: 'fundar', titulo: 'Coloca tu castillo', texto: (m, c) => c?.dlgFundar ? 'Escribe el nombre de tu ciudad y pulsa «Fundar aquí». Con «Cancelar» vuelves a elegir el sitio.' : t(m, 'Toca el mapa: verás una vista previa. ✔ verde = vale, ✖ rojo = no vale. Toca otro sitio para moverlo y pulsa el ✔ verde para confirmar. Después pon un nombre.', 'Mueve el ratón y haz clic: verás una vista previa. ✔ verde = vale, ✖ rojo = no vale. Haz clic en otro sitio para moverlo y pulsa el ✔ (o Enter) para confirmar. Después pon un nombre.'), mapa: (c) => !c.dlgFundar, foco: (c) => (c.dlgFundar ? '#dlg-fundar .caja' : '#colocar-castillo'), hecho: (c) => c.ciudad },
   { id: 'recursos', titulo: 'Tus recursos', texto: () => 'Arriba ves lo que tienes: comida, madera, piedra y oro, y cuánto ganas por minuto. La rayita se llena cuando el almacén está a tope. ¡Verde es bueno, rojo es que pierdes!', foco: () => '#recursos', manual: true, hecho: () => false },
   { id: 'calle', titulo: 'Haz una calle', texto: (m) => t(m, 'Todo edificio tiene que tocar una calle que llegue al castillo. Toca «Calles» y arrastra el dedo desde la puerta del castillo (abajo): verás la línea en verde. Luego toca ✔ Construir.', 'Todo edificio tiene que tocar una calle que llegue al castillo. Pulsa «Caminos» y arrastra desde la puerta del castillo (abajo): verás la línea en verde. Luego pulsa ✔ Construir (o Enter).'), foco: (c) => (c.caminos ? '#bt-plan' : '#b-caminos'), hecho: (c) => c.calle || c.tiene.casa },
   { id: 'construir', titulo: 'Las categorías de construir', texto: () => 'En la barra de abajo está todo lo que se construye, por categorías. Toca «Ciudad»: se abre una tira con sus edificios.', foco: () => '#b-construir', hecho: (c) => c.menuConstruir || c.tiene.casa },
@@ -66,3 +66,13 @@ export function siguiente(e: EstadoTut, p: PasoTut | null = null) {
 export const saltar = (e: EstadoTut) => { e.saltado = true; };
 export const repetir = (e: EstadoTut) => { e.saltado = false; e.paso = 0; e.vistos = {}; };
 export const nucleoTerminado = (e: EstadoTut) => e.paso >= NUCLEO.length;
+
+/** Dónde va la tarjeta: pegada a lo que señala sin taparlo (encima o debajo; si no cabe, a un lado). Sin nada que señalar,
+ *  arriba a la derecha: abajo están las herramientas, en el centro el mapa y a la izquierda lo que pide la ciudad. */
+export function sitioCaja(caja: { w: number; h: number }, vista: { w: number; h: number }, r: { left: number; top: number; width: number; height: number } | null): [number, number] {
+  const M = 8, S = 16, enX = (x: number) => Math.round(Math.max(M, Math.min(vista.w - caja.w - M, x))), enY = (y: number) => Math.round(Math.max(M, Math.min(vista.h - caja.h - M, y)));
+  if (!r) return [enX(vista.w), enY(58)];
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, arriba = r.top - caja.h - S, abajo = r.top + r.height + S, cabeA = arriba >= M, cabeB = abajo + caja.h <= vista.h - M;
+  if (cabeA || cabeB) return [enX(cx - caja.w / 2), Math.round(cabeB && (cy < vista.h / 2 || !cabeA) ? abajo : arriba)];
+  return [enX(r.left + r.width + S + caja.w <= vista.w - M ? r.left + r.width + S : r.left - caja.w - S), enY(cy - caja.h / 2)];
+}

@@ -10667,7 +10667,8 @@ function dibujar3D(dt: number) {
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
-  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); rotulo(textoColocar(colocando, cr, no), x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
+  if (eligiendoSitio && !c && sitio) { const q = rectDeCastillo(sitio.tx + 0.5, sitio.ty - 0.5, 1), [x, y] = aPantalla(cam, q.x + q.w / 2 + 1, q.y + q.h / 2); marcaSitio(!motivoSitio(sitio.tx, sitio.ty), x, y - 215 * e, 20 * dpr); }
+  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
   cam.s = sReal;
 }
 /** VISTA 3D DE LEJOS (src/tres/lejos.ts): relieve del mundo, ciudades en miniatura y, encima, los iconos y letreros de siempre */
@@ -10767,7 +10768,7 @@ function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number, px: number, 
 }
 /** Vista previa del castillo al elegir sitio: sprite translúcido, huella verde/roja, territorio y ✔ / ✖. */
 function dibujarSitioCastillo() {
-  const st = sitio!, s = cam.s, no = motivoSitio(st.tx, st.ty), ok = !no;
+  const st = sitio!, s = cam.s, ok = !motivoSitio(st.tx, st.ty);
   // zonas prohibidas alrededor de las ciudades de otros reyes (480 casillas)
   for (const v of todasVecinas()) {
     const [vx, vy] = aPantalla(cam, v.x, v.y), R = V.DIST_MIN * s;
@@ -10788,8 +10789,11 @@ function dibujarSitioCastillo() {
     const k = (s / TS) * CASTILLO_K;
     ctx.save(); ctx.globalAlpha = 0.72; ctx.drawImage(spriteCastillo[0], Math.round(px - 32 * k), Math.round(py + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k)); ctx.restore();
   }
-  // ✔ / ✖ sobre el castillo
-  const r = Math.max(14 * dpr, s * 0.9), bx = px, by = Math.max(r + 4, py - 1.8 * s - r * 0.2);
+  if (!(en3D() && !lejos3)) marcaSitio(ok, px, py - 1.8 * s, Math.max(14 * dpr, s * 0.9)); // en 3D va de pie, encima del modelo
+}
+/** el visto o el aspa, sobre el castillo que se va a colocar */
+function marcaSitio(ok: boolean, bx: number, y: number, r: number) {
+  const by = Math.max(r + 4, y - r * 0.2);
   ctx.save(); ctx.fillStyle = ok ? '#3fae3a' : '#c8372a'; ctx.strokeStyle = '#1a1008'; ctx.lineWidth = 3 * dpr;
   ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, r * 0.22); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
@@ -11535,6 +11539,18 @@ function pintarDetalleEq() {
   const x = datosItem(id, eqHueco), col = AR2.COLOR_RAREZA_ARS[x.rareza] ?? '#d8d0c0';
   const extra = eqHueco === 'escudo' && !(estado.reino.escudos ?? []).includes(id) ? `<p class="eqr-coste">Se forja en la Herrería · nivel ${x.nivel} · ${Object.entries(EQ.ESCUDO[id].coste).map(([k, n]) => `${n} ${E.NOMBRE_RECURSO[k as E.Recurso]?.toLowerCase() ?? k}`).join(', ')}</p>` : '';
   el.innerHTML = `<div class="eqr-det-cab">${iconoEquipo(id, eqHueco, 48)}<div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small></div></div><p>${esc(x.desc)}</p>${extra}`;
+}
+/** la x para que un letrero quepa entero en lo que se ve del mapa (sin meterse debajo de la columna izquierda) */
+function aLaVista(t: string, x: number, y: number, tam: number) {
+  ctx.font = `700 ${Math.round((tam + 1) * dpr)}px 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif`;
+  const m = ctx.measureText(IC.quitarEmojis(t)).width / 2 + 10 * dpr, col = $('lado-izq').getBoundingClientRect(), izq = col.width && y < (col.bottom + 12) * dpr ? col.right * dpr : 0;
+  return Math.max(izq + m, Math.min(cam.W - m, x));
+}
+/** el nombre de la ciudad, a la puerta del castillo; si el Rey está ahí, por debajo de sus pies */
+function rotuloCiudad(c: Ciudad) {
+  const t = `${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, [x, y0] = aPantalla(cam, c.x, c.y + 2), [rx, ry] = aPantalla(cam, estado.rey.x, estado.rey.y), e = esc3(); let y = y0 + 10 * dpr;
+  if (Math.abs(rx - x) < t.length * 4.6 * dpr + 14 * e && ry > y - 8 * dpr && ry - 50 * e < y + 10 * dpr) y = ry + 16 * dpr;
+  rotulo(t, x, y, 15, '#fff3c4');
 }
 function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
   if (enCapa) return;
@@ -18820,21 +18836,17 @@ function actualizarTutorial() {
     $('tut-ok').textContent = p.id === 'fin' ? '¡A jugar!' : 'Entendido';
     $('tut-saltar').textContent = TU.nucleoTerminado(tu) ? 'Ocultar consejos' : 'Saltar tutorial';
   }
-  $('tut-texto').textContent = p.texto(TACTIL);
+  $('tut-texto').textContent = p.texto(TACTIL, c);
   // señalar el elemento
   const sel = focoMenu(p.foco?.(c) ?? null), el = sel ? document.querySelector<HTMLElement>(sel) : null, r = el && !el.hidden ? el.getBoundingClientRect() : null;
   const foco = $('tut-foco'), cj = $('tut-caja');
-  if (r && r.width > 0 && r.height > 0) {
-    foco.hidden = false;
-    Object.assign(foco.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
-    const w = cj.offsetWidth, h = cj.offsetHeight, abajo = r.top + r.height / 2 < innerHeight / 2;
-    cj.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
-    cj.style.top = Math.max(8, Math.min(innerHeight - h - 8, abajo ? r.bottom + 16 : r.top - h - 16)) + 'px';
-    cj.style.bottom = 'auto';
-  } else {
-    foco.hidden = true;
-    cj.style.left = Math.max(8, innerWidth / 2 - cj.offsetWidth / 2) + 'px'; cj.style.top = 'auto'; cj.style.bottom = (TACTIL || innerWidth < 720 ? 170 : 110) + 'px';
-  }
+  foco.hidden = !(r && r.width > 0 && r.height > 0); foco.classList.toggle('sin-velo', !!p.mapa?.(c)); cj.style.bottom = 'auto';
+  if (!foco.hidden) Object.assign(foco.style, { left: r!.left - 6 + 'px', top: r!.top - 6 + 'px', width: r!.width + 12 + 'px', height: r!.height + 12 + 'px' });
+  // lo señalado está en la barra de abajo: la tarjeta va encima de la tira o de las herramientas abiertas, no sobre ellas
+  const tira = r && ['tira-ed', 'barra-trazo'].map((i) => $(i)).find((e) => !e.hidden && r.bottom > e.getBoundingClientRect().top), ty = tira ? Math.min(r!.top, tira.getBoundingClientRect().top) : 0;
+  const zona = r && tira ? { left: r.left, width: r.width, top: ty, height: r.bottom - ty } : r;
+  const [x, y] = TU.sitioCaja({ w: cj.offsetWidth, h: cj.offsetHeight }, { w: innerWidth, h: innerHeight }, foco.hidden || p.mapa?.(c) ? null : zona);
+  cj.style.left = x + 'px'; cj.style.top = y + 'px';
 }
 $('tut-ok').onclick = () => { if (pistaActual && tutPasoMostrado === 'p:' + pistaActual.id) { PI.vista(pistasE, pistaActual.id); pistaActual = null; tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); return; } TU.siguiente(estado.tutorial, TU.actual(estado.tutorial, contextoTut())); tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); };
 $('tut-saltar').onclick = () => { TU.saltar(estado.tutorial); $('tut').hidden = true; document.body.classList.remove('tut-nucleo'); guardar(); avisar('Tutorial oculto. Puedes repetirlo en Opciones.'); };
