@@ -4400,7 +4400,7 @@ function fichaMadre(h: HJ.Hijo): RTR.Ficha {
 function retratoHijo(h: HJ.Hijo, px = 84) {
   const k = 'hijo:' + h.id + (HJ.esBebe(h) ? ':b' : ''); let u = retratosHTML.get(k);
   if (!u) { const m = fichaMadre(h); u = (HJ.esBebe(h) ? RTR.retratoBebe(m, h.mujer, String(h.id)) : RTR.retrato(RTR.fichaHijo(m, h.mujer, h.id * 7 + h.nombre.length), k)).toDataURL(); retratosHTML.set(k, u); }
-  return `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px">`;
+  return `<img src="${u}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px">`;
 }
 function htmlDormitorio(l: HR.Consorte[]): string {
   const carta = (c: HR.Consorte) => {
@@ -15324,14 +15324,14 @@ $('his-hud').addEventListener('click', (e) => {
 const retratosHTML = new Map<string, string>();
 function retratoDama(id: HIS.IdHist, px = 40) {
   let u = retratosHTML.get(id); if (!u) { const f = RTR.DAMAS[id]; u = f ? RTR.retrato(f, 'dama:' + id).toDataURL() : ''; retratosHTML.set(id, u); }
-  return u ? `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">` : HIS.HISTORIAS[id].dama.retrato;
+  return u ? `<img src="${u}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">` : HIS.HISTORIAS[id].dama.retrato;
 }
 function retratoCorte(origen: string, nombre: string, px = 40) {
-  if (origen === PAR.ORIGEN) return `<img src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.332
-  const rn = PRN.reinoDeOrigen(origen); if (rn) return `<img src="${retratoPrincesa(rn).toDataURL()}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.169
+  if (origen === PAR.ORIGEN) return `<img src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.332
+  const rn = PRN.reinoDeOrigen(origen); if (rn) return `<img src="${retratoPrincesa(rn).toDataURL()}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.169
   const k = 'corte:' + origen + ':' + nombre; let u = retratosHTML.get(k);
   if (!u) { u = RTR.retrato(RTR.fichaCorte(origen, nombre), k).toDataURL(); retratosHTML.set(k, u); }
-  return `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`;
+  return `<img src="${u}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">`;
 }
 /** v0.99.148: «a unas N casillas al Noreste» desde el Rey. */
 function rumboA(x: number, y: number): string {
@@ -15461,7 +15461,7 @@ function pintarPanteon() {
     const prog = r.t === 'caza' ? ` · presas ${Math.min(r.n, pa.cazas - cu.caza0)}/${r.n}` : r.t === 'batalla' ? ` · abatidos ${Math.min(r.n, pa.abatidos - cu.abat0)}/${r.n}` : '';
     const sacr = r.t === 'sacrificio' ? (c.bestias.length ? `<select class="mini" data-bes="${id}">${c.bestias.map((b) => `<option value="${b.id}" ${cu.cebada === b.id ? 'selected' : ''}>${esc(b.nombre)}${cu.cebada === b.id ? ' (cebada)' : ''}</option>`).join('')}</select>${r.comida > 0 ? ` <button class="mini" data-dios="cebar:${id}">🍖 Cebar (${r.comida} comida)</button>` : ''}` : '<div class="nota">Necesitas una bestia adulta en tu establo.</div>') : '';
     return `<div class="dios ${est}${d.invoca ? ' mayor' : ''}">
-      <div class="ret"><img src="${imgDios(id)}" alt="" width="192" height="192" style="image-rendering:pixelated"></div>
+      <div class="ret"><img src="${imgDios(id)}" alt="" width="256" height="256" style="image-rendering:pixelated"></div>
       <div class="placa"><div class="nom">${esc(d.nombre)}</div><div class="tit">${esc(d.titulo)}</div>
       <div class="tipo">${d.invoca ? `🌟 Dios mayor · ${d.invoca.map((x) => SO.DOGMAS[x].nombre).join(' + ')}` : `Patrón · ${d.dogmas!.filter((x) => so.propia?.dogmas.includes(x)).map((x) => SO.DOGMAS[x].nombre).join(', ') || 'Cientifismo'}`}</div>
       <div class="favor"><i style="width:${Math.round(cu.favor)}%"></i><span>Favor ${Math.round(cu.favor)}</span></div>
@@ -15502,7 +15502,7 @@ $('b-panteon').onclick = abrirPanteon;
 document.addEventListener('change', (e) => {
   if (!(e.target as HTMLElement).matches?.('[data-dogma]')) return;
   const dog = [...document.querySelectorAll<HTMLInputElement>('[data-dogma]:checked')].map((x) => x.dataset.dogma as SO.Dogma), pv = document.getElementById('prev-dioses'); if (!pv) return;
-  pv.innerHTML = dog.length > SO.MAX_DOGMAS ? `⚠ Como mucho ${SO.MAX_DOGMAS} dogmas.` : `🔱 Tus dioses serán: ${DIO.panteonDe(dog).map((x) => `<img src="${imgDios(x.id)}" width="28" height="28" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px"> <b>${esc(DIO.def(x.id).nombre)}</b> (${esc(DIO.def(x.id).titulo)})`).join(' · ')}`;
+  pv.innerHTML = dog.length > SO.MAX_DOGMAS ? `⚠ Como mucho ${SO.MAX_DOGMAS} dogmas.` : `🔱 Tus dioses serán: ${DIO.panteonDe(dog).map((x) => `<img src="${imgDios(x.id)}" width="28" height="28" style="vertical-align:middle;border-radius:4px"> <b>${esc(DIO.def(x.id).nombre)}</b> (${esc(DIO.def(x.id).titulo)})`).join(' · ')}`;
 });
 $('b-cerrar-panteon').onclick = () => { $('dlg-panteon').hidden = true; clearInterval(relojPanteon); };
 $('dlg-panteon').addEventListener('click', (e) => {

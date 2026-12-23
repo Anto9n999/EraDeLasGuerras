@@ -1,7 +1,7 @@
 /** v0.99.126: retratos en pixel art grande (64×64) para los personajes de las historias que te hablan. Se generan por
  *  capas (fondo, hombros, cuello, cabeza con sombreado, ojos, pelo y complementos) a partir de una ficha por personaje. */
 import type { Emocion } from '../juego/emociones';
-import { arteListo, hayRetrato, pintarRetrato } from './arte';
+import { arteListo, hayRetrato, pintarRetrato, T } from './arte';
 export type Peinado = 'largo' | 'corto' | 'mono' | 'trenza' | 'calvo' | 'melena' | 'capucha' | 'rizos' | 'coleta'
   /** v0.99.146: peinados de las protagonistas */ | 'recogido' | 'dobleMono' | 'ondas' | 'trenzaCorona';
 export type Torso = 'vestido' | 'armadura' | 'tunica' | 'uniforme' | 'capa' | 'harapos' | /** v0.99.146 */ 'gala';
@@ -54,7 +54,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
   const conArte = !!clave && hayRetrato(clave), k = (clave ?? JSON.stringify(f)) + (emo === 'normal' ? '' : '#' + emo) + (conArte && !arteListo() ? '~' : ''); const ya = cache.get(k); if (ya) return ya;
   const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
   const g = c.getContext('2d')!;
-  if (conArte && pintarRetrato(g, clave!, emo)) { marcoRetrato(g, f, S); cache.set(k, c); return c; }
+  if (conArte && arteListo()) { c.width = c.height = T; pintarRetrato(g, clave!, emo); g.setTransform(T / S, 0, 0, T / S, 0, 0); marcoRetrato(g, f, S); g.setTransform(1, 0, 0, 1, 0, 0); cache.set(k, c); return c; }
   const px = (x: number, y: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
   const R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   /** Elipse rellena; `col` puede depender de la posición (sombreado). */

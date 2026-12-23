@@ -6,6 +6,19 @@ Historial: `FASES.md` (una línea por versión) y `DETALLE_VERSIONES.md` (detall
 Otros apuntes vigentes: `PREGUNTAS.md` (dudas para el usuario), `HISTORIAS.md` (diseño de los modos historia),
 `PANTEON.md` (dioses), `Z5_CUEVAS.md` (diseño Z5), `PROPUESTA_EXPLORAR.md` (rol y exploración), `MAPA_MENTAL.html` (ideas; sin ✓ = pendiente).
 
+## DIRECTRIZ DE ARTE (fijada por el usuario, 23-12-2026)
+- **Modelo a seguir:** el retrato «de la derecha» de la prueba de la princesa de Escarcha: 128×128, busto entero y fondo de su tierra.
+  Se probó 64×64 y no convenció; el dibujo liso sin rejilla tiene «demasiada resolución».
+- **Rasgos:** píxel cuadrado de una sola rejilla, contorno oscuro, unos 40 colores por imagen, sombras frías y luces cálidas,
+  luz desde arriba a la izquierda, ojos con su color bien visible, cara de tres cuartos. Personajes adultos y ropa discreta.
+- **Escenas:** ilustración ancha (cartas, sagas, eras, bodas, cabeceras de menú) con la misma técnica y un movimiento pequeño encima
+  (nieve, brasas, motas…) a saltos de 8 por segundo: `src/render/arteEscenas.ts`.
+- **Tamaño en pantalla:** múltiplo exacto (128 o 256). Más pequeño, encoger suave (sin `image-rendering: pixelated`), o se comen filas.
+- **Repaso obligatorio:** cada imagen se limpia (píxeles sueltos, dientes en el contorno) y se mira ampliada: ojos, boca, manos, adornos,
+  letras falsas en el fondo, orejas de más. La que tenga fallos se repite (`elegidos.json`).
+- **Cómo se hace:** `scripts/arte/LEEME.md`. Modelo libre y gratuito (Apache 2.0), apuntado en `public/CREDITOS.txt`.
+- Los menús siguen en blanco y crema, nunca marrón oscuro. Lo del mundo 3D no cambia.
+
 ## Reglas del usuario (no romperlas)
 - (18-12) PROHIBIDO usar emoticonos, ni en el juego ni en el chat (filtro global en `render/iconos.ts`).
 - (16-12) Todo lo negativo del city builder (crimen, fuego, plagas, inundaciones, huelgas…) debe poder prevenirse y arreglarse con previsión y preparación.
@@ -250,7 +263,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.412: Mundo mejorado: mar garantizado entre zonas, costas naturales, un clima con sentido, sierras con picos y valles, lagos redondeados, casi el doble de rampas; y el Rey puede tirarse por los acantilados
 - v0.99.413: Arbol del Saber con guia para principiantes (tres consejos segun tu reino, ramas gratis y sectores que se abren a su tiempo), sucesos que esperan su momento y animales arreglados
 - v0.99.414: Pantallas de carga, menús claros, control del tiempo, giro de cámara con el Rey, choques según el dibujo, alcance corto y nueva marca de puntería, vistas previas en 3D, muralla dentro del reino y torreones sueltos
 - v0.99.415: El Rey entra en su castillo con E y se queda dentro a salvo: gran salón con trono y hasta 6 salas (alcoba, cocina, armería, tesoro, biblioteca, taller) según lo grande que sea, y distinto en cada era. Continentes en la Z1 y la Z3; rampas de una casilla sin agujeros; el material cuenta al entregarlo y el almacén tiene límite; menos vecinos al principio; 6 edificios nuevos de comida de mar; vecinos y mochila por apartados con iconos; familia real; mapas de información con números; los vecinos se refugian en casa en los ataques; mascota rehecha y más tarde.
@@ -262,3 +274,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.421: Rueda de órdenes en claro y legible; el texto bajo el nombre del Rey ya se lee; sin avisos de oro flotando al mirar la ciudad
 - v0.99.422: Tu ciudad pide: ahora dice que las casas están lejos de una despensa, fuente, templo, taberna o escuela, en vez de «sin comida»
 - v0.99.423: Retratos nuevos en pixel art de 64x64 para las 19 princesas (14 de las historias, 4 del norte y la arcana), con sus marcos. Hechos con un modelo de imagen abierto y gratuito (FLUX.2 klein, Apache 2.0) y pasados a rejilla y paleta de pixel art; ver scripts/arte. Preparado el sitio para láminas de escenas en historias, sagas, eras, bodas, final y menús.
+- v0.99.424: Retratos de las princesas a 128x128, busto entero y fondo (el formato que eligió el usuario), convertidos por votación de color: contornos seguidos y sin píxeles sueltos. Directriz de arte apuntada en CLAUDE.md y LEEME.

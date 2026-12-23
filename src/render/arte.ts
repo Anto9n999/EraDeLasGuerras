@@ -1,8 +1,9 @@
-/** v0.99.423: ARTE EN PIXEL ART DIBUJADO APARTE (retratos de 64×64 y láminas de escenas), en `public/arte/`.
+/** v0.99.423: ARTE EN PIXEL ART DIBUJADO APARTE (retratos de 128×128 y láminas de escenas), en `public/arte/`.
  *  Se genera con `scripts/arte.py` (ver allí modelo, licencia y pasos). Lo que no tenga dibujo aquí sigue usando el hecho por código,
  *  y si la imagen no carga (sin conexión) también: el juego nunca se queda sin cara. */
 import INDICE from './arteIndice.json';
-const T = 64, idx = INDICE as { cols: number; retratos: string[]; laminas: string[] };
+export const T = 128;
+const idx = INDICE as { cols: number; retratos: string[]; laminas: string[] };
 const pos = new Map(idx.retratos.map((k, i) => [k, i])), lams = new Set(idx.laminas);
 const BASE = import.meta.env.BASE_URL ?? './';
 let hoja: HTMLImageElement | null = null, espera: Promise<void> | null = null;
@@ -11,7 +12,7 @@ const imagen = (u: string) => new Promise<HTMLImageElement | null>((si) => { con
 /** Carga la hoja de retratos (una vez). Nunca falla ni bloquea más de `max` ms. */
 export function cargarArte(max = 6000): Promise<void> {
   if (typeof Image === 'undefined') return Promise.resolve();
-  espera ??= imagen(`${BASE}arte/retratos.webp?v=${idx.retratos.length}`).then((i) => { hoja = i; });
+  espera ??= imagen(`${BASE}arte/retratos.webp?v=128-${idx.retratos.length}`).then((i) => { hoja = i; });
   return Promise.race([espera, new Promise<void>((si) => setTimeout(si, max))]);
 }
 export const arteListo = () => !!hoja;

@@ -31,6 +31,10 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
 
 ## Reglas del usuario para el contenido
 - Mapa procedural (semilla en `src/mundo/mundo.ts`): se puede mejorar el generador. Hasta la v1 no importa lo que les pase a las partidas actuales (regla de oro del usuario, 22-12-2026). Siempre una separación mínima de mar entre zonas. Sin monetización. Pixel art. Audio CC0.
+- **Directriz de arte (retratos y escenas), fijada por el usuario el 23-12-2026:** retratos de 128×128, busto entero, tres cuartos, con fondo de su
+  reino, contorno oscuro, unos 40 colores y luz desde arriba a la izquierda (ni 64×64, que se queda corto, ni el dibujo liso sin rejilla).
+  Se hacen con `scripts/arte/` (leer su `LEEME.md`) y cada imagen se repasa ampliada antes de publicarla: sin píxeles sueltos ni manchas raras.
+  Se enseñan a 128 o 256 exactos. Ropa siempre discreta. Detalle en el LEEME, «DIRECTRIZ DE ARTE».
 - **Edificios y eras:** un edificio que sigue siendo útil al cambiar de era se ve distinto en cada era Y mejora de verdad:
   `src/juego/mejorasEra.ts` (5 nombres + 5 valores + texto, con test) + dibujo en `ERA_DIB` de `src/render/edificios.ts`
   (`tsc` falla si falta) + efecto aplicado donde toque. Los de una sola era no lo necesitan. Casas: `CASAS_ERA` (solo aspecto).

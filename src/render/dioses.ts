@@ -1,7 +1,7 @@
 /** v0.99.137: retratos de los dioses del panteón (pixel art 96×96, de busto, como los de las reinas pero más grandes).
  *  Cada parte (alas, cuerpo, cabeza, pelo…) se dibuja en su capa, se «pixeliza» (alfa 0/1), recibe luz arriba-izquierda,
  *  sombra abajo-derecha y un contorno oscuro: así se lee como pixel art hecho a mano. Los ojos y los brillos van encima. */
-import { arteListo, hayRetrato, pintarRetrato } from './arte';
+import { arteListo, hayRetrato, pintarRetrato, T } from './arte';
 const N = 96;
 export type Pt = [number, number];
 export class Capa {
@@ -360,7 +360,7 @@ const cache = new Map<string, HTMLCanvasElement>();
 /** Retrato del dios (96×96). */
 export function retratoDios(id: string): HTMLCanvasElement {
   const ya = cache.get(id); if (ya) return ya;
-  if (arteListo() && hayRetrato('dios:' + id)) { const a = document.createElement('canvas'); a.width = a.height = 64; pintarRetrato(a.getContext('2d')!, 'dios:' + id); cache.set(id, a); return a; }
+  if (arteListo() && hayRetrato('dios:' + id)) { const a = document.createElement('canvas'); a.width = a.height = T; pintarRetrato(a.getContext('2d')!, 'dios:' + id); cache.set(id, a); return a; }
   const def = DIBUJO[id] ?? DIBUJO.axion, c = document.createElement('canvas'); c.width = N; c.height = N;
   const g = c.getContext('2d')!; g.imageSmoothingEnabled = false;
   fondo(g, def.fondo[0], def.fondo[1], def.deco, id.length * 7919 + id.charCodeAt(0));

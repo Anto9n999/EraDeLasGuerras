@@ -529,3 +529,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.421: Rueda de órdenes en claro y legible; el texto bajo el nombre del Rey ya se lee; sin avisos de oro flotando al mirar la ciudad
 - v0.99.422: Tu ciudad pide: ahora dice que las casas están lejos de una despensa, fuente, templo, taberna o escuela, en vez de «sin comida»
 - v0.99.423: Retratos nuevos en pixel art de 64x64 para las 19 princesas (14 de las historias, 4 del norte y la arcana), con sus marcos. Hechos con un modelo de imagen abierto y gratuito (FLUX.2 klein, Apache 2.0) y pasados a rejilla y paleta de pixel art; ver scripts/arte. Preparado el sitio para láminas de escenas en historias, sagas, eras, bodas, final y menús.
+- v0.99.424: Retratos de las princesas a 128x128, busto entero y fondo (el formato que eligió el usuario), convertidos por votación de color: contornos seguidos y sin píxeles sueltos. Directriz de arte apuntada en CLAUDE.md y LEEME.
