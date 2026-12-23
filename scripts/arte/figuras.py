@@ -18,7 +18,7 @@ def retrato(i):
 def figura(i,crudo='crudo',ret=True,info=None):
     from ojos import retocar,extra
     im=Image.open(f'{crudo}/fig_{i}.png').convert('RGB'); W,H=im.size; A=np.array(im).astype(int); M,fondo=quita_fondo(A); e=ESC
-    if i=='hijo_bebe': v=np.where(M.any(1))[0]; e=(v.max()-v.min())/190   # la cuna no se completa: solo se ajusta de tamaño
+    if i=='hijo_bebe': v=np.where(M.any(1))[0]; e=(v.max()-v.min())/156   # la cuna no se completa: solo se ajusta de tamaño
     w,h=round(W/e),round(H/e)
     R=retrato(i) if ret is True else ret; X=extra('fig_'+i)
     p=np.array(voto(im,w,h,56,False,1.0)[0].convert('RGB')); a=np.array(Image.fromarray((M*255).astype('uint8')).resize((w,h),Image.BOX))>127
@@ -48,6 +48,7 @@ def figura(i,crudo='crudo',ret=True,info=None):
     if fondo.min()<235:   # hilo del color del fondo mezclado con el contorno: pasa a contorno
         cf=(fondo-fondo.mean())/np.linalg.norm(fondo-fondo.mean()); o=p.astype(float); o-=o.mean(2,keepdims=True); no=np.linalg.norm(o,axis=2)
         p[a&~binary_erosion(a,np.ones((3,3)))&(no>9)&((o@cf)>.9*no)]=(22,14,24)
+    if w>FW: c0=max(0,min(w-FW,int(np.where(a.any(0))[0][[0,-1]].mean())-FW//2)); a,p,w=a[:,c0:c0+FW],p[:,c0:c0+FW],FW
     q=np.zeros((FH,FW,3),'uint8'); al=np.zeros((FH,FW),bool); yb=np.where(a.any(1))[0].max()+1; k=FH-1-yb; ox=(FW-w)//2
     sy=max(0,-k); al[k+sy:k+yb,ox:ox+w]=a[sy:yb]; q[k+sy:k+yb,ox:ox+w]=p[sy:yb]
     top=np.where(al.any(1))[0].min()
