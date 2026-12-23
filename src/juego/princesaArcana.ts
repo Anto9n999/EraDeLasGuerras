@@ -73,6 +73,8 @@ export const PROB_ALICORNIO = 0.035, DURA_ALICORNIO = 4 * 60 * 1000;
 export interface EstadoPA {
   /** liberada al tomar la Ciudadela de Hondura */
   libre: boolean;
+  /** la Ciudadela ya ha caído, pero su celda sigue sellada hasta reunir a las princesas que hacen falta */
+  caida?: boolean;
   /** ya le contó quién es (carta de la liberación vista) */
   vista?: boolean;
   hecho: Partial<Record<Capricho, boolean>>;
@@ -92,7 +94,21 @@ export function normalizarPA(x?: Partial<EstadoPA> | null): EstadoPA {
   for (const c of CAPRICHOS) if (x?.hecho?.[c]) hecho[c] = true;
   const n = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
   const a = x?.alicornio, ok = a && Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.hasta);
-  return { libre: !!x?.libre, vista: !!x?.vista, hecho, guaridas: { hielo: n(x?.guaridas?.hielo), prado: n(x?.guaridas?.prado) }, corazon: !!x?.corazon, alicornio: ok ? { x: a!.x, y: a!.y, hasta: a!.hasta } : null, cita: null, casada: !!x?.casada };
+  return { libre: !!x?.libre, caida: !!x?.caida || !!x?.libre, vista: !!x?.vista, hecho, guaridas: { hielo: n(x?.guaridas?.hielo), prado: n(x?.guaridas?.prado) }, corazon: !!x?.corazon, alicornio: ok ? { x: a!.x, y: a!.y, hasta: a!.hasta } : null, cita: null, casada: !!x?.casada };
+}
+// ---------------- el sello de la celda (pedido del usuario): solo se abre si en tu harén hay princesas de los otros confines ----------------
+/** Princesas de historia de las Tierras Reinadas (zona 3). */
+export const PRINCESAS_Z3 = ['legion', 'corona', 'laton', 'brea', 'eter'] as const;
+export const PIDE_POLAR = 1, PIDE_Z3 = 4;
+/** Cuántas tienes de cada: `historias` son las esposas de los modos historia; `corte`, los orígenes de las esposas de la corte. */
+export const cuentaSello = (historias: readonly string[], corte: readonly string[]) => ({ polar: new Set(corte.filter((o) => o.startsWith('norte_'))).size, z3: PRINCESAS_Z3.filter((p) => historias.includes(p)).length });
+export const selloAbierto = (n: { polar: number; z3: number }) => n.polar >= PIDE_POLAR && n.z3 >= PIDE_Z3;
+export const textoSello = (n: { polar: number; z3: number }) => `Princesas de la era polar: ${Math.min(n.polar, PIDE_POLAR)}/${PIDE_POLAR}. Princesas de las Tierras Reinadas (zona 3): ${Math.min(n.z3, PIDE_Z3)}/${PIDE_Z3}.`;
+export const TEXTO_SELLADA = 'En la celda más honda de la Ciudadela hay una princesa. La puerta no tiene cerradura, solo un sello antiguo con cinco huecos: uno de hielo y cuatro de metal. Se abrirá cuando en tu casa vivan una princesa de la era polar y cuatro de las Tierras Reinadas.';
+/** Liberarla: hace falta la Ciudadela tomada y el sello abierto. Devuelve true solo la vez que queda libre. */
+export function abrirCelda(e: EstadoPA, n: { polar: number; z3: number }): boolean {
+  if (e.libre || !e.caida || !selloAbierto(n)) return false;
+  e.libre = true; e.vista = true; return true;
 }
 export const caprichosHechos = (e: EstadoPA) => CAPRICHOS.filter((c) => e.hecho[c]).length;
 export const todoHecho = (e: EstadoPA) => CAPRICHOS.every((c) => e.hecho[c]);

@@ -1,9 +1,43 @@
+// v0.99.436: el retrato del Rey a 128×128, como los demás: capas dibujadas (`public/arte/rey.webp`, hechas con scripts/arte/rey.py) que se
+// tiñen con lo que elige el jugador. Si la hoja no ha cargado, sale el de siempre (40×40).
+import { T, capaRey, hayCapasRey } from './arte';
 // v0.99.236: RETRATO GRANDE del Rey para el creador de personaje (40×40 px de pixel art), para que se vea bien
 // cada cambio: piel, ojos, marcas, pelo y peinado, barba, complemento y ropa.
 export interface DatosRetrato { piel?: string; pelo?: string; ojos?: string; ropa?: string; peinado?: string; barba?: string; marca?: string; complemento?: string; corona?: string }
 const osc = (h: string, f = 0.7) => { const n = parseInt(h.slice(1, 7), 16); return '#' + [16, 8, 0].map((d) => Math.round(((n >> d) & 255) * f).toString(16).padStart(2, '0')).join(''); };
 const cla = (h: string, f = 0.35) => { const n = parseInt(h.slice(1, 7), 16); return '#' + [16, 8, 0].map((d) => { const v = (n >> d) & 255; return Math.round(v + (255 - v) * f).toString(16).padStart(2, '0'); }).join(''); };
+const rgb = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+/** Traduce los colores clave de la hoja: pelo (0,0,L), ropa (0,L,0), piel (L,0,L), iris (L,L,0) y metal (0,L,L); L = 128 es el color elegido. */
+export function colorearRey(d: Uint8ClampedArray, c: { pelo: string; ropa: string; piel: string; ojos: string; metal: string }) {
+  const P = rgb(c.pelo), R = rgb(c.ropa), S = rgb(c.piel), O = rgb(c.ojos), M = rgb(c.metal);
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue; const r = d[i], g = d[i + 1], b = d[i + 2]; let q: number[] | null = null, l = 0, piel = false;
+    if (!r && !g && b) { q = P; l = b; } else if (!r && g && !b) { q = R; l = g; } else if (!g && r && r === b) { q = S; l = r; piel = true; } else if (!b && r && r === g) { q = O; l = r; } else if (!r && g && g === b) { q = M; l = g; } else continue;
+    const k = l / 128; // sombras más frías (o más rojas en la piel), luces hacia el blanco
+    for (let j = 0; j < 3; j++) { const v = q[j]; d[i + j] = k <= 1 ? v * Math.pow(k, piel ? [0.72, 1.05, 1.15][j] : [1.06, 1, 0.9][j]) : v + (255 - v) * Math.min(0.85, (k - 1) * 0.62); }
+  }
+}
+const METAL: Record<string, string> = { oro: '#e8b020', hierro: '#8e98a8', laton: '#c08a3a', eter: '#4ac0ea' };
+/** Capas de un aspecto, de abajo a arriba. */
+export function capasRey(a: DatosRetrato): string[] {
+  const co = a.complemento ?? 'nada', L = ['pelo:' + (a.peinado ?? 'corto')];
+  if (a.marca && a.marca !== 'nada') L.push('marca:' + a.marca); if (a.barba && a.barba !== 'ninguna') L.push('barba:' + a.barba);
+  if (co === 'parche' || co === 'gafas' || co === 'pendiente') L.push('comp:' + co); L.push(co === 'cuernos' || co === 'diadema' ? 'comp:' + co : 'corona'); return L;
+}
+function retratoRey128(a: DatosRetrato): HTMLCanvasElement | null {
+  const c = document.createElement('canvas'); c.width = c.height = T; const g = c.getContext('2d', { willReadFrequently: true })!;
+  for (const n of capasRey(a)) if (!capaRey(g, n) && n.startsWith('pelo:')) return null;
+  const im = g.getImageData(0, 0, T, T); colorearRey(im.data, { pelo: a.pelo ?? '#5a3a22', ropa: a.ropa ?? '#b8322e', piel: a.piel ?? '#f0c8a0', ojos: a.ojos ?? '#2a1c14', metal: METAL[a.corona ?? 'oro'] ?? METAL.oro });
+  g.putImageData(im, 0, 0); return c;
+}
+/** El Rey que lleva el jugador, para los diálogos: `main.ts` dice de dónde sale su aspecto. */
+let aspecto: (() => DatosRetrato) | null = null;
+export const ponAspectoRey = (f: () => DatosRetrato) => { aspecto = f; };
+/** Huella de su aspecto (y de si ya hay dibujo), para no guardar uno viejo. */
+export const claveRey = () => { const a = aspecto?.(); return a ? capasRey(a).join() + [a.pelo, a.ropa, a.piel, a.ojos, a.corona].join() + hayCapasRey() : ''; };
+export const reyActual = (): HTMLCanvasElement | null => { const a = aspecto?.(); return a ? retratoRey128(a) : null; };
 export function retratoRey(a: DatosRetrato, tam = 40): HTMLCanvasElement {
+  const grande = tam === 40 ? retratoRey128(a) : null; if (grande) return grande;
   const c = document.createElement('canvas'); c.width = c.height = tam; const g = c.getContext('2d')!;
   const r = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const piel = a.piel ?? '#f0c8a0', pelo = a.pelo ?? '#5a3a22', ojos = a.ojos ?? '#2a1c14', ropa = a.ropa ?? '#b8322e';

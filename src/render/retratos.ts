@@ -1,7 +1,8 @@
 /** v0.99.126: retratos en pixel art grande (64×64) para los personajes de las historias que te hablan. Se generan por
  *  capas (fondo, hombros, cuello, cabeza con sombreado, ojos, pelo y complementos) a partir de una ficha por personaje. */
 import type { Emocion } from '../juego/emociones';
-import { arteListo, hayRetrato, pintarRetrato, T } from './arte';
+import { arteListo, hayCapasRey, hayRetrato, pintarRetrato, T } from './arte';
+import { claveRey, reyActual } from './retratoRey';
 export type Peinado = 'largo' | 'corto' | 'mono' | 'trenza' | 'calvo' | 'melena' | 'capucha' | 'rizos' | 'coleta'
   /** v0.99.146: peinados de las protagonistas */ | 'recogido' | 'dobleMono' | 'ondas' | 'trenzaCorona';
 export type Torso = 'vestido' | 'armadura' | 'tunica' | 'uniforme' | 'capa' | 'harapos' | /** v0.99.146 */ 'gala';
@@ -51,6 +52,9 @@ function marcoRetrato(g: CanvasRenderingContext2D, f: Ficha, S: number) {
 }
 
 export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTMLCanvasElement {
+  if ((clave === 'rey' || clave === 'saga:rey') && hayCapasRey()) { // v0.99.436: el Rey sale con el aspecto que le ha puesto el jugador
+    const kr = 'rey:' + claveRey(), y = cache.get(kr); if (y) return y; const z = reyActual(); if (z) { const q = z.getContext('2d')!; q.setTransform(T / 64, 0, 0, T / 64, 0, 0); marcoRetrato(q, f, 64); q.setTransform(1, 0, 0, 1, 0, 0); cache.set(kr, z); return z; }
+  }
   const conArte = !!clave && hayRetrato(clave), k = (clave ?? JSON.stringify(f)) + (emo === 'normal' ? '' : '#' + emo) + (conArte && !arteListo() ? '~' : ''); const ya = cache.get(k); if (ya) return ya;
   const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
   const g = c.getContext('2d')!;
@@ -316,7 +320,7 @@ export const DAMAS: Record<string, Ficha> = {
   eter: F({ mujer: true, piel: '#f8e8e0', pelo: '#eae8ff', ojos: '#a87aff', ropa: '#3a2e5a', ropa2: '#bfa8ff', fondo: '#2a1e4a', peinado: 'trenzaCorona', torso: 'gala', extras: ['tiara'] }),
   tormenta: F({ mujer: true, piel: '#f4dcc8', pelo: '#2a8aff', ojos: '#5aa8e8', ropa: '#1e2a4a', ropa2: '#f2e040', fondo: '#1e2a4a', peinado: 'ondas', torso: 'uniforme', extras: ['tricornio', 'rayo'] }),
   legion: F({ mujer: true, piel: '#f4dccb', pelo: '#f25aa8', ojos: '#6a4a3a', ropa: '#6a2a1e', ropa2: '#d8a040', fondo: '#3a2a22', peinado: 'recogido', torso: 'armadura', extras: ['cicatriz', 'pluma'] }),
-  draconis: F({ mujer: true, especie: 'saurio', piel: '#7ab88a', pelo: '#c81a3a', ojos: '#e8d070', ropa: '#8a2a1e', ropa2: '#e8c84a', fondo: '#4a1a14', peinado: 'ondas', torso: 'gala', extras: ['cuernos', 'collar'] }),
+  draconis: F({ mujer: true, especie: 'saurio', piel: '#b4dcaa', pelo: '#c81a3a', ojos: '#e8d070', ropa: '#8a2a1e', ropa2: '#e8c84a', fondo: '#4a1a14', peinado: 'ondas', torso: 'gala', extras: ['cuernos', 'collar'] }),
   corona: F({ mujer: true, piel: '#f8e4d4', pelo: '#f2d878', ojos: '#6a4a8a', ropa: '#6a4a8a', ropa2: '#e8d080', fondo: '#3a2a4a', peinado: 'recogido', torso: 'gala', extras: ['corona', 'llave'] }),
 };
 for (const d of Object.values(DAMAS)) d.unica = true; // v0.99.144: marco dorado: las de las historias son únicas

@@ -1,6 +1,6 @@
-/** v0.99.136: dibujos del harén: la sala (idílica, con plantas, ventanas al jardín y una fuente) y la corona de plata de la Reina. */
+/** v0.99.136: dibujos del harén: la sala (idílica, con plantas, ventanas al jardín y una fuente). */
 const lz = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; return { c, R: (col: string, x: number, y: number, ww: number, hh: number) => { g.fillStyle = col; g.fillRect(x, y, ww, hh); } }; };
-let sala: string | null = null, corona: string | null = null;
+let sala: string | null = null;
 
 /** Fondo de la sala (320×150, se escala en píxel). */
 export function fondoSala(): string {
@@ -49,16 +49,6 @@ export function fondoSala(): string {
   // luz de las ventanas sobre el suelo
   for (const wx of [30, 130, 230]) { for (let y = suelo; y < H; y++) { const d = (y - suelo) * 0.4; R('rgba(255,240,200,0.10)', wx + d, y, 60, 1); } }
   sala = c.toDataURL(); return sala;
-}
-/** Corona de plata (24×14) para la Reina. */
-export function coronaPlata(): string {
-  if (corona) return corona;
-  const { c, R } = lz(24, 14);
-  const O = '#3a3e48', P = '#c8ccd6', L = '#f4f6fa', S = '#868c9a';
-  R(O, 1, 7, 22, 7); R(P, 2, 8, 20, 5); R(L, 2, 8, 20, 1); R(S, 2, 12, 20, 1);
-  for (const [x, h] of [[2, 5], [7, 3], [11, 7], [15, 3], [20, 5]] as [number, number][]) { R(O, x - 1, 7 - h - 1, 4, h + 1); R(P, x, 7 - h, 2, h); R(L, x, 7 - h, 1, h); R(L, x, 7 - h - 1, 2, 1); }
-  R('#3a6ae8', 11, 9, 2, 2); R('#9ad0ff', 11, 9, 1, 1); R('#c83a5a', 5, 10, 2, 1); R('#c83a5a', 17, 10, 2, 1); R('#9ad0ff', 11, 1, 2, 1);
-  corona = c.toDataURL(); return corona;
 }
 /** v0.99.257 (rehecho en v0.99.266, más detalle): el Dormitorio y el Comedor del harén (320×150, se escalan en píxel). */
 let dormi: string | null = null, come: string | null = null;
