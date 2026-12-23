@@ -10,3 +10,14 @@ Los textos de cada imagen están en `damas.py`, `resto.py`, `mas.py` y `lista.js
 - Iris de tres tonos (oscuro bajo el párpado, medio, claro abajo), pupila, brillo blanco arriba a la izquierda y blanco del ojo limpio; los dos ojos iguales.
 - `rejilla.py` saca cada ojo ampliado con sus coordenadas. Ningún retrato con cara humana se publica sin este repaso.
 - `voto.py` = conversor a píxeles por votación; `motas.cjs` = busca píxeles flotando en los dibujos hechos por código (debe dar solo `confeti`).
+
+### Relevo: seguir en una máquina nueva (23-12-2026)
+1. Carpeta de trabajo fuera del repositorio (p. ej. `$SCRATCH/ia`): copiar ahí `scripts/arte/*.py *.sh *.json`, crear el entorno `v/` con torch, diffusers, transformers, scipy y pillow, y bajar el modelo a `klein/`
+   con `snapshot_download('black-forest-labs/FLUX.2-klein-4B', local_dir='klein', ignore_patterns=['flux-2-klein-4b.safetensors','*.md','*.png','*.jpg'])`.
+2. `python restaura.py`: repone en `crudo/` lo guardado en `crudo_guardado/` (princesas, que son la referencia de sus figuras, consortes, salas y 7 escenas sin publicar).
+3. `python gen.py pendiente.json` en segundo plano (unos 40 s por imagen; 16 s los retratos; con pruebas a la vez, el triple). Relee la lista en cada vuelta: se puede reordenar. NO usar `familia.py`/`todo2.json` tal cual: volvería a dibujar las escenas ya publicadas.
+4. Repasar: escenas con `uno.py salida.png id id…`, retratos con `hojas.py` (ampliados), ojos con `rejilla.py` + `ojos.py`. Lo malo se mueve a `viejo/`, se cambia su texto en `CAMBIA` (`familia.py`) y en la lista, y se repite.
+5. `SIN=corte_,hijo_,fig_,sala_ python empaqueta.py` deja fuera lo que aún no esté repasado; sin `SIN`, todo. Las ya publicadas se conservan solas.
+- Fallos típicos del dibujante: ropa y objetos modernos (decir «medieval», nombrar la ropa), gafas que se contagian de un personaje a otro, márgenes negros (los quita `recorte.py`), dos Reyes en vez de Rey y Reina, topos sin rasgos (son topo + reptil + hormiga: antenas y escamas).
+- `pruebas/`: guiones del navegador (`ini.cjs` arranca el juego; `por.cjs` portada; `esc.cjs id…` escenas; `menus.cjs dlg-…` menús; `luz2.cjs` mundo; `pixs.cjs` píxeles sueltos), `conv.sh` (Vite mientras dura la prueba), `full.sh` (todas las pruebas en 3 partes) y
+  `pub.sh versión "texto" "texto mapa"`. Llevan dentro la ruta de la carpeta temporal del chat viejo: cambiarla por la nueva.

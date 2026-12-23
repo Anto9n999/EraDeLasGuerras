@@ -1,0 +1,2 @@
+cd /home/user/EraDeLasGuerras; S=/tmp/claude-0/s/813981952464/scratchpad; set -f; X="--maxWorkers=2 --testTimeout=120000 --exclude node_modules/** --exclude **/bestias.test.ts --exclude **/deltas.test.ts"
+(npx vitest run $X --shard=1/2 > $S/t1.txt 2>&1 & npx vitest run $X --shard=2/2 > $S/t2.txt 2>&1 & npx vitest run --testTimeout=120000 --maxWorkers=1 bestias.test deltas.test > $S/t3.txt 2>&1 & wait); grep -hE "FAIL|AssertionError|Error:|Tests " $S/t1.txt $S/t2.txt $S/t3.txt | sort -u | head -40

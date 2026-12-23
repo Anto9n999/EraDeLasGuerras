@@ -33,6 +33,7 @@ for i in ids:
         y=f'hecho_esc/{i}.png'   # ya convertida en la hoja de repaso
         if i not in OTRO and 'LAM' not in os.environ and os.path.exists(y) and os.path.getmtime(y)>max(os.path.getmtime(f'crudo/{i}.png'),os.path.getmtime('voto.py')): Image.open(y).convert('RGB').save(d,lossless=True,quality=100,method=6); continue
         im=Image.open(f'crudo/{OTRO.get(i,i)}.png'); W3,H3=(640,360) if i=='esc_portada' else (W2,H2); voto(recorta(im,W3,H3),W3,H3,64,False,1.12)[0].convert('RGB').save(R+f'public/arte/{i}.webp',lossless=True,quality=100,method=6)
+L=sorted(set(L)|{os.path.basename(f)[:-5] for f in glob.glob(R+'public/arte/*.webp') if os.path.basename(f).startswith(('lam_','esc_','sala_'))})   # las ya publicadas siguen aunque aquí no esté su crudo
 from figuras import todas; FG,FC=([],8) if 'fig_'in SIN else todas(R)
 json.dump({'cols':C,'figCols':FC,'figuras':FG,'retratos':ks,'laminas':L},open(R+'src/render/arteIndice.json','w'),ensure_ascii=False,indent=0)
 print(len(ks),'retratos',len(L),'laminas',os.popen(f'du -sh {R}public/arte').read())
