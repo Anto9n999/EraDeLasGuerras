@@ -155,8 +155,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   con las esposas y consortes que tengas representadas dentro (Reina con corona; la de luto, apagada); 3) en la sala de la familia (Comedor), los hijos representados igual (bebé, niño o mayor, con el pelo de su madre).
   **ESTADO (23-12-2026, tarde). Todo está en `scripts/arte/`; leer su `LEEME.md`: «La cadena» y «Relevo».**
   - PUBLICADO en 0.99.435: 17 consortes y 8 hijos a 128 con ojos a mano, y las ESCENAS A PANTALLA COMPLETA con el recuadro de texto debajo, como pidió el usuario (clase `.cine` en `estilo.css`, `htmlCine`/`encajarCine` en `arteEscenas.ts`; probar con `era.verEscena('carta'|'historia'|'saga'|'fin', id, paso)`).
-  - EN MARCHA: 48 figuras de cuerpo entero SIN FONDO (`fig_*`, 128×214, unas 200 de alto; `figuras.py`) para el harén y la familia, y sus 3 fondos nuevos (`sala_trono`, `sala_noche`, `sala_familia`). El Rey sale al lado de la Reina con su pelo y su ropa (`fig_rey`).
-    Las salas se publican cuando estén las figuras. Si hay más de 9 personas salen por grupos (`grupo` en `salasFamilia.ts`).
+  - EN MARCHA: 48 figuras de cuerpo entero SIN FONDO (`fig_*`, 272×440, unas 400 de alto; `figuras.py`; el usuario rechazó las de 200 por falta de calidad: ahora proporciones elegantes, bordados y salas a 1152×456) para el harén y la familia, y sus 3 fondos nuevos (`sala_trono`, `sala_noche`, `sala_familia`). El Rey sale al lado de la Reina con su pelo y su ropa (`fig_rey`).
+    Las salas se publican cuando estén las figuras. Si hay más de 7 personas salen por grupos (`grupo` en `salasFamilia.ts`).
   - DESPUÉS, en la cola: retrato del Rey a 128 por capas (`rey.py` -> `public/arte/rey.webp`; el juego ya sabe teñirlo, `retratoRey.ts`), 16 escenas que el auditor mandó rehacer (cosas modernas, anatomía), personajes de historias, villanos, dioses, padres y emociones.
   - Luego: sombras de figuras bajo las nubes, viento.
   - Hay OTRA sesión en el PC publicando en `main`: antes de numerar, `git fetch` y fusionar. La del PC, que no toque `public/arte/` ni `arteIndice.json`.

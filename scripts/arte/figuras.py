@@ -1,15 +1,16 @@
 """Figuras de cuerpo entero (crudo/fig_*.png, fondo blanco liso) -> public/arte/figuras.webp. Quita el fondo, iguala alturas y convierte a píxeles."""
 import os,json; import numpy as np; from PIL import Image; from scipy.ndimage import label,binary_erosion; from voto import voto
-FW,FH=128,214
-ALT={'hijo_bebe':84,'hijo_nino1':146,'hijo_nino2':146,'hijo_nina1':142,'hijo_nina2':142,'hijo_joven1':204,'hijo_joven2':206,'hijo_joven3':204,'rey':208}
+FW,FH=272,440
+ALT={'hijo_bebe':170,'hijo_nino1':290,'hijo_nino2':290,'hijo_nina1':282,'hijo_nina2':282,'hijo_joven1':416,'hijo_joven2':418,'hijo_joven3':416,'rey':422}
 def clave(i): b,_,q=i.partition('_'); return {'dama':'dama:','norte':'norte:','corte':'corte:','hijo':'hijo:'}[b]+q if q else i
 def figura(i,crudo='crudo'):
     im=Image.open(f'{crudo}/fig_{i}.png').convert('RGB'); A=np.array(im).astype(int); fondo=np.median(np.concatenate([A[:6].reshape(-1,3),A[:,:6].reshape(-1,3),A[:,-6:].reshape(-1,3)]),0)
     cerca=np.abs(A-fondo).max(2)<26; L,n=label(cerca); b=set(np.unique(np.concatenate([L[0],L[:,0],L[:,-1],L[-1]])))-{0}; fuera=np.isin(L,list(b))
     # huecos cerrados grandes del mismo color (entre brazo y cuerpo)
-    t=np.bincount(L.ravel()); casi=np.abs(A-fondo).max(2)<9; tc=np.bincount(L.ravel(),weights=casi.ravel())
+    D=np.abs(A-fondo).max(2); K,m=label(D<14); t=np.bincount(K.ravel()); md=np.bincount(K.ravel(),weights=D.ravel())/np.maximum(t,1)   # el fondo es liso; un vestido blanco siempre tiene algo de sombra
+    fuera|=np.isin(K,[j for j in range(1,m+1) if t[j]>120 and md[j]<1.5])
     M=~fuera; G,m=label(M); g=np.bincount(G.ravel()); g[0]=0; M=G==g.argmax()
-    ys,xs=np.where(M); y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1; h=ALT.get(i,198); w=round((x1-x0)*h/(y1-y0))
+    ys,xs=np.where(M); y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1; h=ALT.get(i,400); w=round((x1-x0)*h/(y1-y0))
     if w>FW-2: h=round(h*(FW-2)/w); w=FW-2
     P=voto(im.crop((x0,y0,x1,y1)),w,h,40)[0].convert('RGB'); a=np.array(Image.fromarray((M[y0:y1,x0:x1]*255).astype('uint8')).resize((w,h),Image.BOX))>127
     p=np.array(P)

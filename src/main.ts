@@ -4424,7 +4424,7 @@ function salaConGente(fondo: string, g: SF.Persona[]): string {
   if (!g.length || !ART.hayLamina(fondo)) { genteSala = []; return ''; }
   const q = SF.grupo(g, pagSala); genteSala = q.gente; pagSala = q.pag;
   requestAnimationFrame(() => { const m = document.querySelector<HTMLElement>('#harem-cuerpo .sala-marco'); if (m) m.scrollLeft = (m.scrollWidth - m.clientWidth) / 2; }); // en el móvil se desliza: empieza por el centro
-  return `<div class="sala-marco"><canvas class="lam-esc sala-gente" data-fondo="${fondo}" width="${SF.ANCHO}" height="${SF.ALTO}"></canvas></div>` + (q.total > 1 ? `<div class="sala-pags"><button class="mini" data-pagsala="-1">Anterior</button> Grupo ${q.pag + 1} de ${q.total} <button class="mini" data-pagsala="1">Siguiente</button></div>` : '');
+  return `<div class="sala-marco"><canvas class="lam-esc sala-gente" data-fondo="${fondo}" width="${SF.ANCHO}" height="${SF.ALTO}" style="width:${SF.anchoSala(innerWidth, innerHeight, devicePixelRatio || 1)}px"></canvas></div>` + (q.total > 1 ? `<div class="sala-pags"><button class="mini" data-pagsala="-1">Anterior</button> Grupo ${q.pag + 1} de ${q.total} <button class="mini" data-pagsala="1">Siguiente</button></div>` : '');
 }
 function pintarGente() { const z = document.querySelector<HTMLCanvasElement>('#harem-cuerpo .sala-gente'); if (z) SF.pintarSala(z, z.dataset.fondo!, genteSala, performance.now() / 1000); }
 function htmlDormitorio(l: HR.Consorte[]): string {

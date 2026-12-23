@@ -1,7 +1,7 @@
 """Cadena de arte: crear (gen.py) -> revisar y arreglar -> juzgar -> (volver a empezar o aprobar). Estado por dibujo en estado/<id>.json; cada uno en su archivo para que varios agentes no se pisen.
   python cadena.py ver                       cuántos hay en cada paso
   python cadena.py lote revisar|juzgar N [prefijo,prefijo]   siguientes N ids en ese paso
-  python cadena.py hoja sal.png Z C id...    hoja ampliada (Z por píxel, C columnas) con los retoques puestos (retratos 128, fig_ 128x214 y salas/escenas)
+  python cadena.py hoja sal.png Z C id...    hoja ampliada (Z por píxel, C columnas) con los retoques puestos (retratos 128, fig_ 272x440 y salas/escenas)
   python cadena.py rejilla sal.png id:x,y:x,y ...   ojos ampliados con coordenadas, SIN retoque (x,y = centro de cada ojo en píxeles de 128)
   python cadena.py ojos id color x,y,ancho,alto,blanco x,y,ancho,alto,blanco    pone los ojos (color: violeta magenta ambar brasa azul celeste hielo verde jade turquesa oro castano pizarra gris)
   python cadena.py limpia id x0,y0,x1,y1,claridad[,#color] ...   tapa píxeles más oscuros que claridad (0-1) dentro de la caja con tono de piel (o color)
@@ -28,9 +28,10 @@ def dibujo(i):
     from voto import voto; from ojos import retocar
     f=f'crudo/{i}.png'; h=f'hecho_voto/{i}.png'; m=os.path.getmtime(f)
     if i.startswith('fig_'): from figuras import figura; return figura(i[4:])[0]
+    W,H=(1152,456) if i.startswith('sala_') else (576,228)   # las salas, al doble de detalle, como sus figuras
     if i.startswith(('sala_','esc_','lam_')):
         from recorte import recorta; h=f'hecho_esc/{i}.png'
-        if not os.path.exists(h) or os.path.getmtime(h)<m: voto(recorta(Image.open(f),576,228),576,228,64,False,1.12)[0].convert('RGB').save(h)
+        if not os.path.exists(h) or os.path.getmtime(h)<m: voto(recorta(Image.open(f),W,H),W,H,64,False,1.12)[0].convert('RGB').save(h)
         return Image.open(h).convert('RGB')
     if not os.path.exists(h) or os.path.getmtime(h)<m: voto(Image.open(f),128,128)[0].save(h)
     return retocar(i,Image.open(h))
