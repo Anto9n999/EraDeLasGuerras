@@ -293,6 +293,7 @@ import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
 import * as RTR from './render/retratos';
 import * as ART from './render/arte';
+import * as SF from './render/salasFamilia';
 import { animarEscenas, htmlEscena, ponerFranjas } from './render/arteEscenas';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
@@ -4407,21 +4408,27 @@ function fichaMadre(h: HJ.Hijo): RTR.Ficha {
   return rn ? RTR.PRINCESAS_NORTE[rn] : RTR.fichaCorte(origen, h.madreNombre);
 }
 function retratoHijo(h: HJ.Hijo, px = 84) {
-  const k = 'hijo:' + h.id + (HJ.esBebe(h) ? ':b' : ''); let u = retratosHTML.get(k);
-  if (!u) { const m = fichaMadre(h); u = (HJ.esBebe(h) ? RTR.retratoBebe(m, h.mujer, String(h.id)) : RTR.retrato(RTR.fichaHijo(m, h.mujer, h.id * 7 + h.nombre.length), k)).toDataURL(); retratosHTML.set(k, u); }
+  const k = 'hijo:' + h.id + ':' + SF.etapa(h); let u = retratosHTML.get(k);
+  if (!u) { const m = fichaMadre(h); u = (SF.retratoHijoArte(h, m.pelo) ?? (HJ.esBebe(h) ? RTR.retratoBebe(m, h.mujer, String(h.id)) : RTR.retrato(RTR.fichaHijo(m, h.mujer, h.id * 7 + h.nombre.length), k))).toDataURL(); retratosHTML.set(k, u); }
   return `<img src="${u}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px">`;
 }
+/** v0.99.427: la sala dibujada con su gente dentro (esposas y consortes, o los hijos); al tocar a alguien se va a su carta. */
+let genteSala: SF.Persona[] = [];
+const gente = (l: HR.Consorte[]): SF.Persona[] => [...l].sort((a, b) => +b.reina - +a.reina).map((c) => ({ id: c.clave, clave: c.tipo === 'historia' ? 'dama:' + c.id : SF.claveCorte(c.id, c.nombre), reina: c.reina, luto: c.luto > 0 }));
+const claseSala = (f: string) => (ART.hayLamina(f) ? ' con-escena' : '');
+function salaConGente(fondo: string, g: SF.Persona[]): string { genteSala = g; return ART.hayLamina(fondo) ? `<canvas class="lam-esc sala-gente" data-fondo="${fondo}" width="${SF.ANCHO}" height="${SF.ALTO}"></canvas>` : ''; }
+function pintarGente() { const z = document.querySelector<HTMLCanvasElement>('#harem-cuerpo .sala-gente'); if (z) SF.pintarSala(z, z.dataset.fondo!, genteSala, performance.now() / 1000); }
 function htmlDormitorio(l: HR.Consorte[]): string {
   const carta = (c: HR.Consorte) => {
     const ret = c.tipo === 'historia' ? retratoDama(c.id as HIS.IdHist, 84) : retratoCorte(c.id, c.nombre, 84);
     const emb = estado.hijos.emb[c.clave], no = HJ.motivoNoNoche(estado.hijos, c.clave), hechos = HJ.suyos(estado.hijos, c.clave).length;
     const est = c.luto > 0 ? `De luto · ${Math.ceil(c.luto / 60)} min` : emb !== undefined ? `<b>Espera un hijo</b> · nace en ${Math.ceil(emb / 60)} min` : hechos >= 2 ? 'Te ha dado un hijo y una hija' : `${hechos} de 2 hijos`;
     const boton = c.luto > 0 || no ? '' : `<button class="mini primario" data-noche="${c.clave}">Pasar la noche</button>`;
-    return `<div class="consorte${c.luto > 0 ? ' luto' : ''}"><div class="corona"></div><div class="ret">${ret}</div><div class="cojin"></div>
+    return `<div data-quien="${c.clave}" class="consorte${c.luto > 0 ? ' luto' : ''}"><div class="corona"></div><div class="ret">${ret}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(c.nombre)}</div><div class="tit">${esc(c.titulo)}</div><div class="est">${est}</div>${boton}</div></div>`;
   };
-  return `<p class="nota">Pasa la noche con una esposa y en ${HJ.EMBARAZO / 60} min nacerá vuestro hijo. Cada esposa da como mucho un hijo y una hija.</p>
-    <div class="harem-sala harem-salita" style="background-image:url(${RHR.fondoDormitorio()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">Aún no tienes esposas.</div>'}</div></div>`;
+  return salaConGente('sala_noche', gente(l)) + `<p class="nota">Pasa la noche con una esposa y en ${HJ.EMBARAZO / 60} min nacerá vuestro hijo. Cada esposa da como mucho un hijo y una hija.</p>
+    <div class="harem-sala harem-salita${claseSala('sala_noche')}" style="background-image:url(${RHR.fondoDormitorio()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">Aún no tienes esposas.</div>'}</div></div>`;
 }
 /** v0.99.274: armas de mazmorra: botón «Armar» en cada hijo que puede llevarlas (héroe, oficial o jugador) y en el Rey. */
 const puedeArmarse = (h: HJ.Hijo) => !HJ.esBebe(h) && (h.destino === 'heroe' || h.destino === 'oficial' || h.destino === 'jugador');
@@ -4467,14 +4474,14 @@ function htmlComedor(): string {
     const des = bebe ? `<div class="est">Bebé · 18 años en ${Math.ceil(h.bebe! / 60)} min</div>`
       : h.destino ? `<div class="est"><b>${HJ.DESTINOS[h.destino].nombre}${h.con ? ` (${esc(h.con)})` : ''}</b></div><div class="bono">${HJ.DESTINOS[h.destino].texto(n)}</div>`
       : `<div class="est">18 años · elige su destino:</div><div class="hijo-destinos">` + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].corto}</button>`; }).join('') + '</div>';
-    return `<div class="consorte hijo"><div class="corona"></div><div class="ret">${retratoHijo(h)}</div><div class="cojin"></div>
+    return `<div data-quien="n${h.id}" class="consorte hijo"><div class="corona"></div><div class="ret">${retratoHijo(h)}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(h.nombre)}</div><div class="tit">${bebe ? (h.mujer ? 'Princesita' : 'Principito') : h.mujer ? 'Princesa' : 'Príncipe'}, hij${h.mujer ? 'a' : 'o'} de ${esc(h.madreNombre)}</div>
       <div class="tit" title="valía según la madre">${estrellas}${HJ.esNoble(h) ? '' : ' · plebeyo'}</div>${des}${botonArmar(h)}</div></div>`;
   };
   const ar = estado.armasMaz.rey ? AM.ARMA_MAZ[estado.armasMaz.rey] : null;
   const filaRey = `<div class="armar armar-rey">${ar ? `<img src="${iconoArmaMaz(ar, 32)}" width="32" height="32" alt=""> El Rey lleva <b>${esc(ar.nombre)}</b>` : `Armas de mazmorra: ${estado.armasMaz.tengo.length}`} <button class="mini primario" data-armar="rey">${ar ? 'Cambiar arma del Rey' : 'Armar al Rey'}</button></div>`;
-  return filaRey + `<p class="nota">Toda la familia a la mesa. Los hijos de madre noble valen para todo; los chicos pueden ser oficiales o héroes (un héroe por esposa). Los de madre plebeya solo sirven para bodas, con la mitad de efecto. Las bodas sirven para la diplomacia.</p>
-    <div class="harem-sala harem-salita" style="background-image:url(${RHR.fondoComedor()})"><div class="harem-fila">${L.length ? L.map(carta).join('') : '<div class="harem-vacio">La mesa está vacía. Pasa la noche con una esposa en el Dormitorio.</div>'}</div></div>`;
+  return salaConGente('sala_familia', L.map((h) => ({ id: 'n' + h.id, clave: SF.claveHijo(h), pelo: fichaMadre(h).pelo }))) + filaRey + `<p class="nota">Toda la familia a la mesa. Los hijos de madre noble valen para todo; los chicos pueden ser oficiales o héroes (un héroe por esposa). Los de madre plebeya solo sirven para bodas, con la mitad de efecto. Las bodas sirven para la diplomacia.</p>
+    <div class="harem-sala harem-salita${claseSala('sala_familia')}" style="background-image:url(${RHR.fondoComedor()})"><div class="harem-fila">${L.length ? L.map(carta).join('') : '<div class="harem-vacio">La mesa está vacía. Pasa la noche con una esposa en el Dormitorio.</div>'}</div></div>`;
 }
 let salaHarem: 'sala' | 'dormitorio' | 'comedor' = 'sala';
 // ---- v0.99.254: coral del Poniente y pasta de coral ----
@@ -15423,8 +15430,8 @@ function retratoDama(id: HIS.IdHist, px = 40) {
 function retratoCorte(origen: string, nombre: string, px = 40) {
   if (origen === PAR.ORIGEN) return `<img src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.332
   const rn = PRN.reinoDeOrigen(origen); if (rn) return `<img src="${retratoPrincesa(rn).toDataURL()}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.169
-  const k = 'corte:' + origen + ':' + nombre; let u = retratosHTML.get(k);
-  if (!u) { u = RTR.retrato(RTR.fichaCorte(origen, nombre), k).toDataURL(); retratosHTML.set(k, u); }
+  const k = 'corte:' + origen + ':' + nombre, kd = SF.claveCorte(origen, nombre); let u = retratosHTML.get(k);
+  if (!u) { u = RTR.retrato(RTR.fichaCorte(origen, nombre), ART.hayRetrato(kd) ? kd : k).toDataURL(); retratosHTML.set(k, u); }
   return `<img src="${u}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">`;
 }
 /** v0.99.148: «a unas N casillas al Noreste» desde el Rey. */
@@ -15480,7 +15487,7 @@ function panelHistorias() {
   return `${esposas}${cuerpo ? '<h3>Tu historia en curso</h3>' + cuerpo : ''}${panelCorte()}<h3>📖 Historias de los reinos</h3>${resumenMapa}<p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${lista}`;
 }
 // ---------------- v0.99.136: TU HARÉN ----------------
-let firmaHarem = '', relojHarem = 0;
+let firmaHarem = '', relojHarem = 0, relojGente = 0;
 function pintarHarem() {
   const k = estado.emerg.his, co = estado.emerg.cor, ahora = RLJ.ahora() / 1000, l = HR.consortes(k, co, ahora);
   const firma = JSON.stringify([l, Math.ceil(Math.max(0, k.cambioReina - ahora) / 60), estado.reino.linaje.generacion, recuerdoHarem, salaHarem, estado.hijos.lista.map((h) => [h.id, h.destino, Math.ceil((h.bebe ?? 0) / 60)]), Object.entries(estado.hijos.emb).map(([c, v]) => c + Math.ceil(v / 60))]);
@@ -15491,7 +15498,7 @@ function pintarHarem() {
     const ret = c.tipo === 'historia' ? retratoDama(c.id as HIS.IdHist, 84) : retratoCorte(c.id, c.nombre, 84);
     const estadoTxt = c.luto > 0 ? `De luto · ${Math.ceil(c.luto / 60)} min` : c.reina ? '<b>Reina</b> · bono entero' : 'Consorte · ⅓ del bono';
     const boton = c.reina || c.luto > 0 ? '' : `<button class="mini" data-harem="${c.clave}" ${espera > 0 && re ? `title="Espera ${Math.ceil(espera / 60)} min"` : ''}>Hacerla Reina</button>`;
-    return `<div class="consorte${c.reina ? ' reina' : ''}${c.luto > 0 ? ' luto' : ''}">
+    return `<div data-quien="${c.clave}" class="consorte${c.reina ? ' reina' : ''}${c.luto > 0 ? ' luto' : ''}">
       <div class="corona">${c.reina ? `<img src="${RHR.coronaPlata()}" alt="Corona de plata" width="48" height="28">` : ''}</div>
       <div class="ret">${ret}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(c.nombre)}</div><div class="tit">${esc(c.titulo)}</div>
@@ -15505,18 +15512,21 @@ function pintarHarem() {
       <button class="mini primario" data-boda="${rid}">Revivir la boda</button> <button class="mini" data-epilogo="${rid}">Revivir el epílogo</button> <button class="mini" data-recuerdo="">Cerrar</button></div></div>`; })() : '';
   const pest = `<div class="harem-pest">${([['sala', 'Sala del trono'], ['dormitorio', 'Dormitorio'], ['comedor', `Comedor (${estado.hijos.lista.length})`]] as const).map(([id, n]) => `<button class="mini${salaHarem === id ? ' primario' : ''}" data-sala="${id}">${n}</button>`).join('')}</div>`;
   if (salaHarem !== 'sala') { $('harem-cuerpo').innerHTML = pest + (salaHarem === 'dormitorio' ? htmlDormitorio(l) : htmlComedor()); return; }
-  $('harem-cuerpo').innerHTML = pest + `<p class="nota">${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
+  $('harem-cuerpo').innerHTML = pest + salaConGente('sala_trono', gente(l)) + `<p class="nota">${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
     La Reina da su bono entero; las demás, un tercio. Puedes turnarlas${espera > 0 && re ? ` (próximo cambio en ${Math.ceil(espera / 60)} min)` : ''}.
     Si el Rey muere, su Reina guarda <b>luto ${HR.LUTO_REINA / 60} min</b> (sin bono ni corona) y el heredero reina con la siguiente de la fila.</p>
-    <div class="harem-sala" style="background-image:url(${RHR.fondoSala()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">La sala está vacía… Cásate en los finales de boda de las historias de los reinos (Imperios) o corteja a una dama de tu corte.</div>'}</div></div>${recuerdo}`;
+    <div class="harem-sala${claseSala('sala_trono')}" style="background-image:url(${RHR.fondoSala()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">La sala está vacía… Cásate en los finales de boda de las historias de los reinos (Imperios) o corteja a una dama de tu corte.</div>'}</div></div>${recuerdo}`;
 }
 let recuerdoHarem: HIS.IdHist | null = null; // (v0.99.256: los hijos se pintan al final del harén)
-function abrirHarem() { firmaHarem = ''; pintarHarem(); $('dlg-harem').hidden = false; A.sonar('menu-abrir'); clearInterval(relojHarem); relojHarem = window.setInterval(() => { if ($('dlg-harem').hidden) clearInterval(relojHarem); else pintarHarem(); }, 1000); }
+function abrirHarem() { firmaHarem = ''; pintarHarem(); $('dlg-harem').hidden = false; A.sonar('menu-abrir'); clearInterval(relojHarem); relojHarem = window.setInterval(() => { if ($('dlg-harem').hidden) clearInterval(relojHarem); else { pintarHarem(); pintarGente(); } }, 1000); pintarGente(); clearInterval(relojGente); relojGente = window.setInterval(() => { if ($('dlg-harem').hidden) clearInterval(relojGente); else pintarGente(); }, 125); }
 $('b-harem').onclick = abrirHarem;
 $('b-cerrar-harem').onclick = () => { $('dlg-harem').hidden = true; clearInterval(relojHarem); };
 $('dlg-harem').addEventListener('click', (e) => {
+  const sg = (e.target as HTMLElement).closest<HTMLCanvasElement>('.sala-gente');
+  if (sg) { const q = sg.getBoundingClientRect(), g = SF.quienEn(genteSala, (e.clientX - q.left) / q.width, (e.clientY - q.top) / q.height), c = g && document.querySelector<HTMLElement>(`#harem-cuerpo [data-quien="${g.id}"]`);
+    if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); c.classList.remove('elegida'); void c.offsetWidth; c.classList.add('elegida'); A.sonar('pagina', 0.4); } return; }
   const sl = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sala]'); // v0.99.257: salas del harén
-  if (sl) { salaHarem = sl.dataset.sala as typeof salaHarem; A.sonar('pagina', 0.5); firmaHarem = ''; pintarHarem(); return; }
+  if (sl) { salaHarem = sl.dataset.sala as typeof salaHarem; A.sonar('pagina', 0.5); firmaHarem = ''; pintarHarem(); pintarGente(); return; }
   const nc = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-noche]');
   if (nc) { const r = HJ.concebir(estado.hijos, nc.dataset.noche!); if (r) return avisar(r, 'mal'); A.sonar('objetivo', 0.5); avisar(`Pasáis la noche juntos. En ${HJ.EMBARAZO / 60} min nacerá vuestro hijo.`, 'bien'); firmaHarem = ''; guardar(); pintarHarem(); return; }
   const hj = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-hijo]'); // v0.99.256

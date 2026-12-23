@@ -150,6 +150,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## PENDIENTE (lo único que queda anotado)
+- **ARTE, pedido del usuario (23-12-2026), en este orden:** 1) escenas (`lam_*`, `esc_*`) con MÁS resolución que 384×152, que «le falta»; 2) en el harén, una escena de la sala
+  con las esposas y consortes que tengas representadas dentro (Reina con corona; la de luto, apagada); 3) en la sala de la familia (Comedor), los hijos representados igual (bebé, niño o mayor, con el pelo de su madre).
 - **PEDIDO GRANDE 3 (23-12-2026, tras jugar; EN MARCHA; las preguntas, al final).** Marcar HECHO al acabar cada punto:
   1. HECHO (0.99.414). Pantallas de carga con símbolo girando; ningún menú visible si aún no se puede tocar (p. ej. empezar partida).
   2. HECHO (0.99.414). Menús SIN marrón oscuro: la paleta clara (blanco/crema). El menú nuevo gusta: solo cambiar la paleta. (REGLA FIJA)
@@ -273,7 +275,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.417: Mientras eliges dónde poner el castillo siempre se ve de día, aunque en el mundo común sea de noche. Al alejar la cámara, lo que aún no ha cargado sale del color de la niebla en vez de azul chillón. Letra del minimapa igual que el resto.
 - v0.99.418: Los animales ya no aparecen encima de los tejados: si construyes sobre su guarida, se apartan y se mudan. Cartel de «sin calle» nuevo: un camino tachado, en vez de una X. Los dibujos antiguos que salían al abrir el juego se cambian solos por los buenos en cuanto carga el 3D.
 - v0.99.419: Los vecinos rodean los árboles en vez de atravesarlos. El botón de acción (E) con letra clara, que en oscuro no se leía.
 - v0.99.420: Los corrales de la granja ganadera ya son de verdad en 3D: cerca, portillo, abrevadero y paja, con cada especie en el suyo. La cerca cambia con la era: troncos, hierro o latón con cristal. Antes eran una alfombra verde pintada en el suelo.
@@ -285,3 +286,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.426: Luz del mundo: sombras de nubes que cruzan el mapa de día, sombras azuladas y luces doradas; de noche, luz de antorchas y farolas en anillos cálidos y resplandor en ventanas y llamas.
 - v0.99.427: Arreglos tras probar el juego en el PC: abrir en Windows ya no congela la pantalla 40 s (programas de dibujo mas ligeros y en paralelo, src/tres/programas.ts); la previa de construir sale en todo el mapa y coincide con el clic; el tutorial no oscurece ni tapa lo que se usa; pantallas pequenas sin solapes; la comida da la misma cifra en todas partes; tabernas en las aldeas de los reinos (las historias de Laton y Eter se atascaban); las oleadas ya no se quedan sin acabar por un rezagado. Junta los cambios del movil 0.99.423-426.
 - v0.99.428: GUIA DEL JUGADOR en Ayuda (H): linea del tiempo, Ejercito y Transporte, sacadas del codigo (guiaJugador.ts, lineaTiempo.ts); pagina suelta apuntes/GUIA_JUGADOR.html. Desbloqueos repartidos en triangulo suave: 55 edificios llegan en una era posterior y ninguno se quita. El Aserradero y el Cuartel se abren cuando el tutorial los pide y el primer cuartel ensena a los lanceros (pedidos.ts). La Biblioteca vuelve a ensenar el arbol y el boton de avanzar de era.
+- v0.99.429: Primera tanda de 21 escenas ilustradas en pixel art (576x228) para las historias del mar, del hielo y del subsuelo; en PC se ven al doble exacto. Preparadas las salas del palacio con esposas e hijos dentro.

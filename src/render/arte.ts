@@ -3,7 +3,7 @@
  *  y si la imagen no carga (sin conexión) también: el juego nunca se queda sin cara. */
 import INDICE from './arteIndice.json';
 export const T = 128;
-const idx = INDICE as { cols: number; retratos: string[]; laminas: string[] };
+const idx = INDICE as { cols: number; retratos: string[]; laminas: string[]; /** [clave, centro de la cabeza respecto al medio, altura de la cabeza] */ figuras?: [string, number, number][]; figCols?: number };
 const pos = new Map(idx.retratos.map((k, i) => [k, i])), lams = new Set(idx.laminas);
 const BASE = import.meta.env.BASE_URL ?? './';
 let hoja: HTMLImageElement | null = null, espera: Promise<void> | null = null;
@@ -30,4 +30,15 @@ export function lamina(n: string): HTMLImageElement | null {
   if (!lams.has(n)) return null;
   if (!lam.has(n)) { lam.set(n, null); void imagen(urlLamina(n)).then((i) => lam.set(n, i)); }
   return lam.get(n) ?? null;
+}
+
+/** v0.99.427: figuras de cuerpo entero (salas del palacio), en una hoja aparte que solo se carga al entrar. */
+export const figTam = { w: 112, h: 152 };
+const figs = new Map((idx.figuras ?? []).map((f, i) => [f[0], { i, cx: f[1], cy: f[2] }]));
+let hojaF: HTMLImageElement | null = null, pidiendo = false;
+export const hayFigura = (k: string) => figs.has(k);
+export function figura(k: string): { hoja: HTMLImageElement; x: number; y: number; cx: number; cy: number } | null {
+  const f = figs.get(k); if (!f) return null;
+  if (!hojaF) { if (!pidiendo) { pidiendo = true; void imagen(`${BASE}arte/figuras.webp?v=${figs.size}`).then((i) => { hojaF = i; }); } return null; }
+  const n = idx.figCols ?? 8; return { hoja: hojaF, x: (f.i % n) * figTam.w, y: Math.floor(f.i / n) * figTam.h, cx: f.cx, cy: f.cy };
 }
