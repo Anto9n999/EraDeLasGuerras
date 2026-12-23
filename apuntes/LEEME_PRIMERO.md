@@ -160,7 +160,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   26. HECHO (0.99.414). Barra de materiales: poder desplazarla a los lados cuando hay muchos.
   27. HECHO (0.99.415). Ante un ataque, los vecinos se meten en casa y desaparecen; si rompen su casa o los pillan por el camino, mueren.
   28. HECHO (0.99.415). La mascota del Rey no se entiende: desbloquear más tarde y pulirla.
-  29. Optimizar más. Al acabar todo: buscar errores, comparar con juegos parecidos y mejorar.
+  29. (0.99.416: capa del suelo solo cuando cambia; mono de pruebas y partidas largas sin errores; saqueo sin muertos en casa) Optimizar más. Al acabar todo: buscar errores, comparar con juegos parecidos y mejorar.
 - **REGLA DE ORO DEL USUARIO (22-12-2026): hasta que salga la v1 NO importa lo que les pase a las partidas actuales.** Se puede cambiar mapa, guardado y balance sin migrar nada.
 - **VERSIÓN DE PC (0.99.411):** carpeta `escritorio/` (leer su `LEEME.md`). Electron porque deja forzar la gráfica potente y trae su propio motor (Tauri usa el Edge de Windows). Se actualiza solo desde la web; el `.exe` está en la release `pc` de GitHub.
 - **PEDIDO (22-12-2026):** (a) versión de escritorio (.exe) que aproveche mejor el PC que el navegador; (b) en el mapa, separación mínima clara entre cada zona; (c) mejorar el generador de mundo (ahora sí se puede cambiar el relieve ya existente).
@@ -248,7 +248,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.404: La vista de lejos, rehecha como una maqueta limpia y varias veces más rápida: colores lisos, árboles y edificios de pocas caras, y campamentos, nidos, minerales, cuevas y torres en 3D
 - v0.99.405: Mar con olas de verdad en 3D: el agua sube y baja, rompe en la orilla, los barcos se mecen y dejan estela, y con tormenta se embravece. Todos los biomas mejorados: dunas, pozas termales, brea, chatarra, cristales gigantes, hielo azul con grietas, vetas de éter, pilares de roca, flores gigantes y más.
 - v0.99.406: Respuesta a la prueba del usuario, tanda 1: el 3D es el único modo; zoom continuo y sin tirones, la ciudad entera se ve con los modelos buenos, luces estables; todo se mueve más despacio; se empieza con 5 vecinos; la primera oleada llega a los 25 minutos y luego cada 14; las rampas cuentan como camino; botones Colocar y Eliminar; la granja solo necesita sitio para el edificio y sus campos se eligen de uno en uno; las paredes de roca tienen cuerpo
 - v0.99.407: La lucha del Rey rehecha: golpes en cadena (el tercero, mas fuerte), embestida corta hacia el enemigo, estela con el alcance de verdad, enemigos que retroceden sin saltos y avisan en rojo antes de pegar, un respiro tras cada golpe. Musica calmada en la ciudad y la de antes para viajar; todas las canciones suenan igual de fuerte.
@@ -260,3 +259,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.413: Arbol del Saber con guia para principiantes (tres consejos segun tu reino, ramas gratis y sectores que se abren a su tiempo), sucesos que esperan su momento y animales arreglados
 - v0.99.414: Pantallas de carga, menús claros, control del tiempo, giro de cámara con el Rey, choques según el dibujo, alcance corto y nueva marca de puntería, vistas previas en 3D, muralla dentro del reino y torreones sueltos
 - v0.99.415: El Rey entra en su castillo con E y se queda dentro a salvo: gran salón con trono y hasta 6 salas (alcoba, cocina, armería, tesoro, biblioteca, taller) según lo grande que sea, y distinto en cada era. Continentes en la Z1 y la Z3; rampas de una casilla sin agujeros; el material cuenta al entregarlo y el almacén tiene límite; menos vecinos al principio; 6 edificios nuevos de comida de mar; vecinos y mochila por apartados con iconos; familia real; mapas de información con números; los vecinos se refugian en casa en los ataques; mascota rehecha y más tarde.
+- v0.99.416: En un ataque, los vecinos que llegan a casa ya no mueren aunque los enemigos lleguen al castillo: solo roban material. El suelo de la ciudad solo se redibuja cuando cambia algo (menos tirones). El nombre de la ciudad ya no tapa al Rey. Cada ingrediente con el dibujo de su planta y la misma letra en todos los menús.

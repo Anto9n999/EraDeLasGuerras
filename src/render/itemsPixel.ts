@@ -10,7 +10,7 @@ const urls = new Map<string, string>();
 
 /** Sprite existente del objeto (canvas), o null si solo tiene el icono genérico de su tipo. */
 export function spriteItem(id: string): HTMLCanvasElement | null {
-  if (!dePlanta) { dePlanta = {}; for (const p of IDS_PLANTAS) { const it = PLANTAS[p].da[0]; if (PLANTAS[p].forma !== 'hierba' && !dePlanta[it]) dePlanta[it] = p; } }
+  if (!dePlanta) { dePlanta = {}; for (const p of IDS_PLANTAS) { const it = PLANTAS[p].da[0]; if ((p as string) === it || PLANTAS[p].nombre === (ITEMS as Record<string, { nombre: string }>)[it]?.nombre) dePlanta[it] = p; } /* v0.99.416: primero la planta que se llama igual (el girasol salía azul) */ for (const p of IDS_PLANTAS) { const it = PLANTAS[p].da[0]; if (PLANTAS[p].forma !== 'hierba' && !dePlanta[it]) dePlanta[it] = p; } }
   const p = dePlanta[id];
   if (p && spriteP[p]) return spriteP[p];
   const a = DE_ANIMAL[id];

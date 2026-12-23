@@ -8834,7 +8834,7 @@ function abrirInventarioRec() {
     });
     document.body.append(d);
   }
-  d.innerHTML = `<div class="caja inv-rec"><h2>Inventario de recursos</h2><p>Todo lo que guarda tu reino. Marca <b>A la vista</b> en lo que quieras ver siempre a la izquierda.</p><nav class="inv-pests"></nav><div id="inv-rec-lista"></div><div class="fila"><button class="primario" data-cerrar-inv>Cerrar</button></div></div>`;
+  d.innerHTML = `<div class="caja inv-rec"><h2>Inventario de recursos</h2><p>Todo lo que guarda tu reino. Marca <b>A la vista</b> en lo que quieras ver siempre arriba.</p><nav class="inv-pests"></nav><div id="inv-rec-lista"></div><div class="fila"><button class="primario" data-cerrar-inv>Cerrar</button></div></div>`;
   d.hidden = false; A.sonar('menu-abrir'); pintarInventarioRec(true);
 }
 function pintarInventarioRec(todo = false) {
@@ -10576,6 +10576,12 @@ function previaTrazo3(era: number) {
     if (trazo === 'puerta') { P.push({ m: n + 'p', ...q, r: (b[0] || b[2]) && !(b[1] || b[3]) ? 1 : 0 }); continue; } P.push({ m: n + (trazo === 'torreon' ? 't' : 'c'), ...q, r: 0 }); b.forEach((si, r) => { if (si) P.push({ m: n + 'b', ...q, r }); }); }
   v3d!.poner3(P, Q);
 }
+/** v0.99.416: la capa del suelo son hasta 2048x2048 puntos que hay que dibujar y mandar a la tarjeta: solo se rehace cuando cambia algo de lo que enseña */
+let capaF = '';
+function firmaCapa3(c: Ciudad | null | undefined, ajenas: number, raton3: boolean) {
+  let n = 0; for (const b of estado.eco.edificios) n = (n * 31 + b.id * 7 + b.nivel * 3 + (b.obra > 0 ? 1 : 0) + b.x * 5 + b.y + (b.rot ?? 0)) % 1e9;
+  return [firmaCalle3, n, c?.radio, c?.nivel, ajenas, raton3, seleccion ?? '', capaInfo ?? '', colocando ?? '', pintandoCamino, trazo, campoDe ?? '', estado.eco.muros?.length ?? 0, estado.eco.vias?.length ?? 0, ciudadesCerca.length, estado.modo, Math.round(RLJ.ahora() / 20000)].join('|');
+}
 function dibujar3D(dt: number) {
   const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = eraVista(), e = esc3(), ahora = performance.now(), sReal = cam.s;
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
@@ -10585,9 +10591,10 @@ function dibujar3D(dt: number) {
   // 1) la capa del suelo: calles, parcelas, barrios, planos y mapas de información
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null;
   const ajenas = vecinasEnVista().filter((q) => visto(q.x, q.y));
+  const fc = firmaCapa3(c, ajenas.length, !!cr); if (fc !== capaF) { capaF = fc; tCapa3 = 0; }
   if (ahora > tCapa3 || LADO_CAPA < VE3 * 1.7 || Math.hypot(cam.x - capaXY[0], cam.y - capaXY[1]) > LADO_CAPA * 0.12) {
     { const l = [48, 64, 96, 144, 208].find((q) => q >= VE3 * 2) ?? 208; if (l !== LADO_CAPA) { LADO_CAPA = l; PX_CAPA = Math.min(32, Math.floor(2048 / l)); capa3 = null; } }
-    tCapa3 = ahora + (colocando || pintandoCamino || campoDe !== null ? 90 : 320); capaXY = [Math.floor(cam.x), Math.floor(cam.y)]; capa3 ??= lienzo(LADO_CAPA * PX_CAPA, LADO_CAPA * PX_CAPA) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; const g = capa3.c.getContext('2d')!, L = LADO_CAPA * PX_CAPA;
+    tCapa3 = ahora + (colocando || pintandoCamino || campoDe !== null ? 90 : 4000); capaXY = [Math.floor(cam.x), Math.floor(cam.y)]; capa3 ??= lienzo(LADO_CAPA * PX_CAPA, LADO_CAPA * PX_CAPA) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; const g = capa3.c.getContext('2d')!, L = LADO_CAPA * PX_CAPA;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L); enCapa = true;
     conCamara(g, { x: capaXY[0], y: capaXY[1], s: PX_CAPA, W: L, H: L }, () => {
       dibujarSuelo(c, PX_CAPA); for (const q of ciudadesCerca) if (q.suelo) { const [x, y] = aPantalla(cam, q.x + q.suelo.x0, q.y + q.suelo.y0), im = q.suelo.img; g.imageSmoothingEnabled = false; if (q.saq) g.globalAlpha = 0.6; g.drawImage(im, x, y, im.width * PX_CAPA / TS, im.height * PX_CAPA / TS); g.globalAlpha = 1; } dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarEligeCampos(); dibujarCallesColocar(); dibujarVias(); dibujarConvoyes(); dibujarCarrosHermanas();
@@ -13114,7 +13121,7 @@ function actualizarCombate(dt: number) {
     else if (s.tipo === 'explosion' && s.desde) { A.sonar('golpe', 1.2); if (visto(s.desde.x, s.desde.y)) { JG.estallido(s.desde.x, s.desde.y - 0.4, 24, JG.COLOR.chispas, 6, { g: 3, vida: 0.6, t: 0.2 }); JG.anillo(s.desde.x, s.desde.y, '#ff9a3c', 2, 0.4); JG.sacudir(0.3); } continue; }
     else if (s.tipo === 'rey-muere') A.sonar('derrota');
     else if (s.tipo === 'rechazada') A.sonar('victoria');
-    else if (s.tipo === 'horda') { const pr = PRP.empezar(estado.preparativos); if (pr.length) avisar(`🛡 Preparativos en marcha: ${pr.map((p) => PRP.PREPS[p].icono + ' ' + PRP.PREPS[p].nombre).join(', ')}.`, 'bien'); estacasHechas.clear(); canonT = 0; hordaActiva = true; hordaImperio = s.imperio ?? null; hordaSaqueada = false; A.sonar('horda'); A.musicaBatalla(true); }
+    else if (s.tipo === 'horda') { const pr = PRP.empezar(estado.preparativos); if (pr.length) avisar(`🛡 Preparativos en marcha: ${pr.map((p) => PRP.PREPS[p].icono + ' ' + PRP.PREPS[p].nombre).join(', ')}.`, 'bien'); estacasHechas.clear(); canonT = 0; hordaActiva = true; hordaImperio = s.imperio ?? null; hordaSaqueada = false; hordaSaqueadaAviso = false; A.sonar('horda'); A.musicaBatalla(true); }
     if (s.tipo === 'botin' && s.botin && c) {
       const cap = E.capacidad(eco, c);
       for (const r of E.RECURSOS) if (s.botin[r]) eco.rec[r] = r === 'oro' ? eco.rec[r] + s.botin[r]! : Math.min(Math.max(cap, eco.rec[r]), eco.rec[r] + s.botin[r]!);
@@ -13122,7 +13129,7 @@ function actualizarCombate(dt: number) {
     } else if (s.tipo === 'botin') avisar('¡Campamento saurio arrasado!');
     else if (s.tipo === 'saqueo') {
       const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
-      if (eco.poblacion > 1) { eco.poblacion--; avisar(`💀 Los saqueadores se han llevado a un vecino. ${estadoDefensa().cerrada ? 'Pon fosos junto a la muralla (frenan a los escaladores) y torres (derriban los globos).' : '¡Cierra la ciudad con murallas y fosos!'}`, 'mal'); } // v0.99.8: sin defensas, la ciudad se vacía
+      if (!hordaSaqueadaAviso) { hordaSaqueadaAviso = true; avisar(estadoDefensa().cerrada ? 'Han llegado al castillo. Pon fosos junto a la muralla (frenan a los escaladores) y torres (derriban los globos).' : 'Han llegado al castillo sin que nada los pare: cierra la ciudad con murallas y fosos.', 'mal'); } // v0.99.416: los vecinos solo mueren si los pillan en la calle o tiran su casa
       for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - frac));
       avisar(s.texto);
       if (s.fuego && c && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.4: clan de la Ceniza
@@ -14669,7 +14676,7 @@ function nidosVisibles0() {
     .filter((n) => !estado.ciudad || Math.hypot(n.x - estado.ciudad.x, n.y - estado.ciudad.y) > estado.ciudad.radio + 10);
 }
 // ---------------- v1.2: imperios NPC (diplomacia, oleadas, mapa) ----------------
-let hordaImperio: string | null = null, hordaSaqueada = false, firmaImperios = '';
+let hordaImperio: string | null = null, hordaSaqueada = false, hordaSaqueadaAviso = false, firmaImperios = '';
 const EMOJI_ACTITUD: Record<IM.Actitud, string> = { hostil: '⚔ Hostil', neutral: '😐 Neutral', amistoso: '🤝 Amistoso' };
 function abrirImperios() { if (bloqueada('imperios')) return; firmaImperios = ''; pintarImperios(); $('dlg-imperios').hidden = false; A.sonar('menu-abrir'); }
 function cerrarImperios() { $('dlg-imperios').hidden = true; }
@@ -19049,6 +19056,7 @@ async function iniciar() {
   llaves: { est: () => estado.llaves, sellada: () => { const r = estado.rey; const l = MZ.mazmorrasEn(r.x - 900, r.y - 900, r.x + 900, r.y + 900, M.tipoEn, M.BASE / 2); return l.find((z) => LL.sellada(z)) ?? (l.length as unknown as MZ.Mazmorra); }, abrir: (z: MZ.Mazmorra) => abrirSellada(z), texto: (z: MZ.Mazmorra) => textoSellada(z) }, // v0.99.357 (pruebas)
   pesca: { est: () => estado.pesca, agua: () => aguaPesca(), lance: () => lance, accion: () => accion(), orilla: () => { const r = estado.rey; for (let d = 1; d < 300; d++) for (let i = 0; i < 8 * d; i++) { const a = (i / (8 * d)) * Math.PI * 2, x = Math.floor(r.x + Math.cos(a) * d) + 0.5, y = Math.floor(r.y + Math.sin(a) * d) + 0.5; if (!M.esAgua(M.tipoEn(x, y)) && M.VELOCIDAD[M.tipoEn(x, y)] > 0 && aguaDe(M.tipoEn(x + 1, y))) return [x, y]; } return null; } }, // v0.99.358 (pruebas)
   evm: { est: () => eventosMapa, poner: (tipo: EVM.TipoEv, dx = 3, dy = 0) => { const e: EVM.EventoMapa = { id: eventosMapa.sig++, tipo, x: estado.rey.x + dx, y: estado.rey.y + dy, fin: RLJ.ahora() + 6e5 }; if (tipo === 'manada') { e.vx = EVM.VEL_MANADA; e.vy = 0; } eventosMapa.lista.push(e); return e; } }, // v0.99.354 (pruebas)
+  correr: (seg: number) => { for (let i = 0; i < seg * 20; i++) { RLJ.correr(0.05, 2); actualizar(0.05); } }, // v0.99.416 (pruebas): el tiempo de juego, sin dibujar
   asaltos: () => [...asaltos.values()].map((a) => ({ clave: a.clave, activo: asaltosActivos.has(a.clave), rotas: a.rotas, n: a.tipos.length, R: a.R, fx: a.fx, fy: a.fy, danadas: a.vida.filter((v, i) => v < a.max[i]).length })), // pruebas v0.99.194
   estado, cam, M, E, stats, red, D,
   interrogar: (id: number) => interrogar(id), abrirFundar: () => abrirFundar(), atacar: () => atacarRey(), hachazo: () => hachazo(),
