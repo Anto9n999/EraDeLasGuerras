@@ -23,6 +23,14 @@ export interface Falta { minerales: [string, number, number][] }
 export function falta(nivel: number, eq: MI.Equipo): Falta {
   return { minerales: (OFRENDAS[nivel]?.minerales ?? []).filter(([id, n]) => MI.tiene(eq, id) < n).map(([id, n]) => [id, MI.tiene(eq, id), n]) };
 }
+/** v0.99.438: dónde buscar lo que falta (antes no se decía que las cuevas de al lado tienen lo que en la superficie está a miles de casillas) */
+export function dondeBuscar(f: Falta): string {
+  if (!f.minerales.length) return '';
+  const tiers = f.minerales.map(([id]) => MI.MINERALES[id].tier), alto = Math.max(...tiers), bajo = Math.min(...tiers);
+  if (alto === 0) return 'Son comunes: hay vetas cerca de tu ciudad, sobre todo entre rocas y colinas.';
+  const raros = tiers.filter((x) => x > 0), prof = Math.max(1, alto - 4), cueva = `en las cuevas${prof > 1 ? ` de profundidad ${prof} o más` : Math.min(...raros) <= 2 ? ' poco profundas' : ''}`; // una cueva de profundidad p da minerales de nivel p-1 a p+4
+  return `${bajo === 0 ? 'Los comunes están cerca. ' : ''}${bajo === 0 ? 'Los demás salen' : 'Salen'} ${cueva}${alto <= 6 ? ' y en vetas lejos de casa: cuanto más te alejas del centro del mapa, más raras' : ''}.`;
+}
 export const completa = (f: Falta) => !f.minerales.length;
 export const cuentaFalta = (f: Falta) => f.minerales.length;
 /** Entrega la ofrenda: gasta los minerales. */

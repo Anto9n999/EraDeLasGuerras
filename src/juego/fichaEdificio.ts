@@ -2,6 +2,7 @@
 // construir de Los Sims): todo lo que hay que saber ANTES de colocarlo, en datos ordenados. Lógica pura: el dibujo,
 // en main.ts (menú y tarjeta flotante al pasar el ratón o mantener pulsado en el móvil).
 import { DEF, ERAS, NOMBRE_RECURSO, REQUISITO, RECURSOS, type Economia, type Recurso, type TipoEd, eraDe, faltaRequisito } from './economia';
+import { texto as textoHogar } from './hogares';
 import { textoMejoraEra, tieneMejoraEra } from './mejorasEra';
 import { HUELLA } from './huella';
 import { NOMBRE_TIPO } from '../mundo/mundo';
@@ -51,9 +52,10 @@ export function fichaEdificio(t: TipoEd, eco: Economia, nivelCastillo = 1, libre
   if (d.produce) {
     const p = d.produce, ter = [...new Set(p.terreno.map((x) => NOMBRE_TIPO[x]?.toLowerCase()).filter(Boolean))];
     datos.push({ icono: iconoRecursoTexto(p.r), etiqueta: 'Produce', valor: `${p.porMin} ${NOMBRE_RECURSO[p.r].toLowerCase()}/min`, bien: true });
-    if (ter.length && p.modo !== 'fijo') datos.push({ icono: '🗺', etiqueta: p.modo === 'fertil' ? 'Mejor en' : 'Necesita cerca', valor: `${lista(ter.slice(0, 5))}${ter.length > 5 ? '…' : ''} (radio ${p.radio})` });
+    if (t === 'aserradero') datos.push({ icono: '🗺', etiqueta: 'Necesita', valor: 'parcelas de árboles a su lado' });
+    else if (ter.length && p.modo !== 'fijo') datos.push({ icono: '🗺', etiqueta: p.modo === 'fertil' ? 'Mejor en' : 'Necesita cerca', valor: `${lista(ter.slice(0, 5))}${ter.length > 5 ? '…' : ''} (radio ${p.radio})` });
   }
-  if (d.vivienda) datos.push({ icono: '🏠', etiqueta: 'Vivienda', valor: `${d.vivienda} vecinos`, bien: true });
+  if (d.vivienda) datos.push({ icono: '🏠', etiqueta: 'Vivienda', valor: textoHogar(d.vivienda), bien: true });
   if (d.almacen) datos.push({ icono: '📦', etiqueta: 'Almacén', valor: `+${d.almacen} de capacidad`, bien: true });
   if (d.trabajadores) datos.push({ icono: '👷', etiqueta: 'Trabajadores', valor: `${d.trabajadores}` });
   datos.push({ icono: '⏱', etiqueta: 'Obra', valor: d.obra >= 60 ? `${Math.round(d.obra / 6) / 10} min` : `${d.obra} s` });

@@ -192,7 +192,7 @@ async function muestrearAqui(w: number, h: number, progreso: (f: number) => void
     for (let x = 0; x < w; x++) {
       const tx = M.X_MIN + x * PASO_VISTA + 8, ty = M.Y_MIN + y * PASO_VISTA + 8, m = M.muestra(tx, ty), j = y * w + x;
       out.tipo[j] = m.tipo; out.nivel[j] = m.nivel;
-      if (m.tipo === T.PROFUNDO) out.cont[j] = M.continente(tx, ty);
+      if (m.tipo === T.PROFUNDO || m.tipo === T.MAR_HELADO || m.tipo === T.HIELO_GRUESO) out.cont[j] = M.continente(tx, ty);
     }
     if (y % 16 === 15) { progreso(y / h); await new Promise((r) => setTimeout(r, 0)); }
   }
@@ -217,7 +217,7 @@ export async function generarVista(progreso: (f: number) => void) {
       const tx = M.X_MIN + x * PASO_VISTA + 8, ty = M.Y_MIN + y * PASO_VISTA + 8;
       cur[x] = M.esAgua(tipo) && tipo !== T.RIO && tipo !== T.LAGO ? -1 : nivel;
       let [r, g, b] = colorSuelo(tipo, nivel);
-      if (tipo === T.MAR_HELADO || tipo === T.HIELO_GRUESO) [r, g, b] = tonoHielo(tx, ty, 0.5);
+      if (tipo === T.MAR_HELADO || tipo === T.HIELO_GRUESO) [r, g, b] = tonoHielo(tx, ty, 0.5, datos.cont[j]); // ya viene calculado: hacerlo aquí frenaba el juego recién abierto
       if (tipo === T.PROFUNDO) {
         const k = Math.min(1, Math.max(0, (0.45 - datos.cont[j]) * 5));
         r += (AGUA_PROFUNDA[0] - r) * k; g += (AGUA_PROFUNDA[1] - g) * k; b += (AGUA_PROFUNDA[2] - b) * k;
@@ -228,7 +228,7 @@ export async function generarVista(progreso: (f: number) => void) {
       img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255;
     }
     [prev, cur] = [cur, prev];
-    if (y % 16 === 15) await new Promise((r) => setTimeout(r, 0)); // v0.99.371: a ratos, sin parar el juego
+    if (y % 4 === 3) await new Promise((r) => setTimeout(r, 0)); // v0.99.371: a ratos, sin parar el juego
   }
   progreso(1);
   ctx.putImageData(img, 0, 0);
@@ -388,10 +388,10 @@ function rebordeEn(m: Muestras, k: number) { const rb = m.SPT >= 6 ? 3 : 1, L = 
 /** v0.99.149: color del mar helado en una casilla: azul grisáceo junto al hielo roto del mundo, blanco hacia dentro y
  *  junto a las costas del continente helado (como el mar normal, que se aclara cerca de tierra). */
 const tonosHielo = new Map<number, [number, number, number]>();
-export function tonoHielo(x: number, y: number, g: number): [number, number, number] {
+export function tonoHielo(x: number, y: number, g: number, cont = M.continente(x, y)): [number, number, number] {
   if (tonosHielo.size > 40000) tonosHielo.clear();
   const lejos = Math.min(1, Math.max(0, (y >= M.ALTO ? y - M.ALTO : -y) / (M.DESHIELO * 2.2)));
-  const costa = Math.min(1, Math.max(0, (M.continente(x, y) - 0.1) / 0.4));
+  const costa = Math.min(1, Math.max(0, (cont - 0.1) / 0.4));
   const k = Math.min(1, lejos * 0.75 + costa * 0.45), j = g * 10;
   return [150 + 80 * k + j, 186 + 52 * k + j, 214 + 30 * k + j];
 }
@@ -646,7 +646,7 @@ function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null 
   if ((tipo === T.DESIERTO || tipo === T.TIERRAS_ROJAS || tipo === T.SABANA || tipo === T.ESTEPA || tipo === T.COLINA) && M.azar(x, y, 81) < 0.14 && M.esCanon(x, y)) return M.azar(x, y, 82) < 0.5 ? deco.roca : deco.piedras; // v0.65: cañón
   if (tipo !== T.BOSQUE && tipo !== T.SELVA && tipo !== T.MANGLAR && tipo !== T.TAIGA && M.azar(x, y, 79) < 0.5 && M.esDelta(x, y)) return M.azar(x, y, 80) < 0.3 ? deco.charca : deco.juncos; // v0.63: juncos del delta
   // (fin delta): solar despejado por los obreros
-  if (tipo === T.PRADERA && M.esTocon(x, y)) return deco.tocon;
+  if (M.esTocon(x, y)) return deco.tocon;
   const seca = EST === 'otono' || EST === 'invierno';
   const especie = especieEn(tipo, x, y, h); // v1.10: 100 especies de árbol según bioma, en arboledas
   if (especie >= 0) return spriteArbol(especie, EST);

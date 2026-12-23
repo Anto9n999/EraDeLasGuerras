@@ -6,6 +6,7 @@
 // v0.99.406 (pedido del usuario): la GRANJA solo necesita sitio para el edificio; sus campos se eligen luego casilla a casilla (`campos`).
 // Una granja sin `campos` (partidas viejas, IA) tiene los 20 de siempre. La ganadera sigue con sus cinco corrales.
 import { clave, deClave } from './caminos';
+import { enBosque, type ArbolParcela } from './bosqueAserradero';
 export interface Rect { x: number; y: number; w: number; h: number }
 export const CON_PARCELA = new Set<string>(['granja', 'ganaderia']);
 export const tieneParcela = (tipo: string) => CON_PARCELA.has(tipo);
@@ -46,7 +47,8 @@ export function bloquesDe(b: { x: number; y: number }): Rect[] {
   ];
 }
 /** ¿Está la casilla (x, y) en la parcela (fuera del propio edificio)? */
-export function enParcela(b: { tipo: string; x: number; y: number; campos?: number[] }, x: number, y: number): boolean {
+export function enParcela(b: { tipo: string; x: number; y: number; campos?: number[]; arboles?: ArbolParcela[] }, x: number, y: number): boolean {
+  if (b.tipo === 'aserradero') return !!b.arboles && enBosque({ nivel: 1, obra: 0, ...b }, x, y);
   if (!tieneParcela(b.tipo)) return false;
   if (b.tipo === 'granja') return camposDe(b).includes(clave(x, y));
   const p = parcelaDe(b);
@@ -61,7 +63,9 @@ export function sitioEnParcela(b: Granja, i: number): { x: number; y: number } {
 /** Bono por tener tierra de verdad: los campos y pastos de la parcela rinden un 25 % más. */
 export const BONO_PARCELA = 1.25;
 /** ¿pisa este rectángulo la parcela de un edificio (campos o corrales)? */
-export function pisaParcela(b: { tipo: string; x: number; y: number; campos?: number[] }, r: Rect): boolean {
+/** cómo se llama lo que hay en su parcela */
+export const nombreParcela = (tipo: string) => (tipo === 'granja' ? 'campos de la granja' : tipo === 'aserradero' ? 'árboles del aserradero' : 'corrales de la granja ganadera');
+export function pisaParcela(b: { tipo: string; x: number; y: number; campos?: number[]; arboles?: ArbolParcela[] }, r: Rect): boolean {
   for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (enParcela(b, x, y)) return true;
   return false;
 }

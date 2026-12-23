@@ -6,7 +6,7 @@
 // de nivel forman CASCADAS.
 
 import * as RLJ from '../reloj';
-import { leerModo, semillaDe } from '../juego/modos';
+import { esForma2, leerModo, semillaDe } from '../juego/modos';
 import { SUBT_W, SUBT_H, codigoEn as codigoSubt, enImperio } from './subterraneo';
 import * as HUECO from './hueco';
 
@@ -172,6 +172,9 @@ export function fbm(x: number, y: number, s: number, oct: number) {
   return sum / norm;
 }
 const S = SEMILLA % 100000;
+/** v0.99.440: FORMA NUEVA DEL MUNDO (continentes de costa natural). Va en la propia semilla: las de este rango la usan y todas las de antes
+ *  siguen dando exactamente el mundo de siempre, así ninguna partida guardada cambia. */
+export const FORMA2 = esForma2(SEMILLA);
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const suave = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -213,11 +216,33 @@ function fronteraZ3(x: number, y: number) {
 }
 /** abre el mar entre continentes: medio ancho `m` de agua segura y una costa en rampa; dentro, algo más de tierra firme */
 const abrirMar = (c: number, f: number, m: number) => (f < m ? Math.min(c, 0.34) - 0.1 * (1 - Math.max(0, f) / m) : f < m + 1100 ? Math.min(c, 0.34 + 0.5 * ((f - m) / 1100)) : c);
+// ---------------- v0.99.440: la forma nueva ----------------
+/** cada continente son varias masas de tierra [x, y, radio] que se funden entre sí; entre continentes siempre queda mar */
+type Masas = [number, number, number][];
+const MASAS_Z1: Masas[] = [
+  [[8200, 8200, 3700], [4900, 5400, 2500], [11400, 5000, 2700], [5600, 11600, 2600], [11300, 11000, 2600]], [[20480, 4300, 2300], [24600, 6300, 2600], [28000, 4300, 2300], [22300, 11600, 2700], [27600, 11300, 2700]],
+  [[4500, 19400, 2300], [8300, 22000, 2700], [5000, 26600, 2500], [12000, 27900, 2700], [12200, 21700, 2500]], [[20480, 20000, 2800], [24800, 20600, 2000], [28300, 20000, 2500]], [[20000, 28200, 2300], [24400, 27300, 1700], [28400, 28300, 2300]]];
+const MASAS_Z3: Masas[] = CONTINENTES_Z3.map(([x, y], i) => { const g = i * 1.9 + 0.6, r = i === 4 ? 2900 : 3500; return [[x, y, r + 700], [x + Math.cos(g) * r, y + Math.sin(g) * r, r * 0.8], [x + Math.cos(g + 2.5) * r * 0.9, y + Math.sin(g + 2.5) * r, r * 0.72]]; });
+function continente2(x: number, y: number, masas: Masas[], x0: number, x1: number, sem: number) {
+  // dos torceduras: la grande curva los continentes; la pequeña abre bahías y saca cabos
+  const gx = (fbm(x / 5200, y / 5200, S + sem + 40, 2) - 0.5) * 7600 + (fbm(x / 1500, y / 1500, S + sem + 42, 2) - 0.5) * 1700, gy = (fbm(x / 5200, y / 5200, S + sem + 41, 2) - 0.5) * 7600 + (fbm(x / 1500, y / 1500, S + sem + 43, 2) - 0.5) * 1700, px = x + gx, py = y + gy;
+  let a = -1e9, b = -1e9; for (const g of masas) { let t = 0; for (const [mx, my, r] of g) { const dx = px - mx, dy = py - my, d2 = dx * dx + dy * dy; if (d2 < (r + 6300) ** 2) t += Math.exp((r - Math.sqrt(d2)) / 900); } const d = (t > 0 ? Math.log(t) * 900 : -9e3); if (d > a) { b = a; a = d; } else if (d > b) b = d; }
+  a -= -250 + 3600 * (1 - suave(300, 5200, Math.min(px - x0, x1 - px, py, ALTO - py))) ** 1.5; // hacia el borde de la zona la tierra se va estrechando, sin cortarse a regla
+  if (a < -3600) return 0.3; // mar abierto: sin más cuentas
+  const costa = fbm(x / 1150, y / 1150, S + sem + 44, 5) - 0.5, fondo = fbm(px / 3400, py / 3400, S + 3, 4) - 0.5, dentro = suave(-400, 2600, a);
+  let c = 0.5 + clamp(a / 2600, -1, 1) * 0.2 + costa * 0.42 * (1 - dentro * 0.6) + fondo * (0.3 + 1.1 * dentro) + 0.06 * dentro;
+  if (a > 1500) c = Math.max(c, 0.5 + 0.03 * suave(1500, 2300, a)); // el corazón no se llena de agujeros
+  // archipiélagos junto a las costas, no por todo el mar
+  if (c < 0.5 && a > -2600) { const isl = fbm(x / 620 + 9.3, y / 620 - 4.1, S + 12, 4); if (isl > 0.63) c = Math.max(c, Math.min(0.6, 0.5 + (isl - 0.655) * 2.2)); }
+  c = abrirMar(c, (a - b) / 2 + 260 * costa, 520); // siempre hay mar entre dos continentes
+  const m = Math.min(x - x0, x1 - x, y, ALTO - y); return m > 2500 ? c : conBorde(c, 1e9, m - 900 * orla(x, y, sem));
+}
 /** "Continentalidad" de un punto: < 0.5 es mar. Lisa (sin detalle fino): sirve para niveles y vistas lejanas. */
 export function continente(x: number, y: number) {
   if (y < 0) return continenteNorte(x, y);
   if (y >= Y_SUP) return 0;
   if (y >= ALTO) return continenteSur(x, y);
+  if (FORMA2 && x >= 0) return x >= ANCHO_VIEJO ? continente2(x, y, MASAS_Z3, ANCHO_VIEJO, ANCHO, 602) : continente2(x, y, MASAS_Z1, 0, ANCHO_VIEJO, 601);
   if (x >= ANCHO_VIEJO) return continenteReinado(x, y);
   if (x < 0) return continentePoniente(x, y);
   const qx = fbm(x / 2600, y / 2600, S + 1, 3), qy = fbm(x / 2600, y / 2600, S + 2, 3);
@@ -296,6 +321,8 @@ function continenteSur(x: number, y: number) {
   c -= (1 - suave(bq, bq + 900, d)) * 0.95; if (d < BANQUISA_SUR) c = Math.min(c, 0.4);
   const b = (Math.min(wx - 2000, ANCHO - wx, SUR - d) - 1300 * orla(x, y, 606)) / 2200;
   if (b < 1) c -= (1 - Math.max(0, b)) * (1 - Math.max(0, b)) * 1.3;
+  // v0.99.440: icebergs sueltos por el hielo grueso, como en la banquisa del norte
+  if (enBandaIceberg(y) && c < 0.4) { const isl = fbm(x / 110, y / 110, S + 305, 3), zona = fbm(x / 1500, y / 1500, S + 306, 2); if (zona > 0.42 && isl > 0.7) return 0.5 + (isl - 0.7) * 2.6; }
   // v0.99.332: tierra firme bajo los dos biomas únicos (con un borde suave hasta la costa de alrededor)
   const zu = Math.min(distZona(PRADO_UNI, x, y, 331), distZona(GLACIAR_ROSA, x, y, 332));
   if (zu < 1.3) { const w = 1 - suave(1, 1.3, zu); c = c * (1 - w) + 0.66 * w; }
@@ -441,7 +468,7 @@ function sierra(x: number, y: number, h: number) {
 function alturaBase(x: number, y: number, c = continente(x, y)) {
   if (c < 0.5) return 0;
   let h = sierra(x, y, altura(x, y, c) * 2.3);
-  if (y < 0) h = alturaNorte(x, y, h);
+  if (y < 0 || y >= ALTO) h = alturaNorte(x, y, h);
   else if (x < 0) h = alturaPoniente(x, y, h);
   else if (x >= ANCHO_VIEJO) h = alturaReinado(x, y, h);
   return h;
@@ -519,7 +546,8 @@ export const centrosGrietas = (): { x: number; y: number; r: number }[] => {
 function alturaNorte(x: number, y: number, h: number) {
   return enBandaIceberg(y) ? Math.min(NIVEL_MAX + 0.99, h + 1.4) : h;
 }
-export const enBandaIceberg = (y: number) => -y > DESHIELO + 300 && -y < BANQUISA - 300;
+/** franja con icebergs: la banquisa del norte (Z4) y, desde la v0.99.440, la del sur (Z5) */
+export const enBandaIceberg = (y: number) => { const d = y < 0 ? -y : y - ALTO; return d > DESHIELO + 300 && d < BANQUISA - 300; };
 /** Altura continua medida en niveles (la terraza de un punto es su parte entera). Bajo el mar, 0. Con los valles de los ríos. */
 export function alturaNiveles(x: number, y: number, c = continente(x, y)) {
   if (y >= Y_SUP) return 0; // la capa subterránea es llana
@@ -937,6 +965,7 @@ function biomaPoniente(x: number, y: number, nivel: number, b: number): number {
 }
 /** v0.99.306: Z5. Desierto de nieve (más helado que la Z4), con cumbres y glaciares en lo alto. */
 function biomaSur(x: number, y: number, nivel: number): number {
+  if (enBandaIceberg(y)) return T.ICEBERG; // v0.99.440
   if (enPradoUni(x, y)) return T.PRADO_UNICORNIO; // v0.99.332
   if (enGlaciarRosa(x, y)) return T.HIELO_ROSA;
   if (nivel >= NIVEL_NIEVE - 1) return T.CUMBRE;
@@ -1239,9 +1268,10 @@ export const FRAC_ARBOL: Record<number, number> = { [T.BOSQUE]: 0.17, [T.SELVA]:
 /** ¿Hay un árbol dibujado en esta casilla? (mismo azar que el dibujo del mapa; solo se tala donde se ve un árbol). */
 export const hayArbol = (t: number, x: number, y: number) => { const f = FRAC_ARBOL[t]; return f !== undefined && azar(Math.floor(x), Math.floor(y), 77) >= 1 - f; };
 /** Tala la casilla (si es bosque o selva con árbol). Devuelve true si había árbol. */
-export function talar(x: number, y: number, ahora = RLJ.ahora()) {
+/** `suelto`: es uno de los árboles de adorno de la vista 3D (arbolSuelto en tres/vista.ts), que no están en el mapa */
+export function talar(x: number, y: number, ahora = RLJ.ahora(), suelto = false) {
   x = Math.floor(x); y = Math.floor(y);
-  if (!hayArbol(tipoEn(x, y), x, y)) return false;
+  if (suelto ? talados.has(claveCasilla(x, y)) : !hayArbol(tipoEn(x, y), x, y)) return false;
   talados.set(claveCasilla(x, y), ahora);
   return true;
 }

@@ -41,3 +41,19 @@ describe('el Rey del jugador en el árbol (v0.99.239)', () => {
     const ramas = F.arbolesPorFamilia(f); expect(ramas[0].familia).toBe('Escama'); expect(ramas[0].gen).toBe(2);
   });
 });
+
+describe('v0.99.438 la Reina no se muere cada año', () => {
+  it('ni el Rey ni su esposa mueren de viejos, y no se llena el árbol de copias', () => {
+    const f = F.nuevasFamilias(), d = { nombre: 'Aldric I', dinastia: 'Escama', esposa: { nombre: 'Inés', titulo: 'hija del pueblo' } }, av: string[] = [];
+    for (let i = 0; i < 120; i++) { av.push(...F.tick(f, F.AÑO_S, 60, 70, true, Math.random).avisos); F.sincronizarRey(f, d); }
+    expect(av.filter((a) => /Inés hija del pueblo muere/.test(a))).toHaveLength(0);
+    expect(f.gente.filter((p) => p.nombre === 'Inés')).toHaveLength(1);
+    expect(f.gente.find((p) => p.esRey)!.edad).toBe(60);
+    expect(F.reyMuere(f, 'Aldric II')!.edad).toBeLessThan(40);
+  });
+  it('limpia las copias de partidas anteriores', () => {
+    const f = F.nuevasFamilias(); for (let i = 0; i < 5; i++) f.gente.push({ id: 100 + i, nombre: 'Inés', familia: 'hija del pueblo', sexo: 'f', edad: 110 + i, oficio: 'Reina', vivo: false, fama: 40, realeza: true });
+    f.sig = 200; F.sincronizarRey(f, { nombre: 'Aldric I', dinastia: 'Escama', esposa: { nombre: 'Inés', titulo: 'hija del pueblo' } });
+    expect(f.gente.filter((p) => p.nombre === 'Inés')).toHaveLength(1);
+  });
+});

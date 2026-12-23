@@ -19,6 +19,8 @@ export const EVENTOS: EventoEst[] = [
   { id: 'ventisca', estacion: 'invierno', nombre: 'Ventisca', icono: '🌨', texto: 'Las casas gastan el doble de leña y el Rey avanza un 15 % más despacio.', lena: 2, vel: 0.85 },
   { id: 'feria_invierno', estacion: 'invierno', nombre: 'Feria de invierno', icono: '🎄', texto: 'Mercadillo junto al fuego: +20 % de oro y +5 de ánimo.', oro: 1.2, felicidad: 5 },
 ];
+/** v0.99.438: ¿perjudica? (la ola de calor y la ventisca salían como buenas noticias) */
+export const malo = (e: EventoEst) => (e.comida ?? 1) < 1 || (e.felicidad ?? 0) < 0 || (e.lena ?? 1) > 1;
 export const BLOQUE_MS = 30 * 60 * 1000, DURACION_MS = 10 * 60 * 1000;
 /** Evento activo en el instante t (o null) y cuándo acaba. */
 export function eventoEn(t: number): { ev: EventoEst; hasta: number } | null {

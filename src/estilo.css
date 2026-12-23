@@ -1,6 +1,8 @@
 /* Era de las Guerras — interfaz v0.8
    Idea: lo importante arriba (reino, recursos, amenaza), las acciones abajo en una barra con su tecla,
    paneles a los lados, avisos apilados en el centro. Latón y madera oscura, letras grandes y legibles. */
+/* v0.99.437: en Pixelify Sans el 2 y el 6 se leen como un 8: las cifras van en una letra clara también en los títulos */
+@font-face { font-family: 'Cifras claras'; src: local('Segoe UI Semibold'), local('SegoeUI-SemiBold'), local('Roboto Medium'), local('Roboto'), local('Helvetica Neue'), local('Arial'); unicode-range: U+30-39; }
 :root {
   --latón: #e8b84e;
   --latón-osc: #8a6420;
@@ -18,7 +20,7 @@
   --sombra: 0 3px 0 #120b04, 0 6px 18px rgba(0, 0, 0, 0.35);
   --radio: 8px;
   --f-texto: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; /* v1.9.4: letra clara para leer */
-  --f-titulo: 'Pixelify Sans', ui-monospace, monospace; /* pixel art solo en títulos y cifras grandes */
+  --f-titulo: 'Cifras claras', 'Pixelify Sans', ui-monospace, monospace; /* pixel art solo en títulos y cifras grandes */
 }
 * { box-sizing: border-box; }
 html, body {
@@ -767,7 +769,7 @@ body.en-inicio #colocar-castillo { display: none; }
 .req-cast .ok { color: #3d711e; } .req-cast .no { color: #7d3812; }
 body.colocando-castillo #acciones, body.colocando-castillo #joystick, body.colocando-castillo #b-info, body.colocando-castillo #mini-obj { display: none !important; }
 body.sin-castillo #b-espada, body.sin-castillo #b-hacha, body.sin-castillo #b-grito { display: none !important; }
-.cc-boton.buscar { width: 46px; height: 46px; font-size: 22px; background: #8a6420; }
+.cc-boton.buscar { width: 46px; height: 46px; font-size: 22px; background: #f3dfae; border-color: #8a6420; box-shadow: 0 3px 0 #8a6420; }
 
 /* ---------- v1.9.3: pantalla despejada — menús y barras en los laterales (ordenador / pantallas anchas) ---------- */
 #lado-izq, #lado-der { display: contents; } /* en el móvil no hacen nada: cada pieza sigue con su sitio */
@@ -887,7 +889,7 @@ button.grande { font-size: 18px; padding: 10px 22px; }
 .encargo .barra { grid-column: 1 / 3; height: 6px; background: #d9cfb9; border-radius: 3px; overflow: hidden; }
 .encargo .barra i { display: block; height: 100%; background: linear-gradient(90deg, #6fae3c, #9bd25a); transition: width 0.4s; }
 .encargo.hecho { opacity: 0.7; } .encargo.hecho span::after { content: ' ✔'; color: #9bd25a; }
-#cofre-abrir { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(20,12,4,0.55), rgba(6,3,1,0.9)); animation: velo 0.2s ease-out; }
+#cofre-abrir { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(246, 241, 228, 0.9); animation: velo 0.2s ease-out; }
 #cofre-abrir[hidden] { display: none; }
 .caja-cofre { text-align: center; min-width: 300px; max-width: 92vw; padding: 18px 26px; background: var(--panel-2); border: 3px solid var(--latón); border-radius: 14px; box-shadow: var(--sombra); animation: toast-entra 0.35s cubic-bezier(.2,1.6,.4,1) both; }
 .caja-cofre h3 { margin: 0 0 6px; font-size: 22px; }
@@ -925,7 +927,7 @@ body.sin-anim button:active { transform: none; }
 #balance .cab span { font-size: 12px; color: var(--tenue); }
 .bal { display: grid; grid-template-columns: 20px 1fr; gap: 1px 6px; padding: 4px 6px; margin: 3px 0; border-radius: 6px; cursor: pointer; border-left: 3px solid transparent; background: #8a5a2a12; }
 .bal:hover { background: rgba(255,255,255,0.06); }
-.bal.mal { border-left-color: #e85a48; background: rgba(120,30,20,0.35); }
+.bal.mal { border-left-color: #e85a48; background: #f8ddd2; }
 .bal.mal .ico { animation: bal-late 1.2s ease-in-out infinite; }
 .bal.aviso { border-left-color: #f2c230; }
 .bal .txt { line-height: 1.25; }
@@ -1323,7 +1325,7 @@ button:active { box-shadow: 0 1px 0 #cdbf9f; }
 button.primario { background: linear-gradient(180deg, #a34724, #8a3a1e); color: #fbf0dc; border-color: #7a3a18; }
 button.peligro { background: linear-gradient(180deg, #c06048, #9e3a26); color: #fbf0dc; border-color: #6a2414; }
 kbd { color: #f6ead0; background: #8a3a1e; box-shadow: 0 2px 0 #5a2410; }
-.dlg { background: radial-gradient(ellipse at center, rgba(40, 28, 12, 0.35), rgba(20, 12, 4, 0.7)); }
+.dlg { background: rgba(246, 241, 228, 0.72); }
 /* v0.99.199: subapartados del menú de construir desplegables (pulsar el título abre/cierra; se recuerda) */
 .mc-grupo h4[data-grupo] { cursor: pointer; user-select: none; display: flex; align-items: baseline; gap: 6px; }
 .mc-grupo h4[data-grupo]::before { content: '▾'; display: inline-block; width: 12px; transition: transform .15s; color: var(--m-acento); }
@@ -2227,7 +2229,7 @@ body:has(#dlg-padres:not([hidden])) #tut { display: none; }
 /* v0.99.256: hijos del Rey en el harén */
 .harem-pest { display: flex; gap: 6px; justify-content: center; margin: 4px 0 8px; } /* v0.99.257: salas del harén */
 .consorte.hijo { flex-basis: 150px; }
-.hijo-destinos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; width: 100%; margin-top: 4px; } /* v0.99.266 */
+.hijo-destinos { display: flex; flex-wrap: wrap; gap: 3px; width: 100%; margin-top: 4px; } .hijo-destinos .mini { flex: 1 1 auto; } /* v0.99.266 */
 .hijo-destinos .mini { margin: 0 !important; font-size: 10px; padding: 3px 2px; line-height: 1.1; min-height: 0; }
 .harem-salita .consorte .placa { background: rgba(255, 248, 232, 0.88); backdrop-filter: blur(1px); }
 .harem-salita .harem-fila { padding-top: 150px; }

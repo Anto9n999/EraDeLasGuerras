@@ -45,3 +45,4 @@ describe('v0.99.256: hijos del Rey', () => {
     e.lista.push(h2); expect(HJ.motivoNo(e, h2, 'heroe', null)).toContain('solo héroe');
   });
 });
+describe('textos del destino', () => { it('los decimales van con coma', () => { expect(HJ.DESTINOS.mercaderes.texto(0.5)).toBe('+0,5 % de impuestos'); }); });

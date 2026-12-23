@@ -5,7 +5,7 @@ import { textoMin } from '../juego/lineaTiempo';
 import { textoLlega, yaTiene, type Cosa, type Fila } from '../juego/guiaDatos';
 import { BESTIAS, CLASES_EJ, EJERCITO } from '../juego/guiaMilitar';
 import { CLASES_TR, TRANSPORTE } from '../juego/guiaTransporte';
-import { corto, detalle, esc, type CtxGuia, type SeccionGuia } from './guiaPiezas';
+import { corto, detalle, eraPlegable, esc, type CtxGuia, type SeccionGuia } from './guiaPiezas';
 
 const dato = (c: Cosa) => `${textoLlega(c.llega)}.${c.pide.length ? ` Pide: ${c.pide.join(', ')}.` : ''}`;
 function ficha(c: Cosa, x: CtxGuia): string {
@@ -24,7 +24,7 @@ function pagina(pre: string, F: Fila[], clases: { id: string; nombre: string }[]
     return `<div class="lt fv"><div class="lt-cab"><p>${intro} <b>Toca un dibujo</b> para saber más.</p>
       <div class="lt-clases">${clases.map((k) => `<button class="c-${k.id}" data-filtra="c-${k.id}">${k.nombre}</button>`).join('')}</div></div>
       <div class="fv-ir">${B.map((b) => `<button data-ir="${b.id}" class="e${b.era}${aqui(b) ? ' aqui' : ''}">${esc(b.nombre)}</button>`).join('')}</div>
-      ${B.map((b) => `<a id="${b.id}"></a><h3 class="lt-era e${b.era}">${esc(b.nombre)}${aqui(b) ? '<em>Estás aquí</em>' : ''}</h3>${b.filas.map((f) => fila(f, x)).join('')}`).join('')}
+      ${B.map((b, i) => eraPlegable(x, b.era, b.nombre, b.filas.map((f) => fila(f, x)).join(''), B.some(aqui) ? aqui(b) : !i, b.filas.length, b.id)).join('')}
       <p class="lt-nota">${nota}</p></div>`;
   };
 }

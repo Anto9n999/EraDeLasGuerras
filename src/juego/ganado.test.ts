@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as GN from './ganado';
 import * as B from './bestias';
-import { FAUNA } from './fauna';
+import { FAUNA, rarezaFauna } from './fauna';
 import { tipoEn, T } from '../mundo/mundo';
 
 describe('v0.99.64 granjas ganaderas y domesticación', () => {
@@ -15,12 +15,29 @@ describe('v0.99.64 granjas ganaderas y domesticación', () => {
   });
   it('sin domesticar no hay corrales ni producción; con ganado, sí', () => {
     expect(GN.corralesDe(1, 1, [])).toEqual([]);
-    expect(GN.produceGanaderia(1, 1, 1, []).comida).toBe(0);
-    const g = GN.produceGanaderia(1, 2, 3, ['vaca', 'oveja', 'cerdo']);
-    expect(g.comida).toBeGreaterThan(0);
+    const b: GN.Ganadera = { tipo: 'ganaderia', id: 1, nivel: 1, obra: 0 };
+    expect(GN.produceGanaderia(b).comida).toBe(0); GN.meter(b, 'vaca', 2); expect(GN.produceGanaderia(b).comida).toBeGreaterThan(0);
     expect(GN.corralesDe(1, 2, ['vaca', 'oveja', 'cerdo'])).toHaveLength(3);
     expect(GN.domesticar('uro', ['vaca'])).toEqual(['buey']);
   });
+  it('crían con pareja, sitio, comida y ganaderos, y lo que pasa de lo guardado se sacrifica', () => {
+    const b: GN.Ganadera = { tipo: 'ganaderia', id: 1, nivel: 1, obra: 0 }; GN.meter(b, 'vaca', 1);
+    GN.pasar(b, 9999, true, true); expect(b.corral![0].n).toBe(1); // uno solo no cría
+    GN.meter(b, 'vaca', 1); GN.pasar(b, 9999, false, true); GN.pasar(b, 9999, true, false); expect(b.corral![0].n).toBe(2);
+    GN.ponerGuarda(b, 0, 6); for (let i = 0; i < 3000; i++) GN.pasar(b, 1, true, true); expect(b.corral![0].n).toBe(GN.aforo(1));
+    GN.ponerGuarda(b, 0, 3); let carne = 0; for (let i = 0; i < 125; i++) carne += GN.pasar(b, 1, true, true).carne; expect(b.corral![0].n).toBe(3); expect(carne).toBe(3 * GN.carneDe('vaca'));
+    GN.ponerGuarda(b, 0, 0); for (let i = 0; i < 200; i++) GN.pasar(b, 1, true, true); expect(b.corral).toEqual([]); // y el corral queda libre
+  });
+  it('caben los que caben, con un corral por especie', () => {
+    const b: GN.Ganadera = { tipo: 'ganaderia', id: 1, nivel: 1, obra: 0 };
+    expect(GN.meter(b, 'vaca', 99)).toBe(GN.aforo(1)); GN.meter(b, 'cerdo', 2); GN.meter(b, 'oveja', 2); expect(GN.meter(b, 'cabra', 2)).toBe(0);
+  });
+  it('partidas de antes: la ganadería conserva sus animales; sin domesticar, sigue vacía', () => {
+    const b: GN.Ganadera = { tipo: 'ganaderia', id: 3, nivel: 2, obra: 0 }; expect(GN.adoptar(b, 2, ['vaca', 'cerdo'])).toBe(true);
+    expect(b.corral!.map((c) => c.id).sort()).toEqual(['cerdo', 'vaca']); expect(b.corral!.every((c) => c.n >= 4)).toBe(true); expect(GN.adoptar(b, 2, ['oveja'])).toBe(false);
+    const v: GN.Ganadera = { tipo: 'ganaderia', id: 4, nivel: 1, obra: 0 }; expect(GN.adoptar(v, 1, [])).toBe(false); expect(v.corral).toEqual([]);
+  });
+  it('las vacas no son legendarias', () => { expect(rarezaFauna('vaca')).toBe('Común'); expect(rarezaFauna('gallina')).toBe('Común'); });
   it('los grandes cuestan más de domesticar', () => {
     expect(GN.probDomar('gallo_bankiva')).toBeGreaterThan(GN.probDomar('uro'));
   });

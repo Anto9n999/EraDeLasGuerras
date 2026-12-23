@@ -102,7 +102,7 @@ export async function crearMotor(lienzo: HTMLCanvasElement, url: string) {
   function ponerSol(hora: number, luz: number) { hora = Math.round(hora * 20) / 20; if ((dia > 0.01) !== (luz > 0.01) || hora !== horaSol) prisa = true; dia = luz; if (hora === horaSol) return; horaSol = hora; const h = Math.max(5.6, Math.min(hora, 20.4)), e = Math.max(9, 33 * Math.sqrt(Math.sin((Math.PI * (h - 5.5)) / 15))) * RAD /* sol siempre bastante bajo: sombras largas y colores hondos, como en el primer pueblo */, a = (64 + (10 - h) * 13) * RAD; sol = [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; luzR = uni(cruz([0, 0, 1], sol)); luzU = cruz(sol, luzR); }
 
   /** entra en las cuevas (o sale, con null): luz fija de lo alto, sin sol ni estaciones */
-  function ponerCueva(q: { amb: V3; aura: V3; dia: number; lava: number; orilla: number } | null) { hondo = q; prisa = true; horaSol = -1; if (!q) return; const e = 52 * RAD, a = 70 * RAD; sol = [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; luzR = uni(cruz([0, 0, 1], sol)); luzU = cruz(sol, luzR); dia = q.dia; }
+  function ponerCueva(q: { amb: V3; aura: V3; dia: number; lava: number; orilla: number; /** hacia dónde da la luz, en grados */ rumbo?: number } | null) { hondo = q; prisa = true; horaSol = -1; if (!q) return; const e = 52 * RAD, a = (q.rumbo ?? 70) * RAD; sol = [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; luzR = uni(cruz([0, 0, 1], sol)); luzU = cruz(sol, luzR); dia = q.dia; }
 
   // ---------------- Dibujo ----------------
   /** junta los fuegos y humos de todos los trozos, medidos desde el origen */

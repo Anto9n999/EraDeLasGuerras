@@ -4,7 +4,7 @@
 import { fuera } from '../mundo/despejado';
 import { azar, T, VELOCIDAD } from '../mundo/mundo';
 import type { Recurso } from './economia';
-import { quedaTiempo, registrar, centroCelda } from './presupuestoCelda';
+import { mirarCelda, registrar, centroCelda } from './presupuestoCelda';
 
 export type Jefe = 'dragon_ancestral' | 'kraken' | 'leviatan';
 export const NOMBRE_JEFE: Record<Jefe, string> = { dragon_ancestral: 'Dragón ancestral', kraken: 'Kraken', leviatan: 'Leviatán' };
@@ -61,7 +61,7 @@ function enRect<V extends { x: number; y: number }>(celda: number, margen: numbe
   for (let j = Math.floor((y0 - margen) / celda); j <= Math.floor((y1 + margen) / celda); j++)
     for (let i = Math.floor((x0 - margen) / celda); i <= Math.floor((x1 + margen) / celda); i++) {
       const k = i + ',' + j;
-      if (!cache.has(k)) { if (!quedaTiempo()) continue; cache.set(k, de(i, j)); }
+      if (!cache.has(k) && !mirarCelda(cache, k, () => de(i, j))) continue;
       const v = cache.get(k);
       if (v && v.x >= x0 && v.x <= x1 && v.y >= y0 && v.y <= y1) out.push(v);
     }

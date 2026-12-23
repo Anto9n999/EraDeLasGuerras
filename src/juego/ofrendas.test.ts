@@ -15,6 +15,10 @@ describe('v0.92 ofrendas del castillo', () => {
     for (let n = 3; n <= 15; n++) for (const [m] of OF.OFRENDAS[n].minerales)
       for (const r of MI.PICOS[MI.MINERALES[m].tier].receta) expect(OF.nivelQuePideMineral(r.mineral!, 1)!).toBeLessThanOrEqual(n);
   });
+  it('dice dónde buscar lo que falta', () => {
+    const eq = MI.nuevoEquipo(); expect(OF.dondeBuscar(OF.falta(2, eq))).toContain('cerca'); expect(OF.dondeBuscar(OF.falta(3, eq))).toContain('cuevas');
+    expect(OF.dondeBuscar(OF.falta(15, eq))).toContain('profundidad'); expect(OF.dondeBuscar({ minerales: [] })).toBe('');
+  });
   it('falta() y entregar(): los minerales se gastan', () => {
     const eq = MI.nuevoEquipo();
     expect(OF.completa(OF.falta(2, eq))).toBe(false);

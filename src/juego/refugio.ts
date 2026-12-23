@@ -46,7 +46,7 @@ export function golpearCasas(e: Economia, c: Ciudad, malos: (Punto & { ataque: n
     b.dano = (b.dano ?? 0) + d * dt;
     if (b.dano < aguante(b, era)) continue;
     const muertos = Math.min(viven(e, c, b), Math.max(0, Math.floor(e.poblacion) - 1));
-    b.dano = undefined; e.poblacion -= muertos; b.obra = b.obraTotal = Math.max(6, DEF[b.tipo].obra);
+    b.dano = undefined; b.enMejora = undefined; e.poblacion -= muertos; b.obra = b.obraTotal = Math.max(6, DEF[b.tipo].obra);
     caidas.push({ b, muertos });
   }
   return caidas;

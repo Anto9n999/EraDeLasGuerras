@@ -3,6 +3,7 @@
 import { foto } from './foto';
 import * as M from './terreno';
 import * as HUECO from '../mundo/hueco';
+import { lamparas, type LuzCasa } from '../juego/interiorCastillo';
 import { olvidarAdornos, ARTE, adorno, cortina, rgb } from './cuevas';
 import * as MP from '../render/mapa';
 import * as HU from '../juego/huella';
@@ -11,13 +12,14 @@ import * as PLT from '../juego/plataformas';
 import * as OL from './oleaje';
 import { crearMotor, segundos, type Lamina, type Losa, type Motor, type Puesto, type Trozo, type V3 } from './motor';
 
-import { FRONDOSOS, TIERRA, arboleda, LADO, enCasilla, relieve, ruido, type Relieve } from './relieve';
+import { ESPESOS, arbolSuelto } from './arbolSuelto';
+import { TIERRA, arboleda, LADO, enCasilla, relieve, ruido, type Relieve } from './relieve';
 const T = M.T, U = 48, ESC = 52, ALCANCE = 6; // casilla, altura de un nivel y trozos que puede haber a cada lado de la cámara (el mapa del suelo da la vuelta a los 16)
 interface Ed { id: number; tipo: string; x: number; y: number; nivel: number; obra: number; obraTotal: number; rot?: number }
 interface Rincon { x: number; y: number; clase?: string; s: number }
 /** sitio del mapa con modelo propio: k = clave, l = piezas (modelo, x, y, altura y giro), corte = altura hasta la que está hecho, t = sus tres colores, rad = casillas que deja lisas y sin plantas alrededor */
 export interface Sitio { k: string; corte?: number; l: [m: string, dx: number, dy: number, dz?: number, r?: number][]; x: number; y: number; t: [string, string, string]; rad: number }
-interface Castillo { x: number; y: number; nivel: number; tam?: number }
+interface Castillo { x: number; y: number; nivel: number; tam?: number; rot?: number }
 const VERDES = new Set<number>([T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.SABANA, T.CIENAGA, T.TAIGA, T.ESTEPA, T.MANGLAR, T.SECUOYAS, T.PRADO_MARINO, T.ISLA_ACANTILADO]), HIERBA = new Set<number>([T.PRADERA, T.BOSQUE, T.COLINA, T.SECUOYAS, T.PRADO_MARINO]);
 /** clase de suelo de cada bioma (ver `detalle` en sombreado.ts) y formaciones que lo salpican (modelo y probabilidad por casilla) */
 const SUELO: Record<number, number> = { [T.ARENA]: 2, [T.DESIERTO]: 2, [T.TIERRAS_ROJAS]: 3, [T.SABANA]: 9, [T.PRADERA]: 9, [T.COLINA]: 9, [T.TUNDRA]: 4, [T.CIENAGA]: 5, [T.MANGLAR]: 5, [T.VOLCAN]: 6, [T.MONTANA]: 7, [T.ALTA_MONTANA]: 7, [T.BOSQUE]: 8, [T.SELVA]: 8, [T.TAIGA]: 8, [T.SECUOYAS]: 8,
@@ -36,7 +38,7 @@ export const RAROS: Record<number, [string, number, Colores?][]> = { [T.PRADERA]
 /** suelos sin hierba donde en invierno también nieva */
 const HELADOS = new Set<number>([T.TUNDRA, T.CUMBRE, T.GLACIAR, T.MONTANA, T.ALTA_MONTANA]);
 /** biomas de arbolado espeso: más brotes alrededor de cada árbol y matas en los claros (solo adorno) */
-const ESPESOS = new Set<number>([T.BOSQUE, T.SELVA, T.TAIGA, T.SECUOYAS]);
+
 /** colores de los rodales de flores */
 const RAMO = ['#f0d040', '#f07ab0', '#6a90f0', '#ffffff', '#f06a3a', '#b48af0'];
 const ESTRATOS = new Set<number>([T.DESIERTO, T.ARENA, T.SABANA, T.TIERRAS_ROJAS, T.CANON]), COLUMNAS = new Set<number>([T.VOLCAN, T.ISLA_VOLCANICA, T.GRIETA_DRAGONES]);
@@ -123,23 +125,24 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
   function llenarCueva(ta: number, tb: number) {
     const V = 7, N = 16 + V * 2, luz = new Float32Array(N * N * 2), x0 = ta * 16, y0 = tb * 16; tesela.fill(0); const lava = motor.filaPropia(LAVA), negra = motor.fila([16, 15, 28], false);
     const fila = (b: number, q: number) => { const A = ARTE[b]; return motor.fila(q === 0 ? rgb(A.piso) : q === 1 ? rgb(A.manto) : apaga(rgb(A.roca), q === 2 ? 0.74 : 0.42), false); };
-    const piso = M.enMaz(x0, y0) && HUECO.actual()?.obra ? HUECO.actual()!.piso ?? 21 : 0;
+    const piso = M.enMaz(x0, y0) && HUECO.actual()?.obra ? HUECO.actual()!.piso ?? 21 : 0, casa = HUECO.casaEn(x0), brillo = casa && luzCasa ? lamparas(luzCasa) : 1;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = x0 + i - V, y = y0 + j - V, u = i - V, v = j - V, mia = u >= 0 && v >= 0 && u < 16 && v < 16, o = (v * 16 + u) * 4; if (!M.abajo(y)) { if (mia) tesela[o] = negra; continue; } const t = M.tipoEn(x, y), n = M.nivelEn(x, y), b = M.biomaSubt(x, y), da = (r: number, c: 0 | 1, f: number) => { const R2 = Math.ceil(r); for (let v = -R2; v <= R2; v++) for (let u = -R2; u <= R2; u++) { const d = Math.hypot(u, v) / r, p = i + u, q = j + v; if (d < 1 && p >= 0 && q >= 0 && p < N && q < N) luz[(q * N + p) * 2 + c] += f * (1 - d) * (1 - d) * (n < M.nivelEn(x + u, y + v) - 1 ? 0.3 : 1); } };
       if (t === T.LAVA_SUBT) { if (mia) { tesela[o] = lava; tesela[o + 1] = n | 128; } da(3.4, 0, 0.2); continue; } if (mia) { if (M.esAgua(t)) { tesela[o] = motor.fila(rgb(ARTE[b].aura[2] > 1 ? '#1f5a78' : '#2a5560'), true); tesela[o + 1] = n | 128; }
+        else if (casa) { const h = M.hondoEn(x, y); tesela[o] = h > 1 ? motor.C.hierba : motor.fila(rgb(h ? casa.canto : casa.suelo), false); tesela[o + 1] = n; tesela[o + 2] = h ? 0 : piso; }
         else { const h = M.hondoEn(x, y); tesela[o] = h > 5 ? negra : h ? fila(b, h < 3 ? 2 : 3) : fila(b, ruido(x / 7, y / 7, 341) * 0.7 + ruido(x / 2.6, y / 2.6, 342) * 0.3 > (piso ? 0.76 : 0.58) ? 1 : 0); tesela[o + 1] = n; tesela[o + 2] = h ? (piso ? 21 : 7) : piso || ARTE[b].clase; } }
-      if (M.enMaz(x, y)) { const q = HUECO.luz(x, y - M.Y_SUP); if (q) { if (q[0]) da(6.5, 0, q[0] * 0.5); if (q[1]) da(6, 1, q[1] * 0.7); } }
+      if (M.enMaz(x, y)) { const q = HUECO.luz(x, y - M.Y_SUP); if (q) { if (casa) { if (q[0]) da(4.5, 0, q[0] * 0.75 * brillo); if (q[1]) da(2.6, 1, q[1] * 0.6); } else { if (q[0]) da(6.5, 0, q[0] * 0.5); if (q[1]) da(6, 1, q[1] * 0.7); } } }
       if (t === T.SALIDA_SUBT) da(5, 0, M.enMaz(x, y) ? 0.12 : 0.8); else { const q = adorno(x, y); if (q && q.luz) da(2 + q.luz * 2, ARTE[b].aura[0] > 1.15 ? 0 : 1, q.luz * 0.62); } }
     for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const k = ((j + V) * N + i + V) * 2; tesela[(j * 16 + i) * 4 + 3] = (Math.min(15, Math.round(luz[k] * 15)) << 4) | Math.min(15, Math.round(luz[k + 1] * 15)); } }
-  const LAVA = ['#3a0e14', '#5c1614', '#8e2414', '#c84018', '#f07a20', '#ffc040', '#fff0a0'], apaga = (c: number[], f: number) => c.map((q, i) => q * f + [8, 8, 22][i] * (1 - f)); let cueva = '';
+  const LAVA = ['#3a0e14', '#5c1614', '#8e2414', '#c84018', '#f07a20', '#ffc040', '#fff0a0'], apaga = (c: number[], f: number) => c.map((q, i) => q * f + [8, 8, 22][i] * (1 - f)); let cueva = '', luzCasa: LuzCasa | null = null;
   /** luz de la cueva según el bioma en el que se está (o la del cielo, arriba) */
-  function ambiente(x: number, y: number) { const k = M.abajo(y) ? `${M.biomaSubt(x, y)}|${ver}` : ''; if (k === cueva) return; cueva = k; if (!k) return motor.ponerCueva(null); const A = ARTE[M.biomaSubt(x, y)]; motor.ponerCueva({ amb: A.amb, aura: A.aura, dia: A.dia, lava: motor.filaPropia(LAVA), orilla: motor.fila(apaga(rgb(A.piso), 0.62), false) }); }
+  function ambiente(x: number, y: number) { const k = M.abajo(y) ? `${M.biomaSubt(x, y)}|${ver}|${luzCasa && HUECO.casaEn(x) ? luzCasa.fase : ''}` : ''; if (k === cueva) return; cueva = k; if (!k) return motor.ponerCueva(null); const A = ARTE[M.biomaSubt(x, y)], q = HUECO.casaEn(x), l = luzCasa; if (q && l) return motor.ponerCueva({ amb: l.amb, aura: l.aura, dia: l.dia, lava: motor.filaPropia(LAVA), orilla: motor.fila(rgb(q.suelo), false), rumbo: l.haz === '0' ? 96 : l.haz === '2' ? 34 : 64 }); motor.ponerCueva({ amb: A.amb, aura: A.aura, dia: A.dia, lava: motor.filaPropia(LAVA), orilla: motor.fila(apaga(rgb(A.piso), 0.62), false) }); }
 
   function hacer(cx: number, cy: number, eds: Ed[], era: number, cast: Castillo | null, libre: (x: number, y: number) => boolean, rin: Rincon[], mur: Tramo[], sit: Sitio[], antes: Trozo | null): Trozo {
     const L: Puesto[] = [], S: Losa[] = [], F: Lamina[] = [], x0 = cx * LADO, y0 = cy * LADO, H = (LADO * U) / 2, R = relieve(x0, y0, libre), X = (x: number) => (x - x0) * U - H, Y = (y: number) => (y - y0) * U - H;
     relieves.set(cx + ',' + cy, R); const E = LADO + 1, dx = (i: number, j: number) => R.d[(j * E + i) * 2], dy = (i: number, j: number) => R.d[(j * E + i) * 2 + 1];
     // hacia dónde mira el suelo en una esquina: según lo que suben las casillas de alrededor
     const pend = (i: number, j: number, n: number): [number, number] => { let gx = 0, gy = 0, c = 0; for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) { if (a < 0 || b < 0 || a >= LADO || b >= LADO || M.nivelEn(x0 + a, y0 + b) !== n) continue; const o = (b * LADO + a) * 4; gx += (R.z[o + 1] - R.z[o] + R.z[o + 3] - R.z[o + 2]) / 2; gy += (R.z[o + 2] - R.z[o] + R.z[o + 3] - R.z[o + 1]) / 2; c++; } if (!c) return [0, 0]; gx /= c * U; gy /= c * U; const l = Math.hypot(gx, gy, 1); return [-gx / l, -gy / l]; };
-    const rocas = new Map<string, number>(), rocaT = (s: number, n: number) => { if (M.esSueloSubt(s)) { const A = ARTE[s - M.SUELO_SUBT]; return motor.tinte(A.roca, A.manto, A.filo); } const k = s + ',' + n; let t = rocas.get(k); if (t === undefined) rocas.set(k, (t = motor.tinte(...MP.coloresRoca(s, n)))); return t; };
+    const rocas = new Map<string, number>(), rocaT = (s: number, n: number) => { if (M.esSueloSubt(s)) { const q = HUECO.casaEn(x0); if (q) return motor.tinte(q.yeso, q.zocalo, q.remate); const A = ARTE[s - M.SUELO_SUBT]; return motor.tinte(A.roca, A.manto, A.filo); } const k = s + ',' + n; let t = rocas.get(k); if (t === undefined) rocas.set(k, (t = motor.tinte(...MP.coloresRoca(s, n)))); return t; };
     for (let y = y0; y < y0 + LADO; y++) { let ini = x0; for (let x = x0; x < x0 + LADO; x++) { const n = M.nivelEn(x, y), z = n * ESC, a = X(x), b = Y(y), t = M.tipoEn(x, y), ram = esRampa(x, y), ci = x - x0, cj = y - y0, kk = cj * LADO + ci, llano = !!R.liso[kk], corta = !llano || x + 1 >= x0 + LADO || !R.liso[kk + 1] || M.nivelEn(x + 1, y) !== n || esRampa(x + 1, y);
       if (ram) { const d = M.escaleraEn(x, y), w = ESC; S.push(d === 3 ? { o: [a, b, z], u: [U, 0, 0], v: [0, U, -w], nivel: n } : d === 1 ? { o: [a, b, z - w], u: [U, 0, 0], v: [0, U, w], nivel: n } : d === 2 ? { o: [a, b, z], u: [U, 0, -w], v: [0, U, 0], nivel: n } : { o: [a, b, z - w], u: [U, 0, w], v: [0, U, 0], nivel: n }); ini = x + 1;
         const gi = [0, 2, 3, 0, 1][d], pz = { x: a + 24, y: b + 24, z: z - ESC, r: gi, t: rocaT(M.sueloEn(x, y), n) }; if (deObra(x, y)) L.push({ m: 'peldanos', ...pz }); // la que construye alguien: escalera de piedra con murete; la natural, ladera de tierra con peñascos
@@ -147,7 +150,7 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
       else if (!llano) { const q = (i: number, j: number): V3 => [a + i * U + dx(ci + i, cj + j), b + j * U + dy(ci + i, cj + j), z + R.z[kk * 4 + j * 2 + i]], p = q(0, 0), c = q(1, 0), d = q(0, 1), e = q(1, 1); S.push({ o: p, u: [c[0] - p[0], c[1] - p[1], c[2] - p[2]], v: [d[0] - p[0], d[1] - p[1], d[2] - p[2]], nivel: n, e: [e[0] - c[0] - d[0] + p[0], e[1] - c[1] - d[1] + p[1], e[2] - c[2] - d[2] + p[2]], nn: [...pend(ci, cj, n), ...pend(ci + 1, cj, n), ...pend(ci, cj + 1, n), ...pend(ci + 1, cj + 1, n)] }); ini = x + 1; }
       else if (corta) { S.push({ o: [X(ini), b, z], u: [(x + 1 - ini) * U, 0, 0], v: [0, U, 0], nivel: n }); ini = x + 1; }
       for (const [r, ddx, ddy, baja] of [[0, 0, 1, 3], [1, -1, 0, 4], [2, 0, -1, 1], [3, 1, 0, 2]]) { // paredes hacia lo que queda más bajo
-        const k = M.nivelEn(x + ddx, y + ddy); let m = k; if (esRampa(x + ddx, y + ddy) && k >= n) { if (k > n || ram) continue; m = n - 1; } if (m >= n || (ram && M.escaleraEn(x, y) === baja && m >= n - 1)) continue; const s = M.sueloEn(x, y), g = M.esSueloSubt(s) ? ARTE[s - M.SUELO_SUBT].est : ESTRATOS.has(s) ? 'e' : COLUMNAS.has(s) ? 'c' : 's', cae = t === T.CASCADA, tin = cae ? 0 : rocaT(s, n), P = { x: a + 24 + ddx * 24, y: b + 24 + ddy * 24, r };
+        const k = M.nivelEn(x + ddx, y + ddy); let m = k; if (esRampa(x + ddx, y + ddy) && k >= n) { if (k > n || ram) continue; m = n - 1; } if (m >= n || (ram && M.escaleraEn(x, y) === baja && m >= n - 1)) continue; const s = M.sueloEn(x, y), casa = M.abajo(y) ? HUECO.casaEn(x) : null, g = casa ? (casa.rustica ? 'l' : 'k') : M.esSueloSubt(s) ? ARTE[s - M.SUELO_SUBT].est : ESTRATOS.has(s) ? 'e' : COLUMNAS.has(s) ? 'c' : 's', cae = t === T.CASCADA, tin = cae ? 0 : rocaT(s, n), P = { x: a + 24 + ddx * 24, y: b + 24 + ddy * 24, r };
         const [[ai, aj], [bi, bj]] = r === 0 ? [[0, 1], [1, 1]] : r === 1 ? [[0, 0], [0, 1]] : r === 2 ? [[1, 0], [0, 0]] : [[1, 1], [1, 0]], dobla: Puesto['dobla'] = [dx(ci + ai, cj + aj), dy(ci + ai, cj + aj), dx(ci + bi, cj + bj), dy(ci + bi, cj + bj)], pie = Math.max(m, n - 12);
         for (let q = pie; q < n; q++) L.push({ m: cae ? 'cascada' : `pared${g}${q === n - 1 ? 1 : 0}${Math.floor(M.azar(x * 3 + ddx, y * 3 + ddy, 60 + q) * 3)}`, ...P, z: q * ESC, t: tin, dobla });
         const barrido = M.enMaz(x, y) && HUECO.actual()?.limpio; if (!barrido && M.abajo(y) && !M.esAgua(M.tipoEn(x + ddx, y + ddy))) { const q = cortina(x + ddx, y + ddy, r, M.biomaSubt(x, y)); if (q) L.push({ m: q.m, ...P, z: (n - 1) * ESC, t: motor.tinte(...q.t), dobla }); }
@@ -161,7 +164,7 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
       if (ram || M.esAgua(t) || M.estaDespejado(x, y) || M.esUrbano(x, y)) continue; const s = M.sueloEn(x, y); let v = M.azar(x, y, 87), puesto = false;
       for (const [m, p, col] of RAROS[s] ?? []) { if (v < p && [-1, 0, 1].every((i) => [-1, 0, 1].every((j) => M.nivelEn(x + i, y + j) === n && libre(x + i, y + j) && !M.esAgua(M.tipoEn(x + i, y + j))))) { L.push({ m: m + (dado < 0.5 ? 0 : 1), ...suelto, z: pz - 2, t: col ? motor.tinte(...col) : rocaT(s, n) }); puesto = true; break; } v -= p; }
       const invierno = estacion === 'invierno';
-      if (!puesto && FRONDOSOS.has(s) && n < 7 && arb > (ESPESOS.has(s) ? 0.47 : 0.6)) { const k = (arb - 0.45) * 1.7; if (h2 < k * (ESPESOS.has(s) ? 1 : 0.7)) { const pi = s === T.TAIGA || s === T.SECUOYAS || (s !== T.SELVA && ruido(x / 9, y / 9, 734) > 0.55); L.push(dado < 0.5 ? { m: (pi ? 'pino' : 'arbol') + (giro & 3), ...suelto } : { m: 'mata' + (giro & 3), ...suelto }); if (dado > 0.8) L.push({ m: 'mata' + ((giro + 1) & 3), x: px + 13, y: py - 11, z: pz, r: 0 }); continue; } }
+      if (!puesto) { const m = arbolSuelto(x, y); if (m) { L.push({ m, ...suelto }); if (dado > 0.8) L.push({ m: 'mata' + ((giro + 1) & 3), x: px + 13, y: py - 11, z: pz, r: 0 }); continue; } }
       if (!puesto && !invierno && HIERBA.has(s) && fl > 0.6 && dado < 0.55) { L.push({ m: 'p_flores' + (giro & 1), ...suelto, t: motor.tinte('#6aa848', '#6aa848', rodal) }); continue; }
       if (!puesto && VERDES.has(s) && dado < 0.09) { const c = MP.rgbSuelo(s, n).map((q, i) => Math.min(255, Math.round((q * [0.66, 0.82, 0.74][i]) / 8) * 8)), k = '#' + c.map((q) => q.toString(16).padStart(2, '0')).join(''); L.push({ m: 'p_hierba' + (giro & 1), ...suelto, t: motor.tinte(k, k, k) }); } } }
     const pon = (l: Parte[], x: number, y: number, z: number, r: number, marca: number, extra: Partial<Puesto> = {}) => { for (const [m, dx, dy, rr] of l) { const [a, b] = r === 0 ? [dx, dy] : r === 1 ? [-dy, dx] : r === 2 ? [-dx, -dy] : [dy, -dx]; L.push({ m, x: X(x) + a, y: Y(y) + b, z, r: (r + (rr ?? 0)) & 3, marca, ...extra }); } };
@@ -169,7 +172,7 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
     for (const q of sit) { const z = altura(q.x, q.y) - (q.rad ? 0 : 1), t = motor.tinte(...q.t); for (const [m, a, b, h, r] of q.l) L.push({ m, x: X(q.x) + a, y: Y(q.y) + b, z: m === 's_huevo' ? z + 4 : z + (h ?? 0), r: r ?? 0, t, ...(q.corte === undefined || m === 'r_cimiento' ? {} : { corte: z + q.corte }) }); }
     for (const q of rin) L.push({ m: q.clase === 'farol' ? (era > 1 ? PRE[Math.min(era, 6)] + 'farola' : 'antorcha') : q.clase!, x: X(q.x) + 24, y: Y(q.y) + 24, z: M.nivelEn(q.x, q.y) * ESC, r: q.s & 3 });
     for (const q of mur) { const n = 'mura' + Math.max(1, Math.min(era, 6)), p = { x: X(q.x) + 24, y: Y(q.y) + 24, z: M.nivelEn(q.x, q.y) * ESC }; if (q.puerta && !q.torreon) { L.push({ m: n + 'p', ...p, r: (q.v & 5) && !(q.v & 10) ? 1 : 0 }); continue; } L.push({ m: n + (q.torreon ? 't' : 'c'), ...p, r: 0 }); for (let r = 0; r < 4; r++) if (q.v & (1 << r)) L.push({ m: n + 'b', ...p, r }); }
-    if (cast) { const tam = cast.tam ?? cast.nivel, r = rectDeCastillo(cast.x, cast.y, tam); pon(CASTILLO[tam], r.x + r.w / 2, r.y + r.h / 2, M.nivelEn(cast.x, cast.y) * ESC, 0, 249); }
+    if (cast) { const tam = cast.tam ?? cast.nivel, r = rectDeCastillo(cast.x, cast.y, tam, cast.rot); pon(CASTILLO[tam], r.x + r.w / 2, r.y + r.h / 2, M.nivelEn(cast.x, cast.y) * ESC, cast.rot ?? 0, 249); }
     return motor.hacerTrozo(antes, [0, 0, 0], S, L, F, (((cx * 3 + cy * 5) % 8) + 8) % 8 * 2000);
   }
 
@@ -179,15 +182,17 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
     for (const b of eds) { const l = partesDe(b.tipo, era, b.id, b.nivel); if (!l) continue; const [w, h] = HU.tam(b), [w0, h0] = HU.tam(b, 0); pon(b.obra > 0 && b.nivel === 1 ? [[`obra${w0}${h0}`, 0, 0]] : l, b.x + w / 2, b.y + h / 2, b.rot ?? 0); }
     for (const q of sit) for (const [m, a, b, h, r] of q.l) L.push({ m, x: q.x + a / U, y: q.y + b / U, z: h ?? 0, r: r ?? 0, t: q.t });
     for (const q of mur) { const n = 'mura' + Math.max(1, Math.min(era, 6)), p = { x: q.x + 0.5, y: q.y + 0.5, z: 0 }; if (q.puerta && !q.torreon) { L.push({ m: n + 'p', ...p, r: (q.v & 5) && !(q.v & 10) ? 1 : 0 }); continue; } L.push({ m: n + (q.torreon ? 't' : 'c'), ...p, r: 0 }); for (let r = 0; r < 4; r++) if (q.v & (1 << r)) L.push({ m: n + 'b', ...p, r }); }
-    if (cast && castillo3D(cast)) { const tam = cast.tam ?? cast.nivel, r = rectDeCastillo(cast.x, cast.y, tam); pon(CASTILLO[tam], r.x + r.w / 2, r.y + r.h / 2, 0); }
+    if (cast && castillo3D(cast)) { const tam = cast.tam ?? cast.nivel, r = rectDeCastillo(cast.x, cast.y, tam, cast.rot); pon(CASTILLO[tam], r.x + r.w / 2, r.y + r.h / 2, cast.rot ?? 0); }
     return L; }
   /** ¿el castillo tiene ya modelo 3D? */
   const castillo3D = (c: Castillo) => c.nivel <= 3 && (c.tam ?? c.nivel) <= 3;
   // ---- lo que abarca la pantalla ----
   /** píxeles de pantalla por casilla a la que se cambia a la vista de lejos: cuando ya no caben tantas casillas con sus modelos */
   const minimo = (W: number, H: number, alto: number, tope: number) => Math.hypot(W / 2, H / 2 / Math.sin(alto)) / tope;
+  /** De muy cerca se dibuja a la resolución de la pantalla (hasta FINURA veces más fino que el dibujo): los cantos, contornos y sombras salen finos y solo la textura se amplía */
+  const FINURA = 3;
   /** pone la escala: `k` = píxeles de pantalla por casilla; `grano` = píxeles de pantalla que ocupa como poco un píxel de dibujo */
-  function escala(k: number, grano: number) { const base = U * Math.SQRT2; motor.cam.esc = Math.max(grano, k / base); motor.cam.z = Math.min(1, k / (base * motor.cam.esc)); }
+  function escala(k: number, grano: number) { const base = U * Math.SQRT2; motor.cam.esc = Math.max(grano, k / base / FINURA); motor.cam.z = k / (base * motor.cam.esc); }
   interface Pedido { d: number; k: string; a: number; b: number; f: string; l: Ed[]; c: Castillo | null; p: Rincon[]; w: Tramo[]; s: Sitio[] }
   let cola: Pedido[] = [], tRepaso = 0, xAntes = 1e9, yAntes = 0, vuelta = 0; const ESPIRAL: [number, number][] = []; for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) ESPIRAL.push([i, j]); ESPIRAL.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
   /** prepara lo que se ve alrededor de (x, y): rehace unos pocos trozos por fotograma (ms = tiempo que puede gastar). Devuelve cuántos de los que se ven faltan. */
@@ -251,7 +256,8 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
   /** sitio de lo que vuela: a la altura media de lo de alrededor, sin bajar nunca del suelo que tiene debajo */
   const aire = (x: number, y: number): V3 => { let s = 0, m = viva(x, y); for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 1.4 + (i % 4) * 1.5, z = altura(x + Math.cos(a) * r, y + Math.sin(a) * r); s += z; } m = Math.max(m, s / 12); return [...local(x, y), m + 14]; };
   const ponerCapa = (c: HTMLCanvasElement | null, x: number, y: number, w: number, h: number) => { const [a, b] = local(x, y); motor.ponerCapa(c, a, b, w * U, h * U); };
-  return { motor, preparar, huella, /** 0 = la cámara sigue el suelo que pisa el Rey; más = la altura media en esas casillas a la redonda */ allanar: (r: number) => { llano = r; }, escala, minimo, mareaNueva: () => { ver++; }, /** al montar o quitar la mazmorra del hueco (src/mundo/hueco.ts) */ cuevaNueva: () => { M.olvidar(); olvidarAdornos(); ver++; planta = ''; cueva = ''; for (const [k, h] of hechos) if (h.cy * LADO >= M.Y_SUP - LADO) sucios.add(k); }, ola, oleaje, calles, piezas, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0),
+  return { motor, preparar, huella, /** la luz que hay dentro del castillo (juego/interiorCastillo.ts) */ alumbrarCasa: (l: LuzCasa) => { if (l.fase !== luzCasa?.fase) { luzCasa = l; ver++; } }, /** 0 = la cámara sigue el suelo que pisa el Rey; más = la altura media en esas casillas a la redonda */ allanar: (r: number) => { llano = r; }, escala, minimo, mareaNueva: () => { ver++; }, /** al montar o quitar la mazmorra del hueco (src/mundo/hueco.ts) */ cuevaNueva: () => { M.olvidar(); olvidarAdornos(); ver++; planta = ''; cueva = ''; for (const [k, h] of hechos) if (h.cy * LADO >= M.Y_SUP - LADO) sucios.add(k); }, ola, oleaje, calles, piezas, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0),
+    /** un modelo suelto en pequeño (el árbol que cae) y lo que mide de alto, en puntos */ fotoModelo: (m: string, t?: Colores, an = 90, al = 120) => ({ img: foto([[motor.cuerpo(m, 0, t as [string, string, string] | undefined), 0, 0]], an, al), alto: motor.alto(m) }),
     /** el edificio en pequeño, para los menús (rot = cuartos de vuelta) */ foto: (tipo: string, era: number, rot = 0, an = 68, al = 60) => { const l = partesDe(tipo, era, 0); return l ? foto(l.map(([m, dx, dy]) => { const [x, y] = rot === 0 ? [dx, dy] : rot === 1 ? [-dy, dx] : rot === 2 ? [-dx, -dy] : [dy, -dx]; return [motor.cuerpo(m, rot), x, y] as [ReturnType<typeof motor.cuerpo>, number, number]; }), an, al) : null; }, aPantalla, aMundo, altura, sitio, aire, edificioEn, fantasma, marcar, poner3, aAltura, elegir, castillo3D, ponerCapa, medir: (W: number, H: number) => { if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } } };
 }
 export type Vista = Awaited<ReturnType<typeof crearVista>>;

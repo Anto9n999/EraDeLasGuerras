@@ -4,8 +4,9 @@
 // 3. Los caminos, muros y distritos se trazan en línea (o en rectángulo) y luego se confirma la obra.
 import * as HU from './huella';
 import { clave, deClave } from './caminos';
+import { casillaCastillo, deFrente } from './escalas';
 
-export interface Rect { x: number; y: number; w: number; h: number }
+export interface Rect { x: number; y: number; w: number; h: number; /** solo el castillo: hacia dónde mira (escalas.ts) */ rot?: number }
 
 /** Edificios que no necesitan calle: los que van fuera de la ciudad o son trampas en el suelo. */
 export const SIN_CALLE = new Set(['colonia', 'puesto', 'trampa', 'foso', 'farola', 'estatua']);
@@ -37,6 +38,20 @@ export function conectadas(calles: ReadonlySet<number>, castillo: Rect): Set<num
   return vistas;
 }
 
+/** ¿Llegaría al castillo alguna de estas casillas, contando las calles que ya hay? */
+export function llegaria(casillas: readonly number[], todas: ReadonlySet<number>, castillo: Rect) {
+  const u = conectadas(new Set([...todas, ...casillas]), castillo);
+  return casillas.some((k) => u.has(k));
+}
+
+/** v0.99.436: la primera calle suele empezar a un par de casillas de la puerta: las que le faltan para tocar el castillo ([] = ya llega o queda lejos). */
+export function hastaCastillo(casillas: readonly number[], castillo: Rect, max = 4): number[] {
+  if (!casillas.length || llegaria(casillas, new Set(), castillo)) return [];
+  const borde = lados(castillo).map(deClave); let mejor: [number, number][] | null = null;
+  for (const k of casillas) { const [x, y] = deClave(k); for (const [bx, by] of borde) { const d = Math.abs(x - bx) + Math.abs(y - by); if (d <= max && (!mejor || d < mejor.length - 1)) mejor = linea(x, y, bx, by); } }
+  return (mejor ?? []).slice(1).map(([x, y]) => clave(x, y));
+}
+
 const tocan = (a: Rect, b: Rect) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
 
 /** ¿Este sitio tiene salida a una calle del castillo? (pegado al castillo también vale). */
@@ -59,8 +74,8 @@ export function solidos(edificios: readonly { tipo: string; x: number; y: number
     if (PISABLES.has(b.tipo)) continue;
     for (const [cx, cy] of HU.casillas(b as { tipo: string; x: number; y: number; rot?: number })) s.add(clave(cx, cy));
   }
-  // el castillo es sólido salvo su fila de abajo (el patio de la puerta: ahí se cargan los materiales y llegan las hordas)
-  if (castillo) for (let j = 0; j < castillo.h - 1; j++) for (let i = 0; i < castillo.w; i++) s.add(clave(castillo.x + i, castillo.y + j));
+  // el castillo es sólido salvo la fila de la puerta (el patio de la puerta: ahí se cargan los materiales y llegan las hordas)
+  if (castillo) { const { w, h } = deFrente(castillo); for (let j = 0; j < h - 1; j++) for (let i = 0; i < w; i++) s.add(clave(...casillaCastillo(castillo, i, j))); }
   return s;
 }
 

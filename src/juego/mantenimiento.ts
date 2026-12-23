@@ -46,7 +46,7 @@ export function mantener(e: Economia, dt: number): string[] {
     if (b.repara) {
       const vacia = !RECURSOS.some((r) => (b.repara!.falta?.[r] ?? 0) > 0);
       if (vacia) b.repara.t -= dt * ritmoObra(e, b.id, b.repara.falta);
-      if (b.repara.t <= 0) { b.repara = undefined; b.desgaste = 0; av.push(`🔧 ${DEF[b.tipo].nombre} reparado: vuelve a producir a tope.`); }
+      if (b.repara.t <= 0) { b.repara = undefined; b.desgaste = 0; av.push(`🔧 Reparación terminada: ${DEF[b.tipo].nombre}. Vuelve a producir a tope.`); }
     }
   }
   return av;

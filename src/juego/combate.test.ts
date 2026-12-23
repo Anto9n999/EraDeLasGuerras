@@ -130,3 +130,17 @@ describe('combate', () => {
     }
   });
 });
+
+describe('v0.99.438 informes y oleadas de más', () => {
+  it('con el Rey caído no sale un informe por cada instante de pelea', () => {
+    const c = C.nuevoCombate(); c.rey.muerto = 30; let n = 0;
+    for (let i = 0; i < 6; i++) { poner(c, 'lancero', 'rey', 5000 + i * 0.3, 5000); poner(c, 'saqueador', 'horda', 5001 + i * 0.3, 5000); }
+    for (let i = 0; i < 400; i++) n += C.actualizarCombate(c, env(), 0.05).filter((s) => s.tipo === 'informe').length;
+    expect(n).toBeLessThanOrEqual(1);
+  });
+  it('la invasión de temporada solo engorda la próxima horda', () => {
+    const tam = (extra?: number) => { const c = C.nuevoCombate(); c.horda.oleada = 6; c.horda.proxima = 0.01; c.horda.extra = extra; C.actualizarCombate(c, env({ ciudad: { x: 5000, y: 5000, radio: 14, nivel: 1 } }), 0.05); return [c.horda.inicial!, c.horda.oleada, c.horda.extra] as const; };
+    let con = 0, sin = 0; for (let i = 0; i < 12; i++) { con += tam(4)[0]; sin += tam()[0]; }
+    expect(con).toBeGreaterThan(sin); expect(tam(4)[1]).toBe(7); expect(tam(4)[2]).toBeUndefined();
+  });
+});

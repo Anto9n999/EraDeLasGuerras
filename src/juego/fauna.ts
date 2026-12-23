@@ -1,8 +1,9 @@
-// v1.1 — FAUNA: animales de granja (viven junto a tus granjas y dan algo de comida/oro) y fauna salvaje del mapa
+// v1.1 — FAUNA: animales de granja (solo en las granjas ganaderas: ganado.ts) y fauna salvaje del mapa
 // (decoración viva: pasta, huye del Rey y se caza a espadazos desde v0.97). Todo es determinista (misma semilla = mismos animales
 // para todos) y sin estado: la posición sale de la hora, así no hace falta guardar ni sincronizar nada.
 // Funciones puras (sin DOM). Los dibujos están en render/criaturas.ts y los sonidos en audio.ts (voz).
 import { azar, T, ampliarTerreno, heredarDensidad, SUELO_SUBT } from '../mundo/mundo';
+import { rarezaDe, type Rareza } from './descubrimiento';
 import { FAUNA_NORTE } from './vidaPolar';
 import { FAUNA_Z5 } from './vidaZ5';
 import { FAUNA_ZONAS } from './vidaZonas';
@@ -296,6 +297,8 @@ export const IDS_FAUNA = Object.keys(FAUNA) as IdFauna[];
 export const ANIMALES_GRANJA: IdFauna[] = ['gallina', 'oveja', 'vaca', 'cerdo', 'cabra', 'pato', 'caballo', 'gallo', 'burro', 'ganso', 'perro', 'gato'];
 /** v0.99.64: todo el ganado (el de la granja de siempre + el que solo vive en las granjas ganaderas). */
 export const GANADO: IdFauna[] = [...ANIMALES_GRANJA, 'buey', 'conejo_casero', 'pavo_casero', 'alpaca'];
+/** lo raro que es de ver. Los de granja no andan sueltos (peso 0), pero no tienen nada de raro: antes salían como «legendarios» */
+export const rarezaFauna = (id: IdFauna): Rareza => (FAUNA[id].cat === 'granja' ? 'Común' : rarezaDe(FAUNA[id].peso));
 export const SALVAJES = IDS_FAUNA.filter((id) => FAUNA[id].terreno.length > 0);
 
 // ---------------- Granja: cuántos animales y qué dan ----------------
@@ -306,33 +309,6 @@ export const PRODUCE_GRANJA: Partial<Record<IdFauna, { comida?: number; oro?: nu
   caballo: { oro: 0.5 }, burro: { oro: 0.3, comida: 0.2 }, perro: { defensa: 3 }, gato: { oro: 0.3 },
   buey: { comida: 1.2, oro: 0.4 }, conejo_casero: { comida: 0.7 }, pavo_casero: { comida: 0.9 }, alpaca: { oro: 0.9 },
 };
-export const MAX_ANIMALES_GRANJA = 12;
-/** Animales que tiene una granja de ese nivel y era: 2 de base, +2 por nivel y +1 por era. */
-export const numAnimales = (nivel: number, era: number) => Math.min(MAX_ANIMALES_GRANJA, 2 + 2 * (nivel - 1) + (era - 1));
-/** Los animales de una granja (siempre los mismos para la misma granja: id estable). */
-export function animalesDe(idEdificio: number, nivel: number, era: number): IdFauna[] {
-  const n = numAnimales(nivel, era);
-  // se baraja el orden de llegada un poco por granja para que no todas tengan lo mismo
-  const lista = ANIMALES_GRANJA.slice(0, Math.min(ANIMALES_GRANJA.length, 3 + n));
-  return lista
-    .map((id, i) => ({ id, k: azar(idEdificio, i, 8801) + (i < 3 ? -1 : 0) }))
-    .sort((a, b) => a.k - b.k)
-    .slice(0, n)
-    .map((a) => a.id);
-}
-export interface Ganaderia { comida: number; oro: number; defensa: number; animales: number }
-/** Lo que dan todos los animales de tus granjas terminadas (por minuto; la defensa es fija). */
-export function ganaderia(granjas: { id: number; nivel: number }[], era: number): Ganaderia {
-  const g: Ganaderia = { comida: 0, oro: 0, defensa: 0, animales: 0 };
-  for (const b of granjas) for (const id of animalesDe(b.id, b.nivel, era)) {
-    const p = PRODUCE_GRANJA[id];
-    g.animales++;
-    if (!p) continue;
-    g.comida += p.comida ?? 0; g.oro += p.oro ?? 0; g.defensa += p.defensa ?? 0;
-  }
-  return g;
-}
-
 // ---------------- Paseo (posición a partir de la hora) ----------------
 export interface Paseo { x: number; y: number; flip: boolean; mueve: boolean; /** hacia dónde va */ dx: number; dy: number }
 /** Posición de un animal que pasea alrededor de (hx, hy) con un radio: sin estado, solo hora + semilla. */

@@ -27,8 +27,8 @@ export function iniciar(nuevoHilo: () => Worker, copiaLS: Record<string, string>
   try {
     for (let i = 0; i < n; i++) {
       const t = nuevoHilo();
-      t.onmessage = (e: MessageEvent<{ cx: number; cy: number; ver: number; t?: M.Trozo }>) => recibir(t, e.data);
-      t.onerror = () => { apagado = true; };
+      t.onmessage = (e: MessageEvent<{ cx: number; cy: number; ver: number; t?: M.Trozo; lejos?: BloqueLejos[] }>) => (e.data.lejos ? recibirLejos(t, e.data.lejos, e.data.ver) : recibir(t, e.data));
+      t.onerror = () => { apagado = true; lejos.falla(); };
       hilos.push(t); libres.push(t);
     }
   } catch { apagado = true; }
@@ -39,7 +39,22 @@ function recibir(t: Worker, d: { cx: number; cy: number; ver: number; t?: M.Troz
   if (d.t && d.ver === M.versionTerreno) { stats.llegados++; if (M.ponerTrozo(d.t)) stats.usados++; else stats.tarde++; }
   despachar();
 }
+/** VISTA DE LEJOS: bloques de terreno a grandes trazos (src/tres/lectura.ts). `siguientes` da los más urgentes; `llega` los recibe */
+export interface BloqueLejos { p: number; x: number; y: number; d: Uint8Array; s: Uint8Array }
+export const lejos: { siguientes: ((n: number) => [number, number, number][]) | null; llega: ((b: BloqueLejos[]) => void) | null; falla: () => void } = { siguientes: null, llega: null, falla: () => {} };
+let enLejos = 0;
+function recibirLejos(t: Worker, l: BloqueLejos[], ver: number) { enLejos--; libres.push(t); if (ver === -1) apagado = true; /* otra semilla: ese hilo no vale, se hace aquí */ if (ver === M.versionTerreno) lejos.llega?.(l); else lejos.falla(); despachar(); }
+/** reparte el trabajo de la vista de lejos entre los hilos libres (si hay trozos en cola, como mucho la mitad de los hilos) */
+export function repartirLejos() {
+  if (apagado || !lejos.siguientes) return;
+  while (libres.length && (!cola.length || enLejos < Math.max(1, hilos.length >> 1))) {
+    const l = lejos.siguientes(3); if (!l.length) return;
+    const t = libres.pop()!, ver = M.versionTerreno, prot = verDada.get(t) === ver ? undefined : M.protegidosLista();
+    enLejos++; verDada.set(t, ver); t.postMessage({ tipo: 'lejos', ls, semilla: M.SEMILLA, ver, prot, l });
+  }
+}
 function despachar() {
+  repartirLejos();
   while (libres.length && cola.length && enCamino.size < MAX_EN_CAMINO) {
     const [cx, cy] = cola.shift()!;
     const k = clave(cx, cy);
@@ -52,6 +67,18 @@ function despachar() {
   }
 }
 const dentro = (cx: number, cy: number) => cx * C >= M.X_MIN && cy * C >= M.Y_MIN && cx * C < M.ANCHO && cy * C < M.Y_MAX;
+
+/** lo que han echado en falta las búsquedas del mapa: se pide detrás de lo que se está viendo */
+const pedidos = new Map<number, [number, number]>();
+/** ¿hay otros hilos que lo hagan? */
+export const activo = () => hilos.length > 0 && !apagado;
+/** Pide el trozo de una casilla. false: no hace falta (ya está, o cae fuera de lo que saben hacer los otros hilos). */
+export function pedir(x: number, y: number): boolean {
+  const cx = Math.floor(x / C), cy = Math.floor(y / C);
+  if (!dentro(cx, cy) || y >= M.Y_SUP || M.tieneTrozo(cx, cy)) return false;
+  const k = clave(cx, cy); if (!enCamino.has(k) && pedidos.size < 600) pedidos.set(k, [cx, cy]);
+  return true;
+}
 
 let ultimo: { x: number; y: number; t: number } | null = null;
 /** Se llama unas cinco veces por segundo: decide qué trozos hacen falta pronto y los pide, los más urgentes primero.
@@ -102,6 +129,7 @@ export function planificar(focos: Foco[]) {
   quiero.sort((p, q) => p[2] - q[2]);
   cola.length = 0;
   for (const [cx, cy] of quiero.slice(0, 400)) cola.push([cx, cy]);
+  for (const [k, q] of pedidos) { if (vistos.has(k) || M.tieneTrozo(q[0], q[1])) pedidos.delete(k); else cola.push(q); }
   despachar();
 }
 /** Para el panel de rendimiento y las pruebas. */

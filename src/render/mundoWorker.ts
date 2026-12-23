@@ -5,6 +5,7 @@
 type Pedido =
   | { tipo: 'hidro'; ls: Record<string, string>; reg: number }
   | { tipo: 'trozo'; ls: Record<string, string>; semilla: number; ver: number; prot?: [number, number][]; cx: number; cy: number }
+  | { tipo: 'lejos'; ls: Record<string, string>; semilla: number; ver: number; prot?: [number, number][]; l: [p: number, x: number, y: number][] }
   | { tipo: 'vista'; ls: Record<string, string>; w: number; y0: number; y1: number; paso: number };
 let hidroLista = false;
 let mundo: typeof import('../mundo/mundo') | null = null;
@@ -25,13 +26,20 @@ self.onmessage = async (e: MessageEvent<Pedido>) => {
     yo.postMessage({ cx: d.cx, cy: d.cy, ver: d.ver, t }, [t.tipos.buffer, t.suelo.buffer, t.nivel.buffer, t.forma.buffer, t.esc.buffer, t.alt.buffer, t.sueP.buffer, t.nivP.buffer]);
     return;
   }
+  if (d.tipo === 'lejos') { // v0.99.440: el terreno de la vista lejana (src/tres/lectura.ts)
+    if (!hidroLista) { await M.precargarHidrografia(); hidroLista = true; }
+    if (d.prot) M.protegerTerreno(d.prot);
+    const L = await import('../tres/lectura'), r = M.SEMILLA === d.semilla ? d.l.map(([p, x, y]) => ({ p, x, y, ...L.bloqueLejos(p, x, y) })) : [];
+    yo.postMessage({ lejos: r, ver: r.length ? d.ver : -1 }, r.flatMap((q) => [q.d.buffer, q.s.buffer]));
+    return;
+  }
   await M.precargarHidrografia(); // los ríos ya calculados y guardados por el hilo principal (si no, se calculan aquí)
   const { w, y0, y1, paso } = d;
   const n = (y1 - y0) * w, tipo = new Uint8Array(n), nivel = new Int8Array(n), cont = new Float32Array(n);
   for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) {
     const tx = M.X_MIN + x * paso + 8, ty = M.Y_MIN + y * paso + 8, m = M.muestra(tx, ty), i = (y - y0) * w + x;
     tipo[i] = m.tipo; nivel[i] = m.nivel;
-    if (m.tipo === M.T.PROFUNDO) cont[i] = M.continente(tx, ty);
+    if (m.tipo === M.T.PROFUNDO || m.tipo === M.T.MAR_HELADO || m.tipo === M.T.HIELO_GRUESO) cont[i] = M.continente(tx, ty);
   }
   yo.postMessage({ y0, tipo, nivel, cont }, [tipo.buffer, nivel.buffer, cont.buffer]);
 };

@@ -1,6 +1,7 @@
 /** v1.4: incendios, delincuencia y salud de la ciudad (lógica pura). Bomberos, policía y hospitales mejoran con la era. */
 import * as RLJ from '../reloj';
 import * as LU from './luces';
+import { conDe, conEl, terminacion } from './peticiones';
 import * as E from './economia';
 import { valorEra } from './mejorasEra';
 import { nuevosPresagios, normalizarPres, type Presagios } from './fe50';
@@ -199,21 +200,21 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
   // v0.99.4: hasta que no se puede construir el parque de bomberos no prende nada (sería injusto)
   if (fuegoPosible) for (const b of e.edificios) {
     if (!E.activo(b) || em.incendios.some((i) => i.ed === b.id)) continue;
-    if (azar() < riesgoIncendio(e, b) * min) { em.incendios.push({ ed: b.id, f: 20 }); av.push(`🔥 ¡Incendio en ${E.DEF[b.tipo].nombre.toLowerCase()}! Construye un parque de bomberos cerca.`); }
+    if (azar() < riesgoIncendio(e, b) * min) { em.incendios.push({ ed: b.id, f: 20 }); av.push(`🔥 ¡Incendio en ${conEl(b.tipo)}! Construye un parque de bomberos cerca.`); }
   }
   for (const inc of [...em.incendios]) {
     const b = e.edificios.find((x) => x.id === inc.ed);
     if (!b) { em.incendios = em.incendios.filter((i) => i !== inc); continue; }
     inc.f += (1.3 - 3 * extincion(e, b)) * dt; // sin bomberos crece; con ellos se apaga
-    if (inc.f <= 0) { em.incendios = em.incendios.filter((i) => i !== inc); av.push(`🚒 Los bomberos apagan el incendio de ${E.DEF[b.tipo].nombre.toLowerCase()}.`); continue; }
+    if (inc.f <= 0) { em.incendios = em.incendios.filter((i) => i !== inc); av.push(`🚒 Los bomberos apagan el incendio ${conDe(b.tipo)}.`); continue; }
     if (inc.f >= 60 && azar() < 0.02 * dt) { // salta a un vecino
       const v = e.edificios.find((o) => o.id !== b.id && E.activo(o) && Math.hypot(o.x - b.x, o.y - b.y) < 5 && !em.incendios.some((i) => i.ed === o.id));
       if (v) { em.incendios.push({ ed: v.id, f: 15 }); av.push('🔥 ¡El fuego se extiende a otro edificio!'); }
     }
     if (inc.f >= 100) {
       em.incendios = em.incendios.filter((i) => i !== inc); em.quemados++;
-      if (b.nivel > 1) { b.nivel--; av.push(`💥 El incendio destroza ${E.DEF[b.tipo].nombre.toLowerCase()}: pierde un nivel.`); }
-      else { e.edificios = e.edificios.filter((x) => x.id !== b.id); crearEscombro(em.esc, b.tipo, HU.rectDe(b), E.DEF[b.tipo].coste); av.push(`💥 ${E.DEF[b.tipo].nombre} reducido a cenizas: quedan escombros que se pueden reciclar.`); }
+      if (b.nivel > 1) { b.nivel--; av.push(`💥 El incendio destroza ${conEl(b.tipo)}: pierde un nivel.`); }
+      else { e.edificios = e.edificios.filter((x) => x.id !== b.id); crearEscombro(em.esc, b.tipo, HU.rectDe(b), E.DEF[b.tipo].coste); av.push(`💥 ${E.DEF[b.tipo].nombre} reducid${terminacion(b.tipo)} a cenizas: quedan escombros que se pueden reciclar.`); }
     }
   }
   // ---- delincuencia

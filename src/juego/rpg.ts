@@ -32,9 +32,9 @@ export function recuperar(r: Resistencia, dt: number, bloqueando = false) {
 
 export const DASH = { dur: 0.2, dist: 3.2, invul: 0.26, cd: 0.45 };
 /** Daño que recibe el Rey si está bloqueando: de frente para 80 % (y gasta resistencia); sin resistencia, se rompe la guardia. */
-export function danoBloqueado(dano: number, bloqueando: boolean, deFrente: boolean, r: Resistencia, parada = 0.8): { dano: number; roto: boolean } {
+export function danoBloqueado(dano: number, bloqueando: boolean, deFrente: boolean, r: Resistencia, parada = 0.8, coste = RES.bloqueo): { dano: number; roto: boolean } {
   if (!bloqueando || !deFrente) return { dano, roto: false };
-  if (!gastar(r, RES.bloqueo)) { r.v = 0; return { dano: dano * 0.7, roto: true } }
+  if (!gastar(r, coste)) { r.v = 0; return { dano: dano * 0.7, roto: true } }
   return { dano: dano * (1 - parada), roto: false };
 }
 /** Vista desde (dirX,dirY) del Rey: ¿el golpe que viene de (ax,ay) le llega de frente? */

@@ -1,9 +1,11 @@
 /** v0.99.415: EL INTERIOR DE TU CASTILLO (pedido del usuario: «cuando te acercas al castillo y pulsas E… entrar y quedarte dentro, refugiando así al Rey;
  *  el interior también tiene que ir evolucionando con las eras y el espacio que dependa de lo grande que sea tu castillo»). Es un sitio de verdad, montado
- *  en el hueco del subsuelo como las mazmorras: un gran salón con el trono al fondo y salas a los lados, que se abren según crece. Función pura. */
+ *  en el hueco del subsuelo como las mazmorras: un gran salón con el trono al fondo y salas a los lados, que se abren según crece.
+ *  Rehecho a petición del usuario («se ve como una dungeon», «las cosas son demasiado grandes»): paredes claras con ventanas a un jardín, por las que entra
+ *  la luz de la hora que sea, y muebles a la medida del Rey (tres/casaModelos.ts). Función pura. */
 import type { Capa } from '../mundo/hueco';
 import type { Lugar, Mueble } from './mazmorra3d';
-import { casillasDe, SALIDA, SUELO } from './mazmorra3d';
+import { SALIDA, SUELO } from './mazmorra3d';
 
 export type IdSala = 'alcoba' | 'cocina' | 'armeria' | 'tesoro' | 'biblioteca' | 'taller';
 export const NOMBRE_SALA: Record<IdSala, string> = { alcoba: 'Alcoba real', cocina: 'Cocina', armeria: 'Armería', tesoro: 'Cámara del tesoro', biblioteca: 'Biblioteca', taller: 'Taller de los sabios' };
@@ -12,44 +14,74 @@ export const ORDEN_SALAS: IdSala[] = ['alcoba', 'cocina', 'armeria', 'tesoro', '
 export type AccionSala = 'trono' | 'descansar' | 'comer' | 'equipo' | 'saber';
 export interface PuntoCastillo { x: number; y: number; r: number; id: AccionSala; texto: string }
 
-/** roca y luz (bioma de la Z5), pavimento (21 losas, 24 tablones, 25 chapas) y colores de los muebles de cada era */
-const ERAS: { bioma: number; piso: number; tinte: [string, string, string]; nombre: string; luz: 'brasero' | 'farol' | 'lampara' }[] = [
-  { bioma: 0, piso: 24, tinte: ['#a87a48', '#8e3a28', '#f0d8a0'], nombre: 'Gran choza', luz: 'brasero' },
-  { bioma: 3, piso: 21, tinte: ['#a8a090', '#9a2a2e', '#e8c040'], nombre: 'Salón del castillo', luz: 'brasero' },
-  { bioma: 10, piso: 24, tinte: ['#b08a5a', '#2f6a5a', '#f0b840'], nombre: 'Salón de latón', luz: 'farol' },
-  { bioma: 11, piso: 25, tinte: ['#9a9a94', '#2e4a7a', '#ffd890'], nombre: 'Gran vestíbulo', luz: 'lampara' },
-  { bioma: 12, piso: 21, tinte: ['#8a84b8', '#5a2a8a', '#8af0ff'], nombre: 'Salón del Éter', luz: 'lampara' },
-  { bioma: 4, piso: 21, tinte: ['#7a90a8', '#24405e', '#dff4ff'], nombre: 'Salón del norte', luz: 'lampara' },
+/** suelo (clase: 21 losas, 24 tablones), paredes y colores de los muebles [madera, telas, metal] de cada era */
+const ERAS: { bioma: number; piso: number; tinte: [string, string, string]; nombre: string; luz: 'brasero' | 'farol' | 'lampara'; casa: NonNullable<Capa['casa']> }[] = [
+  { bioma: 0, piso: 24, tinte: ['#b07c46', '#a8402c', '#f0c860'], nombre: 'Gran choza', luz: 'brasero', casa: { suelo: '#c29a62', canto: '#a8794a', yeso: '#e8cfa0', zocalo: '#94622f', remate: '#b8844a', rustica: true } },
+  { bioma: 3, piso: 21, tinte: ['#a06a3c', '#a82e34', '#f0c040'], nombre: 'Salón del castillo', luz: 'brasero', casa: { suelo: '#d0b088', canto: '#cbbd9e', yeso: '#f0e4c8', zocalo: '#a06c40', remate: '#d8c49a', rustica: true } },
+  { bioma: 10, piso: 24, tinte: ['#a8703c', '#2f7a5e', '#f0b840'], nombre: 'Salón de latón', luz: 'farol', casa: { suelo: '#bc8650', canto: '#d8c6a0', yeso: '#f0e6cc', zocalo: '#8c5832', remate: '#d8a850', rustica: false } },
+  { bioma: 11, piso: 24, tinte: ['#9a6844', '#35588c', '#ffd890'], nombre: 'Gran vestíbulo', luz: 'lampara', casa: { suelo: '#c6935e', canto: '#d6d0c4', yeso: '#f2ede2', zocalo: '#6e8098', remate: '#c8ccd0', rustica: false } },
+  { bioma: 12, piso: 21, tinte: ['#b89ad0', '#6a3aa0', '#a8f4ff'], nombre: 'Salón del Éter', luz: 'lampara', casa: { suelo: '#e0d0dc', canto: '#e0d8ee', yeso: '#f6f0fc', zocalo: '#a48cd0', remate: '#f0d890', rustica: false } },
+  { bioma: 4, piso: 24, tinte: ['#a87a50', '#2e5a86', '#e8f6ff'], nombre: 'Salón del norte', luz: 'lampara', casa: { suelo: '#cda272', canto: '#e2ecf2', yeso: '#f0f6fa', zocalo: '#6f94b8', remate: '#d8e8f2', rustica: false } },
 ];
 /** De 1 a 8 según el nivel del castillo y los módulos que le hayas añadido. */
 export const tamano = (nivel: number, modulos: number) => Math.max(1, Math.min(8, Math.round(nivel + modulos / 14)));
 export const salasDe = (tam: number): IdSala[] => ORDEN_SALAS.slice(0, Math.max(1, Math.min(6, tam)));
 
-export function interior(era: number, nivel: number, modulos: number, ciudad: string): Lugar & { puntos: PuntoCastillo[]; salas: { id: IdSala; x: number; y: number; w: number; h: number }[] } {
-  const e = ERAS[Math.max(0, Math.min(5, era - 1))], tam = tamano(nivel, modulos), ids = salasDe(tam), filas = Math.ceil(ids.length / 2), AS = 8, HS = 7, MURO = 2;
-  const an = 9 + 2 * Math.min(3, Math.floor(tam / 2)), al = Math.max(10 + tam * 2, filas * (HS + MURO) + 3), X0 = MURO + AS + MURO + 2, Y0 = 5, w = X0 * 2 + an, h = Y0 + al + 7, t = new Uint8Array(w * h), luz: Capa['luz'] = new Map(), muebles: Mueble[] = [], ocupa = new Set<number>();
+/** La luz de dentro según la hora: cuánta entra por las ventanas (0 a 1), de qué color, qué dibujo hace en el suelo y el color de los cristales. */
+export interface LuzCasa { fase: string; dia: number; amb: [number, number, number]; aura: [number, number, number]; vidrio: string; haz: '0' | '1' | '2' | null; color: string }
+export function luzDeCasa(luz: number, hora: number): LuzCasa {
+  const d = Math.round(Math.max(0, Math.min(1, luz)) * 5) / 5, ocaso = d < 0.9 && d > 0.15, noche = d <= 0.15, mez = (a: number, b: number) => a + (b - a) * d, haz = noche ? null : hora < 11 ? '0' : hora < 15 ? '1' : '2';
+  return { fase: d + (haz ?? 'n'), dia: mez(0.5, 0.9), amb: [mez(0.84, 1.06), mez(0.76, 1.02), mez(0.98, 0.96)], aura: noche ? [0.3, 0.4, 0.75] : ocaso ? [0.85, 0.5, 0.3] : [0.5, 0.46, 0.36], vidrio: noche ? '#26346a' : ocaso ? '#ffb060' : '#d8f0ff', haz, color: ocaso ? '#ff9c40' : '#ffdcae' };
+}
+/** cuánto alumbra lo de dentro (velas y chimeneas): de día casi no se nota */
+export const lamparas = (l: LuzCasa) => 1.05 - l.dia * 0.8;
+
+export interface Interior extends Lugar { puntos: PuntoCastillo[]; salas: { id: IdSala; x: number; y: number; w: number; h: number }[]; /** casillas de muebles que cortan el paso (y * w + x) */ tapas: number[]; /** huecos de paso entre salas y la calle */ pasos: { x: number; y: number; ns: boolean }[] }
+/** los que no estorban: se pisan o van en la pared */
+const PLANOS = new Set(['tira', 'alfombra', 'ventana', 'tapiz', 'cuadro', 'aplique', 'haz', 'arco', 'porton', 'silla', 'sillas']);
+const ALTOS = new Set(['armario', 'alacena', 'estante', 'armero', 'chimenea', 'fogon', 'trono', 'pizarra', 'estandarte', 'estatua', 'columna', 'maniqui']);
+/** jardín que se ve al otro lado de las ventanas */
+const JARDIN = 10;
+export function interior(era: number, nivel: number, modulos: number, ciudad: string): Interior {
+  const e = ERAS[Math.max(0, Math.min(5, era - 1))], tam = tamano(nivel, modulos), ids = salasDe(tam), filas = Math.ceil(ids.length / 2), AS = 5, HS = 4;
+  const an = tam <= 2 ? 5 : tam <= 5 ? 7 : 9, al = Math.max(7 + tam, filas * (HS + 1) + 2), X0 = JARDIN + 1 + AS + 1, Y0 = JARDIN + 1, w = X0 * 2 + an, h = Y0 + al + 1 + JARDIN, t = new Uint8Array(w * h), luz: Capa['luz'] = new Map(), muebles: Mueble[] = [], ocupa = new Set<number>(), tapas = new Set<number>(), pasos: Interior['pasos'] = [], alto = new Set<number>();
   const abre = (x: number, y: number, a: number, b: number) => { for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) t[(y + j) * w + x + i] = SUELO; };
-  const pon = (m: string, x: number, y: number, r = 0) => { const q = { m, x, y, r }; for (const [i, j] of casillasDe(q)) { if (t[j * w + i] !== SUELO || ocupa.has(j * w + i)) return false; } for (const [i, j] of casillasDe(q)) ocupa.add(j * w + i); muebles.push(q); return true; };
-  const alumbra = (x: number, y: number, v: number) => luz.set(Math.floor(y) * w + Math.floor(x), era === 5 || era === 6 ? [v * 0.35, v * 0.8] : [v, 0]), fuego = (x: number, y: number) => { if (pon(e.luz, x, y)) alumbra(x, y, 0.95); };
-  abre(X0, Y0, an, al); const cx = X0 + an / 2, fin = Y0 + al, puntos: PuntoCastillo[] = [];
-  // la entrada: un portón de dos casillas al sur
-  const px = Math.floor(cx) - 1; for (let i = 0; i < 3; i++) t[fin * w + px + i] = SALIDA; const salida = { x: px + 1.5, y: fin + 0.4 }, ini = { x: px + 1.5, y: fin - 2 }; muebles.push({ m: 'porton', x: px + 1.5, y: fin + 0.5, r: 2 }); alumbra(px + 1, fin - 1, 0.6);
+  /** pone un mueble en su casilla (dx, dy: un poco corrido) si está libre */
+  const pon = (m: string, x: number, y: number, r = 0, dx = 0, dy = 0) => { const X = Math.floor(x), Y = Math.floor(y), k = Y * w + X; if (!PLANOS.has(m)) { if (t[k] !== SUELO || ocupa.has(k)) return false; ocupa.add(k); tapas.add(k); if (ALTOS.has(m)) alto.add(k); } muebles.push({ m, x: X + 0.5 + dx, y: Y + 0.5 + dy, r }); return true; };
+  const alumbra = (x: number, y: number, v: number) => { const k = Math.floor(y) * w + Math.floor(x), q = luz.get(k) ?? [0, 0]; luz.set(k, era === 5 || era === 6 ? [Math.max(q[0], v * 0.8), Math.max(q[1], v * 0.2)] : [Math.max(q[0], v), q[1]]); }, fuego = (x: number, y: number) => { if (pon(e.luz, x, y)) alumbra(x, y, 0.8); };
+  abre(X0, Y0, an, al); const cx = X0 + (an >> 1), fin = Y0 + al, puntos: PuntoCastillo[] = [];
+  // la puerta de la calle, al sur: una casilla, un poco más alta que el Rey
+  t[fin * w + cx] = SALIDA; const salida = { x: cx + 0.5, y: fin + 0.4 }, ini = { x: cx + 0.5, y: fin - 1.2 }; pon('porton', cx, fin); alumbra(cx, fin - 1, 0.5);
   // el trono al fondo, con su alfombra y sus estandartes
-  pon('trono', Math.round(cx), Y0 + 1, 0); puntos.push({ x: cx, y: Y0 + 2.6, r: 2.2, id: 'trono', texto: 'Audiencia y adornos del salón (E)' }); for (const s of [-1, 1]) { pon('estandarte', cx + s * 2.5, Y0 + 0.5); fuego(cx + s * (an / 2 - 0.5), Y0 + 0.5); }
-  for (let y = Y0 + 3.5; y < fin - 1; y += 1) muebles.push({ m: 'alfombra', x: px + 1.5, y, r: 0 });
-  // columnas y mesas a los lados de la alfombra
-  const lado = an / 2 - 1.5; for (let y = Y0 + 4.5, k = 0; y < fin - 2; y += 2.5, k++) for (const s of [-1, 1]) { const x = cx + s * (lado - (an > 11 ? 1 : 0)), yy = Math.floor(y) + 0.5; if (k % 2 === 0) { if (an > 9) pon('columna', Math.floor(x) + 0.5, yy); else fuego(cx + s * (an / 2 - 0.5), yy); } else if (an > 11) { fuego(cx + s * (an / 2 - 0.5), yy); pon('mesa', Math.round(x), Math.round(yy), 1); } }
+  pon('trono', cx, Y0, 0, 0, 0.1); puntos.push({ x: cx + 0.5, y: Y0 + 1.7, r: 1.5, id: 'trono', texto: 'Audiencia y adornos del salón (E)' }); for (const s of [-1, 1]) { pon('estandarte', cx + s, Y0, 0, 0, -0.2); if (an > 5) pon('planta', cx + s * (an >> 1), Y0); }
+  for (let y = Y0 + 1; y < fin; y++) pon('tira', cx, y);
   // las salas, a izquierda y derecha, de atrás hacia la entrada
   const salas = ids.map((id, n) => {
-    const izq = n % 2 === 0, f = n >> 1, x = izq ? X0 - MURO - AS : X0 + an + MURO, y = Y0 + 1 + f * (HS + MURO); abre(x, y, AS, HS); abre(izq ? X0 - MURO : X0 + an, y + 2, MURO, 3);
-    const E = (a: number) => (izq ? x + a : x + AS - a), my = y + HS / 2; // a = distancia a la pared del fondo
-    if (id === 'alcoba') { pon('cama', Math.round(E(2)), y + 2, 0); pon('chimenea', E(5) - (izq ? 0 : 1) + 0.5, y + 0.5); alumbra(E(5), y + 1, 0.8); pon('cofre', E(0.5), y + 5.5, 1); muebles.push({ m: 'alfombra', x: Math.round(E(4)) + 0.5, y: y + 4.5, r: 1 }); puntos.push({ x: E(2), y: y + 3.6, r: 2.4, id: 'descansar', texto: 'Descansar en tu cama: recuperas la vida (E)' }); }
-    if (id === 'cocina') { pon('mesa', Math.round(E(4)), Math.round(my), 0); pon('chimenea', E(2) + (izq ? 0.5 : -0.5), y + 0.5); alumbra(E(2), y + 1, 0.9); pon('barriles', E(0.5), y + 5.5); pon('barriles', E(0.5), y + 3.5); puntos.push({ x: E(4), y: my, r: 2.4, id: 'comer', texto: 'Comer algo: recuperas parte de la vida (E)' }); }
-    if (id === 'armeria') { for (const b of [1.5, 3.5, 5.5]) pon('armero', E(b), y + 0.5); pon('yunque', E(2.5), y + 4.5); fuego(E(0.5), y + 6.5); puntos.push({ x: E(3.5), y: y + 1.5, r: 2.4, id: 'equipo', texto: 'Cambiarte de armas y armadura (E)' }); }
-    if (id === 'tesoro') { pon('oro', Math.round(E(2)), y + 2); pon('cofre', E(4.5), y + 0.5); pon('cofre', E(5.5), y + 0.5); pon('estatua', E(0.5), y + 5.5); fuego(E(3.5), y + 6.5); }
-    if (id === 'biblioteca') { for (const b of [0.5, 2.5, 4.5, 6.5]) pon('estante', E(b), y + 0.5); pon('mesa', Math.round(E(3)), y + 4, 0); pon('velas', E(5.5), y + 5.5); alumbra(E(5.5), y + 5.5, 0.7); alumbra(E(3), y + 3, 0.4); puntos.push({ x: E(3), y: y + 2, r: 2.6, id: 'saber', texto: 'Consultar los libros: Árbol del Saber (E)' }); }
-    if (id === 'taller') { pon(era >= 3 ? 'engranaje' : 'altar', E(1.5), y + 1.5); pon(era >= 3 ? 'caldera' : 'estatua', era >= 3 ? Math.round(E(5)) : E(4.5), era >= 3 ? y + 1 : y + 1.5); pon('mesa', Math.round(E(3)), y + 5, 0); fuego(E(0.5), y + 6.5); }
-    alumbra(x + AS / 2, my, 0.35); return { id, x, y, w: AS, h: HS };
+    const izq = n % 2 === 0, f = n >> 1, x = izq ? X0 - 1 - AS : X0 + an + 1, y = Y0 + f * (HS + 1), pared = izq ? X0 - 1 : X0 + an; abre(x, y, AS, HS); t[(y + 2) * w + pared] = SUELO; pon('arco', pared, y + 2); pasos.push({ x: pared + 0.5, y: y + 2.5, ns: false });
+    ocupa.add((y + 2) * w + (izq ? x + AS - 1 : x)); // delante de la puerta no se pone nada
+    const O = 3, E = 1; // lo que se apoya en la pared del oeste mira al este, y al revés
+    void E; const oeste = (m: string, j: number) => (izq ? pon(m, x, y + j, O) : false);
+    if (id === 'alcoba') { pon('mesilla', x, y); pon('cama', x + 1, y); pon('armario', x + 2, y); pon('chimenea', x + 3, y, 0, 0.2); alumbra(x + 3, y + 0.5, 0.9); pon('alfombra', x + 2, y + 2, 0, 0, 0.1); if (!oeste('baul', 2)) pon('baul', x + 4, y + 3, 2); pon('silla', x + 3, y + 1, 2, 0.2, 0.4); pon('planta', x, y + 3); puntos.push({ x: x + 1.5, y: y + 1.6, r: 1.6, id: 'descansar', texto: 'Descansar en tu cama: recuperas la vida (E)' }); }
+    if (id === 'cocina') { pon('barriles', x, y); pon('fogon', x + 1, y); alumbra(x + 1, y + 0.8, 0.9); pon('alacena', x + 2, y); pon('alacena', x + 3, y); pon('planta', x + 4, y); pon('mesaq', x + 3, y + 2); pon('sillas', x + 3, y + 1, 0, 0, 0.62); pon('sillas', x + 3, y + 3, 2, 0, -0.62); pon('barriles', x, y + 3); puntos.push({ x: x + 3, y: y + 2.4, r: 1.7, id: 'comer', texto: 'Comer algo: recuperas parte de la vida (E)' }); }
+    if (id === 'armeria') { pon('armero', x, y); pon('armero', x + 1, y); pon('maniqui', x + 2, y); pon('armero', x + 3, y); pon('maniqui', x + 4, y); pon('yunque', x + 2, y + 2); oeste('baul', 2); pon('barriles', x, y + 3); fuego(x + 4, y + 3); puntos.push({ x: x + 2.5, y: y + 1.4, r: 1.7, id: 'equipo', texto: 'Cambiarte de armas y armadura (E)' }); }
+    if (id === 'tesoro') { pon('cofre', x, y); pon('cofre', x + 1, y); pon('estatua', x + 2, y); pon('cofre', x + 3, y); pon('oro', x + 4, y, 0, -0.05, 0.05); pon('vitrina', x + 2, y + 2); pon('alfombra', x + 2, y + 2); pon('oro', x + 4, y + 3, 0, -0.05, -0.05); fuego(x, y + 3); }
+    if (id === 'biblioteca') { for (const b of [0, 1, 2, 3]) pon('estante', x + b, y); pon('globo', x + 4, y); pon('alfombra', x + 2, y + 2); pon('escritorio', x + 2, y + 2); alumbra(x + 2, y + 2, 0.6); pon('silla', x + 2, y + 1, 0, 0, 0.55); if (!oeste('estante', 2)) pon('estante', x + 4, y + 3, 2); pon('planta', x, y + 3); puntos.push({ x: x + 2.5, y: y + 1.5, r: 1.7, id: 'saber', texto: 'Consultar los libros: Árbol del Saber (E)' }); }
+    if (id === 'taller') { pon('pizarra', x, y); pon('engranaje', x + 1, y); pon('estante', x + 2, y); pon(era >= 3 ? 'caldera' : 'altar', x + 4, y, 0, -0.1); pon('escritorio', x + 2, y + 2); alumbra(x + 2, y + 2, 0.5); pon('silla', x + 2, y + 3, 2, 0, -0.5); pon('telescopio', x + 4, y + 3); pon('globo', x, y + 3); }
+    return { id, x, y, w: AS, h: HS };
   });
-  return { clase: 'castillo', clave: 'castillo', nombre: `${e.nombre} de ${ciudad}`, capa: { w, h, t, bioma: e.bioma, obra: true, piso: e.piso, limpio: true, luz }, tinte: e.tinte, ini, salida, muebles, cofres: [], menas: [], llave: null, puertas: [], pinchos: [], fuentes: [], bichos: [], jefe: null, nivel, mult: 1, puntos, salas };
+  // el salón: mesas con sus sillas a los lados de la alfombra y columnas entre ellas; delante de los arcos se deja libre
+  const paso = new Set(pasos.map((p) => Math.floor(p.y))), lado = an >> 1;
+  for (let y = Y0 + 2, k = 0; y < fin - 1; y++) for (const s of [-1, 1]) { const x = cx + s * (lado - (an > 7 ? 1 : 0)), libre = !paso.has(y); if (!libre) continue; if ((y - Y0) % 5 === 4) { fuego(cx + s * lado, y); continue; } if (an > 5 && (y - Y0) % 5 === 0 && y > Y0 + 1) { if (pon('mesa', x, y, 0)) { pon('sillas', x, y - 1, 0, 0, 0.62); pon('sillas', x, y + 1, 2, 0, -0.62); k++; } } }
+  for (const s of [-1, 1]) if (an > 5) for (let y = Y0 + 3; y < fin - 1; y += 5) if (!paso.has(y)) pon('columna', cx + s * (an > 7 ? 2 : 2), y);
+  // las paredes: ventanas donde da al jardín; tapices, cuadros y apliques en las de dentro. Nada detrás de un mueble alto
+  const VEC: [number, number, number][] = [[0, -1, 0], [1, 0, 1], [0, 1, 2], [-1, 0, 3]]; // la pared que hay al norte mira a +y (0), la del este a -x (1)…
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const k = y * w + x; if (t[k] !== SUELO) continue;
+    for (const [i, j, r] of VEC) { if (t[(y + j) * w + x + i] || alto.has(k) || (r === 0 && ocupa.has(k) && tapas.has(k) && muebles.some((q) => ALTOS.has(q.m) && Math.floor(q.x) === x && Math.floor(q.y) === y))) continue;
+      const fuera = !t[(y + 2 * j) * w + x + 2 * i] && !t[(y + 3 * j) * w + x + 3 * i], n = r & 1 ? y : x, cara = (m: string, h2 = 0.02) => muebles.push({ m, x: x + 0.5 + i * (0.5 - h2), y: y + 0.5 + j * (0.5 - h2), r });
+      if (fuera ? n % 2 === 0 : false) { cara('ventana'); cara('haz'); const a = x - i, b = y - j, c = t[b * w + a] === SUELO ? b * w + a : k, q = luz.get(c) ?? [0, 0]; luz.set(c, [q[0], Math.max(q[1], 0.8)]); }
+      else if (n % 2) cara(n % 4 === 1 ? 'tapiz' : fuera ? 'aplique' : 'cuadro'); } }
+  // el jardín
+  let sem = tam * 97 + era * 13; const az = () => (sem = (sem * 1103515245 + 12345) >>> 0) / 4294967296, dentro = (x: number, y: number) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (t[(y + j) * w + x + i]) return true; return Math.abs(x - cx) < 2 && y > fin; };
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { if (dentro(x, y)) continue; const v = az(); if (v < 0.045) muebles.push({ m: v < 0.02 ? '!arbol' + Math.floor(az() * 4) : '!pino' + Math.floor(az() * 4), x: x + 0.5, y: y + 0.5, r: Math.floor(az() * 4) }); else if (v < 0.13) muebles.push({ m: '!mata' + Math.floor(az() * 4), x: x + az(), y: y + az(), r: Math.floor(az() * 4) }); }
+  return { clase: 'castillo', clave: 'castillo', nombre: `${e.nombre} de ${ciudad}`, capa: { w, h, t, bioma: e.bioma, obra: true, piso: e.piso, limpio: true, luz, casa: e.casa }, tinte: e.tinte, ini, salida, muebles, cofres: [], menas: [], llave: null, puertas: [], pinchos: [], fuentes: [], bichos: [], jefe: null, nivel, mult: 1, puntos, salas, tapas: [...tapas], pasos };
 }

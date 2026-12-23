@@ -11,6 +11,7 @@ export interface Anillo { x: number; y: number; r: number; v: number; vida: numb
 export const estado = {
   particulas: [] as Particula[],
   textos: [] as Texto[],
+  /** carteles grandes que esperan a que se vaya el que hay en ese sitio */ turno: [] as { x: number; y: number; texto: string; color: string }[],
   anillos: [] as Anillo[],
   trauma: 0, // 0..1: la sacudida crece con el cuadrado
   paron: 0, // segundos de «hit-stop» que quedan
@@ -78,6 +79,12 @@ export function flotar(x: number, y: number, texto: string, color = '#fff3c4', g
     for (const o of estado.textos) if (o.color === color && Math.abs(o.x - x) < 2.4 && Math.abs(o.y - y) < 2.4 && /^-\d+$/.test(o.texto)) { cerca++; if (o.vida > o.max * 0.45) junto = o; }
     if (junto && cerca >= 3) { junto.texto = `-${-Number(junto.texto) + Number(dano[1])}`; junto.vida = Math.min(junto.max, junto.vida + 0.15); return; }
   } else if (texto.includes('RACHA')) { const o = estado.textos.find((q) => q.texto.includes('RACHA')); if (o) { o.texto = texto; o.color = color; o.x = x; o.y = y; o.vida = o.max; o.grande = grande; return; } }
+  // los carteles grandes del mismo sitio salen de uno en uno: encimados no se lee ninguno
+  if (grande) {
+    const junto = (o: { x: number; y: number }) => Math.abs(o.x - x) < 9 && Math.abs(o.y - y) < 7;
+    if (estado.textos.some((o) => o.grande && o.texto === texto && junto(o)) || estado.turno.some((o) => o.texto === texto)) return;
+    if (estado.textos.some((o) => o.grande && o.vida > 0.35 && junto(o))) { estado.turno.push({ x, y, texto, color }); if (estado.turno.length > 4) estado.turno.shift(); return; }
+  }
   if (estado.textos.length >= MAX_T) estado.textos.shift();
   // si hay otro texto justo ahí, se apila encima para que no se tapen
   let yy = y;
@@ -127,6 +134,7 @@ export function actualizar(dtReal: number) {
     E.textos[j++] = t;
   }
   E.textos.length = j;
+  if (E.turno.length) for (const q of E.turno.splice(0)) flotar(q.x, q.y, q.texto, q.color, true); // el que aún no cabe vuelve a la espera
   j = 0;
   for (const a of E.anillos) { a.vida -= dt; if (a.vida <= 0) continue; a.r += a.v * dt; E.anillos[j++] = a; }
   E.anillos.length = j;

@@ -137,7 +137,7 @@
     <button id="bt-salir" class="bt" title="Salir (Esc)">✖</button>
     <span id="bt-plan" hidden><span id="bt-plan-txt"></span> <button id="bt-ok" class="bt ok">✔ Construir</button> <button id="bt-no" class="bt" title="Borrar el trazado (Esc)">✖ Borrar</button></span>
   </div>
-  <div id="barra-campos" hidden><span id="bca-texto"></span><button id="bca-llenar" class="bt" data-test="campos-llenar">Llenar solo</button><button id="bca-listo" class="bt ok" data-test="campos-listo">Listo</button></div>
+  <div id="barra-campos" hidden><span id="bca-texto"></span><button id="bca-llenar" class="bt" data-test="campos-llenar">Llenar solo</button><button id="bca-plantar" class="bt" data-test="campos-plantar" hidden>Plantar</button><button id="bca-listo" class="bt ok" data-test="campos-listo">Listo</button></div>
   <div id="colocar-ed" hidden>
     <button id="ce-no" class="cc-boton no" title="Cancelar">✖</button>
     <div id="ce-texto"></div>
@@ -148,6 +148,7 @@
   <div id="colocar-castillo" hidden>
     <button id="cc-no" class="cc-boton no" title="Cancelar (Esc)">✖</button>
     <div id="cc-texto"></div>
+    <button id="cc-rot" class="cc-boton buscar" title="Girar el castillo (R)">↻</button>
     <button id="cc-buscar" class="cc-boton buscar" title="Buscar un sitio libre cercano">📍</button>
     <button id="cc-ok" class="cc-boton ok" title="Confirmar (Enter)" disabled>✔</button>
   </div>
@@ -166,9 +167,9 @@
 
 
   <div id="joystick"><div id="palanca"></div></div>
-  <button id="b-espada" class="redondo" data-test="espada" title="Espadazo (Espacio / clic izquierdo)">⚔</button>
+  <button id="b-espada" class="redondo" data-test="espada" title="Espadazo (J o clic izquierdo)">⚔</button>
   <button id="b-grito" class="redondo" data-test="grito" title="Grito de guerra (T)" hidden>📣</button>
-  <button id="b-hacha" class="redondo" data-test="hacha" title="Hachazo para talar (X / clic derecho)">🪓</button>
+  <button id="b-hacha" class="redondo" data-test="hacha" title="Cambiar lo que lleva en la mano (C)"></button>
 
   <div id="dlg-reinos" class="dlg" hidden>
     <div class="caja reinos">
@@ -361,12 +362,22 @@
       <div class="ay-cab"><button data-ay="guia" data-test="ayuda-guia">Guía del Jugador</button><button data-ay="controles" data-test="ayuda-controles">Controles</button><button id="b-cerrar-ayuda">Cerrar</button></div>
       <div id="ay-guia" class="gj"></div>
       <div id="ay-controles" hidden>
-      <button id="b-abrir-buscar" data-test="abrir-buscar" title="Buscar en el juego (Ctrl+K o /)">Buscar en el juego (Ctrl+K o /)</button>
-      <div class="teclas">
+      <button id="b-abrir-buscar" data-test="abrir-buscar" title="Buscar en el juego (Ctrl+K o /)">Buscar en el juego<span class="con-teclado"> (Ctrl+K o /)</span></button>
+      <div class="teclas con-dedo">
+        <div><i class="k">Arrastrar el mapa</i><span>Mover la vista. Con dos dedos, acercar y alejar</span></div>
+        <div><i class="k">Tocar un edificio</i><span>Abrir su panel: mejorar, entrenar, trabajadores</span></div>
+        <div><i class="k">Barra de abajo</i><span>Calles y edificios. Elige, toca el mapa y confirma con el botón verde</span></div>
+        <div><i class="k">Calles</i><span>Arrastra desde la puerta del castillo y pulsa «Construir»</span></div>
+        <div><i class="k">Rey / Ciudad</i><span>Cambiar entre andar con el Rey y ver la ciudad desde arriba</span></div>
+        <div><i class="k">Palanca</i><span>Mover al Rey</span></div>
+        <div><i class="k">Espadas y hacha</i><span>Atacar y talar árboles</span></div>
+        <div><i class="k">«Ver» en un aviso</i><span>Abrir la lista de los últimos avisos</span></div>
+      </div>
+      <div class="teclas con-teclado">
         <div><i class="k"><kbd>W A S D</kbd> / <kbd>flechas</kbd></i><span>Mover al Rey (con <kbd>Mayús</kbd> corre)</span></div>
         <div><i class="k"><kbd>Rueda</kbd> / <kbd>+</kbd> <kbd>−</kbd></i><span>Acercar y alejar el mapa</span></div>
         <div><i class="k"><kbd>Arrastrar</kbd></i><span>Mover la cámara</span></div>
-        <div><i class="k"><kbd>C</kbd></i><span>Llevar la cámara al Rey (sin cambiar de vista)</span></div>
+        <div><i class="k"><kbd>C</kbd></i><span>Desde el aire: llevar la cámara al Rey</span></div>
         <div><i class="k"><kbd>F</kbd></i><span>Colocar el castillo (sin Rey hasta confirmarlo); Enter confirma, Esc cancela</span></div>
         <div><i class="k"><kbd>Q</kbd></i><span>Ver tu castillo</span></div>
         <div><i class="k"><kbd>B</kbd></i><span>Menú de construir · <kbd>1</kbd>-<kbd>0</kbd> elige edificio</span></div>
@@ -379,7 +390,8 @@
         <div><i class="k"><kbd>Clic dcho.</kbd> / <kbd>Q</kbd></i><span>Modo Rey: BLOQUEAR (mantén). Sobre un árbol, hacha</span></div>
         <div><i class="k"><kbd>Espacio</kbd></i><span>Modo Rey: ESQUIVAR (te lanzas y nada te hiere durante el salto)</span></div>
         <div><i class="k"><kbd>R</kbd> / <kbd>F</kbd></i><span>Modo Rey: curarse / recuperar aguante con lo mejor de la mochila</span></div>
-        <div><i class="k"><kbd>X</kbd></i><span>Modo Rey: HACHA para talar el árbol (o clic derecho sobre el árbol; 3 hachazos = madera)</span></div>
+        <div><i class="k"><kbd>C</kbd></i><span>Modo Rey: cambia lo que llevas en la mano (arma, hacha para talar o pico para minerales)</span></div>
+        <div><i class="k"><kbd>X</kbd></i><span>Modo Rey: hachazo rápido sin cambiar de mano (o clic derecho sobre el árbol)</span></div>
         <div><i class="k"><kbd>Mayús</kbd>+<kbd>V</kbd></i><span>Modo Rey en tercera persona: la cámara se inclina detrás del Rey (otra vez para volver a la vista cenital)</span></div>
         <div><i class="k"><kbd>V</kbd></i><span>Cambiar entre modo Rey (cámara pegada al Rey) y vista aérea (cámara libre). Es la única forma de cambiar de vista</span></div>
         <div><i class="k"><kbd>E</kbd></i><span>Capturar bestia agotada · coger huevo del nido · asediar la fortaleza de un paso ajeno</span></div>
@@ -426,7 +438,7 @@
       <div id="op-cuenta" class="op-cuenta" data-test="op-cuenta"></div>
       <div id="op-admin-codigo" class="op-cuenta"><span>Código de administrador (solo para el creador del juego)</span><input id="codigo-admin" type="password" maxlength="40" autocomplete="off" data-test="codigo-admin" /><button id="b-admin" class="mini" data-test="b-admin">Activar</button></div>
       <button id="b-abrir-trucos" hidden data-test="abrir-trucos">Trucos de administrador (F9)</button>
-      <p class="creditos">Era de las Guerras <span id="version"></span> · Música: RandomMind · Efectos: Kenney (kenney.nl) · todo CC0, gracias.</p>
+      <p class="creditos">Era de las Guerras <span id="version"></span> · Música: Kistol, RandomMind, cynicmusic y otros · Efectos: Kenney (kenney.nl) y rubberduck · todo CC0, gracias.</p>
       <div class="fila"><button id="b-cerrar-opciones" class="primario">Cerrar</button></div>
     </div>
   </div>
