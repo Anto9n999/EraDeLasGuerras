@@ -80,7 +80,7 @@ const ARTE: Record<string, string[]> = {
   roca: ['............', '............', '....kkkk....', '..kkssllkk..', '.ksssslllsk.', 'kssSsssslssk', 'ksSSsssssssk', 'kSSSSsssSssk', '.kkkkkkkkkk.', '............', '............', '............'],
   balanza: ['.....kk.....', '.kkkkyykkkk.', '.ky..yy..yk.', '.ky..yy..yk.', 'kyyk.yy.kyyk', 'kyyk.yy.kyyk', 'kkkk.yy.kkkk', '.....yy.....', '.....yy.....', '...kkyykk...', '..kyyyyyyk..', '..kkkkkkkk..'],
   puno: ['............', '...kkkkkk...', '..kpkpkpkk..', '..kpkpkpkpk.', '.kkpkpkpkpk.', 'kppkkkkkkpk.', 'kppppppppk..', 'kppppppppk..', '.kppppppk...', '..kppppk....', '..kpppk.....', '..kkkkk.....'],
-  hueso: ['.kk......kk.', 'kwwk....kwwk', 'kwwwk..kwwwk', '.kwwwkkwwwk.', '..kwwwwwwk..', '...kwwwwk...', '...kwwwwk...', '..kwwwwwwk..', '.kwwwkkwwwk.', 'kwwwk..kwwwk', 'kwwk....kwwk', '.kk......kk.'],
+  hueso: ['............', '.......kk...', '......kwwkk.', '......kwwwwk', '.......kwwwk', '......kwskk.', '.....kwsk...', '.kkkkwsk....', 'kwwwwsk.....', 'kswwwk......', '.kkswk......', '...kk.......'],
   bandera: ['.k..........', '.kkkkkkkk...', '.krrrrrrrk..', '.krrrrrrrrk.', '.krrrrrrrk..', '.krrrrrrk...', '.kkkkkkk....', '.kn.........', '.kn.........', '.kn.........', '.kn.........', '.kk.........'],
   carne: ['......kkk...', '....kkrrrk..', '...krrrrrrk.', '..krrwrrrrk.', '..krrrrrrrk.', '..krrrrrrk..', '..kkrrrrk...', '.kwk.kkk....', 'kwwk........', 'kwk.........', '.k..........', '............'],
   gente: ['..kk....kk..', '.kppk..kppk.', '.kppk..kppk.', '..kk....kk..', '.kbbk..krrk.', 'kbbbbkkrrrrk', 'kbbbbkkrrrrk', 'kbbbbkkrrrrk', '.kbbk..krrk.', '.kk.k..k.kk.', '.k..k..k..k.', '............'],

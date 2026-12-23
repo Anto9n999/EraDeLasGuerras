@@ -208,7 +208,7 @@ button.ed.caro:hover { opacity: 0.85; }
 .tropas { display: grid; gap: 6px; margin-top: 8px; }
 button.tropa { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; text-align: left; padding: 6px 8px; }
 button.tropa > img { width: 40px; height: 40px; object-fit: contain; }
-button.tropa span { display: grid; gap: 2px; }
+button.tropa > span { display: grid; gap: 2px; } /* solo la columna del texto: los costes de dentro van en línea, cada número junto a su icono */
 button.tropa small { font-size: 13px; color: var(--tenue); display: flex; gap: 6px; flex-wrap: wrap; }
 
 #guia { padding: 10px 12px; font-size: 14px; color: var(--tenue); animation: entrar 0.4s; border-color: var(--latón-osc); }
@@ -1605,7 +1605,7 @@ body.m-rey #hud-rpg { flex-wrap: wrap; max-width: 330px; }
 .eqr-grid { display: grid; grid-template-columns: 210px 250px 1fr; gap: 14px; align-items: start; }
 .eqr-pj { text-align: center; padding: 10px; background: rgba(90,60,30,.08); border: 1px solid var(--borde); border-radius: 4px; }
 .eqr-figura { height: 150px; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 85%, rgba(58,42,20,.25), transparent 60%); }
-.eqr-figura img { width: 128px; height: 128px; image-rendering: pixelated; }
+.eqr-figura img { width: 144px; height: 144px; image-rendering: pixelated; }
 .eqr-pj b { display: block; font-size: 16px; } .eqr-pj > small { color: var(--tenue); }
 .eqr-pj dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; margin: 10px 0 0; text-align: left; font-size: 13px; }
 .eqr-pj dt { color: var(--tenue); } .eqr-pj dd { margin: 0; font-weight: 700; }

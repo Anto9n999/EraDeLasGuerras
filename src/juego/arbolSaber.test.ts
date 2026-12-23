@@ -117,4 +117,12 @@ describe('Árbol del Saber', () => {
   it('todas las eras tienen bastante que aprender (sin contar piezas sueltas del Rey)', () => {
     for (let e = 1; e <= 6; e++) expect(AS.NODOS_S.filter((n) => n.era === e && n.tipo !== 'pieza').length, `era ${e}`).toBeGreaterThanOrEqual(30);
   });
+  it('los decimales van con coma', () => {
+    for (const n of AS.NODOS_S) expect(n.desc ?? '', n.id).not.toMatch(/\d\.\d/);
+  });
+  it('el próximo hito no anuncia un edificio que el tutorial ya ha abierto', () => {
+    const s = AS.nuevo(); AS.alcanzarHitos(s, 8, 1); expect(AS.siguienteHito(s)!.eds).toContain('ed:cuartel');
+    s.ap.push('ed:cuartel'); expect(AS.siguienteHito(s)!.eds).toContain('ed:almacen');
+    AS.alcanzarHitos(s, 12, 1); expect(AS.siguienteHito(s)!.eds).toContain('ed:almacen'); // el hito se sigue cobrando igual
+  });
 });

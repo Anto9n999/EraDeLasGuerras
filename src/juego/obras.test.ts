@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as E from './economia';
 import * as O from './obras';
+import * as AN from './andar';
 import * as TR from './transporte';
 
 const ciudad = (): E.Ciudad => ({ nombre: 'x', x: 100, y: 100, radio: 14, nivel: 1 });
@@ -46,6 +47,18 @@ describe('obras con obreros (v0.45)', () => {
   });
 });
 
+describe('obras a las que no se puede llegar', () => {
+  it('lo dice y, si se abre paso, los obreros vuelven a intentarlo y la acaban', () => {
+    const e = E.nuevaEconomia(), c = ciudad(); e.obreros = []; let muro = true;
+    const lejos = (x: number, y: number) => Math.max(Math.abs(x - 114), Math.abs(y - 103)), pisable = (x: number, y: number) => !muro || lejos(x, y) < 2 || lejos(x, y) > 4; // la obra, rodeada
+    const b: E.Edificio = { id: 7, tipo: 'casa', x: 113, y: 101, nivel: 1, obra: 10, obraTotal: 10, factor: 1, falta: { madera: 20 } }; e.edificios.push(b);
+    const anda = (seg: number) => { for (let t = 0; t < seg; t += 0.25) { e.poblacion = 5; AN.reponer(); O.actualizarObreros(e, c, 0.25, O.VEL_OBRERO, pisable); E.simular(e, c, 0.25); } }; // sin vecinos nuevos: los mismos obreros
+    anda(60); expect(b.obra).toBe(10);
+    for (const o of e.obreros!) { o.estado = 'libre'; o.obj = undefined; o.noLlega = [7]; }
+    expect(O.sinCamino(e, 7)).toBe(true);
+    muro = false; AN.olvidarRutas(); anda(600); expect(b.obra).toBeLessThanOrEqual(0); expect(O.sinCamino(e, 7)).toBe(false);
+  });
+});
 describe('caravanas (v0.45)', () => {
   it('tardan según la distancia y llegan con su carga', () => {
     const t = TR.nuevoTransporte();

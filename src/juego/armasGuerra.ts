@@ -191,6 +191,11 @@ export const NOMBRE_EFECTO: Record<EfectoArma, string> = {
   sangrado: 'hace sangrar', quemadura: 'quema', veneno: 'envenena', aturdir: 'aturde', congelar: 'congela y frena', rayo: 'el rayo salta a 2 enemigos más',
   robo: 'roba vida', retroceso: 'empuja lejos', perforar: 'atraviesa', bendito: '×1,5 contra las criaturas de la noche', critico: '25 % de golpe crítico (×2)',
 };
+/** Los efectos que el texto no ha dicho ya («barrido pesado: hace sangrar» no repite «hace sangrar»). */
+export function conEfectos(texto: string, ef: EfectoArma[]): string {
+  const l = ef.map((e) => NOMBRE_EFECTO[e]).filter((t) => !texto.includes(t));
+  return l.length ? `${texto} · ${l.join(', ')}` : texto;
+}
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 
 export interface PiezaGuerra {
@@ -210,7 +215,7 @@ function generar(): PiezaGuerra[] {
       const vel = Math.round(((d.vel ?? 0) + (M.vel ?? 0)) * 100) / 100 || undefined;
       out.push({ id: `rg_${t}_${m}`, hueco: 'arma', nombre: `${d.nombre} ${M.de}`, nivel: M.nivel, coste: M.coste, mat: M.mat, ataque, vel, rareza: M.rareza, tier: M.tier, material: m, tipo: t, era: d.era,
         golpe, efectos: ef, soloBotin: false,
-        desc: `T${M.tier} · +${ataque} de ataque${vel ? ` · ${vel > 0 ? '+' : ''}${Math.round(vel * 100)} % velocidad` : ''} · ${d.desc}${M.rasgo ? ` · ${M.nombre.toLowerCase()}: ${M.rasgo}` : ''}${ef.length ? ` · ${ef.map((e) => NOMBRE_EFECTO[e]).join(', ')}` : ''}` });
+        desc: conEfectos(`T${M.tier} · +${ataque} de ataque${vel ? ` · ${vel > 0 ? '+' : ''}${Math.round(vel * 100)} % velocidad` : ''} · ${d.desc}${M.rasgo ? ` · ${M.nombre.toLowerCase()}: ${M.rasgo}` : ''}`, ef) });
     }
   }
   for (const m of MATS_ARMADURA) {

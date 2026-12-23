@@ -80,7 +80,7 @@ const INICIO = M.inicio();
 import { PEINADOS, BARBAS, MARCAS, OJOS, COMPLEMENTOS } from './render/sprites';
 import { claveRey, ponAspectoRey, retratoRey } from './render/retratoRey';
 import { reyHD } from './render/reyHD';
-import { deco, crearTodo, rey as spritesRey, reyPiel, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
+import { deco, crearTodo, rey as spritesRey, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as BS from './juego/blason';
 import { conNieve as spriteNevado } from './render/fachadasCasas';
 import { casaDe as casaVecino, vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, componerLado, ED_W, molinoGira } from './render/edificios';
@@ -250,6 +250,7 @@ import * as ESP from './juego/esperanza';
 import * as ACO from './juego/acogida';
 import * as RD from './juego/rendimiento';
 import * as ESC3D from './tres/escala';
+import { esDescarga } from './tres/descarga';
 import * as FAM from './juego/familias';
 import * as JUS from './juego/justicia';
 import * as EVM from './juego/eventosMapa';
@@ -2166,7 +2167,7 @@ let mueve3 = 0, mira3 = [0, 0, 1];
 let anclaZoom: [number, number] | null = null; // punto de la pantalla que se queda quieto al acercar o alejar
 function cargarVista3D() {
   if (v3d || v3dCarga) return; v3dCarga = true; const programas = import('./tres/lejos').then((L) => L.compilarLejos($<HTMLCanvasElement>('juegolejos'))); programas.catch(() => { /* salta más abajo */ });
-  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), await programas, v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar('Este navegador no puede mostrar el juego en 3D (necesita WebGL 2): sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
+  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), await programas, v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar(esDescarga(e) ? 'No se ha podido descargar el mundo en 3D: sale el dibujo antiguo. Revisa tu conexión y recarga la página.' : 'Este navegador no puede mostrar el juego en 3D: sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
 }
 /** ¿ese movimiento del mapa va hacia la izquierda de la pantalla? (con la cámara girada no basta con mirar la x) */
 function aIzq3(dx: number, dy: number) { if (!en3D()) return dx < 0; const g = v3d!.motor.cam.giro; return dx * Math.sin(g) - dy * Math.cos(g) < 0; }
@@ -2567,6 +2568,7 @@ addEventListener('keydown', (e) => {
   if (['KeyB', 'KeyK', 'KeyG'].includes(e.code) && estado.modo === 'rey' && estado.ciudad && !escribiendo()) { cambiarModo('aerea'); avisar('Vista libre: construye y organiza la defensa. Pulsa V para volver al Rey.'); }
   if (['KeyU', 'KeyY'].includes(e.code) && estado.modo === 'aerea' && !escribiendo()) cambiarModo('rey');
   if (e.code === 'KeyQ' && estado.modo !== 'rey') verCiudad();
+  if (e.code === 'Escape' && document.getElementById('rueda')?.hidden === false) { cerrarRueda(false); A.sonar('menu-cerrar', 0.6); return; }
   if (e.code === 'Escape' && document.getElementById('dlg-equipo-rey')?.hidden === false) { $('dlg-equipo-rey').hidden = true; return; }
   if (e.code === 'Tab' && estado.modo === 'rey' && estado.ciudad) { e.preventDefault(); const dq = document.getElementById('dlg-equipo-rey'); if (dq && !dq.hidden) { dq.hidden = true; A.sonar('menu-cerrar'); } else abrirEquipoRey(); }
   if (e.code === 'KeyR' && colocando && !escribiendo()) girarNuevo();
@@ -2577,7 +2579,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyY') abrirRey();
   if (e.code === 'KeyI') abrirImperios();
   if (e.code === 'KeyU') abrirMochila();
-  if (e.code === 'KeyT' && !e.repeat) { if (estado.modo === 'rey' && estado.ciudad) abrirRueda(); else gritoDeGuerra(); } // v0.99.213: en la vista RPG, rueda de órdenes
+  if (e.code === 'KeyT' && !e.repeat) { if (estado.modo === 'rey' && estado.ciudad) abrirRueda(true); else gritoDeGuerra(); } // v0.99.213: en la vista RPG, rueda de órdenes
   if (e.code === 'KeyK') alternarCaminos();
   if (e.code === 'F9') { e.preventDefault(); abrirTrucos(); }
   teclas.add(e.code);
@@ -4778,7 +4780,7 @@ function bestiarioReinosHtml() {
 }
 function bestiarioHtml() {
   const n = estado.noche, dia = diaReino(), pob = Math.floor(estado.eco.poblacion), nivel = NC.nivelNoche(pob);
-  return `<div class="dato">🌙 Día <b>${dia}</b> de tu reino · <b>${pob}</b> habitantes (cuantos más, más monstruos y más distintos) · 🧪 elixir: <b>${n.elixir}</b> dosis · ${NC.ORDEN_POCIMAS.map((p) => `${NC.POCIMAS[p].icono} ${n.pocimas[p] ?? 0}`).join(' · ')} · 🎭 cambiapieles cazados: ${n.cazados} · vecinos perdidos: ${n.victimas}</div><div class="arb-hab">${NC.ORDEN_NOC.map((t) => {
+  return `<div class="dato">🌙 Día <b>${dia}</b> de tu reino · <b>${pob}</b> habitantes (cuantos más, más monstruos y más distintos) · 🧪 elixir: <b>${n.elixir}</b> dosis${NC.ORDEN_POCIMAS.filter((p) => n.pocimas[p]).map((p) => ` · ${esc(NC.POCIMAS[p].nombre)}: <b>${n.pocimas[p]}</b>`).join('')} · 🎭 cambiapieles cazados: ${n.cazados} · vecinos perdidos: ${n.victimas}</div><div class="arb-hab">${NC.ORDEN_NOC.map((t) => {
     const d = NC.NOCTURNOS[t], visto = n.vistos.includes(t);
     return `<div class="arb-hrama"><div class="rama-t">${visto ? d.icono + ' ' + d.nombre : '❓ ???'}</div><small>Aparece con ${NC.pobDe(t)} habitantes${nivel >= d.dia ? ' · <b>ya ronda</b>' : ''}</small>${visto ? `<p>${d.desc}</p><p class="arb-abre">Contra: ${d.contra}</p>` : '<p>Aún no lo has visto. Llegará cuando el pueblo crezca.</p>'}</div>`;
   }).join('')}</div>${bestiarioReinosHtml()}${islasHtml()}`;
@@ -7954,6 +7956,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   { if (solapan(r, pasoCastillo(rectCastillo(c), 2))) return 'Delante de la puerta del castillo hay que dejar paso.'; } // v0.99.7
   if (!plat && !CA.PISABLES.has(tipo)) { // v0.99.7: los edificios son sólidos (lo que va sobre una plataforma se sube por su escalera): ninguna puerta puede quedar tapada
     const puerta = HU.puertaRect({ tipo, x, y }, rot);
+    if (solapan(puerta, rectCastillo(c)) || AZ.en(estado.eco, puerta.x, puerta.y) || AZ.en(estado.eco, puerta.x + 1, puerta.y)) return 'La puerta quedaría contra el castillo: deja una casilla libre delante.';
     if (estado.eco.edificios.some((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(puerta, rectEd(b)))) return 'La puerta quedaría tapada por otro edificio (deja una casilla libre delante).';
     const tapa = estado.eco.edificios.find((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(r, HU.puertaRect(b)));
     if (tapa) return `Taparías la puerta de ${E.DEF[tapa.tipo].nombre.toLowerCase()} (deja una casilla libre delante).`;
@@ -8139,6 +8142,7 @@ function botonesPrioridad(p = OB.PRIO_NORMAL) {
 function textoObra(id: number, falta?: Coste) {
   if ((id === OB.ID_CASTILLO ? estado.ciudad?.mejora?.prioridad : estado.eco.edificios.find((b) => b.id === id)?.prioridad) === 0) return '⏸ Obra en pausa: los obreros no vendrán hasta que le quites la pausa.';
   const n = OB.trabajando(estado.eco, id), lleva = (estado.eco.obreros ?? []).filter((o) => o.obj === id && o.estado === 'lleva').length;
+  if (OB.sinCamino(estado.eco, id)) return '⚠ Los obreros no pueden llegar a la puerta: hazles paso o derriba la obra y ponla en otro sitio.';
   if (falta && !OB.vacia(falta)) return `🧱 Faltan por llevar: ${E.RECURSOS.filter((r) => falta[r]).map((r) => `${Math.ceil(falta[r]!)} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}${lleva ? ` · ${lleva} obrero${lleva > 1 ? 's' : ''} de camino` : ' · esperando obreros libres'}`;
   const b = estado.eco.edificios.find((e) => e.id === id), mz = b?.despejar?.length ?? 0;
   if (mz) return n ? `🪓 ${n} obrero${n > 1 ? 's' : ''} despejando el terreno: quedan ${mz} matas y árboles` : `🌳 Hay que despejar ${mz} matas y árboles: esperando obreros libres`;
@@ -8789,7 +8793,7 @@ function pintarPanel() {
       <div class="dato">Trabajando <b>${E.asignados(eco)}</b> · <b style="color:${E.libres(eco) ? 'var(--aviso)' : 'var(--bien)'}">${E.libres(eco)} sin trabajo</b> <button data-acc="repartir">Repartir solos</button></div>
       <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso (castillo <b>${E.cabeCastillo(c.nivel)}</b>${E.capacidad(eco, c) > E.cabeCastillo(c.nivel) ? `, almacenes <b>${E.capacidad(eco, c) - E.cabeCastillo(c.nivel)}</b>` : ': haz almacenes para guardar más'})</div>
-      <div class="dato">👷 Obreros <b>${(eco.obreros ?? []).length}</b> · ${(eco.obreros ?? []).filter((o) => o.estado !== 'libre').length} ocupados</div>
+      <div class="dato">👷 Obreros <b>${(eco.obreros ?? []).length}</b> · ${((n) => `${n} ${n === 1 ? 'ocupado' : 'ocupados'}`)((eco.obreros ?? []).filter((o) => o.estado !== 'libre').length)}</div>
       ${sig ? (() => { const t = tamTras(c, c.nivel + 1), a = tamCastillo(c.tam ?? c.nivel), b = tamCastillo(t), e = estorbanCastillo(c, t); return `<div class="dato">${a.w === b.w && a.h === b.h ? `Núcleo: <b>${a.w}×${a.h}</b> casillas · al mejorar gana altura${AZ.cabida(c.nivel + 1) ? ` y admite <b>${AZ.cabida(c.nivel + 1)}</b> estancias` : ''}` : `Núcleo: <b>${a.w}×${a.h}</b> casillas → <b>${b.w}×${b.h}</b>`}${e.eds.length || e.muros ? ' · <span style="color:var(--mal)">hay edificios en medio: déjale sitio</span>' : ''}</div>`; })() : ''}
       ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) && OFR.completa(faltaOfrenda(c)) && IG.tienePara(eco, IG.pideCastillo(c.nivel + 1)) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}
       ${pliegue('estancias', 'Estancias del castillo', AZ.abierto(E.eraDe(eco), c.nivel) ? `<div class="dato">Estancias del castillo <b>${AZ.cuantas(eco)} / ${AZ.cabida(c.nivel)}</b> · hasta <b>${AZ.plantasMax(c.nivel)}</b> plantas</div>${AZ.resumen(eco).length ? `<p class="nota">${AZ.resumen(eco).join(' · ')}</p>` : ''}<div class="acciones"><button data-acc="ampliar-castillo" data-test="ampliar-castillo">Ampliar el castillo</button></div>` : `<p class="nota">Desde la Era del Hierro, con el castillo a nivel ${AZ.NIVEL_MIN}, podrás ampliarlo a tu gusto con salones, torres y más estancias.</p>`)}
@@ -9154,6 +9158,8 @@ $('panel-ed').addEventListener('click', (e) => {
 });
 
 montarSonidosUI(); // v0.99.350: sonidos de la interfaz (sonidosUI.ts)
+/** dónde empiezan (en vertical) las barras de abajo que estén abiertas: los letreros salen por encima */
+const topeBarras = () => Math.min(innerHeight, ...['ci-barra', 'tira-ed', 'barra-trazo', 'barra-campos'].map((id) => document.getElementById(id)?.getBoundingClientRect()).map((r) => (r?.height ? r.top : innerHeight)));
 // v0.99.204: cartel de ayuda propio (papel) al pasar el cursor por cualquier cosa con «title»: sale al momento y se lee mejor
 {
   const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.append(tip);
@@ -9166,10 +9172,10 @@ montarSonidosUI(); // v0.99.350: sonidos de la interfaz (sonidosUI.ts)
     const t = el.dataset.tip; if (!t) return ocultar();
     dueño = el; const k = t.indexOf(':');
     tip.innerHTML = k > 0 && k < 40 ? `<b>${esc(t.slice(0, k))}</b>${esc(t.slice(k + 1))}` : esc(t);
-    tip.hidden = false;
+    tip.hidden = false; tip.style.left = '0'; // pegado a la derecha se estrecharía y se mediría mal
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     let x = r.right + 10, y = r.top + r.height / 2 - h / 2;
-    if (x + w > innerWidth - 6 || r.bottom > innerHeight - 90) // v0.99.349: lo de abajo (barra de mando), encima y no tapando la pestaña de al lado { x = r.left + r.width / 2 - w / 2; y = r.top - h - 8; if (y < 6) y = r.bottom + 8; }
+    if (x + w > innerWidth - 6 || r.bottom > innerHeight - 90 || el.closest('#barra-trazo, #barra-campos')) { x = r.left + r.width / 2 - w / 2; y = Math.min(r.top, el.closest('#ci-barra') ? topeBarras() : r.top) - h - 8; if (y < 6) y = r.bottom + 8; } // v0.99.349: lo de abajo (barra de mando), encima y no tapando la pestaña de al lado
     tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, x))}px`; tip.style.top = `${Math.max(6, Math.min(innerHeight - h - 6, y))}px`;
   });
   document.addEventListener('pointerdown', ocultar);
@@ -9228,7 +9234,7 @@ function pintarInventarioRec(todo = false) {
     }).join(''); };
   if (invPest === 'materiales') html = E.RECURSOS.map((r) => {
     const ok = disponibleRec(r), v = Math.floor(eco.rec[r]);
-    return fila(`<img src="${iconoRecurso[r]}" alt="">`, E.NOMBRE_RECURSO[r], ok ? DESC_REC[r] ?? '' : 'Aún no lo conoces: llega en eras más avanzadas.', `<b>${v}</b>${r === 'oro' ? '' : `<small>/${cap}</small>`}<small class="${t[r] < 0 ? 'neg' : 'pos'}">${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min</small>`, r, ok);
+    return fila(`<img src="${iconoRecurso[r]}" alt="">`, E.NOMBRE_RECURSO[r], ok ? DESC_REC[r] ?? '' : 'Aún no lo conoces: llega en eras más avanzadas.', `<b>${v}</b>${r === 'oro' ? '' : `<small>/${cap}</small>`}<small class="${E.textoRitmo(t[r])[0] === '-' ? 'neg' : 'pos'}">${E.textoRitmo(t[r])}/min</small>`, r, ok);
   }).join('') + (E.eraDe(eco) >= 4 || IND.MERCS.some((k) => (eco.merc?.[k] ?? 0) > 0) ? mercs() : '');
   else if (invPest === 'minerales') html = MI.NOMBRE_TIER.map((nt, tier) => {
     const ids = MI.mineralesTier(tier), vistos = ids.filter((k) => eq.vistos?.[k]).length;
@@ -9305,8 +9311,8 @@ function pintarRecursos() {
     pulsoRecurso(r, v);
     { const q = $('r-' + r), h = r === 'oro' ? `${v}` : `${v}<span class="cap">/${cap}</span>`; if (q.dataset.h !== h) { q.dataset.h = h; q.innerHTML = h; } clase(q, r !== 'oro' && v >= cap ? 'lleno' : ''); }
     const tt = $('t-' + r);
-    texto(tt, `${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}${estrecha ? '' : '/min'}`);
-    clase(tt, t[r] < 0 ? 'neg' : '');
+    const rt = E.textoRitmo(t[r]); texto(tt, `${rt}${estrecha ? '' : '/min'}`);
+    clase(tt, rt[0] === '-' ? 'neg' : '');
   }
   pintarFijados();
   if (document.getElementById('dlg-inv-rec')?.hidden === false && performance.now() - invRecT > 1000) { invRecT = performance.now(); pintarInventarioRec(); }
@@ -11822,9 +11828,10 @@ function pintarCompsRueda() {
   el.innerHTML = cs.length ? `<small>Compañía (1-9 o rueda del ratón)</small>` + cs.map((c, i) => `<button class="rd-comp ${i === ruedaComp ? 'sel' : ''} ${DST.enApuros(c) ? 'hambre' : ''}" data-rd-comp="${i}"><kbd>${i + 1}</kbd><b>${esc(c.nombre)}</b><span>${MD.rango(c.rango).nombre} ${esc(c.oficial)} · ${miembrosDe(c).length} soldados${c.escolta ? ' · escolta' : c.mision ? (c.mision.tipo === 'guardia' ? ' · protege un enclave' : ' · punto de control') : ''}</span>${c.escolta ? '' : `<em>${DST.estadoViveres(c)}</em>`}</button>`).join('')
     : '<small>Sin oficiales: las tropas solo te siguen o defienden el castillo. Nombra oficiales para dividir el ejército.</small>';
 }
-let ruedaSel = -1, ruedaPunto: { x: number; y: number } | null = null, ruedaCx = 0, ruedaCy = 0;
-function abrirRueda() {
-  let w = document.getElementById('rueda');
+let ruedaSel = -1, ruedaPunto: { x: number; y: number } | null = null, ruedaCx = 0, ruedaCy = 0, ruedaConT = false;
+/** conT: abierta manteniendo la tecla (se elige al soltarla); si no, con un clic en la barra */
+function abrirRueda(conT = false) {
+  let w = document.getElementById('rueda'); ruedaConT = conT;
   if (!w) {
     w = document.createElement('div'); w.id = 'rueda';
     const R = 150;
@@ -11844,7 +11851,7 @@ function marcarRueda(x: number, y: number) {
   if (x >= 0 && Math.hypot(dx, dy) > 40) { const n = ORDENES_RUEDA.length; ruedaSel = Math.round(((Math.atan2(dy, dx) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / n)) % n; }
   w.querySelectorAll<HTMLElement>('.rd-op').forEach((b, i) => b.classList.toggle('sel', i === ruedaSel));
   const o = ORDENES_RUEDA[ruedaSel], c = w.querySelector('.rd-centro')!;
-  c.innerHTML = o ? `<b>${o.nombre}</b><small>${o.desc}</small>` : `<b>Órdenes</b><small>${TACTIL ? 'Toca una' : 'Suelta T sobre una'}</small>`;
+  c.innerHTML = o ? `<b>${o.nombre}</b><small>${o.desc}</small>` : `<b>Órdenes</b><small>${TACTIL ? 'Toca una' : ruedaConT ? 'Suelta T sobre una' : 'Elige una · Esc para cerrar'}</small>`;
 }
 function cerrarRueda(ejecutar: boolean) {
   const w = document.getElementById('rueda'); if (!w || w.hidden) return;
@@ -11974,8 +11981,8 @@ function usarItemEquipo(id: string) {
 function pintarEquipoRey() {
   const d = document.getElementById('dlg-equipo-rey'); if (!d) return;
   const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r), ex = estado.mil.reyExtra;
-  const sk = skinRey(), pj = reyPiel[sk][0][0].toDataURL();
-  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id); return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${x.desc}">${iconoEquipo(id, x.id, 40)}<span><small>${x.nombre}</small><b>${id ? esc(datosItem(id, x.id).nombre) : '—'}</b></span></button>`; }).join('');
+  const pj = spriteReyActual(0, 0).toDataURL(); // el mismo muñeco que anda por el mapa
+  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${x.desc}">${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:40px;height:40px;image-rendering:pixelated">` : iconoEquipo(id, x.id, 40)}<span><small>${x.nombre}</small><b>${id ? esc(datosItem(id, x.id).nombre) : espada ? 'Espada de siempre' : '—'}</b></span></button>`; }).join('');
   const ops = opcionesHueco(eqHueco), puesto = huecoDe(eqHueco), mios = eqHueco === 'escudo' ? new Set(r.escudos ?? []) : null;
   const lista = `<button class="eqr-item quitar" data-eqr-item="-" title="Quitar">${'<span class="eqr-vacio" style="width:36px;height:36px"></span>'}<small>Nada</small></button>` + ops.map((id) => {
     const x = datosItem(id, eqHueco), mio = !mios || mios.has(id), no = !mio ? EQ.motivoNoEscudo(id, nv, E.tiene(estado.eco, 'herreria'), (c) => E.puedePagar(estado.eco, c), [...(r.escudos ?? [])]) : null;
@@ -15354,7 +15361,7 @@ function lugarFlecha(): { x: number; y: number; nombre: string } | null {
 }
 function spriteReyActual(dir: number, fr: number) {
   const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa;
-  return spritesReyAsp(sk, ropaA)[dir][fr];
+  return spritesReyAsp(sk, ropaA, eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null)[dir][fr];
 }
 function entrarCastillo() {
   const c = castilloCercaRey(); if (!c) return;
@@ -19405,14 +19412,18 @@ function sinArboles(): TU.CtxTut['sinArboles'] {
   const v = BA.arbolesDe(granjaCampos() ?? l[0]).length; if (v && estado.eco.rec.oro < costeBrotes(v)) return null;
   return granjaCampos()?.tipo !== 'aserradero' ? 'cerrada' : v ? 'plantar' : 'elegir';
 }
+/** tutorial: si en este paso ya se ha abierto el panel que pide (en el de los trabajadores, el de la granja acabada) */
+let tutPanel = { paso: '', visto: false };
 function contextoTut(): TU.CtxTut {
-  const eco = estado.eco, tipos: Record<string, boolean> = {};
+  const eco = estado.eco, tipos: Record<string, boolean> = {}, paso = TU.NUCLEO[estado.tutorial.paso]?.id ?? '', panel = !$('panel-ed').hidden && seleccion !== null;
+  if (paso !== tutPanel.paso) tutPanel = { paso, visto: false };
+  if (panel && (paso !== 'trabajadores' || eco.edificios.some((b) => b.id === seleccion && b.tipo === 'granja' && b.obra <= 0))) tutPanel.visto = true;
   for (const b of eco.edificios) tipos[b.tipo] = true;
   const dlg = (id: string) => !$(id).hidden;
   tutInicio ??= { x: cam.x, y: cam.y };
   return {
     movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('tira-ed').hidden, dlgFundar: dlg('dlg-fundar'),
-    colocando, tiene: tipos, panelAbierto: !$('panel-ed').hidden && seleccion !== null, asignados: eco.edificios.some((b) => b.asig !== undefined && b.asig > 0 && E.DEF[b.tipo].trabajadores > 0),
+    colocando, tiene: tipos, panelAbierto: panel, panelVisto: tutPanel.visto && !panel ? paso : null,
     dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0, suelta: !!eco.caminos?.length, granjaEnObras: !eco.edificios.some((b) => b.tipo === 'granja' && b.obra <= 0), sinArboles: sinArboles(),
     piezas: estado.desbloqueado, movil: TACTIL,
   };
@@ -19455,11 +19466,11 @@ function actualizarTutorial() {
   if (p.id !== tutPasoMostrado) {
     tutPasoMostrado = p.id; A.sonar('clic', 0.4);
     const n = TU.nucleoTerminado(tu) ? '' : `Paso ${tu.paso + 1} de ${TU.NUCLEO.length}`;
-    $('tut-titulo').textContent = p.titulo; $('tut-n').textContent = n; $('tut-ok').hidden = !p.manual;
+    $('tut-titulo').textContent = p.titulo; $('tut-n').textContent = n;
     $('tut-ok').textContent = p.id === 'fin' ? '¡A jugar!' : 'Entendido';
     $('tut-saltar').textContent = TU.nucleoTerminado(tu) ? 'Ocultar consejos' : 'Saltar tutorial';
   }
-  $('tut-texto').textContent = p.texto(TACTIL, c);
+  $('tut-texto').textContent = p.texto(TACTIL, c); $('tut-ok').hidden = !p.manual && !p.entendido?.(c);
   // señalar el elemento
   const sel = focoMenu(p.foco?.(c) ?? null), el = sel ? document.querySelector<HTMLElement>(sel) : null, r = el && !el.hidden ? el.getBoundingClientRect() : null;
   const foco = $('tut-foco'), cj = $('tut-caja');
@@ -19965,7 +19976,7 @@ function pintarCartel(cx: number, cy: number) {
   el.hidden = false;
   el.innerHTML = `<b style="color:${c.color}">${c.titulo}</b><br>${c.sub}`;
   el.style.left = Math.min(cx + 14, innerWidth - 240) + 'px';
-  el.style.top = (cy + 14) + 'px';
+  const h = el.offsetHeight; el.style.top = (cy + 14 + h > topeBarras() - 4 ? Math.max(6, cy - h - 10) : cy + 14) + 'px'; // junto a las barras de abajo, encima del cursor
 }
 
 /** Imperios que el jugador ya conoce (descubiertos explorando, o con los que ya trató). */

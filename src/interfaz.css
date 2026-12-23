@@ -276,7 +276,7 @@ body.ci #panel-ed .pe-pie .pe-mejora:disabled { color: #5a4a30; background: #e2d
 @media (max-width: 760px) { .pe-pie { flex-wrap: wrap; } body.ci #panel-ed .pe-pie .pe-mejora { flex: 1 1 100%; } body.ci:has(#guia:not([hidden])) #aviso { top: calc(var(--ci-alto) + 132px) !important; } }
 
 /* móvil, el mapa: arriba, los recursos enteros (en vertical, en su propia fila); el objetivo, en una línea */
-.ts-cerrar kbd { font: inherit; color: inherit; background: none; border: 0; padding: 0; box-shadow: none; }
+.ts-cerrar kbd { white-space: pre; /* el espacio de « · Esc» */ font: inherit; color: inherit; background: none; border: 0; padding: 0; box-shadow: none; }
 .apartados section .miembros { max-height: none; }
 @media (max-width: 999px) {
   #ci-top .ci-m { width: 40px; height: 40px; }
