@@ -5,7 +5,7 @@
 import { fuera } from '../mundo/despejado';
 import { azar, T, ALTO } from '../mundo/mundo';
 import type { Recurso } from './economia';
-import { quedaTiempo, registrar, centroCelda } from './presupuestoCelda';
+import { mirarCelda, registrar, centroCelda } from './presupuestoCelda';
 
 
 /** Casillas por las que se navega (el arrecife y las cascadas no). */
@@ -77,7 +77,7 @@ function tesorosEn0(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: 
   for (let j = Math.floor((y0 - 70) / CELDA_TESORO); j <= Math.floor((y1 + 70) / CELDA_TESORO); j++)
     for (let i = Math.floor((x0 - 70) / CELDA_TESORO); i <= Math.floor((x1 + 70) / CELDA_TESORO); i++) {
       const k = i + ',' + j;
-      if (!cacheT.has(k)) { if (!quedaTiempo()) continue; cacheT.set(k, tesoroDeCelda(i, j, tipoEn)); }
+      if (!cacheT.has(k) && !mirarCelda(cacheT, k, () => tesoroDeCelda(i, j, tipoEn))) continue;
       const t = cacheT.get(k);
       if (t && t.x >= x0 && t.x <= x1 && t.y >= y0 && t.y <= y1) out.push(t);
     }

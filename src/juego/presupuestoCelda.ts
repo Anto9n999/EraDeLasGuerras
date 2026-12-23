@@ -2,7 +2,7 @@
  *  (deterministas y recordadas); la primera vez que se mira una celda hay que generar el terreno de alrededor y eso daba
  *  tirones al avanzar rápido. Mientras se dibuja, el juego pone un límite de tiempo: las celdas nuevas que no caben se
  *  miran en los fotogramas siguientes (están fuera de la pantalla, no se nota). Sin límite (pruebas, lógica), todo a la vez. */
-export const PC = { hasta: Infinity, incompleto: false };
+export const PC = { hasta: Infinity, incompleto: false, /** mirando una celda que se va a recordar */ enCelda: false, /** buscar también en la niebla */ niebla: false };
 /** ¿Queda tiempo para mirar una celda nueva? Si no, lo apunta (para no dar por buena una lista a medias). */
 export function quedaTiempo(): boolean {
   if (PC.hasta === Infinity || performance.now() < PC.hasta) return true;
@@ -13,6 +13,16 @@ export function quedaTiempo(): boolean {
 export function conPresupuesto<T>(ms: number, f: () => T): { v: T; completo: boolean } {
   const antes = PC.hasta; PC.hasta = performance.now() + ms; PC.incompleto = false;
   try { const v = f(); return { v, completo: !PC.incompleto }; } finally { PC.hasta = antes; }
+}
+
+/** Lo lanza quien mira terreno que aún no está calculado (main.ts): la celda se deja para luego y otro hilo hace ese trozo.
+ *  oscuro: es que cae en la niebla; no hace falta volver a por ella hasta que se descubra. */
+export const FALTA = { oscuro: false };
+/** Mira una celda nueva y la guarda. Devuelve false si no quedaba tiempo o si su terreno no ha llegado todavía. */
+export function mirarCelda<T>(cache: Map<string, T>, k: string, f: () => T): boolean {
+  if (!quedaTiempo()) return false;
+  PC.enCelda = true;
+  try { cache.set(k, f()); return true; } catch (e) { if (e !== FALTA) throw e; if (!FALTA.oscuro) PC.incompleto = true; return false; } finally { PC.enCelda = false; }
 }
 
 // ---- Dónde mira cada búsqueda (para que los otros hilos adelanten ese terreno; ver render/cargaTrozos.ts) ----
