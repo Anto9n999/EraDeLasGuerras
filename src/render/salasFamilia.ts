@@ -6,12 +6,12 @@ import type { Hijo } from '../juego/hijos';
 import { BEBE_S, esBebe } from '../juego/hijos';
 export interface Persona { id: string; clave: string; pelo?: string; /** v0.99.436: color de la ropa (dibujada en verde puro) */ ropa?: string; reina?: boolean; luto?: boolean }
 type C2 = CanvasRenderingContext2D;
-/** Mismo píxel que las demás escenas, pero más alta: caben figuras de 264, que es donde la cara se lee bien sin dejar de verse el píxel. */
-export const ANCHO = 576, ALTO = 300;
-/** Ancho en pantalla (px de CSS) para que cada píxel del dibujo caiga en un número entero de píxeles reales: en pantallas anchas, lo mayor que quepa de alto; en el móvil, cerca de 300 de alto y se desliza. */
+/** Con la misma rejilla que los retratos a su tamaño (128): la cara de cada figura es la de su retrato, píxel a píxel. */
+export const ANCHO = 1152, ALTO = 600;
+/** Ancho en pantalla (px de CSS) para que cada píxel del dibujo caiga en un número entero de píxeles reales: en pantallas anchas, lo mayor que quepa de alto; en el móvil, cerca de 400 de alto y se desliza. */
 export function anchoSala(W: number, H: number, dpr: number): number {
   const alto = (k: number) => (ALTO * k) / dpr; let mejor = 1;
-  for (let k = 1; k <= 8; k++) if (W < 700 ? Math.abs(alto(k) - 300) < Math.abs(alto(mejor) - 300) : alto(k) <= Math.max(300, H * 0.79)) mejor = k;
+  for (let k = 1; k <= 8; k++) if (W < 700 ? Math.abs(alto(k) - 400) < Math.abs(alto(mejor) - 400) : alto(k) <= Math.max(300, H * 0.8)) mejor = k;
   return (ANCHO * mejor) / dpr;
 }
 const tiene = (k: string) => hayFigura(k) || hayRetrato(k);
@@ -58,7 +58,7 @@ function cuerpo(p: Persona): HTMLCanvasElement | null {
   hechas.set(k, z); return z;
 }
 /** Cuántas figuras caben a la vez sin taparse las caras; si hay más, se enseñan por grupos. */
-export const POR_SALA = 6;
+export const POR_SALA = 7;
 /** Grupo `pag` de la gente: el Rey y la Reina salen siempre; los demás se reparten. */
 export function grupo(g: Persona[], pag: number): { gente: Persona[]; pag: number; total: number } {
   if (g.length <= POR_SALA) return { gente: g, pag: 0, total: 1 };
@@ -67,24 +67,27 @@ export function grupo(g: Persona[], pag: number): { gente: Persona[]; pag: numbe
 }
 /** Dónde va cada una: la primera en el centro y las demás hacia los lados, una sí y una no un paso más atrás. */
 export function colocar(n: number): { x: number; y: number }[] {
-  const paso = Math.min(124, (ANCHO - 90) / Math.max(1, n));
-  return Array.from({ length: n }, (_, i) => { const o = i % 2 ? -(i + 1) / 2 : i / 2; return { x: Math.round(ANCHO / 2 + (o + (n % 2 ? 0 : 0.5)) * paso), y: ALTO - 3 - (n > 2 && Math.abs(Math.round(o - (n % 2 || o >= 0 ? 0 : -1))) % 2 ? 8 : 0) }; });
+  const paso = Math.min(210, (ANCHO - 170) / Math.max(1, n));
+  return Array.from({ length: n }, (_, i) => { const o = i % 2 ? -(i + 1) / 2 : i / 2; return { x: Math.round(ANCHO / 2 + (o + (n % 2 ? 0 : 0.5)) * paso), y: ALTO - 6 - (n > 2 && Math.abs(Math.round(o - (n % 2 || o >= 0 ? 0 : -1))) % 2 ? 16 : 0) }; });
 }
 /** Corona posada en la cabeza (x = centro, y = punta de la cabeza): de oro la del Rey, de plata la de la Reina. Las que ya llevan la suya en el dibujo no se ponen otra encima. */
 const CORONA = ['....o.......o.......o....', '...oYo.....oYo.....oYo...', '...oyo....oYyyo....oyo...', '..oYyyo..oYyyyyo..oYygo..', '..oYyyyooYyyyyyyooYyygo..', '..oYyyyyyyyyyyyyyyyyggo..', '..oYybByyyyrRyyyyybBggo..', '..oYybbyyyyrryyyyybbggo..', '..ogggggggggggggggggggo..', '...ooooooooooooooooooo...'];
 const TONO: Record<string, string> = { o: '#3a2408', Y: '#fff0a0', y: '#f2c230', g: '#b87a14', r: '#d8304a', R: '#ff9aa8', b: '#2f78c8', B: '#a8dcff' };
 const PLATA: Record<string, string> = { ...TONO, o: '#262a38', Y: '#ffffff', y: '#cfd8ea', g: '#8490aa' };
 const LLEVA_CORONA = new Set(['dama:marfil', 'dama:corona', 'norte:escarcha', 'arcana']);
-const corona = (c: C2, x: number, y: number, T = PLATA) => CORONA.forEach((f, j) => { for (let i = 0; i < f.length; i++) if (f[i] !== '.') { c.fillStyle = T[f[i]]; c.fillRect(x - 12 + i, y - 4 + j, 1, 1); } });
-/** La corona de plata suelta (25×10), para la carta de la Reina. */
-let urlC = ''; export function coronaReina(): string { if (!urlC) { const z = document.createElement('canvas'); z.width = 25; z.height = 10; corona(z.getContext('2d')!, 12, 4); urlC = z.toDataURL(); } return urlC; }
+const corona = (c: C2, x: number, y: number, T = PLATA) => CORONA.forEach((f, j) => { for (let i = 0; i < f.length; i++) { // cada cuadro se parte en cuatro redondeando las esquinas (Scale2x)
+  const m = f[i], a = CORONA[j - 1]?.[i] ?? '.', b = f[i + 1] ?? '.', d = f[i - 1] ?? '.', e = CORONA[j + 1]?.[i] ?? '.';
+  [d === a && d !== e && a !== b ? a : m, a === b && a !== d && b !== e ? b : m, e === d && e !== b && d !== a ? d : m, b === e && b !== a && e !== d ? b : m].forEach((q, k) => { if (q !== '.') { c.fillStyle = T[q]; c.fillRect(x - 25 + i * 2 + (k & 1), y - 8 + j * 2 + (k >> 1), 1, 1); } });
+} });
+/** La corona de plata suelta (50×20), para la carta de la Reina. */
+let urlC = ''; export function coronaReina(): string { if (!urlC) { const z = document.createElement('canvas'); z.width = 50; z.height = 20; corona(z.getContext('2d')!, 25, 8); urlC = z.toDataURL(); } return urlC; }
 /** Pinta la sala con su gente. Devuelve false si el fondo aún no se ha cargado. */
 export function pintarSala(lz: HTMLCanvasElement, fondo: string, gente: Persona[], t: number): boolean {
   const i = lamina(fondo); if (!i) return false; if (lz.width !== ANCHO || lz.height !== ALTO) { lz.width = ANCHO; lz.height = ALTO; }
   const c = lz.getContext('2d')!; c.imageSmoothingEnabled = false; c.drawImage(i, 0, 0, ANCHO, ALTO); const sitio = colocar(gente.length);
   gente.map((p, k) => ({ p, s: sitio[k], k })).sort((a, b) => a.s.y - b.s.y || b.k - a.k).forEach(({ p, s, k }) => {
     const z = cuerpo(p); if (!z) return; const x = s.x - (z.width >> 1), y = s.y - z.height, sube = Math.sin(t * 1.6 + k * 1.9) > 0.2 ? 1 : 0, corte = Math.round(z.height * 0.62);
-    const an = p.clave.startsWith('hijo:n') ? 38 : 54; c.fillStyle = 'rgba(40,24,40,.28)'; c.fillRect(s.x - an, s.y - 6, an * 2, 6); c.fillRect(s.x - an + 8, s.y - 10, an * 2 - 16, 14); // sombra en el suelo
+    const an = p.clave.startsWith('hijo:n') ? 60 : 76; c.fillStyle = 'rgba(40,24,40,.28)'; c.fillRect(s.x - an, s.y - 6, an * 2, 6); c.fillRect(s.x - an + 8, s.y - 10, an * 2 - 16, 14); // sombra en el suelo
     c.drawImage(z, 0, corte, z.width, z.height - corte, x, y + corte, z.width, z.height - corte); c.drawImage(z, 0, 0, z.width, corte, x, y + sube, z.width, corte); // respiran
     if (p.reina && !LLEVA_CORONA.has(p.clave)) { const f = figura(p.clave)!; corona(c, s.x + f.cx, y + f.cy + sube, p.clave === 'rey' ? TONO : PLATA); }
   });
@@ -92,5 +95,5 @@ export function pintarSala(lz: HTMLCanvasElement, fondo: string, gente: Persona[
 }
 /** Quién hay en ese punto de la sala (x, y de 0 a 1). */
 export function quienEn(gente: Persona[], fx: number, fy: number): Persona | null {
-  const L = colocar(gente.length); let m: Persona | null = null, mejor = 50; gente.forEach((p, k) => { const d = Math.abs(L[k].x - fx * ANCHO); if (d < mejor && fy * ALTO < L[k].y + 4 && fy * ALTO > L[k].y - figTam.h) { mejor = d; m = p; } }); return m;
+  const L = colocar(gente.length); let m: Persona | null = null, mejor = 85; gente.forEach((p, k) => { const d = Math.abs(L[k].x - fx * ANCHO); if (d < mejor && fy * ALTO < L[k].y + 4 && fy * ALTO > L[k].y - figTam.h) { mejor = d; m = p; } }); return m;
 }

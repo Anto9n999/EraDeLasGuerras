@@ -38,7 +38,7 @@ export function lamina(n: string): HTMLImageElement | null {
 }
 
 /** v0.99.427: figuras de cuerpo entero (salas del palacio), en una hoja aparte que solo se carga al entrar. */
-export const figTam = { w: 184, h: 290 };
+export const figTam = { w: 256, h: 480 };
 const figs = new Map((idx.figuras ?? []).map((f, i) => [f[0], { i, cx: f[1], cy: f[2] }]));
 let hojaF: HTMLImageElement | null = null, pidiendo = false;
 export const hayFigura = (k: string) => figs.has(k);

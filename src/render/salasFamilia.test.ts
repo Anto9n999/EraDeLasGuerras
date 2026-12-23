@@ -5,7 +5,7 @@ const h = (o: object) => ({ id: 3, nombre: 'X', mujer: false, madre: 'h:jade', m
 describe('salas del palacio con su gente', () => {
   it('todas caben sin taparse la cara, y la primera va en el centro', () => {
     for (let n = 1; n <= POR_SALA; n++) { const L = colocar(n), X = L.map((s) => s.x).sort((a, b) => a - b); expect(L).toHaveLength(n); for (const s of L) { expect(s.x).toBeGreaterThanOrEqual(40); expect(s.x).toBeLessThanOrEqual(ANCHO - 40); }
-      X.slice(1).forEach((x, i) => expect(x - X[i]).toBeGreaterThanOrEqual(78)); expect(Math.abs(L[0].x - ANCHO / 2)).toBeLessThanOrEqual(64); }
+      X.slice(1).forEach((x, i) => expect(x - X[i]).toBeGreaterThanOrEqual(120)); expect(Math.abs(L[0].x - ANCHO / 2)).toBeLessThanOrEqual(110); }
   });
   it('si hay muchas salen por grupos, con el Rey y la Reina siempre, y no falta nadie', () => {
     const g = Array.from({ length: 24 }, (_, i) => ({ id: 'p' + i, clave: 'x', reina: i < 2 })), v = new Set<string>(), n = grupo(g, 0).total;
