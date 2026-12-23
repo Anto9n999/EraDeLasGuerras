@@ -50,9 +50,9 @@ def sobre(i,caja,metal=False,**k):
         r,g,b=B[...,0],B[...,1],B[...,2]; fondo=(b>=85)&(r>150)&(g<238); m&=~pelo&~fondo; L,n=label(m); t=np.bincount(L.ravel()); t[0]=0; m=L==t.argmax()
         gema=(g<r*.3)&(r>90); met=m&~gema&(lum(B)>34); ref['metal']=np.percentile(lum(B)[met],55); O=B.copy(); O[met]=0
         v=np.clip(np.round(128*lum(B)[met]/ref['metal']),1,255).astype(int); O[...,1][met]=v; O[...,2][met]=v; Z=vacia(); Z[m]=np.dstack([O,np.full((128,128),255)])[m]; CORONA=False; return Z
-    O=codifica(B,refpelo(B),met); CORONA=False; Z=vacia(); Z[m]=np.dstack([O,np.full((128,128),255)])[m]; return Z
+    p=zonas(B)[0]&m; O=codifica(B,{**ref,'pelo':float(np.median(lum(B)[p]))*1.04} if p.sum()>60 else ref,met); CORONA=False; Z=vacia(); Z[m]=np.dstack([O,np.full((128,128),255)])[m]; return Z
 for n in('barba','bigote','perilla','larga'):
-    if hay('rey_'+n): C['barba:'+n]=sobre('rey_'+n,(36,50,96,128 if n=='larga' else 98))
+    if hay('rey_'+n): C['barba:'+n]=sobre('rey_'+n,(36,59 if n=='larga' else 50,88 if n=='larga' else 96,128 if n=='larga' else 98))
 if hay('rey_corona'): C['corona']=sobre('rey_corona',(26,0,102,44),True)
 def pieza(i,cajas,vale,cierra=1):
     """Complemento con sus colores tal cual (no se tiñe): solo lo que cambia, dentro de sus cajas y con sus colores."""
