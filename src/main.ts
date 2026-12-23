@@ -15747,7 +15747,7 @@ function tickAsaltoHistoria() {
   for (const t of a.tropas) C.crearUnidad(estado.mil, t as C.TipoU, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, mult: m });
   { const p = k.activa ? k.prog[k.activa] : null, vi = p ? VIL.villanoAhora(k.activa, p.cap, p.ola) : null; if (vi) C.crearUnidad(estado.mil, vi.tipo, 'horda', sx, sy, { horda: true, mult: m * vi.fuerza, nombre: vi.nombre }); } // v0.99.142: villano en el asalto
   HIS.asaltoLanzado(k); asaltoHis = true; hordaActiva = true; A.musicaBatalla(true); A.sonar('horda');
-  avisar(`🔥 ${a.nombre}: ¡${nombreImpH(a.imperio)} ataca tu ciudad${a.asesinos ? ' por sorpresa, ya están dentro de las murallas' : ''}! Que no lleguen a saquearla.`, 'mal');
+  avisar(`🔥 ${a.nombre}: ¡${IM.reinoAtaca(nombreImpH(a.imperio))} tu ciudad${a.asesinos ? ' por sorpresa, ya están dentro de las murallas' : ''}! Que no lleguen a saquearla.`, 'mal');
   JG.flotar(sx, sy - 2, '🔥 ¡ASALTO!', '#ff8a70', true);
 }
 /** v0.99.118: de incógnito (historia del Rey aventurero, el Rey sin escolta), las guarniciones de esa ciudad no le atacan. */

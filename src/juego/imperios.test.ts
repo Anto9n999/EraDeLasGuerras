@@ -154,4 +154,8 @@ describe('diplomacia en persona (v0.84)', () => {
     expect(I.IMPERIOS.map((d) => I.conArticulo(d.nombre).split(' ')[0])).toEqual(['el', 'los', 'el', 'el', 'la', 'la', 'la', 'el', 'las']);
     expect(['Trono de Escarcha', 'Hegemonía de Latón', 'Cónclave del Éter Velado', 'Clanes del Mamut'].map((n) => I.conArticulo(n).split(' ')[0])).toEqual(['el', 'la', 'el', 'los']);
   });
+  it('quien ataca, con su artículo y el verbo que toca', () => {
+    expect(I.reinoAtaca('Clanes de la Ceniza')).toBe('Los Clanes de la Ceniza atacan'); expect(I.reinoAtaca('Ciudades de Jade')).toBe('Las Ciudades de Jade atacan');
+    expect(I.reinoAtaca('Orden del Escudo')).toBe('La Orden del Escudo ataca'); expect(I.reinoAtaca('Pacto de la Tormenta')).toBe('El Pacto de la Tormenta ataca');
+  });
 });

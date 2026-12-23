@@ -33,6 +33,8 @@ export const IMPERIOS: ImperioDef[] = [
 ];
 /** «el Imperio Draconiano», «los Clanes de la Ceniza»: para meter el nombre de un reino en una frase. */
 export const conArticulo = (n: string) => `${/^(Clanes|Pueblos)\b/.test(n) ? 'los' : /^Ciudades\b/.test(n) ? 'las' : /^(Orden|Liga|República|Hegemonía|Legión|Corona|Teocracia|Horda)(?=\s)/.test(n) ? 'la' : 'el'} ${n}`;
+/** «Los Clanes de la Ceniza atacan», «El Pacto de la Tormenta ataca»: para empezar una frase. */
+export const reinoAtaca = (n: string) => { const f = conArticulo(n); return `${f[0].toUpperCase()}${f.slice(1)} ${/^l[oa]s /.test(f) ? 'atacan' : 'ataca'}`; };
 export const imperio = (id: string) => IMPERIOS.find((i) => i.id === id)!;
 export const RESPONSABLE = IMPERIOS.find((i) => i.oleadas)!;
 
