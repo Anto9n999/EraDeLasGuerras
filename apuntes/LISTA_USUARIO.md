@@ -11,8 +11,8 @@ Marca: [ ] pendiente · [x] hecho y visto en pantalla. Al lado, la versión.
 - [x] B2 Z5: añadir el mismo hielo que en el norte.
 - [x] B3 Barrera de MECÁNICA (no una pared) que impida llegar a la Z5 sin conseguir algo en la Z4.
 ## C. Construir
-- [ ] C1 Al elegir la zona del reino, un marco visual en la propia vista que indique dónde se puede poner el castillo.
-- [ ] C2 Al construir el castillo por primera vez no se puede girar con la R.
+- [x] C1 Al elegir la zona del reino, un marco visual en la propia vista que indique dónde se puede poner el castillo.
+- [x] C2 Al construir el castillo por primera vez no se puede girar con la R.
 - [x] C3 Construcciones que se pintan (caminos…): el primer clic marca la casilla; clic sobre una ya marcada la borra, salvo que se siga manteniendo el mismo clic con el que se puso.
 ## D. Sonido
 - [ ] D1 Música gratuita mejor y más adecuada: la actual estresa demasiado.
@@ -23,7 +23,7 @@ Marca: [ ] pendiente · [x] hecho y visto en pantalla. Al lado, la versión.
 ## F. Economía y ciudad
 - [x] F1 Aserradero: hay que ponerle parcelas de árboles. Sin árboles iniciales no da madera; con ellos, los trabajadores los cortan y los replantan.
 - [x] F2 No se entiende por qué hay vacas ni por qué son legendarias. Los animales de granja se compran o se capturan por la Z1 y se llevan a la zona de ganado; allí se reproducen y se sacrifican.
-- [ ] F3 Casa inicial: como máximo 2 adultos y 2 niños. Al crecer, los hijos necesitan su propia casa. Las demás casas, regla parecida, mejor según su nivel.
+- [x] F3 Casa inicial: como máximo 2 adultos y 2 niños. Al crecer, los hijos necesitan su propia casa. Las demás casas, regla parecida, mejor según su nivel.
 ## G. Rey
 - [x] G1 Herramientas del Rey, como pico y hacha. Con el hacha corta un árbol: madera y semillas para plantar en la zona del aserradero.
 - [x] G2 Ahora el escudo no se puede usar.
