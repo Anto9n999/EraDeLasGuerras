@@ -75,5 +75,7 @@ def todas(R):
     from cadena import est; ids=sorted(f[4:-4] for f in os.listdir('crudo') if f.startswith('fig_') and '.tmp' not in f and (os.environ.get('PRUEBA') or est(f[:-4])['paso']=='aprobado')); C=8; L=[]
     if not ids: return [],C
     H=Image.new('RGBA',(C*FW,(len(ids)+C-1)//C*FH))
-    for n,i in enumerate(ids): f,e=figura(i); H.paste(f,(n%C*FW,n//C*FH)); L.append(e)
+    from multiprocessing import Pool   # son lentas: repartidas entre los núcleos
+    with Pool(3) as Z: T=Z.map(figura,ids,chunksize=2)
+    for n,(f,e) in enumerate(T): H.paste(f,(n%C*FW,n//C*FH)); L.append(e)
     H.save(R+'public/arte/figuras.webp',lossless=True,quality=100,method=6); return L,C
