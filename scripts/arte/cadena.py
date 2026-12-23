@@ -1,11 +1,12 @@
 """Cadena de arte: crear (gen.py) -> revisar y arreglar -> juzgar -> (volver a empezar o aprobar). Estado por dibujo en estado/<id>.json; cada uno en su archivo para que varios agentes no se pisen.
   python cadena.py ver                       cuántos hay en cada paso
   python cadena.py lote revisar|juzgar N [prefijo,prefijo]   siguientes N ids en ese paso
-  python cadena.py hoja sal.png Z C id...    hoja ampliada (Z por píxel, C columnas) con los retoques puestos (retratos 128, fig_ 272x440 y salas/escenas)
+  python cadena.py hoja sal.png Z C id...    hoja ampliada (Z por píxel, C columnas) con los retoques puestos (retratos 128, fig_ 184x290 y salas/escenas)
   python cadena.py rejilla sal.png id:x,y:x,y ...   ojos ampliados con coordenadas, SIN retoque (x,y = centro de cada ojo en píxeles de 128)
   python cadena.py ojos id color x,y,ancho,alto,blanco x,y,ancho,alto,blanco    pone los ojos (color: violeta magenta ambar brasa azul celeste hielo verde jade turquesa oro castano pizarra gris)
   python cadena.py limpia id x0,y0,x1,y1,claridad[,#color] ...   tapa píxeles más oscuros que claridad (0-1) dentro de la caja con tono de piel (o color)
   python cadena.py pinta id x,y,ancho,alto,#color ...   pinta cajas de un color exacto, lo último de todo (SUMA a lo ya pintado; `pinta id borrar` empieza de cero)
+  python cadena.py hueco id x,y ...          (solo fig_) vacía el fondo blanco encerrado que toca ese punto, p. ej. entre brazo y cuerpo
   python cadena.py zona sal.png id x0,y0,x1,y1   amplía una zona ya retocada con coordenadas y saca sus colores en hexadecimal
   python cadena.py revisado id "nota"        pasa al juez
   python cadena.py aprobado id               fin
@@ -28,7 +29,7 @@ def dibujo(i):
     from voto import voto; from ojos import retocar
     f=f'crudo/{i}.png'; h=f'hecho_voto/{i}.png'; m=os.path.getmtime(f)
     if i.startswith('fig_'): from figuras import figura; return figura(i[4:])[0]
-    W,H=(1152,456) if i.startswith('sala_') else (576,228)   # las salas, al doble de detalle, como sus figuras
+    W,H=(576,300) if i.startswith('sala_') else (576,228)   # las salas, más altas, para que quepan las figuras
     if i.startswith(('sala_','esc_','lam_')):
         from recorte import recorta; h=f'hecho_esc/{i}.png'
         if not os.path.exists(h) or os.path.getmtime(h)<m: voto(recorta(Image.open(f),W,H),W,H,64,False,1.12)[0].convert('RGB').save(h)
@@ -56,6 +57,7 @@ if __name__=='__main__':
         e=lee(f'ojos_d/{a[1]}.json',{}); e['limpia']=[(lambda v:[*map(int,v[:4]),float(v[4]),v[5] if len(v)>5 else None])(s.split(',')) for s in a[2:]]; pon(f'ojos_d/{a[1]}.json',e)
     elif c=='pinta':
         e=lee(f'ojos_d/{a[1]}.json',{}); e['pinta']=[] if a[2]=='borrar' else e.get('pinta',[])+[(lambda v:[*map(int,v[:4]),v[4]])(s.split(',')) for s in a[2:]]; pon(f'ojos_d/{a[1]}.json',e)
+    elif c=='hueco': e=lee(f'ojos_d/{a[1]}.json',{}); e['hueco']=[list(map(int,s.split(','))) for s in a[2:]]; pon(f'ojos_d/{a[1]}.json',e)
     elif c=='zona':
         from PIL import ImageDraw; x0,y0,x1,y1=map(int,a[3].split(',')); d=dibujo(a[2]).convert('RGB').crop((x0,y0,x1,y1)); Z=max(8,min(48,1100//(x1-x0),800//(y1-y0))); o=Image.new('RGB',((x1-x0)*Z+26,(y1-y0)*Z+14),'#222'); o.paste(d.resize((d.width*Z,d.height*Z),0),(26,14)); g=ImageDraw.Draw(o)
         for x in range(x0,x1,2): g.text((26+(x-x0)*Z+2,1),str(x),fill='white')
