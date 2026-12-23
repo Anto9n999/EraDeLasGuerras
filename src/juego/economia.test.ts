@@ -47,7 +47,7 @@ describe('economía de la ciudad', () => {
     const eco = E.nuevaEconomia();
     eco.poblacion = 4;
     ed(eco, 'granja'); ed(eco, 'cantera');
-    expect(E.eficiencia(eco)).toBeCloseTo(4 / 9);
+    expect(E.eficiencia(eco)).toBe(4 / E.trabajadoresNecesarios(eco)); expect(E.trabajadoresNecesarios(eco)).toBeGreaterThan(4);
   });
 
   it('el almacén limita y amplía los recursos', () => {
@@ -100,7 +100,7 @@ describe('invierno: las casas piden madera (v1.9)', () => {
     const sinFrio = E.tasas(eco, c).madera, feliz = E.felicidad(eco);
     E.ponerEstacion(1);
     try {
-      expect(E.lenaInvierno(eco)).toBeCloseTo(0.7, 5);
+      expect(E.lenaInvierno(eco)).toBeCloseTo(2 * E.LENA_POR_CASA, 5);
       expect(E.tasas(eco, c).madera).toBeLessThan(sinFrio);
       eco.rec.madera = 0;
       expect(E.sinLena(eco)).toBe(true);

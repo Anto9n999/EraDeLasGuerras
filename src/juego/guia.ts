@@ -11,9 +11,9 @@ const tiene = (c: Contexto, t: TipoEd, terminado = true) => c.eco.edificios.some
 
 export const PASOS: Paso[] = [
   { id: 'fundar', titulo: 'Funda tu ciudad', texto: 'Aún no hay Rey: pulsa «Elegir sitio» (X) y coloca tu castillo en un terreno llano (pradera, sabana o bosque). El Rey aparecerá al confirmar.', hecho: (c) => !!c.ciudad },
-  { id: 'casa', titulo: 'Construye una casa', texto: 'Pulsa B, elige la Casa y colócala dentro del círculo dorado. Más casas = más ciudadanos e impuestos.', hecho: (c) => tiene(c, 'casa') },
+  { id: 'casa', titulo: 'Construye una casa', texto: 'Pulsa B, elige la Casa y colócala dentro del círculo dorado. En cada una vive una familia de 2 adultos y 2 niños. Más casas = más ciudadanos e impuestos.', hecho: (c) => tiene(c, 'casa') },
   { id: 'granja', titulo: 'Construye una granja', texto: 'Tu gente necesita comer. Ponla en pradera o sabana: el porcentaje verde indica el rendimiento.', hecho: (c) => tiene(c, 'granja') },
-  { id: 'aserradero', titulo: 'Construye un aserradero', texto: 'La madera se acaba pronto. Colócalo junto al bosque.', hecho: (c) => tiene(c, 'aserradero') },
+  { id: 'aserradero', titulo: 'Construye un aserradero', texto: 'La madera se acaba pronto. Colócalo junto al bosque y elige sus parcelas: los árboles que ya hay cuentan, y en las vacías puedes plantar.', hecho: (c) => tiene(c, 'aserradero') },
   { id: 'cuartel', titulo: 'Levanta un cuartel', texto: 'Los saurios atacarán tu ciudad. El cuartel entrena soldados.', hecho: (c) => tiene(c, 'cuartel') },
   { id: 'soldados', titulo: 'Entrena 3 soldados', texto: 'Haz clic en el cuartel y entrena lanceros. Cada soldado sale de tu población.', hecho: (c) => c.soldados >= 3 },
   // mientras llega la primera horda (minuto 25), el castillo: así no se espera mirando

@@ -8,6 +8,7 @@ import { FE_IDS, FE, eraMin, esUnico, coste as costeFe, type IdFe } from './fe50
 import * as PA from './parcelas';
 import * as GN from './ganado';
 import * as BA from './bosqueAserradero';
+import * as HOG from './hogares';
 import { deClave } from './caminos';
 import { T, despejar, esDelta, esCanon, BONO_CANON } from '../mundo/mundo';
 import * as TC from './tecnologia';
@@ -157,7 +158,7 @@ export const ponerClima = (comida: number) => { climaComida = comida; };
 let frio = 0, evOro = 1, evAnimo = 0;
 export const ponerEstacion = (leña: number, oro = 1, animo = 0) => { frio = leña; evOro = oro; evAnimo = animo; };
 /** Madera por minuto que gastan las casas en invierno para calentarse. */
-export const LENA_POR_CASA = 0.35;
+export const LENA_POR_CASA = 0.18; // la mitad que antes: las casas alojan a la mitad de gente
 export function lenaInvierno(e: Economia): number {
   if (!frio) return 0;
   let n = 0;
@@ -176,7 +177,7 @@ export const defensaMuralla = (e: Economia) => e.edificios.filter((b) => b.tipo 
 const DEF_FE = Object.fromEntries(FE_IDS.map((id) => [id, { nombre: FE[id].nombre, desc: FE[id].desc, coste: costeFe(id), obra: 12 + 4 * eraMin(id), trabajadores: 1, era: eraMin(id), unico: esUnico(id) || undefined }])) as Record<IdFe, DefEd>;
 export const DEF: Record<TipoEd, DefEd> = {
   ...DEF_FE,
-  casa: { nombre: 'Casa', desc: 'Aloja a 8 ciudadanos. Cada ciudadano paga impuestos en oro.', coste: { madera: 30 }, obra: 8, trabajadores: 0, vivienda: 8 },
+  casa: { nombre: 'Casa', desc: 'Una familia: 2 adultos y 2 niños. Al subirla de nivel gana una planta para otra familia. Los hijos, cuando se hacen mayores, necesitan su propia casa. Todos pagan impuestos en oro.', coste: { madera: 20 }, obra: 6, trabajadores: 0, vivienda: 4 },
   granja: {
     nombre: 'Granja', desc: 'Produce comida. Rinde más en pradera y sabana. Alrededor le pones los campos, de uno en uno: cuantos más, más cosecha.', coste: { madera: 40 }, obra: 12, trabajadores: 4,
     produce: { r: 'comida', porMin: 42, terreno: [T.PRADERA, T.SABANA, T.ESTEPA], radio: 3, modo: 'fertil' },
@@ -336,8 +337,8 @@ export const DEF: Record<TipoEd, DefEd> = {
   laminadora: { nombre: 'Laminadora', desc: 'Nave larguísima con dos chimeneas y rodillos al aire: INDUSTRIA DEL METAL, etapa 1. Por minuto y nivel convierte 12 de hierro y 4 de carbón en 8 de chapas de acero. Contamina.', coste: { piedra: 400, hierro: 300, cobre: 60, oro: 400 }, obra: 28, trabajadores: 6, era: 4 },
   fabrica_maquinaria: { nombre: 'Fábrica de maquinaria', desc: 'Gran nave con una GRÚA PÓRTICO y una chimenea enorme: INDUSTRIA DEL METAL, etapa 2. Convierte 6 de chapas y 2 de latón en 3 de maquinaria por minuto y nivel. Con maquinaria en el almacén, todos los extractores rinden un 10 % más. Contamina.', coste: { piedra: 500, hierro: 400, laton: 150, oro: 700 }, obra: 34, trabajadores: 8, era: 4 },
   terminal_carga: { nombre: 'Terminal de carga', desc: 'Andén con grúa, vagones y camiones que entran y salen solos: VENDE FUERA las mercancías que sobran (20 por minuto y nivel, lo más caro primero; la ciudad se guarda muebles, conservas y maquinaria). Amplía el almacén de mercancías.', coste: { madera: 300, piedra: 300, hierro: 200, oro: 500 }, obra: 26, trabajadores: 4, era: 4 },
-  bloque_pisos: { nombre: 'Bloque de pisos', desc: 'Cinco plantas de pisos en el sitio de una casa: aloja a 30 vecinos (más en cada era: casa de vecinos, ladrillo, hierro, torre de éter). Muy barato por vecino, pero sus vecinos no suben de categoría como los de una casa, hace algo de ruido y cuesta más mantenerlo.', coste: { piedra: 260, madera: 160, hierro: 60, oro: 120 }, obra: 30, trabajadores: 0, vivienda: 30, era: 2 },
-  mansion: { nombre: 'Mansión', desc: 'Casa grande de una familia noble, con alas, pórtico y jardín: solo 6 vecinos, pero pagan mucho oro (más en cada era) y embellecen el barrio. Los nobles quieren buen sitio: junto al río, un lago o el mar, en lo alto de un acantilado o con un parque, una fuente o una plaza cerca.', coste: { piedra: 400, madera: 200, oro: 500 }, obra: 40, trabajadores: 0, vivienda: 6, era: 2 },
+  bloque_pisos: { nombre: 'Bloque de pisos', desc: 'Cinco plantas de pisos en el sitio de una casa: una familia en cada planta, 10 adultos y 10 niños (más en cada era: casa de vecinos, ladrillo, hierro, torre de éter). Muy barato por vecino, pero sus vecinos no suben de categoría como los de una casa, hace algo de ruido y cuesta más mantenerlo.', coste: { piedra: 260, madera: 160, hierro: 60, oro: 120 }, obra: 30, trabajadores: 0, vivienda: 20, era: 2 },
+  mansion: { nombre: 'Mansión', desc: 'Casa grande de una familia noble, con alas, pórtico y jardín: 3 adultos y 3 niños, pero pagan mucho oro (más en cada era) y embellecen el barrio. Los nobles quieren buen sitio: junto al río, un lago o el mar, en lo alto de un acantilado o con un parque, una fuente o una plaza cerca.', coste: { piedra: 400, madera: 200, oro: 500 }, obra: 40, trabajadores: 0, vivienda: 6, era: 2 },
   pozo_mina: { nombre: 'Pozo de mina', desc: 'Castillete de hierro con su rueda de cables, un montacargas y una vía de vagonetas: UNE LA CIUDAD DE ARRIBA CON LAS COLONIAS DE LAS CUEVAS (Z5). Pon uno en tu ciudad y otro en una colonia bajo tierra: pulsando E junto a él, el Rey (y las tropas que lleve cerca) baja o sube en el montacargas, y el tren de mina sube la carga, así que esa colonia produce un 30 % más. Uno en la ciudad y uno por colonia subterránea.', coste: { piedra: 400, hierro: 300, madera: 200, oro: 400 }, obra: 26, trabajadores: 3, era: 4 },
   taller_amuletos: { nombre: 'Taller de amuletos y estatuas', desc: 'Taller de joyeros y escultores con un gran portón de piedra: Z5. Con los minerales exclusivos que se pican en las cuevas del sur talla AMULETOS (suben una estadística del Rey o de la ciudad) y levanta ESTATUAS enormes que dan un bono permanente. Se maneja desde su panel.', coste: { piedra: 300, hierro: 150, laton: 80, oro: 500 }, obra: 30, trabajadores: 3, era: 4 },
   fabrica_bombas: { nombre: 'Fábrica de bombas', desc: 'Búnker de hormigón con silos de pólvora y estanterías de bombas, alejado de las casas: Z5. Con materiales de las colonias del norte (petróleo, antracita azul, gas de las grietas y hierro meteórico) y acero y carbón, fabrica BOMBAS de roca. Una bomba abre una boca de cueva sellada del desierto nevado del sur. Cuantos más niveles y obreros, más deprisa (una por 90 s y nivel).', coste: { piedra: 400, hierro: 250, acero: 120, laton: 60, oro: 700 }, obra: 40, trabajadores: 6, era: 4 },
@@ -371,6 +372,9 @@ export const DE_LA_MEDIEVAL: TipoEd[] = ['mina', 'mina_yac', 'molino', 'taberna'
 for (const t of DE_LA_MEDIEVAL) DEF[t].era = 2;
 export const ORDEN_ED: TipoEd[] = ['pozo_mina', 'tablonera', 'ebanisteria', 'molino_vapor', 'conservera', 'laminadora', 'fabrica_maquinaria', 'terminal_carga', 'casa', 'bloque_pisos', 'mansion', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'forja_ascenso', 'fuerte_ladrillo', 'hilanderia', 'galeria_comercial', 'colegio_eter', 'destileria_eter', 'jardin_flotante', 'bastion_nieve', 'invernadero_termal', 'banos_termales', 'aeropuerto', 'fabrica_automatas', 'taller_zepelines', 'santuario_norte', 'pabellon_princesas', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'almejero', 'pesqueria', 'mejillonera', 'ahumadero', 'langostera', 'ostreria', 'algario', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero', 'hospicio', 'vertedero', 'dique', 'cementerio', 'monumento', 'bodega', 'telar', 'joyeria', 'hipodromo', 'censo', 'cartografo', 'casa_fieras', 'sala_armas', 'camara_comercio', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias', ...FE_IDS];
 export const NIVEL_MAX = 3;
+/** Una parte de los vecinos son niños y no trabaja (hogares.ts): cada edificio pide menos manos, para que la ciudad rinda lo mismo que antes. */
+export const MANOS = 0.65;
+for (const d of Object.values(DEF)) if (d.trabajadores) d.trabajadores = Math.max(1, Math.round(d.trabajadores * MANOS));
 /** v0.99.53: las casas crecen en plantas (una familia por planta); desde la Era del Vapor admiten una cuarta planta. */
 export const nivelMax = (tipo: TipoEd, era = 1) => (tipo === 'casa' && era >= 3 ? 4 : NIVEL_MAX);
 
@@ -380,7 +384,7 @@ export interface Transportista { id: number; x: number; y: number; estado: 'libr
 /** v0.45: un obrero de la ciudad (obras.ts): carga materiales, los lleva a la obra y construye. */
 export interface Obrero { id: number; x: number; y: number; estado: 'libre' | 'lleva' | 'va' | 'obra' | 'vuelve'; obj?: number; carga?: Partial<Record<Recurso, number>>; /** v0.47: camino por tierra (andar.ts) */ ruta?: [number, number][]; ri?: number; dest?: string; noLlega?: number[] }
 export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number; /** v0.99.22: tamaño construido del castillo (1-15; sin definir = el del nivel) */ tam?: number; /** v0.45: mejora del castillo en obras (materiales por llevar y tiempo) */ mejora?: { falta?: Partial<Record<Recurso, number>>; obra: number; obraTotal: number; prioridad?: number } }
-export interface Economia { /** semillas de árbol que lleva el Rey (0 si falta; bosqueAserradero.ts) */ semillas?: number; /** animales que el Rey lleva detrás hacia los corrales (ganado.ts) */ arreo?: import('./fauna').IdFauna[]; /** v0.99.367: presupuesto de cada servicio (0,5 a 1,5; 1 = normal) que fija el Rey en el ayuntamiento */ presupuesto?: Partial<Record<'bomberos' | 'comisaria' | 'hospital', number>>; /** v0.99.303: mercancías de la industria (tablones, muebles, harina…) y lo hecho en el último paso */ merc?: Partial<Record<IND.Merc, number>>; indInf?: IND.Informe; /** v0.99.304: fábricas únicas con bono activo */ indUnicas?: IND.Unica[]; /** camiones de la industria */ camiones?: IND.Camion[]; /** v0.99.285: tiempo activo de juego (s) y avisos del ritmo ya dados (ritmo.ts) */ tActivo?: number; ritmoVisto?: string[]; /** versión del calendario de RITMO con la que se guardó y sucesos que ya habían llegado con el anterior (no se quitan) */ ritmoV?: number; ritmoFijo?: string[];
+export interface Economia extends HOG.ConHogares { /** semillas de árbol que lleva el Rey (0 si falta; bosqueAserradero.ts) */ semillas?: number; /** animales que el Rey lleva detrás hacia los corrales (ganado.ts) */ arreo?: import('./fauna').IdFauna[]; /** v0.99.367: presupuesto de cada servicio (0,5 a 1,5; 1 = normal) que fija el Rey en el ayuntamiento */ presupuesto?: Partial<Record<'bomberos' | 'comisaria' | 'hospital', number>>; /** v0.99.303: mercancías de la industria (tablones, muebles, harina…) y lo hecho en el último paso */ merc?: Partial<Record<IND.Merc, number>>; indInf?: IND.Informe; /** v0.99.304: fábricas únicas con bono activo */ indUnicas?: IND.Unica[]; /** camiones de la industria */ camiones?: IND.Camion[]; /** v0.99.285: tiempo activo de juego (s) y avisos del ritmo ya dados (ritmo.ts) */ tActivo?: number; ritmoVisto?: string[]; /** versión del calendario de RITMO con la que se guardó y sucesos que ya habían llegado con el anterior (no se quitan) */ ritmoV?: number; ritmoFijo?: string[];
   /** v0.99.415: lo que lleva el Rey a cuestas hasta que lo entrega (fardo.ts) */
   fardo?: Partial<Record<Recurso, number>>;
   /** v0.99.281: Árbol del Saber (arbolSaber.ts): lo aprendido y la fama de cada rama. Sin él (pruebas, IA) todo está permitido. */ saber?: Saber; /** v0.99.189: casas y tiendas sobre los puentes */ puentesHab?: import('./puentesHab').PuenteHab[]; /** v0.99.186: trabajadores extra (niños, si se permite el trabajo infantil) */ manoExtra?: number; /** v0.99.164: ya se regalaron los módulos de una partida vieja */ modV?: number; /** v0.99.150: descubrimientos que abren edificios (p. ej. 'forja', en la Z4) */ hallazgos?: string[]; /** v0.99.64: ganado domesticado por el Rey (ganado.ts) */ domesticados?: string[]; /** v0.99.44: ¿hay una Llama de llamas en el establo? (lo pone main.ts; sin definir = no se exige) */ llamaLlamas?: boolean; rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.99.60: muelles del puerto (claves; armada.ts) */ muelles?: number[]; /** v0.99.61: daño de los muelles por el asalto pirata (clave → daño) */ muelleDano?: Record<number, number>; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v0.99.175: impuestos extra por el precio del suelo de las casas (mapasInfo.ts; lo pone main.ts) */ sueloMult?: number; /** v0.99.343: ajuste de categoría de cada casa por su sitio (+1 río, vistas…; −1 ciénaga…; lo pone main.ts) */ sitio?: Record<number, number>; /** v0.99.177: factor del horario de la CAPITAL (no se aplica a las colonias) */ trabajoCiudad?: number; /** v0.99.177: leyes de las colonias firmadas (leyesNorte.ts) */ leyesNorte?: string[]; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; /** v1.5: mineros con pico adecuado por mina (lo pone main.ts); sin definir = sin límite */ picosMin?: Record<number, number>; ataqueMult?: number; /** v0.99.33: crisis (epidemia): no llega gente */ sinCrecer?: boolean; comidaMult?: number; consumoMult?: number; prodMult?: number; /** v0.45: obreros (sin definir = las obras avanzan solas, como antes: tests y simulaciones) */ obreros?: Obrero[]; /** v0.47: la producción la llevan transportistas (sin definir = va directa al almacén, como antes) */ porteo?: boolean; transportistas?: Transportista[]; /** v0.68: muros a tramos y puertas (muros.ts) */ muros?: import('./muros').Muro[]; /** castillo modular: casillas añadidas y sus plantas (alcazar.ts) */ alcazar?: AZ.Pieza[]; /** v0.73: casillas de camino que son calzada principal (caminos.ts) */ calzadas?: number[]; /** v0.74: paradas de la línea de transporte público, en orden (lineas.ts) */ paradas?: number[]; /** v0.76: líneas de transporte (cada una, sus paradas en orden) */ lineas?: number[][]; /** v0.77: distritos con normas (distritos.ts) */ distritos?: import('./distritos').Distrito[]; /** v0.78: colonias mineras como miniciudades, por id del núcleo (colonias.ts) */ colonias?: Record<number, CO.Colonia>; /** v0.80: expediciones mineras en marcha (expediciones.ts) */ expediciones?: import('./expediciones').Expedicion[]; sigExp?: number; /** v0.86: gremio de la alianza (lo pone main.ts desde la nube) */ gremio?: string | null; /** v0.88: tipos de las maravillas del mundo de tu bando (lo pone main.ts) */ maravillas?: string[]; /** v0.93: recetas del recetario del reino ya preparadas (mejoras permanentes) */ recetario?: string[]; /** v0.99.10: habilidades aprendidas por el Rey (habilidades.ts) */ habil?: string[]; /** v0.99.243: padres del Rey (copia de reino.padres; padres.ts) */ padres?: import('./padres').Origen; /** v0.99.256 */ hijosEf?: import('./hijos').Efectos; /** v0.99.15: materiales e ingenios del Confín (confin.ts) */ confin?: { mat: IG.Materiales; ingenios: string[] }; /** v0.99.17: saberes de las islas del Poniente (islas.ts) */ saberes?: Partial<Record<import('./islas').IdSaber, number>>; /** v0.99.18: nodos de los grandes árboles (arboles.ts) */ arboles?: string[]; /** v0.99.21: armas y armaduras del ejército (arsenal.ts) */ arsenal?: import('./arsenal').Arsenal; /** v0.99.54: modelo de transporte elegido por clase (modelos.ts) */ modelos?: import('./modelos').Elegidos; /** v0.99.55: hitos de población cumplidos (hitosCiudad.ts) */ hitosPob?: number; /** v0.99.57: el tren de la estación (ferrocarril.ts) */ tren?: import('./ferrocarril').EstadoTren }
@@ -413,7 +417,7 @@ export const tierCastillo = (nivel: number) => Math.min(3, 1 + Math.floor((nivel
  *  Baja en curva para que la Era del Hierro no pase volando: los hitos de arbolSaber.ts están calculados con esto. */
 export const ritmoLlegada = (pob: number) => Math.min(84, 12 + 72 * Math.exp((20 - pob) / 130));
 export function nuevaEconomia(): Economia {
-  return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, edificios: [], sigId: 1, crece: 0 };
+  return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
 }
 
 // ---------------- Cálculos ----------------
@@ -449,7 +453,15 @@ export function capacidad(e: Economia, ciudad: Ciudad) {
 export function vivienda(e: Economia, ciudad: Ciudad) {
   let v = CASTILLO[ciudad.nivel - 1].vivienda;
   for (const b of e.edificios) if (enPie(b) && DEF[b.tipo].vivienda && b.colonia === undefined) v += Math.round(DEF[b.tipo].vivienda! * (activo(b) ? b.nivel : b.nivel - 1) * (b.tipo === 'bloque_pisos' ? valorEra('bloque_pisos', eraDe(e)) : 1)); // v0.78: las casas de las colonias son de los colonos · v0.99.343: bloques de pisos según la era
-  return v + Math.round(AZ.ef(e, 'vivienda')) + CF.viviendaExtra(e) + PHV(e.puentesHab); // v0.71: casas acomodadas y mansiones · v0.99.189: casas sobre puentes
+  return v + HOG.perdon(e) + Math.round(AZ.ef(e, 'vivienda')) + CF.viviendaExtra(e) + PHV(e.puentesHab); // v0.71: casas acomodadas y mansiones · v0.99.189: casas sobre puentes
+}
+/** plazas que tenían de más las casas y los bloques antes de la regla de las familias (para adaptar partidas) */
+export const plazasPerdidas = (e: Economia) => e.edificios.reduce((s, b) => s + (b.colonia === undefined && enPie(b) ? (activo(b) ? b.nivel : b.nivel - 1) * (b.tipo === 'casa' ? 4 : b.tipo === 'bloque_pisos' ? Math.round(10 * valorEra('bloque_pisos', eraDe(e))) : 0) : 0), 0);
+/** Partidas de antes: niños, menos puestos por edificio y un tiempo de adaptación para las casas llenas. */
+export function adoptarHogares(e: Economia): boolean {
+  if (!HOG.adoptar(e, plazasPerdidas(e))) return false;
+  for (const b of e.edificios) { if (b.asig !== undefined) b.asig = Math.min(b.asig, puestos(b)); if (b.tope !== undefined && b.tope > 0) b.tope = Math.max(1, Math.round(b.tope * MANOS)); }
+  ajustarAsignacion(e); return true;
 }
 export function trabajadoresNecesarios(e: Economia) {
   let n = 0;
@@ -459,7 +471,7 @@ export function trabajadoresNecesarios(e: Economia) {
 /** Fracción de los puestos de trabajo cubiertos (todos los edificios comparten la mano de obra). */
 export function eficiencia(e: Economia) {
   const n = trabajadoresNecesarios(e);
-  return n === 0 ? 1 : Math.min(1, e.poblacion / n);
+  return n === 0 ? 1 : Math.min(1, HOG.adultos(e) / n);
 }
 
 // ---------------- v1.4: trabajadores asignados y logística ----------------
@@ -467,8 +479,8 @@ export function eficiencia(e: Economia) {
 export const puestos = (b: Edificio) => Math.round(DEF[b.tipo].trabajadores * (1 + 0.5 * (b.nivel - 1)));
 /** Ciudadanos ya colocados en edificios. */
 export const asignados = (e: Economia) => e.edificios.reduce((a, b) => a + (b.asig ?? 0), 0);
-/** Ciudadanos disponibles para trabajar (los soldados no cuentan). */
-export const trabajadoresTotales = (e: Economia) => Math.max(0, Math.floor(e.poblacion) + (e.manoExtra ?? 0)); // v0.99.186: + niños que trabajan
+/** Adultos disponibles para trabajar (los soldados no cuentan). */
+export const trabajadoresTotales = (e: Economia) => Math.max(0, HOG.adultos(e) + (e.manoExtra ?? 0)); // v0.99.186: + niños que trabajan
 export const libres = (e: Economia) => Math.max(0, trabajadoresTotales(e) - asignados(e));
 /** Rendimiento por mano de obra de un edificio: con asignación manual, sus propios trabajadores; si no, el reparto global antiguo. */
 export function efEd(e: Economia, b: Edificio) {
@@ -817,7 +829,7 @@ export function marcarColonias(e: Economia, ciudad?: Ciudad) {
 export function moverColonos(e: Economia, id: number, n: number) {
   const col = e.colonias?.[id];
   if (!col) return 0;
-  const q = n > 0 ? Math.max(0, Math.min(n, Math.floor(e.poblacion) - 1, plazasColonia(e, id) - col.colonos)) : -Math.min(-n, col.colonos);
+  const q = n > 0 ? Math.max(0, Math.min(n, HOG.adultos(e) - 1, plazasColonia(e, id) - col.colonos)) : -Math.min(-n, col.colonos);
   col.colonos += q; e.poblacion -= q;
   col.ef = CO.manoObra(col.colonos, puestosColonia(e, id));
   if (q > 0) ajustarAsignacion(e);
@@ -1053,13 +1065,14 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   } else if (e.sinCrecer) { // v0.99.33: epidemia: no llega nadie
     e.crece = 0;
   } else if (e.poblacion < viv && e.rec.comida > 5 && felicidad(e) >= 30) {
-    if (e.crece >= ritmoLlegada(e.poblacion)) { e.crece = 0; e.poblacion++; }
+    if (e.crece >= ritmoLlegada(e.poblacion)) { e.crece = 0; if (HOG.naceNino(e, viv)) e.ninos!++; e.poblacion++; }
   } else if (e.poblacion >= viv && e.poblacion < viv + Math.max(2, Math.ceil(viv * 0.15)) && e.rec.comida > 20 && felicidad(e) >= 50) {
     // v0.99.4: si la ciudad atrae, llega gente aunque no haya casa (duerme a la puerta del castillo: pueblo.ts)
     if (e.crece >= 90) { e.crece = 0; e.poblacion++; avisos.push('🧳 Ha llegado una familia nueva pero no tiene casa: duerme a la puerta del castillo.'); }
   } else if (e.poblacion > viv + Math.max(2, Math.ceil(viv * 0.15))) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion--; }
   } else e.crece = 0;
+  { const h = HOG.crecer(e, viv, dt); if (h.includes('se-va')) avisos.push('Un joven sin casa propia se marcha a buscarla a otra ciudad. Construye casas para que se queden.'); }
   return avisos;
 }
 

@@ -49,6 +49,7 @@ import * as RDC from './render/dragonCaldera';
 import { retratoPrincesa } from './render/princesasNorte';
 import * as GN from './juego/ganado';
 import * as BA from './juego/bosqueAserradero';
+import * as HOG from './juego/hogares';
 import * as AR from './mundo/arboles';
 import { spriteArbol } from './render/arboles';
 import * as NB from './juego/niebla';
@@ -579,6 +580,7 @@ function cargar(d: Datos | null) {
     if (d.ciudad) estado.ciudad = { nivel: 1, ...d.ciudad };
     if (estado.ciudad && estado.ciudad.tam === undefined) tamPendiente = true; // v0.99.22: se calcula cuando estén los edificios
     if (d.eco) estado.eco = d.eco;
+    if (d.eco && E.adoptarHogares(estado.eco) && d.ciudad) setTimeout(() => avisar('Desde ahora en cada casa caben 2 adultos y 2 niños por planta. Tus casas llenas tienen dos horas de juego para adaptarse: construye más o súbelas de nivel.'), 6000);
     if (d.eco && (d.mapaV ?? 1) < 2) migrarClaves(d); // v0.99.13: el mundo es el doble de ancho
     if ((d.mapaV ?? 1) === 2) d.nieblaVieja = 2048; // v0.99.16: la niebla cuenta también el Mar del Poniente
     RLJ.ponerDesfase(MODO_JUEGO.modo === 'solo' ? d.desfase ?? 0 : 0);
@@ -7863,7 +7865,7 @@ function actualizarCaravanas(dt: number) {
       const cabe = r === 'oro' ? q : Math.max(0, Math.min(q, cap - estado.eco.rec[r]));
       estado.eco.rec[r] += cabe; perdido += q - cabe;
     }
-    if (v.familias && estado.ciudad && estado.eco.poblacion + 4 * v.familias <= E.vivienda(estado.eco, estado.ciudad)) { estado.eco.poblacion += 4 * v.familias; avisar(`🚂 Bajan del tren ${v.familias} familia(s) que se quedan a vivir.`, 'bien'); } // v0.99.57
+    if (v.familias && estado.ciudad && estado.eco.poblacion + 4 * v.familias <= E.vivienda(estado.eco, estado.ciudad)) { estado.eco.poblacion += 4 * v.familias; if (estado.eco.ninos !== undefined) estado.eco.ninos += 2 * v.familias; avisar(`🚂 Bajan del tren ${v.familias} familia(s) que se quedan a vivir.`, 'bien'); } // v0.99.57
     if (v.medio) { if (cam.s >= 2 && Math.hypot(v.hasta.x - cam.x, v.hasta.y - cam.y) < 40) avisar(`${v.medio === 'barco' ? '⛵ Atraca' : '🚂 Llega'} ${v.de}: ${textoRec(v.carga)}.`, 'bien'); continue; }
     avisar(`🐪 Llega la caravana de ${v.de}: ${textoRec(v.carga)}${perdido > 0 ? ` (no cabían ${Math.round(perdido)} en el almacén)` : ''}.`, 'bien');
   }
@@ -8620,8 +8622,8 @@ function pintarPanel() {
     firma = `c${c.nivel}z${AZ.firma(eco)}o${OFR.cuentaFalta(faltaOfrenda(c))}m${JSON.stringify(eco.confin?.mat ?? {})}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
     html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas</p>
       <div class="dato">Soberano <b>${rangoRey().titulo}</b></div>${KS.proximoRango(c.nivel, controlActual()) ? `<p class="nota">${KS.proximoRango(c.nivel, controlActual())}</p>` : ''}
-      <div class="dato">Población <b>${eco.poblacion} / ${E.vivienda(eco, c)}</b></div>
-      <div class="dato">Vecinos <b>${Math.floor(eco.poblacion)}</b> · colocados <b>${E.asignados(eco)}</b> · <b style="color:${E.libres(eco) ? 'var(--aviso)' : 'var(--bien)'}">${E.libres(eco)} sin trabajo</b> <button data-acc="repartir">Repartir solos</button></div>
+      <div class="dato">Población <b>${Math.floor(eco.poblacion)} / ${E.vivienda(eco, c)}</b> · adultos <b>${HOG.adultos(eco)} / ${HOG.plazas(E.vivienda(eco, c)).adultos}</b> · niños <b>${HOG.ninos(eco)} / ${HOG.plazas(E.vivienda(eco, c)).ninos}</b></div>
+      <div class="dato">Trabajando <b>${E.asignados(eco)}</b> · <b style="color:${E.libres(eco) ? 'var(--aviso)' : 'var(--bien)'}">${E.libres(eco)} sin trabajo</b> <button data-acc="repartir">Repartir solos</button></div>
       <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso (castillo <b>${E.cabeCastillo(c.nivel)}</b>${E.capacidad(eco, c) > E.cabeCastillo(c.nivel) ? `, almacenes <b>${E.capacidad(eco, c) - E.cabeCastillo(c.nivel)}</b>` : ': haz almacenes para guardar más'})</div>
       <div class="dato">👷 Obreros <b>${(eco.obreros ?? []).length}</b> · ${(eco.obreros ?? []).filter((o) => o.estado !== 'libre').length} ocupados</div>
@@ -8647,7 +8649,7 @@ function pintarPanel() {
       if (b.tipo === IND.TERMINAL) cuerpo += `<div class="dato" id="ed-ind">${textoTerminal()}</div>`;
       if (MT.seGasta(b)) cuerpo += `<div class="dato" id="ed-desgaste">${textoDesgaste(b)}</div>`;
       if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">${b.arboles ? 'Árboles' : 'Terreno'} <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
-      if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos${b.tipo === 'casa' ? ` · <b>${b.nivel}</b> ${b.nivel > 1 ? 'familias (una por planta)' : 'familia'}${b.nivel >= E.nivelMax('casa', E.eraDe(eco)) && E.eraDe(eco) < 3 ? ' · la 4.ª planta llega con la Era del Vapor' : ''}` : ''}</div>`;
+      if (d.vivienda) cuerpo += `<div class="dato">Caben <b>${HOG.texto(d.vivienda * b.nivel)}</b>${b.tipo === 'casa' ? ` · <b>${b.nivel}</b> ${b.nivel > 1 ? 'familias (una por planta)' : 'familia'}${b.nivel >= E.nivelMax('casa', E.eraDe(eco)) && E.eraDe(eco) < 3 ? ' · la 4.ª planta llega con la Era del Vapor' : ''}` : ''}</div>`;
       if (E.lenaCasa(b) > 0) cuerpo += `<div class="dato" style="color:${E.sinLena(eco) ? 'var(--mal)' : 'var(--agua)'}">❄ Invierno: gasta <b>${E.lenaCasa(b).toFixed(2)} madera/min</b> en leña${E.sinLena(eco) ? ' — ¡sin madera pasan frío!' : ''}</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
       if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? 'var(--bien)' : b.vial >= 1 ? 'var(--aviso)' : 'var(--mal)'}">${b.vial === K.CASTIGO_AISLADO ? 'sin calle al castillo (−50 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
@@ -8934,7 +8936,7 @@ $('panel-ed').addEventListener('click', (e) => {
       if (ARD.esBarco(t)) { const no = motivoBarco(t); if (no) { avisar(no, 'mal'); break; } }
       if (VZ.esVehZ4(t)) { const no = VZ.motivoZ4(t, estado.hielo.capitales.length); if (no) { avisar(no, 'mal'); break; } if (!IG.tienePara(eco, VZ.MAT_Z4[t])) { avisar(`${C.DEFU[t].nombre}: hace falta ${IG.textoMat(VZ.MAT_Z4[t])} (de tus colonias del norte).`, 'mal'); break; } } // v0.99.153
       if (AZ5.esVehZ5(t)) { const no = AZ5.motivoVeh(t, estado.z5); if (no) { avisar(no, 'mal'); break; } } // v0.99.323
-      if (!MAQUINAS.has(t) && eco.poblacion <= 2) { avisar('Necesitas más ciudadanos: cada soldado sale de tu población.'); break; }
+      if (!MAQUINAS.has(t) && HOG.adultos(eco) <= 2) { avisar('Necesitas más adultos: cada soldado sale de tu población.'); break; }
       if (!E.pagar(eco, C.DEFU[t].coste!)) { avisar('No tienes recursos suficientes.'); break; }
       if (!MAQUINAS.has(t)) eco.poblacion--;
       if (VZ.esVehZ4(t)) IG.gastar(eco, VZ.MAT_Z4[t]);
@@ -9100,7 +9102,7 @@ const DESC_REC: Partial<Record<E.Recurso, string>> = { comida: 'la come tu gente
   // v0.99.205: a la izquierda, solo los materiales que el jugador elija en el Inventario de recursos (por defecto los básicos)
   $('recursos').innerHTML = E.RECURSOS.map(fila).join('') +
     `<div class="rec" title="Vecinos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small id="t-pob">habitantes</small></div>` +
-    `<div class="rec" id="rec-casa" title="Casas: vecinos con casa / plazas de vivienda. Los que no tienen casa duermen a la puerta del castillo; si en 2 días no les das casa, se manifiestan."><img id="ico-casa" alt=""><b id="r-casa">0</b><small id="t-casa"></small></div>` +
+    `<div class="rec" id="rec-casa" title="Casas: vecinos con casa / plazas. En cada planta caben 2 adultos y 2 niños. Los que no tienen casa duermen a la puerta del castillo; si en 2 días no les das casa, se manifiestan."><img id="ico-casa" alt=""><b id="r-casa">0</b><small id="t-casa"></small></div>` +
     `<div class="rec" id="rec-pac" hidden title="Paciencia del pueblo: baja si la ciudad se vacía, si están muy descontentos, si se manifiestan o si el Rey muere una y otra vez. Si llega a 0, te destronan y se acaba la partida."><img id="ico-pac" alt=""><b id="r-pac">100 %</b><small id="t-pac" class="neg">paciencia</small></div>` +
     `<div id="rec-fijados"></div>` +
     `<button id="rec-mas" class="rec-mas" title="Inventario de recursos: todo lo que tienes; elige qué se ve aquí"><img src="${iconoUI('lista')}" alt=""><span>Inventario de recursos</span><em>›</em></button>`;
@@ -9151,7 +9153,7 @@ function pintarRecursos() {
   const fel = E.felicidad(eco), cont = E.contaminacion(eco);
   const tp = $('r-pob').parentElement as HTMLElement;
   const cl = E.efectosClases(eco);
-  tp.title = `Habitantes / viviendas. Felicidad ${fel} %${cont ? ` (contaminación ${cont})` : ''}: por debajo del 60 % se pagan menos impuestos y por debajo del 30 % no llega gente nueva.` +
+  tp.title = `${HOG.adultos(eco)} adultos y ${HOG.ninos(eco)} niños. Felicidad ${fel} %${cont ? ` (contaminación ${cont})` : ''}: por debajo del 60 % se pagan menos impuestos y por debajo del 30 % no llega gente nueva.` +
     `\nClases: 🔧 ${cl.n.ingeniero} ingenieros (desgaste −${Math.round((1 - cl.desgaste) * 100)} %) · 🦎 ${cl.n.domador} domadores (crías +${Math.round(cl.crias * 100)} %) · 👑 ${cl.n.noble} nobles (impuestos +${Math.round(cl.oro * 100)} %)`;
   const tpob = $('t-pob');
   if (tpob) { tpob.textContent = innerWidth <= 720 ? `${fel} %` : `${fel >= 70 ? 'contentos' : fel >= 45 ? 'tranquilos' : fel >= 25 ? 'enfadados' : 'furiosos'} ${fel} %`; tpob.className = fel < 45 ? 'neg' : ''; }
@@ -9744,7 +9746,7 @@ function estratos() {
   const conS = EM.SERVICIOS.filter((sv) => EM.edificiosDe(eco, sv).length);
   const foto: ES.Foto = {
     felicidad: E.felicidad(eco), lujos: (['vino', 'seda', 'joyas'] as const).filter((l) => luj[l] > 0).length, conciencia: estado.conciencia.valor,
-    paro: eco.poblacion >= 15 ? E.libres(eco) / eco.poblacion : 0, hambre: eco.rec.comida <= 0, infantil: !!estado.sociedad.infantil, esclavos: estado.emerg.coa.esclavos, // paro: al principio todos buscan trabajo y no cuenta
+    paro: eco.poblacion >= 15 ? E.libres(eco) / HOG.adultos(eco) : 0, hambre: eco.rec.comida <= 0, infantil: !!estado.sociedad.infantil, esclavos: estado.emerg.coa.esclavos, // paro: al principio todos buscan trabajo y no cuenta
     servicios: conS.length ? conS.reduce((a, sv) => a + EM.atendidas(eco, sv), 0) / 3 : 0, presuMedio: pres.reduce((a, b) => a + b, 0) / pres.length,
     vocacion: estado.vocacion.actual, mansiones: eco.edificios.filter((b) => (b.tipo === 'mansion' || (b.tipo === 'casa' && CF.categoria(b) >= 3)) && E.activo(b)).length,
   };
@@ -19820,7 +19822,7 @@ function vidaSocial(dt: number) {
       eco.prodMult = (eco.prodMult ?? 1) * (1 + VC2.censo(dv).bonoProd);
       eco.oroMult += PH.bonoOro(eco.puentesHab); // v0.99.189
       if (hayPlaza()) { const ep = PZ.efectos(piezasPlaza()); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ep.animo; eco.oroMult += ep.oro; } // v0.99.188
-      eco.manoExtra = TI.extra(eco.poblacion, !!estado.sociedad.infantil); if (estado.sociedad.infantil) eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + TI.ANIMO; // v0.99.186
+      eco.manoExtra = TI.extra(eco.poblacion, !!estado.sociedad.infantil, HOG.ninos(eco)); if (estado.sociedad.infantil) eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + TI.ANIMO; // v0.99.186
       const nv = nivEra(eco);
       eco.oroMult += 0.03 * (nv.censo ?? 0); // v0.99.95: oficina del censo
       if (E.eraDe(eco) >= 3 && nv.fabrica) eco.prodMult *= 0.92 + Math.min(0.2, 0.05 * (nv.tuberias ?? 0)); // v0.99.95: red de vapor
@@ -20076,7 +20078,7 @@ function abrirCiudadania() { if (bloqueada('ciudadanos')) return; firmaCiu = '';
 function cerrarCiudadania() { $('dlg-ciudadania').hidden = true; }
 /** v0.99.86: datos para suelo, turismo, censo y rumores. */
 function datosVida(eco: Economia): VC2.Datos {
-  return { edificios: eco.edificios.filter((b) => E.activo(b)).map((b) => ({ tipo: b.tipo, x: b.x, y: b.y, nivel: b.nivel })), poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, oro: eco.rec.oro ?? 0 };
+  return { edificios: eco.edificios.filter((b) => E.activo(b)).map((b) => ({ tipo: b.tipo, x: b.x, y: b.y, nivel: b.nivel })), poblacion: eco.poblacion, ninos: HOG.ninos(eco), felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, oro: eco.rec.oro ?? 0 };
 }
 let cacheVida: { t: number; html: string } = { t: 0, html: '' };
 function panelVida(eco: Economia) {
