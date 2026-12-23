@@ -4,7 +4,7 @@ export type TipoAviso = 'bien' | 'mal' | '';
 export interface Aviso { texto: string; tipo: TipoAviso; clase: 'urgente' | 'respuesta' | 'normal'; t: number; grupo?: string; items?: string[] }
 export interface Hecho { texto: string; tipo: TipoAviso; t: number; /** veces seguidas que ha salido */ n?: number }
 
-const URGENTE = /horda|invasi[oó]n|asedio|saque|prendido|incendio|fuego|arde |campana|rey ha ca[ií]do|rey (est[aá] )?(mal)?herido|destrona|manifestaci|alzado|rebeli[oó]n|bajo ataque|os atacan|te atacan|declara la guerra|muert[oa] de hambre|¡hambre/i;
+const URGENTE = /horda|invasi[oó]n|asedio|saque|prendido|incendio|fuego|arde |campana|rey ha ca[ií]do|rey (est[aá] )?(mal)?herido|destrona|manifestaci|alzado|rebeli[oó]n|bajo ataque|os atacan|te atacan|declara la guerra|muert[oa] de hambre|han llegado al castillo|¡hambre/i;
 const NO_URGENTE = /rechazad|sofocad|apagad|se disuelve|termina|arreglado|has perdido lo invertido/i;
 const RESPUESTA = /^(No |Necesitas|Te faltan?|Faltan?|Demasiado|Aqu[ií] no|Primero|Nada que|Coloca )/;
 /** Los que se juntan en uno: [clave, qué se saca del texto, principio en singular y en plural] */
@@ -17,7 +17,7 @@ const GRUPOS: [string, RegExp, string, string][] = [
   ['logro', /^¡?Logro(?: conseguido| desbloqueado)?: ([^!.(]+)/, 'Logro', 'Logros'],
   ['libro', /^(?:Descubiert[oa]|Anotado en el Libro): ([^(.]+)/, 'Descubierto', 'Descubierto'],
 ];
-export const TOPE_COLA = 6, CADUCA = 60, CADUCA_MAL = 240, TOPE_HISTORIA = 60, LARGO = 130;
+export const TOPE_COLA = 8, CADUCA = 60, CADUCA_MAL = 240, TOPE_HISTORIA = 60, LARGO = 130;
 
 /** Lo que cabe leer de un vistazo: las primeras frases; el aviso entero queda en la lista de «Últimos avisos». */
 export function resumir(t: string, max = LARGO): string {
@@ -32,7 +32,7 @@ export const normalizarHistoria = (l: unknown): Hecho[] => (Array.isArray(l) ? l
 export const soloLibro = (t: string) => /^(Descubiert[oa]|Anotado en el Libro): /.test(t) && !/(raro|rara|épic[oa]|legendari[oa]|mític[oa])\)/i.test(t.replace(/poco (común|rar[oa])/gi, ''));
 
 /** ¿Va solo a la lista de avisos? (lo que ni pide nada ni cambia nada: no merece tapar el mapa) */
-export const soloLista = (t: string) => /^Amanece: |^Al amanecer se reparan |^Primera vez que abates |^Nuevo en tu bestiario /.test(t);
+export const soloLista = (t: string) => /^Amanece: |^Al amanecer se reparan |^Primera vez que abates |^Nuevo en tu bestiario |^¡Descubres quién te ataca|^Caravana asaltada se ha ido|^Los vecinos celebraron una fiesta|^Se ve .+ buen augurio/.test(t);
 
 /** `pulsado`: el aviso contesta a un clic o a una tecla de ahora mismo. */
 export function clasificar(texto: string, tipo: TipoAviso, t: number, pulsado = false): Aviso {
@@ -68,9 +68,10 @@ export class ColaAvisos {
     if (this.cola.length > TOPE_COLA) this.cola.splice(this.cola.indexOf(this.cola.reduce((m, x) => (peso(x) < peso(m) ? x : m))), 1), this.sinVer++;
   }
   /** El siguiente que toca (lo urgente, lo malo y luego por orden); lo que lleva mucho esperando ya no viene a cuento. */
-  sacar(t: number, soloUrgente = false): Aviso | undefined {
+  sacar(t: number, soloUrgente = false, enGuerra = false): Aviso | undefined {
+    if (enGuerra) for (const x of this.cola) if (x.tipo !== 'mal') x.t = t; // las buenas noticias esperan a que acabe la pelea, sin caducar
     const n = this.cola.length; this.cola = this.cola.filter((x) => x.clase === 'urgente' || t - x.t < (x.tipo === 'mal' ? CADUCA_MAL : CADUCA)); this.sinVer += n - this.cola.length;
-    let k = -1; this.cola.forEach((x, i) => { if ((!soloUrgente || x.clase === 'urgente') && (k < 0 || peso(x) > peso(this.cola[k]))) k = i; });
+    let k = -1; this.cola.forEach((x, i) => { if ((!soloUrgente || x.clase === 'urgente') && (!enGuerra || x.tipo === 'mal') && (k < 0 || peso(x) > peso(this.cola[k]))) k = i; });
     return k < 0 ? undefined : this.cola.splice(k, 1)[0];
   }
 }

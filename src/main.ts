@@ -7198,7 +7198,7 @@ function moverCola() {
   const caja = $('aviso'), hay = ([...caja.children] as Toast[]).filter((v) => movilAv() || !v.classList.contains('fuera')), t = performance.now() / 1000, tope = movilAv() ? 1 : 2;
   const espera = avisosParados || !!document.querySelector('.dlg:not([hidden])') || (movilAv() && !!document.querySelector('#carta-hito:not(.fuera)'));
   let a: CAV.Aviso | undefined;
-  if (hay.length < tope) a = colaAv.sacar(t, espera);
+  if (hay.length < tope) a = colaAv.sacar(t, espera, hordaActiva);
   else { const v = hay.find((x) => x.av?.clase !== 'urgente'); if (v && (a = colaAv.sacar(t, true))) { const seVio = t - (v.nace ?? 0) > 1.8; v.quitar?.(); if (!seVio && v.av?.clase === 'normal') colaAv.meter(v.av); } }
   if (a) ponerToast(a);
   if (colaAv.cola.length) colaT = window.setTimeout(moverCola, a ? 900 : 300);
@@ -13152,12 +13152,13 @@ function actualizarCombate(dt: number) {
   if (hordaActiva && estado.preparativos.activos.length) aplicarPreparativos(dt); // v0.99.39
   if (estado.final.asedio || reySaurio) tickAsedioFinal(dt); // v0.99.41
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
+  let finDicho = false; // el final de la horda, en un solo aviso
   if (hordaActiva && !estado.mil.unidades.some((u) => u.horda)) {
     hordaActiva = false;
     PRP.acabar(estado.preparativos); firmaPanel = '';
-    const saqueoJ = hordaSaqueada;
+    const saqueoJ = hordaSaqueada; let crece = '';
     if (hordaImperio) {
-      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), `${IM.imperio(hordaImperio).nombre} se crece tras saquearte.`) : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
+      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), crece = ` y ${IM.imperio(hordaImperio).nombre} se crece`, '') : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
       if (msg) avisar(msg, hordaSaqueada ? 'mal' : 'bien');
       hordaImperio = null; hordaSaqueada = false;
       firmaImperios = '';
@@ -13171,14 +13172,15 @@ function actualizarCombate(dt: number) {
     { const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan), quien = cl ? `el clan ${cl.nombre}` : 'una horda de saurios'; anotarCronica(saqueoJ ? 'saqueo' : 'horda', quien); } // v0.99.36
     { // v0.99.4: premio por defender y racha de defensas perfectas
       const oro = Math.round(HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco)) * (1 + ED.efectos(estado.edictos).premioHorda));
-      if (oro) { estado.eco.rec.oro += oro; avisar(`🛡 ¡Defensa perfecta! El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${(1 + 0.25 * Math.min(8, estado.cronica.racha - 1)).toFixed(2)})` : ''}.`, 'bien'); }
-      else if (saqueoJ) avisar('💔 Te han saqueado: se pierde tu racha de defensas perfectas.', 'mal');
+      if (oro) { finDicho = true; estado.eco.rec.oro += oro; avisar(`🛡 ¡Horda rechazada, defensa perfecta! El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${(1 + 0.25 * Math.min(8, estado.cronica.racha - 1)).toFixed(2)})` : ''}.`, 'bien'); }
+      else if (saqueoJ) { finDicho = true; avisar(`💔 La horda se va con su botín${crece}. Refuerza las defensas antes de la próxima.`, 'mal'); }
     }
     if (!saqueoJ && estado.ciudad) { const c = estado.ciudad; JG.confeti(c.x, c.y - 2, 70); JG.flotar(c.x, c.y - 3, '¡HORDA REPELIDA!', '#ffe680', true); JG.sacudir(0.3); A.tintineo('subir'); }
     A.musicaBatalla(false);
   }
   compartirJefes(dt);
   for (const s of sucesos) {
+    if (s.tipo === 'rechazada' && finDicho) { s.texto = ''; if (!estado.cronica.racha) continue; } // si hubo saqueo, ni «rechazada» ni música de victoria
     if (s.tipo === 'aviso' && s.bajas) estado.emerg.sit.caidos += s.bajas; // v0.99.102: bajas propias (monumento)
     if (s.tipo === 'farola-quemada') { apagadasHoy.add(Number(s.clave)); lucesC = null; verNoc('polilla'); if (s.desde) JG.flotar(s.desde.x, s.desde.y - 1, '🔥 ¡farola quemada!', '#ff9a3a'); if (!avisoPolilla) { avisoPolilla = true; avisar('🦋 ¡Las Polillas de brasa apagan tus farolas hasta el amanecer! Pon guardias o torres junto a las luces.', 'mal'); } continue; }
     if (s.tipo === 'espantado') { if (s.desde) JG.flotar(s.desde.x, s.desde.y - 1, '💡 ¡huye de la luz!', '#ffe680'); continue; }

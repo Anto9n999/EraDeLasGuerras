@@ -26,6 +26,10 @@ describe('cola de avisos', () => {
     expect(soloLibro('Descubierto: Vaca')).toBe(true); expect(soloLibro('Descubierto: Colibrí (Poco común)')).toBe(true); expect(soloLibro('Descubierto: Fénix (Legendario)')).toBe(false); expect(soloLibro('Llega el otoño')).toBe(false);
     expect(soloLista('Amanece: 3 criaturas de la noche vuelven a esconderse.')).toBe(true); expect(soloLista('Cae la noche: se acercan 2 lobos.')).toBe(false);
   });
+  it('en plena horda solo salen las malas noticias; las demás esperan sin caducar', () => {
+    const c = new ColaAvisos(); c.meter(clasificar('Tu Rey sube a nivel 3', 'bien', 0)); c.meter(clasificar('¡Sin madera!', 'mal', 0));
+    expect(c.sacar(1, false, true)!.texto).toBe('¡Sin madera!'); expect(c.sacar(CADUCA + 40, false, true)).toBeUndefined(); expect(c.sacar(CADUCA + 41)!.texto).toBe('Tu Rey sube a nivel 3');
+  });
   it('no crece sin fin, caduca y da tiempo a leer', () => {
     const c = new ColaAvisos(); for (let i = 0; i < 20; i++) c.meter(clasificar('Aviso ' + i, i === 0 ? 'mal' : '', 0));
     expect(c.cola).toHaveLength(TOPE_COLA); expect(c.cola[0].texto).toBe('Aviso 0'); expect(c.sinVer).toBe(20 - TOPE_COLA);
