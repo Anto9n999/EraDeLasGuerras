@@ -5086,7 +5086,7 @@ function alternarCaminos(si?: boolean, sinAviso = false) {
   pintandoCamino = si ?? !pintandoCamino;
   colocando = null;
   if (!pintandoCamino) cancelarPlan(true);
-  if (pintandoCamino) { cerrarMenu(); if (!sinAviso) avisar('Calles y muros: elige abajo qué hacer y arrastra para trazar una línea. Luego pulsa «Construir» (o Enter). Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; }
+  if (pintandoCamino) { cerrarMenu(); if (!sinAviso && $('tut').hidden) avisar('Calles y muros: elige abajo qué hacer y arrastra para trazar una línea. Luego pulsa «Construir» (o Enter). Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; }
   barraTrazo();
   actualizarBotones();
 }
@@ -6680,6 +6680,8 @@ const soltar = (e: PointerEvent) => {
   if (eraClic && e.type === 'pointerup') clicEnMundo(aMundo(e.clientX, e.clientY));
 };
 canvas.addEventListener('pointerup', soltar);
+// con el dedo, tras tocar un edificio llegaba además un «clic» al botón del panel recién abierto bajo el dedo (desplegaba, gastaba o derribaba)
+canvas.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointercancel', soltar);
 canvas.addEventListener('pointerleave', () => { $('cartel').hidden = true; if (!punteros.size) { raton = null; ratonPx = null; } });
@@ -7140,7 +7142,7 @@ async function confirmarFundar(): Promise<boolean> {
   porLaManana();
   estado.dip.fundada = RLJ.ahora();
   anotarCronica('fundacion', nombre);
-  avisar(`¡Larga vida al Rey de ${nombre}! Pulsa B para construir.`);
+  avisar(`¡Larga vida al Rey de ${nombre}!${TACTIL ? '' : ' Pulsa B para construir.'}`);
   return true;
 }
 $('b-cancelar').onclick = cerrarFundar;
@@ -8231,6 +8233,7 @@ function barraCampos() {
 /** toca una casilla con la granja elegida: pone o quita un campo (arrastrando, sigue haciendo lo mismo) */
 function tocarCampo(x: number, y: number) {
   const b = granjaCampos(); if (!b) return elegirCampos(null); const ya = PA.camposDe(b).includes(K.clave(x, y)), primero = campoPone === null; campoPone ??= !ya; if (campoPone === ya) return;
+  const ed = primero ? estado.eco.edificios.find((q) => HU.contiene(q, x, y)) : undefined; if (ed) { elegirCampos(null); seleccionar(ed.id); return; } // tocar un edificio termina los campos y lo abre
   if (campoPone) { const no = PA.camposDe(b).length >= PA.maxCampos(b.nivel) ? 'La granja no da para más campos: mejórala para labrar más tierra.' : !PA.tocaGranja(b, x, y) ? 'Los campos van seguidos: elige una casilla que toque la granja u otro campo.' : motivoNoCampo(b, x, y); if (no) { if (primero) avisar(no, 'mal'); return; } M.despejar(x, y); }
   if (PA.ponCampo(b, x, y, campoPone)) { A.sonar('construir', 0.4, 60); JG.polvo(x + 0.5, y + 0.5, 5); sitios3.t = 0; tCapa3 = 0; barraCampos(); guardar(); }
 }
@@ -8264,6 +8267,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
 /** v0.55: la barra de colocar en móvil (✖ cancelar · ☰ menú · ✔ construir). Se llama en cada fotograma. */
 let firmaBarraEd = '';
 function barraEd() {
+  if (campoDe !== null && (colocando || !$('tira-ed').hidden)) elegirCampos(null); // elegir otro edificio termina los campos: si no, los toques seguían labrando
   const on = !!colocando && colocaMovil() && $('tira-ed').hidden;
   const bar = $('colocar-ed');
   if (bar.hidden === on) { bar.hidden = !on; document.body.classList.toggle('colocando-ed', on); firmaBarraEd = ''; }
@@ -8278,16 +8282,17 @@ function barraEd() {
 }
 $('ce-no').onclick = () => { colocando = null; moviendo = null; fijoEd = null; A.sonar('menu-cerrar'); };
 $('ce-menu').onclick = () => { fijoEd = null; abrirMenu(); };
+/** en el tutorial se coloca un edificio y ya: el paso siguiente pide tocarlo, y con la herramienta en la mano se ponía otro */
 $('ce-ok').onclick = () => {
   if (!colocando || !fijoEd) return;
-  if (construir(colocando, fijoEd.x, fijoEd.y)) { fijoEd = null; firmaBarraEd = ''; if (colocando && !E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null; }
+  if (construir(colocando, fijoEd.x, fijoEd.y)) { fijoEd = null; firmaBarraEd = ''; if (colocando && (enTutorial() || !E.puedePagar(estado.eco, E.DEF[colocando].coste))) colocando = null; }
 };
 function clicEnMundo(p: { x: number; y: number }) {
   if (eligiendoSitio && !estado.ciudad) { ponerSitio(p.x, p.y); return; }
   if (colocando && colocaMovil()) { fijoEd = anclaDe(p.x, p.y); firmaBarraEd = ''; return; } // v0.55: el dedo elige, ✔ construye
   if (colocando) {
     const c = casillaRaton();
-    if (c && construir(colocando, c.x, c.y) && colocando && !teclas.has('ShiftLeft') && !E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null;
+    if (c && construir(colocando, c.x, c.y) && colocando && !teclas.has('ShiftLeft') && (enTutorial() || !E.puedePagar(estado.eco, E.DEF[colocando].coste))) colocando = null;
     return;
   }
   const tx = Math.floor(p.x), ty = Math.floor(p.y);
@@ -10522,7 +10527,7 @@ function dibujar() {
     dibujarEdificio({ id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }, 0.7);
     dibujarRadios(colocando, cr, x, y, s);
     const txt = textoColocar(colocando, cr, no);
-    rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0');
+    if (!no || !colocaMovil()) rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); // en el móvil el motivo ya sale en la barra
     if (!no && estado.ciudad) dibujarEfectoColocar(colocando, cr.x, cr.y, x + s, y - 14 * dpr); // v0.98
   }
   nombresMapa();
@@ -11646,6 +11651,7 @@ function rotulo(t: string, x: number, y: number, tam: number, color: string, cur
   ctx.font = `${cursiva ? 'italic ' : ''}700 ${Math.round((tam + 1) * dpr)}px 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  if (x > 0 && x < ctx.canvas.width) { const m = Math.min(ctx.canvas.width / 2, ctx.measureText(t).width / 2 + 5 * dpr); x = Math.max(m, Math.min(ctx.canvas.width - m, x)); } // lo que se ve no se corta por el borde
   ctx.lineWidth = 3 * dpr;
   ctx.strokeStyle = 'rgba(20,12,4,0.85)';
   ctx.strokeText(t, x, y);
@@ -17964,7 +17970,7 @@ function revisarGuia() {
   if (!hechos.length) return;
   const ultimo = hechos[hechos.length - 1];
   A.sonar('objetivo');
-  avisar(G.terminada(estado.guia) ? '¡Guía completada! El reino es tuyo.' : `✔ ${ultimo.titulo}`);
+  if (G.terminada(estado.guia) || !enTutorial()) avisar(G.terminada(estado.guia) ? '¡Guía completada! El reino es tuyo.' : `Objetivo cumplido: ${ultimo.titulo}.`);
   firmaGuia = '';
   guardar();
 }
@@ -18800,7 +18806,7 @@ function jugar() {
   setTimeout(() => $('inicio').remove(), 600); void CRG.respiro().then(() => CRG.esperar(faltaCargar, 'Levantando el mundo', 20, 15000)).then(CRG.cerrar);
   actualizarBotones();
   if (resumenAusencia) avisar(resumenAusencia);
-  else if (!estado.ciudad) avisar('Aún no hay Rey: mira el mundo y elige dónde colocar tu castillo («Elegir sitio» o tecla X).');
+  else if (!estado.ciudad && estado.tutorial.saltado) avisar('Aún no hay Rey: mira el mundo y elige dónde colocar tu castillo («Elegir sitio»).');
   try { if (!localStorage.getItem(CLAVE + '.ayuda')) { localStorage.setItem(CLAVE + '.ayuda', '1'); setTimeout(() => avisar('¿Perdido? Pulsa H o el botón ? para ver los controles.', ''), 2500); } } catch { /* nada */ }
 }
 /** v0.99.350: Ajustes por pestañas (Sonido, Pantalla, Juego, Cuenta), como en los juegos de estrategia cuidados: menos
@@ -18976,10 +18982,14 @@ function actualizarTutorial() {
   // lo señalado está en la barra de abajo: la tarjeta va encima de la tira o de las herramientas abiertas, no sobre ellas
   const tira = r && ['tira-ed', 'barra-trazo'].map((i) => $(i)).find((e) => !e.hidden && r.bottom > e.getBoundingClientRect().top), ty = tira ? Math.min(r!.top, tira.getBoundingClientRect().top) : 0;
   const zona = r && tira ? { left: r.left, width: r.width, top: ty, height: r.bottom - ty } : r;
-  const [x, y] = TU.sitioCaja({ w: cj.offsetWidth, h: cj.offsetHeight }, { w: innerWidth, h: innerHeight }, foco.hidden || p.mapa?.(c) ? null : zona);
+  const [x, y] = TU.sitioCaja({ w: cj.offsetWidth, h: cj.offsetHeight }, { w: innerWidth, h: innerHeight }, foco.hidden || p.mapa?.(c) ? null : zona, Math.max(50, $('ci-top').offsetHeight));
   cj.style.left = x + 'px'; cj.style.top = y + 'px';
+  document.body.style.setProperty('--tut-b', (y < innerHeight / 3 ? y + cj.offsetHeight + 6 : 0) + 'px');
   // pantalla pequeña con la ventana de fundar: si no cabe sin taparla, se calla (la ventana ya lo dice todo)
-  cj.style.visibility = c.dlgFundar && r && x < r.right && x + cj.offsetWidth > r.left && y < r.bottom && y + cj.offsetHeight > r.top ? 'hidden' : '';
+  // en el móvil los diálogos llenan la pantalla: mientras haya uno abierto que no sea el señalado, también se calla
+  const chica = innerWidth <= 760 || innerHeight <= 520, otro = chica && [...document.querySelectorAll<HTMLElement>('.dlg:not([hidden]), #panel-ed:not([hidden])')].some((d) => d.offsetWidth > 0 && !(el && d.contains(el)));
+  if (otro) foco.hidden = true; // si no, el hueco iluminado caía sobre un botón cualquiera del panel (Derribar)
+  cj.style.visibility = otro || c.dlgFundar && r && x < r.right && x + cj.offsetWidth > r.left && y < r.bottom && y + cj.offsetHeight > r.top ? 'hidden' : '';
 }
 $('tut-ok').onclick = () => { if (pistaActual && tutPasoMostrado === 'p:' + pistaActual.id) { PI.vista(pistasE, pistaActual.id); pistaActual = null; tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); return; } TU.siguiente(estado.tutorial, TU.actual(estado.tutorial, contextoTut())); tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); };
 $('tut-saltar').onclick = () => { TU.saltar(estado.tutorial); $('tut').hidden = true; document.body.classList.remove('tut-nucleo'); guardar(); avisar('Tutorial oculto. Puedes repetirlo en Opciones.'); };
