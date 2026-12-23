@@ -13378,7 +13378,7 @@ function actualizarCombate(dt: number) {
       }
       if (soltero && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
         const lj = estado.reino.linaje;
-        gameOver(`${H.nombreRey(lj)} ha muerto sin esposa y sin hijos. La Dinastía ${lj.dinastia} se extingue tras ${lj.generacion} generación${lj.generacion > 1 ? 'es' : ''}.`, 'dinastia');
+        gameOver(`${H.nombreRey(lj)} ha muerto sin esposa y sin hijos. La Dinastía ${lj.dinastia} se extingue tras ${lj.generacion} ${lj.generacion > 1 ? 'generaciones' : 'generación'}.`, 'dinastia');
         return;
       }
       if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
@@ -19185,7 +19185,7 @@ function pintarAccion() {
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
       if (n && C.huevosEn(m, n, RLJ.ahora()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
-      else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (pr) t = `🗡 Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (Espacio)`; }
+      else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (pr) t = GN.esDomesticable(pr.id) && GN.domesticar(pr.id, estado.eco.domesticados ?? []).length && estado.eco.edificios.some((b) => b.tipo === 'ganaderia' && b.obra <= 0) ? `Domar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E · ${GN.COMIDA_DOMAR} de comida)` : `🗡 Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
     }
     if (!t) {
       // v1.0: también las acciones nuevas, para poder jugar sin teclado
@@ -20082,7 +20082,7 @@ function panelEscombros() {
   const l = estado.emerg.esc;
   if (!l.length) return '';
   const r = ESC.resumen(l), txt = Object.entries(r).map(([k, v]) => `${v} ${k}`).join(', ');
-  return `<h3>Escombros</h3><div class="dato">🧱 ${l.length} montón${l.length > 1 ? 'es' : ''} de escombros (ánimo ${ESC.animo(l.length)}) · reciclables: <b>${txt || 'nada'}</b> <button class="mini" data-esc="todo">♻ Reciclar todos</button></div>
+  return `<h3>Escombros</h3><div class="dato">🧱 ${l.length} ${l.length > 1 ? 'montones' : 'montón'} de escombros (ánimo ${ESC.animo(l.length)}) · reciclables: <b>${txt || 'nada'}</b> <button class="mini" data-esc="todo">♻ Reciclar todos</button></div>
     <p class="nota">Tras un incendio quedan escombros. Reciclarlos devuelve parte de la piedra, madera y hierro del edificio; construir encima también los limpia.</p>`;
 }
 function panelLujos() {

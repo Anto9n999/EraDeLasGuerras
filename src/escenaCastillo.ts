@@ -542,7 +542,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       else if (rp) { g.fillStyle = aclarar(est.muro, -0.3); g.fillRect(bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); g.font = `${Math.round(rp * 0.5)}px ${LETRA}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(retratoDe(texto.q), bx + 12 + rp / 2, by + 12 + rp / 2 + 2); }
       g.textAlign = 'left'; g.textBaseline = 'top';
       const tx = bx + (rp ? rp + 28 : 16);
-      const nom = nombreDe(texto.q); if (nom) { g.font = `bold ${fs}px ${LETRA}`; g.fillStyle = '#8a3a1e'; g.fillText(nom, tx, by + 14); }
+      const nom = nombreDe(texto.q); if (nom) { g.font = `bold ${fs}px ${LETRA}`; const sobra = g.measureText(nom).width / (bx + bw - 12 - tx); if (sobra > 1) g.font = `bold ${Math.max(9, Math.floor(fs / sobra))}px ${LETRA}`; g.fillStyle = '#8a3a1e'; g.fillText(nom, tx, by + 14); }
       g.font = `${texto.q === 'narr' ? 'italic ' : ''}${fs}px ${LETRA}`; g.fillStyle = '#33281a';
       const palabras = texto.x.slice(0, Math.floor(texto.t)).split(' '); let lin = '', yy = by + 14 + (nom ? fs + 8 : 0);
       for (const p of palabras) { const prueba = lin ? lin + ' ' + p : p; if (g.measureText(prueba).width > tw) { g.fillText(lin, tx, yy); yy += fs + 5; lin = p; } else lin = prueba; }
