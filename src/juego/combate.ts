@@ -428,7 +428,7 @@ export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
   /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
-  horda: { proxima: number; oleada: number; clan?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean };
+  horda: { proxima: number; oleada: number; clan?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
   /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
   ia?: IA.Memoria;
   /** v0.99.249: avisos en el suelo de los ataques de los jefes (se dibujan en main.ts) */
@@ -455,7 +455,7 @@ export interface Combate {
   batalla?: Batalla | null;
   informes?: Informe[];
 }
-export interface Batalla { inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number }
+export interface Batalla { /** v0.99.438: empezó con el Rey en pie (si cae, se cierra) */ rey?: boolean; inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number }
 export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas' }
 
 /** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
@@ -850,7 +850,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.horda.proxima = ENTRE_HORDAS;
       c.horda.oleada++;
       const era = env.era ?? 1;
-      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
+      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada + (c.horda.extra ?? 0), Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
+      c.horda.extra = undefined;
       // v0.99.246: antes de salir, la horda mira tu ejército y tus defensas, y recuerda cómo le fue la última vez
       const mem = (c.ia ??= IA.nuevaMemoria());
       IA.asentarHorda(mem);
@@ -1347,7 +1348,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // --- bajas, capturas y campamentos arrasados ---
   const muertos = c.unidades.filter((u) => u.vida <= 0);
   // v0.41: moral e informe de la batalla
-  if (enCombate && !c.batalla) c.batalla = { inicio: env.ahora, x: rey.x, y: rey.y, vencidos: {}, caidos: {}, calma: 0, ascensos: 0, moralMin: moral };
+  if (enCombate && !c.batalla) c.batalla = { rey: reyVivo, inicio: env.ahora, x: rey.x, y: rey.y, vencidos: {}, caidos: {}, calma: 0, ascensos: 0, moralMin: moral };
   for (const u of muertos) {
     if (u.bando === 'rey') { moral -= u.bestia ? 0.05 : 0.07; if (c.batalla) sumar(c.batalla.caidos, u.tipo); }
     else if (u.bando === 'horda' && !u.fuera) { moral += 0.03; if (c.batalla) sumar(c.batalla.vencidos, u.tipo); }
@@ -1360,7 +1361,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   if (c.batalla) {
     c.batalla.moralMin = Math.min(c.batalla.moralMin, moral);
     c.batalla.calma = enCombate || muertos.length ? 0 : c.batalla.calma + dt;
-    if (c.batalla.calma > 6 || !reyVivo) cerrarBatalla(c, env.ahora, !reyVivo, sucesos);
+    if (c.batalla.calma > 6 || (!reyVivo && c.batalla.rey !== false)) cerrarBatalla(c, env.ahora, !reyVivo, sucesos);
   }
   // v0.99.8: un transporte derribado en el aire se lleva a todos los que iban dentro
   for (const u of muertos) if (u.pasaje?.length && !u.fuera) sucesos.push({ tipo: 'aviso', texto: `🎯 ¡${DEFU[u.tipo].nombre} derribado! Caen con él ${u.pasaje.length} enemigos.`, desde: { x: u.x, y: u.y } });

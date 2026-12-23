@@ -32,13 +32,15 @@ export function tick(f: Familias, dt: number, pob: number, felicidad: number, ca
   while (f.t >= AÑO_S) {
     f.t -= AÑO_S;
     for (const p of vivos(f)) {
+      // v0.99.239: el Rey del jugador solo muere en combate · v0.99.438: su esposa tampoco muere de vieja (el juego la da por viva) y ninguno envejece más allá de los 60:
+      // a las 3 horas la Reina «moría» cada 2 minutos y volvía a entrar en el árbol, con luto cada vez
+      if (p.esRey || porId(f, p.pareja)?.esRey) { p.edad = p.edad < 60 ? p.edad + 1 : 60; continue; }
       p.edad++;
-      if (p.esRey) continue; // v0.99.239: el Rey del jugador solo muere en combate
       if (p.fama > 0 || p.edad > 25) p.fama = Math.min(100, p.fama + (azar() < 0.15 ? 1 : 0));
       const rm = p.edad > 60 ? (p.edad - 60) * 0.02 : 0.002;
       if (azar() < rm) {
         p.vivo = false; const pa = porId(f, p.pareja); if (pa) pa.pareja = undefined;
-        const t = `✝ ${p.nombre} ${p.familia} muere a los ${p.edad} años${p.fama >= 40 ? ' (era muy querido)' : ''}${p.realeza ? ' — luto en el reino' : ''}.`; apunta(f, t); r.avisos.push(t); if (p.fama >= 40 || p.realeza) r.animo -= 2;
+        const t = `✝ ${p.nombre} ${p.familia} muere a los ${p.edad} años${p.fama >= 40 ? ` (era muy ${p.sexo === 'f' ? 'querida' : 'querido'})` : ''}${p.realeza ? ' — luto en el reino' : ''}.`; apunta(f, t); r.avisos.push(t); if (p.fama >= 40 || p.realeza) r.animo -= 2;
       }
     }
     const v = vivos(f);
@@ -52,7 +54,7 @@ export function tick(f: Familias, dt: number, pob: number, felicidad: number, ca
     if (v.length < Math.min(MAX_VECINOS, pob)) for (const m of v) if (m.sexo === 'f' && m.pareja && m.edad >= 18 && m.edad <= 42 && azar() < 0.18 + (felicidad > 60 ? 0.1 : 0)) {
       const pa = porId(f, m.pareja); if (!pa || !pa.vivo) continue;
       const h = nueva(f, azar() < 0.5 ? 'm' : 'f', 0, pa.familia, azar, { padres: [pa.id, m.id], realeza: m.realeza || pa.realeza });
-      const t = `👶 Nace ${h.nombre} ${h.familia}, hijo de ${pa.nombre} y ${m.nombre}${h.realeza ? ' — ¡un heredero para el reino!' : ''}.`; apunta(f, t); r.avisos.push(t); r.animo += h.realeza ? 2 : 0;
+      const t = `👶 Nace ${h.nombre} ${h.familia}, ${h.sexo === 'f' ? 'hija' : 'hijo'} de ${pa.nombre} y ${m.nombre}${h.realeza ? ' — ¡un heredero para el reino!' : ''}.`; apunta(f, t); r.avisos.push(t); r.animo += h.realeza ? 2 : 0;
     }
     // la dinastía: cuando hay castillo y suficiente gente, el Rey se casa
     if (castillo && pob >= 30 && !f.gente.some((p) => p.realeza) ) {
@@ -138,7 +140,8 @@ export function sincronizarRey(f: Familias, d: DatosReal, azar: () => number = M
   if (d.esposa) {
     let e = porId(f, rey.pareja);
     if (!e || !e.vivo || e.nombre !== d.esposa.nombre) {
-      e = f.gente.find((p) => p.vivo && p.realeza && p.sexo === 'f' && p.nombre === d.esposa!.nombre) ?? nueva(f, 'f', Math.max(18, rey.edad - 3), d.esposa.titulo, azar, { nombre: d.esposa.nombre, realeza: true, oficio: 'Reina', fama: 40 });
+      { const de = d.esposa, dif = f.gente.filter((p) => !p.vivo && p.realeza && p.sexo === 'f' && p.nombre === de.nombre && p.familia === de.titulo && !f.gente.some((h) => h.padres?.includes(p.id))); if (dif.length) f.gente = f.gente.filter((p) => !dif.includes(p)); } // copias de partidas anteriores
+      e = f.gente.find((p) => p.vivo && p.realeza && p.sexo === 'f' && p.nombre === d.esposa!.nombre) ?? nueva(f, 'f', Math.max(18, Math.min(57, rey.edad - 3)), d.esposa.titulo, azar, { nombre: d.esposa.nombre, realeza: true, oficio: 'Reina', fama: 40 });
       const vieja = porId(f, rey.pareja); if (vieja && vieja !== e && vieja.pareja === rey.id) vieja.pareja = undefined;
       rey.pareja = e.id; e.pareja = rey.id;
     }
@@ -151,7 +154,7 @@ export function reyMuere(f: Familias, nuevoNombre: string, azar: () => number = 
   const madre = porId(f, rey.pareja);
   rey.vivo = false; rey.esRey = false; rey.fueRey = true;
   if (madre) madre.pareja = undefined;
-  const hijo = nueva(f, 'm', Math.max(16, rey.edad - 24), rey.familia, azar, { nombre: nuevoNombre, realeza: true, oficio: 'Rey', fama: 50, esRey: true, padres: [rey.id, madre?.id ?? rey.id] });
+  const hijo = nueva(f, 'm', Math.max(16, Math.min(36, rey.edad - 24)), rey.familia, azar, { nombre: nuevoNombre, realeza: true, oficio: 'Rey', fama: 50, esRey: true, padres: [rey.id, madre?.id ?? rey.id] });
   apunta(f, `👑 Muere el Rey ${rey.nombre}. Su hijo ${hijo.nombre} toma la corona.`);
   return hijo;
 }

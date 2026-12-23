@@ -48,3 +48,11 @@ describe('v0.99.3 peticiones del pueblo', () => {
     expect(PT.normalizar(undefined).espera).toBe(PT.ESPERA_PRIMERA);
   });
 });
+
+describe('v0.99.438 nombres con su artículo', () => {
+  it('la, el, los, al y del', () => {
+    expect(PT.conEl('granja')).toBe('la granja'); expect(PT.conEl('almacen')).toBe('el almacén'); expect(PT.conEl('torre')).toBe('la torre de vigía');
+    expect(PT.conEl('banos')).toMatch(/^los baños/); expect(PT.conA('almacen')).toBe('al almacén'); expect(PT.conDe('cuartel')).toBe('del cuartel'); expect(PT.conA('casa')).toBe('a la casa');
+    expect('reducid' + PT.terminacion('plaza')).toBe('reducida'); expect('reducid' + PT.terminacion('cuartel')).toBe('reducido');
+  });
+});

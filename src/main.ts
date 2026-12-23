@@ -1038,11 +1038,11 @@ function ambienteNpc(x: number, y: number) {
 }
 /** v0.26b: al cambiar de estación llega una invasión (horda más grande, pronto). */
 function invasionDeTemporada(est: CL.Estacion) {
-  if (!estado.ciudad) return;
+  if (!estado.ciudad || !RTM.activa(estado.eco, 'hordas')) return; // v0.99.438: no antes de que empiecen las hordas
   const h = estado.mil.horda;
-  h.proxima = Math.min(h.proxima, 25);
-  h.oleada += 2;
-  avisar(`⚔ ¡Invasión de ${CL.NOMBRE_ESTACION[est].toLowerCase()}! Una horda más grande de lo normal llega en 25 s.`, 'mal');
+  h.proxima = Math.min(h.proxima, 90);
+  h.extra = (h.extra ?? 0) + 2;
+  avisar(`⚔ ¡Invasión de ${CL.NOMBRE_ESTACION[est].toLowerCase()}! Una horda más grande de lo normal llega en minuto y medio.`, 'mal');
 }
 const gotas: { x: number; y: number; v: number }[] = [];
 /** v1.9: partículas de temporada: hojas en otoño, pétalos en primavera, luciérnagas en las noches de verano. */
@@ -3756,7 +3756,7 @@ function cicloNoche(dt: number) {
     }
     sacarGuardianes();
     if (lunaHoy) {
-      const h = estado.mil.horda; h.proxima = Math.min(h.proxima, 30); h.oleada += 2;
+      const h = estado.mil.horda; h.proxima = Math.min(h.proxima, 30); h.extra = (h.extra ?? 0) + 2;
       avisar(`🔴 ¡LUNA ROJA! ${total} criaturas más fuertes y una horda en 30 s. Abate a la mayoría antes del amanecer y habrá premio.`, 'mal'); A.sonar('horda');
     } else if (NC.diasHastaLuna(dia, RT.cadaLuna(estado.retos)) === 1) avisar('🔴 Mañana, luna roja: prepara farolas, guardias, murallas y pócimas.', 'mal');
     if (total) avisar(`🌙 Cae la noche: se acercan ${lista.length > 3 ? `${total} criaturas (${[...lista].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => NC.NOCTURNOS[t].nombre.toLowerCase()).join(', ')} y ${lista.length - 3} clases más)` : lista.map(([t, k]) => `${k} ${NC.NOCTURNOS[t].nombre.toLowerCase()}`).join(', ')}. ${inc.lamesombras ? '💡 Las farolas los espantan.' : 'Ten guardias y al Rey cerca.'}`, 'mal');
@@ -7187,8 +7187,8 @@ function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
   if (tipo === undefined) {
     if (/^[✓✔]/.test(t)) { tipo = 'bien'; t = t.replace(/^[✓✔]\s*/, ''); }
     else if (/rechazad|arrasad|victori|capturad/i.test(t)) tipo = 'bien';
-    else if (/^¡/.test(t) && !/horda|ataca|caído|derrot/i.test(t)) tipo = 'bien';
-    else if (/^(No |Necesitas|Demasiado|Aquí no|Primero|Nada que)|horda|caído|cayó|saque/i.test(t)) tipo = 'mal';
+    else if (/^¡/.test(t) && !/horda|ataca|caído|derrot|hambre|abandona/i.test(t)) tipo = 'bien';
+    else if (/^(No |Necesitas|Demasiado|Aquí no|Primero|Nada que)|horda|caído|cayó|saque|hambre|abandona/i.test(t)) tipo = 'mal';
     else tipo = '';
   }
   t = t.replace(/<\/?[a-z][^>]*>/gi, ''); // los avisos son texto: sin etiquetas (los nombres de las piezas traen color)
@@ -8124,7 +8124,7 @@ function cartaHito(hs: SAB.Hito[]) {
 function htmlProximo(): string {
   const s = estado.eco.saber, h = s && SAB.siguienteHito(s); if (!h) return '';
   const pob = Math.floor(estado.eco.poblacion), era = E.eraDe(estado.eco), falta = Math.max(0, h.pob - pob), r = RTM.siguiente(estado.eco);
-  const txt = h.era > era ? `en la ${E.ERAS[h.era - 1].nombre}` : falta === 1 ? 'falta 1 vecino' : `faltan ${falta} vecinos`;
+  const txt = h.era > era ? `en la ${E.ERAS[h.era - 1].nombre}` : !falta ? 'enseguida' : falta === 1 ? 'falta 1 vecino' : `faltan ${falta} vecinos`;
   return `<div class="bal-prox"><div><b>Próximo: ${esc(h.nombre)}</b><span>${txt}</span></div><i class="barra"><i style="width:${Math.round(Math.min(1, pob / h.pob) * 100)}%"></i></i>
     <div class="bp-eds">${h.eds.slice(0, 6).map((id) => `<img src="${fotoEd(SAB.NODO_S[id].ref as TipoEd)}" alt="" title="${esc(SAB.NODO_S[id].nombre)}">`).join('')}</div>${r && r.faltan <= 10 ? `<small>Se acerca: ${esc(r.d.nombre.toLowerCase())}</small>` : ''}</div>`;
 }
@@ -8141,7 +8141,7 @@ function mirarHitos(dt: number) {
   else for (const h of hechos) {
     const ns = h.eds.map((id) => SAB.NODO_S[id].nombre);
     A.sonar('victoria');
-    avisar(`Hito «${h.nombre}» (${h.pob} habitantes): ${ns.length ? 'ya puedes construir ' + ns.join(', ') + '. ' : ''}+${SAB.puntosHito(h)} puntos de saber.`, 'bien');
+    avisar(`Hito «${h.nombre}» (${h.pob} habitantes): ${ns.length ? 'ya puedes construir ' + ns.join(', ') + '. ' : ''}${SAB.puntosHito(h) ? `+${SAB.puntosHito(h)} ${SAB.puntosHito(h) > 1 ? 'puntos' : 'punto'} de saber.` : ''}`, 'bien');
   }
   // v0.99.286: la Era Polar llega con el continente helado; sus edificios, con cada hallazgo
   if (polarAbierta() && !(eco.hallazgos ?? []).includes('era_polar')) eco.hallazgos = [...(eco.hallazgos ?? []), 'era_polar']; // v0.99.290: abre el Bastión, el Invernadero y los Baños termales
@@ -13287,11 +13287,11 @@ function actualizarCombate(dt: number) {
       const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
       if (!hordaSaqueadaAviso) { hordaSaqueadaAviso = true; avisar(estadoDefensa().cerrada ? 'Han llegado al castillo. Pon fosos (frenan a los escaladores) y torres (derriban los globos).' : 'Han llegado al castillo sin que nada los pare: cierra la ciudad con murallas y fosos.', 'mal'); } // v0.99.416: los vecinos solo mueren si los pillan en la calle o tiran su casa
       for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - frac));
-      if (s.fuego || performance.now() - saqueoAvisoT > 20000) { saqueoAvisoT = performance.now(); avisar(s.texto, 'mal'); } // v0.99.438: salía diez veces seguidas
-      if (s.fuego && c && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.4: clan de la Ceniza
+      if (performance.now() - saqueoAvisoT > 20000) { saqueoAvisoT = performance.now(); avisar(s.texto, 'mal'); } // v0.99.438: salía diez veces seguidas
+      if (s.fuego && c && estado.emerg.incendios.length < 3 + E.eraDe(eco) && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.438: con tope: una horda de 50 quemaba la ciudad entera // v0.99.4: clan de la Ceniza
         const cand = eco.edificios.filter((b) => E.activo(b) && !estado.emerg.incendios.some((i) => i.ed === b.id) && Math.hypot(b.x - c.x, b.y - c.y) < 12);
         const b = cand[Math.floor(Math.random() * cand.length)];
-        if (b) { estado.emerg.incendios.push({ ed: b.id, f: 30 }); avisar(`🔥 ¡Han prendido fuego a ${E.DEF[b.tipo].nombre.toLowerCase()}!`, 'mal'); }
+        if (b) { estado.emerg.incendios.push({ ed: b.id, f: 30 }); avisar(`🔥 ¡Han prendido fuego ${PT.conA(b.tipo)}!`, 'mal'); }
       }
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)

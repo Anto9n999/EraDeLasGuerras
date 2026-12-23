@@ -27,7 +27,7 @@ export function tick(a: Acogida, c: Ent, dt: number, azar: () => number = Math.r
     else {
       const k = Math.min(libres, 1 + Math.floor(azar() * 3)), o = ORIGENES[Math.floor(azar() * ORIGENES.length)];
       a.origenes[o] = (a.origenes[o] ?? 0) + k; r.pob += k;
-      r.avisos.push(`🧳 Llegan ${k} vecino(s) de ${o}${diversidad(a) >= 3 ? ' · tu ciudad es cada vez más diversa' : ''}.`);
+      r.avisos.push(`🧳 ${k > 1 ? `Llegan ${k} vecinos` : 'Llega un vecino'} de ${o}${diversidad(a) >= 3 ? ' · tu ciudad es cada vez más diversa' : ''}.`);
     }
   }
   // refugiados: ciudades que caen en el mundo
