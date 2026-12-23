@@ -1,5 +1,201 @@
 [
 {
+"id": "ico_mat_laton",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one golden brass gear cogwheel with eight teeth and a round hole in the middle."
+},
+{
+"id": "ico_mat_eter",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round glass potion flask with a cork, full of glowing violet liquid with sparkles."
+},
+{
+"id": "ico_mat_brea",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: small wooden barrel with iron hoops, thick black tar dripping from the top."
+},
+{
+"id": "ico_mat_cristal",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: cluster of three pointed cyan blue magic crystals."
+},
+{
+"id": "ico_mat_ascua",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: glowing red orange ember coal with small flames."
+},
+{
+"id": "ico_mat_sello",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: red wax seal stamped with a golden crown and a short red ribbon."
+},
+{
+"id": "ico_mat_coral",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: branch of pink coral with many round tips."
+},
+{
+"id": "ico_mat_pasta_coral",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: wooden bowl full of thick pink paste with a wooden spatula."
+},
+{
+"id": "ico_mat_marfil",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one big curved ivory mammoth tusk, cream coloured."
+},
+{
+"id": "ico_mat_escarcha",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: white and light blue snowflake shaped ice crystal."
+},
+{
+"id": "ico_mat_plata_glacial",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: stack of two shiny silver ingots with a light blue shine."
+},
+{
+"id": "ico_mat_zafiro_hielo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one big cut blue sapphire gemstone with facets."
+},
+{
+"id": "ico_mat_sal_nieve",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: small open linen sack full of white salt crystals."
+},
+{
+"id": "ico_mat_lana_mamut",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: ball of thick brown wool yarn with a loose thread."
+},
+{
+"id": "ico_mat_ambar_fosil",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round polished orange amber stone with a tiny dark mosquito inside."
+},
+{
+"id": "ico_mat_hueso_fosil",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one fossil bone, beige, with two knobs at each end, diagonal."
+},
+{
+"id": "ico_mat_polvo_aurora",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: small glass jar with a cork full of glowing green powder."
+},
+{
+"id": "ico_mat_cuarzo_boreal",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: tall purple quartz crystal cluster on a grey stone base."
+},
+{
+"id": "ico_mat_eter_frio",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round glass flask with a cork full of swirling pale blue mist."
+},
+{
+"id": "ico_mat_opalo_verde",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: oval polished green opal gemstone with rainbow spots in a thin gold ring setting."
+},
+{
+"id": "ico_mat_piel_lobo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: rolled white wolf fur pelt tied with a brown leather strap."
+},
+{
+"id": "ico_mat_grasa_morsa",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: clay jar full of yellow creamy fat with a wooden lid beside it."
+},
+{
+"id": "ico_mat_hierro_meteorico",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: dark grey meteorite rock with glowing orange cracks."
+},
+{
+"id": "ico_mat_barba_ballena",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: bundle of long dark curved baleen strips tied with a rope."
+},
+{
+"id": "ico_mat_petroleo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: black oil drop, shiny, with a rainbow reflection."
+},
+{
+"id": "ico_mat_antracita",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: pile of three shiny dark blue black coal lumps."
+},
+{
+"id": "ico_mat_cobre_glacial",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: stack of two shiny orange copper ingots."
+},
+{
+"id": "ico_mat_gas_grieta",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: blue gas flame coming out of a crack in a grey rock."
+},
+{
 "id": "sala_trono",
 "seed": 21,
 "w": 1152,
@@ -1026,10 +1222,10 @@
 },
 {
 "id": "lam_topo2",
-"seed": 54,
+"seed": 57,
 "w": 1152,
 "h": 464,
-"prompt": "Pixel art scene illustration, 16-bit adventure game cutscene, limited palette, chunky crisp square pixels, cinematic wide composition, clear well lit scene with rich colours and visible details, the picture fills the whole frame edge to edge without dark borders. Fight in a big underground cave lit by orange torches and glowing blue crystals: in the center a king with gold crown, short brown hair, short brown beard and long red cloak raises his sword and protects a small furry brown mole creature with a long pointed snout, two small ant antennae on the head and green lizard scales on the chest, with brass goggles, who hides behind him hugging a bundle of white candles. In front of them on the right two bigger mole soldiers standing on two legs with iron helmets point their spears at the king. No text."
+"prompt": "Pixel art scene illustration, 16-bit adventure game cutscene, limited palette, chunky crisp square pixels, cinematic wide composition, clear well lit scene with rich colours and visible details, the picture fills the whole frame edge to edge without dark borders. Fight in a big underground cave lit by orange torches and glowing blue crystals: in the center a king with gold crown, short brown hair, short brown beard and long red cloak raises his sword and protects a small furry brown mole creature with a long pointed snout, two small ant antennae on the head and green lizard scales on the chest, with brass goggles, who hides behind him hugging a bundle of white candles. In front of them on the right two bigger creatures of the very same kind, brown moles with a very long thin pointed snout, ant antennae and pink clawed digging hands, standing on two legs with iron helmets, point their spears at the king. No text."
 },
 {
 "id": "esc_derrota",
