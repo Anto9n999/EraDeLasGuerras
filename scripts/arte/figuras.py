@@ -57,7 +57,9 @@ def figura(i,crudo='crudo',ret=True,info=None):
         Z0=np.zeros_like(al); Z0[max(0,yy):yy+cor,xx:xx+128]=True; Z0&=dentro
         RR=np.zeros_like(q); RR[max(0,yy):yy+128,xx:xx+128]=R[max(0,-yy):128]; dif=np.abs(RR.astype(int)-q.astype(int)).sum(2)
         ring=al&~binary_erosion(al,np.ones((3,3)),4); Z0&=~(ring&(dif>110))   # cerca del borde, si no coincide es fondo del retrato: se queda el dibujo
-        Z0=binary_erosion(binary_dilation(Z0),border_value=1)&dentro; q[Z0]=RR[Z0]
+        Z0=binary_erosion(binary_dilation(Z0),border_value=1)&dentro
+        for bx0,by0,bx1,by1 in X.get('no',[]): Z0[by0:by1,bx0:bx1]=False   # aquí se ve el fondo del retrato: se queda el dibujo
+        q[Z0]=RR[Z0]
     else: q=limpia(q,al,4,.04,0)
     Z=np.zeros((FH,FW,4),'uint8'); Z[...,:3]=q; ext=binary_dilation(al)&~al; Z[...,3]=(al|ext)*255; Z[ext,:3]=(22,14,24)
     if X: Z[...,:3]=np.array(retocar('fig_'+i,Image.fromarray(Z[...,:3])).convert('RGB'))
