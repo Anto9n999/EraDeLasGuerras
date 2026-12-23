@@ -17969,7 +17969,7 @@ function tickPueblo(dt: number) {
 }
 let finPartida = false;
 /** v0.99.268: segundos de reinado antes de que morir soltero acabe la dinastía. */
-const GRACIA_DINASTIA = 5700; // v0.99.431: 95 min (eran 60): la Era Tribal dura más y el margen sigue acabando pasada la Tribal
+const GRACIA_DINASTIA = 5700; // v0.99.432: 95 min (eran 60): la Era Tribal dura más y el margen sigue acabando pasada la Tribal
 function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   if (finPartida) return;
   finPartida = true;
