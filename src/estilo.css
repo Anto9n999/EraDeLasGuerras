@@ -2086,10 +2086,10 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 222px !important; /* v0.99.2
 .cp-col.sel { box-shadow: 0 0 0 2px #5a3a1a, 0 0 0 4px #e8c060; }
 /* v0.99.236: creador: retrato grande, color libre, ficha y sin recortes */
 .cp-opts { padding: 4px 6px 4px 6px !important; }
-.cp-vista { display: grid !important; grid-template-columns: 168px 1fr; gap: 8px !important; align-items: start; }
-.cp-retrato { grid-row: span 1; width: 168px; height: 168px; border-radius: 12px; display: grid; place-items: center;
+.cp-vista { display: grid !important; grid-template-columns: 144px 1fr; gap: 8px !important; align-items: start; }
+.cp-retrato { grid-row: span 1; width: 144px; height: 144px; border-radius: 10px; display: grid; place-items: center;
   background: radial-gradient(circle at 50% 40%, #fcfbf7, #f7f3e8 60%, #c8a868); box-shadow: inset 0 0 0 3px #8a6a40, inset 0 0 0 5px #e8c060, inset 0 0 0 6px #5a3a10, 0 3px 6px #0003; }
-.cp-retrato img { width: 160px; height: 160px; image-rendering: pixelated; }
+.cp-retrato img { width: 128px; height: 128px; border-radius: 4px; image-rendering: pixelated; } /* 128 exactos: el dibujo mide 128×128 */
 .cp-stats { grid-column: 2; grid-row: 1; align-self: stretch; grid-template-columns: 1fr !important; align-content: center; }
 .cp-escenario { grid-column: 1 / -1; width: 100% !important; }
 .cp-escenario > span { display: flex; align-items: flex-end; gap: 2px; }
@@ -2545,11 +2545,13 @@ body.sin-anim #carta-hito { animation: none; }
 .pad-marco img { width: 128px !important; height: 128px !important; } .pad-foto img, .pad-anillo img { image-rendering: auto; }
 
 /* v0.99.427: salas del palacio con la gente dibujada dentro; debajo, las cartas sin el fondo antiguo */
-.sala-gente { aspect-ratio: 576 / 228; margin: 0 0 10px; cursor: pointer; }
 #harem-cuerpo { container-type: inline-size; }
+.caja.harem:has(.sala-gente) > .lam-franja { display: none; } /* con la sala y su gente, la cabecera sobra */
 @media (min-width: 1270px) and (min-height: 700px) { .caja.harem { width: 1204px; } } /* cabe la sala a 2x exactos */
-@container (min-width: 582px) { .sala-gente { box-sizing: content-box; width: 576px; height: 228px; max-width: none; margin-left: auto; margin-right: auto; } }
-@media (min-height: 700px) { @container (min-width: 1158px) { .sala-gente { width: 1152px; height: 456px; } } }
+.sala-marco { overflow-x: auto; margin: 0 auto 10px; border: 3px solid var(--latón-osc); border-radius: 6px; box-sizing: content-box; max-width: calc(100% - 6px); width: 576px; scrollbar-width: thin; }
+.sala-marco > .sala-gente { display: block; width: 576px; height: 228px; max-width: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; } /* siempre a 1x o 2x exactos; en pantallas estrechas se desliza */
+@media (min-height: 700px) { @container (min-width: 1158px) { .sala-marco { width: 1152px; } .sala-marco > .sala-gente { width: 1152px; height: 456px; } } }
+.sala-pags { display: flex; justify-content: center; align-items: center; gap: 10px; margin: -4px 0 10px; font-size: 14px; color: var(--tinta); }
 .harem-sala.con-escena { background: #f6f1e4 !important; box-shadow: none; border-color: var(--latón-osc); }
 .harem-sala.con-escena .harem-fila { padding-top: 10px; min-height: 0; }
 .consorte.elegida { animation: elegida .9s ease-out; }

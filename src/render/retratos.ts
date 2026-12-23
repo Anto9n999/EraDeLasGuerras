@@ -1,7 +1,8 @@
 /** v0.99.126: retratos en pixel art grande (64×64) para los personajes de las historias que te hablan. Se generan por
  *  capas (fondo, hombros, cuello, cabeza con sombreado, ojos, pelo y complementos) a partir de una ficha por personaje. */
 import type { Emocion } from '../juego/emociones';
-import { arteListo, hayRetrato, pintarRetrato, T } from './arte';
+import { arteListo, hayCapasRey, hayRetrato, pintarRetrato, T } from './arte';
+import { claveRey, reyActual } from './retratoRey';
 export type Peinado = 'largo' | 'corto' | 'mono' | 'trenza' | 'calvo' | 'melena' | 'capucha' | 'rizos' | 'coleta'
   /** v0.99.146: peinados de las protagonistas */ | 'recogido' | 'dobleMono' | 'ondas' | 'trenzaCorona';
 export type Torso = 'vestido' | 'armadura' | 'tunica' | 'uniforme' | 'capa' | 'harapos' | /** v0.99.146 */ 'gala';
@@ -51,6 +52,9 @@ function marcoRetrato(g: CanvasRenderingContext2D, f: Ficha, S: number) {
 }
 
 export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTMLCanvasElement {
+  if ((clave === 'rey' || clave === 'saga:rey') && hayCapasRey()) { // v0.99.436: el Rey sale con el aspecto que le ha puesto el jugador
+    const kr = 'rey:' + claveRey(), y = cache.get(kr); if (y) return y; const z = reyActual(); if (z) { const q = z.getContext('2d')!; q.setTransform(T / 64, 0, 0, T / 64, 0, 0); marcoRetrato(q, f, 64); q.setTransform(1, 0, 0, 1, 0, 0); cache.set(kr, z); return z; }
+  }
   const conArte = !!clave && hayRetrato(clave), k = (clave ?? JSON.stringify(f)) + (emo === 'normal' ? '' : '#' + emo) + (conArte && !arteListo() ? '~' : ''); const ya = cache.get(k); if (ya) return ya;
   const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
   const g = c.getContext('2d')!;

@@ -9,7 +9,7 @@ def clave(i):
     k={'dama':'dama:','norte':'norte:','corte':'corte:','hijo':'hijo:','saga':'saga:','padre':'padre:','dios':'dios:'}.get(q[0]) if len(q)>1 else None
     k=k+q[1] if k else 'arcana' if b=='arcana' else b[4:].replace('_',':',1) if b.startswith('act_') else 'vil:'+VIL[q[1]] if b.startswith('vil_') else None
     return k and k+('#'+e if e else '')
-ids=sorted({os.path.basename(f)[:-4] for f in glob.glob('crudo/*.png') if '.tmp' not in f and '/t_' not in f}); SIN=tuple((os.environ.get('SIN') or '-').split(',')); ids=[i for i in ids if not i.startswith(SIN)]; import cadena; ENCOLA={q['id'] for q in cadena.lista()}; ids=[i for i in ids if cadena.est(i)['paso']=='aprobado' or not os.path.exists(f'estado/{i}.json') and i not in ENCOLA]; M={}   # solo lo que el juez ha aprobado (o lo de antes de la cadena)   # SIN=corte_,fig_ deja fuera lo que aún no está repasado
+ids=sorted({os.path.basename(f)[:-4] for f in glob.glob('crudo/*.png') if '.tmp' not in f and '/t_' not in f}); SIN=(*(os.environ.get('SIN') or '-').split(','),'rey_'); ids=[i for i in ids if not i.startswith(SIN)]; import cadena; ENCOLA={q['id'] for q in cadena.lista()}; ids=[i for i in ids if cadena.est(i)['paso']=='aprobado' or not os.path.exists(f'estado/{i}.json') and i not in ENCOLA]; M={}   # solo lo que el juez ha aprobado (o lo de antes de la cadena)   # SIN=corte_,fig_ deja fuera lo que aún no está repasado
 for i in ids:
     if i.startswith(('lam_','esc_','sala_','fig_')) or i in OTRO.values() or i[-1] in '23' and i[:-1] in ids and not i.startswith('hijo_'): continue
     M[clave(i)]=OTRO.get(i,i) if os.path.exists(f"crudo/{OTRO.get(i,i)}.png") else (i+'2' if os.path.exists(f'crudo/{i}2.png') else i)
@@ -34,7 +34,7 @@ for i in ids:
         if i not in OTRO and 'LAM' not in os.environ and os.path.exists(y) and os.path.getmtime(y)>max(os.path.getmtime(f'crudo/{i}.png'),os.path.getmtime('voto.py')): Image.open(y).convert('RGB').save(d,lossless=True,quality=100,method=6); continue
         im=Image.open(f'crudo/{OTRO.get(i,i)}.png'); W3,H3=(640,360) if i=='esc_portada' else (W2,H2); voto(recorta(im,W3,H3),W3,H3,64,False,1.12)[0].convert('RGB').save(R+f'public/arte/{i}.webp',lossless=True,quality=100,method=6)
 L=sorted(set(L)|{os.path.basename(f)[:-5] for f in glob.glob(R+'public/arte/*.webp') if os.path.basename(f).startswith(('lam_','esc_','sala_'))})   # las ya publicadas siguen aunque aquí no esté su crudo
-from figuras import todas; FG,FC=([],8) if 'fig_'in SIN else todas(R)
+from figuras import todas; FG,FC=([],8) if 'fig_' in SIN else todas(R)
 import hashlib; ver=lambda f:hashlib.md5(open(f,'rb').read()).hexdigest()[:8] if os.path.exists(f) else ''
 json.dump({'v':ver(R+'public/arte/retratos.webp'),'vf':ver(R+'public/arte/figuras.webp'),'cols':C,'figCols':FC,'figuras':FG,'retratos':ks,'laminas':L},open(R+'src/render/arteIndice.json','w'),ensure_ascii=False,indent=0)
 print(len(ks),'retratos',len(L),'laminas',os.popen(f'du -sh {R}public/arte').read())

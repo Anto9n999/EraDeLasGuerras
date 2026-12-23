@@ -1,9 +1,20 @@
 {
-"v": "fe55faa8",
-"vf": "",
+"v": "e1eb6c84",
+"vf": "f57607e9",
 "cols": 8,
 "figCols": 8,
-"figuras": [],
+"figuras": [
+[
+"dama:escudo",
+-3,
+15
+],
+[
+"dama:marfil",
+-4,
+15
+]
+],
 "retratos": [
 "arcana",
 "corte:cautiva_ancla",
@@ -39,8 +50,11 @@
 "dama:vapor",
 "hijo:bebe",
 "hijo:dama1",
+"hijo:dama2",
+"hijo:dama3",
 "hijo:joven1",
 "hijo:joven2",
+"hijo:joven3",
 "hijo:nina1",
 "hijo:nina2",
 "hijo:nino1",
@@ -70,6 +84,7 @@
 "esc_inicio",
 "esc_mazmorra",
 "esc_mercado",
+"esc_nacimiento",
 "esc_pan_aurora",
 "esc_pan_colmillo",
 "esc_pan_escarcha",
@@ -123,6 +138,9 @@
 "lam_topo4",
 "lam_topo5",
 "lam_topo6",
-"lam_topo7"
+"lam_topo7",
+"sala_familia",
+"sala_noche",
+"sala_trono"
 ]
 }

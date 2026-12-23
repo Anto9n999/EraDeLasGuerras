@@ -4,7 +4,7 @@
 import { figura, figTam, hayFigura, lamina, pintarRetrato, hayRetrato, T } from './arte';
 import type { Hijo } from '../juego/hijos';
 import { BEBE_S, esBebe } from '../juego/hijos';
-export interface Persona { id: string; clave: string; pelo?: string; reina?: boolean; luto?: boolean }
+export interface Persona { id: string; clave: string; pelo?: string; /** v0.99.436: color de la ropa (dibujada en verde puro) */ ropa?: string; reina?: boolean; luto?: boolean }
 type C2 = CanvasRenderingContext2D;
 export const ANCHO = 576, ALTO = 228;
 const tiene = (k: string) => hayFigura(k) || hayRetrato(k);
@@ -16,6 +16,8 @@ export function claveCorte(origen: string, nombre: string): string {
   const b = `corte:${origen}`; return tiene(b + '_b') && semilla(nombre) % 2 ? b + '_b' : b;
 }
 /** Bebé el primer tercio de su infancia, luego niño, y mayor a los 18. */
+/** El Rey en persona, si ya hay dibujo: va el primero (en el centro, junto a la Reina). */
+export const elRey = (a: { pelo?: string; ropa?: string }): Persona[] => (hayFigura('rey') ? [{ id: 'rey', clave: 'rey', pelo: a.pelo ?? '#5a3a22', ropa: a.ropa ?? '#b8322e', reina: true }] : []);
 export const etapa = (h: Hijo): 'bebe' | 'nino' | 'mayor' => (!esBebe(h) ? 'mayor' : h.bebe! > (BEBE_S * 2) / 3 ? 'bebe' : 'nino');
 export function claveHijo(h: Hijo): string {
   const e = etapa(h); if (e === 'bebe') return 'hijo:bebe';
@@ -29,6 +31,11 @@ export function tenir(d: Uint8ClampedArray, color: string) {
     const l = (r * 0.3 + g * 0.45 + b * 0.25) / 92, k = l < 1 ? l : 1 + (l - 1) * 0.55; for (let j = 0; j < 3; j++) { const v = P[j] * k; d[i + j] = v > 255 ? 255 : v + (l > 1.25 ? (255 - v) * Math.min(0.4, (l - 1.25) * 0.4) : 0) + (l < 0.6 ? lp * 0.02 : 0); }
   }
 }
+/** Lo mismo con la ropa, dibujada en verde puro (el Rey, que viste del color que elige el jugador). */
+export function tenirRopa(d: Uint8ClampedArray, color: string) {
+  const n = parseInt(color.slice(1, 7), 16), P = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; if (!d[i + 3] || g < 40 || g < r * 1.5 || g < b * 1.5) continue; const k = g / 236; for (let j = 0; j < 3; j++) d[i + j] = k <= 1 ? P[j] * k : P[j] + (255 - P[j]) * Math.min(0.4, (k - 1) * 0.9); }
+}
 /** Retrato de un hijo a 128, o null si aún no hay dibujo. */
 export function retratoHijoArte(h: Hijo, pelo: string): HTMLCanvasElement | null {
   const k = claveHijo(h); if (!hayRetrato(k)) return null;
@@ -37,31 +44,42 @@ export function retratoHijoArte(h: Hijo, pelo: string): HTMLCanvasElement | null
 }
 const hechas = new Map<string, HTMLCanvasElement>();
 function cuerpo(p: Persona): HTMLCanvasElement | null {
-  const k = p.clave + '|' + (p.pelo ?? '') + (p.luto ? '|l' : ''), y = hechas.get(k); if (y) return y;
+  const k = p.clave + '|' + (p.pelo ?? '') + (p.ropa ?? '') + (p.luto ? '|l' : ''), y = hechas.get(k); if (y) return y;
   const f = figura(p.clave); if (!f) return null; const z = document.createElement('canvas'); z.width = figTam.w; z.height = figTam.h; const c = z.getContext('2d', { willReadFrequently: true })!;
   c.drawImage(f.hoja, f.x, f.y, figTam.w, figTam.h, 0, 0, figTam.w, figTam.h);
-  if (p.pelo || p.luto) { const im = c.getImageData(0, 0, z.width, z.height), d = im.data; if (p.pelo) tenir(d, p.pelo); if (p.luto) for (let i = 0; i < d.length; i += 4) { const l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) * 0.72; d[i] = l * 0.95; d[i + 1] = l; d[i + 2] = l * 1.12; } c.putImageData(im, 0, 0); }
+  if (p.pelo || p.ropa || p.luto) { const im = c.getImageData(0, 0, z.width, z.height), d = im.data; if (p.pelo) tenir(d, p.pelo); if (p.ropa) tenirRopa(d, p.ropa); if (p.luto) for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; for (let j = 0; j < 3; j++) d[i + j] = (l * 0.62 + d[i + j] * 0.38) * (j === 2 ? 0.88 : 0.78); } c.putImageData(im, 0, 0); }
   hechas.set(k, z); return z;
 }
-/** Dónde va cada una: filas de como mucho ocho, la Reina en medio de la de delante; las de detrás, más arriba y entre medias. */
-export function colocar(n: number): { x: number; y: number }[] {
-  const porFila = n <= 7 ? Math.max(1, n) : n <= 16 ? 8 : Math.ceil(n / Math.ceil(n / 11)), filas = Math.max(1, Math.ceil(n / porFila)), r: { x: number; y: number }[] = [];
-  for (let f = 0, k = 0; f < filas; f++) { const m = Math.min(porFila, n - k), paso = Math.min(84, (ANCHO - 90) / Math.max(1, m)), orden = Array.from({ length: m }, (_, i) => (i % 2 ? -(i + 1) / 2 : i / 2)); // del centro hacia fuera
-    for (const o of orden) { r.push({ x: Math.round(ANCHO / 2 + (o + (m % 2 ? 0 : 0.5)) * paso + (f % 2 ? paso / 2 : 0)), y: ALTO - 8 - f * 26 }); k++; } }
-  return r;
+/** Cuántas figuras caben a la vez sin taparse las caras; si hay más, se enseñan por grupos. */
+export const POR_SALA = 9;
+/** Grupo `pag` de la gente: el Rey y la Reina salen siempre; los demás se reparten. */
+export function grupo(g: Persona[], pag: number): { gente: Persona[]; pag: number; total: number } {
+  if (g.length <= POR_SALA) return { gente: g, pag: 0, total: 1 };
+  const fijos = g.filter((p) => p.reina).slice(0, 2), resto = g.filter((p) => !fijos.includes(p)), k = POR_SALA - fijos.length, total = Math.ceil(resto.length / k), n = ((pag % total) + total) % total;
+  return { gente: [...fijos, ...resto.slice(n * k, (n + 1) * k)], pag: n, total };
 }
-const corona = (c: C2, x: number, y: number) => { const R = (q: string, a: number, b: number, w: number, h: number) => { c.fillStyle = q; c.fillRect(x + a, y + b, w, h); };
-  R('#3a2408', -8, 1, 17, 8); R('#3a2408', -8, -3, 5, 5); R('#3a2408', -2, -5, 5, 7); R('#3a2408', 4, -3, 5, 5); R('#f2c230', -7, 2, 15, 6); R('#f2c230', -7, -2, 3, 5); R('#f2c230', -1, -4, 3, 7); R('#f2c230', 5, -2, 3, 5);
-  R('#fff0a0', -7, -2, 1, 8); R('#fff0a0', -1, -4, 1, 5); R('#b87a14', -7, 7, 15, 1); R('#d8304a', 0, 4, 2, 2); R('#4a9ae0', -5, 4, 2, 2); R('#4a9ae0', 4, 4, 2, 2); };
+/** Dónde va cada una: la primera en el centro y las demás hacia los lados, una sí y una no un paso más atrás. */
+export function colocar(n: number): { x: number; y: number }[] {
+  const paso = Math.min(88, (ANCHO - 84) / Math.max(1, n));
+  return Array.from({ length: n }, (_, i) => { const o = i % 2 ? -(i + 1) / 2 : i / 2; return { x: Math.round(ANCHO / 2 + (o + (n % 2 ? 0 : 0.5)) * paso), y: ALTO - 3 - (n > 2 && Math.abs(Math.round(o - (n % 2 || o >= 0 ? 0 : -1))) % 2 ? 9 : 0) }; });
+}
+/** Corona posada en la cabeza (x = centro, y = punta de la cabeza): de oro la del Rey, de plata la de la Reina. Las que ya llevan la suya en el dibujo no se ponen otra encima. */
+const CORONA = ['....o.......o.......o....', '...oYo.....oYo.....oYo...', '...oyo....oYyyo....oyo...', '..oYyyo..oYyyyyo..oYygo..', '..oYyyyooYyyyyyyooYyygo..', '..oYyyyyyyyyyyyyyyyyggo..', '..oYybByyyyrRyyyyybBggo..', '..oYybbyyyyrryyyyybbggo..', '..ogggggggggggggggggggo..', '...ooooooooooooooooooo...'];
+const TONO: Record<string, string> = { o: '#3a2408', Y: '#fff0a0', y: '#f2c230', g: '#b87a14', r: '#d8304a', R: '#ff9aa8', b: '#2f78c8', B: '#a8dcff' };
+const PLATA: Record<string, string> = { ...TONO, o: '#262a38', Y: '#ffffff', y: '#cfd8ea', g: '#8490aa' };
+const LLEVA_CORONA = new Set(['dama:marfil', 'dama:corona', 'norte:escarcha', 'arcana']);
+const corona = (c: C2, x: number, y: number, T = PLATA) => CORONA.forEach((f, j) => { for (let i = 0; i < f.length; i++) if (f[i] !== '.') { c.fillStyle = T[f[i]]; c.fillRect(x - 12 + i, y - 4 + j, 1, 1); } });
+/** La corona de plata suelta (25×10), para la carta de la Reina. */
+let urlC = ''; export function coronaReina(): string { if (!urlC) { const z = document.createElement('canvas'); z.width = 25; z.height = 10; corona(z.getContext('2d')!, 12, 4); urlC = z.toDataURL(); } return urlC; }
 /** Pinta la sala con su gente. Devuelve false si el fondo aún no se ha cargado. */
 export function pintarSala(lz: HTMLCanvasElement, fondo: string, gente: Persona[], t: number): boolean {
   const i = lamina(fondo); if (!i) return false; if (lz.width !== ANCHO || lz.height !== ALTO) { lz.width = ANCHO; lz.height = ALTO; }
   const c = lz.getContext('2d')!; c.imageSmoothingEnabled = false; c.drawImage(i, 0, 0, ANCHO, ALTO); const sitio = colocar(gente.length);
   gente.map((p, k) => ({ p, s: sitio[k], k })).sort((a, b) => a.s.y - b.s.y || b.k - a.k).forEach(({ p, s, k }) => {
     const z = cuerpo(p); if (!z) return; const x = s.x - (z.width >> 1), y = s.y - z.height, sube = Math.sin(t * 1.6 + k * 1.9) > 0.2 ? 1 : 0, corte = Math.round(z.height * 0.62);
-    const an = p.clave === 'hijo:bebe' ? 26 : 32; c.fillStyle = 'rgba(40,24,40,.28)'; c.fillRect(s.x - an, s.y - 4, an * 2, 4); c.fillRect(s.x - an + 5, s.y - 6, an * 2 - 10, 8); // sombra en el suelo
+    const an = p.clave.startsWith('hijo:n') ? 28 : 38; c.fillStyle = 'rgba(40,24,40,.28)'; c.fillRect(s.x - an, s.y - 4, an * 2, 4); c.fillRect(s.x - an + 5, s.y - 6, an * 2 - 10, 8); // sombra en el suelo
     c.drawImage(z, 0, corte, z.width, z.height - corte, x, y + corte, z.width, z.height - corte); c.drawImage(z, 0, 0, z.width, corte, x, y + sube, z.width, corte); // respiran
-    if (p.reina) { const f = figura(p.clave)!; corona(c, s.x + f.cx, y + f.cy + sube - 6); }
+    if (p.reina && !LLEVA_CORONA.has(p.clave)) { const f = figura(p.clave)!; corona(c, s.x + f.cx, y + f.cy + sube, p.clave === 'rey' ? TONO : PLATA); }
   });
   return true;
 }

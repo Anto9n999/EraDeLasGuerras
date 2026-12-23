@@ -1,7 +1,7 @@
 """Cadena de arte: crear (gen.py) -> revisar y arreglar -> juzgar -> (volver a empezar o aprobar). Estado por dibujo en estado/<id>.json; cada uno en su archivo para que varios agentes no se pisen.
   python cadena.py ver                       cuántos hay en cada paso
   python cadena.py lote revisar|juzgar N [prefijo,prefijo]   siguientes N ids en ese paso
-  python cadena.py hoja sal.png Z C id...    hoja ampliada (Z por píxel, C columnas) con los retoques puestos (retratos 128, fig_ 112x152 y salas/escenas)
+  python cadena.py hoja sal.png Z C id...    hoja ampliada (Z por píxel, C columnas) con los retoques puestos (retratos 128, fig_ 128x214 y salas/escenas)
   python cadena.py rejilla sal.png id:x,y:x,y ...   ojos ampliados con coordenadas, SIN retoque (x,y = centro de cada ojo en píxeles de 128)
   python cadena.py ojos id color x,y,ancho,alto,blanco x,y,ancho,alto,blanco    pone los ojos (color: violeta magenta ambar brasa azul celeste hielo verde jade turquesa oro castano pizarra gris)
   python cadena.py limpia id x0,y0,x1,y1,claridad[,#color] ...   tapa píxeles más oscuros que claridad (0-1) dentro de la caja con tono de piel (o color)

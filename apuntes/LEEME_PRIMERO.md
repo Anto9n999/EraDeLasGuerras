@@ -153,17 +153,13 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 ## PENDIENTE (lo único que queda anotado)
 - **ARTE, pedido del usuario (23-12-2026), en este orden:** 1) escenas (`lam_*`, `esc_*`) con MÁS resolución que 384×152, que «le falta»; 2) en el harén, una escena de la sala
   con las esposas y consortes que tengas representadas dentro (Reina con corona; la de luto, apagada); 3) en la sala de la familia (Comedor), los hijos representados igual (bebé, niño o mayor, con el pelo de su madre).
-  **RELEVO A OTRO CHAT (23-12-2026, 16:00; el usuario mandó parar y cambiar de chat). Todo está en `scripts/arte/`; leer su `LEEME.md`, apartado «Relevo».**
-  - PUBLICADO hasta 0.99.434: 19 princesas a 128 con ojos retocados, 73 de 74 ilustraciones (72 escenas a 576×228 y la portada, en inicio y carga), cabeceras de menús a 1x o 2x exactos, luz del mundo.
-  - FALTA 1 ESCENA: `esc_nacimiento` (confirmado: el bebé sale con una cabeza en cada punta). Repetir con otra semilla.
-  - DIBUJADO Y REVISADO, SIN PUBLICAR: las 3 salas (`sala_trono`, `sala_noche`, `sala_familia`, buenas). No publicarlas hasta tener las figuras: saldrían vacías.
-  - DIBUJADO SIN REVISAR: 6 retratos de consortes (`corte_pueblo|mercader|noble` y `_b`): faltan los ojos a mano en `ojos.py`.
-  - POR DIBUJAR (241, en orden, en `scripts/arte/pendiente.json`): 11 consortes, 11 hijos, 47 figuras de cuerpo entero (`fig_*`, para el harén y la familia) y luego personajes de historias, villanos, dioses, reyes, padres y emociones.
-  - HARÉN Y FAMILIA: código hecho y publicado (`src/render/salasFamilia.ts`, ganchos en `main.ts`: `salaConGente`, `pintarGente`), se enciende solo al existir `sala_*` y `fig_*`. SIN PROBAR con dibujos de verdad: `figuras.py` (recorte del
-    fondo blanco), sitio de la corona de la Reina, tinte del pelo de los hijos según la madre, y capturas de las tres pestañas con varias esposas e hijos.
-  - Después: retrato del Rey (sigue el viejo de 40×40, es personalizable), sombras de figuras bajo las nubes, viento.
-  - Hay OTRA sesión en el PC publicando en `main`: antes de numerar, `git fetch` y fusionar (lo comprueba `scripts/arte/pruebas/pub.sh`). La del PC, que no toque `public/arte/` ni `arteIndice.json`.
-  - La tarea programada que reactivaba el chat viejo cada 3 horas está apagada.
+  **ESTADO (23-12-2026, tarde). Todo está en `scripts/arte/`; leer su `LEEME.md`: «La cadena» y «Relevo».**
+  - PUBLICADO en 0.99.435: 17 consortes y 8 hijos a 128 con ojos a mano, y las ESCENAS A PANTALLA COMPLETA con el recuadro de texto debajo, como pidió el usuario (clase `.cine` en `estilo.css`, `htmlCine`/`encajarCine` en `arteEscenas.ts`; probar con `era.verEscena('carta'|'historia'|'saga'|'fin', id, paso)`).
+  - EN MARCHA: 48 figuras de cuerpo entero SIN FONDO (`fig_*`, 128×214, unas 200 de alto; `figuras.py`) para el harén y la familia, y sus 3 fondos nuevos (`sala_trono`, `sala_noche`, `sala_familia`). El Rey sale al lado de la Reina con su pelo y su ropa (`fig_rey`).
+    Las salas se publican cuando estén las figuras. Si hay más de 9 personas salen por grupos (`grupo` en `salasFamilia.ts`).
+  - DESPUÉS, en la cola: retrato del Rey a 128 por capas (`rey.py` -> `public/arte/rey.webp`; el juego ya sabe teñirlo, `retratoRey.ts`), 16 escenas que el auditor mandó rehacer (cosas modernas, anatomía), personajes de historias, villanos, dioses, padres y emociones.
+  - Luego: sombras de figuras bajo las nubes, viento.
+  - Hay OTRA sesión en el PC publicando en `main`: antes de numerar, `git fetch` y fusionar. La del PC, que no toque `public/arte/` ni `arteIndice.json`.
 - **PEDIDO GRANDE 3 (23-12-2026, tras jugar; EN MARCHA; las preguntas, al final).** Marcar HECHO al acabar cada punto:
   1. HECHO (0.99.414). Pantallas de carga con símbolo girando; ningún menú visible si aún no se puede tocar (p. ej. empezar partida).
   2. HECHO (0.99.414). Menús SIN marrón oscuro: la paleta clara (blanco/crema). El menú nuevo gusta: solo cambiar la paleta. (REGLA FIJA)

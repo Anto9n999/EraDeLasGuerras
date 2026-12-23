@@ -11,6 +11,12 @@ Los textos de cada imagen están en `damas.py`, `resto.py`, `mas.py` y `lista.js
 - `rejilla.py` saca cada ojo ampliado con sus coordenadas. Ningún retrato con cara humana se publica sin este repaso.
 - `voto.py` = conversor a píxeles por votación; `motas.cjs` = busca píxeles flotando en los dibujos hechos por código (debe dar solo `confeti`).
 
+### La cadena (pedida por el usuario, 23-12-2026): crear -> revisar y arreglar -> juzgar -> publicar o volver a empezar
+- `gen.py pendiente.json` dibuja sin parar; `cadena.py` lleva el estado de cada dibujo (`python cadena.py` enseña las órdenes). Un agente REVISOR retoca ojos y manchas (`ojos`, `limpia`, `pinta`), un JUEZ aprueba, devuelve o manda rehacer, y `empaqueta.py` solo publica lo aprobado.
+- Textos cambiados en `cambios/<id>.json` y retoques en `ojos_d/<id>.json`: un archivo por dibujo, para que varios agentes no se pisen.
+- `rey.py`: el retrato del Rey por capas con colores clave (pelo, ropa, piel, iris, metal) que el juego tiñe.
+- El tamaño de las figuras se eligió mirando la cara: a 142 de alto los ojos no caben; a 200 sí.
+
 ### Relevo: seguir en una máquina nueva (23-12-2026)
 1. Carpeta de trabajo fuera del repositorio (p. ej. `$SCRATCH/ia`): copiar ahí `scripts/arte/*.py *.sh *.json`, crear el entorno `v/` con torch, diffusers, transformers, scipy y pillow, y bajar el modelo a `klein/`
    con `snapshot_download('black-forest-labs/FLUX.2-klein-4B', local_dir='klein', ignore_patterns=['flux-2-klein-4b.safetensors','*.md','*.png','*.jpg'])`.

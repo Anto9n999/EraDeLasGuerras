@@ -21,8 +21,10 @@ void main(){ bool ter=aG.y==250.; vec3 u=aU/Q,v=aV/Q; float lu=length(u),lv=leng
  if(modo==0){ gl_Position=vista(esc3(P)); vec3 nv=normalize(vec3(N.xy,N.z/ZF)); if(!ter&&dot(nv,V)<.02) gl_Position=vec4(2.,2.,2.,1.); }
  else { gl_Position=sombra(P,modo==1?cS:dC,modo==1?sM.x:sM.y); if(aN.w<.001) gl_Position=vec4(2.,2.,2.,1.); } }`;
 export const V_BOLA = COMUN + `layout(location=0) in vec4 aC; layout(location=1) in vec2 aT; layout(location=2) in vec2 aG;
-out vec2 q; flat out vec3 C; flat out float r; flat out vec2 T,G; flat out float ruido; flat out int Ti;
-void main(){ q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; C=giro*(aC.xyz/Q)+pos; r=aC.w/256.; T=aT; int f=int(aG.y); int h=f>>10; Ti=h>0?h-1+(f&255)*63:0; G=vec2(aG.x+grupo,float(h>0?0:f&255)); ruido=float((f>>8)&1);
+out vec2 q; flat out vec3 C; flat out float r; flat out vec2 T,G; flat out float ruido; flat out int Ti; uniform float pHoja,pPino,pCopa,cueva,aire;
+// el viento pasa en rachas y mueve las copas de los árboles, siempre a píxeles enteros del dibujo (el tronco y la sombra se quedan quietos)
+vec3 brisa(vec3 c){ int pa=int(dibujo(ivec2(aT)).r*255.+.5); if(modo!=0||cueva>.5||!(pa==int(pCopa)||pa==int(pHoja)||pa==int(pPino))) return vec3(0.); float w=sin(dot(c.xy,vec2(.013,.007))-t*1.25)+.6*sin(dot(c.xy,vec2(.041,-.029))+t*2.1); return R*floor(w*aire*fz+.5)/fz; }
+void main(){ q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; C=giro*(aC.xyz/Q)+pos; C+=brisa(C); r=aC.w/256.; T=aT; int f=int(aG.y); int h=f>>10; Ti=h>0?h-1+(f&255)*63:0; G=vec2(aG.x+grupo,float(h>0?0:f&255)); ruido=float((f>>8)&1);
  if(modo==0) gl_Position=vista(esc3(C)+(R*q.x+U*q.y)*r*.88); else { gl_Position=sombra(C+(sR*q.x+sU*q.y)*r,modo==1?cS:dC,modo==1?sM.x:sM.y); if((f&512)==0&&modo==1) gl_Position=vec4(2.,2.,2.,1.); } }`;
 export const LUZ = `flat in int Ti; uniform sampler2D mS,mD; uniform float dia; uniform sampler2D mLuz; uniform vec3 rLuz; uniform float nace; uniform float vid,oro; uniform sampler2D tinte; uniform float pCopa;
 // una sola salida de enteros con las dos cosas (byte alto: paleta, tono y grupo; byte bajo: normal, luz y marca): con dos salidas, en Windows cada
@@ -211,13 +213,19 @@ void main(){ nacer(); float a=dot(q,q); if(a>=1.) discard; vec3 N=R*q.x+U*q.y+V*
  ivec2 k=ivec2(0); if(ruido>.5) k=ivec2(floor((atan(N.y,N.x)/6.2832+.5)*31.99),floor((N.z*.5+.5)*15.99)); salida(dibujo(ivec2(T)+k).rg,C+N*r,N,G); }`;
 export const F_SC = COMUN + `in vec2 uv; in vec3 P; flat in vec3 N; flat in vec2 T,G,D; void main(){ if(G.y!=250.&&dibujo(ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.))).r>.99) discard; }`;
 export const F_SB = COMUN + `in vec2 q; flat in vec3 C; flat in float r; flat in vec2 T,G; flat in float ruido; void main(){ if(dot(q,q)>=1.) discard; }`;
+// sombras de nubes: ruido suave que cruza el mapa, en dos escalones y con la orilla punteada, para que siga siendo pixel art. Las mismas cuentas para el suelo y para las figuras
+const NUBES = `float az(vec2 p){ p=mod(p,256.); return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float ru(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(az(i),az(i+vec2(1.,0.)),f.x),mix(az(i+vec2(0.,1.)),az(i+1.),f.x),f.y); }
+float espesor(vec2 w){ vec2 p=(floor((w+org)/4.)*4.+vec2(rel*26.,rel*11.))/620.; return ru(p)*.62+ru(p*2.)*.26+ru(p*4.)*.12; }
+float nube(vec2 w,ivec2 k){ float n=espesor(w)+(((k.x+k.y)&1)==0?.012:-.012); return step(.56,n)*.55+step(.63,n)*.45; }
+`;
 // personajes en 2D: una lámina de pie que siempre mira a la cámara, con un píxel de dibujo por píxel de pantalla
-export const V_FIG = COMUN + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aR; layout(location=2) in vec4 aK; uniform vec2 tam,des,pant; uniform float esc; uniform sampler2D mS,mLuz; uniform vec3 rLuz; uniform float dia,bajo,cueva; uniform vec3 amb,aura; uniform highp usampler2D mapaS; uniform ivec2 oM; uniform sampler2D nieb; uniform vec4 rNieb; out vec2 uv; flat out vec3 tinte; flat out float nb,prof,tras;
-float tapa(vec3 p){ vec4 q=sombra(p,cS,sM.x); vec2 k=q.xy*.5+.5; if(any(lessThan(k,vec2(0.)))||any(greaterThan(k,vec2(1.)))) return 0.; return texture(mS,k).r<q.z*.5+.5-2.5/FON*.5?1.:0.; }
+export const V_FIG = COMUN + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aR; layout(location=2) in vec4 aK; uniform vec2 tam,des,pant; uniform float esc; uniform sampler2D mS,mLuz; uniform vec3 rLuz; uniform float dia,bajo,cueva; uniform vec3 amb,aura; uniform highp usampler2D mapaS; uniform ivec2 oM; uniform sampler2D nieb; uniform vec4 rNieb; uniform vec2 org; uniform float rel; out vec2 uv; flat out vec3 tinte; flat out float nb,prof,tras;
+${NUBES}float tapa(vec3 p){ vec4 q=sombra(p,cS,sM.x); vec2 k=q.xy*.5+.5; if(any(lessThan(k,vec2(0.)))||any(greaterThan(k,vec2(1.)))) return 0.; return texture(mS,k).r<q.z*.5+.5-2.5/FON*.5?1.:0.; }
 void main(){ vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1); vec3 A=aP+pos; vec4 c=vista(esc3(A)); vec2 pie=(c.xy*.5+.5)*tam; float px=.7071,h; vec2 k;
  tras=step(2048.,aK.x); k=vec2(q.x*aK.z-mod(aK.x,4096.),q.y*aK.w-aK.y); h=max(0.,k.y)*px; k*=fz; c.z-=(3.+h*V.z/max(U.z,.25))/FON; uv=aR.xy+vec2(q.x,1.-q.y)*aR.zw;
  float s=0.; for(int i=0;i<5;i++) s+=tapa(A+vec3(float(i-2)*3.,float(i%2)*4.-2.,6.+float(i)*5.)); s=s/5.*dia; float lu=textureLod(mLuz,(A.xy-rLuz.xy)/rLuz.z,0.).r,lam=lu*smoothstep(.35,.8,1.-dia);
- vec3 l=mix(vec3(.34,.40,.70),mix(vec3(1.),vec3(1.08,.9,.74),bajo),dia); l*=mix(vec3(1.),vec3(.66,.64,.82),s); tinte=mix(l,vec3(1.12,.9,.64),clamp(lam*1.15,0.,.9)*(1.-dia)); if(cueva>.5){ uint a=texelFetch(mapaS,(ivec2(floor(A.xy/48.))+oM)&255,0).a; tinte=amb*.8*mix(1.,.8,s)+vec3(.34,.22,.10)*max(lu,float(a>>4)/15.)+aura*.3*float(a&15u)/15.; } nb=(1.-textureLod(nieb,(A.xy-rNieb.xy)/rNieb.zw,0.).r)*.86; prof=c.z*.5+.5; gl_Position=vec4(((pie+k)*esc-des)/pant*2.-1.,c.z,1.); }`;
+ vec3 l=mix(vec3(.34,.40,.70),mix(vec3(1.),vec3(1.08,.9,.74),bajo),dia); l*=mix(vec3(1.),vec3(.66,.64,.82),s); tinte=mix(l,vec3(1.12,.9,.64),clamp(lam*1.15,0.,.9)*(1.-dia)); if(cueva>.5){ uint a=texelFetch(mapaS,(ivec2(floor(A.xy/48.))+oM)&255,0).a; tinte=amb*.8*mix(1.,.8,s)+vec3(.34,.22,.10)*max(lu,float(a>>4)/15.)+aura*.3*float(a&15u)/15.; } else if(dia>.05){ float n=espesor(A.xy); tinte*=mix(vec3(1.),vec3(.76,.82,.94),(smoothstep(.545,.575,n)*.55+smoothstep(.615,.645,n)*.45)*dia); } /* bajo una nube también se oscurecen, poco a poco */ nb=(1.-textureLod(nieb,(A.xy-rNieb.xy)/rNieb.zw,0.).r)*.86; prof=c.z*.5+.5; gl_Position=vec4(((pie+k)*esc-des)/pant*2.-1.,c.z,1.); }`;
 // las figuras se pintan ya sobre la pantalla (no en el dibujo pequeño), para que al andar no den saltitos; lo que las tapa sale de la profundidad del dibujo
 export const F_FIG = COMUN + `uniform sampler2D figu,pr; uniform float cueva,esc; uniform vec2 des; in vec2 uv; flat in vec3 tinte; flat in float nb,prof,tras; out vec4 o; vec4 l(vec2 p){ return texelFetch(figu,ivec2(p),0); }
 void main(){ bool tapa=prof>texelFetch(pr,ivec2((gl_FragCoord.xy+des)/esc),0).r; if(tapa&&tras<.5) discard; vec4 c; float w=abs(dFdx(uv.x));
@@ -228,11 +236,7 @@ void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }
 // contornos y paletas: las mismas reglas que la versión dibujada
 export const F_TINTA = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp usampler2D; uniform usampler2D c0; uniform sampler2D pr,pal; uniform ivec2 tam; uniform float dia,bajo,sel,cueva,fz; uniform vec3 amb,aura; uniform sampler2D capa,nieb; uniform vec4 rCapa,rNieb; uniform vec3 R,U,V,foco; uniform vec2 med,org; uniform float rel; out vec4 o;
-// sombras de nubes: ruido suave que cruza el mapa, en dos escalones y con la orilla punteada, para que siga siendo pixel art
-float az(vec2 p){ p=mod(p,256.); return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-float ru(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(az(i),az(i+vec2(1.,0.)),f.x),mix(az(i+vec2(0.,1.)),az(i+1.),f.x),f.y); }
-float nube(vec2 w,ivec2 k){ vec2 p=(floor((w+org)/4.)*4.+vec2(rel*26.,rel*11.))/620.; float n=ru(p)*.62+ru(p*2.)*.26+ru(p*4.)*.12+(((k.x+k.y)&1)==0?.012:-.012); return step(.56,n)*.55+step(.63,n)*.45; }
-void main(){ ivec2 k=ivec2(gl_FragCoord.xy); float z=texelFetch(pr,k,0).r; uvec4 ab=texelFetch(c0,k,0); vec4 a=vec4(ab>>8)/255.,b=vec4(ab&255u)/255.; ivec2 v[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1)); vec3 fondo=cueva>.5?vec3(.02,.02,.05):mix(vec3(.045,.06,.075),vec3(.1,.133,.14),dia); bool borde=false,oro=false; int id=int(a.r*255.+.5); bool brilla=(id&128)!=0,fijo=(id&64)!=0; float t=a.g*10.-2.; bool humo=a.b+a.a<.001; { int hb=int(a.a*255.+.5)>>5; id|=hb<<8; a.a-=float(hb)*32./255.; }
+${NUBES}void main(){ ivec2 k=ivec2(gl_FragCoord.xy); float z=texelFetch(pr,k,0).r; uvec4 ab=texelFetch(c0,k,0); vec4 a=vec4(ab>>8)/255.,b=vec4(ab&255u)/255.; ivec2 v[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1)); vec3 fondo=cueva>.5?vec3(.02,.02,.05):mix(vec3(.045,.06,.075),vec3(.1,.133,.14),dia); bool borde=false,oro=false; int id=int(a.r*255.+.5); bool brilla=(id&128)!=0,fijo=(id&64)!=0; float t=a.g*10.-2.; bool humo=a.b+a.a<.001; { int hb=int(a.a*255.+.5)>>5; id|=hb<<8; a.a-=float(hb)*32./255.; }
  for(int i=0;i<4;i++){ ivec2 q=k+v[i]; if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,tam))) continue; float y=texelFetch(pr,q,0).r; uvec4 gn=texelFetch(c0,q,0); vec4 g=vec4(gn>>8)/255.; g.a-=float(int(g.a*255.+.5)>>5)*32./255.; vec4 n=vec4(gn&255u)/255.; bool h=g.b+g.a<.001;
   if(sel>0.&&abs(n.a*255.-sel)<.5&&y<1.&&abs(b.a*255.-sel)>.5) oro=true;
   if(z==1.){ if(y<1.&&!h) borde=true; continue; } if(y==1.||h||humo) continue; float dd=(z-y)*16000.*fz; bool otro=any(greaterThan(abs(g.ba-a.ba),vec2(.002)));
