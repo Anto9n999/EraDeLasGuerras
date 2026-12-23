@@ -40,6 +40,7 @@ Otros apuntes vigentes: `PREGUNTAS.md` (dudas para el usuario), `HISTORIAS.md` (
 
 
 ## Decisiones ya tomadas (no volver a preguntar)
+- (23-12-2026) Los SOLDADOS NO CUENTAN para desbloquear (respuesta del usuario): los hitos miran solo a los vecinos (`eco.poblacion`). Entrenar resta vecinos y puede retrasar el siguiente hito, pero nunca cierra uno ya alcanzado. No cambiarlo.
 - (21-12) Relleno de zonas: árboles y plantas POR ZONA (50+50 y 30+30) · 300 minerales = 100 compartidos + 100 exclusivos
   (Z1 15, Z2 25, Z3 30, Z4 30) + 100 de las cuevas Z5 · asaltadores Z1 cada 5-9 min y Z3 cada 3-6 min (el usuario equilibra en su PC).
 - (20-12) Z5: en las cuevas se fundan colonias; arriba y abajo se unen con pozos y trenes de mina. Biomas compartidos a propósito:
