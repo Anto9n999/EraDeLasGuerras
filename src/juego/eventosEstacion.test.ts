@@ -13,4 +13,7 @@ describe('eventos de temporada', () => {
     expect(n).toBeGreaterThan(50);
   });
   it('sin evento los efectos son neutros', () => { expect(EV.efectosDe(null)).toMatchObject({ comida: 1, oro: 1, felicidad: 0, lena: 1, vel: 1 }); });
+  it('las malas noticias salen como malas', () => {
+    expect(EV.EVENTOS.filter(EV.malo).map((e) => e.id)).toEqual(['ola_calor', 'ventisca']);
+  });
 });
