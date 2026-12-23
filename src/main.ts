@@ -109,6 +109,7 @@ import * as BE from './juego/barcosEnemigos';
 import * as MUE from './render/muelles';
 import * as RR from './juego/recetario';
 import { textoDedo } from './interfaz/textoDedo';
+import { vigilarTeclado } from './interfaz/teclado';
 import { plegarSecciones } from './interfaz/plegarSecciones';
 import * as IM from './juego/imperios';
 import * as FL from './juego/flora';
@@ -2442,7 +2443,10 @@ function actualizarHudRpg(dt: number) {
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
     acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Clic', 'Atacar: clic izquierdo hacia el ratón (mantén para seguir golpeando)'], ['esquiva', 'esquiva', 'Espacio', 'Esquiva: Espacio (o toque corto de Mayús). Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Clic D.', 'Guardia: mantén el clic derecho (o Q) para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
       .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoHab(id) || iconoUI(ico)}" alt=""><i></i>${id === 'cura' || id === 'vigor' ? '<b class="hr-cargas"></b>' : ''}${k === 'Clic' || k === 'Clic D.' ? `<kbd class="raton"><img src="${iconoRaton(k === 'Clic' ? 'izq' : 'der')}" alt="${k}"></kbd>` : `<kbd>${k}</kbd>`}<em>${NOMBRE_ACC[id]}</em></button>`).join('');
-    acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') atacarRey(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar('Mantén Q para ponerte en guardia.', ''); });
+    acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') atacarRey(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar(TACTIL ? 'Deja el dedo en el escudo: mientras aprietas, el Rey se cubre.' : 'Mantén Q para ponerte en guardia.', ''); });
+    // con el dedo: la guardia dura mientras se aprieta el escudo (antes en el móvil no había forma de cubrirse)
+    acc.addEventListener('contextmenu', (e) => e.preventDefault());
+    acc.addEventListener('pointerdown', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg="guardia"]'); if (!b || e.pointerType === 'mouse') return; b.setPointerCapture(e.pointerId); teclas.add('KeyQ'); const fin = () => { teclas.delete('KeyQ'); b.removeEventListener('pointerup', fin); b.removeEventListener('pointercancel', fin); }; b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', fin); });
     h.querySelector('.hr-slots')!.appendChild(acc);
     h.querySelector('.hr-retrato')!.addEventListener('click', abrirEquipoRey); (h.querySelector('.hr-retrato') as HTMLElement).title = 'Equipo del Rey (Tab)';
     h.querySelector('.hr-nom')!.appendChild($('rpg-efectos')); acc.insertBefore($('rpg-rapido'), acc.children[2]); // efectos y cinturón de objetos rápidos (1-9)
@@ -19215,7 +19219,8 @@ async function iniciar() {
   crearFauna(dosHD); CRG.paso('Soltando a las bestias', 24); await CRG.respiro();
   crearFlora();
   iconosAcciones(); montarDock();
-  if (TACTIL) IC.filtrarTexto(textoDedo); IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
+  if (TACTIL) IC.filtrarTexto(textoDedo); if (TACTIL) vigilarTeclado();
+IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
   // la cuenta y la partida de la nube se piden mientras se dibuja el mundo
   const partida = elegirPartida().catch(() => leerLocal(CLAVE));
   // v0.99.370: la imagen del mundo entero (solo para el mapa muy alejado) se calcula en segundo plano, en varios hilos;

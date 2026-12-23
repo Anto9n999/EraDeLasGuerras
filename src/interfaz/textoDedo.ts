@@ -6,6 +6,7 @@ const CRIBA = new RegExp(`[Cc]lic|[Rr]atón|[Cc]ursor|\\b(?:Esc|Enter|Intro|May�
 const may = (m: string, t: string) => (/^[A-ZÁÉÍÓÚÑ]/.test(m) ? t[0].toUpperCase() + t.slice(1) : t);
 type Regla = [RegExp, string | ((m: string, ...r: string[]) => string)];
 const REGLAS: Regla[] = [
+  [/\bIntro o (?:haz )?clic en/g, 'toca'],
   [/¿Perdido\? Pulsa H o el botón \?/, '¿Perdido? Toca el botón ?'],
   [new RegExp(`\\s*\\((?:o )?(?:con la |tecla )?${TECLA}(?: (?:o|/) ${TECLA})*(?: o clic[^)]*)?\\)`, 'g'), ''],
   [/\s*\(clic (?:izquierdo|derecho)[^)]*\)/g, ''],

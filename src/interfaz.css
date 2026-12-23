@@ -465,3 +465,16 @@ body.ci #barra-trazo #bt-texto:has(.bt-modelos[open]) { max-height: min(170px, 4
 }
 #carta-hito small { font-size: 12px; }
 @media (max-height: 520px) { #barra-trazo.justa:has(#bt-plan:not([hidden])) > [data-trazo]:not(.activo) { display: none; } #barra-trazo.justa #bt-plan-txt { white-space: normal; line-height: 1.15; } #barra-trazo.justa:not([hidden]):has(#bt-plan:not([hidden])) { flex-wrap: nowrap !important; } }
+@media (max-height: 520px) { .harem-sala { max-height: 190px; min-height: 0; } }
+@media (max-height: 260px) { .dlg { overflow-y: auto; } .dlg > .caja { overflow-y: auto; max-height: 100% !important; } .dlg > .caja > h2 { display: none; } } /* tumbado y con el teclado fuera: sitio para el campo */
+.dlg .pestanas button.activa { color: var(--ci-o); font-weight: 700; } /* la pestaña elegida casi no se leía */
+@media (pointer: coarse) {
+  #tira-ed .te-x { width: 42px; height: 40px; } #tira-ed .te-sub { min-height: 38px; } #inicio button { min-height: 40px; }
+  #hud-rpg.dia .hr-acc[data-acc-rpg="ataque"], #hud-rpg.dia .hr-acc[data-acc-rpg="atacar"] { display: none !important; } /* ya está el botón grande de la espada */
+}
+@media (pointer: coarse) { #hud-rpg .hr-acc { touch-action: none; -webkit-touch-callout: none; user-select: none; } }
+@media (max-width: 480px) and (pointer: coarse) { /* en vertical: botones del Rey del tamaño de un dedo; el nombre no se leía */
+  #hud-rpg.dia .hr-acciones { gap: 7px !important; padding: 12px 0 10px !important; } #hud-rpg.dia .hr-acc:not([data-acc-rpg="cura"]):not([data-acc-rpg="vigor"]) { width: 69px !important; height: 69px !important; } #hud-rpg.dia .hr-acc:is([data-acc-rpg="cura"], [data-acc-rpg="vigor"]) { width: 68px !important; height: 68px !important; } #hud-rpg.dia .hr-acc em { display: none; } #hud-rpg.dia .hr-centro { padding: 6px 10px 5px 40px !important; }
+  #hud-rpg.dia .hr-orbe { width: 96px !important; height: 96px !important; } #hud-rpg .hr-cab small { font-size: 19px !important; letter-spacing: 0 !important; }
+}
+@media (max-height: 520px) and (pointer: coarse) { #hud-rpg.dia .hr-acc em { font-size: 15px !important; letter-spacing: 0 !important; bottom: -19px !important; } #hud-rpg.dia .hr-acc:not([data-acc-rpg="cura"]):not([data-acc-rpg="vigor"]) { width: 60px !important; height: 60px !important; } #hud-rpg.dia .hr-acciones { gap: 14px !important; } #hud-rpg .hr-cab small { font-size: 16px !important; letter-spacing: 0 !important; } }
