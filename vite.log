@@ -1,6 +1,7 @@
 
-  [32m[1mVITE[22m v8.4.2[39m  [2mready in [0m[1m1123[22m[2m[0m ms[22m
+  VITE v8.4.2  ready in 165 ms
 
-  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5231[22m/[39m
-[2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
-[2m19:02:55[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/main.ts[22m
+  ➜  Local:   http://localhost:5199/
+  ➜  Network: use --host to expose
+9:08:05 PM [vite] (client) page reload package.json
+9:08:05 PM [vite] (client) page reload apuntes/MAPA_MENTAL.html
