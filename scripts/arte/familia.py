@@ -35,7 +35,7 @@ FC=" Full body from head to feet standing upright, whole figure visible with emp
 def lista():
     E=[]
     for q in T:
-        if q['id'].startswith(('lam_','esc_')): E.append({**q,'w':1280 if q['id']=='esc_portada' else 1152,'h':720 if q['id']=='esc_portada' else 464})
+        if q['id'].startswith(('lam_','esc_')): E.append({**q,'prompt':q['prompt'].replace('strong mood lighting, readable silhouettes.','clear well lit scene with rich colours and visible details, characters and objects well illuminated, the picture fills the whole frame edge to edge without dark borders.'),'w':1280 if q['id']=='esc_portada' else 1152,'h':720 if q['id']=='esc_portada' else 464})
     S="Pixel art scene illustration, 16-bit adventure game background, limited palette, crisp square pixels, wide composition, bright warm light. "
     E+=[{'id':'sala_trono','seed':5,'w':1152,'h':464,'prompt':S+"Elegant royal salon in a castle, cream walls with golden mouldings, tall windows with sunlight, two thrones in the center on a low step, red cushions and sofas, plants, chandelier, wide empty polished floor in the lower half, no people. No text, no border."},
     {'id':'sala_noche','seed':5,'w':1152,'h':464,'prompt':S+"Elegant royal sitting room in a castle at dusk, cream walls, big fireplace, tall window with moon, armchairs, bookshelves, blue carpet, candles, wide empty floor in the lower half, no people. No text, no border."},
