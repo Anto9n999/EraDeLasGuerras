@@ -339,6 +339,7 @@ import * as UIC from './interfaz';
 import * as GJ from './interfaz/guiaJugador';
 import { tramoActual } from './juego/lineaTiempo';
 import './interfaz.css';
+import * as PDI from './juego/pedidos';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -7149,6 +7150,7 @@ function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
     else if (/^(No |Necesitas|Demasiado|Aquí no|Primero|Nada que)|horda|caído|cayó|saque/i.test(t)) tipo = 'mal';
     else tipo = '';
   }
+  t = t.replace(/<\/?[a-z][^>]*>/gi, ''); // los avisos son texto: sin etiquetas (los nombres de las piezas traen color)
   t = IC.quitarEmojis(t).replace(/^[\s·:,—-]+/, '').replace(/\s{2,}/g, ' ').trim(); // v0.99.337: las notificaciones, sin emoticonos ni iconos (regla del usuario)
   // no repetir el mismo aviso si ya está en pantalla
   for (const v of caja.children) if (v.textContent === t && !v.classList.contains('fuera')) return;
@@ -8056,6 +8058,10 @@ function htmlProximo(): string {
 function mirarHitos(dt: number) {
   hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
   const eco = estado.eco, s = eco.saber; if (!s || !estado.ciudad) return;
+  { // lo que piden el objetivo y el tutorial se puede hacer ya (pedidos.ts)
+    const nv = PDI.abrir(s, PDI.hayQueAbrir(G.PASOS[estado.guia.paso]?.id, estado.tutorial.saltado ? undefined : TU.NUCLEO[estado.tutorial.paso]?.id, eco.edificios.some((b) => b.tipo === 'cuartel' && b.obra <= 0)));
+    if (nv.length) { firmaMenu = ''; firmaPanel = ''; guardar(); }
+  }
   const hechos = SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco));
   if (hechos.length && !enInicio) { cartaHito(hechos); firmaMenu = ''; firmaBalance = ''; guardar(); }
   else for (const h of hechos) {
@@ -11941,7 +11947,10 @@ function filaPesado() { // v0.99.306: rompehielos pesado (Z5)
   const z = estado.z5, no = Z5.motivoPesado(z, !!estado.z4.hecho.rompehielos, hayPuerto()), coste = Object.entries(Z5.COSTE_ROMPEHIELOS_PESADO).map(([r, v]) => `${v} ${E.NOMBRE_RECURSO[r as E.Recurso]?.toLowerCase() ?? r}`).join(', ');
   return `<div class="dato">🧊 <b>Rompehielos pesado</b>${z.rompehielosPesado ? ' · <b>✔ construido</b>' : ''}<br><small>Casco reforzado que rompe el hielo grueso que rodea el desierto nevado del sur (Z5). Allí hace aún más frío y también hay turbulencias.</small>${z.rompehielosPesado ? '' : `<br><button class="mini ${no ? '' : 'primario'}" data-acc="z5pesado" ${no ? `disabled title="${esc(no)}"` : ''}>Construir (${coste})</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`;
 }
+/** ¿se sabe ya algo del continente helado? (un plano, haber pisado el norte o tener la Era Polar) */
+const norteSabido = () => { const z = estado.z4; return Z4.SABERES.some((k) => z.frag[k] > 0 || z.hecho[k]) || z.forja || !!estado.hielo.conocidos.length || !!estado.hielo.capitales.length || polarAbierta(); };
 function panelZ4() {
+  if (!norteSabido()) return E.eraDe(estado.eco) < 3 ? '' : '<p class="sub">Se dice que al norte, tras el hielo, hay otro continente. Sus planos están en los yacimientos de los Antiguos, en las Tierras Reinadas (E junto a uno).</p>';
   const z = estado.z4, fila = (s: Z4.Saber) => {
     const no = Z4.motivoConstruir(z, s, hayPuerto()), coste = Object.entries(Z4.COSTE_CONSTRUIR[s]).map(([r, v]) => `${v} ${E.NOMBRE_RECURSO[r as E.Recurso]?.toLowerCase() ?? r}`).join(', ');
     return `<div class="dato">${s === 'rompehielos' ? '🧊' : '🧥'} <b>${Z4.NOMBRE_SABER[s]}</b> · plano ${Math.min(z.frag[s], Z4.FRAG_NEC)}/${Z4.FRAG_NEC}${z.hecho[s] ? ' · <b>✔ construido</b>' : ''}<br><small>${Z4.DESC_SABER[s]}</small>
@@ -11949,7 +11958,7 @@ function panelZ4() {
   };
   const hi = estado.hielo, nR = RH.ORDEN_HIELO.length;
   const premios = RH.RECOMPENSAS.map((p, i) => `<br>${RH.recompensa(hi, i + 1) ? '✔' : '🔒'} <b>${i + 1}.º reino</b>: ${p.icono} ${p.nombre}${hi.capitales[i] ? ` <small>(${RH.DEF_HIELO[hi.capitales[i]].nombre})</small>` : ''} <small>· ${p.desc}</small>`).join('');
-  const reinosH = `<div class="dato">👑 <b>Reinos del hielo</b>: rendidos ${hi.capitales.length}/${nR} ${RH.ORDEN_HIELO.map((id) => `<span title="${esc(RH.DEF_HIELO[id].nombre)}" style="opacity:${hi.capitales.includes(id) ? 1 : 0.35}">${RH.DEF_HIELO[id].icono}</span>`).join(' ')}<br><small>Saquea la capital de un reino y se RINDE: es una muestra de fuerza, no una conquista. Deja de atacarte, te concede una colonia en sus tierras y te da un premio según el orden:</small>${premios}</div>${estado.z4.forja ? ' · ⚒ Forja del Ascenso descubierta' : ' · ⚒ busca la Forja de los Antiguos en las ruinas del continente helado'}</div>`;
+  const reinosH = `<div class="dato">👑 <b>Reinos del hielo</b>: rendidos ${hi.capitales.length}/${nR} ${RH.ORDEN_HIELO.map((id) => `<span title="${esc(RH.DEF_HIELO[id].nombre)}" style="opacity:${hi.capitales.includes(id) ? 1 : 0.35}">${RH.DEF_HIELO[id].icono}</span>`).join(' ')}<br><small>Saquea la capital de un reino y se RINDE: es una muestra de fuerza, no una conquista. Deja de atacarte, te concede una colonia en sus tierras y te da un premio según el orden:</small>${premios}<br>${estado.z4.forja ? '⚒ Forja del Ascenso descubierta' : '⚒ Busca la Forja de los Antiguos en las ruinas del continente helado'}</div>`;
   return reinosH + filaPesado() + filaAcondicionar() + filasNorte() + `<h3 class="tec-titulo">❄ Tecnologías perdidas · el continente helado (Z4)</h3><p class="sub">Al norte del mundo, tras una banquisa que sólo cruza un rompehielos, está el continente helado. Sus planos se recuperan excavando los yacimientos de los Antiguos en las Tierras Reinadas (E junto a uno; ${Z4.COSTE_EXCAVAR.oro} de oro y ${Z4.COSTE_EXCAVAR.comida} de comida).</p>${Z4.SABERES.map(fila).join('')}`;
 }
 // ---------------- v0.99.150: vuelo polar y Forja del Ascenso ----------------
@@ -13199,8 +13208,7 @@ function actualizarCombate(dt: number) {
         const b = cand[Math.floor(Math.random() * cand.length)];
         if (b) { estado.emerg.incendios.push({ ed: b.id, f: 30 }); avisar(`🔥 ¡Han prendido fuego a ${E.DEF[b.tipo].nombre.toLowerCase()}!`, 'mal'); }
       }
-    } else if (s.tipo === 'rey-muere') {
-      avisar(s.texto);
+    } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length;
       if (soltero && estado.pueblo.reloj < GRACIA_DINASTIA) { // v0.99.268: la primera hora de reinado no se acaba la dinastía
@@ -13515,8 +13523,8 @@ function panelBiblioteca() {
   // v0.99.286: la sexta, la Era Polar, no se compra aquí: llega con el continente helado
   const pol = polarAbierta();
   const eras = E.ERAS.map((e, i) => `<div class="era-paso ${i + 1 < n || pol ? 'hecha' : i + 1 === n ? 'actual' : ''}"><b>${i + 1}</b><span>${e.nombre}</span></div>`).join('')
-    + `<div class="era-paso polar ${pol ? 'actual' : ''}"><b>6</b><span>Era Polar</span></div>`;
-  const textoPolar = pol ? '<p class="sub">Estás en la <b>Era Polar</b>: la del continente helado (piedra azul, latón y éter).</p>'
+    + (norteSabido() ? `<div class="era-paso polar ${pol ? 'actual' : ''}"><b>6</b><span>Era Polar</span></div>` : '');
+  const textoPolar = !norteSabido() ? '' : pol ? '<p class="sub">Estás en la <b>Era Polar</b>: la del continente helado (piedra azul, latón y éter).</p>'
     : '<p class="sub">La <b>Era Polar</b> no se alcanza aquí: llega al descubrir el continente helado del norte (rinde a sus reinos del hielo, logra el vuelo polar o encuentra la forja de los Antiguos). Puede llegar en cualquier era.</p>';
   if (!sig) return `<div class="eras">${eras}</div><p class="sub">Has llegado a la última era de la Biblioteca. ¡Construye el Gran Reloj!</p>${textoPolar}`;
   const no = E.motivoNoEra(eco, c);
@@ -18174,17 +18182,17 @@ function pintarGuia() {
   box.hidden = !vis;
   $('mini-obj').hidden = !vis;
   if (!vis) return;
-  const firma = `${g.paso}${g.oculta}`;
+  const p = G.PASOS[g.paso], faltan = PDI.vecinosQueFaltan(estado.eco.saber, p.id, estado.eco.poblacion);
+  const firma = `${g.paso}${g.oculta}${faltan}`;
   if (firma === firmaGuia) return;
   firmaGuia = firma;
-  const p = G.PASOS[g.paso];
   box.classList.toggle('plegada', g.oculta);
   { const mo = $('mini-obj'); mo.textContent = `🎯 ${g.paso + 1}/${G.PASOS.length} · ${p.titulo}`; }
   box.innerHTML = g.oculta
     ? `<button data-guia="mostrar" data-test="guia-mostrar">Guía ${g.paso + 1}/${G.PASOS.length}: ${p.titulo}</button>`
     : `<div class="cab"><b>Objetivo ${g.paso + 1} de ${G.PASOS.length}</b><button data-guia="ocultar" title="Plegar">–</button></div>
        <div class="pasos"><div style="width:${(g.paso / G.PASOS.length) * 100}%"></div></div>
-       <div class="obj">${p.titulo}</div><p>${p.texto}</p>`;
+       <div class="obj">${p.titulo}</div><p>${p.texto}</p>${faltan ? `<small>${E.DEF[PDI.EDIFICIO_DE[p.id] as TipoEd].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}`;
 }
 $('guia').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-guia]');
