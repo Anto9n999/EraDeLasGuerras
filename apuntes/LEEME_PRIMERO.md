@@ -276,7 +276,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.419: Los vecinos rodean los árboles en vez de atravesarlos. El botón de acción (E) con letra clara, que en oscuro no se leía.
 - v0.99.420: Los corrales de la granja ganadera ya son de verdad en 3D: cerca, portillo, abrevadero y paja, con cada especie en el suyo. La cerca cambia con la era: troncos, hierro o latón con cristal. Antes eran una alfombra verde pintada en el suelo.
 - v0.99.421: Rueda de órdenes en claro y legible; el texto bajo el nombre del Rey ya se lee; sin avisos de oro flotando al mirar la ciudad
 - v0.99.422: Tu ciudad pide: ahora dice que las casas están lejos de una despensa, fuente, templo, taberna o escuela, en vez de «sin comida»
@@ -288,3 +287,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.428: GUIA DEL JUGADOR en Ayuda (H): linea del tiempo, Ejercito y Transporte, sacadas del codigo (guiaJugador.ts, lineaTiempo.ts); pagina suelta apuntes/GUIA_JUGADOR.html. Desbloqueos repartidos en triangulo suave: 55 edificios llegan en una era posterior y ninguno se quita. El Aserradero y el Cuartel se abren cuando el tutorial los pide y el primer cuartel ensena a los lanceros (pedidos.ts). La Biblioteca vuelve a ensenar el arbol y el boton de avanzar de era.
 - v0.99.429: Primera tanda de 21 escenas ilustradas en pixel art (576x228) para las historias del mar, del hielo y del subsuelo; en PC se ven al doble exacto. Preparadas las salas del palacio con esposas e hijos dentro.
 - v0.99.430: MENOS INFORMACION DE GOLPE (prueba con ojos de jugador): avisos en cola, juntos y con lo urgente delante (colaAvisos.ts), y todos en «Ultimos avisos»; Mi Rey por apartados; Cuartel con lo entrenable y lo siguiente; Castillo e Imperios plegados y con distancias en palabras; una sola escalera de rangos; el heredero en peligro y las audiencias en «Tu ciudad pide»; en el movil, un aviso a la vez y panel a pantalla completa; la barra del Rey ya no tapa el panel. EN CURSO (rama guia-jugador): alargar el principio, el usuario dijo SI el 23-12.
+- v0.99.431: Portada ilustrada en la pantalla de inicio y en la de carga, y otras 21 escenas pixel art: eras, reinos vecinos, boda, consejo, mercado, templo, horda, victoria y derrota. Las cabeceras de los menús las usan a tamaño exacto (1x o 2x), sin píxeles deformados.

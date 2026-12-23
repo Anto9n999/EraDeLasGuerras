@@ -18564,30 +18564,19 @@ $('b-modos-cerrar').onclick = () => { $('dlg-modos').hidden = true; pintandoModo
 $('modos-cuerpo').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' && (e.target as HTMLElement).id === 'mj-buscar') { e.stopPropagation(); document.querySelector<HTMLElement>('[data-mj="buscar"]')?.click(); } });
 
 // ---------------- Pantalla de inicio y opciones ----------------
-/** v0.99.43: pantalla de título animada: dragones, wyverns y una aeronave de vapor cruzan el cielo y suben brasas. */
+/** Pantalla de título: la ilustración va de fondo (estilo.css) y encima suben brasas. */
 function animarPortada() {
   const ini = $('inicio'), cv = document.createElement('canvas');
   cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:-1';
   ini.style.zIndex = '10'; ini.prepend(cv);
   const g = cv.getContext('2d')!;
-  type Vol = { t: TipoU; x: number; y: number; v: number; k: number; fase: number };
-  const vol: Vol[] = [], brasas: { x: number; y: number; v: number; vida: number }[] = [];
-  const nuevo = (dentro = false): Vol => { const t = (['dragon', 'wyvern', 'wyvern', 'dirigible', 'jinete_wyvern', 'pterodactilo'] as TipoU[])[Math.floor(Math.random() * 6)], d = Math.random() < 0.5 ? 1 : -1;
-    return { t, x: dentro ? Math.random() * cv.width : d > 0 ? -120 : cv.width + 120, y: cv.height * (0.08 + Math.random() * 0.4), v: d * (25 + Math.random() * 45) * (t === 'dirigible' ? 0.4 : 1), k: 3 + Math.floor(Math.random() * 3), fase: Math.random() * 6 }; };
+  const brasas: { x: number; y: number; v: number; vida: number }[] = [];
   let ult = performance.now();
   const paso = (ahora: number) => {
     if (ini.classList.contains('fuera')) { cv.remove(); return; }
     const dt = Math.min(0.05, (ahora - ult) / 1000); ult = ahora;
-    if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; while (vol.length < 4) vol.push(nuevo(true)); }
+    if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
     g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
-    for (let i = 0; i < vol.length; i++) {
-      const a = vol[i]; a.x += a.v * dt; a.fase += dt;
-      const fr = spriteU[a.t]; if (!fr) continue;
-      const sp = fr[Math.floor(a.fase * 5) % fr.length], y = a.y + Math.sin(a.fase * 1.5) * 8; if (!sp) continue; // v0.99.371: algún bicho de la portada tiene un solo fotograma
-      g.save(); g.globalAlpha = 0.85; g.translate(Math.round(a.x), Math.round(y)); if (a.v < 0) g.scale(-1, 1);
-      g.drawImage(sp, -anS(sp) * a.k / 2, -alS(sp) * a.k / 2, anS(sp) * a.k, alS(sp) * a.k); g.restore();
-      if (a.x < -200 || a.x > cv.width + 200) vol[i] = nuevo();
-    }
     if (brasas.length < 60 && Math.random() < 0.6) brasas.push({ x: Math.random() * cv.width, y: cv.height + 4, v: 20 + Math.random() * 40, vida: 0 });
     for (const b of brasas) { b.y -= b.v * dt; b.x += Math.sin((b.y + b.v) / 30) * 0.4; b.vida += dt; g.fillStyle = b.vida % 0.6 < 0.3 ? '#ffb040' : '#ff6a20'; g.globalAlpha = Math.max(0, 1 - b.vida / 8); g.fillRect(Math.round(b.x), Math.round(b.y), 3, 3); }
     g.globalAlpha = 1;
