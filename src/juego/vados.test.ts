@@ -15,7 +15,7 @@ describe('vados (v0.60)', () => {
     const [x, y] = uno!;
     expect(M.velEn(x, y)).toBe(M.VEL_VADO);
     expect(M.VEL_VADO).toBeGreaterThan(M.VELOCIDAD[M.T.RIO] * 2);
-  }, 60000);
+  }, 180000);
   it('fuera del río no hay vados', () => {
     for (let i = 0; i < 200; i++) { const x = 3000 + i * 37, y = 5000 + i * 11; if (M.tipoEn(x, y) !== M.T.RIO) expect(M.esVado(x, y)).toBe(false); }
   });

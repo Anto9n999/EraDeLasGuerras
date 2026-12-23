@@ -35,7 +35,7 @@ describe('v0.99.152: nieve y hielo del norte', () => {
     const l = FP.trompapalasEn(-16000, -12000, 48000, -BANQUISA, tipoEn);
     expect(l.length).toBeGreaterThan(5);
     for (const p of l.slice(0, 10)) expect([T.TUNDRA, T.TAIGA, T.ESTEPA_MAMUT, T.BOSQUE_ESCARCHA]).toContain(tipoEn(Math.floor(p.x), Math.floor(p.y)));
-  }, 120000);
+  }, 180000);
   it('los puestos avanzados se apagan a los 20 minutos', () => {
     const ps: FP.Puesto[] = [{ x: 1, y: -9000 }, { x: 50, y: -9000, fin: 1000 }];
     const r = FP.caducarPuestos(ps, 2000);

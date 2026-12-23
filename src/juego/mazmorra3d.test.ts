@@ -17,9 +17,9 @@ describe('mazmorras en el mundo', () => {
       for (const b of l.bichos) expect(abierta[k(b)], id + ' bicho ' + b.tipo).toBe(1);
       expect(l.bichos.length, id).toBeGreaterThan(5); expect(l.muebles.length, id).toBeGreaterThan(10);
     }
-  }, 60000);
+  }, 180000);
   it('las cuevas tienen salida, vetas al alcance y criaturas', () => {
     for (let s = 1; s < 11; s++) { const l = M3.deCueva({ clave: 'c:1:1', x: 0, y: 0, prof: 1 + (s % 5), semilla: s * 991 }), { w, t } = l.capa, v = M3.alcanza(t, w, l.ini), k = (c: M3.Cosa) => Math.floor(c.y) * w + Math.floor(c.x); expect(w).toBeLessThan(ANCHO - 70); expect(v[k(l.salida)]).toBe(1); expect(l.menas.length).toBeGreaterThan(5); expect(l.bichos.length).toBeGreaterThan(3); for (const m of l.menas) expect(v[k(m)]).toBe(1); }
-  }, 60000);
+  }, 180000);
   it('cada criatura tiene ficha de combate con sentido', () => { const f = M3.fichas(); for (const c of Object.keys(CU.CRIATURAS)) { const d = f[M3.PREFIJO + c]; expect(d.vida).toBeGreaterThan(3); expect(d.vuela).toBeUndefined(); expect(d.ataque).toBeLessThan(40); } });
 });

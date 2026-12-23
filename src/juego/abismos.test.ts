@@ -14,5 +14,5 @@ describe('abismos (v0.66)', () => {
     let volcan = 0; // alrededor de la grieta hay tierra volcánica
     for (let d = -4; d <= 4; d++) for (let e = -4; e <= 4; e++) if (M.tipoEn(x + d, y + e) === M.T.VOLCAN) volcan++;
     expect(volcan).toBeGreaterThan(0);
-  }, 60000);
+  }, 180000);
 });

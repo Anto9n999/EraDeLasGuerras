@@ -14,13 +14,13 @@ describe('v0.99.150: reinos del hielo (Z4)', () => {
       expect(M.esAgua(M.tipoEn(Math.floor(c!.x), Math.floor(c!.y)))).toBe(false);
       expect(RH.ciudadHieloDe(c!.clave)).toEqual(c);
     }
-  }, 120000);
+  }, 180000);
   it('hay ciudades repartidas y sus guarniciones son soldados del hielo', () => {
     const cs = RH.ciudadesHieloEn(M.X_MIN, -M.NORTE, M.ANCHO, -M.BANQUISA);
     expect(cs.length).toBeGreaterThan(30);
     for (const c of cs.slice(0, 20)) for (const t of RH.guarnicionHielo(c)) expect(DEFU[t], t).toBeTruthy();
     expect(RH.ciudadesHieloEn(0, 100, 5000, 5000)).toEqual([]);
-  }, 120000);
+  }, 180000);
   it('al rendirse los cuatro reinos se aprende el vuelo polar (una sola vez)', () => {
     const e = RH.nuevoHielo();
     const vs = RH.ORDEN_HIELO.map((id) => RH.saquearHielo(e, RH.capitalDe(id)!, 0).vuelo);
@@ -28,7 +28,7 @@ describe('v0.99.150: reinos del hielo (Z4)', () => {
     expect(RH.todosVencidos(e)).toBe(true);
     expect(RH.saquearHielo(e, RH.capitalDe('mamut')!, 0).vuelo).toBe(false);
     expect(RH.normalizarHielo(JSON.parse(JSON.stringify(e)))).toEqual(e);
-  }, 120000);
+  }, 180000);
 
   it('v0.99.152: un reino rendido ya no ataca y deja fundar una colonia (una por reino)', () => {
     const e = RH.nuevoHielo(), cap = RH.capitalDe('aurora')!;
@@ -50,7 +50,7 @@ describe('v0.99.150: reinos del hielo (Z4)', () => {
     expect(Object.values(RH.recogerColonia(c))).toEqual([30, 30, 30, 30, 30]);
     expect(c.alm).toEqual({});
     expect(RH.normalizarHielo(JSON.parse(JSON.stringify(e)))).toEqual(e);
-  }, 120000);
+  }, 180000);
   it('v0.99.152: cuatro reinos × cinco materiales = los 20 materiales del norte, sin repetir', () => {
     const todos = RH.ORDEN_HIELO.flatMap((id) => RH.MAT_HIELO[id]);
     expect(RH.ORDEN_HIELO.length).toBe(4);

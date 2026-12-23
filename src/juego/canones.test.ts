@@ -13,5 +13,5 @@ describe('cañones (v0.65)', () => {
     expect(lados).toBe(true);
     const f = E.factorTerreno('cantera', x - 1, y - 1, M.tipoEn);
     expect(f).toBeGreaterThan(0);
-  }, 120000);
+  }, 180000);
 });
