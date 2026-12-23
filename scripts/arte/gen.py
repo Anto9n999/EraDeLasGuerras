@@ -12,7 +12,9 @@ if F:
             e=p.encode_prompt(prompt=q['prompt'],device='cpu',num_images_per_prompt=1,max_sequence_length=256); torch.save(e[0] if isinstance(e,tuple) else e,cl(q))
     print('textos',len(F),round(time.time()-t),'s',flush=True); del p; gc.collect()
 p=Flux2KleinPipeline.from_pretrained('klein',text_encoder=None,tokenizer=None,torch_dtype=torch.bfloat16); p.set_progress_bar_config(disable=True)
-for q in L:
+def sig():   # relee la lista en cada vuelta: se puede reordenar o ampliar sin reiniciar (los textos nuevos, al reiniciar)
+    return next((q for q in json.load(open(sys.argv[1])) if not os.path.exists(f"crudo/{q['id']}.png") and os.path.exists(cl(q))),None)
+while (q:=sig()):
     t=time.time(); kw={}
     if q.get('ref'): kw['image']=Image.open(q['ref']).convert('RGB')
     im=p(prompt_embeds=torch.load(cl(q)),width=q.get('w',512),height=q.get('h',512),num_inference_steps=q.get('n',4),guidance_scale=1.0,generator=torch.Generator().manual_seed(q.get('seed',1)),**kw).images[0]

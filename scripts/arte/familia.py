@@ -37,8 +37,8 @@ CAMBIA={'esc_inicio':S0+"Wide valley at golden hour, steampunk medieval castle c
 'esc_era3':S0+"Industrial era city at sunset: red brick factories with tall smoking chimneys, a black steam locomotive with wagons crossing an iron bridge over a river, workers and carts on the street, gas lamps. No text.",
 'esc_fundar':S0+"A human king with a gold crown, short brown beard and red cape plants a red flag on a green meadow near a river, beside him a few human settlers, men and women in simple medieval clothes, with wooden carts, morning light. No text.",
 'lam_mar6':S0+"Two old wooden and iron paddle steamships with tall smoking funnels and sails racing side by side in a stormy sea with rain; the bow of the nearest ship is carved as a big wooden hound figurehead firmly attached to the prow, the other ship is wrapped in heavy chains. No text.",
-'lam_topo6':S0+"Underground stone hall, a king with gold crown, short brown beard and red cloak facing a small stout mole creature with pink star nose, tiny eyes and big digging claws wearing a crimson hood, who drops a golden mace on the floor. No text.",
-'lam_hielo7':S0+"Cozy room with a snowy window, three people around a table with a big map: on the left a king with gold crown, short brown beard and red cloak without glasses, in the middle a young woman with long red hair and round glasses, on the right an old woman with white hair and an orange shawl. No text."}
+ 'lam_topo6':S0+"Underground stone hall lit by lanterns, a king with gold crown, short brown beard and red cloak facing a short stout furry brown mole creature with a long pointed snout, two small ant antennae, green reptile scales on its chest and big digging claws, wearing a crimson hooded robe; a golden mace lies on the floor between them. No text.",
+ 'lam_hielo7':S0+"Cozy wooden room with a snowy window, a big map on a table; on the left a king with gold crown, short brown beard and red cloak, in the middle a young woman with long red hair and a blue dress, on the right a kind grandmother with a long white braid, smooth wrinkled face and an orange shawl. No text."}
 def lista():
     E=[]
     for q in T:
