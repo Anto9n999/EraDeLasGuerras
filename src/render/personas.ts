@@ -74,7 +74,7 @@ export function persona(q: Persona, dir: number, fr: number, Z: number): HTMLCan
     if (ba === 'perilla') P(b0 + (lado ? 0.8 : 0), 7, 0.6, b0 + (lado ? 0.9 : 0), 7.7, 0.35, 2.6);
   }
   tocado(m, q, X + hx, dy, lado, dir, det);
-  if (q.complemento === 'cuernos') for (const s of [-1, 1]) m.curva([[X + hx + s * (lado ? 1 : 2.3), 2.4 + dy], [X + hx + s * (lado ? 1.6 : 4), 1.8 + dy], [X + hx + s * (lado ? 1.4 : 3.7), 0.1 + dy]], 0.6, 0.22, '#e8dcc0', { z: lado && s > 0 ? -0.5 : 2.6 }, 7);
+  if (q.complemento === 'cuernos') for (const s of [-1, 1]) m.curva([[X + hx + s * (lado ? 1 : 2.3), 2.7 + dy], [X + hx + s * (lado ? 1.6 : 4), 2.2 + dy], [X + hx + s * (lado ? 1.4 : 3.8), 0.95 + dy]], 0.6, 0.22, '#e8dcc0', { z: !lado ? 2.6 : s > 0 ? -0.5 : 3.6 }, 7); // las puntas, por debajo de la fila 0,6: con el contorno y el rebote del paso, más arriba se cortan
 
   // ---- a píxeles: cara, cinturón, botones…
   const { c, ctx } = m.pintar();
@@ -136,7 +136,7 @@ function tocado(m: Modelo, q: Persona, x: number, dy: number, lado: boolean, dir
     det.push((p) => { p(d - 2.4, 2.75, b, 4.8, 0.33); if (dir !== 1) joyas.forEach((j, i) => { const X2 = joyas.length === 1 ? -0.34 : -1.9 + i * (3.1 / (joyas.length - 1)); p(d + (lado ? 0.6 : 0) + X2, 2.05, j, 0.67, 0.67); p(d + (lado ? 0.6 : 0) + X2, 2.05, '#ffffff'); }); });
   };
   switch (s) {
-    case 'gorro': cap(-1.7, 2.2, 1.35, 1.7, 2.1, 1.35, b, 3, 'pelo'); cap(-0.5, 1.4, 1.35, 1, 1.4, 1.2, b, 3); m.curva([[x + 1.8, 1.6 + dy], [x + 2.4, 0.2 + dy], [x + 1.3, -0.5 + dy]], 0.5, 0.25, '#e04a3a', { z: 4 }, 7); break;
+    case 'gorro': cap(-1.7, 2.2, 1.35, 1.7, 2.1, 1.35, b, 3, 'pelo'); cap(-0.5, 1.95, 1.35, 1, 1.9, 1.2, b, 3); m.curva([[x + 1.5, 2.2 + dy], [x + 2.8, 1.8 + dy], [x + 3.3, 0.95 + dy]], 0.5, 0.25, '#e04a3a', { z: 4 }, 7); break;
     case 'yelmo': cap(-0.4, 3, 2.95, 0.4, 3, 2.95, a, 3); for (const i of lado ? [-1] : [-1, 1]) cap(i * 2.5, 4.2, 0.8, i * 2.5, 6, 0.6, tono(a, -0.12), 3); cap(0, 0.4, 0.45, lado ? -1.8 : 0, lado ? 1.2 : 1.4, 0.4, b, 5); if (dir !== 1) det.push((p) => { p(d - 2.6 + (lado ? 0.6 : 0), 3.75, b, 5.2, 0.5); if (!lado) p(-0.34, 3.7, b, 0.67, 2.1); for (const i of [-2, 0, 1.7]) p(d + i, 3.8, '#ffffff'); }); break;
     case 'boina': cap(-2, 2, 1.25, 2, 1.8, 1.25, b, 3); cap(-2.6, 1.9, 0.9, 1.8, 1.4, 1.2, b, 3.2); cap(-0.3, 0.6, 0.35, -0.3, 0.4, 0.3, b, 4); break;
     case 'coronilla': corona(3, 1.1, [q.hebilla ?? '#a9b0bb']); break;
