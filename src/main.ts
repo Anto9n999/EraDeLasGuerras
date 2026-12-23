@@ -7147,6 +7147,7 @@ function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
     else if (/^(No |Necesitas|Demasiado|Aquí no|Primero|Nada que)|horda|caído|cayó|saque/i.test(t)) tipo = 'mal';
     else tipo = '';
   }
+  t = t.replace(/<\/?[a-z][^>]*>/gi, ''); // los avisos son texto: sin etiquetas (los nombres de las piezas traen color)
   t = IC.quitarEmojis(t).replace(/^[\s·:,—-]+/, '').replace(/\s{2,}/g, ' ').trim(); // v0.99.337: las notificaciones, sin emoticonos ni iconos (regla del usuario)
   // no repetir el mismo aviso si ya está en pantalla
   for (const v of caja.children) if (v.textContent === t && !v.classList.contains('fuera')) return;
