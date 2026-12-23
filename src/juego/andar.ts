@@ -1,15 +1,17 @@
 // v0.47 — Los NPC andan con LAS MISMAS REGLAS que el Rey: solo por casillas pisables (nada de cruzar acantilados,
 // agua o paredes de roca; los niveles se cambian por las escaleras). Usan el mismo A* que las tropas (ruta.ts).
-import { buscarRuta, lineaLibre } from './ruta';
+import { buscarRuta, lineaLibre, rutaARatos } from './ruta';
 import type { Pisable, Coste } from './ruta';
 /** v0.99.379: caminos ya calculados (los vecinos repiten casa-trabajo cada día): se olvidan al cambiar una calle o un edificio. */
 const recordadas = new Map<string, [number, number][] | null>(); let pisableRec: Pisable | null = null;
-export const olvidarRutas = () => recordadas.clear();
+/** la búsqueda larga que se quedó a medias en otro fotograma: hasta que no acaba no empieza otra (y al acabar queda recordada para quien la pidió) */
+let aMedias: { k: string; sigue: ReturnType<typeof rutaARatos> } | null = null;
+export const olvidarRutas = () => { recordadas.clear(); aMedias = null; };
 
 export interface Andante { x: number; y: number; ruta?: [number, number][]; ri?: number }
 /** Búsquedas de camino que quedan en este fotograma (para no congelar el juego con muchos vecinos). */
 /** v0.99.382: además, un tope de milisegundos por fotograma (`ms`; lo pone main.ts): al cambiar de turno, 200 vecinos buscan camino a la vez y en
- *  un móvil lento las 6 búsquedas se comían el fotograma. Siempre se hace al menos una. */
+ *  un móvil lento las 6 búsquedas se comían el fotograma. La que no cabe se deja a medias y sigue en el siguiente. */
 export const presupuesto = { n: 6, ms: Infinity, gastado: 0 };
 export const reponer = (n = 6) => { presupuesto.n = n; presupuesto.gastado = 0; };
 /** v0.99.4: coste de las casillas para la gente de la ciudad (main.ts pone los caminos más baratos). */
@@ -21,15 +23,22 @@ export const preferencia: { coste?: Coste } = {};
  */
 export function rumbo(a: Andante, bx: number, by: number, pisable: Pisable, coste: Coste | undefined = preferencia.coste): 'ok' | 'espera' | 'no' {
   if ((!coste || Math.hypot(bx - a.x, by - a.y) < 4) && lineaLibre(a.x, a.y, bx, by, pisable) && pisable(bx, by)) { a.ruta = [[bx, by]]; a.ri = 0; return 'ok'; }
-  if (pisable !== pisableRec) { recordadas.clear(); pisableRec = pisable; }
+  if (pisable !== pisableRec) { olvidarRutas(); pisableRec = pisable; }
   const rec = coste !== undefined && coste === preferencia.coste, k = rec ? `${Math.floor(a.x)},${Math.floor(a.y)},${bx.toFixed(2)},${by.toFixed(2)}` : '';
   let r = rec ? recordadas.get(k) : undefined;
   if (r === undefined) {
     if (presupuesto.n <= 0) return 'espera';
-    presupuesto.n--;
-    const t0 = performance.now(); r = buscarRuta(a.x, a.y, bx, by, pisable, 5000, true, coste);
-    if ((presupuesto.gastado += performance.now() - t0) >= presupuesto.ms) presupuesto.n = 0;
-    if (rec) { if (recordadas.size > 1500) recordadas.clear(); recordadas.set(k, r); }
+    const t0 = performance.now(), gasta = () => { if ((presupuesto.gastado += performance.now() - t0) >= presupuesto.ms) presupuesto.n = 0; }, recuerda = (q: string, l: [number, number][] | null) => { if (recordadas.size > 1500) recordadas.clear(); recordadas.set(q, l); };
+    if (!rec || presupuesto.ms === Infinity) { presupuesto.n--; r = buscarRuta(a.x, a.y, bx, by, pisable, 5000, true, coste); gasta(); if (rec) recuerda(k, r); }
+    else {
+      const hasta = t0 + presupuesto.ms - presupuesto.gastado;
+      for (let vez = 0; vez < 2 && r === undefined; vez++) { // primero, la que estaba a medias; si sobra rato, la de este
+        if (!aMedias) { presupuesto.n--; aMedias = { k, sigue: rutaARatos(a.x, a.y, bx, by, pisable, 5000, coste) }; }
+        const m = aMedias, l = m.sigue(hasta); if (l === undefined) break;
+        aMedias = null; recuerda(m.k, l); if (m.k === k) r = l; else if (performance.now() >= hasta) break;
+      }
+      gasta(); if (r === undefined) return 'espera';
+    }
   }
   if (!r || !r.length) return 'no';
   const [ex, ey] = r[r.length - 1];

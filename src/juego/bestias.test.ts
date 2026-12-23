@@ -284,3 +284,8 @@ describe('v0.99.297: bestias de zona (aves de los pilares y dragones de la griet
     expect(hallados).toBeGreaterThan(0);
   }, 180000);
 });
+describe('lista de especies por terreno', () => {
+  it('recordarla no cambia nada: sale lo mismo que mirando todas las fichas', () => {
+    for (let t = 0; t < 90; t++) { const l = B.ESPECIES.filter((e) => !B.DEFE[e].sinNido && B.DEFE[e].terreno.includes(t)); expect(B.especiesDe(t)).toEqual(l); expect(B.pesoTerreno(t)).toBe(l.reduce((a, e) => a + B.DEFE[e].peso, 0)); expect(B.especiesDe(t)).toEqual(l); }
+  });
+});

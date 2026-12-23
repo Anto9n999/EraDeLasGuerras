@@ -639,14 +639,23 @@ function floresEst(h: number, x: number, y: number): HTMLCanvasElement | null {
 /** Probabilidad extra de flores del suelo en la estación florida. */
 const FLORIDO = () => (EST === 'primavera' ? 0.2 : EST === 'verano' ? 0.12 : 0);
 
-function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null {
-  const h = M.azar(x, y, 77);
+/** lo que manda antes que el bioma: vados, ciudades, cañones, juncos y tocones (undefined = nada de eso) */
+function antesDelBioma(tipo: number, x: number, y: number): HTMLCanvasElement | null | undefined {
   if (tipo === T.RIO) return M.esVado(x, y) ? deco.vado : null; // v0.60: vados
   if (M.estaDespejado(x, y) || M.esUrbano(x, y)) return null; // v0.55; v0.99.124: dentro de las ciudades NPC
   if ((tipo === T.DESIERTO || tipo === T.TIERRAS_ROJAS || tipo === T.SABANA || tipo === T.ESTEPA || tipo === T.COLINA) && M.azar(x, y, 81) < 0.14 && M.esCanon(x, y)) return M.azar(x, y, 82) < 0.5 ? deco.roca : deco.piedras; // v0.65: cañón
   if (tipo !== T.BOSQUE && tipo !== T.SELVA && tipo !== T.MANGLAR && tipo !== T.TAIGA && M.azar(x, y, 79) < 0.5 && M.esDelta(x, y)) return M.azar(x, y, 80) < 0.3 ? deco.charca : deco.juncos; // v0.63: juncos del delta
   // (fin delta): solar despejado por los obreros
   if (M.esTocon(x, y)) return deco.tocon;
+  return undefined;
+}
+/** ¿Hay un árbol en esta casilla? Lo mismo que mirar si decoEn da un modelo de árbol, pero sin pintar su dibujo (lo preguntan las rutas de la gente, miles de veces) */
+export function esArbol(x: number, y: number): boolean {
+  const t = M.tipoEn(x, y); if (antesDelBioma(t, x, y) !== undefined) return false;
+  const i = especieEn(t, x, y); return (i >= 0 ? especie3D(i, EST).m : decoEn(x, y)?.m ?? '').startsWith('a_');
+}
+function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null {
+  const antes = antesDelBioma(tipo, x, y), h = M.azar(x, y, 77); if (antes !== undefined) return antes;
   const seca = EST === 'otono' || EST === 'invierno';
   const especie = especieEn(tipo, x, y, h); // v1.10: 100 especies de árbol según bioma, en arboledas
   if (especie >= 0) return spriteArbol(especie, EST);

@@ -143,7 +143,7 @@ export function actualizar(dtReal: number) {
 /** Escala «squash & stretch» de un texto al aparecer: salta grande y se asienta. */
 export function rebote(t: number) { return t < 0.12 ? 0.4 + (t / 0.12) * 1.0 : t < 0.25 ? 1.4 - ((t - 0.12) / 0.13) * 0.4 : 1; }
 
-export function dibujar(ctx: CanvasRenderingContext2D, cam: Camara, aPantalla: (c: Camara, x: number, y: number) => [number, number], dpr = 1) {
+export function dibujar(ctx: CanvasRenderingContext2D, cam: Camara, aPantalla: (c: Camara, x: number, y: number) => [number, number], dpr = 1, /** de lejos solo salen los carteles grandes: los «+1» sueltos sobre la ciudad no se entienden */ lejos = false) {
   const E = estado, s = cam.s;
   ctx.save();
   for (const a of E.anillos) {
@@ -161,6 +161,7 @@ export function dibujar(ctx: CanvasRenderingContext2D, cam: Camara, aPantalla: (
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const t of E.textos) {
+    if (lejos && !t.grande) continue;
     const [x, y] = aPantalla(cam, t.x, t.y);
     const base = (t.grande ? 26 : Math.max(11, Math.min(18, 8 + s * 0.35))) * dpr, k = rebote(t.t);
     ctx.globalAlpha = Math.min(1, t.vida / 0.35);
