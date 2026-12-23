@@ -21,6 +21,9 @@ const VAPOR = ['fusilero_vapor', 'golem_laton', 'caballero_vapor', 'bombardero_b
 const PIRATAS = ['pirata', 'fragata_pirata', 'pirata_tierra', 'capitan_pirata', 'marino_bastion', 'canonero_bastion', 'capitan_bastion', 'naufrago'] as TipoU[]
 const GIGANTES = ['trex', 'kraken', 'leviatan', 'dragon_ancestral', 'cangrejo_titan', 'acechador', 'triceratops'] as TipoU[]
 
+/** Los grupos de enemigos de `fuerte`, con su nombre (para la Guía del Jugador: «bien contra: piratas»). */
+export const GRUPOS_ENEMIGOS: [string, TipoU[]][] = [['monstruos de la noche', NOCTURNOS], ['saurios de las hordas', SAURIOS], ['bestias salvajes', BESTIAS], ['criaturas arcanas', ARCANOS], ['máquinas de los Reinos del Confín', VAPOR], ['piratas', PIRATAS], ['monstruos gigantes', GIGANTES]];
+
 /** Ficha de cada tropa nueva: además de lo de DefU, su especialidad y, si es de bioma, sus terrenos. */
 export interface DefNueva extends DefU { esp: Especialidad; terreno?: number[] }
 export type TipoNuevo = 'rodelero' | 'alabardero' | 'arcabucero' | 'zapador' | 'guardabosques' | 'cazador_nieve' | 'jinete_dunas' | 'guerrillero_selva' | 'montero' | 'batidor_pantano' | 'coracero_ceniza' | 'cazasombras' | 'rompesaurios' | 'cazabestias' | 'matagigantes' | 'exorcista' | 'desguazador' | 'duelista' | 'guardia_real' | 'asaltador' | 'saboteador' | 'infante_marina' | 'arponero' | 'abordador' | 'artillero_naval';

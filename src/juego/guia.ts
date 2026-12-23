@@ -15,7 +15,7 @@ export const PASOS: Paso[] = [
   { id: 'granja', titulo: 'Construye una granja', texto: 'Tu gente necesita comer. Ponla en pradera o sabana: el porcentaje verde indica el rendimiento.', hecho: (c) => tiene(c, 'granja') },
   { id: 'aserradero', titulo: 'Construye un aserradero', texto: 'La madera se acaba pronto. Colócalo junto al bosque.', hecho: (c) => tiene(c, 'aserradero') },
   { id: 'cuartel', titulo: 'Levanta un cuartel', texto: 'Los saurios atacarán tu ciudad. El cuartel entrena soldados.', hecho: (c) => tiene(c, 'cuartel') },
-  { id: 'soldados', titulo: 'Entrena 3 soldados', texto: 'Haz clic en el cuartel y entrena lanceros u honderos. Cada soldado sale de tu población.', hecho: (c) => c.soldados >= 3 },
+  { id: 'soldados', titulo: 'Entrena 3 soldados', texto: 'Haz clic en el cuartel y entrena lanceros. Cada soldado sale de tu población.', hecho: (c) => c.soldados >= 3 },
   { id: 'horda', titulo: 'Sobrevive a la primera horda', texto: 'Mira el contador «Próxima horda». Pulsa G para que el ejército defienda la ciudad; una torre de vigía ayuda mucho.', hecho: (c) => c.hordasSuperadas >= 1 },
   { id: 'campamento', titulo: 'Arrasa un campamento saurio', texto: 'Sal a explorar con tu ejército (G: seguir al Rey). Los campamentos dan botín.', hecho: (c) => c.campamentos >= 1 },
   { id: 'bestia', titulo: 'Captura una bestia salvaje', texto: 'Busca un nido (raptores en pradera, basiliscos en desierto…). Debilita a una bestia hasta que quede agotada y pulsa E junto a ella. Luego pulsa M para montarla.', hecho: (c) => (c.capturas ?? 0) >= 1 },

@@ -68,6 +68,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## Cómo trabajar
+- **MÓVIL Y PC A LA VEZ (usuario, 23-12-2026):** el juego se trabaja desde el móvil (sesiones en la nube, GitHub `main`) y desde este PC. Al empezar, SIEMPRE: `git fetch`, `git status`, guardar en una rama lo que haya sin guardar, traer `origin/main` y DESPUÉS leer estos apuntes. Antes de publicar, otro `git fetch`. Al acabar, subir código y apuntes: lo que solo se apunta en un sitio, en el otro no se ve.
+- **Varios agentes (usuario, 23-12-2026):** en paralelo, cada uno en su copia (`git worktree`); si el PC se satura, no abrir más y dejar el resto en cola.
 - `npm ci` (una vez) · `npx tsc --noEmit` (rápido) · `npm run build`. Tests con salida recortada:
   `timeout 298 npm test >/tmp/test.out 2>&1; grep -aE "Tests |FAIL" /tmp/test.out` (~1340 tests, ~4 min; algunos tardan >5 s:
   si se pasa un archivo suelto, `npx vitest run archivo --testTimeout=60000`). `console.log` dentro de un test no se ve:
@@ -126,6 +128,9 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   Siguen con el estilo antiguo: soldados a pie, anquilosaurio, oso de guerra, grifo con jinete, peces, serpientes e insectos.
 
 ## Trampas conocidas
+- Sombreadores en Windows (Direct3D): cada función se copia en cada llamada, y muchas ramas con `return` multiplican el tiempo de compilar (llegó a 46 s,
+  dos veces). Ruidos de cuatro en cuatro (`ru4`), una sola salida por función, una sola salida de color por programa (con dos se recompila al pintar) y
+  todo por `tres/programas.ts`, que no bloquea. En la nube no se nota: medir con Edge y `--use-angle=d3d11`.
 - Tests que vigilan reglas: todo ingrediente de `FL.ITEMS` debe estar en alguna receta; los valores de `mejorasEra` no bajan;
   `POSICIONES` de imperios válidas para el mapa actual.
 - `eco.porteo = true` solo en directo: la producción espera en `b.stock` a los transportistas. En la simulación de «mientras
@@ -259,15 +264,17 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
   `src/juego/sagasDatos.ts`, motor `sagas.ts`, sitios `sagasSitios.ts`, sigilo `sigilo.ts`, caras `render/retratosSaga.ts`, dibujos grandes animados y piezas únicas puestas `render/laminasSaga.ts` (v0.99.377); REGLA: los del Imperio Topo son SIEMPRE mezcla de topo, reptil y hormiga (hocico y pelo, escamas y cola, antenas, mandíbulas y quitina), también obreras y reinas; nunca topos ni hormigas sueltos (especie 'topo' en `retratos.ts`); en main.ts, buscar «SAGAS».
 - En el PC (no en la nube): probar los modos historia a mano de principio a fin.
 - Hecho el 21-12 (v0.99.379-385), por si se toca: vecinos en 12 clases (`CLASE_HAB` de `render/sprites.ts`, quién lleva cuál en `claseVecino` de `juego/vecindario.ts`); senderos y adornos de casas en `render/alrededores.ts`; árboles de letras al doble de detalle con `arteArbol`; suelo con manchas en `grano` de `render/mapa.ts`; el menú de construir solo enseña lo que está al alcance (`alAlcance` en main).
-- Preguntar al usuario (NO antes del 22-12): ¿repositorio privado?
-- Desbloqueo gradual (pedido por el usuario el 21-12, v0.99.380): edificios en 50 hitos de 3-4 (`ORDEN_LLEGADA` de `juego/arbolSaber.ts`; un edificio nuevo se apunta ahí), botones de menús de uno en uno (`juego/desbloqueos.ts`), tarjeta de hito y «Próximo» en el panel izquierdo. Lo NUEVO que dé dificultad se cuelga de `juego/ritmo.ts`
+- Repositorio: se queda PÚBLICO por ahora (usuario, 23-12-2026). No volver a preguntar.
+- Desbloqueo gradual (pedido por el usuario el 21-12, v0.99.380): edificios en 68 hitos de 2-4 (`LISTA_HITOS` de `juego/arbolSaber.ts`; un edificio nuevo se apunta ahí), botones de menús de uno en uno (`juego/desbloqueos.ts`), tarjeta de hito y «Próximo» en el panel izquierdo. Lo NUEVO que dé dificultad se cuelga de `juego/ritmo.ts`
   (`RTM.activa(eco, id)` en main); los edificios llegan con los hitos de población del Árbol del Saber (`juego/arbolSaber.ts`).
   Todo edificio, pieza, tropa o tecnología nueva entra sola en el árbol (un test lo comprueba).
+- **Forma de triángulo suave (pedido del usuario, 23-12):** primero pocas cosas nuevas y cada rato alguna más, sin que se abra mucho. Se mide con `forma()` de `juego/lineaTiempo.ts` (edificios, tropas, menús
+  y sucesos por rato) y lo vigila `lineaTiempo.test.ts`: si falla al añadir contenido, se mueve de hito en `LISTA_HITOS` (se puede apuntar en una era posterior a la suya) o de minuto en `RITMO` (`antes` = edificios que lo previenen).
+- **Guía del Jugador** (Ayuda, H): `interfaz/guiaJugador.ts`; una sección nueva = un archivo con un `SeccionGuia` (piezas en `guiaPiezas.ts`) apuntado en `SECCIONES`. Hay tres: línea del tiempo, ejército (`juego/guiaMilitar.ts`) y transporte (`juego/guiaTransporte.ts`); `guiaJugador.test.ts` falla si una tropa, edificio militar o transporte no sale. Página suelta `apuntes/GUIA_JUGADOR.html`: `node scripts/guia-jugador.mjs` (tarda 2 min)
+  (solo PC, con Edge); no se edita a mano: volver a pasarlo cuando cambie lo que se desbloquea.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.416: En un ataque, los vecinos que llegan a casa ya no mueren aunque los enemigos lleguen al castillo: solo roban material. El suelo de la ciudad solo se redibuja cuando cambia algo (menos tirones). El nombre de la ciudad ya no tapa al Rey. Cada ingrediente con el dibujo de su planta y la misma letra en todos los menús.
-- v0.99.417: Mientras eliges dónde poner el castillo siempre se ve de día, aunque en el mundo común sea de noche. Al alejar la cámara, lo que aún no ha cargado sale del color de la niebla en vez de azul chillón. Letra del minimapa igual que el resto.
 - v0.99.418: Los animales ya no aparecen encima de los tejados: si construyes sobre su guarida, se apartan y se mudan. Cartel de «sin calle» nuevo: un camino tachado, en vez de una X. Los dibujos antiguos que salían al abrir el juego se cambian solos por los buenos en cuanto carga el 3D.
 - v0.99.419: Los vecinos rodean los árboles en vez de atravesarlos. El botón de acción (E) con letra clara, que en oscuro no se leía.
 - v0.99.420: Los corrales de la granja ganadera ya son de verdad en 3D: cerca, portillo, abrevadero y paja, con cada especie en el suyo. La cerca cambia con la era: troncos, hierro o latón con cristal. Antes eran una alfombra verde pintada en el suelo.
@@ -277,4 +284,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.424: Retratos de las princesas a 128x128, busto entero y fondo (el formato que eligió el usuario), convertidos por votación de color: contornos seguidos y sin píxeles sueltos. Directriz de arte apuntada en CLAUDE.md y LEEME.
 - v0.99.425: Princesas: ojos retocados a mano (iris de tres tonos, pupila, brillo y blanco limpio) y cinco retratos rehechos (Marfil, Escudo, Legión, Corona, Aurora). Repaso de unos 2.800 dibujos: quitados los píxeles que flotaban sueltos alrededor de bestias de hielo, guardianes, exorcista y archimago.
 - v0.99.426: Luz del mundo: sombras de nubes que cruzan el mapa de día, sombras azuladas y luces doradas; de noche, luz de antorchas y farolas en anillos cálidos y resplandor en ventanas y llamas.
-- v0.99.427: Primera tanda de 21 escenas ilustradas en pixel art (576x228) para las historias del mar, del hielo y del subsuelo; en PC se ven al doble exacto. Preparadas las salas del palacio con esposas e hijos dentro.
+- v0.99.427: Arreglos tras probar el juego en el PC: abrir en Windows ya no congela la pantalla 40 s (programas de dibujo mas ligeros y en paralelo, src/tres/programas.ts); la previa de construir sale en todo el mapa y coincide con el clic; el tutorial no oscurece ni tapa lo que se usa; pantallas pequenas sin solapes; la comida da la misma cifra en todas partes; tabernas en las aldeas de los reinos (las historias de Laton y Eter se atascaban); las oleadas ya no se quedan sin acabar por un rezagado. Junta los cambios del movil 0.99.423-426.
+- v0.99.428: GUIA DEL JUGADOR en Ayuda (H): linea del tiempo, Ejercito y Transporte, sacadas del codigo (guiaJugador.ts, lineaTiempo.ts); pagina suelta apuntes/GUIA_JUGADOR.html. Desbloqueos repartidos en triangulo suave: 55 edificios llegan en una era posterior y ninguno se quita. El Aserradero y el Cuartel se abren cuando el tutorial los pide y el primer cuartel ensena a los lanceros (pedidos.ts). La Biblioteca vuelve a ensenar el arbol y el boton de avanzar de era.
+- v0.99.429: Primera tanda de 21 escenas ilustradas en pixel art (576x228) para las historias del mar, del hielo y del subsuelo; en PC se ven al doble exacto. Preparadas las salas del palacio con esposas e hijos dentro.

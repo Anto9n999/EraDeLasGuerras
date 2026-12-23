@@ -147,4 +147,14 @@ describe('modos historia', () => {
     expect(H.cumplido(o, p, 'tormenta', ctx({ eds, sinCosta: true }))).toBe(true);
     expect(H.progreso(o, p, 'tormenta', ctx({ eds, sinCosta: true })).texto).toContain('Cuartel');
   });
+  it('v0.99.408: si pide algo que tu era aún no tiene, dice en qué era llega', () => {
+    const p = { cap: 0, t: 0, base: { hordas: 0, abatidos: 0 }, marcas: [], fin: false, ola: 0, golpes: 0, intento: 0 } as H.Prog;
+    const de = (id: H.IdHist, t: string) => H.HISTORIAS[id].caps.find((c) => c.obj.t === t)!.obj;
+    const fuente = de('jade', 'edificio'), eter = de('eter', 'entregar'), op = de('legion', 'operacion');
+    expect(H.progreso(fuente, p, 'jade', ctx({ era: 1 })).texto).toContain('Era del Hierro');
+    expect(H.progreso(fuente, p, 'jade', ctx({ era: 2 })).texto).not.toContain('desde la');
+    expect(H.progreso(eter, p, 'eter', ctx({ era: 3 })).texto).toContain('éter: desde la Era del Éter');
+    expect(H.progreso(eter, p, 'eter', ctx({ era: 3, rec: { eter: 99, oro: 999 } })).texto).not.toContain('desde la');
+    expect(H.progreso(op, p, 'legion', ctx({ era: 1 })).texto).toContain('hierro: desde la Era del Hierro');
+  });
 });
