@@ -382,6 +382,8 @@ rehacerMascara();
 /** Versión visible (sale de package.json). Regla del usuario: hasta que diga que el juego está acabado, todo es 0.x (inferior a la v1). */
 export const VERSION = 'v' + VERSION_PKG;
 
+/** la imagen de un dibujo en texto, hecha una sola vez (toDataURL tarda, y más en un móvil) */
+const urls = new WeakMap<HTMLCanvasElement, string>(), urlDe = (c: HTMLCanvasElement) => { let u = urls.get(c); if (!u) urls.set(c, (u = c.toDataURL())); return u; };
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
 // ---------------- Estado ----------------
@@ -504,7 +506,7 @@ let zoomObjetivo = 32;
 /** v0.99.215: zoom de la vista RPG: por defecto bastante cerca del Rey, y no se puede alejar más de ZOOM_RPG_MIN */
 const ZOOM_RPG = 80, ZOOM_RPG_MIN = 14;
 const S_MIN = 0.05; /** tope al acercar: más cerca solo se verían los puntos del dibujo. Crece con la pantalla */
-const sMax = () => (estado.modo === 'rey' ? 170 : 110) * dpr * Math.max(0.85, Math.min(1.6, innerHeight / 810));
+const sMax = () => (estado.modo === 'rey' ? 170 : 110) * dpr * Math.max(0.85, Math.min(1.6, cam.H / dpr / 810));
 
 // construcción / selección
 let colocando: TipoEd | null = null;
@@ -2127,7 +2129,7 @@ const esc3 = () => ESC3D.pixeles(cam.s) / 67.88; // 1 = un punto del modelo, un 
 /** inclinación que pide el jugador (la de verdad se levanta un poco cuando se ve mucho terreno) */
 let alto3 = 34 * Math.PI / 180, faltan3 = 0, tLejos3 = 0;
 /** zoom por debajo del cual se pasa a la maqueta: cuando en pantalla caben más casillas de las que se pueden enseñar con sus modelos */
-const zoomMaqueta = () => ESC3D.zoomDe(v3d!.minimo(cam.W, cam.H, v3d!.motor.cam.alto, Math.min(innerWidth, innerHeight) < 620 ? 58 : [100, 86, 72, 60][adapta.paso] ?? 60));
+const zoomMaqueta = () => ESC3D.zoomDe(v3d!.minimo(cam.W, cam.H, v3d!.motor.cam.alto, Math.min(cam.W, cam.H) / dpr < 620 ? 58 : [100, 86, 72, 60][adapta.paso] ?? 60));
 /** escala, inclinación y qué vista toca en este fotograma */
 function ajustarCam3D(dt: number) {
   const v = v3d!, mo = v.motor.cam, k = ESC3D.pixeles(cam.s), a = Math.max(ESC3D.altoMinimo(cam.H, k), Math.min(ESC3D.ALTO_MAXIMO, alto3)); mo.alto += (a - mo.alto) * (1 - Math.exp(-dt * 14)); const m = zoomMaqueta();
@@ -7507,7 +7509,7 @@ const GRUPOS_CI: { id: string; ico: () => string; nombre: string; que: string; i
 const apVistos = new Set<string>(JSON.parse(localStorage.getItem('era.apVistos') ?? '["ciudad","recursos"]') as string[]);
 function botonCi(id: string, nombre?: string): UIC.BotonCi | null {
   const b = document.getElementById(id); if (!b || b.hidden) return null;
-  return { id, nombre: nombre ?? b.querySelector('span')?.textContent?.trim() ?? '', ico: id === 'b-mochila' ? iconoUI('mochila') : id === 'b-corona' ? spritesRey[0][0].toDataURL() : id === 'b-reinos' ? iconoUI('bandera') : id === 'b-ciudadania' ? iconoPanel.gente : b.querySelector('img')?.src ?? '', tecla: b.querySelector('kbd')?.textContent ?? '', nuevo: b.classList.contains('nuevo'), activo: b.classList.contains('activo'), ayuda: b.title.replace(/\s*\([^)]*\)$/, '') };
+  return { id, nombre: nombre ?? b.querySelector('span')?.textContent?.trim() ?? '', ico: id === 'b-mochila' ? iconoUI('mochila') : id === 'b-corona' ? urlDe(spritesRey[0][0]) : id === 'b-reinos' ? iconoUI('bandera') : id === 'b-ciudadania' ? iconoPanel.gente : b.querySelector('img')?.src ?? '', tecla: b.querySelector('kbd')?.textContent ?? '', nuevo: b.classList.contains('nuevo'), activo: b.classList.contains('activo'), ayuda: b.title.replace(/\s*\([^)]*\)$/, '') };
 }
 function pintarInterfaz() {
   document.body.classList.toggle('poniendo', !!colocando);
@@ -7523,7 +7525,7 @@ function pintarInterfaz() {
   const aps = c ? MCO.APARTADOS.filter((a) => { const e = MCO.edificiosDe(a); return e.some((t) => visibleEd(t) && disponible(t)) || (a.id === 'defensa' && a.subs.some((x) => x.herramienta === 'muros') && estado.eco.edificios.length >= 6); }).map((a) => ({ id: a.id, nombre: NOMBRE_AP[a.id] ?? a.nombre, ico: icoApartado(a), n: 0, ayuda: `${a.nombre}: ${a.desc}`, nuevo: !apVistos.has(a.id) })) : [];
   if (tiraAb && menuAp && !apVistos.has(menuAp)) { apVistos.add(menuAp); localStorage.setItem('era.apVistos', JSON.stringify([...apVistos])); }
   const dirHora = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 6) * 10).padStart(2, '0')}`, ho = $('horda');
-  const vb = botonCi('b-vista', rey ? 'Ciudad' : 'Rey'); if (vb) { vb.ayuda = rey ? 'Volver a la ciudad, desde arriba' : 'Baja a la calle y mueve a tu Rey'; vb.activo = false; vb.ico = rey ? spriteCastillo[4].toDataURL() : spritesRey[0][0].toDataURL(); }
+  const vb = botonCi('b-vista', rey ? 'Ciudad' : 'Rey'); if (vb) { vb.ayuda = rey ? 'Volver a la ciudad, desde arriba' : 'Baja a la calle y mueve a tu Rey'; vb.activo = false; vb.ico = urlDe(rey ? spriteCastillo[4] : spritesRey[0][0]); }
   UIC.pintar({
     ciudad: !!c, rey, nombre: c ? esc(c.nombre) : '', sub: c ? `Nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}` : '', escudo: iconoCorona, recursos,
     fecha: `${CL.NOMBRE_ESTACION[CL.estacionDe(ahora)]} · ${CL.NOMBRE_TIEMPO[tiempoRey]}`, hora: dirHora, tiempo: tiempoLibre() ? velTiempo : undefined, fechaAyuda: `${$('i-terreno').textContent} ${$('i-altura').textContent}`,
@@ -9098,34 +9100,34 @@ function pintarRecursos() {
   const eco = estado.eco, t = E.tasas(eco, c), cap = E.capacidad(eco, c);
   t.oro += oroTerritoriosMin(); // v0.99.335: el oro de los territorios también se ve en el ritmo
   const conVapor = E.eraDe(eco) >= 3 || E.RECURSOS_VAPOR.some((r) => eco.rec[r] >= 1);
+  const estrecha = cam.W / dpr <= 720, /* preguntar el ancho a la ventana aquí obligaba a recolocarla entera */ texto = (q: HTMLElement, s: string) => { if (q.textContent !== s) q.textContent = s; }, clase = (q: HTMLElement, s: string) => { if (q.className !== s) q.className = s; }; // solo se toca lo que cambia: reescribirlo todo obligaba a recolocar la página (150 ms en un móvil)
   for (const r of E.RECURSOS) {
     (($('r-' + r).parentElement) as HTMLElement).hidden = !recVisibles.has(r) || !disponibleRec(r) || (E.RECURSOS_VAPOR.includes(r) && !conVapor) || (E.RECURSOS_ETER.includes(r) && E.eraDe(eco) < 5 && eco.rec[r] < 1) || (E.RECURSOS_INDUSTRIA.includes(r) && E.eraDe(eco) < 4 && eco.rec[r] < 1);
     const ico = $<HTMLImageElement>('ico-' + r);
     if (!ico.src) ico.src = iconoRecurso[r];
     const v = Math.floor(eco.rec[r]);
     pulsoRecurso(r, v);
-    $('r-' + r).innerHTML = r === 'oro' ? `${v}` : `${v}<span class="cap">/${cap}</span>`;
-    $('r-' + r).className = r !== 'oro' && v >= cap ? 'lleno' : '';
+    { const q = $('r-' + r), h = r === 'oro' ? `${v}` : `${v}<span class="cap">/${cap}</span>`; if (q.dataset.h !== h) { q.dataset.h = h; q.innerHTML = h; } clase(q, r !== 'oro' && v >= cap ? 'lleno' : ''); }
     const tt = $('t-' + r);
-    tt.textContent = `${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}${innerWidth <= 720 ? '' : '/min'}`;
-    tt.className = t[r] < 0 ? 'neg' : '';
+    texto(tt, `${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}${estrecha ? '' : '/min'}`);
+    clase(tt, t[r] < 0 ? 'neg' : '');
   }
   pintarFijados();
   if (document.getElementById('dlg-inv-rec')?.hidden === false && performance.now() - invRecT > 1000) { invRecT = performance.now(); pintarInventarioRec(); }
   const ip = $<HTMLImageElement>('ico-pob');
   if (!ip.src) { ip.src = iconoPanel.gente; $<HTMLImageElement>('ico-casa').src = iconoPanel.casa; $<HTMLImageElement>('ico-pac').src = iconoPanel.paciencia; }
   const viv = E.vivienda(eco, c), pobN = Math.floor(eco.poblacion), sinCasa = PB.sinTecho(pobN, viv);
-  $('r-pob').textContent = `${pobN}`;
-  $('r-casa').textContent = `${Math.min(pobN, viv)}/${viv}`;
-  { const tc = $('t-casa'); tc.textContent = sinCasa ? `${sinCasa} sin casa${estado.pueblo.manif ? ' · protestan' : ''}` : `${viv - pobN} libres`; tc.className = sinCasa ? 'neg' : ''; }
-  { const pc = Math.round(estado.pueblo.paciencia), rp = $('rec-pac'); rp.hidden = pc >= 100; $('r-pac').textContent = `${pc} %`; rp.classList.toggle('peligro', pc <= 25); }
+  texto($('r-pob'), `${pobN}`);
+  texto($('r-casa'), `${Math.min(pobN, viv)}/${viv}`);
+  { const tc = $('t-casa'); texto(tc, sinCasa ? `${sinCasa} sin casa${estado.pueblo.manif ? ' · protestan' : ''}` : `${viv - pobN} libres`); clase(tc, sinCasa ? 'neg' : ''); }
+  { const pc = Math.round(estado.pueblo.paciencia), rp = $('rec-pac'); rp.hidden = pc >= 100; texto($('r-pac'), `${pc} %`); rp.classList.toggle('peligro', pc <= 25); }
   const fel = E.felicidad(eco), cont = E.contaminacion(eco);
   const tp = $('r-pob').parentElement as HTMLElement;
   const cl = E.efectosClases(eco);
   tp.title = `Habitantes / viviendas. Felicidad ${fel} %${cont ? ` (contaminación ${cont})` : ''}: por debajo del 60 % se pagan menos impuestos y por debajo del 30 % no llega gente nueva.` +
     `\nClases: 🔧 ${cl.n.ingeniero} ingenieros (desgaste −${Math.round((1 - cl.desgaste) * 100)} %) · 🦎 ${cl.n.domador} domadores (crías +${Math.round(cl.crias * 100)} %) · 👑 ${cl.n.noble} nobles (impuestos +${Math.round(cl.oro * 100)} %)`;
   const tpob = $('t-pob');
-  if (tpob) { tpob.textContent = innerWidth <= 720 ? `${fel} %` : `${fel >= 70 ? 'contentos' : fel >= 45 ? 'tranquilos' : fel >= 25 ? 'enfadados' : 'furiosos'} ${fel} %`; tpob.className = fel < 45 ? 'neg' : ''; }
+  if (tpob) { tpob.textContent = estrecha ? `${fel} %` : `${fel >= 70 ? 'contentos' : fel >= 45 ? 'tranquilos' : fel >= 25 ? 'enfadados' : 'furiosos'} ${fel} %`; tpob.className = fel < 45 ? 'neg' : ''; }
 }
 
 // ---------------- Simulación ----------------
@@ -11816,16 +11818,25 @@ function rotuloCiudad(c: Ciudad) {
 function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
   if (enCapa) return;
   if (celda) { const q = celda, dx = x - q.ax, dy = y - q.ay; encima3D.push(() => { const [X, Y] = aPantalla(cam, q.x, q.y), e = esc3(); rotulo(t, X + dx * e, Y + dy * e, tam, color, cursiva); }); return; } // VISTA 3D: los letreros, nítidos y por encima
+  const im = letrero(t, tam, color, cursiva), w = im.width; if (x > 0 && x < ctx.canvas.width) { const m = Math.min(ctx.canvas.width / 2, w / 2); x = Math.max(m, Math.min(ctx.canvas.width - m, x)); } // lo que se ve no se corta por el borde
+  ctx.drawImage(im, Math.round(x - w / 2), Math.round(y - im.height / 2));
+}
+/** Los letreros se dibujan una vez y se guardan: perfilar el texto en cada fotograma costaba más que todo el mapa en un equipo flojo */
+const letreros = new Map<string, HTMLCanvasElement>();
+document.fonts?.addEventListener('loadingdone', () => letreros.clear()); // al llegar la letra buena se rehacen
+function letrero(t: string, tam: number, color: string, cursiva: boolean): HTMLCanvasElement {
+  const clave = `${t}|${tam}|${color}|${cursiva ? 1 : 0}|${dpr}`, ya = letreros.get(clave); if (ya) return ya; if (letreros.size > 500) letreros.clear();
   t = IC.quitarEmojis(t); // v0.99.264: sin emoticonos
-  ctx.font = `${cursiva ? 'italic ' : ''}700 ${Math.round((tam + 1) * dpr)}px 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif`;
+  const { c, ctx } = lienzo(1, 1), pon = () => { ctx.font = `${cursiva ? 'italic ' : ''}700 ${Math.round((tam + 1) * dpr)}px 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif`; };
+  pon(); c.width = Math.ceil(ctx.measureText(t).width + 10 * dpr); c.height = Math.ceil((tam + 1) * dpr * 1.5 + 4 * dpr); pon(); const x = c.width / 2, y = c.height / 2;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  if (x > 0 && x < ctx.canvas.width) { const m = Math.min(ctx.canvas.width / 2, ctx.measureText(t).width / 2 + 5 * dpr); x = Math.max(m, Math.min(ctx.canvas.width - m, x)); } // lo que se ve no se corta por el borde
   ctx.lineWidth = 3 * dpr; ctx.lineJoin = 'round';
   ctx.strokeStyle = 'rgba(20,12,4,0.85)';
   ctx.strokeText(t, x, y);
   ctx.fillStyle = color;
   ctx.fillText(t, x, y);
+  letreros.set(clave, c); return c;
 }
 
 // ---------------- Ejército y hordas ----------------
@@ -16495,7 +16506,7 @@ function floraViva(): PlantaViva[] {
   if (ahora - floraT < 250) return floraCache;
   floraT = ahora;
   const ms = RLJ.ahora(), r = estado.rey, out: PlantaViva[] = [], vistos = new Set<string>();
-  const w = zDet() >= 5 ? cam.W / 2 / cam.s + 3 : 0, h = zDet() >= 5 ? cam.H / 2 / cam.s + 3 : 0;
+  const w = zDet() >= 5 && !lejos3 ? cam.W / 2 / cam.s + 3 : 0, h = zDet() >= 5 && !lejos3 ? cam.H / 2 / cam.s + 3 : 0;
   const zonas = w ? [[cam.x - w, cam.y - h, cam.x + w, cam.y + h], [r.x - 6, r.y - 6, r.x + 6, r.y + 6]] : [[r.x - 6, r.y - 6, r.x + 6, r.y + 6]];
   for (const [a, b, c, d] of zonas) for (const p of FL.plantasEn(a, b, c, d, M.tipoEn, cogidasMapa, ms, CL.estacionDe(ms))) {
     if (vistos.has(p.clave)) continue;
@@ -17390,14 +17401,14 @@ function mazmorrasVisibles(rey = false): MZ.Mazmorra[] {
   if (ahora - mazT < 300) return mazCache;
   mazT = ahora;
   const w = cam.W / 2 / cam.s + 3, h = cam.H / 2 / cam.s + 3;
-  mazCache = cam.s >= 3 && w < 400 ? conErrantes(celdasConTiempo(() => MZ.mazmorrasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP, M.BASE / 2)), cam.x - w, cam.y - h, cam.x + w, cam.y + h) : [];
+  mazCache = cam.s >= 3 && w < 400 ? conErrantes(celdasConTiempo(() => MZ.mazmorrasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP, M.BASE / 2)), cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP) : [];
   return mazCache;
 }
 /** v0.99.271: añade las mazmorras errantes vivas, lejos de la ciudad y de las mazmorras fijas; las de jefe vencido se cierran. */
-function conErrantes(fijas: MZ.Mazmorra[], x0: number, y0: number, x1: number, y1: number): MZ.Mazmorra[] {
+function conErrantes(fijas: MZ.Mazmorra[], x0: number, y0: number, x1: number, y1: number, tipo = M.tipoEn): MZ.Mazmorra[] {
   const c = estado.ciudad;
   const libre = (x: number, y: number) => (!c || Math.hypot(x - c.x, y - c.y) > 28) && !fijas.some((f) => Math.hypot(f.x - x, f.y - y) < 12);
-  const err = MZ.errantesEn(x0, y0, x1, y1, RLJ.ahora() / 1000, M.tipoEn, libre).filter((z) => !MZ.veces(estado.mazmorras, z.clave));
+  const err = (tipo === M.tipoEn ? MZ.errantesEn(x0, y0, x1, y1, RLJ.ahora() / 1000, tipo, libre) : celdasConTiempo(() => MZ.errantesEn(x0, y0, x1, y1, RLJ.ahora() / 1000, tipo, libre))).filter((z) => !MZ.veces(estado.mazmorras, z.clave));
   return err.length ? [...fijas, ...err] : fijas;
 }
 const errVistas = new Set<string>();
