@@ -23,7 +23,8 @@ describe('el Rey y sus héroes (v0.27)', () => {
     expect(H.nombreRey(r.linaje)).toBe('Aldric I de Escama');
     expect(H.heredar(r)).toBe('Aldric II de Escama');
     expect(r.xp).toBe(800);
-    r.linaje.generacion = 14;
+    expect(H.heredar(r, 'Martín')).toBe('Martín I de Escama'); expect(H.heredar(r)).toBe('Martín II de Escama'); expect(r.linaje.generacion).toBe(4);
+    r.linaje.nombre = 'Aldric'; delete r.linaje.orden; r.linaje.generacion = 14;
     expect(H.nombreRey(r.linaje)).toBe('Aldric XIV de Escama');
   });
   it('héroes: activos salvo mientras están heridos', () => {

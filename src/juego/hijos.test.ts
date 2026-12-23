@@ -46,3 +46,11 @@ describe('v0.99.256: hijos del Rey', () => {
   });
 });
 describe('textos del destino', () => { it('los decimales van con coma', () => { expect(HJ.DESTINOS.mercaderes.texto(0.5)).toBe('+0,5 % de impuestos'); }); });
+describe('herencia', () => {
+  it('hereda el mayor de los chicos crecidos sin destino', () => {
+    const e = HJ.nuevo(), h = (id: number, x: Partial<HJ.Hijo>): HJ.Hijo => ({ id, nombre: 'N' + id, mujer: false, madre: 'c:p' + id, madreNombre: 'M', nivel: 1, ...x });
+    expect(HJ.heredero(e)).toBeNull();
+    e.lista.push(h(1, { mujer: true }), h(2, { destino: 'reino' }), h(3, { bebe: 50 }), h(4, { virrey: 7 }), h(5, {}), h(6, {}));
+    expect(HJ.heredero(e)?.id).toBe(5);
+  });
+});

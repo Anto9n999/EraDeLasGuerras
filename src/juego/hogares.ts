@@ -15,6 +15,8 @@ export const CRECER = 1800;
 export const POR_ADULTO = 0.75;
 /** segundos de adaptación de una partida de antes (dos horas de juego) */
 export const ADAPTA_S = 7200;
+/** de cada vecino nuevo, cuántos niños pueden hacerse mayores: en una ciudad grande, si crecieran todos a la vez, solo quedarían adultos sin casa */
+export const MADURAN = 0.6;
 /** cada cuánto se va uno de los mayores sin casa cuando ya son demasiados */
 export const SE_VA_S = 240;
 
@@ -30,11 +32,13 @@ export function naceNino(e: ConHogares, viv: number): boolean {
   if (e.ninos === undefined) return false; const p = plazas(viv), n = ninos(e), a = adultos(e);
   return a >= 2 && n < p.ninos && (n < a * POR_ADULTO || a >= p.adultos);
 }
-/** Pasa el tiempo: los niños crecen y, si hay demasiados mayores sin casa, alguno se va. Devuelve lo que ha pasado. */
-export function crecer(e: ConHogares, viv: number, dt: number): ('mayor' | 'se-va')[] {
+/** Se va un vecino por hambre: si hay muchos niños por adulto, se va uno de ellos con su familia (si solo se fueran adultos, nadie trabajaría el campo). */
+export function seMarcha(e: ConHogares) { if (e.ninos !== undefined && ninos(e) > adultos(e) * POR_ADULTO) e.ninos = ninos(e) - 1; }
+/** Pasa el tiempo: los niños crecen y, si hay demasiados mayores sin casa, alguno se va. `llegada`: segundos entre un vecino nuevo y el siguiente. Devuelve lo que ha pasado. */
+export function crecer(e: ConHogares, viv: number, dt: number, llegada = 0): ('mayor' | 'se-va')[] {
   const out: ('mayor' | 'se-va')[] = []; if (e.ninos === undefined) return out;
   if (e.adapta) { e.adapta.t -= dt; if (e.adapta.t <= 0) delete e.adapta; }
-  e.ninos = ninos(e); e.madura = (e.madura ?? 0) + (dt * e.ninos) / CRECER;
+  e.ninos = ninos(e); e.madura = (e.madura ?? 0) + dt * Math.min(e.ninos / CRECER, llegada ? MADURAN / llegada : Infinity);
   while (e.madura >= 1 && e.ninos > 0) { e.madura--; e.ninos--; if (sinCasaPropia(e, viv) > 0) out.push('mayor'); }
   if (sinCasaPropia(e, viv) > aguantan(viv)) { e.espera = (e.espera ?? 0) + dt; if (e.espera >= SE_VA_S) { e.espera = 0; e.poblacion--; out.push('se-va'); } } else e.espera = 0;
   return out;

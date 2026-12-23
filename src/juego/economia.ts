@@ -416,6 +416,9 @@ export const tierCastillo = (nivel: number) => Math.min(3, 1 + Math.floor((nivel
 /** segundos entre un vecino nuevo y el siguiente: la aldea crece despacio (84 s) y, cuanta más gente, más atrae, sin saltos (mínimo 12 s).
  *  Baja en curva para que la Era del Hierro no pase volando: los hitos de arbolSaber.ts están calculados con esto. */
 export const ritmoLlegada = (pob: number) => Math.min(84, 12 + 72 * Math.exp((20 - pob) / 130));
+const segundosPob = [0, 0, 0, 0, 0];
+/** segundos que tarda una ciudad que no se para en llegar a esos vecinos */
+export function segundosHasta(pob: number) { const n = Math.max(4, Math.floor(pob)); for (let p = segundosPob.length; p <= n; p++) segundosPob.push(segundosPob[p - 1] + ritmoLlegada(p - 1)); return segundosPob[n]; }
 export function nuevaEconomia(): Economia {
   return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
 }
@@ -1049,6 +1052,10 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
       b.stock = Math.min(stockMax(b), (b.stock ?? 0) + (p.v * dt) / 60);
     }
   }
+  // con el almacén vacío (o con todos escondidos por una horda) la gente come de lo que espera en la puerta de las granjas
+  let falta = e.porteo ? -(e.rec.comida + (t.comida * dt) / 60) : 0;
+  for (const b of e.edificios) { if (falta <= 0) break; if (b.colonia !== undefined || !b.stock || b.obra > 0 || DEF[b.tipo].produce?.r !== 'comida') continue; const q = Math.min(b.stock, falta); b.stock -= q; falta -= q; e.rec.comida += q; }
+  const hambre = falta > 0 || !e.porteo;
   for (const r of RECURSOS) {
     const v = e.rec[r] + (t[r] * dt) / 60;
     e.rec[r] = r === 'oro' ? Math.max(0, v) : Math.max(0, Math.min(Math.max(cap, e.rec[r]), v));
@@ -1064,8 +1071,8 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   // población: crece si hay casa y comida; se marcha si hay hambre
   const viv = vivienda(e, ciudad);
   e.crece += dt;
-  if (e.rec.comida <= 0 && t.comida < 0) {
-    if (e.crece >= 10) { e.crece = 0; e.poblacion = Math.max(1, e.poblacion - 1); avisos.push('¡Hambre! Un vecino abandona la ciudad'); }
+  if (hambre && e.rec.comida <= 0 && t.comida < 0) {
+    if (e.crece >= 10) { e.crece = 0; HOG.seMarcha(e); e.poblacion = Math.max(1, e.poblacion - 1); avisos.push('¡Hambre! Un vecino abandona la ciudad'); }
   } else if (e.sinCrecer) { // v0.99.33: epidemia: no llega nadie
     e.crece = 0;
   } else if (e.poblacion < viv - HOG.perdon(e) && e.rec.comida > 5 && felicidad(e) >= 30) {
@@ -1076,7 +1083,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   } else if (e.poblacion > viv + Math.max(2, Math.ceil(viv * 0.15))) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion--; }
   } else e.crece = 0;
-  { const h = HOG.crecer(e, viv, dt); if (h.includes('se-va')) avisos.push('Un joven sin casa propia se marcha a buscarla a otra ciudad. Construye casas para que se queden.'); }
+  { const h = HOG.crecer(e, viv, dt, ritmoLlegada(e.poblacion)); if (h.includes('se-va')) avisos.push('Un joven sin casa propia se marcha a buscarla a otra ciudad. Construye casas para que se queden.'); }
   return avisos;
 }
 

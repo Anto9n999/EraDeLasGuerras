@@ -371,6 +371,7 @@ let escuelasG: ReadonlySet<string> = new Set();
 let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) => number) | undefined;
 
 export interface Unidad {
+  /** horda atascada: dónde está parada y cuántos segundos lleva sin moverse ni pegar; y segundos que lleva huyendo */ parado?: { x: number; y: number; t: number }; huyeT?: number;
   /** v0.99.246: herido que se ha retirado a recuperarse (ia.ts) */ retira?: boolean;
   /** v0.99.249: ataques especiales del jefe (ataquesJefe.ts): el que está preparando, espera, usados, último, furia */ jcast?: { id: AJ.IdAtaque; t: number; zs: AJ.Zona[] }; jcd?: number; jusados?: string[]; jult?: string; furia?: boolean;
   /** v0.99.320: esqueleto levantado por la hechicera (no se vuelve a levantar) */ revivido?: boolean; /** v0.99.247 (ia.ts): a quién apunta (fuego concentrado), huida de bestia (s), horda en desbandada, punto de flanqueo */ apunta?: number; huida?: number; huye?: boolean; flanco?: { x: number; y: number } | null;
@@ -507,8 +508,15 @@ export const ladoPantalla = { f: (dx: number, _dy: number) => dx < 0 };
 const aIzquierda = (dx: number, dy: number) => ladoPantalla.f(dx, dy);
 /** Saurios de la oleada n (1, 2, 3…) según el nivel del castillo. */
 export const tamHorda = (oleada: number, nivelCastillo: number, era = 1) => 1 + Math.floor(oleada * 1.5) + (nivelCastillo - 1) * 2 + (era - 1) * 2;
-/** Hasta qué oleada cuenta la fuerza de la horda: crece con la ciudad (vecinos, castillo y era), no solo con el tiempo. Si la ciudad mengua, la siguiente viene más floja. */
-export const topeOleada = (vecinos: number, nivelCastillo: number, era: number) => 1 + Math.floor(vecinos / 12) + nivelCastillo + (era - 1) * 2;
+/** segundos que aguanta un enemigo de una horda atascado (sin moverse ni pegar) o huyendo antes de marcharse */
+export const SE_CANSA_S = 60;
+/** ¿Se marcha ya? Los jefes con nombre y el asedio final nunca se van solos. */
+export function seCansa(u: Unidad, dt: number): boolean {
+  if (u.nombre || u.asedioFinal || u.reySaurio || u.nocturno) return false;
+  if (u.huye && (u.huyeT = (u.huyeT ?? 0) + dt) > SE_CANSA_S) return true;
+  const p = u.parado; if (!p || u.golpe > 0 || Math.hypot(u.x - p.x, u.y - p.y) > 1.5) { u.parado = { x: u.x, y: u.y, t: 0 }; return false; }
+  return (p.t += dt) > SE_CANSA_S;
+}
 export const CAPTURA_S = 2.5, AGOTADA_S = 15, DIST_CAPTURA = 2.2, DIST_HUEVO = 2.6;
 
 export function nuevoCombate(): Combate {
@@ -1064,6 +1072,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.bando === 'salvaje' && !u.huida && IA.huyeBestia(u.vida / vidaMax(u), (u.rareza ?? 0) >= 2 || !!u.nombre) && obj) u.huida = IA.HUIDA_BESTIA;
     let escapa: { x: number; y: number } | null = null;
     if (u.huida) { u.huida = Math.max(0, u.huida - dt); if (obj) { const o = obj === 'rey' ? rey : obj; escapa = { x: u.x + (u.x - o.x) * 3, y: u.y + (u.y - o.y) * 3 }; } obj = null; if (!u.huida && u.vida < vidaMax(u) * 0.25) u.vida = vidaMax(u) * 0.25; }
+    if (u.horda && ciudad && seCansa(u, dt)) { u.vida = 0; u.fuera = true; continue; } // un rezagado atascado no deja la ciudad en alarma para siempre
     if (u.huye && ciudad) { obj = null; escapa = { x: u.x + (u.x - ciudad.x), y: u.y + (u.y - ciudad.y) }; if (dist(u, ciudad) > ciudad.radio + 28) { u.vida = 0; u.fuera = true; continue; } }
     u.apunta = obj && obj !== 'rey' ? obj.id : undefined; // fuego concentrado (lo leen los demás el siguiente fotograma)
     // v0.99.249: JEFES CON MUCHOS ATAQUES: preparan un ataque especial (avisado en el suelo) y lo sueltan

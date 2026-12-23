@@ -184,7 +184,9 @@ for (const e of Object.keys(DEFE) as Especie[]) DEFE[e].terreno = ampliarTerreno
 // v0.99.297: en los pilares solo anidan sus 20 aves (las demás bestias no heredan ese terreno)
 for (const f of FICHAS_ZONA) if (f.grupo === 'dragon') DEFE[f.id as Especie].terreno = DEFE[f.id as Especie].terreno.filter((t) => t !== T.PILAR);
 for (const e of ESPECIES) if (!(FICHAS_ZONA.some((f) => f.id === e && f.grupo === 'ave'))) DEFE[e].terreno = DEFE[e].terreno.filter((t) => t !== T.PILAR);
-export const especiesDe = (tipo: number): Especie[] => ESPECIES.filter((e) => !DEFE[e].sinNido && DEFE[e].terreno.includes(tipo));
+/** (recordado por terreno: se pregunta en cada fotograma y mirar las fichas de todas las especies costaba más que el resto del nido) */
+const deTerreno = new Map<number, readonly Especie[]>(), pesoDe = new Map<number, number>();
+export const especiesDe = (tipo: number): readonly Especie[] => { let l = deTerreno.get(tipo); if (!l) deTerreno.set(tipo, (l = ESPECIES.filter((e) => !DEFE[e].sinNido && DEFE[e].terreno.includes(tipo)))); return l; };
 
 // ---------------- v0.99.64: la guarida de la Llama de llamas ----------------
 export const NOMBRE_GUARIDA = 'el Claro de las Llamas Rosas';
@@ -210,7 +212,7 @@ export function guaridaLlama(tipoEn: (x: number, y: number) => number): { x: num
   return (guaridaCache = null);
 }
 /** Peso total de un terreno: con poco peso (solo dragones, por ejemplo) hay muy pocos nidos. */
-export const pesoTerreno = (tipo: number) => especiesDe(tipo).reduce((a, e) => a + DEFE[e].peso, 0);
+export const pesoTerreno = (tipo: number) => { let p = pesoDe.get(tipo); if (p === undefined) pesoDe.set(tipo, (p = especiesDe(tipo).reduce((a, e) => a + DEFE[e].peso, 0))); return p; };
 /** Especie que anida en una casilla de cierto tipo según un número al azar en [0,1) (o null). */
 export function especieDe(tipo: number, r = 0): Especie | null {
   const c = especiesDe(tipo);

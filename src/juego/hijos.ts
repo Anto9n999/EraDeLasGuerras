@@ -71,6 +71,8 @@ export const DESTINOS: Record<Destino, { nombre: string; corto: string; guerra: 
   reino: { corto: 'Reino vecino', nombre: 'Boda con un reino vecino', guerra: false, texto: (n) => `dote de ${150 * n} oro y +${cf(n)} % de obras` },
   jugador: { corto: 'Otro jugador', nombre: 'Boda con la corte de otro jugador', guerra: false, texto: (n) => `dote de ${200 * n} oro y +${cf(n)} % de ataque de tus tropas` },
 };
+/** Quién hereda la corona: el mayor de los hijos varones ya crecidos que no tiene otro destino ni gobierna una colonia. */
+export const heredero = (e: EstadoHijos): Hijo | null => e.lista.find((h) => !h.mujer && !esBebe(h) && !h.destino && h.virrey === undefined) ?? null;
 export const ORDEN_DESTINOS = Object.keys(DESTINOS) as Destino[];
 /** Fuerza de un hijo para un destino: los plebeyos valen la mitad (y no van a la guerra). */
 export const fuerza = (h: Hijo) => (esNoble(h) ? h.nivel : 0.5);
