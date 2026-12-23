@@ -67,6 +67,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## Cómo trabajar
+- **MÓVIL Y PC A LA VEZ (usuario, 23-12-2026):** el juego se trabaja desde el móvil (sesiones en la nube, GitHub `main`) y desde este PC. Al empezar, SIEMPRE: `git fetch`, `git status`, guardar en una rama lo que haya sin guardar, traer `origin/main` y DESPUÉS leer estos apuntes. Antes de publicar, otro `git fetch`. Al acabar, subir código y apuntes: lo que solo se apunta en un sitio, en el otro no se ve.
+- **Varios agentes (usuario, 23-12-2026):** en paralelo, cada uno en su copia (`git worktree`); si el PC se satura, no abrir más y dejar el resto en cola.
 - `npm ci` (una vez) · `npx tsc --noEmit` (rápido) · `npm run build`. Tests con salida recortada:
   `timeout 298 npm test >/tmp/test.out 2>&1; grep -aE "Tests |FAIL" /tmp/test.out` (~1340 tests, ~4 min; algunos tardan >5 s:
   si se pasa un archivo suelto, `npx vitest run archivo --testTimeout=60000`). `console.log` dentro de un test no se ve:
@@ -259,7 +261,7 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
   `src/juego/sagasDatos.ts`, motor `sagas.ts`, sitios `sagasSitios.ts`, sigilo `sigilo.ts`, caras `render/retratosSaga.ts`, dibujos grandes animados y piezas únicas puestas `render/laminasSaga.ts` (v0.99.377); REGLA: los del Imperio Topo son SIEMPRE mezcla de topo, reptil y hormiga (hocico y pelo, escamas y cola, antenas, mandíbulas y quitina), también obreras y reinas; nunca topos ni hormigas sueltos (especie 'topo' en `retratos.ts`); en main.ts, buscar «SAGAS».
 - En el PC (no en la nube): probar los modos historia a mano de principio a fin.
 - Hecho el 21-12 (v0.99.379-385), por si se toca: vecinos en 12 clases (`CLASE_HAB` de `render/sprites.ts`, quién lleva cuál en `claseVecino` de `juego/vecindario.ts`); senderos y adornos de casas en `render/alrededores.ts`; árboles de letras al doble de detalle con `arteArbol`; suelo con manchas en `grano` de `render/mapa.ts`; el menú de construir solo enseña lo que está al alcance (`alAlcance` en main).
-- Preguntar al usuario (NO antes del 22-12): ¿repositorio privado?
+- Repositorio: se queda PÚBLICO por ahora (usuario, 23-12-2026). No volver a preguntar.
 - Desbloqueo gradual (pedido por el usuario el 21-12, v0.99.380): edificios en 50 hitos de 3-4 (`ORDEN_LLEGADA` de `juego/arbolSaber.ts`; un edificio nuevo se apunta ahí), botones de menús de uno en uno (`juego/desbloqueos.ts`), tarjeta de hito y «Próximo» en el panel izquierdo. Lo NUEVO que dé dificultad se cuelga de `juego/ritmo.ts`
   (`RTM.activa(eco, id)` en main); los edificios llegan con los hitos de población del Árbol del Saber (`juego/arbolSaber.ts`).
   Todo edificio, pieza, tropa o tecnología nueva entra sola en el árbol (un test lo comprueba).
