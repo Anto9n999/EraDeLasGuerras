@@ -373,7 +373,7 @@ export const NIVEL_MAX = 3;
 /** v0.99.53: las casas crecen en plantas (una familia por planta); desde la Era del Vapor admiten una cuarta planta. */
 export const nivelMax = (tipo: TipoEd, era = 1) => (tipo === 'casa' && era >= 3 ? 4 : NIVEL_MAX);
 
-export interface Edificio { /** v0.99.415: golpes de una horda (refugio.ts) */ dano?: number; /** v0.99.406: casillas de campo de una granja (parcelas.ts) */ campos?: number[]; /** v0.99.304: mercancías hechas que esperan en la puerta a un camión */ stockM?: Partial<Record<IND.Merc, number>>; /** v0.99.303: estado de una planta industrial (industria.ts): 'ok', 'poco:x' o 'para:x' */ ind?: string; /** v0.99.166: santuario del norte: panteón que honra y hasta cuándo dura su bendición */ vivero?: boolean; /** v0.99.166 */ sant?: import('./panteonesNorte').Santuario; /** v0.99.164: módulos pegados (cuartel modular, modulos.ts) */ modulos?: import('./modulos').ModuloHecho[]; /** v0.99.103: orientación 0 frente · 1 derecha · 2 trasera · 3 izquierda */ rot?: number; /** v0.99.99: ampliación pegada al lado (anexos.ts) */ anexo?: boolean; /** v0.99.98: patio de la casa (patios.ts): etapa 1-4 y tiempo en ella */ patio?: number; patioT?: number; /** v0.78: id de la colonia a la que pertenece (lo pone `marcarColonias`; sin definir = capital) */ colonia?: number; id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number; /** v0.70: prioridad de la obra (obras.ts): 0 pausa · 1 baja · 2 normal · 3 alta */ prioridad?: number; /** v0.71: categoría de la casa, 0-4 con decimales (confort.ts) */ confort?: number; /** v0.77: multiplicador de producción por las normas de su distrito (lo pone simular) */ normaProd?: number; /** v0.99: tope que el jugador puso a mano (el reparto automático no lo pasa) */ tope?: number }
+export interface Edificio { /** v0.99.438: en obras por una mejora (no por estar nuevo ni derribado): sigue dando techo y contando como su nivel anterior */ enMejora?: boolean; /** v0.99.415: golpes de una horda (refugio.ts) */ dano?: number; /** v0.99.406: casillas de campo de una granja (parcelas.ts) */ campos?: number[]; /** v0.99.304: mercancías hechas que esperan en la puerta a un camión */ stockM?: Partial<Record<IND.Merc, number>>; /** v0.99.303: estado de una planta industrial (industria.ts): 'ok', 'poco:x' o 'para:x' */ ind?: string; /** v0.99.166: santuario del norte: panteón que honra y hasta cuándo dura su bendición */ vivero?: boolean; /** v0.99.166 */ sant?: import('./panteonesNorte').Santuario; /** v0.99.164: módulos pegados (cuartel modular, modulos.ts) */ modulos?: import('./modulos').ModuloHecho[]; /** v0.99.103: orientación 0 frente · 1 derecha · 2 trasera · 3 izquierda */ rot?: number; /** v0.99.99: ampliación pegada al lado (anexos.ts) */ anexo?: boolean; /** v0.99.98: patio de la casa (patios.ts): etapa 1-4 y tiempo en ella */ patio?: number; patioT?: number; /** v0.78: id de la colonia a la que pertenece (lo pone `marcarColonias`; sin definir = capital) */ colonia?: number; id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number; /** v0.70: prioridad de la obra (obras.ts): 0 pausa · 1 baja · 2 normal · 3 alta */ prioridad?: number; /** v0.71: categoría de la casa, 0-4 con decimales (confort.ts) */ confort?: number; /** v0.77: multiplicador de producción por las normas de su distrito (lo pone simular) */ normaProd?: number; /** v0.99: tope que el jugador puso a mano (el reparto automático no lo pasa) */ tope?: number }
 /** v0.47: un transportista: recoge lo producido en la puerta de los edificios y lo lleva al almacén. */
 export interface Transportista { id: number; x: number; y: number; estado: 'libre' | 'va' | 'vuelve'; obj?: number; carga?: { r: Recurso; n: number }; ruta?: [number, number][]; ri?: number; /** edificios a los que no sabe llegar (no hay camino por tierra) */ noLlega?: number[] }
 /** v0.45: un obrero de la ciudad (obras.ts): carga materiales, los lleva a la obra y construye. */
@@ -433,6 +433,8 @@ export function pagar(e: Economia, c: Coste) {
   return true;
 }
 export const activo = (b: Edificio) => b.obra <= 0;
+/** v0.99.438: está en pie: terminado, o subiendo de nivel (mejorar una casa dejaba a su gente en la calle y volvía a pedir «1 casa más») */
+export const enPie = (b: Edificio) => b.obra <= 0 || !!b.enMejora;
 
 /** v0.99.415: lo que cabe en el castillo de cada recurso: poco a propósito, para que haga falta levantar almacenes */
 export const cabeCastillo = (nivel: number) => 300 + nivel * 200;
@@ -445,7 +447,7 @@ export function capacidad(e: Economia, ciudad: Ciudad) {
 }
 export function vivienda(e: Economia, ciudad: Ciudad) {
   let v = CASTILLO[ciudad.nivel - 1].vivienda;
-  for (const b of e.edificios) if (activo(b) && DEF[b.tipo].vivienda && b.colonia === undefined) v += Math.round(DEF[b.tipo].vivienda! * b.nivel * (b.tipo === 'bloque_pisos' ? valorEra('bloque_pisos', eraDe(e)) : 1)); // v0.78: las casas de las colonias son de los colonos · v0.99.343: bloques de pisos según la era
+  for (const b of e.edificios) if (enPie(b) && DEF[b.tipo].vivienda && b.colonia === undefined) v += Math.round(DEF[b.tipo].vivienda! * (activo(b) ? b.nivel : b.nivel - 1) * (b.tipo === 'bloque_pisos' ? valorEra('bloque_pisos', eraDe(e)) : 1)); // v0.78: las casas de las colonias son de los colonos · v0.99.343: bloques de pisos según la era
   return v + Math.round(AZ.ef(e, 'vivienda')) + CF.viviendaExtra(e) + PHV(e.puentesHab); // v0.71: casas acomodadas y mansiones · v0.99.189: casas sobre puentes
 }
 export function trabajadoresNecesarios(e: Economia) {
@@ -661,13 +663,13 @@ export function motivoNoCastillo(e: Economia, c: Ciudad): string | null {
   if (r) f.push(r);
   return f.length ? f.join(', ') : null;
 }
-const terminado = (e: Economia, t: TipoEd) => e.edificios.some((b) => b.tipo === t && b.obra <= 0);
+const terminado = (e: Economia, t: TipoEd) => e.edificios.some((b) => b.tipo === t && enPie(b));
 /** Lo que falta de un requisito, en texto («2 casas más, un cuartel»), o null si se cumple. */
 export function faltaRequisito(e: Economia, r: Requisito | undefined, nivelCastillo = 1): string | null {
   if (!r) return null;
   const f: string[] = [];
   for (const t of r.ed ?? []) if (!terminado(e, t)) f.push(DEF[t].nombre.toLowerCase());
-  const casas = e.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0).length;
+  const casas = e.edificios.filter((b) => b.tipo === 'casa' && enPie(b)).length;
   if (r.casas && casas < r.casas) f.push(`${r.casas - casas} casa${r.casas - casas === 1 ? '' : 's'} más`);
   if (r.castillo && nivelCastillo < r.castillo) f.push(`castillo de nivel ${r.castillo}`);
   if (r.tec && !TC.tiene(e, r.tec)) f.push(`aprender «${TC.TEC[r.tec].nombre}» en el Árbol del Saber`);
@@ -989,7 +991,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
       }
       b.obra -= dt * TC.ritmoObras(e) * heroeObras * ritmoObra(e, b.id, b.falta);
       if (b.obra <= 0) {
-        b.obra = 0;
+        b.obra = 0; b.enMejora = undefined;
         avisos.push(b.nivel > 1 ? `Mejora terminada: ${DEF[b.tipo].nombre}, nivel ${b.nivel}.` : `Obra terminada: ${DEF[b.tipo].nombre}.`);
       }
     }

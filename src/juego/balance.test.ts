@@ -26,7 +26,22 @@ describe('v0.98 balance de la ciudad', () => {
     e.edificios.push(ed(1, 'granja', 3, 3), ed(2, 'aserradero', 6, 3), ed(3, 'cantera', 9, 3));
     const t = BL.diagnostico(e, c).find((x) => x.id === 'trabajo')!;
     expect(t.nivel).not.toBe('bien');
-    expect(t.sugiere).toEqual(['casa']);
+    expect(t.sugiere).toEqual([]); // quedan 6 camas libres: más casas no traen a nadie (v0.99.438)
+    e.poblacion = 8; const lleno = BL.diagnostico(e, c).find((x) => x.id === 'trabajo')!;
+    expect(lleno.nivel).not.toBe('bien'); expect(lleno.sugiere).toEqual(['casa']);
+  });
+  it('no pide servicios que aún no se han abierto', () => {
+    const e = E.nuevaEconomia(), c = ciudad(); e.poblacion = 20; e.saber = { ap: ['ed:casa', 'ed:granja'], fama: {} };
+    e.edificios.push(ed(1, 'casa', 3, 3), ed(2, 'casa', 6, 3), ed(3, 'casa', 9, 3));
+    expect(BL.diagnostico(e, c).find((x) => x.id === 'servicios')!.nivel).toBe('bien');
+    e.saber.ap = [...e.saber.ap, 'ed:plaza']; const s = BL.diagnostico(e, c).find((x) => x.id === 'servicios')!;
+    expect(s.nivel).toBe('aviso'); expect(s.sugiere).toContain('plaza');
+  });
+  it('mejorar una casa no echa a sus vecinos ni vuelve a pedir otra casa', () => {
+    const e = E.nuevaEconomia(), c = ciudad(), b = ed(1, 'casa', 3, 3); e.edificios.push(b); const antes = E.vivienda(e, c);
+    b.nivel = 2; b.obra = 10; b.enMejora = true;
+    expect(E.vivienda(e, c)).toBe(antes); expect(E.faltaRequisito(e, { casas: 1, ed: ['casa'] })).toBeNull();
+    b.enMejora = undefined; expect(E.vivienda(e, c)).toBeLessThan(antes); // derribada por una horda: esa sí
   });
   it('la vista previa de una fuente cuenta las casas a las que daría agua', () => {
     const e = E.nuevaEconomia(), c = ciudad();
