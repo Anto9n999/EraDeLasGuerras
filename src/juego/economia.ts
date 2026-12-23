@@ -1052,6 +1052,10 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
       b.stock = Math.min(stockMax(b), (b.stock ?? 0) + (p.v * dt) / 60);
     }
   }
+  // con el almacén vacío (o con todos escondidos por una horda) la gente come de lo que espera en la puerta de las granjas
+  let falta = e.porteo ? -(e.rec.comida + (t.comida * dt) / 60) : 0;
+  for (const b of e.edificios) { if (falta <= 0) break; if (b.colonia !== undefined || !b.stock || b.obra > 0 || DEF[b.tipo].produce?.r !== 'comida') continue; const q = Math.min(b.stock, falta); b.stock -= q; falta -= q; e.rec.comida += q; }
+  const hambre = falta > 0 || !e.porteo;
   for (const r of RECURSOS) {
     const v = e.rec[r] + (t[r] * dt) / 60;
     e.rec[r] = r === 'oro' ? Math.max(0, v) : Math.max(0, Math.min(Math.max(cap, e.rec[r]), v));
@@ -1067,8 +1071,8 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   // población: crece si hay casa y comida; se marcha si hay hambre
   const viv = vivienda(e, ciudad);
   e.crece += dt;
-  if (e.rec.comida <= 0 && t.comida < 0) {
-    if (e.crece >= 10) { e.crece = 0; e.poblacion = Math.max(1, e.poblacion - 1); avisos.push('¡Hambre! Un vecino abandona la ciudad'); }
+  if (hambre && e.rec.comida <= 0 && t.comida < 0) {
+    if (e.crece >= 10) { e.crece = 0; HOG.seMarcha(e); e.poblacion = Math.max(1, e.poblacion - 1); avisos.push('¡Hambre! Un vecino abandona la ciudad'); }
   } else if (e.sinCrecer) { // v0.99.33: epidemia: no llega nadie
     e.crece = 0;
   } else if (e.poblacion < viv - HOG.perdon(e) && e.rec.comida > 5 && felicidad(e) >= 30) {

@@ -32,6 +32,8 @@ export function naceNino(e: ConHogares, viv: number): boolean {
   if (e.ninos === undefined) return false; const p = plazas(viv), n = ninos(e), a = adultos(e);
   return a >= 2 && n < p.ninos && (n < a * POR_ADULTO || a >= p.adultos);
 }
+/** Se va un vecino por hambre: si hay muchos niños por adulto, se va uno de ellos con su familia (si solo se fueran adultos, nadie trabajaría el campo). */
+export function seMarcha(e: ConHogares) { if (e.ninos !== undefined && ninos(e) > adultos(e) * POR_ADULTO) e.ninos = ninos(e) - 1; }
 /** Pasa el tiempo: los niños crecen y, si hay demasiados mayores sin casa, alguno se va. `llegada`: segundos entre un vecino nuevo y el siguiente. Devuelve lo que ha pasado. */
 export function crecer(e: ConHogares, viv: number, dt: number, llegada = 0): ('mayor' | 'se-va')[] {
   const out: ('mayor' | 'se-va')[] = []; if (e.ninos === undefined) return out;
