@@ -368,10 +368,12 @@ export function ganar(s: Saber, pool: string, n: number): number {
   return ahora - antes;
 }
 /** Abre los hitos de población alcanzados (en la era que toca): sus edificios se saben solos y dan puntos. */
-export function alcanzarHitos(s: Saber, pob: number, era: number): Hito[] {
+/** Segundos entre dos hitos atrasados (al cambiar de era con mucha gente): llegan de uno en uno, no todos de golpe. */
+export const ESPERA_HITO_S = 120;
+export function alcanzarHitos(s: Saber, pob: number, era: number, max = Infinity): Hito[] {
   normalizar(s); ponerAlDia(s, pob, era);
   const nuevos: Hito[] = [], ap = new Set(s.ap);
-  while ((s.hitos ?? 0) < HITOS.length) {
+  while ((s.hitos ?? 0) < HITOS.length && nuevos.length < max) {
     const h = HITOS[s.hitos ?? 0]; if (pob < h.pob || era < h.era) break;
     for (const id of h.eds) for (const a of antepasados(id)) ap.add(a);
     s.pd = (s.pd ?? 0) + puntosHito(h); s.hitos = (s.hitos ?? 0) + 1; nuevos.push(h);

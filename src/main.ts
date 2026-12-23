@@ -8073,7 +8073,7 @@ function famaS(pool: string, n: number) {
   if (SAB.ganar(s, pool, n) > 0) { A.sonar('victoria'); avisar(`Tu reino sube al nivel ${s.nivel}: tienes ${s.pd} puntos para el Árbol del Saber.`, 'bien'); } // v0.99.284
 }
 /** v0.99.284: hitos de población (como Cities: Skylines): al llegar a cierta gente se abren edificios nuevos y dan puntos */
-let hitoT = 0, ultEntrada = performance.now();
+let hitoT = 0, hitoEspera = 0, ultEntrada = performance.now();
 for (const ev of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(ev, () => { ultEntrada = performance.now(); }, { passive: true, capture: true });
 /** v0.99.380: al llegar a un hito sale una tarjeta con los dibujos de lo que se abre (se toca uno y se construye) y lo que vendrá después.
  *  No para el juego: se va sola, y con el cursor encima espera. */
@@ -8106,13 +8106,14 @@ function htmlProximo(): string {
     <div class="bp-eds">${h.eds.slice(0, 6).map((id) => `<img src="${fotoEd(SAB.NODO_S[id].ref as TipoEd)}" alt="" title="${esc(SAB.NODO_S[id].nombre)}">`).join('')}</div>${r && r.faltan <= 10 ? `<small>Se acerca: ${esc(r.d.nombre.toLowerCase())}</small>` : ''}</div>`;
 }
 function mirarHitos(dt: number) {
-  hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
+  hitoEspera -= dt; hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
   const eco = estado.eco, s = eco.saber; if (!s || !estado.ciudad) return;
   { // lo que piden el objetivo y el tutorial se puede hacer ya (pedidos.ts)
     const nv = PDI.abrir(s, PDI.hayQueAbrir(G.PASOS[estado.guia.paso]?.id, estado.tutorial.saltado ? undefined : TU.NUCLEO[estado.tutorial.paso]?.id, eco.edificios.some((b) => b.tipo === 'cuartel' && b.obra <= 0)));
     if (nv.length) { firmaMenu = ''; firmaPanel = ''; guardar(); }
   }
-  const hechos = SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco));
+  const hechos = hitoEspera > 0 ? [] : SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco), 1); // de uno en uno: al entrar en una era con mucha gente no llegan todos de golpe
+  if (hechos.length) hitoEspera = SAB.ESPERA_HITO_S;
   if (hechos.length && !enInicio) { cartaHito(hechos); firmaMenu = ''; firmaBalance = ''; guardar(); }
   else for (const h of hechos) {
     const ns = h.eds.map((id) => SAB.NODO_S[id].nombre);

@@ -63,6 +63,9 @@ describe('Árbol del Saber', () => {
     expect(AS.HITOS[s.hitos!].pob).toBeGreaterThan(26);
     expect(AS.alcanzarHitos(s, AS.HITOS[s.hitos!].pob, 1).length).toBe(1);
   });
+  it('los hitos atrasados se pueden dar de uno en uno y al final están todos', () => {
+    const s = AS.nuevo(); let n = 0; while (AS.alcanzarHitos(s, 200, 2, 1).length === 1) n++; const t = AS.nuevo(); expect(n).toBe(AS.alcanzarHitos(t, 200, 2).length); expect(s.pd).toBe(t.pd); expect([...s.ap].sort()).toEqual([...t.ap].sort());
+  });
   it('una partida Tribal guardada antes de alargar el principio conserva todos sus edificios y no cobra puntos dos veces', () => {
     const V: [number, string][] = [[8, 'aserradero cantera'], [11, 'cuartel pesqueria'], [14, 'torre plaza'], [17, 'farola almacen'], [20, 'mercado almejero'], [24, 'criadero despensa trampa'], [28, 'establo corral foso'], [32, 'puesto ganaderia'], [36, 'oratorio herbolario campo_tiro'], [41, 'cementerio domador']];
     for (let k = 1; k <= V.length; k++) {
