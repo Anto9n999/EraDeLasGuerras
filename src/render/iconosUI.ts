@@ -46,6 +46,7 @@ export const MAPAS: Record<string, string[]> = {
   cuerno: ['............', '..........kk', '........kkYk', '......kkYYYk', '....kkYYYYk.', '..kkYYYYYk..', '.kYYYYyYk...', 'kYYyyyYk....', 'kYYyyYk.....', '.kkYYk......', '...kk.......', '............'],
   flecha: ['.....kk.....', '....kGGk....', '...kGGGGk...', '..kGGGGGGk..', '.kkkkGGkkkk.', '....kGGk....', '....kGGk....', '....kGGk....', '....kkkk....', '...k....k...', '..k..kk..k..', '...kkkkkk...'],
   escudo: ['.kkkkkkkkkk.', '.kSSSSSSSSk.', '.kSWWWWWWSk.', '.kSWRRRRWSk.', '.kSWRRRRWSk.', '.kSWWRRWWSk.', '.kSSWRRWSSk.', '..kSSWWSSk..', '..kkSSSSkk..', '...kkSSkk...', '....kkkk....', '............'],
+  monedas: ['............', '....kkkk....', '...kyYYyk...', '...kYyyYk...', '...kkkkkk...', '.kkkkkkkkkk.', 'kyYYykkyYYyk', 'kYyyYkkYyyYk', 'kkkkkkkkkkkk', 'kYyyYkkYyyYk', '.kkkk..kkkk.', '............'],
   aldea: ['............', '...kk...kk..', '..krrk.krrk.', '.krrrrkrrrrk', 'kkkkkkkkkkkk', '.kwwk..kwwk.', '.kwnk..knwk.', '.kwnkkkknwk.', '.kkkkkkkkkk.', '............', '............', '............'],
 };
 const cache = new Map<string, string>();

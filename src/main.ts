@@ -297,6 +297,8 @@ import * as BG from './juego/bagajes';
 import * as EA from './juego/estadosAlterados';
 import * as RIT from './juego/ritmoArma';
 import * as RTM from './juego/ritmo';
+import * as AND from './juego/andarAnimal';
+import { temaDe, type Situacion, type Tema } from './juego/consejoSaber';
 import { GOLPE_BASE } from './juego/armasGuerra';
 import * as VM from './juego/viveresMar';
 import { imgBagaje, spriteBagaje } from './render/bagajes';
@@ -893,7 +895,7 @@ function tickAsaltadores(dt: number, eco: Economia) {
     JG.flotar(r.x, r.y - 1.6, `+${p.oro} oro`, '#ffe070'); guardar(); return;
   }
   const z = ASL.zonaAsalto(r.x, r.y);
-  if (!z || estado.mil.rey.muerto > 0 || Math.hypot(r.x - c.x, r.y - c.y) < c.radio + 20) return;
+  if (!z || !RTM.activa(eco, 'asaltadores') || estado.mil.rey.muerto > 0 || Math.hypot(r.x - c.x, r.y - c.y) < c.radio + 20) return;
   if (asaltT < 0) asaltT = ASL.espera(z, Math.random());
   asaltT -= dt; if (asaltT > 0) return;
   asaltT = ASL.espera(z, Math.random());
@@ -4625,11 +4627,13 @@ let arbolPest: 'tec' | 'hab' | 'bes' | 'ing' | 'gra' = 'bes', arbolRama: TC.Rama
 // ---------------- v0.99.281: ÁRBOL DEL SABER (un único árbol para aprenderlo todo) ----------------
 const iconoSaberC = new Map<string, CanvasImageSource | null>();
 function imgDe(url: string) { const im = new Image(); im.src = url; return im; }
+const ICO_TEMA: Partial<Record<Tema, string>> = { golpe: 'espadas', vida: 'escudo', andar: 'camino', comida: 'plato', obras: 'martillo', animo: 'aldea', ejercito: 'bandera', recursos: 'hoja', saber: 'libro', bestias: 'cuerno', mar: 'tridente', abre: 'mapa', oro: 'monedas' };
 function iconoSaber(n: SAB.NodoS): CanvasImageSource | null {
   let v = iconoSaberC.get(n.id); if (v !== undefined) return v;
   v = n.tipo === 'ed' ? spriteEd[n.ref as TipoEd] ?? null
     : n.tipo === 'pieza' ? (AR2.PIEZA_REY[n.ref] ? imgDe(iconoPieza(n.ref)) : imgDe(iconoUI(n.sector === 'rey' ? 'anillo' : n.sector === 'armaduras' ? 'escudo' : 'espadas')))
     : n.tipo === 'tropa' ? spriteU[n.ref as TipoU]?.[0] ?? null
+    : ICO_TEMA[temaDe(n)] && (n.tipo === 'tec' || n.tipo === 'hab' || n.tipo === 'arb') ? imgDe(iconoUI(ICO_TEMA[temaDe(n)]!)) // v0.99.413: el dibujo dice de qué va
     : imgDe(iconoUI(n.tipo === 'tec' ? 'libro' : n.tipo === 'hab' ? 'linaje' : n.tipo === 'arb' ? 'pergamino' : n.tipo === 'ax' ? (n.ref in AX.ARMAS ? 'espadas' : 'escudo') : n.tipo === 'raiz' ? 'trono'
       : n.sector === 'armas' ? 'espadas' : n.sector === 'armaduras' ? 'escudo' : n.sector === 'ejercito' ? 'bandera' : n.sector === 'mar' ? 'tridente' : n.sector === 'bestias' ? 'cuerno' : n.sector === 'saber' ? 'libro' : n.sector === 'rey' ? 'linaje' : n.sector === 'oficios' ? 'martillo' : 'aldea'));
   if (v instanceof HTMLImageElement) v.onload = () => { /* se ve al volver a pintar */ };
@@ -4651,11 +4655,19 @@ function aprenderSaber(id: string): string | null {
   avisar(`Aprendido: ${n.nombre}.`, 'bien'); firmaPanel = ''; firmaArbol = ''; guardar();
   return null;
 }
+/** v0.99.413: cómo va el reino, para los consejos del Árbol del Saber. */
+function situacionSaber(): Situacion {
+  const eco = estado.eco, t = E.tasas(eco, estado.ciudad!), eq = estado.reino.equipo, nv = H.nivelDe(estado.reino.xp), era = E.eraDe(eco);
+  const vale = (id: string | null | undefined) => { const d = id ? H.EQUIPO[id] : null; return d ? (d.hueco === 'arma' ? d.ataque ?? 0 : d.vida ?? 0) : 0; };
+  return { poblacion: eco.poblacion, comida: t.comida, oro: t.oro, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey').length, felicidad: E.felicidad(eco), eds: new Set(eco.edificios.map((b) => b.tipo)),
+    util: (id) => { const d = H.EQUIPO[id], p = AR2.PIEZA_REY[id]; if (!d || d.hueco === 'amuleto' || ARM.PIEZA[id] || Object.keys(d.trofeos ?? {}).length || d.nivel > nv || (p && ((p.era ?? 1) > era || p.receta || p.mins || p.mat || p.z5 || p.soloBotin || (p.zona ?? 1) > (estado.reino.zonaMax ?? 1)))) return false;
+      return E.puedePagar(eco, d.coste) && vale(id) > vale(d.hueco === 'arma' ? eq.arma : eq.armadura) && !(estado.reino.forjadas ?? []).some((f) => H.EQUIPO[f]?.hueco === d.hueco && vale(f) >= vale(id)); } };
+}
 function abrirSaber() {
   asegurarSaber();
   if (!estado.eco.saber) return avisar('Funda antes tu ciudad para empezar a aprender.', 'mal');
   A.sonar('menu-abrir');
-  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, icono: iconoSaber, sonar: (n) => A.sonar(n as never), pob: () => estado.eco.poblacion, novedad: () => { const x = RTM.siguiente(estado.eco); return x ? `Próxima novedad: <b>${x.d.nombre}</b> (${x.faltan ? `en unos ${x.faltan} min de juego` : 'cuando crezca tu pueblo'})` : ''; }, extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') } });
+  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, icono: iconoSaber, situacion: situacionSaber, sonar: (n) => A.sonar(n as never), pob: () => estado.eco.poblacion, novedad: () => { const x = RTM.siguiente(estado.eco); return x ? `Próxima novedad: <b>${x.d.nombre}</b> (${x.faltan ? `en unos ${x.faltan} min de juego` : 'cuando crezca tu pueblo'})` : ''; }, extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') } });
 }
 function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing' | 'gra') {
   if (!p || p === 'tec' || p === 'hab' || p === 'gra') { abrirSaber(); return; } // v0.99.281: los árboles viejos son ahora el Árbol del Saber
@@ -9089,7 +9101,7 @@ function actualizarEventosMapa(dt: number) {
     }
     return null;
   };
-  for (const m of EVM.tick(eventosMapa, ahora, Math.random, pos)) avisar(m, 'bien');
+  if (RTM.activa(estado.eco, 'ferias')) for (const m of EVM.tick(eventosMapa, ahora, Math.random, pos)) avisar(m, 'bien');
   tickRenombre();
   EVM.mover(eventosMapa, 0.25, (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0 && !MAR.navegable(M.tipoEn(x, y)), Math.random); // v0.99.354: manadas
   for (const e of eventosMapa.lista) if (e.tipo === 'asaltada' && !e.banda) soltarBandidosCaravana(e); // v0.99.354
@@ -9302,7 +9314,7 @@ function panelFieras() {
 let rivalId: number | null = null, rivalVida = 1;
 function ctxRival(): RV.Contexto { return { titulo: CNC.titulo(estado.conciencia), clase: estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : null, ciudad: estado.ciudad?.nombre ?? 'tu reino', vocacion: estado.vocacion.actual ? VOC.VOCACIONES[estado.vocacion.actual].nombre : null, era: E.eraDe(estado.eco) }; }
 function tickRival(paso: number) {
-  let r = estado.rival; const ci = estado.ciudad; if (!ci || enInicio) return;
+  let r = estado.rival; const ci = estado.ciudad; if (!ci || enInicio || (r.vencido === 0 && !RTM.activa(estado.eco, 'rival'))) return;
   if (r.reloj === 0 && r.gen === 1 && r.vencido === 0) { const m = r.memoria; r = estado.rival = RV.nuevo(ci.nombre); r.memoria = m; } // su nombre sale del de tu ciudad
   if (r.fase === 'preso') { if (!document.getElementById('dlg-rival')) mostrarPreso(); return; }
   if (r.fase === 'fin') return;
@@ -9623,7 +9635,7 @@ let rareza: { id: RZ.IdRareza; x: number; y: number; hasta: number } | null = nu
 function tickRareza(dt: number) {
   const r = estado.rey, ahora = performance.now();
   if (rareza && (ahora > rareza.hasta || Math.hypot(rareza.x - r.x, rareza.y - r.y) > 90)) rareza = null;
-  if (rareza || enCueva || !estado.ciudad || estado.mil.navegando || (tRareza += dt) < RZ.CADA_S) return; tRareza = 0;
+  if (rareza || enCueva || !estado.ciudad || !RTM.activa(estado.eco, 'rarezas') || estado.mil.navegando || (tRareza += dt) < RZ.CADA_S) return; tRareza = 0;
   const m = { noche: esNocheAhora(), tiempo: tiempoRey as string, estacion: CL.estacionDe(Date.now()) };
   const l = RZ.posibles(M.tipoEn(r.x, r.y), m); if (!l.length || Math.random() > RZ.PROB_SALE) return;
   const id = RZ.elegir(l, Math.random()); if (!id) return;
@@ -16121,7 +16133,7 @@ $('dlg-mochila').addEventListener('click', (e) => {
   }
 });
 // ---------------- v1.1: fauna (animales de granja y salvajes) ----------------
-interface AnimalVivo {
+interface AnimalVivo extends AND.Andar {
   clave: string; id: FA.IdFauna; x: number; y: number; flip: boolean; mueve: boolean; semilla: number; dom: boolean;
   /** v0.97: casa (donde nació), vida, segundos de pánico, de carga (fieras) y de destello al recibir un golpe */
   hx: number; hy: number; vida: number; vmax: number; susto: number; carga: number; golpe: number; cd: number;
@@ -16129,7 +16141,8 @@ interface AnimalVivo {
 }
 const TIPOS_AGUA = new Set<number>([T.PROFUNDO, T.COSTA, T.LAGO, T.RIO, T.ARRECIFE]);
 let faunaCache: AnimalVivo[] = [], faunaT = 0;
-const faunaPorClave = new Map<string, AnimalVivo>();
+/** los que se han visto hace poco, estén o no a la vista: así siguen donde estaban y con su herida al volver a mirar */
+const faunaPorClave = new Map<string, AnimalVivo & { visto?: number }>();
 /** Animales visibles (o cerca del Rey): salvajes y los de tus granjas. La LISTA se recalcula unas 8 veces por segundo;
  *  el movimiento va fotograma a fotograma en moverFauna (v0.97: ya no «saltan» al acercarte). */
 function faunaViva(): AnimalVivo[] {
@@ -16137,7 +16150,8 @@ function faunaViva(): AnimalVivo[] {
   if (ahora - faunaT < 120) return faunaCache;
   faunaT = ahora;
   const ms = Date.now(), r = estado.rey, out: AnimalVivo[] = [];
-  const w = zDet() >= 5 ? cam.W / 2 / cam.s + 4 : 0, h = zDet() >= 5 ? cam.H / 2 / cam.s + 4 : 0;
+  let w = zDet() >= 5 ? cam.W / 2 / cam.s + 4 : 0, h = zDet() >= 5 ? cam.H / 2 / cam.s + 4 : 0;
+  if (w && en3D()) w = h = Math.min(60, Math.hypot(w, h) * 0.95); // v0.99.413: con la cámara girada, las esquinas también se ven
   const x0 = cam.x - w, x1 = cam.x + w, y0 = cam.y - h, y1 = cam.y + h;
   const cazados = { get: (k: string) => estado.mil.arrasados[k] };
   const vistos = new Set<string>();
@@ -16155,13 +16169,15 @@ function faunaViva(): AnimalVivo[] {
     out.push(v);
   }
   // los que siguen huyendo fuera de la zona no desaparecen de golpe
-  for (const v of faunaCache) if (!v.dom && !vistos.has(v.clave) && v.susto > 0 && !estado.mil.arrasados[v.clave]) { vistos.add(v.clave); out.push(v); }
-  const era = E.eraDe(estado.eco);
+  for (const v of faunaPorClave.values()) if (!v.dom && !vistos.has(v.clave) && !estado.mil.arrasados[v.clave] && (v.susto > 0 || (w && v.x > x0 && v.x < x1 && v.y > y0 && v.y < y1))) { vistos.add(v.clave); out.push(v); }
+  const era = E.eraDe(estado.eco); camposFauna.clear();
   for (const b of estado.eco.edificios) {
+    if (b.tipo === 'granja' && Math.abs(b.x - cam.x) < 60 && Math.abs(b.y - cam.y) < 60) for (const k of PA.camposDe(b)) camposFauna.add(k);
     if (b.tipo !== 'granja' || b.obra > 0 || b.x < x0 - 4 || b.x > x1 + 4 || b.y < y0 - 4 || b.y > y1 + 4) continue;
+    const [gw, gh] = HU.tam({ tipo: b.tipo }, b.rot ?? 0), gx = b.x + gw / 2, gy = b.y + gh + 0.8; // delante de la granja, no dentro
     FA.animalesDe(b.id, b.nivel, era).forEach((id, i) => {
       const k = `g${b.id}.${i}`;
-      const v = faunaPorClave.get(k) ?? { clave: k, id, x: b.x + 1, y: b.y + 1.5, flip: false, mueve: false, semilla: b.id * 31 + i, dom: true, hx: b.x + 1, hy: b.y + 1.5, vida: 1, vmax: 1, susto: 0, carga: 0, golpe: 0, cd: 0 };
+      const v = faunaPorClave.get(k) ?? { clave: k, id, x: gx, y: gy, flip: false, mueve: false, semilla: b.id * 31 + i, dom: true, hx: gx, hy: gy, vida: 1, vmax: 1, susto: 0, carga: 0, golpe: 0, cd: 0 };
       out.push(v);
     });
   }
@@ -16178,8 +16194,8 @@ function faunaViva(): AnimalVivo[] {
       }
     });
   }
-  faunaPorClave.clear();
-  for (const v of out) faunaPorClave.set(v.clave, v);
+  for (const v of out) { const q = v as AnimalVivo & { visto?: number }; q.visto = ahora; faunaPorClave.set(v.clave, q); }
+  for (const [k, v] of faunaPorClave) if (ahora - (v.visto ?? 0) > 90_000 || estado.mil.arrasados[k]) faunaPorClave.delete(k);
   faunaCache = out;
   return out;
 }
@@ -16188,7 +16204,14 @@ function pisableAnimal(id: FA.IdFauna, x: number, y: number) {
   if (d.hab === 'aire') return true;
   const t = M.tipoEn(Math.floor(x), Math.floor(y)), agua = TIPOS_AGUA.has(t);
   if (agua !== (d.hab === 'agua')) return false;
-  return d.hab === 'agua' || (M.VELOCIDAD[t] > 0 && !solido(x, y));
+  return d.hab === 'agua' || (M.VELOCIDAD[t] > 0 && !solido(x, y) && !troncoEn(x, y) && !camposFauna.has(K.clave(Math.floor(x), Math.floor(y))));
+}
+const camposFauna = new Set<number>(), troncos = new Map<number, [number, number] | 0>();
+/** v0.99.413: ¿hay aquí el tronco de un árbol? (mismo sitio que en la vista 3D: los animales pasan entre los árboles, no por dentro) */
+function troncoEn(x: number, y: number): boolean {
+  const i = Math.floor(x), j = Math.floor(y), k = K.clave(i, j); let q = troncos.get(k);
+  if (q === undefined) { if (troncos.size > 20000) troncos.clear(); q = MP.decoEn(i, j)?.m.startsWith('a_') ? [i + 0.5 + (M.azar(i, j, 78) - 0.5) * 0.46, j + 0.5 + (M.azar(i, j, 83) - 0.5) * 0.46] : 0; troncos.set(k, q); }
+  return q !== 0 && (x - q[0]) ** 2 + (y - q[1]) ** 2 < 0.12 && !M.estaDespejado(i, j);
 }
 /** v0.97: cada animal anda de verdad: pasea por su casa, se aparta si el Rey se acerca, huye a la carrera si le hieres
  *  (más despacio que el Rey: se le puede alcanzar) y las fieras se revuelven y cargan. */
@@ -16262,17 +16285,23 @@ function moverFauna(dt: number) {
     const d = FA.FAUNA[a.id];
     a.golpe = Math.max(0, a.golpe - dt); a.cd = Math.max(0, a.cd - dt);
     let tx: number, ty: number, vel: number;
+    if (a.dom && !a.corral) { // v0.99.413: los de la granja andan de verdad (antes atravesaban las casas)
+      const p = FA.paseo(a.hx, a.hy, a.semilla, ms, 2.4 + (a.semilla % 3) * 0.3, 0.8), mov = AND.andar(a, p.x, p.y, 1.2, dt, (x, y) => pisableAnimal(a.id, x, y) || (d.hab === 'agua' && !solido(x, y)));
+      a.mueve = mov > 0.2 * dt; if (mov > 0.25 * dt) AND.mirar(a, aIzq3(a.vx ?? 0, a.vy ?? 0), dt);
+      continue;
+    }
     if (a.dom) {
-      const p = FA.paseo(a.hx, a.hy, a.semilla, ms, a.corral ?? 2.4 + (a.semilla % 3) * 0.3, a.corral ? 0.5 : 0.8);
+      const p = FA.paseo(a.hx, a.hy, a.semilla, ms, a.corral ?? 1, 0.5);
       a.flip = aIzq3(p.dx, p.dy); a.mueve = p.mueve; a.x = p.x; a.y = p.y;
       continue;
     }
     const dr = Math.hypot(a.x - r.x, a.y - r.y);
-    const ecol = a.carga > 0 || dr < FA.DIST_SUSTO ? null : FA.intencion(a, salvajes);
+    const animo = d.huye && reyVivo && a.carga <= 0 ? AND.nervios(a, dr, FA.DIST_SUSTO, a.susto > 0, dt) : 'tranquilo';
+    const ecol = a.carga > 0 || animo === 'huye' ? null : FA.intencion(a, salvajes);
     if (a.susto > 0 && !a.dom && d.huye) for (const v of salvajes) if (v !== a && v.id === a.id && v.susto < 1 && Math.abs(v.x - a.x) < FA.DIST_MANADA && Math.abs(v.y - a.y) < FA.DIST_MANADA) v.susto = 1.5; // el susto se contagia a la manada
     if (a.carga > 0 && reyVivo) { // fiera herida: va a por el Rey
       a.carga -= dt;
-      tx = r.x; ty = r.y; vel = FA.velHuida(a.id) * 1.15;
+      tx = r.x; ty = r.y; vel = dr < 0.8 ? 0 : FA.velHuida(a.id) * 1.15;
       if (dr < 1.1 && a.cd <= 0) {
         a.cd = 1.3;
         const dano = FA.danoFiera(a.id) * (FL.activo(estado.efectos, 'piedra', ms) ? FL.MULT.piedra : 1);
@@ -16282,12 +16311,11 @@ function moverFauna(dt: number) {
         if (JG.ajustes.destellos) reyHerido = 0.35;
         if (estado.mil.rey.vida <= 0) { estado.mil.rey.vida = 1; avisar(`¡${d.nombre} te ha dejado malherido! Retírate y cúrate.`, 'mal'); a.carga = 0; a.susto = 3; }
       }
-    } else if (d.huye && (a.susto > 0 || dr < FA.DIST_SUSTO) && reyVivo) {
+    } else if (animo === 'huye') {
       a.susto = Math.max(0, a.susto - dt);
       const ux = dr > 0.01 ? (a.x - r.x) / dr : 1, uy = dr > 0.01 ? (a.y - r.y) / dr : 0;
       tx = a.x + ux * 3; ty = a.y + uy * 3;
-      vel = a.susto > 0 ? FA.velHuida(a.id) : FA.velHuida(a.id) * 0.4 * (1 - dr / FA.DIST_SUSTO) + 0.35; // de paseo se aparta sin prisa
-      if (Math.hypot(a.x - a.hx, a.y - a.hy) > 16 && a.susto <= 0) { tx = a.hx; ty = a.hy; vel = 1; } // no se aleja demasiado de su casa
+      vel = a.susto > 0 ? FA.velHuida(a.id) : FA.velHuida(a.id) * 0.4 * Math.max(0, 1 - dr / FA.DIST_SUSTO) + 0.45; // de paseo se aparta sin prisa
     } else if (ecol && ecol.tipo === 'huir') { // v0.99.301: el herbívoro se aparta de la fiera
       const ux = (a.x - ecol.x) / Math.max(0.01, ecol.d), uy = (a.y - ecol.y) / Math.max(0.01, ecol.d);
       tx = a.x + ux * 3; ty = a.y + uy * 3; vel = FA.velHuida(a.id) * (ecol.d < 3 ? 1 : 0.7);
@@ -16295,20 +16323,14 @@ function moverFauna(dt: number) {
     } else if (ecol && ecol.tipo === 'acechar' && Math.hypot(a.x - a.hx, a.y - a.hy) < 16) { // la fiera acecha despacio y se lanza de cerca
       tx = ecol.x; ty = ecol.y; vel = ecol.d > 3.5 ? 0.9 : ecol.d > 1.3 ? FA.velHuida(a.id) * 0.85 : 0;
       if (ecol.d <= FA.DIST_MORDISCO && a.cd <= 0) mordisco(a, ecol.v as AnimalVivo); // v0.99.301: la fiera caza de verdad
+    } else if (animo === 'quieto') { tx = a.x; ty = a.y; vel = 0; // se queda mirando al Rey un momento
     } else {
       const p = FA.paseo(a.hx, a.hy, a.semilla, ms, FA.radioPaseo(a.id), d.hab === 'aire' ? 1.6 : 1);
       tx = p.x; ty = p.y; vel = Math.hypot(a.x - p.x, a.y - p.y) > 1.5 ? 1.1 : 1.6; // vuelve andando a su paseo
     }
-    let [nx, ny] = FA.acercar(a.x, a.y, tx, ty, vel * dt);
-    if (!pisableAnimal(a.id, nx, ny)) { // rodea: prueba a deslizarse por un lado
-      const dx = nx - a.x, dy = ny - a.y;
-      if (pisableAnimal(a.id, a.x + dx, a.y)) ny = a.y; else if (pisableAnimal(a.id, a.x, a.y + dy)) nx = a.x;
-      else if (pisableAnimal(a.id, a.x - dy, a.y + dx)) { nx = a.x - dy; ny = a.y + dx; } else { nx = a.x; ny = a.y; }
-    }
-    const mov = Math.hypot(nx - a.x, ny - a.y);
+    const mov = AND.andar(a, tx, ty, vel, dt, (x, y) => pisableAnimal(a.id, x, y));
     a.mueve = mov > 0.2 * dt;
-    if (mov > 0.25 * dt) a.flip = aIzq3(nx - a.x, ny - a.y);
-    a.x = nx; a.y = ny;
+    if (mov > 0.25 * dt) AND.mirar(a, aIzq3(a.vx ?? 0, a.vy ?? 0), dt);
     if (a.susto > 0 && mov > 0 && Math.random() < dt * 8 && d.hab === 'tierra') JG.estallido(a.x, a.y, 1, JG.COLOR.polvo, 0.8, { g: -0.5, vida: 0.4, t: 0.12 });
   }
 }
@@ -18684,7 +18706,7 @@ function pintarAccion() {
   $('b-grito').classList.toggle('espera', estado.reino.gritoCd > 0);
   if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); btn.hidden = !t; }
   // primera vez cerca de un nido: explicar la domesticación
-  if (!estado.logros.nidoVisto && !enInicio) {
+  if (!estado.logros.nidoVisto && !enInicio && E.tiene(estado.eco, 'criadero')) { // v0.99.413: capturar no sirve de nada sin criadero
     const n = nidosFuera(r.x - 14, r.y - 14, r.x + 14, r.y + 14)[0];
     if (n) {
       estado.logros.nidoVisto = true;
@@ -18930,7 +18952,7 @@ function descubrirCerca(dt: number) {
   const r = estado.rey;
   for (const a of faunaViva()) {
     if (Math.hypot(a.x - r.x, a.y - r.y) > DS.DIST_VISTA) continue;
-    if (DS.descubrir(estado.descubierto, DS.claveFauna(a.id))) avisar(`🔍 Descubierto: ${FA.FAUNA[a.id].nombre} (${DS.rarezaDe(FA.FAUNA[a.id].peso)})`, 'bien');
+    if (DS.descubrir(estado.descubierto, DS.claveFauna(a.id))) avisar(`Descubierto: ${FA.FAUNA[a.id].nombre}${a.dom ? '' : ` (${DS.rarezaDe(FA.FAUNA[a.id].peso)})`}`, 'bien');
   }
   for (const u of estado.mil.unidades) if (u.imperio && DS.descubrir(estado.descubierto, DS.claveImperio(u.imperio))) avisar('🏰 ¡Descubres quién te ataca!', 'mal');
   for (const f of fortalezas()) {
@@ -19142,7 +19164,7 @@ function vidaSocial(dt: number) {
   { const v = efVoc(); eco.oroMult += v.oro; eco.comidaMult += v.comida; eco.prodMult *= 1 + v.prod; eco.consumoMult += v.consumo; eco.ajusteAnimo += v.animo; eco.ataqueMult += v.ataque; // v0.99.366
     if (estado.vocacion.actual === 'financiera') eco.rec.oro += VOC.interes(eco.rec.oro, VOC.nivel(ptsVoc()[estado.vocacion.actual])) * paso / 60; } // v0.99.364: conciencia del Rey
   { const fe = ED.efectos(estado.edictos); eco.oroMult += fe.oro; eco.comidaMult += fe.comida; eco.consumoMult += fe.consumo; eco.ataqueMult += fe.ataque; eco.prodMult *= 1 + fe.prod; eco.ajusteAnimo += fe.animo; } // v0.99.25: edictos del Rey
-  { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
+  if (RTM.activa(eco, 'forasteros')) { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
   tickPueblo(paso);
   {
     const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.hayAgua(eco), paso, Math.random, E.desbloqueado(eco, 'bomberos', estado.ciudad!.nivel) && RTM.activa(eco, 'incendios'), RTM.activa(eco, 'crimen'));
@@ -19215,7 +19237,7 @@ function vidaSocial(dt: number) {
     { // v0.99.90: acogida, refugiados, marca y ceremonias
       const en = entAco(eco), a = estado.emerg.aco;
       if (estado.ciudad && !enInicio) {
-        const ra = ACO.tick(a, en, paso);
+        const ra = RTM.activa(eco, 'forasteros') ? ACO.tick(a, en, paso) : { avisos: [], pob: 0, oro: 0 } as ACO.Res;
         if (ra.pob) eco.poblacion += ra.pob;
         for (const m of ra.avisos) avisar(m, /rechaza|no hay casas|solo caben|Peleas/.test(m) ? 'mal' : 'bien');
         if (ra.avisos.length) { firmaCiu = ''; guardar(); }
@@ -19388,7 +19410,7 @@ function vidaSocial(dt: number) {
       const fe = FE50.sumar(nf), pr = estado.emerg.pres, ahora = Date.now();
       if (estado.ciudad && !enInicio) {
         const expl = FE50.hayExplicacion(nf, !!nv.observatorio, !!nv.templo);
-        for (const m of FE50.tick(pr, ahora, expl)) { avisar(m, pr.explicado ? 'bien' : 'mal'); firmaCiu = ''; }
+        if (RTM.activa(eco, 'augurios')) for (const m of FE50.tick(pr, ahora, expl)) { avisar(m, pr.explicado ? 'bien' : 'mal'); firmaCiu = ''; }
         if (fe.crimen) estado.emerg.crimen = Math.max(0, estado.emerg.crimen - (fe.crimen * paso) / 60);
         if (fe.salud) estado.emerg.enfermos = Math.max(0, estado.emerg.enfermos - (fe.salud * paso) / 600);
       }

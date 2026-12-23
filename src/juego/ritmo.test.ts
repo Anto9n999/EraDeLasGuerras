@@ -10,6 +10,10 @@ describe('Ritmo del reino', () => {
     e.poblacion = 30; RI.paso(e, 41 * 60);
     expect(RI.activa(e, 'hordas')).toBe(true); expect(RI.activa(e, 'noches')).toBe(true); expect(RI.activa(e, 'crimen')).toBe(false);
   });
+  it('v0.99.413: los primeros minutos son tranquilos y lo nuevo llega de uno en uno', () => {
+    const e = eco(); e.poblacion = 60; expect(RI.paso(e, 4 * 60 + 50)).toEqual([]);
+    for (let k = 0; k < 150; k++) expect(RI.paso(e, 30).length).toBeLessThanOrEqual(2);
+  });
   it('avisa antes y al llegar, una sola vez', () => {
     const e = eco(); e.poblacion = 1000;
     const a = RI.paso(e, 6 * 60); expect(a.some((x) => x.startsWith('Pronto') && x.includes('saurios'))).toBe(true);

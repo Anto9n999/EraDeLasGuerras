@@ -13,7 +13,7 @@ import { EQUIPO } from './heroes';
 import { ARMAS, ARMADURAS, ORDEN_ARMAS, ORDEN_ARMADURAS } from './arsenal';
 import { TEC, RAMAS, ORDEN_TEC } from './tecnologia';
 import { HAB, ORDEN_HAB, RAMAS_HAB } from './habilidades';
-import { NODOS as NODOS_ARB, previo as previoArb, ARBOLES } from './arboles';
+import { NODOS as NODOS_ARB, previo as previoArb, textoNodo, ARBOLES } from './arboles';
 import type { IdSaber } from './islas';
 import { esPolar } from './ascenso';
 import { esHielo } from './tropasHielo';
@@ -192,7 +192,7 @@ function construir(): NodoS[] {
     const sector = SECTOR_ARB[n.arbol] ?? 'rey', gid = `agr:${n.arbol}:${n.rama}`;
     if (!M.has(gid)) pon({ id: gid, nombre: n.rama.replace(/^./, (c) => c.toUpperCase()), tipo: 'grupo', sector, padre: 'sec:' + sector, ref: n.arbol, desc: `${ARBOLES.find((a) => a.id === n.arbol)?.nombre ?? ''}: rama ${n.rama}.` }, true);
     const pv = previoArb(n);
-    pon({ id: 'arb:' + n.id, nombre: n.nombre, tipo: 'arb', sector, padre: pv && M.has('arb:' + pv.id) ? 'arb:' + pv.id : gid, ref: n.id, era: Math.min(5, 1 + n.fila), saberes: n.saberes, mat: n.mat, desc: n.desc ?? '' });
+    pon({ id: 'arb:' + n.id, nombre: n.nombre, tipo: 'arb', sector, padre: pv && M.has('arb:' + pv.id) ? 'arb:' + pv.id : gid, ref: n.id, era: Math.min(5, 1 + n.fila), saberes: n.saberes, mat: n.mat, desc: textoNodo(n).replace(/^./, (c) => c.toUpperCase()) });
   }
   // ---- v0.99.287: EL CUERPO DEL REY: cada estadística sube por niveles, tres por era, de la Era Tribal a la Polar ----
   pon({ id: 'grp:rey:cuerpo', nombre: 'Cuerpo del Rey', tipo: 'grupo', sector: 'rey', padre: 'sec:rey', ref: 'cuerpo', desc: 'Entrenamiento del Rey: vida, fuerza, velocidad, defensa, aguante, destreza y recuperación. Tres niveles por era; los últimos, en la Era Polar.' }, true);
@@ -286,8 +286,8 @@ export const HITO_DE: Record<string, number> = {};
 HITOS.forEach((h, i) => { for (const id of h.eds) HITO_DE[id] = i; });
 /** Puntos que cuesta un punto del árbol (los edificios no cuestan: van por hitos). */
 export function puntosDe(n: NodoS): number {
-  if (n.tipo === 'raiz' || n.tipo === 'sector' || n.tipo === 'ed') return 0;
-  if (n.tipo === 'pieza' || n.tipo === 'grupo') return 1;
+  if (n.tipo === 'raiz' || n.tipo === 'sector' || n.tipo === 'ed' || n.tipo === 'grupo') return 0; // v0.99.413: las ramas no dan nada por sí solas, así que ya no cuestan: se abren solas
+  if (n.tipo === 'pieza') return 1;
   return 1 + Math.floor((n.era - 1) / 2);
 }
 for (const n of NODOS_S) n.coste = puntosDe(n);
@@ -311,7 +311,7 @@ export function nivelDe(xp: number) { let n = 1; while (n < NIVEL_MAX && xp >= x
 
 /** Lo que se sabe al empezar una partida. */
 export function nuevo(): Saber {
-  const ap = new Set<string>(['raiz', ...SECTORES.map((s) => 'sec:' + s.id)]);
+  const ap = new Set<string>(['raiz']); // los sectores se abren solos (LLAVE_SECTOR)
   for (const id of INICIALES) if (NODO_S[id]) for (const a of antepasados(id)) ap.add(a);
   return { ap: [...ap], fama: {}, xp: 0, nivel: 1, pd: 4, hitos: 0, vh: VERSION_HITOS }; // un empujón para los primeros pasos
 }
@@ -322,7 +322,28 @@ export function normalizar(s: Saber) {
   s.nivel = nivelDe(s.xp); s.hitos = 0;
   let pd = 4; for (let l = 2; l <= s.nivel; l++) pd += puntosNivel(l); s.pd = pd;
 }
-export const sabido = (s: Saber, id: string) => s.ap.includes(id);
+/** v0.99.413: cada sector del árbol se abre cuando empieza a servir para algo (con un edificio que llega con la población). */
+export const LLAVE_SECTOR: Partial<Record<IdSector, string>> = { ejercito: 'ed:cuartel', saber: 'ed:mercado', bestias: 'ed:criadero', mar: 'ed:puerto' };
+const cacheAp = new WeakMap<string[], { n: number; s: Set<string>; sec: Set<string> }>();
+function conjunto(s: Saber) {
+  let c = cacheAp.get(s.ap);
+  if (!c || c.n !== s.ap.length) {
+    c = { n: s.ap.length, s: new Set(s.ap), sec: new Set() };
+    for (const id of s.ap) { const n = NODO_S[id]; if (n?.sector && n.tipo !== 'sector' && n.tipo !== 'grupo' && n.tipo !== 'ed') c.sec.add(n.sector); } // si ya sabe algo de un sector, lo tiene abierto
+    cacheAp.set(s.ap, c);
+  }
+  return c;
+}
+export function sectorAbierto(s: Saber, id: IdSector): boolean { const k = LLAVE_SECTOR[id], c = conjunto(s); return !k || c.s.has(k) || c.sec.has(id); }
+/** Qué falta para que se abra un sector (texto corto). */
+export function faltaSector(id: IdSector): string { const k = LLAVE_SECTOR[id]; if (!k) return ''; const h = HITOS[HITO_DE[k]]; return `Se abre con ${h.pob} habitantes${h.era > 1 ? ` en la ${nombreEra(h.era)}` : ''} (${NODO_S[k].nombre}).`; }
+/** Los sectores y las ramas no se compran: se abren solos cuando se cumple lo que piden. */
+export function sabido(s: Saber, id: string): boolean {
+  const c = conjunto(s), n = NODO_S[id]; if (!n) return c.s.has(id);
+  if (n.tipo === 'sector') return sectorAbierto(s, n.sector!);
+  if (n.tipo === 'grupo') return c.s.has(id) || (sabido(s, n.padre!) && n.req.every((r) => !NODO_S[r] || sabido(s, r)));
+  return c.s.has(id);
+}
 
 /** Suma experiencia al reino (la rama da igual; las de cada arma o armadura cuentan la mitad, porque repiten la de combate).
  *  Devuelve cuántos niveles se han subido (cada uno da puntos). */
@@ -379,6 +400,8 @@ export function motivoNo(s: Saber, id: string, c: Ctx): string | null {
   if (sabido(s, id)) return 'Ya lo sabes.';
   if (n.tipo === 'ed' && n.era === ERA_POLAR) return `Llega en la Era Polar: ${REQUISITO[n.ref as TipoEd]?.hallazgo === 'era_polar' ? 'se abre en cuanto tu pueblo entre en la Era Polar (al llegar al continente helado)' : REQUISITO[n.ref as TipoEd]?.hallazgo === 'forja' ? 'descubre la forja de los Antiguos en las ruinas del continente helado' : 'se abre con lo que logres en el continente helado (reinos del hielo, vuelo polar, princesas del norte)'}.`;
   if (n.tipo === 'ed') { const h = HITOS[HITO_DE[id]]; return h ? `Se abre solo al llegar a ${h.pob} habitantes (hito «${h.nombre}»${h.era > 1 ? `, en la ${['', 'Era Tribal', 'Era del Hierro', 'Era del Vapor', 'Era Industrial', 'Era del Éter'][h.era]}` : ''}).` : 'Se abre con la población.'; }
+  if (n.sector && !sectorAbierto(s, n.sector)) return `${SECTOR[n.sector].nombre}: ${faltaSector(n.sector).replace(/^S/, 's')}`;
+  if (n.padre && NODO_S[n.padre].tipo === 'grupo' && !sabido(s, n.padre)) return motivoNo(s, n.padre, c);
   if (n.padre && !sabido(s, n.padre)) return `Antes aprende «${NODO_S[n.padre].nombre}».`;
   const falta = n.req.filter((r) => NODO_S[r] && !sabido(s, r));
   if (falta.length) return `Antes ${falta.map((r) => NODO_S[r].tipo === 'ed' ? `ten «${NODO_S[r].nombre}» (llega con la población)` : `aprende «${NODO_S[r].nombre}»`).join(' y ')}.`;
@@ -406,3 +429,6 @@ export function migrar(ya: string[], era: number): Saber {
 }
 /** Cuántos puntos tiene el árbol y cuántos se saben. */
 export const total = () => NODOS_S.length;
+/** los que se aprenden de verdad (sin el centro, los sectores ni las ramas) */
+export const esReal = (n: NodoS) => n.tipo !== 'raiz' && n.tipo !== 'sector' && n.tipo !== 'grupo';
+export const TOTAL_REAL = NODOS_S.filter(esReal).length;

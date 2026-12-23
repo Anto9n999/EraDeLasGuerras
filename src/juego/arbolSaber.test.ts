@@ -93,6 +93,14 @@ describe('Árbol del Saber', () => {
     expect(AS.motivoNo(s, 'rs:vida:16', c)).toMatch(/Era Polar/);
     expect(AS.motivoNo(s, 'rs:vida:16', { era: 5, polar: true })).toBeNull();
   });
+  it('v0.99.413: las ramas no cuestan y los sectores se abren cuando sirven', () => {
+    const s = AS.nuevo(), c = { era: 1 }; s.pd = 50;
+    for (const n of AS.NODOS_S) if (n.tipo === 'grupo') expect(n.coste, n.id).toBe(0);
+    expect(AS.motivoNo(s, 'tr:lancero', c)).toMatch(/11 habitantes/); expect(AS.sabido(s, 'sec:ejercito')).toBe(false); expect(AS.sabido(s, 'sec:rey')).toBe(true);
+    AS.alcanzarHitos(s, 11, 1); expect(AS.motivoNo(s, 'tr:lancero', c)).toBeNull(); expect(AS.aprender(s, 'tr:lancero', c)).toBe(true);
+    expect(AS.motivoNo(s, 'tec:doma', c)).toMatch(/24 habitantes/); expect(AS.sabido(s, 'sec:mar')).toBe(false);
+    for (const k of Object.values(AS.LLAVE_SECTOR)) expect(AS.HITO_DE[k!], k).toBeGreaterThanOrEqual(0);
+  });
   it('todas las eras tienen bastante que aprender (sin contar piezas sueltas del Rey)', () => {
     for (let e = 1; e <= 6; e++) expect(AS.NODOS_S.filter((n) => n.era === e && n.tipo !== 'pieza').length, `era ${e}`).toBeGreaterThanOrEqual(30);
   });

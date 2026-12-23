@@ -2521,3 +2521,30 @@ body.sin-anim #carta-hito { animation: none; }
 #barra-campos[hidden] { display: none; }
 #barra-campos .bt { padding: 8px 12px; border: 2px solid #1a1008; border-radius: 8px; background: #ccb281; color: #4d3219; font-size: 14px; cursor: pointer; white-space: nowrap; }
 #barra-campos .bt.ok { background: #3f7a2a; color: #fff; font-weight: bold; }
+
+/* ===== v0.99.413: la guía del Árbol del Saber (lo primero que se ve) ===== */
+.tab-saber .ts-guia { display: none; position: absolute; inset: 58px 0 0; overflow: auto; overscroll-behavior: contain; padding: 14px max(16px, calc(50% - 550px)) 32px; color: var(--ci-t); }
+.tab-saber.con-guia { background: #1b120c; } .tab-saber.con-guia > canvas, .tab-saber.con-guia .ts-fama, .tab-saber.con-guia .ts-centro { display: none; }
+.tab-saber.con-guia .ts-guia { display: block; }
+.tab-saber .ts-guia canvas { position: static; inset: auto; cursor: inherit; } .tab-saber .ts-guia article canvas { position: absolute; inset: 24px auto auto 14px; }
+.ts-guia h3 { margin: 22px 0 10px; font: 600 21px/1.1 var(--f-titulo); color: var(--ci-o); }
+.ts-guia small { display: block; font-size: 13px; line-height: 1.35; color: var(--ci-s); }
+.ts-guia .tg-pts { display: grid; grid-template-columns: auto 1fr minmax(220px, 360px); align-items: center; gap: 6px 16px; }
+.ts-guia .tg-pts strong { font: 600 46px/1 var(--f-titulo); color: var(--ci-o); } .ts-guia .tg-pts b { font-size: 16px; }
+.ts-guia .tg-niv .ts-barra { display: block; width: 100%; margin: 4px 0; background: #0007; border-color: var(--ci-l); }
+.ts-guia .tg-cons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ts-guia article { position: relative; display: flex; flex-direction: column; padding: 14px 14px 14px 98px; min-height: 168px; background: var(--ci-f2); border: 2px solid var(--ci-b); box-shadow: inset 0 0 0 1px var(--ci-l), inset 0 5px 0 -1px var(--sec); border-radius: 4px; }
+.ts-guia article .tg-ic { position: absolute; left: 14px; top: 24px; width: 72px; height: 72px; }
+.ts-guia article h4 { margin: 0 0 4px; font: 600 19px/1.15 var(--f-titulo); color: var(--ci-t); }
+.ts-guia p { margin: 0 0 6px; font-size: 14.5px; line-height: 1.35; } .ts-guia .tg-da { color: var(--ci-bien); } .ts-guia .tg-pq { flex: 1; }
+.ts-guia button.primario { align-self: start; padding: 7px 14px; font: 600 15px var(--f-texto); color: #2a1a08; background: var(--ci-o); border: 1px solid #fff0b0; border-radius: 3px; box-shadow: 0 2px 0 #0008; white-space: nowrap; }
+.ts-guia button.primario:hover { filter: brightness(1.1); }
+.ts-guia .tg-falta { color: var(--ci-mal); }
+.ts-guia .tg-secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 8px; }
+.ts-guia .tg-sec { display: grid; grid-template-columns: 40px 1fr; gap: 0 10px; align-items: center; text-align: left; padding: 9px 12px; color: var(--ci-t); background: var(--ci-f2); border: 2px solid var(--ci-b); box-shadow: inset 5px 0 0 var(--sec); border-radius: 4px; }
+.ts-guia .tg-sec .tg-ic { grid-row: 1 / 3; width: 40px; height: 40px; } .ts-guia .tg-sec b { font-size: 16px; }
+.ts-guia .tg-sec:hover:not(:disabled) { background: var(--ci-f3); } .ts-guia .tg-sec.sel { background: var(--ci-f3); border-color: var(--ci-o); }
+.ts-guia .tg-sec.cerrado { opacity: 1; background: #20160f; box-shadow: inset 5px 0 0 #4a3a2a; cursor: default; } .ts-guia .tg-sec.cerrado b { color: var(--ci-s); } .ts-guia .tg-sec.cerrado .tg-ic { filter: grayscale(1) brightness(0.55); }
+.ts-guia .tg-lista > div { display: grid; grid-template-columns: 40px 1fr minmax(0, auto); gap: 12px; align-items: center; padding: 7px 10px; background: #251a11; box-shadow: inset 5px 0 0 var(--sec); margin-bottom: 4px; }
+.ts-guia .tg-lista .tg-ic { width: 40px; height: 40px; } .ts-guia .tg-lista .tg-falta { max-width: 230px; text-align: right; }
+@media (max-width: 860px) { .ts-guia .tg-cons { grid-template-columns: 1fr; } .ts-guia .tg-pts { grid-template-columns: auto 1fr; } .ts-guia .tg-niv { grid-column: 1 / 3; } .ts-guia article { min-height: 120px; } .tab-saber .ts-guia { top: 96px; } }

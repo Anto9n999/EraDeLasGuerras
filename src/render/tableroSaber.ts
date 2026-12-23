@@ -2,6 +2,7 @@
 // direcciones. Se arrastra para moverse, se acerca con la rueda o pellizcando, y al tocar un punto se ve qué da y cuánto cuesta.
 import * as SAB from '../juego/arbolSaber';
 import { ERAS, type Saber } from '../juego/economia';
+import { consejos, disponibles, type Situacion } from '../juego/consejoSaber';
 
 export interface OpcTablero {
   saber: () => Saber; ctx: () => SAB.Ctx;
@@ -11,6 +12,7 @@ export interface OpcTablero {
   sonar: (n: string) => void;
   /** habitantes ahora (para el siguiente hito de población) */ pob?: () => number;
   /** v0.99.285: la próxima novedad del reino (ritmo.ts), en texto */ novedad?: () => string;
+  /** v0.99.413: cómo va el reino, para aconsejar */ situacion: () => Situacion;
   /** botón extra en la cabecera (bestiario e ingenios) */ extra?: { texto: string; f: () => void };
 }
 interface Pos { x: number; y: number; a: number }
@@ -84,15 +86,17 @@ export function abrirTablero(o: OpcTablero): () => void {
   const P = colocar();
   const fondo = document.createElement('div'); fondo.className = 'tab-saber'; fondo.dataset.test = 'tablero-saber';
   fondo.innerHTML = `<canvas></canvas>
-    <div class="ts-cab"><b>Árbol del Saber</b><span class="ts-cuenta"></span><input class="ts-busca" placeholder="Buscar (espada, cuartel, arquero...)" data-test="saber-busca"><button class="ts-centro">Centro</button>${o.extra ? '<button class="ts-extra">' + o.extra.texto + '</button>' : ''}<button class="ts-cerrar primario">Cerrar · Esc</button></div>
-    <div class="ts-fama"></div><div class="ts-ficha" hidden></div>`;
+    <div class="ts-cab"><b>Árbol del Saber</b><span class="ts-cuenta"></span><input class="ts-busca" placeholder="Buscar (espada, cuartel, arquero...)" data-test="saber-busca"><button class="ts-modo" data-test="saber-modo"></button><button class="ts-centro">Centro</button>${o.extra ? '<button class="ts-extra">' + o.extra.texto + '</button>' : ''}<button class="ts-cerrar primario">Cerrar · Esc</button></div>
+    <div class="ts-guia" data-test="saber-guia"></div><div class="ts-fama"></div><div class="ts-ficha" hidden></div>`;
   document.body.appendChild(fondo);
   const cv = fondo.querySelector('canvas')!, g = cv.getContext('2d')!, ficha = fondo.querySelector<HTMLDivElement>('.ts-ficha')!;
   const dpr = Math.min(2, devicePixelRatio || 1);
-  let W = 0, H = 0, cx = 0, cy = 0, z = 0, sel = '', marcados = new Set<string>(), pedido = 0;
+  let W = 0, H = 0, cx = 0, cy = 0, z = 0, sel = '', marcados = new Set<string>(), pedido = 0, guia = true;
   const tam = () => { W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr); cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; };
   tam(); z = (Math.min(W, H) / 2 / 900); // empieza viendo el centro y los primeros anillos
-  const pinta = () => { if (!pedido) pedido = requestAnimationFrame(dibujar); };
+  // v0.99.413: en el árbol entero no se dibuja lo que aún no toca: sectores cerrados y eras a más de una de distancia
+  const seVe = (n: SAB.NodoS, s: Saber, c: SAB.Ctx) => n.tipo === 'raiz' || n.tipo === 'sector' || marcados.has(n.id) || n.id === sel || (SAB.sabido(s, 'sec:' + n.sector) && (SAB.eraAbierta(n.era, c) || n.era === Math.min(5, c.era + 1)));
+  const pinta = () => { if (guia) return; if (!pedido) pedido = requestAnimationFrame(dibujar); };
   const aPant = (x: number, y: number) => [W / 2 + (x - cx) * z, H / 2 + (y - cy) * z];
 
   function dibujar() {
@@ -123,7 +127,7 @@ export function abrirTablero(o: OpcTablero): () => void {
     const m = 40 * dpr, dentro = (x: number, y: number) => x > -m && y > -m && x < W + m && y < H + m;
     // ramas
     for (const n of SAB.NODOS_S) {
-      if (!n.padre) continue;
+      if (!n.padre || !seVe(n, s, ctx)) continue;
       const a = P[n.id], b = P[n.padre], [x1, y1] = aPant(a.x, a.y), [x2, y2] = aPant(b.x, b.y);
       if (!dentro(x1, y1) && !dentro(x2, y2)) continue;
       const sab = SAB.sabido(s, n.id), col = n.sector ? SAB.SECTOR[n.sector].color : '#fff';
@@ -135,7 +139,7 @@ export function abrirTablero(o: OpcTablero): () => void {
     g.textAlign = 'center'; g.textBaseline = 'top'; g.font = `${Math.round(11 * dpr)}px sans-serif`;
     const rotulos: { n: SAB.NodoS; x: number; y: number; e: number }[] = [];
     for (const n of SAB.NODOS_S) {
-      const p = P[n.id], [x, y] = aPant(p.x, p.y); if (!dentro(x, y)) continue;
+      const p = P[n.id], [x, y] = aPant(p.x, p.y); if (!dentro(x, y) || !seVe(n, s, ctx)) continue;
       const e = estadoDe(s, n.id, ctx), col = n.sector ? SAB.SECTOR[n.sector].color : '#f2c230';
       const grande = n.tipo === 'raiz' ? 2.4 : n.tipo === 'sector' ? 1.8 : n.tipo === 'grupo' ? 1.25 : 1, r = rp * grande;
       g.globalAlpha = SAB.eraAbierta(n.era, ctx) ? 1 : 0.45;
@@ -159,14 +163,14 @@ export function abrirTablero(o: OpcTablero): () => void {
     rotulos.sort((p, q) => pri(p) - pri(q));
     const ocupado: number[][] = [], alto = 13 * dpr;
     for (const q of rotulos) {
-      const t = q.n.nombre.length > 22 ? q.n.nombre.slice(0, 21) + '…' : q.n.nombre, w = g.measureText(t).width + 6 * dpr, x0 = q.x - w / 2;
+      const t = q.n.tipo === 'sector' && q.e !== 2 ? `${q.n.nombre} · cerrado` : q.n.nombre.length > 22 ? q.n.nombre.slice(0, 21) + '…' : q.n.nombre, w = g.measureText(t).width + 6 * dpr, x0 = q.x - w / 2;
       if (ocupado.some((o) => x0 < o[2] && x0 + w > o[0] && q.y < o[3] && q.y + alto > o[1])) continue;
       ocupado.push([x0, q.y, x0 + w, q.y + alto]);
       g.fillStyle = q.e === 2 ? '#fff6dc' : q.e === 1 ? '#ffe680' : 'rgba(220,210,190,0.6)';
       g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 3 * dpr; g.strokeText(t, q.x, q.y); g.fillText(t, q.x, q.y);
     }
     // cabecera: cuántos sabes y la fama de cada sector
-    fondo.querySelector('.ts-cuenta')!.textContent = `${s.ap.length} de ${SAB.total()} puntos aprendidos`;
+    fondo.querySelector('.ts-cuenta')!.textContent = `${s.ap.filter((x) => SAB.NODO_S[x] && SAB.esReal(SAB.NODO_S[x])).length} de ${SAB.TOTAL_REAL} aprendidos`;
     // v0.99.284: nivel del reino, experiencia, puntos por gastar y siguiente hito de población
     SAB.normalizar(s);
     const nv = s.nivel ?? 1, x0 = SAB.xpPara(nv), x1 = SAB.xpPara(nv + 1), pr = Math.max(0, Math.min(1, ((s.xp ?? 0) - x0) / Math.max(1, x1 - x0))), hs = SAB.siguienteHito(s), pob = Math.floor(o.pob?.() ?? 0);
@@ -186,7 +190,7 @@ export function abrirTablero(o: OpcTablero): () => void {
       <p>${n.desc || ''}</p>
       ${n.tipo === 'ed' ? `<p>Los edificios no se compran: llegan con la población.${rec ? ` Al aprender pide ${rec}.` : ''}</p>` : n.coste ? `<p>Cuesta <b>${n.coste}</b> punto${n.coste > 1 ? 's' : ''} (tienes ${s.pd ?? 0}).${rec ? ` Y ${rec}.` : ''}</p>` : ''}
       ${req ? `<p class="sub">También pide: ${req}</p>` : ''}
-      ${sab ? '<p class="ok"><b>Ya lo sabes.</b></p>' : n.tipo === 'ed' ? `<p class="no">${no}</p>` : `<button class="primario ts-aprender" data-test="saber-aprender" ${no ? 'disabled' : ''}>Aprender</button>${no ? `<p class="no">${no}</p>` : ''}`}`;
+      ${sab ? `<p class="ok"><b>${SAB.esReal(n) ? 'Ya lo sabes.' : 'Abierta.'}</b></p>` : n.tipo === 'ed' || !SAB.esReal(n) ? `<p class="no">${no}</p>` : `<button class="primario ts-aprender" data-test="saber-aprender" ${no ? 'disabled' : ''}>Aprender</button>${no ? `<p class="no">${no}</p>` : ''}`}`;
     ficha.hidden = false;
     ficha.querySelector('.ts-aprender')?.addEventListener('click', () => {
       const err = o.aprender(id); if (err) { o.sonar('error'); ficha.querySelector('.no')?.remove(); ficha.insertAdjacentHTML('beforeend', `<p class="no">${err}</p>`); return; }
@@ -194,7 +198,46 @@ export function abrirTablero(o: OpcTablero): () => void {
     });
     pinta();
   }
-  const irA = (id: string, acercar = true) => { const p = P[id]; if (!p) return; cx = p.x; cy = p.y; if (acercar) z = Math.max(z, 1.1); mostrar(id); };
+  const irA = (id: string, acercar = true) => { ponerModo(false); const p = P[id]; if (!p) return; cx = p.x; cy = p.y; if (acercar) z = Math.max(z, 1.1); mostrar(id); };
+
+  // ---------- v0.99.413: LA GUÍA (lo primero que se ve): tres consejos, los sectores y lo que se puede aprender en cada uno ----------
+  const caja = fondo.querySelector<HTMLDivElement>('.ts-guia')!, bModo = fondo.querySelector<HTMLButtonElement>('.ts-modo')!; let secSel: SAB.IdSector | '' = '';
+  const dib = (id: string) => `<canvas class="tg-ic" width="96" height="96" data-ic="${id}"></canvas>`;
+  const pts = (n: number) => `${n} punto${n === 1 ? '' : 's'}`;
+  const boton = (n: SAB.NodoS, falta: string | null) => falta ? `<small class="tg-falta">${falta}</small>` : `<button class="primario" data-apr="${n.id}">Aprender · ${pts(n.coste)}</button>`;
+  function pintarGuia() {
+    const s = o.saber(), c = o.ctx(), q = o.situacion(); SAB.normalizar(s);
+    const nv = s.nivel ?? 1, x0 = SAB.xpPara(nv), x1 = SAB.xpPara(nv + 1), pr = Math.max(0, Math.min(1, ((s.xp ?? 0) - x0) / Math.max(1, x1 - x0))), hs = SAB.siguienteHito(s), pd = s.pd ?? 0;
+    const L = consejos(s, c, q);
+    const tarj = L.map((k) => { const n = SAB.NODO_S[k.id]; return `<article style="--sec:${SAB.SECTOR[n.sector!].color}">${dib(n.id)}<small>${SAB.SECTOR[n.sector!].nombre}</small><h4>${n.nombre}</h4><p class="tg-da">${n.desc}</p><p class="tg-pq">${k.porque}</p>${boton(n, k.falta)}</article>`; }).join('');
+    const secs = SAB.SECTORES.map((x) => {
+      const ab = SAB.sectorAbierto(s, x.id), n = ab ? disponibles(s, c, x.id).length : 0;
+      return `<button class="tg-sec ${ab ? '' : 'cerrado'} ${secSel === x.id ? 'sel' : ''}" data-sec="${x.id}" style="--sec:${x.color}" ${ab ? '' : 'disabled'}>${dib('sec:' + x.id)}<b>${x.nombre}</b><small>${ab ? (n ? `${n} por aprender` : 'Al día') : SAB.faltaSector(x.id)}</small></button>`; }).join('');
+    let lista = '';
+    if (secSel) {
+      const l = disponibles(s, c, secSel, q.util), ver = l.slice(0, 24);
+      lista = `<section class="tg-lista"><h3>${SAB.SECTOR[secSel].nombre}: lo que puedes aprender ahora</h3>${ver.map((n) => `<div style="--sec:${SAB.SECTOR[n.sector!].color}">${dib(n.id)}<span><b>${n.nombre}</b><small>${n.desc}</small></span>${boton(n, SAB.motivoNo(s, n.id, c))}</div>`).join('') || '<p>Nada nuevo por ahora: lo siguiente llega al cambiar de era.</p>'}${l.length > ver.length ? `<p>Y ${l.length - ver.length} más: míralas en el árbol entero o con el buscador.</p>` : ''}</section>`;
+    }
+    caja.innerHTML = `<div class="tg-pts"><strong>${pd}</strong><span><b>${pd === 1 ? 'punto' : 'puntos'} para gastar</b><small>Ganas más al subir de nivel (construir, pelear, cazar) y al crecer el pueblo.</small></span>
+        <span class="tg-niv"><b>Nivel ${nv}</b><i class="ts-barra"><i style="width:${Math.round(pr * 100)}%"></i></i><small>${hs ? `Con ${hs.pob} habitantes${hs.era > c.era ? `, en la ${ERAS[hs.era - 1].nombre}` : ''}: ${hs.eds.map((e) => SAB.NODO_S[e].nombre).slice(0, 4).join(', ')}` : 'Todos los edificios abiertos'}</small></span></div>
+      <h3>Te conviene ahora</h3><div class="tg-cons">${tarj}</div><h3>Por ramas</h3><div class="tg-secs">${secs}</div>${lista}`;
+    caja.querySelectorAll<HTMLCanvasElement>('canvas[data-ic]').forEach((k) => {
+      const ic = o.icono(SAB.NODO_S[k.dataset.ic!]); if (!ic) return;
+      const pon = () => { const w = (ic as HTMLCanvasElement).width || 16, h = (ic as HTMLCanvasElement).height || 16, f0 = 96 / Math.max(w, h), f = f0 >= 1 ? Math.max(1, Math.floor(f0)) : f0, d = k.getContext('2d')!; d.clearRect(0, 0, 96, 96); d.imageSmoothingEnabled = f < 1; d.drawImage(ic, Math.round((96 - w * f) / 2), Math.round((96 - h * f) / 2), w * f, h * f); };
+      if (ic instanceof HTMLImageElement && !ic.complete) ic.addEventListener('load', pon, { once: true }); else pon();
+    });
+  }
+  function ponerModo(g2: boolean) {
+    guia = g2; fondo.classList.toggle('con-guia', guia); bModo.textContent = guia ? 'Ver el árbol entero' : 'Volver a la guía';
+    if (guia) { sel = ''; ficha.hidden = true; pintarGuia(); } else pinta();
+  }
+  bModo.addEventListener('click', () => { o.sonar('clic'); ponerModo(!guia); });
+  caja.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-apr],[data-sec]'); if (!b) return;
+    if (b.dataset.sec) { o.sonar('clic'); secSel = secSel === b.dataset.sec ? '' : b.dataset.sec as SAB.IdSector; pintarGuia(); if (secSel) caja.querySelector('.tg-lista')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+    const err = o.aprender(b.dataset.apr!); if (err) { o.sonar('error'); b.outerHTML = `<small class="tg-falta">${err}</small>`; return; }
+    o.sonar('victoria'); const arr = caja.scrollTop; pintarGuia(); caja.scrollTop = arr;
+  });
 
   // ratón y dedos: arrastrar, rueda/pellizco, tocar
   const dedos = new Map<number, { x: number; y: number }>(); let movido = 0, dist0 = 0, z0 = 0;
@@ -208,7 +251,7 @@ export function abrirTablero(o: OpcTablero): () => void {
   const suelta = (e: PointerEvent) => {
     if (dedos.size === 1 && movido < 6) { // un toque: el punto más cercano
       const mx = e.clientX * dpr, my = e.clientY * dpr; let mejor = '', md = 1e9;
-      for (const n of SAB.NODOS_S) { const p = P[n.id], [x, y] = aPant(p.x, p.y), dd = Math.hypot(x - mx, y - my); if (dd < md) { md = dd; mejor = n.id; } }
+      for (const n of SAB.NODOS_S) { if (!seVe(n, o.saber(), o.ctx())) continue; const p = P[n.id], [x, y] = aPant(p.x, p.y), dd = Math.hypot(x - mx, y - my); if (dd < md) { md = dd; mejor = n.id; } }
       if (md < Math.max(18 * dpr, 14 * z * 1.6)) { mostrar(mejor); o.sonar('clic'); } else { sel = ''; ficha.hidden = true; pinta(); }
     }
     dedos.delete(e.pointerId);
@@ -231,6 +274,6 @@ export function abrirTablero(o: OpcTablero): () => void {
   addEventListener('resize', alCambiar); addEventListener('keydown', tecla, true);
   // empieza mirando lo que se puede aprender ya, si hay algo
   { const s = o.saber(), c = o.ctx(), ya = SAB.NODOS_S.find((n) => n.tipo !== 'grupo' && SAB.motivoNo(s, n.id, c) === null) ?? SAB.NODOS_S.find((n) => SAB.motivoNo(s, n.id, c) === null); if (ya) { cx = P[ya.id].x * 0.5; cy = P[ya.id].y * 0.5; } }
-  pinta();
+  ponerModo(true);
   return cerrar;
 }
