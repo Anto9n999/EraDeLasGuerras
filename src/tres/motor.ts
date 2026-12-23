@@ -2,6 +2,7 @@
 // (personajes y lo que aún no tiene modelo), que van de pie dentro del mundo. No sabe nada del juego: eso es cosa de vista.ts.
 import * as S from './sombreado';
 import { compilar, type Programa as Prog } from './programas';
+import { bajar } from './descarga';
 const { RAD, R2, ZF } = S;
 export type V3 = [number, number, number];
 interface DefModelo { c: [number, number]; b: [number, number]; g: number; alto: number; fuegos: number[][]; humos: number[][] }
@@ -28,7 +29,7 @@ const MITADES = [1500, 2200, 3200, 4500, 6400], TAM = [0, 1.4, 2.2, 3.2, 4.6, 6.
 export async function crearMotor(lienzo: HTMLCanvasElement, url: string) {
   const gl = lienzo.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })!; if (!gl) throw new Error('sin WebGL2');
   const compilando = compilar(gl, { cara: [S.V_CARA, S.F_CARA], suelo: [S.V_CARA, S.F_SUELO(0)], agua: [S.V_CARA, S.F_SUELO(1)], raro: [S.V_CARA, S.F_SUELO(2)], bola: [S.V_BOLA, S.F_BOLA], sc: [S.V_CARA, S.F_SC], sb: [S.V_BOLA, S.F_SB], tinta: [S.V_TODO, S.F_TINTA], copia: [S.V_TODO, S.F_COPIA], fig: [S.V_FIG, S.F_FIG], mar: [S.V_MAR, S.F_MAR], luz: [S.V_LUZ, S.F_LUZ] }); compilando.catch(() => { /* salta más abajo, al esperarlos */ });
-  const r = await fetch(url); if (!r.ok || !r.body) throw new Error('no se ha podido cargar ' + url); const bruto = await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(), lc = new DataView(bruto).getUint32(0, true), C = JSON.parse(new TextDecoder().decode(new Uint8Array(bruto, 4, lc))) as Cabecera, dat = (o: number, n: number) => new Uint8Array(bruto, 4 + lc + o, n);
+  const bruto = await bajar(url), lc = new DataView(bruto).getUint32(0, true), C = JSON.parse(new TextDecoder().decode(new Uint8Array(bruto, 4, lc))) as Cabecera, dat = (o: number, n: number) => new Uint8Array(bruto, 4 + lc + o, n);
   const movil = Math.min(innerWidth, innerHeight) < 620, LADO_S = Math.min(movil ? 2048 : 4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), LADO_D = 1024;
   const cam = { giro: 45 * RAD, alto: 34 * RAD, foco: [0, 0, 20] as V3, /** píxeles de pantalla por píxel de dibujo */ esc: 1, /** píxeles de dibujo por punto del modelo (1 = tamaño natural; menos, de lejos) */ z: 1 };
   let sol: V3 = [0, 0, 1], luzR: V3 = [1, 0, 0], luzU: V3 = [0, 1, 0], dia = 1, sucio = true, prisa = true, tSombra = 0, reloj = 0, elegido = 0, fuegos: number[][] = [], humos: number[][] = [], extras: number[][] = [];

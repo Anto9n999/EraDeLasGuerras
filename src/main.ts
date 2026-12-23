@@ -250,6 +250,7 @@ import * as ESP from './juego/esperanza';
 import * as ACO from './juego/acogida';
 import * as RD from './juego/rendimiento';
 import * as ESC3D from './tres/escala';
+import { esDescarga } from './tres/descarga';
 import * as FAM from './juego/familias';
 import * as JUS from './juego/justicia';
 import * as EVM from './juego/eventosMapa';
@@ -2166,7 +2167,7 @@ let mueve3 = 0, mira3 = [0, 0, 1];
 let anclaZoom: [number, number] | null = null; // punto de la pantalla que se queda quieto al acercar o alejar
 function cargarVista3D() {
   if (v3d || v3dCarga) return; v3dCarga = true; const programas = import('./tres/lejos').then((L) => L.compilarLejos($<HTMLCanvasElement>('juegolejos'))); programas.catch(() => { /* salta más abajo */ });
-  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), await programas, v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar('Este navegador no puede mostrar el juego en 3D (necesita WebGL 2): sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
+  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), await programas, v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar(esDescarga(e) ? 'No se ha podido descargar el mundo en 3D: sale el dibujo antiguo. Revisa tu conexión y recarga la página.' : 'Este navegador no puede mostrar el juego en 3D: sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
 }
 /** ¿ese movimiento del mapa va hacia la izquierda de la pantalla? (con la cámara girada no basta con mirar la x) */
 function aIzq3(dx: number, dy: number) { if (!en3D()) return dx < 0; const g = v3d!.motor.cam.giro; return dx * Math.sin(g) - dy * Math.cos(g) < 0; }
