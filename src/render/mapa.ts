@@ -646,7 +646,7 @@ function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null 
   if ((tipo === T.DESIERTO || tipo === T.TIERRAS_ROJAS || tipo === T.SABANA || tipo === T.ESTEPA || tipo === T.COLINA) && M.azar(x, y, 81) < 0.14 && M.esCanon(x, y)) return M.azar(x, y, 82) < 0.5 ? deco.roca : deco.piedras; // v0.65: cañón
   if (tipo !== T.BOSQUE && tipo !== T.SELVA && tipo !== T.MANGLAR && tipo !== T.TAIGA && M.azar(x, y, 79) < 0.5 && M.esDelta(x, y)) return M.azar(x, y, 80) < 0.3 ? deco.charca : deco.juncos; // v0.63: juncos del delta
   // (fin delta): solar despejado por los obreros
-  if (tipo === T.PRADERA && M.esTocon(x, y)) return deco.tocon;
+  if (M.esTocon(x, y)) return deco.tocon;
   const seca = EST === 'otono' || EST === 'invierno';
   const especie = especieEn(tipo, x, y, h); // v1.10: 100 especies de árbol según bioma, en arboledas
   if (especie >= 0) return spriteArbol(especie, EST);

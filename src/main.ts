@@ -56,6 +56,10 @@ import * as AN from './juego/andar';
 import * as RPG from './juego/rpg';
 import * as EQ from './juego/equipoRey';
 import { imgEscudo, spriteEscudo } from './render/escudos';
+import { iconoHerramienta, spriteHerramienta, PUNO } from './render/herramientas';
+import * as HRR from './juego/herramientas';
+import * as BAS from './juego/bosqueAserradero';
+import { arbolVisto } from './tres/arbolSuelto';
 import * as HB from './juego/habitantes';
 import * as TP from './juego/transportistas';
 import * as FDO from './juego/fardo';
@@ -747,7 +751,7 @@ function alCambioRed(e: EstadoRed, texto?: string) {
 function alMensajeRed(m: Mensaje) {
   if (!m.tipo || m.tipo === 'chat') { avisar(`💬 ${m.nombre}: ${m.texto}`, ''); A.sonar('clic', 0.7); return; }
   if (m.tipo === 'dip') recibirDip(m.de, m.nombre, m.datos as AccionDip);
-  if (m.tipo === 'tala' && Array.isArray(m.datos)) { const [x, y] = m.datos as number[]; if (M.talar(x, y)) invalidar(x, y); }
+  if (m.tipo === 'tala' && Array.isArray(m.datos)) { const [x, y] = m.datos as number[]; if (M.talar(x, y) || (en3D() && arbolVisto(x, y)?.suelto && M.talar(x, y, RLJ.ahora(), true))) invalidar(x, y); }
   if (m.tipo === 'jefe-vida' && Array.isArray(m.datos)) {
     const [clave, frac] = m.datos as [string, number];
     if (typeof clave === 'string' && LY.aplicarVidaJefe(estado.mil.unidades, clave, frac, C.vidaMax) && !jefeCompartido.has(clave)) {
@@ -2348,7 +2352,7 @@ function actualizarConsumibles(dt: number) {
 }
 let vidaAntes = 0, avisoManaT = 0;
 /** v0.99.221: nombre corto bajo cada acción (el usuario no entendía los iconos) */
-const NOMBRE_ACC: Record<string, string> = { cura: 'Curarse', vigor: 'Aguante', atacar: 'Atacar', esquiva: 'Esquivar', guardia: 'Bloquear', ordenes: 'Órdenes', equipo: 'Equipo' };
+const NOMBRE_ACC: Record<string, string> = { cura: 'Curarse', vigor: 'Aguante', atacar: 'Atacar', mano: 'En la mano', esquiva: 'Esquivar', guardia: 'Bloquear', ordenes: 'Órdenes', equipo: 'Equipo' };
 /** v0.99.211: HUD de la vista RPG (arriba a la izquierda): retrato, nombre, nivel, vida con «eco» del daño y experiencia */
 let hudRpgSk = '',  ecoVida = 1, ecoEspera = 0, hudRpgFirma = '';
 /** v0.99.226: dibuja la segunda esfera del HUD (maná, balas, vida del escudo o rueda de ritmo) en su lienzo de 64×64. */
@@ -2443,9 +2447,9 @@ function actualizarHudRpg(dt: number) {
     document.body.appendChild(h);
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
-    acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Clic', 'Atacar: clic izquierdo hacia el ratón (mantén para seguir golpeando)'], ['esquiva', 'esquiva', 'Espacio', 'Esquiva: Espacio (o toque corto de Mayús). Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Clic D.', 'Guardia: mantén el clic derecho (o Q) para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
+    acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Clic', 'Atacar: clic izquierdo hacia el ratón (mantén para seguir golpeando)'], ['mano', 'espadas', 'C', 'En la mano: arma, hacha para talar o pico para minerales. Pulsa C para cambiar'], ['esquiva', 'esquiva', 'Espacio', 'Esquiva: Espacio (o toque corto de Mayús). Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Clic D.', 'Guardia: mantén el clic derecho (o Q) para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
       .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoHab(id) || iconoUI(ico)}" alt=""><i></i>${id === 'cura' || id === 'vigor' ? '<b class="hr-cargas"></b>' : ''}${k === 'Clic' || k === 'Clic D.' ? `<kbd class="raton"><img src="${iconoRaton(k === 'Clic' ? 'izq' : 'der')}" alt="${k}"></kbd>` : `<kbd>${k}</kbd>`}<em>${NOMBRE_ACC[id]}</em></button>`).join('');
-    acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') atacarRey(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar(TACTIL ? 'Deja el dedo en el escudo: mientras aprietas, el Rey se cubre.' : 'Mantén Q para ponerte en guardia.', ''); });
+    acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') usarMano(); else if (id === 'mano') cambiarMano(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar(TACTIL ? 'Deja el dedo en el escudo: mientras aprietas, el Rey se cubre.' : 'Mantén Q para ponerte en guardia.', ''); });
     // con el dedo: la guardia dura mientras se aprieta el escudo (antes en el móvil no había forma de cubrirse)
     acc.addEventListener('contextmenu', (e) => e.preventDefault());
     acc.addEventListener('pointerdown', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg="guardia"]'); if (!b || e.pointerType === 'mouse') return; b.setPointerCapture(e.pointerId); teclas.add('KeyQ'); const fin = () => { teclas.delete('KeyQ'); b.removeEventListener('pointerup', fin); b.removeEventListener('pointercancel', fin); }; b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', fin); });
@@ -2467,7 +2471,8 @@ function actualizarHudRpg(dt: number) {
     pon('esquiva', dashCd / RPG.DASH.cd, dashT > 0, resRey.v < RPG.RES.dash);
     pon('guardia', guardiaRotaT / 1.2, bloqueando(), guardiaRotaT > 0 || resRey.v < 1);
     { // v0.99.224: Atacar enseña tu arma y Bloquear tu escudo (o el arma con la que paras)
-      const arma = estado.reino.equipo.arma ?? estado.reino.equipo.corta ?? null, esc = escudoUsable(), ba = q('atacar'), bg = q('guardia');
+      const arma = estado.reino.equipo.arma ?? estado.reino.equipo.corta ?? null, esc = escudoUsable(), ba = q('atacar'), bg = q('guardia'), mo = manoRey(), nm = `${mo}${hachaRey().nivel},${MI.mejorPico(estado.equipo).nivel},${arma}`, bm = q('mano');
+      if (bm.dataset.v !== nm) { bm.dataset.v = nm; const u = iconoMano(mo), s = iconoMano(HRR.siguienteMano(mo)); bm.querySelector('img')!.src = u; bm.querySelector('em')!.textContent = HRR.NOMBRE_MANO[mo]; $('b-espada').innerHTML = `<img src="${u}" alt="Golpear">`; $('b-hacha').innerHTML = `<img src="${s}" alt=""><small>${HRR.NOMBRE_MANO[HRR.siguienteMano(mo)]}</small>`; $('b-hacha').title = 'Cambiar lo que lleva en la mano (C)'; }
       if (ba.dataset.v !== String(arma)) { ba.dataset.v = String(arma); ba.querySelector('img')!.src = arma && AR2.PIEZA_REY[arma] ? iconoPieza(arma) : iconoHab('atacar'); }
       if (bg.dataset.v !== String(esc)) { bg.dataset.v = String(esc); bg.querySelector('img')!.src = esc ? spriteEscudo(esc, estado.reino.aspecto.estandarte).toDataURL() : iconoHab('guardia'); bg.title = esc ? `Bloquear con ${EQ.ESCUDO[esc].nombre} (clic derecho o Q)` : 'Bloquear con el arma (para menos; el escudo solo va con arma corta o cuchillo)'; }
     }
@@ -2573,12 +2578,12 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE' && e.shiftKey && !e.repeat) { const ke = caravanaEscoltable(); if (ke) void escoltarCaravanaUI(ke); else accion(); }
   else if (e.code === 'KeyE') accion();
   if (e.code === 'Space' && !e.repeat) { if (estado.modo === 'rey') { if (velocidad()) dashRey(); } else if (tiempoLibre()) alternarPausa(); else atacarRey(); } // v0.99.222: en modo rey, Espacio = esquivar (atacar = clic)
-  if (e.code === 'KeyJ' && !e.repeat) atacarRey();
+  if (e.code === 'KeyJ' && !e.repeat) usarMano();
   if (e.code === 'Pause' && !e.repeat) alternarPausa();
   if (e.code === 'KeyX' && !e.repeat) hachazo();
   if (e.code === 'KeyM') alternarMontura();
   if (e.code === 'KeyL' && !escribiendo()) { abrirLibro(ctxLibro); return; }
-  if (e.code === 'KeyC' || e.code === 'Home') irAlRey();
+  if (e.code === 'KeyC' && estado.modo === 'rey' && estado.ciudad) { if (!e.repeat) cambiarMano(); } else if (e.code === 'KeyC' || e.code === 'Home') irAlRey();
   if (e.code === 'Escape' && pintandoCamino) { if (!cancelarPlan()) alternarCaminos(false); return; }
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && pintandoCamino && plan) { confirmarPlan(); return; }
   if (e.code === 'Escape' && moviendoCompania !== null) { moviendoCompania = null; avisar('Orden cancelada.'); return; }
@@ -6240,10 +6245,46 @@ function dibujarMuros() {
 
 // ---------------- Espada del Rey y talar ----------------
 const golpesArbol = new Map<string, number>();
-const GOLPES_ARBOL = 3, MADERA_ARBOL = 12;
 let avisoTala = false;
 /** Arma que lleva el Rey en la mano (la última que ha usado): espada para pelear, hacha para talar. */
-let armaRey: 'espada' | 'hacha' = 'espada';
+let armaRey: 'espada' | 'hacha' | 'pico' = 'espada', armaReyT = -1e9;
+const manoRey = (): HRR.Mano => estado.equipo.mano ?? 'arma';
+const hachaRey = () => HRR.hachaDe(estado.equipo.hacha);
+/** lo que se le ve en la mano: lo último que ha usado y, al rato, lo que tiene elegido */
+const enMano = () => (minando ? 'pico' : performance.now() - armaReyT < 1800 ? armaRey : manoRey() === 'arma' ? 'espada' : (manoRey() as 'hacha' | 'pico'));
+function cambiarMano(m = HRR.siguienteMano(manoRey())) {
+  if (!estado.ciudad || estado.mil.rey.muerto > 0) return; estado.equipo.mano = m; armaReyT = -1e9; A.sonar('clic', 0.6);
+  JG.flotar(estado.rey.x, estado.rey.y - 2, m === 'arma' ? 'Arma en mano' : m === 'hacha' ? hachaRey().nombre : MI.mejorPico(estado.equipo).nombre, '#fff3c4');
+}
+/** golpear con lo que lleva en la mano. Con la herramienta y un enemigo encima, el Rey saca el arma solo */
+function usarMano(hacia?: [number, number] | null) {
+  const m = manoRey(), r = estado.rey;
+  if (m === 'arma' || estado.modo !== 'rey' || estado.mil.navegando || estado.mil.unidades.some((u) => u.vida > 0 && C.hostiles('rey', u) && Math.hypot(u.x - r.x, u.y - r.y) < 3)) return atacarRey(hacia);
+  if (m === 'hacha') { if (presaCerca() && !HRR.arbolAMano(r.x, r.y, miraRey[0], miraRey[1], talable)) return atacarRey(hacia); hachazo(hacia); } else picazo(hacia);
+}
+/** PICO: arranca mineral del yacimiento (o del filón de las cuevas) que tenga al lado; cada golpe adelanta el trabajo */
+function picazo(hacia?: [number, number] | null) {
+  const r = estado.rey, m = estado.mil.rey; if (enInicio || m.muerto > 0 || m.cd > 0 || aturdidoRey() > 0) return;
+  const y = yacimientoCercaRey(), f = y ? null : filonCercaRey(); if (y) hacia = [y.x + 0.5 - r.x, y.y + 0.5 - r.y]; else if (f) hacia = [f.x - r.x, f.y - r.y];
+  if (hacia) mirarHacia(hacia); m.cd = 0.45; m.tajo = 0.22; m.angulo = Math.atan2(miraRey[1], miraRey[0]); armaRey = 'pico'; armaReyT = performance.now();
+  if (y) { if (minando?.clave === y.clave) { minando.t += 0.3; A.sonar('golpe', 0.5); JG.chispas(y.x + 0.5, y.y + 0.2, 4); } else empezarMinado(y); } else if (f) picarCerca(); else A.sonar('clic', 0.4);
+}
+/** árboles que se están cayendo: su dibujo se tumba hacia el lado contrario al Rey */
+const caenArboles: { x: number; y: number; img: HTMLCanvasElement; alto: number; lado: number; t: number }[] = [];
+/** quita el aire de alrededor de un dibujo, para que su pie quede justo abajo */
+function recortada<Q extends { img: HTMLCanvasElement }>(q: Q): Q {
+  const w = q.img.width, h = q.img.height, d = q.img.getContext('2d')!.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < x0) return q; const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d')!.drawImage(q.img, -x0, -y0); return { ...q, img: c };
+}
+function dibujarCaenArboles() {
+  const ahora = performance.now();
+  for (let i = caenArboles.length - 1; i >= 0; i--) {
+    const q = caenArboles[i], t = (ahora - q.t) / 1000; if (t > 1.5) { caenArboles.splice(i, 1); continue; }
+    const [x, y] = aPantalla(cam, q.x + 0.5, q.y + 0.6), G = v3d ? v3d.motor.cam.giro : 0, [X, Y] = aPantalla(cam, q.x + 0.5 + Math.sin(G), q.y + 0.6 - Math.cos(G)), h = (q.alto / 48) * Math.hypot(X - x, Y - y) * 0.95, k = h / q.img.height, f = Math.min(1, t / 0.75), a = q.lado * (Math.PI / 2 - 0.12) * f * f;
+    ctx.save(); ctx.globalAlpha = t > 1.1 ? Math.max(0, 1 - (t - 1.1) / 0.4) : 1; ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(a); ctx.drawImage(q.img, (-q.img.width * k) / 2, -h, q.img.width * k, h); ctx.restore();
+  }
+}
 /** v0.99.65: forma del último golpe (para dibujar la estocada, el círculo de la maza, el giro…) */
 let golpeVisto: import('./juego/armasGuerra').Golpe | null = null, colorGolpe = '';
 /** Dirección hacia el ratón (o el dedo) desde el Rey; null si no hay ratón sobre el mapa. */
@@ -6329,7 +6370,7 @@ function atacarRey(hacia?: [number, number] | null) {
     if (ex && p) { ex.golpear(p.x, p.y, 40 + 3 * H.nivelDe(estado.reino.xp)); JG.chispas(p.x, p.y - 0.6, 4); A.sonar('golpe', 0.7); }
   }
   const ang = estado.mil.rey.angulo ?? 0, n = n0 + (!g || g.forma !== 'disparo' ? espadazoFauna(Math.cos(ang), Math.sin(ang)) : 0); // v0.97: también caza
-  armaRey = 'espada'; golpeVisto = esp ? esp.golpe : estado.modo === 'rey' ? gg ?? null : g ?? null; colorGolpe = esp ? esp.color : pz ? AR2.colorMat(pz.material).luz : '';
+  armaRey = 'espada'; armaReyT = performance.now(); golpeVisto = esp ? esp.golpe : estado.modo === 'rey' ? gg ?? null : g ?? null; colorGolpe = esp ? esp.color : pz ? AR2.colorMat(pz.material).luz : '';
   if (pz) { A.armaFamilia(SA.familia(pz.tipo), SA.timbre(pz.material), n > 0, C.criticos > 0); if (C.criticos) JG.flotar(r.x, r.y - 2, '¡CRÍTICO!', '#ffd040'); } // v0.99.77: cada arma y material suena a lo suyo
   else A.sonar(n ? 'golpe' : 'clic', n ? 0.9 : 0.5);
   if (n) jugoCombate(antesJ, estado.mil.rey.vida, true);
@@ -6465,38 +6506,53 @@ function hachazo(hacia?: [number, number] | null) {
   if (m.cd > 0) return;
   if (hacia) mirarHacia(hacia);
   m.cd = 0.4; m.tajo = 0.22;
-  armaRey = 'hacha';
+  armaRey = 'hacha'; armaReyT = performance.now();
   let [vx, vy] = C.vectorDir(r.dir);
   if (hacia) { const l = Math.hypot(hacia[0], hacia[1]); vx = hacia[0] / l; vy = hacia[1] / l; }
   m.angulo = Math.atan2(vy, vx);
-  // el árbol: donde apunta el ratón si está al alcance, si no el que tenga delante
-  const objetivos: [number, number][] = [];
-  if (hacia && raton && Math.hypot(hacia[0], hacia[1]) < 2.6) objetivos.push([Math.floor(raton.x), Math.floor(raton.y)]);
-  for (const d of [0.9, 1.5, 2.1]) objetivos.push([Math.floor(r.x + vx * d), Math.floor(r.y - 0.2 + vy * d)]);
-  for (const [ox, oy] of objetivos) {
-    const ar = arbolCerca(ox, oy);
-    if (!ar) continue;
-    const [x, y] = ar;
+  // el árbol: donde apunta el ratón si está al alcance; si no, el que tenga delante o más a mano
+  const H = hachaRey(), ar = (hacia && raton && Math.hypot(hacia[0], hacia[1]) < 2.6 ? arbolCerca(raton.x, raton.y) : null) ?? HRR.arbolAMano(r.x, r.y, vx, vy, talable);
+  if (ar) {
+    const [x, y] = ar; mirarHacia([x + 0.5 - r.x, y + 0.5 - r.y]); m.angulo = Math.atan2(y + 0.5 - r.y, x + 0.5 - r.x);
     const k = x + ',' + y, g = (golpesArbol.get(k) ?? 0) + 1;
     golpesArbol.set(k, g);
     A.sonar('golpe', 0.7);
     JG.estallido(x + 0.5, y + 0.3, 6, JG.COLOR.madera, 3.5, { vida: 0.45, t: 0.16 }); JG.estallido(x + 0.5, y - 0.6, 4, JG.COLOR.hojas, 1.5, { g: 1.5, vida: 1, t: 0.16, giro: true }); JG.sacudir(0.08);
-    if (g >= GOLPES_ARBOL) {
-      golpesArbol.delete(k);
+    if (g < H.golpes) JG.flotar(x + 0.5, y - 1, `${g}/${H.golpes}`, '#f0e0b0');
+    else {
+      golpesArbol.delete(k); const av = en3D() ? arbolVisto(x, y) : null;
+      if (av && visto(x, y)) { const q = recortada(v3d!.fotoModelo(av.m, av.t)), lado = aVista(x + 0.5 - r.x, y + 0.5 - r.y)[0] < 0 ? -1 : 1; caenArboles.push({ x, y, img: q.img, alto: q.alto, lado, t: performance.now() }); }
       maderaEspecie(x, y, 2); // v0.99.67: madera de la especie (armas de fusión)
-      M.talar(x, y);
+      M.talar(x, y, RLJ.ahora(), !!av?.suelto);
       { const m = hechoSoc({ t: 'talar' }); if (m && Math.random() < 0.25) avisar(m, 'mal'); }
       invalidar(x, y);
       avisarTala(x, y);
-      sumarMadera(MADERA_ARBOL);
+      sumarMadera(H.madera); darSemillas(HRR.semillasDe(H, Math.random()), x, y);
       encargo('talar');
-      JG.estallido(x + 0.5, y, 22, [...JG.COLOR.hojas, ...JG.COLOR.madera], 4, { g: 3, vida: 1, t: 0.2, giro: true }); JG.polvo(x + 0.5, y + 0.6, 10); JG.flotar(x + 0.5, y - 1, `+${MADERA_ARBOL} 🪵`, '#e0b070'); JG.sacudir(0.18); A.tintineo('recoger');
-      if (!avisoTala) { avisoTala = true; avisar(`¡Árbol talado! +${MADERA_ARBOL} madera. Los bosques vuelven a crecer con el tiempo.`, 'bien'); }
+      JG.estallido(x + 0.5, y, 22, [...JG.COLOR.hojas, ...JG.COLOR.madera], 4, { g: 3, vida: 1, t: 0.2, giro: true }); JG.polvo(x + 0.5, y + 0.6, 10); JG.flotar(x + 0.5, y - 1, `+${H.madera} madera`, '#e0b070'); JG.sacudir(0.18); A.tintineo('recoger');
+      if (!avisoTala) { avisoTala = true; avisar(`Árbol talado: +${H.madera} madera. El tocón vuelve a crecer con el tiempo.`, 'bien'); }
       guardar();
     }
     return;
   }
   A.sonar('clic', 0.4);
+}
+/** semillas para las parcelas del aserradero (juego/bosqueAserradero.ts); van con lo que carga el Rey */
+let avisoSemilla = false;
+function darSemillas(n: number, x: number, y: number) {
+  n = Math.min(n, HRR.TOPE_SEMILLAS - (estado.eco.semillas ?? 0)); if (n <= 0 || !estado.ciudad) return;
+  estado.eco.semillas = (estado.eco.semillas ?? 0) + n; JG.flotar(x + 0.5, y - 1.8, `+${n} semilla${n > 1 ? 's' : ''}`, '#b8e88a');
+  if (!avisoSemilla) { avisoSemilla = true; avisar('El árbol ha soltado una semilla: plántala en una parcela libre de un aserradero (E).', 'bien'); }
+}
+/** casilla vacía de una parcela del aserradero al lado del Rey, si lleva semillas */
+function huecoSemilla(): [number, number] | null {
+  if (!((estado.eco.semillas ?? 0) >= 1)) return null; const r = estado.rey; let m: [number, number] | null = null, md = 1.7;
+  for (const b of estado.eco.edificios) { if (b.tipo !== 'aserradero' || b.obra > 0 || Math.hypot(b.x - r.x, b.y - r.y) > 14) continue; for (const a of BAS.arbolesDe(b as BAS.Aserradero)) { if (BAS.faseDe(a) !== 'vacia') continue; const [x, y] = K.deClave(a.k), d = Math.hypot(x + 0.5 - r.x, y + 0.5 - r.y); if (d < md) { md = d; m = [x, y]; } } }
+  return m;
+}
+function plantarRey([x, y]: [number, number]) {
+  if (!BAS.plantarSemilla(estado.eco as BAS.ConSemillas, x, y)) return; mirarHacia([x + 0.5 - estado.rey.x, y + 0.5 - estado.rey.y]);
+  JG.estallido(x + 0.5, y + 0.4, 8, JG.COLOR.hojas, 2, { g: 3, vida: 0.6, t: 0.14 }); JG.flotar(x + 0.5, y - 0.6, 'Semilla plantada', '#b8e88a'); A.sonar('construir', 0.5); invalidar(x, y); firmaPanel = ''; guardar();
 }
 /** v0.99.67: guarda madera de la especie del árbol de (x, y), para las armas de fusión. */
 function maderaEspecie(x: number, y: number, n: number) {
@@ -6509,10 +6565,10 @@ let avisoFusion = false;
 /** v0.99.415: la madera va a la espalda del Rey hasta que pasa por el castillo o un almacén (juego/fardo.ts) */
 let avisoFardo = false, fardoT = 0, firmaFardo = '';
 function pintarFardo() {
-  const f = estado.eco.fardo ?? {}, l = E.RECURSOS.filter((r) => (f[r] ?? 0) >= 1), fi = l.map((r) => r + Math.floor(f[r]!)).join();
+  const f = estado.eco.fardo ?? {}, l = E.RECURSOS.filter((r) => (f[r] ?? 0) >= 1), se = Math.floor(estado.eco.semillas ?? 0), fi = l.map((r) => r + Math.floor(f[r]!)).join() + '|' + se;
   if (fi === firmaFardo) return; firmaFardo = fi;
   let d = document.getElementById('fardo'); if (!d) { d = document.createElement('div'); d.id = 'fardo'; d.title = 'Lo que llevas a cuestas. Se guarda solo al pasar junto al castillo o a un almacén.'; document.body.append(d); }
-  d.hidden = !l.length; d.innerHTML = '<span>Llevas</span>' + l.map((r) => `<b><img src="${iconoRecurso[r]}" alt="${E.NOMBRE_RECURSO[r]}">${Math.floor(f[r]!)}<small>/${FDO.TOPE_FARDO}</small></b>`).join('');
+  d.hidden = !l.length && !se; d.innerHTML = '<span>Llevas</span>' + l.map((r) => `<b><img src="${iconoRecurso[r]}" alt="${E.NOMBRE_RECURSO[r]}">${Math.floor(f[r]!)}<small>/${FDO.TOPE_FARDO}</small></b>`).join('') + (se ? `<b title="Semillas de árbol: se plantan en las parcelas del aserradero"><img src="${iconoUI('hoja')}" alt="Semillas">${se}</b>` : '');
 }
 function entregarFardo(dt: number) {
   if ((fardoT += dt) < 0.4) return; fardoT = 0;
@@ -6662,7 +6718,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (estado.modo === 'rey' && punteros.size === 1 && !colocando && !enInicio) {
     const v = haciaRaton(raton);
     const arbol = !!raton && !!arbolCerca(raton.x, raton.y) && !!v && Math.hypot(v[0], v[1]) < 2.6;
-    if ((e.button === 2 && arbol) || (e.pointerType !== 'mouse' && arbol)) { botonRey = 2; hachazo(v); } else if (e.button === 1 || (e.button === 2 && en3D() && !enPeligro())) { if (e.button === 2) botonRey = 3; /* se cubre al pulsar; si arrastra, gira la cámara */ e.preventDefault(); arrastre = { gira: true, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, movido: false }; return; } else if (e.button === 2) { botonRey = 3; } else if (e.button === 0) { botonRey = 0; atacarRey(v); } // v0.99.222: clic derecho = bloquear (sobre un árbol, hacha)
+    if (!enPeligro() && ((e.button === 2 && arbol) || (e.pointerType !== 'mouse' && arbol))) { botonRey = 2; hachazo(v); } else if (e.button === 1 || (e.button === 2 && en3D() && !enPeligro())) { if (e.button === 2) botonRey = 3; /* se cubre al pulsar; si arrastra, gira la cámara */ e.preventDefault(); arrastre = { gira: true, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, movido: false }; return; } else if (e.button === 2) { botonRey = 3; } else if (e.button === 0) { botonRey = 0; usarMano(v); } // v0.99.222: clic derecho = bloquear (sobre un árbol, hacha)
     arrastre = null;
     return;
   }
@@ -7588,8 +7644,8 @@ $('barra-trazo').addEventListener('click', (e) => {
   if (li) { const ls = LN.lineasDe(estado.eco); if (li.dataset.linea === 'nueva') { ls.push([]); lineaSel = ls.length - 1; } else lineaSel = +li.dataset.linea!; firmaVial = ''; barraTrazo(); A.sonar('menu-abrir'); return; }
   if ((e.target as HTMLElement).closest('#bt-salir')) alternarCaminos(false);
 });
-$('b-espada').addEventListener('pointerdown', (e) => { e.preventDefault(); atacarRey(); });
-$('b-hacha').addEventListener('pointerdown', (e) => { e.preventDefault(); hachazo(); });
+$('b-espada').addEventListener('pointerdown', (e) => { e.preventDefault(); usarMano(); });
+$('b-hacha').addEventListener('pointerdown', (e) => { e.preventDefault(); cambiarMano(); });
 $('b-orden').onclick = () => cambiarOrden();
 $('b-tactico').onclick = () => alternarTactico();
 $('b-mando').onclick = () => abrirMando();
@@ -9203,7 +9259,7 @@ function actualizar(dt: number) {
   const k = teclas;
   // modo Rey: con el botón del ratón pulsado se sigue golpeando (la recarga marca el ritmo)
   if (ratonPx && ((estado.modo === 'rey' && !lejos3) || (colocando && !colocaMovil()))) raton = aMundo(...ratonPx); // la cámara se mueve con el Rey: lo que hay bajo el ratón cambia aunque no se toque
-  if (estado.modo === 'rey' && botonRey >= 0 && botonRey !== 3 && estado.mil.rey.cd <= 0 && aturdidoRey() <= 0) { const v = haciaRaton(); if (botonRey === 2) hachazo(v); else atacarRey(v); }
+  if (estado.modo === 'rey' && botonRey >= 0 && botonRey !== 3 && estado.mil.rey.cd <= 0 && aturdidoRey() <= 0) { const v = haciaRaton(); if (botonRey === 2) hachazo(v); else usarMano(v); }
   if (k.has('KeyW') || k.has('ArrowUp')) dy -= 1;
   if (k.has('KeyS') || k.has('ArrowDown')) dy += 1;
   if (k.has('KeyA') || k.has('ArrowLeft')) dx -= 1;
@@ -10883,7 +10939,7 @@ function dibujar3D(dt: number) {
   cargas3 = []; sueltos3 = []; dibujarConvoyes(); dibujarFlota(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
   for (const q of sit) if (q.rot && Math.abs(q.x - cam.x) < 24 && Math.abs(q.y - cam.y) < 24 && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -200 && x < cam.W + 200 && y < cam.H + 300) q.rot(x, y - (q.alto + 14) * e); }
   for (const q of ajenas) rotuloCapital(q);
-  dibujarNumerosInfo(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
+  dibujarNumerosInfo(); dibujarCaenArboles(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
@@ -11228,7 +11284,7 @@ function equipoVisto(hu: 'arma' | 'armadura'): { tipo: string; col: import('./re
   return { tipo: p.tipo, col: { M: M.color, L: M.luz, W: p.madera != null ? AR.ESPECIES[p.madera].tronco : '#6a4424' } };
 }
 function dibujarEspada(rx: number, ry: number, k: number) {
-  let angArma = 0;
+  let angArma = 0; const armaRey = enMano();
   const tajo = estado.mil.rey.tajo ?? 0;
   const dirV = dirRey(), [dvx, dvy] = C.vectorDir(dirV), an = estado.mil.rey.angulo;
   const base = tajo > 0 && an !== undefined ? (() => { const [a, b] = aVista(Math.cos(an), Math.sin(an)); return Math.atan2(b * (en3D() ? 0.7 : 1), a); })() : Math.atan2(dvy, dvx);
@@ -11270,13 +11326,9 @@ function dibujarEspada(rx: number, ry: number, k: number) {
     const lado = dirV === 3 ? -1 : 1; if (escudoUsable()) ctx.translate(-lado * 7 * k, -1 * k); else ctx.translate(-lado * 3 * k, 2 * k); angArma = escudoUsable() ? -Math.PI / 2 - lado * 0.5 : -Math.PI / 2 + lado * 0.75; ctx.rotate(angArma);
   } else { angArma = dirV === 1 ? -Math.PI / 2 - 0.4 : dirV === 0 ? Math.PI / 2 + 0.6 : dirV === 3 ? Math.PI + 0.5 : -0.5; ctx.rotate(angArma); }
   const eqW = armaRey === 'espada' ? equipoVisto('arma') : null, armaVista = eqW ? RQ.armaEnMano(eqW.tipo, eqW.col) : null;
-  if (armaRey === 'hacha') {
-    // mango de madera y cabeza de hierro
-    ctx.fillStyle = '#2a1c14'; ctx.fillRect(-1 * k, -1.2 * k, 11 * k, 2.4 * k);
-    ctx.fillStyle = '#9a6b3c'; ctx.fillRect(-0.5 * k, -0.5 * k, 10 * k, 1 * k);
-    ctx.fillStyle = '#2a2a30'; ctx.fillRect(7 * k, -4.5 * k, 4 * k, 6 * k);
-    ctx.fillStyle = '#c9d0d8'; ctx.fillRect(7.5 * k, -4 * k, 3 * k, 5 * k);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(7.5 * k, -4 * k, 1 * k, 5 * k);
+  if (armaRey !== 'espada') { // el hacha o el pico de verdad que tiene
+    const sp = spriteHerramienta(armaRey, armaRey === 'hacha' ? hachaRey().nivel : MI.mejorPico(estado.equipo).nivel), sc = 0.8 * k; if (Math.cos(angArma) < 0) ctx.scale(1, -1);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(sp, Math.round(-PUNO.x * sc), Math.round(-PUNO.y * sc), Math.round(16 * sc), Math.round(16 * sc));
   } else if (armaVista) { // v0.99.75: el arma equipada, con su dibujo del arsenal
     const sc = 0.55 * k; if (Math.cos(angArma) < 0) ctx.scale(1, -1);
     ctx.imageSmoothingEnabled = false;
@@ -11293,7 +11345,7 @@ function dibujarEspada(rx: number, ry: number, k: number) {
 /** 3D: la estela del golpe, tendida sobre el terreno y con el alcance de verdad: lo que toca, le da */
 function estelaTajo() {
   const tajo = estado.mil.rey.tajo ?? 0, r = estado.rey; if (tajo <= 0 || estado.mil.rey.angulo === undefined || !en3D()) return;
-  const p = 1 - tajo / 0.22, g = armaRey === 'espada' ? golpeVisto ?? GOLPE_BASE : { ...GOLPE_BASE, alcance: 1.5 }, an = estado.mil.rey.angulo, alto = MP3 * 0.42 * esc3(), fin = comboN === 2, col = armaRey === 'hacha' ? '#e0b070' : colorGolpe || (fin ? '#ffe9a0' : '#ffffff');
+  const p = 1 - tajo / 0.22, g = armaRey === 'espada' ? golpeVisto ?? GOLPE_BASE : { ...GOLPE_BASE, alcance: 1.5 }, an = estado.mil.rey.angulo, alto = MP3 * 0.42 * esc3(), fin = comboN === 2, col = armaRey !== 'espada' ? '#e0b070' : colorGolpe || (fin ? '#ffe9a0' : '#ffffff');
   const P = (a: number, d: number): [number, number] => { const [x, y] = aPantalla(cam, r.x + Math.cos(a) * d, r.y + Math.sin(a) * d); return [x, y - alto]; };
   ctx.save(); ctx.fillStyle = col;
   if (g.forma === 'disparo') { const [x, y] = P(an, 0.6); ctx.globalAlpha = 1 - p; ctx.beginPath(); ctx.arc(x, y, 5 * dpr * (1 + p), 0, 7); ctx.fill(); ctx.restore(); return; }
@@ -16450,10 +16502,12 @@ function arbolCerca(px: number, py: number): [number, number] | null {
   const x0 = Math.floor(px), y0 = Math.floor(py);
   for (const [dx, dy] of [[0, 0], [0, 1], [-1, 0], [1, 0], [0, 2], [-1, 1], [1, 1]]) {
     const x = x0 + dx, y = y0 + dy;
-    if (M.hayArbol(M.tipoEn(x, y), x, y)) return [x, y];
+    if (talable(x, y)) return [x, y];
   }
   return null;
 }
+/** ¿hay un árbol en pie que se pueda talar? En la vista 3D cuentan también los de las arboledas de adorno: se talan todos los que se ven */
+const talable = (x: number, y: number) => !solido(x, y) && !caminosSet().has(K.clave(x, y)) && (M.hayArbol(M.tipoEn(x, y), x, y) || (en3D() && !!arbolVisto(x, y)?.suelto));
 function floraViva(): PlantaViva[] {
   const ahora = performance.now();
   if (ahora - floraT < 250) return floraCache;
@@ -16559,7 +16613,7 @@ function pintarMochila() {
     return [nada ? i < 3 : conAlgo(r), `<div class="carta"><div class="quien">${d.icono} <b>${d.nombre}</b> <span class="nota">${FL.NOMBRE_LUGAR[r.lugar]}</span> <button class="mini ${no ? '' : 'primario'}" data-hacer="${r.id}" ${no ? 'disabled' : ''} title="${no ?? ''}">Preparar${r.oro ? ` (${r.oro} oro)` : ''}</button></div><div class="nota">${ing} · ${d.desc}</div></div>`];
   }), 'recetas de las que aún no tienes nada');
   const eq = estado.equipo, pico = MI.mejorPico(eq), madera = estado.eco.rec.madera;
-  const picosHtml = conResto('picos', MI.PICOS.map((p): [boolean, string] => { const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p); const rec = p.receta.map((r) => `${MI.MINERALES[r.mineral!].nombre} ${MI.tiene(eq, r.mineral!)}/${r.n}`).join(', '); return [dur > 0 || !no || p.nivel <= pico.nivel + 1 || (eq.reserva?.[p.nivel] ?? 0) > 0, `<div class="carta"><div class="quien"><span style="color:${p.color}">⛏</span> <b>${p.nombre}</b> (mina hasta nivel ${p.nivel}: ${MI.NOMBRE_TIER[p.nivel]}) ${dur > 0 ? `<span class="nota">durabilidad ${dur}/${p.durabilidad}</span>` : p.nivel === 0 ? '' : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`}</div>${dur > 0 || p.nivel === 0 ? '' : `<div class="nota">${p.madera ? p.madera + ' madera, ' : ''}${rec || 'sin minerales'}</div>`}${true ? `<div class="nota">Picos de minero (uno por minero de tus edificios de mina): <b>${eq.reserva?.[p.nivel] ?? 0}</b> <button class="mini" data-minero="${p.nivel}" data-n="1" ${MI.motivoNoCrearMineros(eq, madera, p, 1) ? 'disabled' : ''}>+1</button> <button class="mini" data-minero="${p.nivel}" data-n="5" ${MI.motivoNoCrearMineros(eq, madera, p, 5) ? 'disabled' : ''}>+5</button></div>` : ''}</div>`]; }), 'picos mejores más adelante');
+  const picosHtml = conResto('picos', MI.PICOS.map((p): [boolean, string] => { const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p); const rec = p.receta.map((r) => `${MI.MINERALES[r.mineral!].nombre} ${MI.tiene(eq, r.mineral!)}/${r.n}`).join(', '); return [dur > 0 || !no || p.nivel <= pico.nivel + 1 || (eq.reserva?.[p.nivel] ?? 0) > 0, `<div class="carta"><div class="quien"><span style="color:${p.color}">⛏</span> <b>${p.nombre}</b> (mina hasta nivel ${p.nivel}: ${MI.NOMBRE_TIER[p.nivel]}) ${dur > 0 ? `<span class="nota">durabilidad ${dur}/${p.durabilidad}</span>` : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`}</div>${dur > 0 ? '' : `<div class="nota">${[p.madera ? p.madera + ' madera' : '', rec].filter(Boolean).join(', ')}</div>`}${true ? `<div class="nota">Picos de minero (uno por minero de tus edificios de mina): <b>${eq.reserva?.[p.nivel] ?? 0}</b> <button class="mini" data-minero="${p.nivel}" data-n="1" ${MI.motivoNoCrearMineros(eq, madera, p, 1) ? 'disabled' : ''}>+1</button> <button class="mini" data-minero="${p.nivel}" data-n="5" ${MI.motivoNoCrearMineros(eq, madera, p, 5) ? 'disabled' : ''}>+5</button></div>` : ''}</div>`]; }), 'picos mejores más adelante');
   const mins = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).map((k) => { const n = OFR.nivelQuePideMineral(k, estado.ciudad?.nivel ?? 1); return `${imgMineral(k)} ${MI.MINERALES[k].nombre} ×${eq.minerales[k]}${n ? ` <small title="Lo pide la ofrenda del castillo de nivel ${n}">📜${n}</small>` : ''}`; }).join(' · ');
   const ing = inv(['ingrediente']), usables = inv(['comida', 'pocion', 'mejora']);
   const I = iconoUI, hechas = (estado.eco.recetario ?? []).length, nMin = Object.values(eq.minerales).reduce((a, b) => a + (b > 0 ? 1 : 0), 0), listas = FL.RECETAS.filter((r) => !(motivoLugar(r) ?? FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r))).length;
@@ -16569,10 +16623,17 @@ function pintarMochila() {
     { id: 'cocina', ico: I('frasco'), nombre: 'Cocina y pociones', dato: listas ? `${listas} listas para hacer` : `${FL.RECETAS.length} recetas`, ojo: listas > 0, html: () => `<h3>Cocina y pociones</h3><p class="nota">Oro ${Math.floor(estado.eco.rec.oro)}.</p>${rec}` },
     { id: 'recetario', ico: I('libro'), nombre: 'Recetario del reino', dato: `${hechas}/${RR.NUM_RECETAS}`, html: () => recetarioHtml() },
     { id: 'minerales', ico: I('monedas'), nombre: 'Minerales', dato: `${nMin} clases`, html: () => `<h3>Minerales</h3><p class="nota">${Object.keys(eq.vistos ?? {}).length}/${MI.IDS_MINERALES.length} minerales conocidos.</p>${mins ? `<p class="nota">${mins}</p>` : '<p class="vacio">Sin minerales: busca yacimientos y cuevas.</p>'}` },
-    { id: 'picos', ico: I('pico'), nombre: 'Picos', dato: pico.nombre, html: () => `<h3>Picos</h3><p class="nota">Pico en uso: <b>${pico.nombre}</b>. Pulsa E junto a un yacimiento descubierto para picar (necesitas un pico de nivel igual o mayor que el mineral).</p>${picosHtml}` },
+    { id: 'picos', ico: I('pico'), nombre: 'Herramientas', dato: `${hachaRey().nombre} y ${pico.nombre.toLowerCase()}`, html: () => `${hachasHtml()}<h3>Picos</h3><p class="nota">Pico en uso: <b>${pico.nombre}</b>. Pulsa E junto a un yacimiento descubierto para picar (necesitas un pico de nivel igual o mayor que el mineral).</p>${picosHtml}` },
   ];
   morfo($('mochila-cuerpo'), apartados('moch', L, aptMoch)); aligerar('mochila-cuerpo', aptMoch);
 }
+/** lo que tiene en la mano y sus hachas */
+function hachasHtml() {
+  const m = manoRey(), t = estado.equipo.hacha ?? 0;
+  return `<h3>En la mano</h3><div class="manos">${HRR.MANOS.map((q) => `<button class="${q === m ? 'primario' : ''}" data-mano="${q}"><img src="${iconoMano(q)}" alt="">${HRR.NOMBRE_MANO[q]}</button>`).join('')}</div><p class="nota"><span class="con-teclado">También con la tecla C. </span>Con la herramienta en la mano, el golpe tala o pica; si se acerca un enemigo, el Rey saca el arma solo.</p>
+    <h3>Hachas</h3>${HRR.HACHAS.filter((h) => h.nivel >= t && h.nivel <= t + 2).map((h) => { const no = HRR.motivoNoHacha(t, h, (c) => E.puedePagar(estado.eco, c)); return `<div class="carta"><div class="quien"><img src="${iconoHerramienta('hacha', h.nivel)}" alt="" style="width:30px;height:30px"> <b>${h.nombre}</b> ${h.nivel === t ? '<span class="nota">la tuya</span>' : `<button class="mini ${no ? '' : 'primario'}" data-hacha="${h.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`}</div><div class="nota">${h.golpes} golpes por árbol · ${h.madera} de madera · semilla ${Math.round(h.semilla * 100)} %${h.nivel === t ? '' : ` · cuesta ${textoCoste(h.coste)}`}</div></div>`; }).join('')}`;
+}
+const iconoMano = (q: HRR.Mano) => { const a = estado.reino.equipo.arma ?? estado.reino.equipo.corta; return q === 'hacha' ? iconoHerramienta('hacha', hachaRey().nivel) : q === 'pico' ? iconoHerramienta('pico', MI.mejorPico(estado.equipo).nivel) : a && AR2.PIEZA_REY[a] ? iconoPieza(a) : iconoHab('atacar'); };
 /** v0.93: recetario del reino: las hechas y las 4 siguientes, con lo que piden. */
 function recetarioHtml() {
   const hechas = new Set(estado.eco.recetario ?? []), reg = estado.registro.plantas;
@@ -16599,6 +16660,9 @@ $('dlg-mochila').addEventListener('click', (e) => {
   { const a = pulsado('moch', t); if (a) { aptMoch = a; firmaMochila = ''; pintarMochila(); $('mochila-cuerpo').querySelector('section')!.scrollTop = 0; A.sonar('clic'); return; } }
   const mn = t.closest<HTMLElement>('[data-minero]');
   if (mn) { const p = MI.PICOS[+mn.dataset.minero!], n = +mn.dataset.n!; if (!MI.motivoNoCrearMineros(estado.equipo, estado.eco.rec.madera, p, n)) { estado.eco.rec.madera -= p.madera * n; MI.craftearMineros(estado.equipo, p, n); A.sonar('entrenar', 0.6); avisar(`⛏ ${n} × ${p.nombre} para mineros.`, 'bien'); firmaMochila = ''; pintarMochila(); guardar(); } return; }
+  const mo = t.closest<HTMLElement>('[data-mano]'); if (mo) { cambiarMano(mo.dataset.mano as HRR.Mano); firmaMochila = ''; pintarMochila(); guardar(); return; }
+  const hc = t.closest<HTMLElement>('[data-hacha]');
+  if (hc) { const h = HRR.HACHAS[+hc.dataset.hacha!]; if (!HRR.motivoNoHacha(estado.equipo.hacha ?? 0, h, (c) => E.puedePagar(estado.eco, c)) && E.pagar(estado.eco, h.coste)) { estado.equipo.hacha = h.nivel; A.sonar('entrenar', 0.7); avisar(`Has fabricado: ${h.nombre}.`, 'bien'); firmaMochila = ''; pintarMochila(); guardar(); } return; }
   const pk = t.closest<HTMLElement>('[data-pico]');
   if (pk) { const p = MI.PICOS[+pk.dataset.pico!]; if (!MI.motivoNoCraftear(estado.equipo, estado.eco.rec.madera, p)) { estado.eco.rec.madera -= p.madera; MI.craftear(estado.equipo, p); A.sonar('entrenar', 0.7); avisar(`⛏ Has fabricado: ${p.nombre}.`, 'bien'); firmaMochila = ''; pintarMochila(); guardar(); } return; }
   const rr = t.closest<HTMLElement>('[data-rr]');
@@ -17528,7 +17592,7 @@ function actualizarMinado(dt: number) {
   const y = yacimientoCercaRey();
   if (!y || y.clave !== minando.clave || estado.mil.rey.muerto > 0) { minando = null; return; }
   { const a = minando.t; minando.t += dt; // v0.94: cada picazo salta esquirla
-    if (Math.floor(a / 0.4) !== Math.floor(minando.t / 0.4)) { JG.estallido(y.x + 0.5, y.y + 0.3, 5, [...JG.COLOR.piedra, MI.MINERALES[y.kind].color], 3, { vida: 0.4, t: 0.14 }); JG.chispas(y.x + 0.5, y.y + 0.2, 2); JG.sacudir(0.05); } }
+    if (Math.floor(a / 0.4) !== Math.floor(minando.t / 0.4)) { const m = estado.mil.rey; mirarHacia([y.x + 0.5 - estado.rey.x, y.y + 0.5 - estado.rey.y]); m.tajo = 0.22; m.angulo = Math.atan2(miraRey[1], miraRey[0]); armaRey = 'pico'; armaReyT = performance.now(); JG.estallido(y.x + 0.5, y.y + 0.3, 5, [...JG.COLOR.piedra, MI.MINERALES[y.kind].color], 3, { vida: 0.4, t: 0.14 }); JG.chispas(y.x + 0.5, y.y + 0.2, 2); JG.sacudir(0.05); } }
   if (minando.t < minando.total) return;
   const eq = estado.equipo, mi = MI.MINERALES[y.kind], pico = MI.mejorPico(eq);
   // soldados cerca del Rey ayudan a picar (expedición minera)
@@ -17896,6 +17960,7 @@ function accion() {
   if (ya) return empezarMinado(ya);
   const pl = plantaCerca();
   if (pl && recogerPlanta(pl)) return;
+  { const hs = huecoSemilla(); if (hs) return plantarRey(hs); }
   const presa = presaCerca();
   if (presa && intentarDomar(presa)) return; // v0.99.64: domesticar al antepasado salvaje del ganado
   if (presa) { atacarRey([presa.x - r.x, presa.y - 0.3 - r.y]); return; } // v0.97: se caza a espadazos
@@ -19231,7 +19296,7 @@ function pintarAccion() {
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
       if (n && C.huevosEn(m, n, RLJ.ahora()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
-      else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (pr) t = GN.esDomesticable(pr.id) && GN.domesticar(pr.id, estado.eco.domesticados ?? []).length && estado.eco.edificios.some((b) => b.tipo === 'ganaderia' && b.obra <= 0) ? `Domar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E · ${GN.COMIDA_DOMAR} de comida)` : `🗡 Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
+      else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (huecoSemilla()) t = `Plantar una semilla (E · te ${Math.floor(estado.eco.semillas!) === 1 ? 'queda 1' : `quedan ${Math.floor(estado.eco.semillas!)}`})`; else if (pr) t = GN.esDomesticable(pr.id) && GN.domesticar(pr.id, estado.eco.domesticados ?? []).length && estado.eco.edificios.some((b) => b.tipo === 'ganaderia' && b.obra <= 0) ? `Domar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E · ${GN.COMIDA_DOMAR} de comida)` : `🗡 Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
     }
     if (!t) {
       // v1.0: también las acciones nuevas, para poder jugar sin teclado
@@ -19617,7 +19682,7 @@ function pintarCartel(cx: number, cy: number) {
   }
   if (!c && arbolCerca(raton.x, raton.y)) {
     const t = M.tipoEn(...arbolCerca(raton.x, raton.y)!);
-    c = { titulo: t === T.SELVA ? 'Árbol de selva' : 'Árbol', sub: 'Común — Da madera (clic derecho con el Rey para talar).', color: DS.COLOR_RAREZA['Común'] };
+    c = { titulo: t === T.SELVA ? 'Árbol de selva' : 'Árbol', sub: 'Común — Da madera y a veces semillas (con el Rey y el hacha en la mano, tecla C).', color: DS.COLOR_RAREZA['Común'] };
   }
   if (!c) { el.hidden = true; return; }
   el.hidden = false;
