@@ -30,3 +30,10 @@ describe('v0.99.264: sin emoticonos', () => {
     expect(IC.quitarSueltos(`${con} sí 🫠 no`)).toBe(`${con} sí no`);
   });
 });
+describe('v0.99.448: cada material tiene su icono', () => {
+  it('todos tienen dibujo y ninguno lo comparte con otro', async () => {
+    const { MATERIALES } = await import('../juego/confin'); const L = Object.values(MATERIALES).map((m) => IC._DE_EMOJI[m.icono]);
+    for (const n of L) expect(IC._ARTE[n]).toBeTruthy(); expect(new Set(L).size).toBe(L.length);
+  });
+  it('en el lienzo no queda el signo privado', () => { expect(IC.quitarEmojis('+2 \uE100 éter')).toBe('+2 éter'); });
+});

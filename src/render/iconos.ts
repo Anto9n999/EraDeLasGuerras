@@ -7,9 +7,31 @@ const PAL: Record<string, string> = {
   k: '#2a1c14', w: '#fff3e0', y: '#e0b050', Y: '#fff0a8', o: '#8a5a20', r: '#c0302a', R: '#6a1810', g: '#5aa83a', G: '#2a6a2a',
   b: '#3a7ac0', B: '#1a3a6a', c: '#7ad0f0', s: '#a8b0b8', S: '#5a6068', n: '#8a5a30', N: '#4a2a14', p: '#e8b088', e: '#f08a2a',
   v: '#8a4ab8', l: '#d8dce0', m: '#c89a5a', d: '#3a3a3a',
+  f: '#f088a0', F: '#b84a68', a: '#90f0c0', A: '#2f9a80', V: '#cfa8f4', u: '#d07a42', U: '#7e3e20', // materiales del Confín y del norte
 };
 // 12×12, una cadena por fila ('.' = transparente)
 const ARTE: Record<string, string[]> = {
+  // v0.99.448: un icono propio para cada material (`MATERIALES` de confin.ts)
+  mat_eter: ['....kkkk....', '....knnk....', '.....kk.....', '....kllk....', '....klck....', '...klcvck...', '..klcVvVck..', '.klcVvvvVck.', '.kcVvwVvvck.', '.kcvvVvvvck.', '..kccvvvck..', '...kkkkkk...'],
+  mat_brea: ['...kkkkkk...', '..knmmmmnk..', '.kNnnnnnnNk.', '.kSssssssSk.', '.knmnnnnNnk.', '.knmndddNnk.', '.knmddSddnk.', '.knmndddNnk.', '.kSssssssSk.', '.knmnnnnNnk.', '..kNnnnnNk..', '...kkkkkk...'],
+  mat_sello: ['....kkkk....', '...kYyyok...', '...kyyook...', '....kyok....', '....kyok....', '...kYyyok...', '..krrrrrrk..', '.krfrrrrrRk.', '.krryryryRk.', '.krryyyyyRk.', '..kRrrrrRk..', '...kkkkkk...'],
+  mat_coral: ['.kk....kk...', 'kffk..kffkk.', 'kfFk.kkfFkfk', '.kfkkfkfkffk', '.kffkfffffk.', '..kffffFFk..', 'k..kkffFk.kk', 'fk...kfFkkfk', 'kfkkkffFffk.', '.kffffFFkk..', '..kkkffFk...', '....kkkkk...'],
+  mat_pasta: ['............', '.......kk...', '......kmnk..', '.....kmnk...', '...kkkkkkk..', '..kfwfffffk.', '.kffwfffFffk', 'kkkkkkkkkkkk', 'kmnnnnnnnnNk', '.kmnnnnnnNk.', '..kmnnnnNk..', '...kkkkkk...'],
+  mat_marfil: ['.........kk.', '........kwwk', '........kwwk', '.......kwwwk', '.......kwwpk', '......kwwwpk', '.....kwwwpk.', '...kkwwwpk..', '.kkwwwwpk...', 'kmwwwppk....', 'kommpkk.....', '.kkkk.......'],
+  mat_plata: ['............', '............', '....kkkkkkk.', '...kwllllsk.', '..kwllllssSk', '.kllllllsSSk', 'kkkkkkkkSSk.', 'kwllcllskSk.', 'kllcllssSk..', 'klllllssk...', 'kkkkkkkk....', '............'],
+  mat_zafiro: ['............', '............', '..kkkkkkkk..', '.kwccbbbbBk.', 'kwccbccbbBBk', 'kkkkkkkkkkkk', 'kccbcccbbBBk', '.kccbccbBBk.', '..kcbccbBk..', '...kbcbBk...', '....kbBk....', '.....kk.....'],
+  mat_sal: ['............', '............', '.....kk.....', '....kwwk....', '...kwwlwk...', '..kwwwwllk..', '.kwlwwwlwsk.', '.kwwwlwwlsk.', 'kkkkkkkkkkkk', '.knmmmmmmnk.', '..knnnnnnk..', '...kkkkkk...'],
+  mat_lana: ['............', '...kkkkk....', '..kmpmmmkk..', '.kmpmnnmmnk.', '.kpmnmmnmmk.', 'kmmnmppmnmnk', 'kmnmpmmpmnnk', 'kmnmmnnmmnNk', '.kmnnmmnnNkk', '.knmmnnnNkmk', '..kkNNNkk.km', '....kkk...kk'],
+  mat_ambar: ['............', '....kkkkk...', '..kkYYyeek..', '.kYYyeeeeek.', '.kYyeeeeeeok', 'kYyeeseeeeok', 'kyeeskseeeok', 'kyeeekeeeook', '.kyeeeeeeok.', '.kkeeeeook..', '...kkkkkk...', '............'],
+  mat_cuarzo: ['.....kk.....', '....kwVk....', '....kwVk....', '.kk.kVVvk...', 'kwVkkVVvkkk.', 'kVVkkVVvkVvk', 'kVVvkVVvkVvk', 'kVVvkVVvkVvk', '.kVvkVVvkvk.', '.kkkkkkkkkk.', '.kSsSSsSSSk.', '..kkkkkkkk..'],
+  mat_eterfrio: ['....kkkk....', '....knnk....', '.....kk.....', '....kllk....', '....klwk....', '...klwwck...', '..klwcwwck..', '.klwwwccwck.', '.kcwccwwcck.', '.kccwwcccck.', '..kcccccck..', '...kkkkkk...'],
+  mat_opalo: ['............', '...kkkkkk...', '..kwaaAAAk..', '.kwaagaaAAk.', 'kwaaacaagAAk', 'kaagaaaaaAGk', 'kaaaaVaaaAGk', 'kAacaaagaAGk', '.kAaaaaaAGk.', '..kAAAAGGk..', '...kkkkkk...', '............'],
+  mat_grasa: ['............', '..kkkkkkkk..', '..knmmmmnk..', '..kkkkkkkk..', '.kclYYYYlck.', '.kcYYYyYYck.', '.klYYYYYycs.', '.kcYyYYYYck.', '.kcYYYYyYck.', '.kcyYYYYyck.', '..kccccccsk.', '...kkkkkkk..'],
+  mat_barba: ['............', 'kkkkkkkkkkkk', 'kSssssssssSk', 'kkkkkkkkkkkk', '.kmkmkmkmkmk', '.kmkmkmkmkmk', '.knkmkmkmknk', '.knknkmknknk', '..kknknknkk.', '....knknk...', '.....knk....', '......k.....'],
+  mat_petroleo: ['............', '......kk....', '.....kddk...', '.....kddk...', '....kdSddk..', '...kdSdddk..', '...kSddddBk.', '..kdSdddvBk.', '..kdddddbBk.', '..kddddvbdk.', '...kdddddk..', '....kkkkk...'],
+  mat_antracita: ['............', '............', '....kkkk....', '...kcbbBk...', '..kcbBBBdk..', '..kbBBBddk..', '.kkkkBddkkk.', 'kcbbkkkcbbBk', 'kbBBBkcbBBdk', 'kBBBdkbBBddk', 'kBdddkBBdddk', '.kkkkkkkkkk.'],
+  mat_cobre: ['............', '............', '....kkkkkkk.', '...kpuuuuuk.', '..kpuuuuuUUk', '.kuuuuuuUUUk', 'kkkkkkkkUUk.', 'kpuucuuukUk.', 'kuucuuuUUk..', 'kuuuuuUUk...', 'kkkkkkkk....', '............'],
+  mat_gas: ['......kk....', '.....kck....', '....kcck.k..', '...kcbck.kk.', '...kcbbckck.', '..kcbbwbbck.', '..kcbwwwbck.', '..kcbwwwbck.', '...kcbbbck..', '.kkkkcckkkk.', 'kSssSkkSssSk', 'kkkkkkkkkkkk'],
   // v0.99.6 (2ª tanda)
   ojo: ['............', '............', '...kkkkkk...', '.kkwwkkwwkk.', 'kwwwkbbkwwwk', 'kwwkbBBbkwwk', 'kwwkbBBbkwwk', 'kwwwkbbkwwwk', '.kkwwkkwwkk.', '...kkkkkk...', '............', '............'],
   lupa: ['...kkkk.....', '..kcwcck....', '.kcwcccck...', '.kcccccck...', '.kcccccck...', '..kcccck....', '...kkkkk....', '.......knk..', '........knk.', '.........knk', '..........k.', '............'],
@@ -111,6 +133,8 @@ const ARTE: Record<string, string[]> = {
 };
 /** Qué emoji va con qué icono. */
 const DE_EMOJI: Record<string, string> = {
+  // signos privados (no son emoticonos): los materiales no tienen un signo que sea solo suyo
+  '\uE100': 'mat_eter', '\uE101': 'mat_brea', '\uE102': 'mat_sello', '\uE103': 'mat_coral', '\uE104': 'mat_pasta', '\uE105': 'mat_marfil', '\uE106': 'mat_plata', '\uE107': 'mat_zafiro', '\uE108': 'mat_sal', '\uE109': 'mat_lana', '\uE10A': 'mat_ambar', '\uE10B': 'mat_cuarzo', '\uE10C': 'mat_eterfrio', '\uE10D': 'mat_opalo', '\uE10E': 'mat_grasa', '\uE10F': 'mat_barba', '\uE110': 'mat_petroleo', '\uE111': 'mat_antracita', '\uE112': 'mat_cobre', '\uE113': 'mat_gas',
   '☄': 'cometa', '🌠': 'cometa', '🌑': 'luna', '🌙': 'creciente', '🐾': 'huella', '🐟': 'pez', '🐠': 'pez', '🎣': 'cana', '🔑': 'llave', '🗝': 'llave', '🧭': 'brujula', '🎪': 'carpa', '🦪': 'perla', '🐺': 'lobo',
   '⚔': 'espadas', '✔': 'check', '✓': 'check', '✅': 'check', '✖': 'cruz', '✘': 'cruz', '❌': 'cruz', '⛏': 'pico', '🛡': 'escudo', '🔥': 'fuego', '📜': 'pergamino', '👑': 'corona',
   '🏰': 'castillo', '🏯': 'castillo', '🎁': 'cofre', '👷': 'obrero', '☠': 'calavera', '💀': 'calavera', '🍞': 'pan', '🔒': 'candado', '🔓': 'abierto', '💰': 'bolsa', '🪙': 'moneda',
@@ -157,7 +181,7 @@ const PICTO = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u2
 const FLECHA: Record<string, string> = { '◀': '◂', '▶': '▸', '⬅': '←', '➡': '→' };
 const quitable = (m: string) => m.codePointAt(0)! > 0x2100 && !(m.trim() in FLECHA);
 /** Quita TODOS los emojis (para textos que se escriben en el canvas, donde no se pueden poner iconos). */
-export const quitarEmojis = (t: string) => t.replace(PICTO, (m) => (quitable(m) ? '' : (FLECHA[m.trim()] ? FLECHA[m.trim()] + (m.endsWith(' ') ? ' ' : '') : m)));
+export const quitarEmojis = (t: string) => t.replace(/[\uE100-\uE1FF]\s?/g, '').replace(PICTO, (m) => (quitable(m) ? '' : (FLECHA[m.trim()] ? FLECHA[m.trim()] + (m.endsWith(' ') ? ' ' : '') : m)));
 /** Quita los emojis que no tienen icono pixel art (los que sí lo tienen se cambian por su icono). */
 export const quitarSueltos = (t: string) => t.replace(PICTO, (m) => (FLECHA[m.trim()] ? FLECHA[m.trim()] + (m.endsWith(' ') ? ' ' : '') : !quitable(m) || DE_EMOJI[m.replace(/\uFE0F|\s/g, '')] ? m : ''));
 /** ¿Tiene algún emoji con icono? */
