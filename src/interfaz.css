@@ -479,3 +479,10 @@ body.ci #barra-trazo #bt-texto:has(.bt-modelos[open]) { max-height: min(170px, 4
   #hud-rpg.dia .hr-orbe { width: 96px !important; height: 96px !important; } #hud-rpg .hr-cab small { font-size: 19px !important; letter-spacing: 0 !important; }
 }
 @media (max-height: 520px) and (pointer: coarse) { #hud-rpg.dia .hr-acc em { font-size: 15px !important; letter-spacing: 0 !important; bottom: -19px !important; } #hud-rpg.dia .hr-acc:not([data-acc-rpg="cura"]):not([data-acc-rpg="vigor"]) { width: 60px !important; height: 60px !important; } #hud-rpg.dia .hr-acciones { gap: 14px !important; } #hud-rpg .hr-cab small { font-size: 16px !important; letter-spacing: 0 !important; } }
+/* muesca del móvil: la cabecera del edificio y del Árbol del Saber, por debajo */
+@media (max-width: 760px), (max-height: 520px) {
+  #panel-ed .pe-cab { padding-top: max(6px, var(--sat)); } .tab-saber .ts-cab { padding-top: max(7px, var(--sat)); padding-left: max(10px, var(--sai)); padding-right: max(10px, var(--sad)); width: 100%; box-sizing: border-box; }
+  .tab-saber .ts-guia { padding-left: max(10px, var(--sai)); padding-right: max(10px, var(--sad)); translate: 0 var(--sat); padding-bottom: calc(var(--sat) + var(--sab) + 8px); } .tab-saber .ts-fama { bottom: max(8px, var(--sab)); }
+}
+@media (max-height: 520px) { .tab-saber .ts-cuenta { display: none; } .tab-saber .ts-cab button { white-space: nowrap; } }
+@media (max-height: 520px) and (min-width: 721px) { .tab-saber .ts-cab { gap: 6px; } .tab-saber .ts-cab button { flex: none; padding: 4px 9px; } .tab-saber .ts-cab .ts-busca { flex: 1 1 60px; min-width: 60px; } .tab-saber .ts-cab b { font-size: 16px; white-space: nowrap; } }
