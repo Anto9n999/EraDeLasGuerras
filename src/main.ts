@@ -20276,7 +20276,7 @@ function vidaSocial(dt: number) {
       const k = estado.emerg.fac;
       if (estado.ciudad && !enInicio) {
         const r = FAC.tick(k, eco.poblacion, E.eraDe(eco), paso);
-        if (r.nueva) { if (balanceEnVecinos()) avisar(`Audiencia de ${FAC.DEF[r.nueva.fac].nombre.toLowerCase()}: contesta en Vecinos.`); A.sonar('objetivo', 0.4); firmaCiu = ''; } // sale en «Tu ciudad pide», con sus botones
+        if (r.nueva) { if (balanceEnVecinos()) avisar(`Audiencia ${r.nueva.fac === 'clero' ? 'del clero' : `de los ${FAC.DEF[r.nueva.fac].nombre.toLowerCase()}`}: contesta en Vecinos.`); A.sonar('objetivo', 0.4); firmaCiu = ''; } // sale en «Tu ciudad pide», con sus botones
         if (r.caduca) { avisar(`📜 Dejaste esperar ${r.caduca.fac === 'clero' ? 'al clero: se enfada' : `a los ${FAC.DEF[r.caduca.fac].nombre.toLowerCase()}: se enfadan`}.`, 'mal'); firmaCiu = ''; }
         const fx = FAC.efectos(k); eco.prodMult = (eco.prodMult ?? 1) * (1 + fx.prod); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fx.animo; eco.ataqueMult = (eco.ataqueMult ?? 0) + fx.ataque; eco.comidaMult = (eco.comidaMult ?? 0) + fx.comida;
       }

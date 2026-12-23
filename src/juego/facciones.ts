@@ -51,15 +51,15 @@ export function tick(s: Facciones, pob: number, era: number, dt: number, azar: (
 }
 export function resolver(s: Facciones, conceder: boolean, tiene: Record<string, number>): { ok: boolean; aviso: string; gasto?: Record<string, number> } {
   const a = s.actual; if (!a) return { ok: false, aviso: 'No hay audiencia.' };
-  const d = DEF[a.fac];
+  const d = DEF[a.fac], uno = a.fac === 'clero';
   if (conceder) {
     const c = coste(a);
     for (const [k, v] of Object.entries(c)) if ((tiene[k] ?? 0) < v) return { ok: false, aviso: `Te falta ${k} para conceder (${v}).` };
     s.favor[a.fac] = limite(s.favor[a.fac] + 15); s.favor[d.rival] = limite(s.favor[d.rival] - 4); s.actual = null; s.atendidas++; s.reloj = 0;
-    return { ok: true, gasto: c, aviso: `${d.icono} Concedes la petición de ${d.nombre.toLowerCase()}: están encantados (los ${DEF[d.rival].nombre.toLowerCase()} lo miran con recelo).` };
+    return { ok: true, gasto: c, aviso: `${d.icono} Concedes la petición ${uno ? 'del clero: está encantado' : `de los ${d.nombre.toLowerCase()}: están encantados`} (${d.rival === 'clero' ? 'el clero lo mira' : `los ${DEF[d.rival].nombre.toLowerCase()} lo miran`} con recelo).` };
   }
   s.favor[a.fac] = limite(s.favor[a.fac] - 10); s.actual = null; s.atendidas++; s.reloj = 0;
-  return { ok: true, aviso: `${d.icono} Rechazas a los ${d.nombre.toLowerCase()}: se marchan ofendidos.` };
+  return { ok: true, aviso: `${d.icono} Rechazas ${uno ? 'al clero: se marcha ofendido' : `a los ${d.nombre.toLowerCase()}: se marchan ofendidos`}.` };
 }
 export interface EfectosFac { prod: number; animo: number; ataque: number; comida: number }
 export function efectos(s: Facciones): EfectosFac {
