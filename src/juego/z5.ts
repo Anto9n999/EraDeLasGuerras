@@ -28,6 +28,10 @@ export function avanzarFabrica(z: EstadoZ5, dt: number, nivelTotal: number, efic
   return Math.min(n, MAX_BOMBAS - z.bombas);
 }
 export const COSTE_ROMPEHIELOS_PESADO = { oro: 6000, acero: 1500, carbon: 800, eter: 300 } as const;
+/** v0.99.440: LA LLAVE DE LA Z5 SE CONSIGUE EN LA Z4 (petición del usuario): un reino del hielo rendido enseña a cruzar el hielo grueso, y la quilla
+ *  se forja con materiales de sus colonias. Quien ya tenía el rompehielos pesado lo conserva. */
+export const REINOS_PESADO = 1;
+export const MAT_ROMPEHIELOS_PESADO = { hierro_meteorico: 12, petroleo: 10 } as const;
 /** Ventisca de la superficie: cada cuántos segundos y cuánto avisa antes. */
 export const PERIODO_VENTISCA = 480, AVISO_VENTISCA = 45, DURA_VENTISCA = 30;
 export const FRIO_Z5_POR_SEG = 0.02; // más frío que la Z4 (0.012)
@@ -56,9 +60,11 @@ export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   return n;
 }
 /** ¿Se puede construir el rompehielos pesado? Hace falta el rompehielos normal y un Puerto. */
-export function motivoPesado(z: EstadoZ5, tieneRompehielos: boolean, puerto: boolean): string | null {
+export function motivoPesado(z: EstadoZ5, tieneRompehielos: boolean, puerto: boolean, reinos: number, mat: (m: keyof typeof MAT_ROMPEHIELOS_PESADO) => number): string | null {
   if (z.rompehielosPesado) return 'Ya lo tienes.';
-  if (!tieneRompehielos) return 'Primero construye el rompehielos normal (Z4).';
+  if (!tieneRompehielos) return 'Primero construye el rompehielos normal: abre el camino al norte (Z4).';
+  if (reinos < REINOS_PESADO) return 'Haz que se rinda un reino del hielo (Z4): ellos saben cruzar el hielo grueso.';
+  if (mat('hierro_meteorico') < MAT_ROMPEHIELOS_PESADO.hierro_meteorico || mat('petroleo') < MAT_ROMPEHIELOS_PESADO.petroleo) return `Trae de las colonias del norte (Z4) ${MAT_ROMPEHIELOS_PESADO.hierro_meteorico} de hierro meteórico (tienes ${mat('hierro_meteorico')}) y ${MAT_ROMPEHIELOS_PESADO.petroleo} de petróleo de dinosaurio (tienes ${mat('petroleo')}).`;
   if (!puerto) return 'Hace falta un Puerto.';
   return null;
 }

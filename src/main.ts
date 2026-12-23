@@ -8748,8 +8748,9 @@ $('panel-ed').addEventListener('click', (e) => {
       eco.rec.oro -= Z5.COSTE_AMULETO(m).oro; A.sonar('victoria', 0.7); avisar(`💎 Amuleto de ${m.nombre}: +${Z5.BONO_AMULETO[m.rareza]} % ${m.stat}.`, 'bien'); firmaPanel = ''; guardar(); break; }
     case 'z5estatua': { const id = el.dataset.v!, no = Z5.levantarEstatua(estado.z5, id); if (no) { avisar(no, 'mal'); break; }
       A.sonar('victoria', 0.9); avisar(`🗿 ¡Levantas la ${Z5.ESTATUAS.find((e) => e.id === id)!.nombre}! Su bono es permanente.`, 'bien'); firmaPanel = ''; guardar(); break; }
-    case 'z5pesado': { const no = Z5.motivoPesado(estado.z5, !!estado.z4.hecho.rompehielos, hayPuerto()); if (no) { avisar(no, 'mal'); break; }
+    case 'z5pesado': { const no = motivoPesado(); if (no) { avisar(no, 'mal'); break; }
       if (!E.pagar(eco, Z5.COSTE_ROMPEHIELOS_PESADO as never)) { avisar('Te faltan recursos.', 'mal'); break; }
+      for (const [k, q] of Object.entries(Z5.MAT_ROMPEHIELOS_PESADO)) IG.datos(eco).mat[k as IG.IdMat] = IG.cuantos(eco, k as IG.IdMat) - q;
       estado.z5.rompehielosPesado = true; A.sonar('victoria'); avisar('🧊 ¡Tu Puerto bota el ROMPEHIELOS PESADO! Ya rompe el hielo grueso del sur: allí te espera el desierto nevado (Z5).', 'bien'); firmaPanel = ''; guardar(); break; }
     case 'z4': { const sb = el.dataset.v as Z4.Saber, no = Z4.motivoConstruir(estado.z4, sb, hayPuerto()); if (no) { avisar(no, 'mal'); break; } // v0.99.149
       if (!E.pagar(eco, Z4.COSTE_CONSTRUIR[sb] as never)) { avisar('Te faltan recursos.', 'mal'); break; }
@@ -12137,9 +12138,11 @@ function tallerAmuletosHtml(): string { // v0.99.313: amuletos y estatuas con lo
   const es = Z5.ESTATUAS.filter((e) => (z.minerales[e.mineral] ?? 0) > 0 || z.estatuas[e.id]).map((e) => `<div class="fila"><span>${esc(e.nombre)} (${e.efecto} ${pct(e.bono)})</span> ${z.estatuas[e.id] ? '<b>✔ en pie</b>' : `<button class="mini" data-acc="z5estatua" data-v="${e.id}">Levantar (${e.cantidad} min.)</button>`}</div>`).join('');
   return `<div class="dato">💎 <b>Amuletos</b> (${z.amuletos.length}/${Z5.MAX_AMULETOS}) y 🗿 <b>estatuas</b>: ${resumen}</div>${am || '<p class="sub">Pica filones en las cuevas del sur (E) para conseguir minerales.</p>'}${es ? '<h4>Estatuas</h4>' + es : ''}`;
 }
+/** lo que falta para el rompehielos pesado, la llave de la Z5 (v0.99.440: se consigue en la Z4) */
+const motivoPesado = () => Z5.motivoPesado(estado.z5, !!estado.z4.hecho.rompehielos, hayPuerto(), estado.hielo.capitales.length, (m) => IG.cuantos(estado.eco, m));
 function filaPesado() { // v0.99.306: rompehielos pesado (Z5)
-  const z = estado.z5, no = Z5.motivoPesado(z, !!estado.z4.hecho.rompehielos, hayPuerto()), coste = Object.entries(Z5.COSTE_ROMPEHIELOS_PESADO).map(([r, v]) => `${v} ${E.NOMBRE_RECURSO[r as E.Recurso]?.toLowerCase() ?? r}`).join(', ');
-  return `<div class="dato">🧊 <b>Rompehielos pesado</b>${z.rompehielosPesado ? ' · <b>✔ construido</b>' : ''}<br><small>Casco reforzado que rompe el hielo grueso que rodea el desierto nevado del sur (Z5). Allí hace aún más frío y también hay turbulencias.</small>${z.rompehielosPesado ? '' : `<br><button class="mini ${no ? '' : 'primario'}" data-acc="z5pesado" ${no ? `disabled title="${esc(no)}"` : ''}>Construir (${coste})</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`;
+  const z = estado.z5, no = motivoPesado(), coste = Object.entries(Z5.COSTE_ROMPEHIELOS_PESADO).map(([r, v]) => `${v} ${E.NOMBRE_RECURSO[r as E.Recurso]?.toLowerCase() ?? r}`).join(', ');
+  return `<div class="dato">🧊 <b>Rompehielos pesado</b>${z.rompehielosPesado ? ' · <b>✔ construido</b>' : ''}<br><small>La única forma de llegar al desierto nevado del sur (Z5): rompe el hielo grueso que lo rodea. Su quilla se hace con ${Z5.MAT_ROMPEHIELOS_PESADO.hierro_meteorico} de hierro meteórico y ${Z5.MAT_ROMPEHIELOS_PESADO.petroleo} de petróleo de dinosaurio, de las colonias del norte (Z4). Allí hace aún más frío y también hay turbulencias.</small>${z.rompehielosPesado ? '' : `<br><button class="mini ${no ? '' : 'primario'}" data-acc="z5pesado" ${no ? `disabled title="${esc(no)}"` : ''}>Construir (${coste})</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`;
 }
 /** ¿se sabe ya algo del continente helado? (un plano, haber pisado el norte o tener la Era Polar) */
 const norteSabido = () => { const z = estado.z4; return Z4.SABERES.some((k) => z.frag[k] > 0 || z.hecho[k]) || z.forja || !!estado.hielo.conocidos.length || !!estado.hielo.capitales.length || polarAbierta(); };
@@ -12764,7 +12767,7 @@ function cambiarAguaTierra(x: number, y: number) {
   } else if (t === T.MAR_HELADO && !Z4.puedeRomperHielo(estado.z4)) { // v0.99.149: la banquisa de la Z4
     if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.tienePlano(estado.z4, 'rompehielos') ? '🧊 La banquisa solo la cruza un ROMPEHIELOS: ya tienes el plano, constrúyelo en tu Puerto.' : `🧊 Solo un ROMPEHIELOS cruza este hielo. Busca su plano en los yacimientos de las Tierras Reinadas (${estado.z4.frag.rompehielos}/${Z4.FRAG_NEC} fragmentos del plano).`, 'mal'); }
   } else if (t === T.HIELO_GRUESO && !estado.z5.rompehielosPesado) { // v0.99.306: el hielo grueso de la Z5
-    if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.puedeRomperHielo(estado.z4) ? '🧊 Hielo grueso: tu rompehielos no puede. Hace falta el ROMPEHIELOS PESADO (Puerto).' : '🧊 Un hielo enorme cierra el sur: hace falta un rompehielos, y luego uno pesado.', 'mal'); }
+    if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.puedeRomperHielo(estado.z4) ? `🧊 Hielo grueso: tu rompehielos no puede. Hace falta el ROMPEHIELOS PESADO. ${motivoPesado() ?? 'Ya puedes construirlo en tu Puerto.'}` : '🧊 Un hielo enorme cierra el sur: hace falta un rompehielos, y luego uno pesado.', 'mal'); }
   } else if (t === T.MAR_BRAVO && !TC.tiene(estado.eco, 'casco_vapor')) { // v0.99.16
     if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar('🌊 Olas como casas: el MAR BRAVO del Poniente hunde los barcos de vela. Investiga «Casco de vapor» (navegación, era del Vapor) para cruzarlo.', 'mal'); }
   } else if (M.VELOCIDAD[t] > 0 && !MAR.navegable(t)) {

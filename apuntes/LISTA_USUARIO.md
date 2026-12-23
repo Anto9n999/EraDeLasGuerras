@@ -8,8 +8,8 @@ Marca: [ ] pendiente · [x] hecho y visto en pantalla. Al lado, la versión.
 - [ ] A4 Al acercar para ver la ciudad, los píxeles parecen demasiado grandes. Vista más cómoda.
 ## B. Mapa
 - [ ] B1 El mapa de lejos es poco atractivo por sus formas: refinar y mejorar el generador.
-- [ ] B2 Z5: añadir el mismo hielo que en el norte.
-- [ ] B3 Barrera de MECÁNICA (no una pared) que impida llegar a la Z5 sin conseguir algo en la Z4.
+- [x] B2 Z5: añadir el mismo hielo que en el norte.
+- [x] B3 Barrera de MECÁNICA (no una pared) que impida llegar a la Z5 sin conseguir algo en la Z4.
 ## C. Construir
 - [ ] C1 Al elegir la zona del reino, un marco visual en la propia vista que indique dónde se puede poner el castillo.
 - [ ] C2 Al construir el castillo por primera vez no se puede girar con la R.
