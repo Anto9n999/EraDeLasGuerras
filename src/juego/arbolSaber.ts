@@ -246,39 +246,50 @@ export function antepasados(id: string): string[] {
 export interface Hito { pob: number; nombre: string; era: number; eds: string[] }
 /* v0.99.380: antes eran 26 hitos de hasta 9 edificios de golpe; ahora son más del doble, de 3 o 4 edificios que van JUNTOS (madera y
    piedra, fuego y saneamiento, fe, espectáculos...), para que cada poco llegue algo y dé tiempo a probarlo. */
-const POB_ERA: number[][] = [
-  [8, 11, 14, 17, 20, 24, 28, 32, 36, 41],
-  [46, 51, 57, 63, 70, 77, 84, 92, 100, 125, 140, 155, 172, 190, 210, 230, 254, 280], [340, 375, 410, 450, 490, 535, 580, 680],
-  [800, 870, 950, 1030, 1120, 1210, 1300, 1400], [1500, 1650, 1800, 1970, 2150, 2600]];
-/** el orden en que llegan los edificios de cada era (los que no estén aquí van detrás, de barato a caro) */
-const ORDEN_LLEGADA: string[][] = [
-  // v0.99.388: la Tribal se queda con lo justo para levantar una aldea; lo demás llega en la Era del Hierro
-  ['aserradero', 'cantera', 'almejero', 'pesqueria', 'cuartel', 'torre', 'plaza', 'farola', 'almacen', 'trampa', 'foso', 'mercado', 'despensa', 'criadero', 'establo', 'corral', 'ganaderia', 'puesto', 'campo_tiro', 'oratorio', 'herbolario', 'cementerio', 'domador'],
-  ['mina', 'mejillonera', 'fuente', 'ahumadero', 'molino', 'biblioteca', 'taberna', 'parque', 'herreria', 'escuela', 'bomberos', 'vertedero', 'lavadero', 'cuerpo_guardia', 'incubadora', 'posada', 'censo', 'templo', 'refugio', 'dique', 'capilla', 'ermita',
-    'hospital', 'comisaria', 'muralla', 'puerta_ciudad', 'ballesta', 'hospicio', 'orfanato', 'leproseria', 'telar', 'bodega', 'cochera', 'embajada', 'fundicion', 'sala_armas', 'arsenal', 'escuela_sacerdotes', 'enfermeria_monastica', 'monasterio', 'campanario', 'cartografo', 'casa_fieras', 'ayuntamiento', 'monumento', 'estatua',
-    'laboratorio', 'relicario', 'abadia', 'puerto', 'mina_yac', 'aduana', 'gremio', 'capilla_militar', 'templo_guerra', 'altar_piedra', 'teatro', 'hipodromo', 'joyeria', 'camara_comercio', 'trono', 'academia', 'taller', 'oficina_colonial', 'colonia', 'plataforma_secuoya', 'altar_eter', 'templo_escamas',
-    'bloque_pisos', 'calabozo', 'faro_costa', 'astillero', 'escuela_naval', 'nido_dragones', 'mansion'],
-  ['forja', 'langostera', 'caldera', 'tuberias', 'canon', 'mina_carbon', 'mina_cobre', 'latoneria', 'central_bomberos', 'banos', 'gabinete', 'jefatura', 'tesla', 'estacion', 'templo_engranajes', 'universidad', 'hospital_general', 'taller_zepelines', 'fabrica_automatas'],
-  ['fabrica', 'ostreria', 'tablonera', 'hilanderia', 'sastreria', 'molino_vapor', 'conservera', 'ebanisteria', 'aceria', 'laminadora', 'pozo_mina', 'terminal_carga', 'galeria_comercial', 'banco', 'garaje', 'fabrica_maquinaria', 'fabrica_bombas', 'fuerte_ladrillo'],
-  ['pozo_eter', 'destileria_eter', 'jardin_flotante', 'hangar', 'colegio_eter', 'faro', 'reloj'],
+/** LOS HITOS, de era en era: habitantes, nombre y qué edificios llegan (van juntos los que tienen que ver). Un edificio nuevo se apunta aquí;
+ *  si se olvida, entra solo en el hito con menos edificios de su era.
+ *  v0.99.425: la Era del Hierro tenía 86 edificios (5 de golpe en cada hito) y las de después cada vez menos: al revés de lo que se quiere (primero
+ *  poco y luego algo más, sin pasarse). Por eso un edificio puede apuntarse en una era POSTERIOR a la suya, y llega entonces; antes, nunca.
+ *  Nada llega antes que lo que pide, ni que el edificio del que cuelga en el árbol, ni después del suceso que previene (`antes` en ritmo.ts).
+ *  La forma se mira con `forma()` de lineaTiempo.ts, y su test avisa si un rato trae demasiado o demasiado poco. */
+const LISTA_HITOS: [number, string, string][][] = [
+  [ // v0.99.388: la Tribal se queda con lo justo para levantar una aldea
+    [8, 'Primeras chozas', 'aserradero cantera'], [11, 'Campamento', 'cuartel pesqueria'],
+    [14, 'Campamento cercado', 'torre plaza'], [17, 'Caserío', 'farola almacen'],
+    [20, 'Caserío con mercado', 'mercado almejero'], [24, 'Aldea', 'criadero despensa trampa'],
+    [28, 'Aldea de criadores', 'establo corral foso'], [32, 'Aldea grande', 'puesto ganaderia'],
+    [36, 'Aldea devota', 'oratorio herbolario campo_tiro'], [41, 'Lugar de paso', 'cementerio domador'],
+  ],
+  [
+    [46, 'Pueblo', 'mina fuente'], [51, 'Pueblo de los sabios', 'biblioteca bomberos herreria'], [57, 'Pueblo alegre', 'taberna cuerpo_guardia'], [63, 'Pueblo de artesanos', 'molino lavadero escuela'],
+    [70, 'Villa', 'comisaria hospital templo'], [77, 'Villa tranquila', 'parque posada'], [84, 'Villa amurallada', 'muralla ballesta dique'], [92, 'Villa de los pescadores', 'mejillonera ahumadero refugio'],
+    [100, 'Villa caritativa', 'vertedero hospicio orfanato'], [110, 'Villa próspera', 'fundicion telar bodega'], [125, 'Villa mercante', 'cochera laboratorio'], [140, 'Burgo', 'embajada puerta_ciudad calabozo'],
+    [155, 'Burgo devoto', 'capilla ermita monasterio'], [172, 'Burgo de las armas', 'sala_armas arsenal incubadora'], [190, 'Burgo de los reyes', 'ayuntamiento mina_yac'], [210, 'Ciudad', 'puerto leproseria campanario'],
+    [228, 'Ciudad de las abadías', 'santuario abadia relicario'], [246, 'Ciudad de los ingenios', 'taller academia censo'], [264, 'Ciudad colonial', 'oficina_colonial colonia'], [284, 'Ciudad marinera', 'astillero nido_dragones'],
+  ],
+  [
+    [340, 'Capital', 'forja mina_carbon mina_cobre'], [360, 'Capital de los artesanos', 'latoneria gremio'], [380, 'Capital de los palacios', 'mansion bloque_pisos'], [400, 'Capital real', 'trono aduana'],
+    [425, 'Capital de las fiestas', 'teatro hipodromo casa_fieras'], [450, 'Capital de los mercaderes', 'joyeria camara_comercio estatua monumento'], [475, 'Capital de vapor', 'caldera tuberias canon'], [500, 'Capital de los sabios', 'gabinete universidad cartografo banos'],
+    [530, 'Capital segura', 'central_bomberos jefatura hospital_general'], [560, 'Capital marinera', 'faro_costa langostera molino_coral escuela_naval'], [590, 'Capital del rayo', 'tesla estacion'], [620, 'Capital de los clérigos', 'escuela_sacerdotes enfermeria_monastica biblioteca_sagrada scriptorium'],
+    [650, 'Gran capital', 'taller_zepelines fabrica_automatas'], [680, 'Capital de los héroes', 'capilla_militar templo_guerra estandarte_sagrado cripta_heroes'], [710, 'Capital de las aguas', 'altar_piedra banos_rituales hospital_orden'], [745, 'Capital de los augures', 'altar_eter pozo_profecias templo_escamas templo_engranajes'],
+  ],
+  [
+    [800, 'Urbe', 'fabrica tablonera'], [845, 'Urbe industrial', 'molino_vapor conservera'], [890, 'Urbe del sol y la luna', 'templo_sol templo_luna'], [940, 'Urbe bien servida', 'ostreria hilanderia'],
+    [990, 'Metrópolis', 'ebanisteria aceria laminadora sastreria'], [1040, 'Metrópolis de los peregrinos', 'comedor_fe casa_peregrinos nido_sagrado'], [1095, 'Metrópolis de los raíles', 'fabrica_maquinaria terminal_carga pozo_mina'], [1150, 'Metrópolis de los banqueros', 'banco galeria_comercial observatorio plataforma_secuoya'],
+    [1205, 'Gran metrópolis', 'garaje fabrica_bombas fosil'], [1265, 'Metrópolis de acero', 'fuerte_ladrillo orden_caballeros fortaleza_templaria'], [1330, 'Corte de los astros', 'observatorio_sagrado circulo_piedras coloso'], [1400, 'Corte real', 'oraculo templo_eclipse'],
+  ],
+  [
+    [1500, 'Ciudad del éter', 'pozo_eter destileria_eter'], [1580, 'Ciudad de las chimeneas', 'taller_real fabrica_locomotoras'], [1660, 'Ciudad de los dirigibles', 'hangar conserveria_imperial'], [1750, 'Ciudad celeste', 'colegio_eter jardin_flotante'], [1850, 'Ciudad de las catedrales', 'catedral basilica'],
+    [1950, 'Ciudad de los faros', 'faro algario reloj'], [2080, 'Joya del reino', 'laberinto fuente_bendita sanatorio jardin_sanacion'], [2220, 'Corona del reino', 'torre_vigilia altar_sacrificio panteon_caidos'], [2380, 'Maravilla del mundo', 'torre_estrellas monolito sala_reliquias'], [2600, 'Centro del mundo', 'templo_dragon taller_amuletos'],
+  ],
 ];
-const NOMBRES_HITO = [
-  'Primeras chozas', 'Campamento', 'Campamento cercado', 'Caserío', 'Caserío con mercado', 'Aldea', 'Aldea de la plaza', 'Aldea de criadores', 'Aldea grande', 'Lugar de paso', 'Pueblo', 'Pueblo devoto', 'Pueblo de artesanos', 'Villa', 'Villa de los curanderos', 'Villa de las fieras', 'Villa próspera', 'Villa mercante', 'Burgo',
-  'Burgo amurallado', 'Burgo de los sabios', 'Ciudad', 'Ciudad costera', 'Ciudad mercante', 'Ciudad de los gremios', 'Ciudad libre', 'Ciudad marinera', 'Ciudad grande',
-  'Capital', 'Capital de las minas', 'Capital de vapor', 'Capital del rayo', 'Gran capital', 'Capital de los raíles', 'Urbe', 'Urbe industrial',
-  'Metrópolis', 'Metrópolis de los telares', 'Gran metrópolis', 'Metrópolis de acero', 'Corte real', 'Corte de los banqueros', 'Ciudad de las chimeneas', 'Ciudad del éter',
-  'Ciudad celeste', 'Ciudad de los faros', 'Joya del reino', 'Corona del reino', 'Maravilla del mundo', 'Centro del mundo'];
 /** la era en que de verdad se puede levantar: la suya o la del edificio que pide (la aduana pide muralla) */
 const llega = (n: NodoS) => Math.max(n.era, ...(REQUISITO[n.ref as TipoEd]?.ed ?? []).map((t) => DEF[t].era ?? 1));
-const puesto = (i: number, ref: string) => { const k = ORDEN_LLEGADA[i].indexOf(ref); return k < 0 ? 999 : k; };
 export const HITOS: Hito[] = (() => {
-  const L: Hito[] = []; let k = 0;
-  POB_ERA.forEach((pobs, i) => {
-    const era = i + 1;
-    const eds = NODOS_S.filter((n) => n.tipo === 'ed' && llega(n) === era && !INI.has(n.id))
-      .sort((a, b) => puesto(i, a.ref) - puesto(i, b.ref) || Object.values(DEF[a.ref as TipoEd].coste ?? {}).reduce((x, v) => x + (v ?? 0), 0) - Object.values(DEF[b.ref as TipoEd].coste ?? {}).reduce((x, v) => x + (v ?? 0), 0));
-    pobs.forEach((pob, j) => L.push({ pob, nombre: NOMBRES_HITO[k++] ?? `Hito ${k}`, era, eds: eds.slice(Math.round((j * eds.length) / pobs.length), Math.round(((j + 1) * eds.length) / pobs.length)).map((n) => n.id) }));
-  });
+  const L: Hito[] = LISTA_HITOS.flatMap((l, i) => l.map(([pob, nombre, eds]) => ({ pob, nombre, era: i + 1, eds: eds.split(' ').map((t) => 'ed:' + t) })));
+  const puestos = new Set(L.flatMap((h) => h.eds)), N = new Map(NODOS_S.map((n) => [n.id, n]));
+  for (const id of puestos) { const n = N.get(id), h = L.find((x) => x.eds.includes(id))!; if (!n || h.era < llega(n)) throw new Error(`Hito «${h.nombre}»: ${id} no existe o es de una era posterior`); }
+  for (const n of NODOS_S) if (n.tipo === 'ed' && !INI.has(n.id) && !puestos.has(n.id) && llega(n) <= LISTA_HITOS.length) L.filter((h) => h.era === llega(n)).reduce((a, b) => (b.eds.length <= a.eds.length ? b : a)).eds.push(n.id);
   return L;
 })();
 /** en qué hito se abre cada edificio */
@@ -298,7 +309,7 @@ export const puntosNivel = (nivel: number) => 3 + Math.floor(nivel / 4);
 export const puntosHito = (h: Hito) => { const L = HITOS.filter((x) => x.era === h.era), k = L.indexOf(h), T = [14, 30, 25, 24, 28][h.era - 1]; return Math.floor(((k + 1) * T) / L.length) - Math.floor((k * T) / L.length); };
 /** v0.99.380: las partidas con la lista vieja de hitos siguen por donde iban: no pierden ningún edificio ni cobran dos veces los puntos.
  *  Se cuentan como hechos los hitos nuevos que ya tenían cumplidos por gente (o por edificios sabidos). */
-export const VERSION_HITOS = 3; // 3: la Tribal con 24 edificios (v0.99.388)
+export const VERSION_HITOS = 4; // 3: la Tribal con 24 edificios (v0.99.388); 4: reparto en triángulo suave (v0.99.425)
 function ponerAlDia(s: Saber, pob: number, era: number) {
   if (s.vh === VERSION_HITOS) return;
   s.vh = VERSION_HITOS; if (!s.hitos) return; // sin ninguno hecho no hay nada que traducir

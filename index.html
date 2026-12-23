@@ -85,7 +85,7 @@
     <button id="b-libro" class="redondo" data-test="libro" title="Libro del mundo (L)">📖</button>
     <button id="b-fama" class="redondo" data-test="fama" title="Fama en las comarcas">F</button>
     <button id="b-capas" class="redondo" data-test="capas" title="Mapas de información: temperatura, relieve, tráfico, aire, belleza, precio del suelo">🗺</button>
-    <button id="b-ayuda" class="redondo" data-test="ayuda" title="Controles (H)">?</button>
+    <button id="b-ayuda" class="redondo" data-test="ayuda" title="Ayuda: guía del jugador y controles (H)">?</button>
     <button id="b-opciones" class="redondo" data-test="opciones-juego" title="Opciones (O)">⚙</button>
   </div>
   <nav id="acciones">
@@ -351,7 +351,9 @@
 
   <div id="dlg-ayuda" class="dlg" hidden>
     <div class="caja ayuda">
-      <h2>Cómo se juega</h2>
+      <div class="ay-cab"><button data-ay="guia" data-test="ayuda-guia">Guía del Jugador</button><button data-ay="controles" data-test="ayuda-controles">Controles</button><button id="b-cerrar-ayuda">Cerrar</button></div>
+      <div id="ay-guia" class="gj"></div>
+      <div id="ay-controles" hidden>
       <button id="b-abrir-buscar" data-test="abrir-buscar" title="Buscar en el juego (Ctrl+K o /)">Buscar en el juego (Ctrl+K o /)</button>
       <div class="teclas">
         <div><i class="k"><kbd>W A S D</kbd> / <kbd>flechas</kbd></i><span>Mover al Rey (con <kbd>Mayús</kbd> corre)</span></div>
@@ -382,7 +384,7 @@
         <div><i class="k"><kbd>O</kbd> · <kbd>H</kbd></i><span>Opciones · esta ayuda</span></div>
       </div>
       <p class="consejo">El relieve va por terrazas: solo se sube y se baja por las <b>escaleras</b> de piedra.</p>
-      <div class="fila"><button id="b-cerrar-ayuda" class="primario">Entendido</button></div>
+      </div>
     </div>
   </div>
 

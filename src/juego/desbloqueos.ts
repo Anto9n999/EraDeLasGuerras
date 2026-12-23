@@ -18,10 +18,10 @@ export const PIEZAS: Record<IdPieza, Pieza> = {
   guia_mina: { nombre: 'Minería', icono: '⛏', pista: 'Los picos y las minas empiezan en la Mochila.', ok: (p) => p.minerales > 0, falta: 'Extrae un mineral' },
   // v0.99.380: antes estos botones estaban desde el primer minuto; ahora cada uno aparece cuando empieza a servir para algo
   saber: { nombre: 'Árbol del Saber', icono: '', pista: 'Tres consejos para gastar tus puntos según cómo va tu reino. Los edificios llegan solos al crecer.', ok: (p) => (p.hitos ?? 0) >= 1 || p.poblacion >= 10 || p.era > 1, falta: 'Llega a 8 habitantes' },
-  libro: { nombre: 'Libro del mundo', icono: '', pista: 'Todo lo que descubres queda escrito aquí: gentes, bestias, plantas y lugares.', ok: (p) => p.edificios >= 3 || p.items > 0 || p.era > 1, falta: 'Construye 3 edificios o recoge algo' },
+  libro: { nombre: 'Libro del mundo', icono: '', pista: 'Todo lo que descubres queda escrito aquí: gentes, bestias, plantas y lugares.', ok: (p) => p.edificios >= 5 || p.items > 0 || p.era > 1, falta: 'Construye 5 edificios o recoge algo' },
   diario: { nombre: 'Diario', icono: '', pista: 'Tres encargos cada día y las aventuras que tienes a medias.', ok: (p) => p.poblacion >= 14 || p.era > 1, falta: 'Llega a 14 habitantes' },
-  salon: { nombre: 'Salón del trono', icono: '', pista: 'Lleva al Rey a la puerta del castillo y entra: audiencias y visitas te esperan.', ok: (p) => p.poblacion >= 17 || p.era > 1, falta: 'Llega a 17 habitantes' },
-  capas: { nombre: 'Mapas de información', icono: '', pista: 'Tiñe el mapa con la temperatura, el tráfico, el aire, la belleza o el precio del suelo.', ok: (p) => p.poblacion >= 24 || p.era > 1, falta: 'Llega a 24 habitantes' },
+  salon: { nombre: 'Salón del trono', icono: '', pista: 'Lleva al Rey a la puerta del castillo y entra: audiencias y visitas te esperan.', ok: (p) => p.poblacion >= 22 || p.era > 1, falta: 'Llega a 22 habitantes' },
+  capas: { nombre: 'Mapas de información', icono: '', pista: 'Tiñe el mapa con la temperatura, el tráfico, el aire, la belleza o el precio del suelo.', ok: (p) => p.poblacion >= 28 || p.era > 1, falta: 'Llega a 28 habitantes' },
   tactico: { nombre: 'Modo táctico', icono: '', pista: 'Elige soldados con un recuadro y mándalos adonde quieras.', ok: (p) => p.soldados >= 4, falta: 'Ten 4 soldados' },
   mando: { nombre: 'Cadena de mando', icono: '', pista: 'Nombra oficiales y forma compañías con su formación.', ok: (p) => p.soldados >= 8, falta: 'Ten 8 soldados' },
   genealogia: { nombre: 'Árbol genealógico', icono: '', pista: 'Las familias de tu pueblo y la tuya, generación a generación.', ok: (p) => p.poblacion >= 32 || p.era > 1, falta: 'Llega a 32 habitantes' },

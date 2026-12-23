@@ -260,9 +260,13 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - En el PC (no en la nube): probar los modos historia a mano de principio a fin.
 - Hecho el 21-12 (v0.99.379-385), por si se toca: vecinos en 12 clases (`CLASE_HAB` de `render/sprites.ts`, quién lleva cuál en `claseVecino` de `juego/vecindario.ts`); senderos y adornos de casas en `render/alrededores.ts`; árboles de letras al doble de detalle con `arteArbol`; suelo con manchas en `grano` de `render/mapa.ts`; el menú de construir solo enseña lo que está al alcance (`alAlcance` en main).
 - Preguntar al usuario (NO antes del 22-12): ¿repositorio privado?
-- Desbloqueo gradual (pedido por el usuario el 21-12, v0.99.380): edificios en 50 hitos de 3-4 (`ORDEN_LLEGADA` de `juego/arbolSaber.ts`; un edificio nuevo se apunta ahí), botones de menús de uno en uno (`juego/desbloqueos.ts`), tarjeta de hito y «Próximo» en el panel izquierdo. Lo NUEVO que dé dificultad se cuelga de `juego/ritmo.ts`
+- Desbloqueo gradual (pedido por el usuario el 21-12, v0.99.380): edificios en 68 hitos de 2-4 (`LISTA_HITOS` de `juego/arbolSaber.ts`; un edificio nuevo se apunta ahí), botones de menús de uno en uno (`juego/desbloqueos.ts`), tarjeta de hito y «Próximo» en el panel izquierdo. Lo NUEVO que dé dificultad se cuelga de `juego/ritmo.ts`
   (`RTM.activa(eco, id)` en main); los edificios llegan con los hitos de población del Árbol del Saber (`juego/arbolSaber.ts`).
   Todo edificio, pieza, tropa o tecnología nueva entra sola en el árbol (un test lo comprueba).
+- **Forma de triángulo suave (pedido del usuario, 23-12):** primero pocas cosas nuevas y cada rato alguna más, sin que se abra mucho. Se mide con `forma()` de `juego/lineaTiempo.ts` (edificios, tropas, menús
+  y sucesos por rato) y lo vigila `lineaTiempo.test.ts`: si falla al añadir contenido, se mueve de hito en `LISTA_HITOS` (se puede apuntar en una era posterior a la suya) o de minuto en `RITMO` (`antes` = edificios que lo previenen).
+- **Guía del Jugador** (Ayuda, H): `interfaz/guiaJugador.ts`; una sección nueva = un archivo con un `SeccionGuia` (piezas en `guiaPiezas.ts`) apuntado en `SECCIONES`. Página suelta `apuntes/LINEA_TIEMPO.html`: `node scripts/linea-tiempo.mjs`
+  (solo PC, con Edge); no se edita a mano: volver a pasarlo cuando cambie lo que se desbloquea.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
