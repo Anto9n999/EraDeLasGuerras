@@ -13762,6 +13762,7 @@ let tAlicornio = 0, tCristales = 0;
 /** Cada segundo (actualizarAsaltos): el alicornio aparece muy de vez en cuando y el glaciar canta con el viento. */
 function tickArcana() {
   const r = estado.rey, e = paEst(), ahora = RLJ.ahora();
+  if (e.caida && !e.libre && !document.querySelector('.cine')) abrirCeldaArcana(); // al casarte con la princesa que faltaba
   if (r.y < M.ALTO || r.y >= M.Y_SUP || !cercaArcana()) return;
   if (e.alicornio && e.alicornio.hasta <= ahora) { e.alicornio = null; avisar('El unicornio pegaso se ha ido volando. Volverá… algún día.', ''); }
   if (++tAlicornio >= 60) {
@@ -13807,11 +13808,16 @@ function dibujarCita() {
   const e = paEst(); if (e.cita && cam.s >= 2) rotulo(`Aelira · paseo ${Math.floor(e.cita.t)}/${PAR.CITA_T} s`, sx, sy - 20 * k, 11, '#ffd8f0');
   if (c.texto && JG.ajustes.textos && performance.now() / 1000 < c.hasta) rotulo(c.texto, sx, sy - 30 * k, 12, '#fff8e8');
 }
-/** Al tomar la Ciudadela de Hondura: Aelira queda libre. */
+const selloPA = () => PAR.cuentaSello(estado.emerg.his.esposas, estado.emerg.cor.esposas.map((x) => x.origen));
+/** Al tomar la Ciudadela de Hondura: aparece la celda sellada de Aelira (se abre con 1 princesa polar y 4 de la zona 3). */
 function liberarArcana() {
   const e = paEst(); if (e.libre) return;
-  e.libre = true; e.vista = true;
-  A.sonar('victoria', 0.8);
+  e.caida = true; abrirCeldaArcana();
+  if (!e.libre) cartaArcana('Imperio topo · la Ciudadela ha caído', 'Una celda sellada', PAR.TEXTO_SELLADA, PAR.textoSello(selloPA()));
+}
+function abrirCeldaArcana() {
+  if (!PAR.abrirCelda(paEst(), selloPA())) return;
+  A.sonar('victoria', 0.8); firmaPanel = '';
   cartaArcana('Imperio topo · la Ciudadela ha caído', 'Una princesa en la celda más honda', PAR.TEXTO_LIBERADA, 'Ve al Pabellón de las Princesas para conocer sus caprichos.');
 }
 /** v0.99.423: carta con una escena ilustrada grande (era nueva, bodas, nacimientos…). Si no hay dibujo, no sale nada. */
@@ -13840,7 +13846,7 @@ function panelArcana() {
   const e = paEst(), co = estado.emerg.cor, casada = CRT.casada(co, PAR.ORIGEN);
   const img = `<img src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt="" width="128" height="128" style="image-rendering:pixelated;border-radius:6px;float:left;margin-right:8px">`;
   const cab = `<h3 class="tec-titulo">La princesa del subsuelo</h3><div class="dato" style="overflow:hidden">${img}<b>${PAR.NOMBRE}</b>, ${casada ? PAR.TITULO : PAR.TITULO_CAUTIVA}<br><small>${PAR.DESC}</small><br><small>Como Reina: ${PAR.TEXTO_BONO} (consorte: un tercio). La mejor esposa del juego.</small>`;
-  if (!e.libre) return `${cab}<br><small>Dicen que el Emperador de Hondura guarda a alguien en la celda más honda de su Ciudadela, en el centro del imperio topo de la Z5.</small></div>`;
+  if (!e.libre) return `${cab}<br><small>${e.caida ? 'La Ciudadela ha caído, pero su celda sigue sellada.' : 'Dicen que el Emperador de Hondura guarda a alguien en la celda más honda de su Ciudadela, en el centro del imperio topo de la Z5. La celda tiene un sello.'}</small><br><b>Para abrir el sello:</b> <small>${PAR.textoSello(selloPA())}</small></div>`;
   if (casada) return `${cab}<br><b>Es tu esposa.</b></div>`;
   const c = ctxPA();
   const filas = PAR.CAPRICHOS.map((cap) => {

@@ -34,7 +34,7 @@ export const DEF: Record<Origen, DefOrigen> = {
   // v0.99.255: nobles rescatadas de los piratas del Poniente (boda al rescatarlas)
   ...(Object.fromEntries(NC.ORDEN_CAUTIVOS.map((id) => { const c = NC.CAUTIVOS[id]; return [NC.origenDe(id), { icono: '⚓', titulo: c.titulo, texto: c.desc, req: 'rescatarla de los piratas (pistas del Calabozo)', cond: () => false, coste: 0, dote: Math.round(c.oro / 2), bono: c.bono, nombres: [NC.novia(id)] } as DefOrigen]; })) as Record<NC.OrigenCautiva, DefOrigen>),
   // v0.99.332: la princesa arcana del subsuelo (la mejor esposa del juego)
-  arcana: { icono: '✦', titulo: PA.TITULO.toLowerCase(), texto: PA.DESC, req: 'liberarla del imperio topo y cumplir sus seis caprichos', cond: () => false, coste: 0, dote: 25000, bono: PA.BONO, nombres: [PA.NOMBRE] },
+  arcana: { icono: '✦', titulo: PA.TITULO.toLowerCase(), texto: PA.DESC, req: 'tener 1 princesa de la era polar y 4 de la zona 3, liberarla del imperio topo y cumplir sus seis caprichos', cond: () => false, coste: 0, dote: 25000, bono: PA.BONO, nombres: [PA.NOMBRE] },
   extranjera: { icono: '🕊', titulo: 'dama de un reino vecino', texto: 'Una dama de la corte de otro jugador. La conoces si tu Rey visita su castillo: la boda abre caminos entre los dos reinos.', req: 'el Rey junto al castillo de otro jugador', cond: (c) => !!c.extranjera, coste: 300, dote: 0, bono: { oro: 0.03, ataque: 0.03 }, nombres: ['Dama Aurora', 'Dama Celeste', 'Dama Violante', 'Dama Brisa'] },
 };
 /** Segundos de cortejo (sólo corren mientras se cumple lo que pide su origen). */

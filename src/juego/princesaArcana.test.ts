@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as PA from './princesaArcana';
 import * as CRT from './cortejo';
+import { HISTORIAS } from './historias';
 import { DEFU } from './combate';
 import { muestra, PRADO_UNI, GLACIAR_ROSA, T, enPradoUni, enGlaciarRosa } from '../mundo/mundo';
 
@@ -14,6 +15,17 @@ describe('princesa arcana (v0.99.332)', () => {
     const n = PA.normalizarPA(JSON.parse(JSON.stringify(e)));
     expect(n.libre).toBe(true); expect(n.hecho.montura).toBe(true); expect(n.guaridas.hielo).toBe(3); expect(n.cita).toBeNull();
     expect(PA.normalizarPA(null).libre).toBe(false);
+  });
+  it('su celda solo se abre con la Ciudadela tomada, 1 princesa polar y 4 de la zona 3', () => {
+    const z3 = [...PA.PRINCESAS_Z3], e = PA.nuevoPA(), n = PA.cuentaSello(z3.slice(0, 4), ['norte_escarcha', 'pueblo']);
+    expect(n).toEqual({ polar: 1, z3: 4 }); expect(PA.abrirCelda(e, n)).toBe(false); e.caida = true;
+    expect(PA.abrirCelda(e, PA.cuentaSello(z3.slice(0, 3).concat(['marfil', 'jade'] as never[]), ['norte_escarcha']))).toBe(false);
+    expect(PA.abrirCelda(e, PA.cuentaSello(z3, ['pueblo']))).toBe(false);
+    expect(PA.normalizarPA(JSON.parse(JSON.stringify(e))).caida).toBe(true);
+    expect(PA.abrirCelda(e, n)).toBe(true); expect(e.libre).toBe(true); expect(PA.abrirCelda(e, n)).toBe(false);
+  });
+  it('las princesas de la zona 3 son las de las historias de los reinos', () => {
+    expect(Object.values(HISTORIAS).filter((h) => h.origen === 'reino').map((h) => h.id).sort()).toEqual([...PA.PRINCESAS_Z3].sort());
   });
   it('vencer guaridas: cacería, corazón y alicornio', () => {
     const e = PA.nuevoPA(); e.libre = true;

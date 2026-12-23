@@ -14,7 +14,7 @@ def quita_fondo(A):
         J,_=label(s|fuera); u=np.unique(J[fuera&(np.arange(len(A))[:,None]>b*.93)]); fuera|=s&np.isin(J,u[u>0])
     G,m=label(~fuera); g=np.bincount(G.ravel()); g[0]=0; return G==g.argmax(),fondo
 def retrato(i):
-    from cadena import lista,dibujo; q=next(x for x in lista() if x['id']=='fig_'+i); r=q.get('retrato'); return np.array(dibujo(r).convert('RGB')) if r else None
+    from cadena import lista,dibujo; q=next(x for x in lista() if x['id']=='fig_'+i); r=q.get('retrato'); return np.array(dibujo(r,False).convert('RGB')) if r else None
 def figura(i,crudo='crudo',ret=True,info=None):
     from ojos import retocar,extra
     im=Image.open(f'{crudo}/fig_{i}.png').convert('RGB'); W,H=im.size; A=np.array(im).astype(int); M,fondo=quita_fondo(A); e=ESC
@@ -56,6 +56,8 @@ def figura(i,crudo='crudo',ret=True,info=None):
     Z=np.zeros((FH,FW,4),'uint8'); Z[...,:3]=q; ext=binary_dilation(al)&~al; Z[...,3]=(al|ext)*255; Z[ext,:3]=(22,14,24)
     if X: Z[...,:3]=np.array(retocar('fig_'+i,Image.fromarray(Z[...,:3])).convert('RGB'))
     Z[~(al|ext)]=0
+    from cadena import lista; r=next((x.get('retrato') for x in lista() if x['id']=='fig_'+i),None)
+    if r: from piel import aclara; Z[...,:3]=aclara(r,Z[...,:3],al); Z[~(al|ext)]=0   # norma de piel por rango
     for hx,hy in X.get('hueco',[]):
         t=Z[...,:3].astype(int); G,_=label((np.abs(t-t[hy,hx]).max(2)<30)&(Z[...,3]>0))
         if G[hy,hx]: Z[G==G[hy,hx]]=0

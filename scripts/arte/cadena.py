@@ -25,7 +25,7 @@ def paso(i,p,nota=''):
 def lista():
     L=lee('pendiente.json',[]); C={os.path.basename(f)[:-5]:lee(f,{}) for f in glob.glob('cambios/*.json')}
     return [{**q,**C.get(q['id'],{})} for q in L]+[c for k,c in C.items() if k not in {q['id'] for q in L}]
-def dibujo(i):
+def dibujo(i,piel=True):
     from voto import voto; from ojos import retocar
     f=f'crudo/{i}.png'; h=f'hecho_voto/{i}.png'; m=os.path.getmtime(f)
     if i.startswith('fig_'): from figuras import figura; return figura(i[4:])[0]
@@ -35,7 +35,11 @@ def dibujo(i):
         if not os.path.exists(h) or os.path.getmtime(h)<m: voto(recorta(Image.open(f),W,H),W,H,64,False,1.12)[0].convert('RGB').save(h)
         return Image.open(h).convert('RGB')
     if not os.path.exists(h) or os.path.getmtime(h)<m: voto(Image.open(f),128,128)[0].save(h)
-    return retocar(i,Image.open(h))
+    r=retocar(i,Image.open(h))
+    if piel and i.startswith(('dama_','norte_')):   # norma de piel por rango (piel.py)
+        from piel import aclara,cambio; import numpy as np
+        if cambio(i): r=Image.fromarray(aclara(i,np.array(r.convert('RGB'))))
+    return r
 def hoja(sal,Z,C,I):
     D=[dibujo(i) for i in I]; w=max(d.width for d in D)*Z; h=max(d.height for d in D)*Z+14; from PIL import ImageDraw
     o=Image.new('RGB',(C*w,(len(I)+C-1)//C*h),'#c8b890'); g=ImageDraw.Draw(o)

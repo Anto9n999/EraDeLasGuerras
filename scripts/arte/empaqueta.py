@@ -20,7 +20,8 @@ T=128
 def celda(i):
     h=f'hecho_voto/{i}.png'
     if not os.path.exists(h) or os.path.getmtime(h)<max(os.path.getmtime(f'crudo/{i}.png'),os.path.getmtime('voto.py')): voto(Image.open(f'crudo/{i}.png'),T,T)[0].save(h)
-    return retocar(i,Image.open(h))
+    from cadena import dibujo
+    return dibujo(i) if i.startswith(('dama_','norte_')) else retocar(i,Image.open(h))   # princesas: con la norma de piel (piel.py)
 ks=sorted(M); C=8; H=Image.new('RGB',(C*T,(len(ks)+C-1)//C*T))
 for n,k in enumerate(ks): H.paste(celda(M[k]),(n%C*T,n//C*T))
 H.save(R+'public/arte/retratos.webp',lossless=True,quality=100,method=6)
