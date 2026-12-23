@@ -15,7 +15,7 @@ export const SECCIONES: SeccionGuia[] = [LINEA_TIEMPO, GUIA_EJERCITO, GUIA_TRANS
 export function escuchar(raiz: HTMLElement) {
   raiz.addEventListener('click', (e) => {
     const t = e.target as HTMLElement, b = t.closest<HTMLElement>('[data-det]'), ir = t.closest<HTMLElement>('[data-ir]'), fi = t.closest<HTMLElement>('[data-filtra]'), caja = raiz.querySelector<HTMLElement>('.gj-det')!;
-    if (ir) raiz.querySelector('#' + ir.dataset.ir)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (ir) { const q = raiz.querySelector('#' + ir.dataset.ir), er = q?.closest('details'); if (er) er.open = true; q?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     if (fi) { const c = fi.classList.contains('on') ? '' : fi.dataset.filtra!, z = fi.closest('.gj-cuerpo')!; z.querySelectorAll('[data-filtra]').forEach((x) => x.classList.toggle('on', x === fi && !!c)); z.querySelectorAll('.lt-f').forEach((x) => x.classList.toggle('apaga', !!c && !x.classList.contains(c))); }
     if (!b && !t.closest('.gj-det-x')) return;
     raiz.querySelectorAll('[data-det].sel').forEach((x) => x.classList.remove('sel'));

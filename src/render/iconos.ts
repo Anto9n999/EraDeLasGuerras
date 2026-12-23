@@ -166,11 +166,14 @@ export const tieneEmoji = (t: string) => { RE.lastIndex = 0; return RE.test(t); 
 export function iconizar(html: string): string {
   return html.replace(RE, (m, e: string) => { const u = urlIcono(DE_EMOJI[e]); return u ? `<img class="px-ico" src="${u}" alt="${m}">` : m; });
 }
+/** otro arreglo que se aplica a todo texto que se pinta, en el HTML y en los lienzos (con el dedo: sin nombres de teclas) */
+let filtro: ((t: string) => string) | null = null;
+export const filtrarTexto = (f: (t: string) => string) => { filtro = f; };
 /** Cambia los emojis de un nodo de texto por iconos (sin tocar el resto). */
 function iconizarTexto(n: Text) {
   const pa = n.parentElement;
   if (!pa || pa.closest('script,style,textarea,input,[data-sin-iconos]')) return;
-  const limpio = quitarSueltos(n.data); if (limpio !== n.data) n.data = limpio;
+  let limpio = quitarSueltos(n.data); if (filtro && !pa.closest('.con-teclado')) limpio = filtro(limpio); if (limpio !== n.data) n.data = limpio;
   const t = n.data;
   if (!tieneEmoji(t)) return;
   if (pa.closest('option,title')) { n.data = quitarEmojis(t); return; }
@@ -227,6 +230,6 @@ export function sinEmojisEnCanvas() {
   const P = CanvasRenderingContext2D.prototype as unknown as Record<string, (t: string, ...r: number[]) => unknown>;
   for (const k of ['fillText', 'strokeText', 'measureText']) {
     const orig = P[k];
-    P[k] = function (this: CanvasRenderingContext2D, t: string, ...r: number[]) { return orig.call(this, typeof t === 'string' && t.length && /[^\x00-\u2100]/.test(t) ? quitarEmojis(t) : t, ...r); };
+    P[k] = function (this: CanvasRenderingContext2D, t: string, ...r: number[]) { if (filtro && typeof t === 'string') t = filtro(t); return orig.call(this, typeof t === 'string' && t.length && /[^\x00-\u2100]/.test(t) ? quitarEmojis(t) : t, ...r); };
   }
 }

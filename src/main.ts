@@ -108,6 +108,8 @@ import { iconoHab, iconoRaton } from './render/iconosHab';
 import * as BE from './juego/barcosEnemigos';
 import * as MUE from './render/muelles';
 import * as RR from './juego/recetario';
+import { textoDedo } from './interfaz/textoDedo';
+import { plegarSecciones } from './interfaz/plegarSecciones';
 import * as IM from './juego/imperios';
 import * as FL from './juego/flora';
 import { crearFlora, spriteP } from './render/flora';
@@ -3595,7 +3597,7 @@ function pintarTemporada() {
 function panelLogros() {
   const s = estadisticas(), hechos = estado.logros.hechos ?? [];
   const filas: [string, number][] = [['Enemigos abatidos', s.abatidos], ['Hordas rechazadas', s.hordas], ['Campamentos arrasados', s.campamentos], ['Bestias capturadas', s.capturas], ['Crías nacidas', s.crias], ['Jefes de mundo', s.jefes], ['Ruinas exploradas', s.ruinas], ['Tesoros de isla', s.tesoros], ['Pasos conquistados', s.pasos], ['Viajes en tren', s.viajes], ['Edificios', s.edificios], ['Reliquias', s.reliquias]];
-  return `<h3 class="tec-titulo">📊 Estadísticas del reino</h3><div class="miembros">${filas.map(([n, v]) => `<div class="miembro"><span>${n}</span><span><b>${v}</b></span></div>`).join('')}</div>
+  return `${pliegue('estadisticas', '📊 Estadísticas del reino', `<div class="miembros">${filas.map(([n, v]) => `<div class="miembro"><span>${n}</span><span><b>${v}</b></span></div>`).join('')}</div>`)}
     <h3 class="tec-titulo">🏆 Logros (${hechos.length}/${LG.ORDEN_LOGROS.length})</h3>${conResto('logros', LG.ORDEN_LOGROS.map((id) => { const d = LG.LOGROS[id], h = hechos.includes(id); return [h, `<div class="tec ${h ? 'hecha' : 'bloq'}"><b>${h ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small></div>`]; }), 'por conseguir', 'arbol-tec')}`;
 }
 // ---------------- v0.27: el Rey y sus héroes ----------------
@@ -3902,9 +3904,10 @@ function bonosBestiario(): LE.Bonos { const t = performance.now(); if (!bestiari
 function analesHtml() {
   const caps = ANL.capitulos(estado.anales).reverse();
   const nombre = estado.ciudad?.nombre ?? 'tu reino';
+  const ult = caps.flatMap((c) => c.hechos.slice().reverse()).slice(0, 3).map((h) => `<div class="dato" style="font-style:italic">${ANL.ICONO[h.tipo]} <small>Día ${h.dia}.</small> ${esc(h.texto)}</div>`).join('');
   const cuerpo = caps.length ? caps.map((c) => `<p class="sub" style="margin:8px 0 2px"><b>Capítulo ${c.era}: ${E.ERAS[c.era - 1]?.nombre ?? ''}</b></p>` +
     c.hechos.slice().reverse().slice(0, 40).map((h) => `<div class="dato" style="font-style:italic">${ANL.ICONO[h.tipo]} <small>Día ${h.dia}.</small> ${esc(h.texto)}</div>`).join('')).join('') : '<p class="sub">El cronista espera a que pase algo digno de contarse.</p>';
-  return `<h3 class="tec-titulo">📖 Crónica de ${esc(nombre)} · ${estado.anales.hechos.length} hechos</h3><p class="sub">Un libro que se escribe solo con lo que te pasa.</p>${cuerpo}`;
+  return `<h3 class="tec-titulo">📖 Crónica de ${esc(nombre)} · ${estado.anales.hechos.length} hechos</h3>${estado.anales.hechos.length > 3 ? ult + pliegue('cronica', 'La crónica entera, por capítulos', cuerpo) : cuerpo}`;
 }
 function legendariosHtml() {
   const n = estado.noche, tiene = n.guardianes ?? [], esq = n.esquirlas ?? 0;
@@ -4885,7 +4888,7 @@ function pintarRey() {
     // la coronación y el asedio final, cuando ya se ven cerca
     ...(era >= 4 || fin.coronado || fin.asedio || fin.victoria ? [{ id: 'final', ico: I('trono'), nombre: 'El final', dato: fin.victoria ? 'vencido' : 'coronación y asedio', html: () => finalHtml() }] : []),
   ];
-  morfo($('rey-cuerpo'), apartados('rey', L, aptRey));
+  morfo($('rey-cuerpo'), apartados('rey', L, aptRey)); aligerar('rey-cuerpo', aptRey);
 }
 let aptRey = 'rey';
 const sinTitulo = (h: string) => h.replace(/^\s*<h([34])[^>]*>[\s\S]*?<\/h\1>/, '');
@@ -4905,17 +4908,15 @@ function blasonHtml() {
   const fila = (campo: 'ropa' | 'piel' | 'pelo' | 'metal' | 'tela', lista: string[], nombre: string) => `<div class="dato">${nombre}: <button class="mini ${a[campo] ? '' : 'primario'}" data-rey="bl-${campo}" data-v="">Normal</button>${lista.map((c) => `<button class="color ${a[campo] === c ? 'activa' : ''}" data-rey="bl-${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>`;
   let celdas = '';
   for (let y = 0; y < BS.BANDERA_H; y++) for (let x = 0; x < BS.BANDERA_W; x++) celdas += `<button data-rey="pix" data-v="${x},${y}" style="background:${BS.colorEn(b, x, y)}" aria-label="casilla ${x + 1},${y + 1}"></button>`;
-  return `<h3 class="tec-titulo">🏳 Bandera del reino</h3>
-    <p class="sub">Píntala a tu gusto: ondea en tu castillo y representa a tu reino. Elige un color y toca las casillas.</p>
+  return pliegue('bl-bandera', '🏳 Bandera del reino', `
+    <p class="sub">Ondea en tu castillo. Elige un color y toca las casillas.</p>
     <div class="bandera-ed" data-test="bandera">${celdas}</div>
     <div class="dato">${BS.PALETA.map((c, i) => `<button class="color ${pincel === i ? 'activa' : ''}" data-rey="pincel" data-v="${i}" style="background:${c}" title="${c}"></button>`).join('')}
       <button class="mini ${cubo ? 'primario' : ''}" data-rey="cubo">🪣 Rellenar</button></div>
-    <div class="dato">Plantillas (con el color elegido): ${BS.PLANTILLAS.map((t) => `<button class="mini" data-rey="plantilla" data-v="${t.id}">${t.nombre}</button>`).join('')}</div>
-    <h3 class="tec-titulo">👑 Colores del Rey</h3>
-    ${fila('ropa', BS.ROPAS, 'Ropa')}${fila('piel', BS.PIELES, 'Piel')}${fila('pelo', BS.PELOS, 'Pelo')}
-    <h3 class="tec-titulo">🛡 Pintura del ejército</h3>
-    <p class="sub">Todas tus tropas llevan estos colores (las bestias y los héroes no).</p>
-    ${fila('metal', BS.METALES, 'Armadura')}${fila('tela', BS.TELAS, 'Uniforme')}`;
+    <div class="dato">Plantillas (con el color elegido): ${BS.PLANTILLAS.map((t) => `<button class="mini" data-rey="plantilla" data-v="${t.id}">${t.nombre}</button>`).join('')}</div>`)
+    + pliegue('bl-rey', '👑 Colores del Rey', fila('ropa', BS.ROPAS, 'Ropa') + fila('piel', BS.PIELES, 'Piel') + fila('pelo', BS.PELOS, 'Pelo'))
+    + pliegue('bl-tropas', '🛡 Pintura del ejército', `<p class="sub">Todas tus tropas llevan estos colores (las bestias y los héroes no).</p>
+    ${fila('metal', BS.METALES, 'Armadura')}${fila('tela', BS.TELAS, 'Uniforme')}`);
 }
 /** v0.52: ¿tiene en la mochila los trofeos que pide esta pieza de equipo? */
 const ctxArmeria = (): ARM.Contexto => ({ trofeos: estado.registro.fauna, avistados: (id) => DS.sabe(estado.descubierto, DS.claveFauna(id)), granjas: especiesGranja(), minerales: (id) => MI.tiene(estado.equipo, id) });
@@ -7175,12 +7176,8 @@ $('b-construir').onclick = alternarMenu;
 
 /** Aviso flotante. tipo: 'bien' (logro), 'mal' (problema) o normal; se deduce del texto si no se dice. */
 const TACTIL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-/** En móvil no hay teclado: cambia «pulsa E» por «toca el botón de acción», etc. */
-const paraTactil = (t: string) => !TACTIL ? t : t
-  .replace(/¿Perdido\? Pulsa H o el botón \?/, '¿Perdido? Toca el botón ?')
-  .replace(/\s*\((?:E|Espacio|[A-Z])\)(?=\W|$)/g, '')
-  .replace(/[Pp]ulsa(?:r)? (?:la tecla )?E\b/g, 'toca el botón de acción')
-  .replace(/[Pp]ulsa(?:r)? (?:la tecla )?([A-Z])\b(?! de)/g, 'usa su botón en pantalla');
+/** En móvil no hay teclado: cambia «pulsa E» por «toca el botón de acción», etc. (interfaz/textoDedo.ts) */
+const paraTactil = (t: string) => (TACTIL ? textoDedo(t) : t);
 function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
   t = paraTactil(t);
   const caja = $('aviso');
@@ -8667,7 +8664,7 @@ function pintarPanel() {
     const bt = cu.querySelector<HTMLButtonElement>(`.acciones > [data-acc="${ac}"]`); if (!bt) continue; const caja = bt.parentElement!, co = ac === 'mejorar' ? caja.querySelector('.costes') : null;
     if (corto) { bt.title = bt.title || (bt.textContent ?? ''); bt.textContent = corto; } else bt.classList.add('pe-mejora'); pie.append(bt); if (co) bt.append(co); if (!caja.textContent?.trim()) caja.remove();
   }
-  plegarTextos(cu);
+  plegarTextos(cu); plegarSecciones(cu, 'ed-' + (b?.tipo ?? 'castillo'), seccionesAbiertas);
   if (!pie.children.length) pie.remove(); if (mismo) cu.scrollTop = sc;
 }
 document.addEventListener('click', (e) => { // v0.99.54: elegir modelo de transporte
@@ -9623,7 +9620,7 @@ function lanzarRival() {
 function mostrarPreso() {
   const r = estado.rival; document.getElementById('dlg-rival')?.remove();
   const d = document.createElement('div'); d.id = 'dlg-rival'; d.dataset.test = 'rival-preso';
-  d.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.75)';
+  d.className = 'dlg'; d.style.zIndex = '60';
   d.innerHTML = `<div class="caja" style="max-width:520px;text-align:center"><h2>${esc(r.nombre)}, a tus pies</h2>
     <p>Tu rival, vencido tres veces, está encadenado ante el trono. Te mira con odio${r.memoria.length ? ` y escupe: «No olvides que ${esc(r.memoria[r.memoria.length - 1])}.»` : '.'}</p>
     <p class="sub">Todo el reino está mirando. Lo que decidas cambiará tu conciencia y lo que pase después.</p>
@@ -9730,8 +9727,8 @@ function panelSalaArmas() {
   const fila = (id: CLR.IdClase) => {
     const d = CLR.CLASES[id], act = s.actual === id, ok = CLR.abierta(id, k), usos = s.maestria[id] ?? 0, nv = CLR.nivelMaestria(usos);
     if (d.oculta && !ok && !usos) return `<div class="dato tenue"><b>Clase oculta</b> · ${d.oculta}</div>`;
-    return `<div class="dato"${act ? ' style="background:rgba(232,192,80,.18)"' : ''}><b style="color:${d.especial.color}">${d.nombre}</b>${d.oculta ? ' <i>(oculta)</i>' : ''} · ${d.desc}<br><small>${CLR.textoBonos(id)} · Especial: <b>${d.especial.nombre}</b>, ${d.especial.desc}. Maestría ${nv}/5${nv < 5 ? ` (${usos}/${CLR.UMBRAL_MAESTRIA[nv]})` : ''}</small> ` +
-      (act ? '<b>Tu clase</b>' : ok ? `<button class="mini primario" data-acc="clase" data-v="${id}" ${estado.eco.rec.oro >= coste ? '' : 'disabled'}>Elegir${coste ? ` (${coste} oro)` : ''}</button>` : '<span class="mal">Tu conciencia no te deja</span>') + '</div>';
+    return `<div class="dato"${act ? ' style="background:rgba(232,192,80,.18)"' : ''}><b style="color:${d.especial.color}">${d.nombre}</b>${d.oculta ? ' <i>(oculta)</i>' : ''} <small>${CLR.textoBonos(id)}</small> ` +
+      (act ? '<b>Tu clase</b>' : ok ? `<button class="mini primario" data-acc="clase" data-v="${id}" ${estado.eco.rec.oro >= coste ? '' : 'disabled'}>Elegir${coste ? ` (${coste} oro)` : ''}</button>` : '<span class="mal">Tu conciencia no te deja</span>') + `<details class="plegable mas" data-k="clase-${id}" ${seccionesAbiertas.has('clase-' + id) ? 'open' : ''}><summary>Especial: ${d.especial.nombre} · maestría ${nv}/5</summary><p class="nota">${d.desc} ${d.especial.desc}.${nv < 5 ? ` Maestría: ${usos} de ${CLR.UMBRAL_MAESTRIA[nv]} usos.` : ''}</p></details></div>`;
   };
   return `<h4>Clases del Rey</h4><p class="nota">El Rey se especializa en una clase: le da bonos y un golpe especial que se carga al acertar golpes (el anillo a sus pies). Cada especial que usas sube la maestría de esa clase. Hay clases ocultas que dependen de tu conciencia (ventana de Fama). Bonos de esta sala: ×${valorSala().toFixed(2)}.</p>
     ${CLR.IDS_CLASE.map(fila).join('')}${coste ? `<div class="dato tenue">Cambiar de clase cuesta ${coste} de oro (cada cambio cuesta más). La carga del especial se pierde.</div>` : '<div class="dato tenue">La primera clase es gratis.</div>'}`;
@@ -11494,7 +11491,7 @@ function marcarRueda(x: number, y: number) {
   if (x >= 0 && Math.hypot(dx, dy) > 40) { const n = ORDENES_RUEDA.length; ruedaSel = Math.round(((Math.atan2(dy, dx) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / n)) % n; }
   w.querySelectorAll<HTMLElement>('.rd-op').forEach((b, i) => b.classList.toggle('sel', i === ruedaSel));
   const o = ORDENES_RUEDA[ruedaSel], c = w.querySelector('.rd-centro')!;
-  c.innerHTML = o ? `<b>${o.nombre}</b><small>${o.desc}</small>` : '<b>Órdenes</b><small>Suelta T sobre una</small>';
+  c.innerHTML = o ? `<b>${o.nombre}</b><small>${o.desc}</small>` : `<b>Órdenes</b><small>${TACTIL ? 'Toca una' : 'Suelta T sobre una'}</small>`;
 }
 function cerrarRueda(ejecutar: boolean) {
   const w = document.getElementById('rueda'); if (!w || w.hidden) return;
@@ -11638,7 +11635,7 @@ function pintarEquipoRey() {
       <div class="eqr-huecos">${huecos}</div>
       <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><p class="eqr-ayuda">${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.desc}</p><div class="eqr-lista">${lista}</div><div class="eqr-detalle"></div></div>
     </div>
-    <p class="eqr-pie"><kbd>Tab</kbd> abrir/cerrar · <kbd>Mayús</kbd> toque: esquiva · <kbd>Q</kbd> mantener: guardia · <kbd>T</kbd> mantener: órdenes</p>
+    <p class="eqr-pie con-teclado"><kbd>Tab</kbd> abrir/cerrar · <kbd>Mayús</kbd> toque: esquiva · <kbd>Q</kbd> mantener: guardia · <kbd>T</kbd> mantener: órdenes</p>
     <div class="fila"><button class="primario" data-eqr-cerrar>Cerrar</button></div></div>`);
   pintarDetalleEq();
 }
@@ -14017,8 +14014,8 @@ function htmlTurno(s: TN.EstadoTurno, camas: number, attr: string, notaCamas: st
 function panelLeyes() {
   const ly = leyesN(), casa = estado.eco.edificios.some((b) => b.tipo === 'oficina_colonial' && b.obra <= 0);
   return `<h4>Libro de Leyes de las Colonias</h4><p class="nota">Valen para todas tus colonias (las mineras y las del norte). Una ley firmada no se puede derogar: piénsalo bien.</p>`
-    + LYN.IDS_LEY.map((id) => { const l = LYN.LEYES[id], hecha = ly.includes(id), no = hecha ? null : LYN.motivoFirmar(ly, id, estado.eco.rec.oro ?? 0, casa);
-      return `<div class="dato">${l.icono} <b>${l.nombre}</b>${hecha ? ' <b style="color:var(--bien)">firmada</b>' : ''} · <small>${l.desc}</small>${hecha ? '' : `<br><button class="mini" data-acc="ley" data-v="${id}" ${no ? `disabled title="${esc(no)}"` : ''}>Firmar (${l.oro} oro)</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`; }).join('');
+    + conResto('leyes-col', LYN.IDS_LEY.map((id): [boolean, string] => { const l = LYN.LEYES[id], hecha = ly.includes(id), no = hecha ? null : LYN.motivoFirmar(ly, id, estado.eco.rec.oro ?? 0, casa);
+      return [!hecha && !/^Antes/.test(no ?? ''), `<div class="dato">${l.icono} <b>${l.nombre}</b>${hecha ? ' <b style="color:var(--bien)">firmada</b>' : ''} · <small>${l.desc}</small>${hecha ? '' : `<br><button class="mini" data-acc="ley" data-v="${id}" ${no ? `disabled title="${esc(no)}"` : ''}>Firmar (${l.oro} oro)</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`]; }), ly.length ? 'firmadas o que piden otra antes' : 'que piden otra antes');
 }
 function firmarLey(id: LYN.IdLey) {
   const ly = leyesN(), no = LYN.motivoFirmar(ly, id, estado.eco.rec.oro ?? 0, estado.eco.edificios.some((b) => b.tipo === 'oficina_colonial' && b.obra <= 0));
@@ -16435,7 +16432,7 @@ function pintarMochila() {
     { id: 'minerales', ico: I('monedas'), nombre: 'Minerales', dato: `${nMin} clases`, html: () => `<h3>Minerales</h3><p class="nota">${Object.keys(eq.vistos ?? {}).length}/${MI.IDS_MINERALES.length} minerales conocidos.</p>${mins ? `<p class="nota">${mins}</p>` : '<p class="vacio">Sin minerales: busca yacimientos y cuevas.</p>'}` },
     { id: 'picos', ico: I('pico'), nombre: 'Picos', dato: pico.nombre, html: () => `<h3>Picos</h3><p class="nota">Pico en uso: <b>${pico.nombre}</b>. Pulsa E junto a un yacimiento descubierto para picar (necesitas un pico de nivel igual o mayor que el mineral).</p>${picosHtml}` },
   ];
-  morfo($('mochila-cuerpo'), apartados('moch', L, aptMoch));
+  morfo($('mochila-cuerpo'), apartados('moch', L, aptMoch)); aligerar('mochila-cuerpo', aptMoch);
 }
 /** v0.93: recetario del reino: las hechas y las 4 siguientes, con lo que piden. */
 function recetarioHtml() {
@@ -16443,13 +16440,14 @@ function recetarioHtml() {
   const ok = (b: boolean) => `<span style="color:${b ? 'var(--bien)' : 'var(--aviso)'}">`;
   const nom = (p: string) => (DS.sabe(estado.descubierto, DS.clavePlanta(p)) || (reg[p] ?? 0) > 0 ? FL.PLANTAS[p].nombre : `❓ ${FL.rarezaPlanta(p).toLowerCase()} de ${donde(FL.PLANTAS[p].terreno)}`);
   let sig = 0;
-  const filas = RR.RECETAS_REINO.filter((r) => hechas.has(r.id) || sig++ < 4).map((r) => {
-    if (hechas.has(r.id)) return `<span class="ok">✔ ${RR.ICONO[r.mejora]} ${r.nombre}: ${r.desc}</span>`;
+  const vis = RR.RECETAS_REINO.filter((r) => hechas.has(r.id) || sig++ < 4), hechasH = vis.filter((r) => hechas.has(r.id)).map((r) => `<span class="ok">✔ ${RR.ICONO[r.mejora]} ${r.nombre}: ${r.desc}</span>`).join('');
+  const filas = vis.filter((r) => !hechas.has(r.id)).map((r) => {
     const f = RR.falta(r, reg, estado.mochila, estado.eco.rec.oro), puede = RR.completa(f), it = FL.ITEMS[r.extra[0]];
     const pide = [...Object.entries(r.plantas).map(([p, n]) => `${ok((reg[p] ?? 0) >= n)}${nom(p)}${FL.PLANTAS[p].est ? ' (' + FL.PLANTAS[p].est!.map((e) => CL.NOMBRE_ESTACION[e].toLowerCase()).join('/') + ')' : ''} ${Math.min(n, reg[p] ?? 0)}/${n}</span>`), `${ok(!f.extra)}${it.icono} ${it.nombre} ${Math.min(r.extra[1], FL.cuantos(estado.mochila, r.extra[0]))}/${r.extra[1]}</span>`];
-    return `<div class="carta"><div class="quien">${RR.ICONO[r.mejora]} <b>${r.nombre}</b> <span class="nota">${r.desc} para siempre</span> <button class="mini ${puede ? 'primario' : ''}" data-rr="${r.id}" ${puede ? '' : 'disabled'}>Preparar (${r.oro} oro)</button></div><div class="nota">${pide.join(' · ')}</div></div>`;
+    const lleva = pide.filter((q) => q.includes('var(--bien)')).length, k = 'rec-' + r.id;
+    return `<div class="carta receta"><div class="quien">${RR.ICONO[r.mejora]} <span><b>${r.nombre}</b><br><small>${r.desc}</small></span> <button class="mini ${puede ? 'primario' : ''}" data-rr="${r.id}" ${puede ? '' : 'disabled'}>Preparar (${r.oro} oro)</button></div><details class="plegable mas" data-k="${k}" ${seccionesAbiertas.has(k) ? 'open' : ''}><summary>Ingredientes: tienes ${lleva} de ${pide.length}</summary><div class="nota">${pide.join('<br>')}</div></details></div>`;
   }).join('');
-  return `<h3>📖 Recetario del reino <small>(${hechas.size}/${RR.NUM_RECETAS})</small></h3><p class="nota">Cada receta se prepara una vez y su mejora dura para siempre. Las plantas salen del registro: cada planta que recoges con E deja una muestra.</p><div class="req-cast">${filas}</div>`;
+  return `<h3>📖 Recetario del reino <small>(${hechas.size}/${RR.NUM_RECETAS})</small></h3><p class="nota">Cada receta se prepara una vez y su mejora dura para siempre. Cada planta que recoges deja una muestra.</p><div class="recetas">${filas}</div>${pliegue('rec-hechas', `Preparadas (${hechas.size})`, hechasH && `<div class="req-cast">${hechasH}</div>`)}`;
 }
 $('b-cerrar-mochila').onclick = cerrarMochila;
 $('b-mochila').onclick = abrirMochila;
@@ -17008,6 +17006,11 @@ function plegarTextos(caja: HTMLElement) {
     const k = 'txt:' + t.replace(/[\d.,]+/g, '').slice(0, 28), d = document.createElement('details'), s = document.createElement('summary'); let corto = CAV.resumir(t, 110).replace(/\s…$/, ''); if (!/[.!?»]$/.test(corto)) corto += '…';
     d.className = 'txt ' + p.className; d.dataset.k = k; d.open = seccionesAbiertas.has(k); s.innerHTML = `<span>${esc(corto)}</span> <u></u>`; p.replaceWith(d); d.append(s, p); p.className = '';
   }
+}
+/** Los menús por apartados: textos largos a una frase y lo que no cabe, en su título (al abrir el diálogo aún no hay alturas: se mira después). */
+function aligerar(id: string, ap: string) {
+  const s = $(id).querySelector<HTMLElement>('.apartados > section'); if (!s) return;
+  plegarTextos(s); if (s.clientHeight) plegarSecciones(s, id + ap, seccionesAbiertas); else requestAnimationFrame(() => plegarSecciones(s, id + ap, seccionesAbiertas));
 }
 /** Una lista larga: a la vista lo que se tiene o ya se puede; lo demás, detrás de «+N …». */
 function conResto(k: string, l: [ver: boolean, html: string][], que = 'por descubrir', caja = '') {
@@ -18134,14 +18137,13 @@ function mostrarVictoria() {
     ['🏴 Clanes caídos', String(estado.clanesCaidos.length)], ['🏅 Medallas ganadas', String(estado.medallas.ganadas.length)], ['📖 Hechos en la crónica', String(estado.anales.hechos.length)], ['🔁 Intentos del asedio', String(fi.intentos)],
   ];
   const d = document.createElement('div'); d.id = 'dlg-victoria'; d.dataset.test = 'victoria';
-  d.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(80,60,10,.85),rgba(0,0,0,.92))';
-  d.innerHTML = `<div style="max-width:560px;width:92%;background:#e6d4ab;border:3px solid #e8c050;border-radius:12px;padding:22px 26px;color:var(--tinta);text-align:center;box-shadow:0 0 60px rgba(232,192,80,.45)">
-    <div style="font-size:44px">🏆👑🏆</div><h2 style="margin:6px 0;color:#9a6410;font-size:26px">¡VICTORIA!</h2>
+  d.className = 'dlg victoria';
+  d.innerHTML = `<div class="caja"><h2>¡VICTORIA!</h2>
     <p>El Rey Saurio ha caído ante los muros de <b>${esc(estado.ciudad?.nombre ?? 'tu reino')}</b>. Las tribus se dispersan y la Era de las Guerras termina. Tu nombre quedará en las crónicas.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;text-align:left;margin:14px 0;font-size:14px">${datos.map(([k, v]) => `<div>${k}: <b style="color:#9a6410">${v}</b></div>`).join('')}</div>
+    <div class="vic-datos">${datos.map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('')}</div>
     <p><b>${CNC.finalDe(estado.conciencia.valor).titulo}.</b> ${CNC.finalDe(estado.conciencia.valor).texto}</p>
     <p class="sub">Premio: ${FN.PREMIO_VICTORIA.oro} de oro y ${FN.PREMIO_VICTORIA.esquirlas} esquirlas de luna. Puedes seguir jugando: tu reino sigue vivo.</p>
-    <button class="primario" data-test="victoria-seguir" style="margin-top:8px;font-size:16px;padding:8px 18px">Seguir jugando</button></div>`;
+    <div class="fila"><button class="primario" data-test="victoria-seguir">Seguir jugando</button></div></div>`;
   d.querySelector('button')!.addEventListener('click', () => d.remove());
   document.body.appendChild(d);
 }
@@ -18200,8 +18202,9 @@ function corteHtml(): string {
   const tr = estado.traiciones;
   const filas = TRC.ORDEN_NOBLES.map((k) => { const d = TRC.NOBLES[k], v = Math.round(tr.leal[k]), col = v < TRC.UMBRAL ? '#e05040' : v < 50 ? '#e0b040' : '#60c060';
     return `<div class="dato">${d.icono} <b>${d.nombre}</b> · quiere ${d.quiere}<i class="barra" style="display:block;margin-top:3px"><i style="width:${v}%;background:${col}"></i></i><small>Lealtad ${v}/100${tr.conjura?.quien === k ? ' · 🗡 ¡CONSPIRA!' : tr.rebelion === k ? ' · ⚔ en rebelión' : ''}</small></div>`; }).join('');
-  return `<h3 class="tec-titulo">🗡 La corte · lealtad de los nobles</h3><p class="sub">Si un noble baja de ${TRC.UMBRAL} empieza a conspirar y, si no actúas, se alza con parte del ejército. Bajan con el pueblo triste, ignorando consejos o perdiendo contra las hordas; suben con victorias.</p>${filas}` +
-    `<p class="sub">Conjuras compradas: ${tr.compradas} · nobles desterrados: ${tr.desterrados} · rebeliones sofocadas: ${tr.sofocadas}</p>`;
+  const peor = TRC.ORDEN_NOBLES.reduce((a, k) => (tr.leal[k] < tr.leal[a] ? k : a)), mal = !!tr.conjura || !!tr.rebelion || tr.leal[peor] < 50, caja = (h: string) => (mal ? `<h3 class="tec-titulo">🗡 La corte · lealtad de los nobles</h3>${h}` : pliegue('corte', `🗡 La corte · nobles tranquilos (el menos leal, ${TRC.NOBLES[peor].nombre}: ${Math.round(tr.leal[peor])})`, h));
+  return caja(`<p class="sub">Si un noble baja de ${TRC.UMBRAL} empieza a conspirar y, si no actúas, se alza con parte del ejército. Bajan con el pueblo triste, ignorando consejos o perdiendo contra las hordas; suben con victorias.</p>${filas}` +
+    `<p class="sub">Conjuras compradas: ${tr.compradas} · nobles desterrados: ${tr.desterrados} · rebeliones sofocadas: ${tr.sofocadas}</p>`);
 }
 /** v0.99.34: tarjeta del plan de un consejero. */
 function htmlConsejo(): string {
@@ -19169,7 +19172,7 @@ function bucle(ahora: number) {
   cam.x += shx / cam.s; cam.y += shy / cam.s;
   revisarEscala(dt);
   ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); // v0.99.341
-  if (en3D()) { ajustarCam3D(dt); const l = lejos3 ? 'l' : 'c'; if (l !== lienzo3) { lienzo3 = l; cambiarLienzo(lejos3); tCeldas = tCapa3 = tVia3 = 0; } if (lejos3) dibujarLejos3D(); else dibujar3D(dt); } else if (v3dPide) { ctx.fillStyle = '#141b2c'; ctx.fillRect(0, 0, cam.W, cam.H); if (!enInicio) rotulo('Preparando el mundo...', cam.W / 2, cam.H / 2, 18, '#ffe08a'); } else { if (antes3D) salir3D(); dibujar(); }
+  if (en3D()) { ajustarCam3D(dt); const l = lejos3 ? 'l' : 'c'; if (l !== lienzo3) { lienzo3 = l; cambiarLienzo(lejos3); tCeldas = tCapa3 = tVia3 = 0; } if (lejos3) dibujarLejos3D(); else dibujar3D(dt); } else if (v3dPide) { ctx.fillStyle = '#f6f1e4'; ctx.fillRect(0, 0, cam.W, cam.H); if (!enInicio) { ctx.fillStyle = '#8a3a1e'; ctx.font = `600 ${20 * dpr}px 'Pixelify Sans', ui-monospace, monospace`; ctx.textAlign = 'center'; ctx.fillText('Preparando el mundo…', cam.W / 2, cam.H / 2); } } else { if (antes3D) salir3D(); dibujar(); }
   if (reySaurio && estado.mil.unidades.includes(reySaurio)) barraJefeFinal(reySaurio); // v0.99.41
   JG.dibujar(ctx, cam, aPantalla, dpr);
   if (reyHerido > 0) { // v0.94: bordes rojos al recibir un golpe
@@ -19202,7 +19205,7 @@ async function iniciar() {
   crearFauna(dosHD); CRG.paso('Soltando a las bestias', 24); await CRG.respiro();
   crearFlora();
   iconosAcciones(); montarDock();
-  IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
+  if (TACTIL) IC.filtrarTexto(textoDedo); IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
   // la cuenta y la partida de la nube se piden mientras se dibuja el mundo
   const partida = elegirPartida().catch(() => leerLocal(CLAVE));
   // v0.99.370: la imagen del mundo entero (solo para el mapa muy alejado) se calcula en segundo plano, en varios hilos;
@@ -19242,6 +19245,8 @@ async function iniciar() {
   /** v0.99.435 (pruebas): enseña una escena a pantalla completa: 'carta' (con el nombre del dibujo), 'historia' (reino), 'saga' (id, paso) o 'fin' */
   verEscena: (que: 'carta' | 'historia' | 'saga' | 'fin', n = '', k = 0) => { if (que === 'carta') cartaEscena(n || 'esc_boda', 'Boda real', 'Ysara de Marfil', 'Las campanas suenan en los dos reinos.'); else if (que === 'historia') { const h = HIS.HISTORIAS[(n || 'jade') as HIS.IdHist]; mostrarCartaHistoria((n || 'jade') as HIS.IdHist, `${h.titulo} · Capítulo 1`, h.caps[0].titulo, h.caps[0].texto, 'Objetivo de prueba'); } else if (que === 'saga') { const s = SGD.SAGAS[(n || 'mar') as SG.IdSaga], ps = s.pasos[k]; abrirEscenaSaga(s.id, `${s.titulo} · ${ps.titulo}`, ps.escena.lineas, () => {}, ps.escena.opciones, k as LSG.Escenario); } else gameOver('Motivo de prueba.', 'dinastia'); },
   fotoGuia, iconoUI, // para scripts/guia-jugador.mjs
+  /** 23-12 (pruebas): abre los menús que en el juego piden estar en un sitio o en un momento concreto */
+  verMenu: { armar: () => abrirArmar('rey'), equipo: () => abrirEquipoRey(), recursos: () => abrirInventarioRec(), padres: () => { estado.reino.padres = undefined; elegirPadres(); }, creador: () => crearPersonaje(), rueda: () => abrirRueda(), informes: () => abrirInformes(), avisos: () => abrirAvisos(), buscar: () => abrirBuscar(), preso: () => mostrarPreso(), jaula: () => abrirJaula(), cofre: () => abrirCofreAnim(DR.premioCofre(2, 3, Math.random), 'Cofre de prueba'), cuenta: () => abrirCuenta('crear'), modos: () => abrirModo('privado'), puerto: () => { puertoAbierto = M.islas().find(PL.esPuertoLibre)!; const l = puertoAbierto; estado.rey.x = l.x; estado.rey.y = l.y; return entrarPuertoLibre(); }, final: () => finalHtml(), perder: () => gameOver('Tu pueblo ha dicho basta.'), genealogia: () => abrirGenealogia(), inicio: () => $('inicio') },
   trozos: () => CT.estado(), // v0.99.371
   his: { ctx: () => ctxHistoria(), flecha: () => lugarFlecha(), lugar: (i: string, d: HIS.Donde) => lugarHistoria(i, d), k: () => estado.emerg.his }, // pruebas de los modos historia
   saga: { est: () => estado.sagas, topo: () => plazasTopo(), obj: (id: SG.IdSaga) => SG.pasoDe(estado.sagas, id)?.obj.t, empezar: (id: SG.IdSaga) => empezarSaga(id), confesar: () => SG.confesion(estado.sagas), sitio: ponerSitioSaga, cumplir: cumplirSaga, esc: () => escSaga, sigue: seguirEscenaSaga, infil: () => infil, quemar: () => { quemadoHasta = 0; }, charla: charlaSaga, html: seccionSagas, acc: accSaga, lugar: lugarSaga, corre: () => gaviotaMar(), ir: (x: number, y: number) => { estado.rey.x = x; estado.rey.y = y; irAlRey(); } }, // v0.99.376 (pruebas)
@@ -20062,7 +20067,7 @@ function pintarCiudadania() {
   const rels = SO.religiones(so).filter((r) => SO.fe(so, r.id) > 0.005).map((r) => `<div class="carta"><div class="quien"><b>${esc(r.nombre)}</b> ${r.propia ? '(tuya)' : ''} · <b>${Math.round(SO.fe(so, r.id) * 100)} %</b> de los vecinos${so.ira[r.id] ? ` · <span class="neg">enfado ${Math.round(so.ira[r.id])}</span>` : ''}</div><p class="nota">${r.dogmas.map((d) => `<span title="${esc(SO.DOGMAS[d].desc)}">${SO.DOGMAS[d].nombre}</span>`).join(' · ')}</p></div>`).join('');
   const fundar = so.propia ? '' : `<h3>Fundar tu religión</h3><p class="nota">Necesitas un Templo. Elige de 0 a ${SO.MAX_DOGMAS} dogmas: según la combinación vendrán unos dioses u otros (sin dogmas, Áxion, el dios del Cientifismo). Tus vecinos la irán siguiendo con tus templos y puede enfrentarse a otros credos.</p>
     <input id="rel-nombre" maxlength="28" placeholder="Nombre de tu religión" value="${esc(aviso)}">
-    <div>${(Object.keys(NOMBRE_CAT) as DG.Cat[]).map((cat) => `<details><summary class="nota"><b>${NOMBRE_CAT[cat]}</b></summary>${SO.IDS_DOGMAS.filter((d) => SO.DOGMAS[d].cat === cat).map((d) => `<label class="nota" style="display:block"><input type="checkbox" data-dogma="${d}"> <b>${SO.DOGMAS[d].nombre}</b> — ${esc(SO.DOGMAS[d].desc)}</label>`).join('')}</details>`).join('')}</div>
+    <div class="dogmas">${(Object.keys(NOMBRE_CAT) as DG.Cat[]).map((cat) => `<details><summary class="nota"><b>${NOMBRE_CAT[cat]}</b></summary>${SO.IDS_DOGMAS.filter((d) => SO.DOGMAS[d].cat === cat).map((d) => `<label class="nota" style="display:block"><input type="checkbox" data-dogma="${d}"> <b>${SO.DOGMAS[d].nombre}</b> — ${esc(SO.DOGMAS[d].desc)}</label>`).join('')}</details>`).join('')}</div>
     <div id="prev-dioses" class="nota"></div><button class="mini primario" data-fundar="1">Fundar religión</button>`;
   const I = iconoUI, em = estado.emerg, pct = (v: number) => `${Math.round(v)} %`;
   const L: Apartado[] = [
@@ -20095,7 +20100,7 @@ function pintarCiudadania() {
     { id: 'religion', ico: I('pergamino'), nombre: 'Religión', html: () => `<h3>Religiones</h3>${rels || '<p class="nota">Tus vecinos aún no siguen ninguna religión. Trata con otros imperios (regalos, comercio, alianzas) o funda la tuya.</p>'}
     <p class="nota">Sin religión: ${Math.round(SO.sinReligion(so) * 100)} %</p>${fundar}` },
   ];
-  morfo($('ciudadania-cuerpo'), apartados('ciu', L, aptCiu));
+  morfo($('ciudadania-cuerpo'), apartados('ciu', L, aptCiu)); aligerar('ciudadania-cuerpo', aptCiu);
 }
 $('b-cerrar-ciudadania').onclick = cerrarCiudadania;
 $('b-ciudadania').onclick = abrirCiudadania;

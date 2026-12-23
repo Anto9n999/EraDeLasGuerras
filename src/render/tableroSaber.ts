@@ -102,25 +102,25 @@ export function abrirTablero(o: OpcTablero): () => void {
   function dibujar() {
     pedido = 0;
     const s = o.saber(), ctx = o.ctx();
-    g.fillStyle = '#120e0a'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#f3ecdb'; g.fillRect(0, 0, W, H);
     // anillos de fondo
     // v0.99.284: un anillo por era; las que aún no han llegado, en sombra; el borde de la era actual, dorado
     { const [ox, oy] = aPant(0, 0);
       for (let i = bandas.length - 1; i >= 0; i--) {
         const b = bandas[i], cerrada = !SAB.eraAbierta(b.era, ctx), ahora = ctx.polar ? b.era === SAB.ERA_POLAR : b.era === ctx.era;
         g.beginPath(); g.arc(ox, oy, b.r1 * z, 0, Math.PI * 2);
-        g.fillStyle = cerrada ? '#0b0907' : ['#1d1710', '#1a1812', '#16181a', '#1a1616', '#17141c', '#121a20'][(b.era - 1) % 6]; g.fill();
-        g.strokeStyle = ahora ? 'rgba(242,194,48,0.75)' : cerrada ? 'rgba(160,140,110,0.18)' : 'rgba(255,230,180,0.22)';
+        g.fillStyle = cerrada ? '#e6dcc6' : ['#fffaf0', '#f9f3e4', '#f1f3f1', '#f8efe8', '#f3eef6', '#e9f2f6'][(b.era - 1) % 6]; g.fill();
+        g.strokeStyle = ahora ? 'rgba(196,140,20,0.9)' : cerrada ? 'rgba(120,95,60,0.3)' : 'rgba(120,95,60,0.4)';
         g.lineWidth = (ahora ? 3 : 1.5) * dpr; g.setLineDash(cerrada ? [8 * dpr, 8 * dpr] : []); g.stroke(); g.setLineDash([]);
       }
-      g.beginPath(); g.arc(ox, oy, (bandas[0]?.r0 ?? 0) * z, 0, Math.PI * 2); g.fillStyle = '#120e0a'; g.fill();
+      g.beginPath(); g.arc(ox, oy, (bandas[0]?.r0 ?? 0) * z, 0, Math.PI * 2); g.fillStyle = '#f3ecdb'; g.fill();
       // el nombre de cada era, arriba y abajo de su anillo
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold ${Math.round(Math.max(11, Math.min(22, 40 * z)) * dpr)}px serif`;
       for (const b of bandas) {
         const r = b.r1 * z - 14 * dpr; if (r < 60 * dpr || r - b.r0 * z < 30 * dpr) continue;
         const ab = SAB.eraAbierta(b.era, ctx), ah = ctx.polar ? b.era === SAB.ERA_POLAR : b.era === ctx.era;
         const t = SAB.nombreEra(b.era) + (!ab ? (b.era === SAB.ERA_POLAR ? ' · continente helado' : ' · cerrada') : ah ? ' · ahora' : '');
-        g.fillStyle = !ab ? 'rgba(180,160,130,0.45)' : ah ? 'rgba(242,194,48,0.9)' : 'rgba(255,240,210,0.55)';
+        g.fillStyle = !ab ? 'rgba(90,70,45,0.6)' : ah ? '#8a3a1e' : 'rgba(70,52,30,0.75)';
         for (const sg of [-1, 1]) g.fillText(t, ox, oy + sg * r);
       }
     }
@@ -130,8 +130,8 @@ export function abrirTablero(o: OpcTablero): () => void {
       if (!n.padre || !seVe(n, s, ctx)) continue;
       const a = P[n.id], b = P[n.padre], [x1, y1] = aPant(a.x, a.y), [x2, y2] = aPant(b.x, b.y);
       if (!dentro(x1, y1) && !dentro(x2, y2)) continue;
-      const sab = SAB.sabido(s, n.id), col = n.sector ? SAB.SECTOR[n.sector].color : '#fff';
-      g.strokeStyle = sab ? col : 'rgba(200,190,170,0.18)'; g.lineWidth = Math.max(1, (sab ? 2.2 : 1.2) * Math.min(1.5, z * 2) * dpr);
+      const sab = SAB.sabido(s, n.id), col = n.sector ? SAB.SECTOR[n.sector].color : '#8a5a1a';
+      g.strokeStyle = sab ? col : 'rgba(120,95,60,0.28)'; g.lineWidth = Math.max(1, (sab ? 2.2 : 1.2) * Math.min(1.5, z * 2) * dpr);
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     }
     // puntos
@@ -144,11 +144,11 @@ export function abrirTablero(o: OpcTablero): () => void {
       const grande = n.tipo === 'raiz' ? 2.4 : n.tipo === 'sector' ? 1.8 : n.tipo === 'grupo' ? 1.25 : 1, r = rp * grande;
       g.globalAlpha = SAB.eraAbierta(n.era, ctx) ? 1 : 0.45;
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
-      g.fillStyle = e === 2 ? col : e === 1 ? '#2a2216' : '#18140f'; g.fill();
+      g.fillStyle = e === 2 ? col : e === 1 ? '#fffdf6' : '#e9e0cc'; g.fill();
       g.lineWidth = Math.max(1, (e === 1 ? 2.5 : 1.3) * dpr);
-      g.strokeStyle = e === 1 ? '#ffe680' : e === 2 ? '#fff6dc' : e === 0.5 ? 'rgba(220,200,160,0.55)' : 'rgba(160,150,130,0.35)'; g.stroke();
-      if (marcados.has(n.id)) { g.strokeStyle = '#7fe0ff'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(x, y, r + 4 * dpr, 0, Math.PI * 2); g.stroke(); }
-      if (n.id === sel) { g.strokeStyle = '#ffffff'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(x, y, r + 6 * dpr, 0, Math.PI * 2); g.stroke(); }
+      g.strokeStyle = e === 1 ? '#c8860a' : e === 2 ? '#4a3418' : e === 0.5 ? 'rgba(120,95,60,0.6)' : 'rgba(120,95,60,0.35)'; g.stroke();
+      if (marcados.has(n.id)) { g.strokeStyle = '#1a7fb0'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(x, y, r + 4 * dpr, 0, Math.PI * 2); g.stroke(); }
+      if (n.id === sel) { g.strokeStyle = '#8a3a1e'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(x, y, r + 6 * dpr, 0, Math.PI * 2); g.stroke(); }
       if (conIcono) {
         const ic = o.icono(n);
         if (ic) { const k = r * 1.35, w = (ic as HTMLCanvasElement).width || 16, h = (ic as HTMLCanvasElement).height || 16, f = k / Math.max(w, h);
@@ -166,8 +166,8 @@ export function abrirTablero(o: OpcTablero): () => void {
       const t = q.n.tipo === 'sector' && q.e !== 2 ? `${q.n.nombre} · cerrado` : q.n.nombre.length > 22 ? q.n.nombre.slice(0, 21) + '…' : q.n.nombre, w = g.measureText(t).width + 6 * dpr, x0 = q.x - w / 2;
       if (ocupado.some((o) => x0 < o[2] && x0 + w > o[0] && q.y < o[3] && q.y + alto > o[1])) continue;
       ocupado.push([x0, q.y, x0 + w, q.y + alto]);
-      g.fillStyle = q.e === 2 ? '#fff6dc' : q.e === 1 ? '#ffe680' : 'rgba(220,210,190,0.6)';
-      g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 3 * dpr; g.strokeText(t, q.x, q.y); g.fillText(t, q.x, q.y);
+      g.fillStyle = q.e === 2 ? '#33281a' : q.e === 1 ? '#8a3a1e' : 'rgba(80,62,40,0.8)';
+      g.strokeStyle = 'rgba(255,250,240,0.92)'; g.lineWidth = 3 * dpr; g.strokeText(t, q.x, q.y); g.fillText(t, q.x, q.y);
     }
     // cabecera: cuántos sabes y la fama de cada sector
     fondo.querySelector('.ts-cuenta')!.textContent = `${s.ap.filter((x) => SAB.NODO_S[x] && SAB.esReal(SAB.NODO_S[x])).length} de ${SAB.TOTAL_REAL} aprendidos`;
