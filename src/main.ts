@@ -4533,7 +4533,7 @@ function htmlComedor(): string {
     const n = HJ.fuerza(h), estrellas = '★'.repeat(h.nivel) + '☆'.repeat(5 - h.nivel), bebe = HJ.esBebe(h);
     const des = bebe ? `<div class="est">Bebé · 18 años en ${Math.ceil(h.bebe! / 60)} min</div>`
       : h.destino ? `<div class="est"><b>${HJ.DESTINOS[h.destino].nombre}${h.con ? ` (${esc(h.con)})` : ''}</b></div><div class="bono">${HJ.DESTINOS[h.destino].texto(n)}</div>`
-      : `<div class="est">18 años · elige su destino:</div><div class="hijo-destinos">` + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].corto}</button>`; }).join('') + '</div>';
+      : `<div class="est">${HJ.heredero(estado.hijos) === h ? "<b>Heredero de la corona</b> · si no le das otro destino, reinará él" : "18 años · elige su destino:"}</div><div class="hijo-destinos">` + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].corto}</button>`; }).join('') + '</div>';
     return `<div data-quien="n${h.id}" class="consorte hijo"><div class="corona"></div><div class="ret">${retratoHijo(h)}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(h.nombre)}</div><div class="tit">${bebe ? (h.mujer ? 'Princesita' : 'Principito') : h.mujer ? 'Princesa' : 'Príncipe'}, hij${h.mujer ? 'a' : 'o'} de ${esc(h.madreNombre)}</div>
       <div class="tit" title="valía según la madre">${estrellas}${HJ.esNoble(h) ? '' : h.mujer ? ' · plebeya' : ' · plebeyo'}</div>${des}${botonArmar(h)}</div></div>`;
@@ -13485,10 +13485,11 @@ function actualizarCombate(dt: number) {
       }
       if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
       { const madre = HR.reina(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000) ?? HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000)[0];
-        const nuevo = H.heredar(estado.reino);
+        const hered = HJ.heredero(estado.hijos); if (hered) { estado.hijos.lista = estado.hijos.lista.filter((h) => h !== hered); firmaHarem = ''; } // reina el mayor de tus hijos crecidos sin destino
+        const nuevo = H.heredar(estado.reino, hered?.nombre);
         FAM.reyMuere(estado.emerg.fam, datosReal().nombre); // v0.99.239: el difunto y su hijo, en el árbol
-        avisar(`👑 El Rey ha caído en combate. Su hijo, ${nuevo}${madre ? `, hijo de ${madre.nombre}` : ''}, toma la corona.`, 'mal'); // v0.99.238: renaces como tu hijo
-        JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo}!`, '#ffe070', true); }
+        avisar(`👑 El Rey ha caído en combate. Su hijo, ${nuevo}${hered || madre ? `, hijo de ${hered?.madreNombre ?? madre!.nombre}` : ''}, toma la corona.`, 'mal'); // v0.99.238: renaces como tu hijo
+        JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo.split(" de ")[0]}!`, '#ffe070', true); }
       aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117
       { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
         const hr = HR.alMorirRey(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000);
@@ -17973,6 +17974,7 @@ function accion() {
   if (presa && intentarDomar(presa)) return; // v0.99.64: domesticar al antepasado salvaje del ganado
   if (presa) { atacarRey([presa.x - r.x, presa.y - 0.3 - r.y]); return; } // v0.97: se caza a espadazos
   if (aguaPesca()) { lanzarSedal(); return; } // v0.99.358
+  { const q = vecinoDelRey(); if (q) return hablarVecino(q); }
   avisar('Nada que capturar aquí. Debilita una bestia salvaje hasta dejarla agotada, o acércate a un nido.');
 }
 function montar(id: number | null) {
@@ -19318,6 +19320,7 @@ function pintarAccion() {
   }
   if (!t && !lance) { const lu = lugarCercaRey(); if (rarezaCerca()) t = `${RZ.RAREZAS[rareza!.id].forma === 'flor' ? 'Anotar' : 'Observar'}: ${RZ.RAREZAS[rareza!.id].nombre.toLowerCase()} (E)`; else if (lu) t = textoLugar(lu); } // v0.99.361, v0.99.363
   if (lance) t = lance.fase === 'pica' ? '¡Pica! Tirar (E)' : 'Recoger el sedal (E)'; else if (!t && aguaPesca()) t = `Pescar con ${PS.cana(estado.pesca.cana).nombre.toLowerCase()} (E)`; // v0.99.358
+  if (!t && m.rey.muerto <= 0) { const q = vecinoDelRey(); if (q) t = `Hablar con ${VC.nombre(q.id)} (E)`; }
   $('b-grito').hidden = H.nivelDe(estado.reino.xp) < H.GRITO.nivel;
   $('b-grito').classList.toggle('espera', estado.reino.gritoCd > 0);
   if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); btn.hidden = !t; }
@@ -19525,6 +19528,7 @@ IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: l
   encargo: (t: DR.TipoEncargo, n = 1) => encargo(t, n),
   fauna: () => faunaViva(),
   balance: () => estado.ciudad ? BL.diagnostico(estado.eco, estado.ciudad) : [],
+  gente: () => [...recados, ...habitantes.filter((h) => h.estado === 'anda' || h.sobre)].map((h) => ({ x: h.x, y: h.y })),
   vida: () => ({ fase: faseVida, hora: CL.horaDe(RLJ.ahora()), recados: recados.map((r) => r.fase), hab: habitantes.map((h) => h.estado) }),
   peticion: () => { const st = estado.peticiones; st.actual = null; st.espera = 0; tickPeticiones(0.1); return st.actual; },
   tickPeticion: (s: number) => { tickPeticiones(s); return estado.peticiones; },
@@ -19657,6 +19661,23 @@ function descubrirLibro() {
   for (const k of Object.keys(estado.equipo.vistos ?? {})) marca(IX.claveMineral(k));
   if (nuevo) { $('b-libro').classList.add('pulso'); setTimeout(() => $('b-libro').classList.remove('pulso'), 2500); }
 }
+/** El vecino que hay más cerca de un punto, con lo que está haciendo. */
+function vecinoEn(x: number, y: number, max: number) {
+  let mh = max, quien: { k: string; id: number; casa: { x: number; y: number }; que: string; of?: HB.Oficio; nino?: boolean } | null = null;
+  for (const h of habitantes) { if (h.estado === 'casa' || (h.estado === 'trabaja' && h.sobre === null)) continue; // dentro de su edificio no se le ve
+    const d = Math.hypot(h.x - x, h.y - 0.5 - y); if (d < mh) { mh = d; const ed = estado.eco.edificios.find((b) => b.id === h.ed); quien = { k: 'h' + h.id, id: h.id * 7 + 1, casa: h.casa, of: h.oficio, que: `${NOMBRE_OFICIO[h.oficio] ?? 'trabajador'}${ed ? ` en ${E.DEF[ed.tipo].nombre.toLowerCase()}` : ''} · ${h.estado === 'trabaja' ? 'trabajando' : h.estado === 'fiesta' ? 'de fiesta' : 'de camino'}` }; } }
+  const QUE: Record<string, string> = { agua: 'va a por agua', comida: 'va a comprar', fe: 'va a rezar', ocio: 'sale a tomar algo', ronda: 'sereno: hace la ronda' };
+  for (const r of recados) { const d = Math.hypot(r.x - x, r.y - 0.5 - y); if (d < mh) { mh = d; quien = { k: 'r' + r.id, id: r.id * 7 + 2, casa: r.casa, nino: r.nino, que: r.fase === 'vuelta' ? 'vuelve a casa' : QUE[r.nec] }; } }
+  return quien as { k: string; id: number; casa: { x: number; y: number }; que: string; of?: HB.Oficio; nino?: boolean } | null;
+}
+/** Con el Rey a pie: hablar con el vecino de al lado (dice quién es, qué piensa y qué petición hay en la calle). */
+const vecinoDelRey = () => (alarma || hordaActiva ? null : vecinoEn(estado.rey.x, estado.rey.y - 0.5, 1.4));
+function hablarVecino(q: NonNullable<ReturnType<typeof vecinoEn>>) {
+  const pet = estado.peticiones.actual, habla = pet && pet.quien !== VC.nombre(q.id) && Math.random() < 0.4;
+  const p = habla ? { icono: '💭', texto: `¿Habéis oído a ${pet.quien}? Pide ${PT.conArticulo(pet.tipos[0])}.`, malo: false } : VC.pensar(contextoVecino(q.casa, false, q.of), Math.random());
+  bocadillos.set(q.k, { p, hasta: performance.now() + 4000 }); A.sonar('pagina', 0.5);
+  avisar(`${VC.nombre(q.id)} (${q.que}): «${p.texto}»`, p.malo ? 'mal' : 'bien');
+}
 function pintarCartel(cx: number, cy: number) {
   const el = $('cartel');
   if (!raton || enInicio || cam.s < 5 || colocando) { el.hidden = true; return; }
@@ -19679,10 +19700,7 @@ function pintarCartel(cx: number, cy: number) {
     }
   }
   { // v0.99.2: ficha del vecino (nombre, qué hace, dónde vive y qué piensa)
-    let mh = 0.7, quien: { k: string; id: number; casa: { x: number; y: number }; que: string; of?: HB.Oficio; nino?: boolean } | null = null;
-    for (const h of habitantes) { if (h.estado === 'casa') continue; const d = Math.hypot(h.x - raton.x, h.y - 0.5 - raton.y); if (d < mh) { mh = d; const ed = estado.eco.edificios.find((b) => b.id === h.ed); quien = { k: 'h' + h.id, id: h.id * 7 + 1, casa: h.casa, of: h.oficio, que: `${NOMBRE_OFICIO[h.oficio] ?? 'trabajador'}${ed ? ` en ${E.DEF[ed.tipo].nombre.toLowerCase()}` : ''} · ${h.estado === 'trabaja' ? 'trabajando' : h.estado === 'fiesta' ? 'de fiesta' : 'de camino'}` }; } }
-    const QUE: Record<string, string> = { agua: 'va a por agua', comida: 'va a comprar', fe: 'va a rezar', ocio: 'sale a tomar algo', ronda: 'sereno: hace la ronda' };
-    for (const r of recados) { const d = Math.hypot(r.x - raton.x, r.y - 0.5 - raton.y); if (d < mh) { mh = d; quien = { k: 'r' + r.id, id: r.id * 7 + 2, casa: r.casa, nino: r.nino, que: r.fase === 'vuelta' ? 'vuelve a casa' : QUE[r.nec] }; } }
+    const quien = vecinoEn(raton.x, raton.y, 0.7);
     if (quien) {
       const cx2 = contextoVecino(quien.casa, false, quien.of), b = bocadillos.get(quien.k)?.p ?? VC.pensar(cx2, (quien.id * 0.6180339) % 1);
       c = { titulo: `👤 ${VC.nombre(quien.id)}`, sub: `${VC.edadDe(quien.id, quien.nino)} · ${quien.que}<br>🏠 vive en una ${cx2.categoria.toLowerCase()}${cx2.faltan.length ? ` (sin ${cx2.faltan.join(', ')})` : ''}<br>💭 «${b.texto}»`, color: b.malo ? '#ffb4a0' : '#d8ffc0' };
