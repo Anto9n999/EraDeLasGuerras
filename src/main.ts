@@ -3480,7 +3480,7 @@ function dibujarVias() {
     const [bx, by] = aPantalla(cam, q.x, q.y);
     ctx.save();
     if (s >= 3) {
-      const len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len, nx = -uy, ny = ux, an = s * 0.35;
+      const len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len, nx = -uy, ny = ux, an = s * 0.25; // v0.99.438: el mismo ancho que la vía de los trenes que llegan
       ctx.strokeStyle = '#6b4426'; ctx.lineWidth = Math.max(2, s * 0.18);
       ctx.beginPath();
       for (let t = 0; t < len; t += s * 0.6) { const cx = ax + ux * t, cy = ay + uy * t; if (cx < -50 || cy < -50 || cx > cam.W + 50 || cy > cam.H + 50) continue; ctx.moveTo(cx - nx * an * 1.4, cy - ny * an * 1.4); ctx.lineTo(cx + nx * an * 1.4, cy + ny * an * 1.4); }
@@ -10663,11 +10663,14 @@ function buscarSitios3D(lejos = false, alc = VE3 + 6): SitioMapa[] { // lejos: p
   for (const p of pasosVisibles()) pon(p.clave, 'r_paso', p.x, p.y, ['#8a8680', '#5e5b57', colorPaso(duenosPasos.get(p.clave)?.dueno)], 1, 0);
   return L;
 }
+/** hacia dónde (cuartos de vuelta: 0 sur, 1 oeste, 2 norte, 3 este) queda más cerca el mar */
+const marDe = new Map<string, number>();
+function haciaElMar(x: number, y: number) { const k = `${Math.round(x)},${Math.round(y)}`; let r = marDe.get(k); if (r === undefined) { r = 0; busca: for (let d = 2; d < 60; d += 2) for (const [q, i, j] of [[0, 0, 1], [1, -1, 0], [2, 0, -1], [3, 1, 0]]) if (MAR.navegable(M.tipoEn(Math.floor(x + i * d), Math.floor(y + j * d)))) { r = q; break busca; } marDe.set(k, r); } return r; }
 /** v0.99.438: muelles, puentes, andenes, puestos, baterías, colonias rebeldes y del norte y la jaula: modelos `w_*` (src/tres/orillas.ts). Antes iban tumbados en el suelo o como dibujo plano. */
 function sitiosDePie(pon: (k: string, m: string | SitioMapa['l'], x: number, y: number, t: [string, string, string], rad: number, alto: number, rot?: SitioMapa['rot']) => void, lejos: boolean) {
   const eco = estado.eco, era = eraVista(), N: [string, string, string] = ['#ffffff', '#ffffff', '#c8302a'], LADOS = [[0, 1], [-1, 0], [0, -1], [1, 0]];
   for (const q of estado.turnos.rebeldes) pon('reb' + q.id, 'w_rebeldes', q.x, q.y, N, 2, 100, (x, y) => rotulo(`${q.nombre} (rebelde · ${q.tropas.length === 1 ? '1 soldado' : `${q.tropas.length || 3} soldados`})`, x, y, 12, '#ffb4a0'));
-  if (M.enPoniente(cam.x) || M.enReinadas(cam.x)) for (const b of bateriasCerca(cam.x, cam.y)) pon(`bat${Math.round(b.x)},${Math.round(b.y)}`, 'w_bateria', b.x, b.y, N, 0, 60);
+  if (M.enPoniente(cam.x) || M.enReinadas(cam.x)) for (const b of bateriasCerca(cam.x, cam.y)) pon(`bat${Math.round(b.x)},${Math.round(b.y)}`, [['w_bateria', 0, 0, 0, haciaElMar(b.x, b.y)]], b.x, b.y, N, 0, 60);
   for (const c of estado.hielo.colonias) {
     const v = viveresDe(c.reino), k = 'colh' + c.reino, d = RH.DEF_HIELO[c.reino], p = posCaldera(c), cal = estado.caldera.calderas[c.reino], th = estado.turnos.hielo[c.reino];
     pon(k, 'w_coloniahielo', c.x, c.y, ['#ffffff', '#ffffff', d.color], 4, 0);
@@ -10815,6 +10818,7 @@ function dibujar3D(dt: number) {
     tarea.sort((a, b) => b.h - a.h); let x = 0, y = 0, fila = 0, falta = false;
     for (const q of tarea) {
       if (x + q.w > 2048) { x = 0; y += fila; fila = 0; } if (y + q.h > altoLam) { falta = true; continue; } const cx = x, cy = y; x += q.w; fila = Math.max(fila, q.h);
+      { const DD = (window as unknown as { __rec?: Record<string, [number, number, number, number, number, number]> }).__rec; if (DD) { const N = 1400, l = ((window as unknown as { __cv?: HTMLCanvasElement }).__cv ??= Object.assign(document.createElement('canvas'), { width: N, height: N })), gg = l.getContext('2d', { willReadFrequently: true })!; gg.setTransform(1, 0, 0, 1, 0, 0); gg.clearRect(0, 0, N, N); const kk = { x: q.x ?? NaN, y: q.y ?? NaN, ax: N / 2, ay: N - 200 }; celda = kk; MP.ponerProyeccion(cam, (a, b) => { if (Number.isNaN(kk.x)) { kk.x = a; kk.y = b; } return [kk.ax + (a - kk.x) * q.s, kk.ay + (b - kk.y) * q.s]; }); const e0 = encima3D.length; gg.save(); conCamara(gg, { x: cam.x, y: cam.y, s: q.s, W: N, H: N }, q.o.f); gg.restore(); encima3D.length = e0; celda = null; const d = gg.getImageData(0, 0, N, N).data; let x0 = N, x1 = 0, y0 = N, y1 = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (d[(j * N + i) * 4 + 3] > 60) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; } if (x1 > 0) { const f = [kk.ax - x0 - q.w / 2, x1 + 1 - kk.ax - q.w / 2, kk.ay - y0 - (q.h - q.baja), y1 + 1 - kk.ay - q.baja]; if (f.some((n) => n > 0)) { const o = q.o as unknown as { ed?: { tipo: string } }; DD[(o.ed ? 'ED ' + o.ed.tipo : q.o.f.toString().slice(0, 60)) + ' ' + (q.o.y | 0)] = [q.w, q.h, ...f.map(Math.round)] as never; } } } } //__INSTR
       const k = { x: q.x ?? NaN, y: q.y ?? NaN, ax: cx + q.w / 2, ay: cy + q.h - q.baja }; celda = k; g.save(); g.beginPath(); g.rect(cx, cy, q.w, q.h); g.clip();
       MP.ponerProyeccion(cam, (a, b) => { if (Number.isNaN(k.x)) { k.x = a; k.y = b; } return [k.ax + (a - k.x) * q.s, k.ay + (b - k.y) * q.s]; }); // el primer punto que pide es donde pisa
       conCamara(g, { x: cam.x, y: cam.y, s: q.s, W: 2048, H: 2048 }, q.o.f); g.restore(); celda = null; if (Number.isNaN(k.x)) continue;
@@ -14420,7 +14424,7 @@ function dibujarJaula() {
   if (en3D()) { // v0.99.438: la jaula es un modelo; dentro, los dragones de verdad
     const l = estado.caldera.dragones.filter((d) => d.id !== estado.caldera.llevando && !DC.enCaldera(estado.caldera, d.id));
     l.slice(0, 2).forEach((d, i) => { const sp = spriteU[('dragon_' + d.esp) as TipoU]?.[fotograma(d.id * 3, 420)]; if (!sp) return; const e = Math.min(cam.s / TS, (cam.s * (l.length > 1 ? 1.25 : 2.1)) / anS(sp)); pintarVeh(sp, x + (l.length > 1 ? (i ? 0.62 : -0.62) * cam.s : 0), y - 0.05 * cam.s, e, !!i); });
-    if (cam.s >= 2) rotulo(`Jaula de dragones (${l.length}) · E`, x, y - 1.9 * cam.s, 11, '#ffd8a0'); return;
+    if (cam.s >= 2) rotulo(`Jaula de dragones (${l.length}) · E`, x, y - 2.7 * cam.s, 11, '#ffd8a0'); return;
   }
   const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
   px(-14, 2, 28, 4, '#4a3a2a'); px(-14, -18, 28, 3, '#6a6a74'); px(-12, -22, 24, 4, '#8a6a2a');
@@ -16850,7 +16854,7 @@ function dibujarAnimal(a: AnimalVivo) {
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; ctx.drawImage(spr, dx, 0, dw, dh);
     ctx.restore();
   } else if (a.flip) { // v0.99.342: sin save/restore (cientos de animales por fotograma)
-    const e = escalaRender; ctx.setTransform(-e, 0, 0, e, ox * e, oy * e); ctx.drawImage(spr, dx, 0, dw, dh); ctx.setTransform(e, 0, 0, e, 0, 0);
+    const e = celda ? 1 : escalaRender; ctx.setTransform(-e, 0, 0, e, ox * e, oy * e); ctx.drawImage(spr, dx, 0, dw, dh); ctx.setTransform(e, 0, 0, e, 0, 0);
   } else ctx.drawImage(spr, ox + dx, oy, dw, dh);
   { const en = VZN.ENCANTADO[a.id]; if (en) { // v0.99.346: los encantados centellean (tres chispas del color de su zona que giran)
     const col = en.zona === 2 ? '#bff4ff' : '#f0c8ff', r = Math.max(4, anS(spr) * 0.45) * k, cy = oy + dh * 0.45;
