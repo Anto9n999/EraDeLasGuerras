@@ -28,7 +28,7 @@ function trozo(cx: number, cy: number): Int8Array {
   const mira = (o: number, q: number) => { const v = d[q] + 1; if (v < d[o] || (v === d[o] && n[q] > n[o])) { d[o] = v; n[o] = n[q]; } };
   for (let j = 1; j < A - 1; j++) for (let i = 1; i < A - 1; i++) { const o = j * A + i; if (d[o]) { mira(o, o - 1); mira(o, o - A); mira(o, o - A - 1); mira(o, o - A + 1); } }
   for (let j = A - 2; j > 0; j--) for (let i = A - 2; i > 0; i--) { const o = j * A + i; if (d[o]) { mira(o, o + 1); mira(o, o + A); mira(o, o + A + 1); mira(o, o + A - 1); } }
-  const r = new Int8Array(L * L); for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) { const o = (j + G) * A + i + G, h = Math.min(d[o], G); r[j * L + i] = d[o] === 0 ? n[o] : Math.min(7, n[o] + 1 + Math.min(HONDO - 1, Math.floor((h + onda(x0 + i, y0 + j) * 2 - 0.7) / 2.2))) + 16 * Math.min(7, h); }
+  const r = new Int8Array(L * L); for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) { const o = (j + G) * A + i + G, h = Math.min(d[o], G); r[j * L + i] = d[o] === 0 ? n[o] : HUECO.casaEn(x0 + i) ? (d[o] === 1 ? n[o] + 1 : h < G ? n[o] : 0) + 16 * Math.min(7, h) : Math.min(7, n[o] + 1 + Math.min(HONDO - 1, Math.floor((h + onda(x0 + i, y0 + j) * 2 - 0.7) / 2.2))) + 16 * Math.min(7, h); }
   trozos.set(k, r); return r; }
 const de = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y - M0.Y_SUP); return i < 0 || i >= SUBT_W + HUECO.ANCHO || j >= SUBT_H ? 4 + 16 * 7 : trozo(Math.floor(i / L), Math.floor(j / L))[(j & (L - 1)) * L + (i & (L - 1))]; };
 export const nivelEn = (x: number, y: number): number => (y < M0.Y_SUP ? M0.nivelEn(x, y) : de(x, y) & 15);

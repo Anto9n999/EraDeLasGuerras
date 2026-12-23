@@ -6,16 +6,17 @@ import * as MZ from './juego/mazmorras';
 import * as CU from './juego/cuevas';
 import * as MI from './juego/minerales';
 import type { SitioMapa } from './tres/sitioMapa';
+import type { Interior, LuzCasa } from './juego/interiorCastillo';
 
 export interface Ajuste {
   rey(): { x: number; y: number }; vivo(): boolean; equipo(): MI.Equipo; soldados(): number;
   crear(tipo: string, x: number, y: number, extra: Record<string, unknown>): number; unidad(id: number): { x: number; y: number; vida: number; despierto?: boolean } | undefined; quitarUnidades(): void;
   herir(n: number): void; curar(f: number): void; avisar(t: string, tipo?: 'bien' | 'mal' | ''): void; sonar(n: string, v?: number): void; flotar(x: number, y: number, t: string, c: string, g?: boolean): void; chispas(x: number, y: number, c: string[]): void;
-  visto(tipo: string): void; reliquia?(jefe: boolean): string | null; musica(n: string | null): void; redibujar(/** ha cambiado el sitio entero */ todo?: boolean): void; salir(r: Resultado): void; /** v0.99.415: algo que se hace en una sala del castillo */ punto?(id: string): void; /** cuántos enemigos hay fuera, atacando */ fuera?(): number;
+  visto(tipo: string): void; reliquia?(jefe: boolean): string | null; musica(n: string | null): void; redibujar(/** ha cambiado el sitio entero */ todo?: boolean): void; salir(r: Resultado): void; /** v0.99.415: algo que se hace en una sala del castillo */ punto?(id: string): void; /** cuántos enemigos hay fuera, atacando */ fuera?(): number; /** luz del día en el castillo */ luz?(): LuzCasa; /** lo que ocupa de verdad un modelo (vista 3D), en octavos de casilla */ huella?(m: string, r: number): { m: Uint8Array; n: number } | null;
 }
 export interface Resultado { muerto: boolean; oro: number; cofres: number; bajas: number; jefe: boolean; /** la mina quedó limpia */ victoria: boolean; botin: Record<string, number>; lugar: M3.Lugar }
 export const ZONA = 'maz:dentro';
-interface Viva { l: M3.Lugar; cx: Ajuste; oro: number; cofres: number; bajas: number; jefe: boolean; llave: boolean; botin: Record<string, number>; abiertas: Set<number>; hechos: Set<number>; picadas: Set<number>; bebidas: Set<number>; solidos: Set<number>; visto: Uint8Array; vivos: Map<number, M3.Bicho3>; idJefe: number; mira: number; pincha: number; t: number; minando: { i: number; t: number; total: number } | null; avisoT: number; luchaJefe: boolean; ver: number; origen: { x: number; y: number } }
+interface Viva { l: M3.Lugar; cx: Ajuste; oro: number; cofres: number; bajas: number; jefe: boolean; llave: boolean; botin: Record<string, number>; abiertas: Set<number>; hechos: Set<number>; picadas: Set<number>; bebidas: Set<number>; solidos: Set<number>; visto: Uint8Array; vivos: Map<number, M3.Bicho3>; idJefe: number; mira: number; pincha: number; t: number; minando: { i: number; t: number; total: number } | null; avisoT: number; luchaJefe: boolean; ver: number; origen: { x: number; y: number }; /** castillo: octavos de casilla que tapan los muebles tal como se ven */ macizo: Map<number, Uint8Array> | null }
 let v: Viva | null = null;
 export const dentro = () => v !== null;
 export const lugar = () => v?.l ?? null;
@@ -23,16 +24,23 @@ const OX = M.HUECO_XY.x, OY = M.HUECO_XY.y;
 export const aMundo = (c: { x: number; y: number }) => ({ x: c.x + OX, y: c.y + OY });
 const K = (x: number, y: number) => Math.floor(y - OY) * v!.l.capa.w + Math.floor(x - OX);
 /** ¿hay una columna, un mueble, un cofre o una puerta cerrada? */
-export const solido = (x: number, y: number): boolean => v !== null && M.enMaz(x, y) && v.solidos.has(K(x, y));
+export const solido = (x: number, y: number): boolean => { if (v === null || !M.enMaz(x, y)) return false; if (!v.macizo) return v.solidos.has(K(x, y)); const q = v.macizo.get(K(x, y)); return !!q && (q[Math.floor((y - Math.floor(y)) * 8)] & (1 << Math.floor((x - Math.floor(x)) * 8))) !== 0; };
+/** castillo: si empuja contra el muro al lado de una puerta, hacia dónde ladearse para pasar por ella */
+export function ladear(x: number, y: number, dx: number, dy: number): [number, number] | null { const q = v; if (!q || q.l.clase !== 'castillo') return null; for (const p of (q.l as Interior).pasos) { const a = p.x + OX - x, b = p.y + OY - y; if (Math.abs(a) < 1.2 && Math.abs(b) > 0.04 && Math.abs(b) < 0.85 && Math.abs(dx) > 0.35 && a * dx > -0.2) return [0, Math.sign(b)]; } return null; }
+/** junta lo que ocupan los muebles según su dibujo; el muro y la puerta de la calle, enteros */
+function macizoDe(l: M3.Lugar, huella: NonNullable<Ajuste['huella']>): Map<number, Uint8Array> | null {
+  const w = l.capa.w, o = new Map<number, Uint8Array>(); for (const q of l.muebles) { if (q.m[0] === '!' || q.m === 'haz') continue; const h = huella('en_' + q.m, q.r); if (!h) return null; const ox = Math.round(q.x * 8) - h.n / 2, oy = Math.round(q.y * 8) - h.n / 2; for (let j = 0; j < h.n; j++) for (let i = 0; i < h.n; i++) if (h.m[j * h.n + i]) { const X = ox + i, Y = oy + j, k = (Y >> 3) * w + (X >> 3); let b = o.get(k); if (!b) o.set(k, (b = new Uint8Array(8))); b[Y & 7] |= 1 << (X & 7); } }
+  for (let k = 0; k < l.capa.t.length; k++) if (l.capa.t[k] === M3.SALIDA) o.set(k, new Uint8Array(8).fill(255)); return o;
+}
 export const descubierto = (x: number, y: number): boolean => { if (!v) return false; const i = Math.floor(x - OX), j = Math.floor(y - OY), { w, h } = v.l.capa; if (i < -8 || j < -8 || i >= w + 8 || j >= h + 8) return false; return v.visto[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))] === 1; };
 
 export function entrar(l: M3.Lugar, cx: Ajuste, origen: { x: number; y: number }) {
   const { w, h } = l.capa, solidos = new Set<number>(), pon = (x: number, y: number) => solidos.add(Math.floor(y) * w + Math.floor(x));
-  for (const q of l.muebles) for (const [x, y] of M3.casillasDe(q)) pon(x, y); for (const c of l.cofres) pon(c.x, c.y); for (const p of l.puertas) for (const [x, y] of p.c) pon(x, y); for (const m of l.menas) pon(m.x, m.y);
+  if (l.clase === 'castillo') for (const k of (l as Interior).tapas) solidos.add(k); else for (const q of l.muebles) for (const [x, y] of M3.casillasDe(q)) pon(x, y); for (const c of l.cofres) pon(c.x, c.y); for (const p of l.puertas) for (const [x, y] of p.c) pon(x, y); for (const m of l.menas) pon(m.x, m.y);
   for (let k = 0; k < l.capa.t.length; k++) if (l.capa.t[k] === M3.SALIDA) solidos.add(k);
   l.capa.quieto = new Set([...solidos, ...l.pinchos.map(([x, y]) => y * w + x), ...l.muebles.map((q) => Math.floor(q.y) * w + Math.floor(q.x)), ...(l.llave ? [Math.floor(l.llave.y) * w + Math.floor(l.llave.x)] : [])]);
   M.ponerHueco(l.capa);
-  v = { l, cx, oro: 0, cofres: 0, bajas: 0, jefe: false, llave: !l.puertas.length, botin: {}, abiertas: new Set(), hechos: new Set(), picadas: new Set(), bebidas: new Set(), solidos, visto: new Uint8Array(w * h).fill(l.clase === 'castillo' ? 1 : 0), vivos: new Map(), idJefe: -1, mira: 0, pincha: 0, t: 0, minando: null, avisoT: 0, luchaJefe: false, ver: 0, origen };
+  v = { l, cx, oro: 0, cofres: 0, bajas: 0, jefe: false, llave: !l.puertas.length, botin: {}, abiertas: new Set(), hechos: new Set(), picadas: new Set(), bebidas: new Set(), solidos, visto: new Uint8Array(w * h).fill(l.clase === 'castillo' ? 1 : 0), vivos: new Map(), idJefe: -1, mira: 0, pincha: 0, t: 0, minando: null, avisoT: 0, luchaJefe: false, ver: 0, origen, macizo: l.clase === 'castillo' && cx.huella ? macizoDe(l, cx.huella) : null };
   for (const b of l.bichos) { const c = CU.CRIATURAS[b.tipo], p = aMundo(b), id = cx.crear(M3.PREFIJO + b.tipo, p.x, p.y, { zona: ZONA, casa: { ...p }, mult: b.mult, ...(b.jefe ? { nombre: c.nombre } : {}) }); v.vivos.set(id, b); if (b.jefe) v.idJefe = id; }
   const r = cx.rey(), a = aMundo(l.ini); r.x = a.x; r.y = a.y; mirar(); if (l.defensa) for (const id of v.vivos.keys()) { const u = cx.unidad(id); if (u) u.despierto = true; } cx.redibujar(true);
 }
@@ -82,7 +90,7 @@ function cerca(): Accion | null {
   l.fuentes.forEach((f, i) => { if (!q.bebidas.has(i)) op(f, 2.7, () => ({ texto: 'Beber de la fuente: recuperas la vida (E)', hacer: () => { q.bebidas.add(i); q.ver++; cx.curar(1); cx.sonar('objetivo', 0.6); cx.avisar('El agua clara te cura las heridas. La fuente se seca.', 'bien'); cx.redibujar(); } })); });
   l.menas.forEach((n, i) => { if (!q.picadas.has(i) && !q.minando) op(n, 1.7, () => ({ texto: `Picar ${MI.MINERALES[n.mineral].nombre.toLowerCase()} (E)`, hacer: () => { const eq = cx.equipo(), mi = MI.MINERALES[n.mineral]; if (!MI.puedeMinar(eq, n.mineral)) return cx.avisar(`Necesitas ${MI.PICOS[mi.tier].nombre.toLowerCase()} (nivel ${mi.tier}) para picar ${mi.nombre.toLowerCase()}. Se hace en la Mochila (U).`, ''); q.minando = { i, t: 0, total: MI.tiempoMinado(n.mineral, MI.mejorPico(eq)) }; } })); });
   for (const c of l.puntos ?? []) op(c, c.r, () => ({ texto: c.texto, hacer: () => cx.punto?.(c.id) }));
-  op(l.salida, l.clase === 'castillo' ? 2.8 : 2.3, () => ({ texto: l.clase === 'castillo' ? 'Salir del castillo (E)' : 'Subir por la escalera y salir (E)', hacer: () => cerrar(false) })); if (q.jefe) op(vuelta(), 2.2, () => ({ texto: 'Volver a la superficie con el botín (E)', hacer: () => cerrar(false) }));
+  op(l.salida, l.clase === 'castillo' ? 1.9 : 2.3, () => ({ texto: l.clase === 'castillo' ? 'Salir del castillo (E)' : 'Subir por la escalera y salir (E)', hacer: () => cerrar(false) })); if (q.jefe) op(vuelta(), 2.2, () => ({ texto: 'Volver a la superficie con el botín (E)', hacer: () => cerrar(false) }));
   return m;
 }
 export const texto = (): string => (v ? (v.minando ? `Picando… ${Math.round((v.minando.t / v.minando.total) * 100)} %` : cerca()?.texto ?? '') : '');
@@ -91,13 +99,14 @@ export function accion(): boolean { if (!v) return false; cerca()?.hacer(); retu
 /** los modelos 3D de lo que hay dentro, alrededor de un punto */
 export function sitios(cx: number, cy: number, alc: number): SitioMapa[] {
   const q = v; if (!q) return []; const l = q.l, L: SitioMapa[] = [], [C, R, F] = l.tinte, MAD: [string, string, string] = ['#8a5a30', '#2a1c14', '#f2c230'], pon = (k: string, m: SitioMapa['l'], c: { x: number; y: number }, t = [C, R, F] as [string, string, string], alto = 0, rot?: SitioMapa['rot']) => { const p = aMundo(c); if (Math.abs(p.x - cx) < alc && Math.abs(p.y - cy) < alc) L.push({ k: `mz${k}`, l: m, x: p.x, y: p.y, t, rad: 0, alto, rot }); };
+  if (l.clase === 'castillo') { const z = q.cx.luz?.(), v3 = z?.vidrio ?? '#d8f0ff'; l.muebles.forEach((m, i) => { const c = m.m, k = 'm' + i; if (c === 'haz') { if (z?.haz) pon(k + z.fase, [['en_haz' + z.haz, 0, 0, 0, m.r]], m, [C, R, z.color]); } else if (c === 'ventana') pon(k + (z?.fase ?? ''), [['en_ventana', 0, 0, 0, m.r]], m, [C, R, v3]); else pon(k, [[c[0] === '!' ? c.slice(1) : 'en_' + c, 0, 0, 0, m.r]], m); }); return L; }
   l.muebles.forEach((m, i) => { if (m.m === 'fuente') { const f = l.fuentes.findIndex((o) => o.x === m.x && o.y === m.y); pon('f' + i + (q.bebidas.has(f) ? 'x' : ''), [[q.bebidas.has(f) ? 'q_fuenteseca' : 'q_fuente', 0, 0]], m); } else pon('m' + i, [['q_' + m.m, 0, 0, 0, m.r]], m); });
   l.cofres.forEach((c, i) => { const w = l.capa.w, x = Math.floor(c.x), y = Math.floor(c.y), r = l.capa.t[(y - 1) * w + x] === 0 ? 0 : l.capa.t[y * w + x + 1] === 0 ? 1 : l.capa.t[(y + 1) * w + x] === 0 ? 2 : 3; pon('c' + i + (q.hechos.has(i) ? 'a' : ''), [[q.hechos.has(i) ? 'q_cofreabierto' : 'q_cofre', 0, 0, 0, r]], c, MAD); });
   l.puertas.forEach((p, i) => { const xs = p.c.map((c) => (p.ns ? c[0] : c[1])), an = Math.max(...xs) - Math.min(...xs) + 1, n = Math.max(1, Math.round(an / 4)); for (let k = 0; k < n; k++) { const d = ((k + 0.5) / n - 0.5) * an, c = { x: p.x + (p.ns ? d : 0), y: p.y + (p.ns ? 0 : d) }, r = p.ns ? 0 : 1; pon(`p${i}.${k}` + (q.abiertas.has(i) ? 'a' : ''), [['q_puerta', 0, 0, 0, r], ...(q.abiertas.has(i) ? [] : [['q_reja', 0, 0, 0, r] as SitioMapa['l'][0]])], c); } });
   if (l.llave) pon('ll' + (q.llave ? 'x' : ''), [['q_pedestal', 0, 0], ...(q.llave ? [] : [['q_llave', 0, 0] as SitioMapa['l'][0]])], l.llave);
   l.pinchos.forEach(([x, y]) => pon(`k${x},${y}`, [['q_pinchera', 0, 0]], { x: x + 0.5, y: y + 0.5 }));
   l.menas.forEach((m, i) => { if (q.picadas.has(i)) return; const mi = MI.MINERALES[m.mineral]; pon('v' + i, [[(mi.tier >= 5 || /gema|cristal|cuarzo|rub|zafir|esmerald|diamant|amatist|topaci|ambar/.test(mi.id) ? 's_gema' : 's_veta') + (i & 1), 0, 0]], m, [C, R, mi.color]); });
-  if (l.clase !== 'castillo') pon('sal', [['q_escalera', 0, 0, 0, 3]], { x: l.salida.x - 0.4, y: l.salida.y }); if (q.jefe) pon('vue', [['q_escalera', 0, 0, 0, 0]], { x: vuelta().x, y: vuelta().y - 1.6 });
+  pon('sal', [['q_escalera', 0, 0, 0, 3]], { x: l.salida.x - 0.4, y: l.salida.y }); if (q.jefe) pon('vue', [['q_escalera', 0, 0, 0, 0]], { x: vuelta().x, y: vuelta().y - 1.6 });
   return L;
 }
 export const version = () => (v ? v.ver : -1);
