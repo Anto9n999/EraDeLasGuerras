@@ -2746,9 +2746,12 @@ function barraTrazo() {
   b.classList.toggle('de-castillo', trazo === 'castillo'); // solo las estancias: así tapa menos
   const firma = trazo + '|' + trazoQuita + '|' + lineaSel + '|' + distritoSel + '|' + txt;
   if (b.dataset.f === firma) return;
+  if (!(b.dataset.f ?? '').startsWith(trazo + '|')) $('bt-texto').scrollTop = 0; // herramienta nueva: su texto, desde el principio
   b.dataset.f = firma;
   b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => x.classList.toggle('activo', x.dataset.trazo === trazo));
+  const modAb = !!$('bt-texto').querySelector('.bt-modelos[open]'); // al repintar no se cierra la lista de vehículos
   $('bt-texto').innerHTML = txt + (trazo === 'puerta' ? ' · toca para ponerla: tus vecinos pasan, el enemigo no' : trazo === 'muro' ? ' · arrastra para trazar' : trazo === 'torreon' ? ' · toca para levantarlo: dispara desde lo alto, en la línea del muro' : '');
+  if (modAb) $('bt-texto').querySelector('.bt-modelos')?.setAttribute('open', '');
 }
 let analisisVial: K.Analisis = { vial: new Map(), rutas: new Map(), carga: new Map(), atascos: new Set() };
 let vialT = 0, firmaVial = '';
@@ -4176,9 +4179,9 @@ function pintarPuerto() {
   const filas = PL.OFERTAS.map((o) => {
     const coste = o.id === 'tributo' || o.id === 'patente' ? o.oro : PL.precio(r, o.oro);
     const no = o.id === 'patente' ? PL.motivoNoPatente(r) : o.id === 'capitan' && yaCap ? 'Ya no queda capitán que venda su trozo aquí.' : oro < coste ? 'No tienes oro suficiente.' : null;
-    return `<div class="dato"><b>${o.nombre}</b> · ${coste} oro<br><small>${o.texto}</small><br><button class="mini${no ? '' : ' primario'}" data-pto="${o.id}" ${no ? `disabled title="${esc(no)}"` : ''}>${no ? esc(no) : 'Comprar'}</button></div>`;
+    return `<div class="dato pto-fila"><div><b>${o.nombre}</b> · ${coste} oro<br><small>${o.texto}</small></div><button class="mini${no ? '' : ' primario'}" data-pto="${o.id}" ${no ? `disabled title="${esc(no)}"` : ''}>${no ? esc(no) : 'Comprar'}</button></div>`;
   }).join('');
-  d.innerHTML = `<div class="caja pad-caja"><h3>${esc(PL.nombrePuerto(l))}</h3><p class="sub">Ciudad libre: aquí no manda ningún reino. Mercaderes, contrabandistas y piratas comercian en paz.</p>${htmlFamaPirata()}${filas}<p><button class="mini" data-pto="cerrar">Zarpar</button></p></div>`;
+  d.innerHTML = `<div class="caja pad-caja"><h3>${esc(PL.nombrePuerto(l))}</h3><p class="sub">Ciudad libre: aquí no manda ningún reino. Mercaderes, contrabandistas y piratas comercian en paz.</p>${htmlFamaPirata()}<div class="pto-filas">${filas}</div><div class="fila"><button data-pto="cerrar">Zarpar</button></div></div>`;
 }
 function accPuerto(id: string) {
   const l = puertoAbierto, r = estado.piratas;
@@ -4608,7 +4611,11 @@ function pintarItg() {
     const paso = () => {
       if (!itg || itg.fin) return;
       if (itg.reto.tipo === 'aguante') { const a = document.getElementById('itg-aguja'); if (a) a.style.left = `${CZ.aguja(itg.reto, (performance.now() - itg.t0) / 1000) * 100}%`; }
-      else if (itg.reto.tipo === 'secuencia' && document.getElementById('itg-serie') !== null) { pintarItg(); return; }
+      else if (itg.reto.tipo === 'secuencia') { // solo cambia el gesto; repintar la ventana en cada imagen la dejaba invisible (su entrada volvía a empezar)
+        const el = document.getElementById('itg-serie'), ms = performance.now() - itg.t0, S = itg.reto.serie; if (!el) return;
+        if (ms >= 900 * S.length + 600) { pintarItg(); return; }
+        const k = Math.min(S.length - 1, Math.floor(ms / 900)), g = `${CZ.GESTOS[S[k]]} (${k + 1} de ${S.length})`; if (el.textContent !== g) el.textContent = g;
+      }
       itgRaf = requestAnimationFrame(paso);
     };
     itgRaf = requestAnimationFrame(paso);
@@ -19246,7 +19253,7 @@ async function iniciar() {
   verEscena: (que: 'carta' | 'historia' | 'saga' | 'fin', n = '', k = 0) => { if (que === 'carta') cartaEscena(n || 'esc_boda', 'Boda real', 'Ysara de Marfil', 'Las campanas suenan en los dos reinos.'); else if (que === 'historia') { const h = HIS.HISTORIAS[(n || 'jade') as HIS.IdHist]; mostrarCartaHistoria((n || 'jade') as HIS.IdHist, `${h.titulo} · Capítulo 1`, h.caps[0].titulo, h.caps[0].texto, 'Objetivo de prueba'); } else if (que === 'saga') { const s = SGD.SAGAS[(n || 'mar') as SG.IdSaga], ps = s.pasos[k]; abrirEscenaSaga(s.id, `${s.titulo} · ${ps.titulo}`, ps.escena.lineas, () => {}, ps.escena.opciones, k as LSG.Escenario); } else gameOver('Motivo de prueba.', 'dinastia'); },
   fotoGuia, iconoUI, // para scripts/guia-jugador.mjs
   /** 23-12 (pruebas): abre los menús que en el juego piden estar en un sitio o en un momento concreto */
-  verMenu: { armar: () => abrirArmar('rey'), equipo: () => abrirEquipoRey(), recursos: () => abrirInventarioRec(), padres: () => { estado.reino.padres = undefined; elegirPadres(); }, creador: () => crearPersonaje(), rueda: () => abrirRueda(), informes: () => abrirInformes(), avisos: () => abrirAvisos(), buscar: () => abrirBuscar(), preso: () => mostrarPreso(), jaula: () => abrirJaula(), cofre: () => abrirCofreAnim(DR.premioCofre(2, 3, Math.random), 'Cofre de prueba'), cuenta: () => abrirCuenta('crear'), modos: () => abrirModo('privado'), puerto: () => { puertoAbierto = M.islas().find(PL.esPuertoLibre)!; const l = puertoAbierto; estado.rey.x = l.x; estado.rey.y = l.y; return entrarPuertoLibre(); }, final: () => finalHtml(), perder: () => gameOver('Tu pueblo ha dicho basta.'), genealogia: () => abrirGenealogia(), inicio: () => $('inicio') },
+  verMenu: { armar: () => abrirArmar('rey'), equipo: () => abrirEquipoRey(), recursos: () => abrirInventarioRec(), padres: () => { estado.reino.padres = undefined; elegirPadres(); }, creador: () => crearPersonaje(), rueda: () => abrirRueda(), informes: () => abrirInformes(), avisos: () => abrirAvisos(), buscar: () => abrirBuscar(), preso: () => mostrarPreso(), jaula: () => abrirJaula(), cofre: () => abrirCofreAnim(DR.premioCofre(2, 3, Math.random), 'Cofre de prueba'), cuenta: () => abrirCuenta('crear'), modos: () => abrirModo('privado'), puerto: () => { puertoAbierto = M.islas().find(PL.esPuertoLibre)!; const l = puertoAbierto; estado.mil.navegando = true; estado.rey.x = l.x; estado.rey.y = l.y; estado.piratas.temor = 60; estado.piratas.respeto = 60; return entrarPuertoLibre(); }, final: () => finalHtml(), perder: () => gameOver('Tu pueblo ha dicho basta.'), genealogia: () => abrirGenealogia(), inicio: () => $('inicio') },
   trozos: () => CT.estado(), // v0.99.371
   his: { ctx: () => ctxHistoria(), flecha: () => lugarFlecha(), lugar: (i: string, d: HIS.Donde) => lugarHistoria(i, d), k: () => estado.emerg.his }, // pruebas de los modos historia
   saga: { est: () => estado.sagas, topo: () => plazasTopo(), obj: (id: SG.IdSaga) => SG.pasoDe(estado.sagas, id)?.obj.t, empezar: (id: SG.IdSaga) => empezarSaga(id), confesar: () => SG.confesion(estado.sagas), sitio: ponerSitioSaga, cumplir: cumplirSaga, esc: () => escSaga, sigue: seguirEscenaSaga, infil: () => infil, quemar: () => { quemadoHasta = 0; }, charla: charlaSaga, html: seccionSagas, acc: accSaga, lugar: lugarSaga, corre: () => gaviotaMar(), ir: (x: number, y: number) => { estado.rey.x = x; estado.rey.y = y; irAlRey(); } }, // v0.99.376 (pruebas)
