@@ -2803,7 +2803,7 @@ function sinCalle(b: Edificio) {
 }
 const memoSinCalle = new WeakMap<Edificio, { u: ReadonlySet<number>; f: number; v: boolean }>(); // v0.99.379
 const solido = (x: number, y: number) => solidoSet.has(K.clave(Math.floor(x), Math.floor(y))) || MZV.solido(x, y);
-AN.preferencia.coste = (x, y) => (caminosSet().has(K.clave(x, y)) ? 0.35 : 1);
+AN.preferencia.coste = (x, y) => (caminosSet().has(K.clave(x, y)) ? 0.35 : arbolEn(x, y) ? 5 : 1); // v0.99.419: la gente rodea los árboles
 function motivoNoCamino(x: number, y: number): string | null {
   const c = estado.ciudad;
   if (!c) return 'Primero funda tu ciudad.';
@@ -16412,10 +16412,12 @@ function pisableAnimal(id: FA.IdFauna, x: number, y: number) {
 }
 const camposFauna = new Set<number>(), troncos = new Map<number, [number, number] | 0>();
 /** v0.99.413: ¿hay aquí el tronco de un árbol? (mismo sitio que en la vista 3D: los animales pasan entre los árboles, no por dentro) */
-function troncoEn(x: number, y: number): boolean {
-  const i = Math.floor(x), j = Math.floor(y), k = K.clave(i, j); let q = troncos.get(k);
+function troncoEn(x: number, y: number): boolean { const q = arbolEn(Math.floor(x), Math.floor(y)); return q !== 0 && (x - q[0]) ** 2 + (y - q[1]) ** 2 < 0.12; }
+/** dónde está el tronco del árbol de esa casilla (0 = no hay árbol en pie) */
+function arbolEn(i: number, j: number): [number, number] | 0 {
+  const k = K.clave(i, j); let q = troncos.get(k);
   if (q === undefined) { if (troncos.size > 20000) troncos.clear(); q = MP.decoEn(i, j)?.m.startsWith('a_') ? [i + 0.5 + (M.azar(i, j, 78) - 0.5) * 0.46, j + 0.5 + (M.azar(i, j, 83) - 0.5) * 0.46] : 0; troncos.set(k, q); }
-  return q !== 0 && (x - q[0]) ** 2 + (y - q[1]) ** 2 < 0.12 && !M.estaDespejado(i, j);
+  return q !== 0 && !M.estaDespejado(i, j) ? q : 0;
 }
 /** v0.97: cada animal anda de verdad: pasea por su casa, se aparta si el Rey se acerca, huye a la carrera si le hieres
  *  (más despacio que el Rey: se le puede alcanzar) y las fieras se revuelven y cargan. */

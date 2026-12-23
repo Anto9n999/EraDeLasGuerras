@@ -250,7 +250,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.407: La lucha del Rey rehecha: golpes en cadena (el tercero, mas fuerte), embestida corta hacia el enemigo, estela con el alcance de verdad, enemigos que retroceden sin saltos y avisan en rojo antes de pegar, un respiro tras cada golpe. Musica calmada en la ciudad y la de antes para viajar; todas las canciones suenan igual de fuerte.
 - v0.99.408: Menus rehechos como en los constructores de ciudades: arriba una sola linea con recursos, hora y proxima horda; abajo una barra con las categorias de construir, y al tocarlas una tira de edificios con su foto en 3D; Vecinos, Tropas, Palacio y Mundo agrupados; panel del edificio con Mejorar, Girar, Mover y Derribar siempre en el mismo sitio. Sin datos repetidos.
 - v0.99.409: El continente donde fundas es ahora varias veces mas grande: el mar que lo encerraba es tierra nueva por explorar, con un golfo cerca del inicio que lleva al Mar del Poniente. La tierra que ya habia y las ciudades siguen en su sitio.
 - v0.99.410: Mazmorras, criptas y cuevas rehechas en 3D: entras tú con tu Rey y tus tropas, con salas distintas, niebla, llave, puerta del guardián, trampas, fuentes, cofres y jefe final
@@ -262,3 +261,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.416: En un ataque, los vecinos que llegan a casa ya no mueren aunque los enemigos lleguen al castillo: solo roban material. El suelo de la ciudad solo se redibuja cuando cambia algo (menos tirones). El nombre de la ciudad ya no tapa al Rey. Cada ingrediente con el dibujo de su planta y la misma letra en todos los menús.
 - v0.99.417: Mientras eliges dónde poner el castillo siempre se ve de día, aunque en el mundo común sea de noche. Al alejar la cámara, lo que aún no ha cargado sale del color de la niebla en vez de azul chillón. Letra del minimapa igual que el resto.
 - v0.99.418: Los animales ya no aparecen encima de los tejados: si construyes sobre su guarida, se apartan y se mudan. Cartel de «sin calle» nuevo: un camino tachado, en vez de una X. Los dibujos antiguos que salían al abrir el juego se cambian solos por los buenos en cuanto carga el 3D.
+- v0.99.419: Los vecinos rodean los árboles en vez de atravesarlos. El botón de acción (E) con letra clara, que en oscuro no se leía.
