@@ -18124,6 +18124,18 @@ function htmlCrisis(): string {
     `<div class="pt-pie"><span>Aguantar: +${CR.premioAguantar(E.eraDe(estado.eco))} oro</span><button class="mini primario" data-crisis="1" ${puede ? '' : 'disabled'} title="${d.remedio}">💊 ${d.remedio} (${costeHtml(coste)})</button></div>` +
     `<i class="barra"><i style="width:${Math.round((a.queda / d.dura) * 100)}%"></i></i></div>`;
 }
+/** El Rey sin esposa: lo que queda para que morir acabe la partida (o que ya puede pasar). */
+function htmlDinastia(): string {
+  const queda = GRACIA_DINASTIA - estado.pueblo.reloj;
+  if (queda > 1500 || HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length) return '';
+  return `<div class="peticion${queda <= 0 ? ' prisa' : ''}"><div class="pt-cab"><b>El Rey no tiene esposa</b><span>${queda > 0 ? `${Math.ceil(queda / 60)} min` : 'en riesgo'}</span></div><p>${queda > 0 ? 'Pasado ese tiempo, si muere sin casarse se acaba la partida.' : 'Si muere ahora, no hay heredero y se acaba la partida.'}</p><div class="pt-pie"><span></span><button class="mini primario" data-esposa="1">Buscar esposa</button></div></div>`;
+}
+/** Una facción pide audiencia: se contesta aquí mismo. */
+function htmlAudiencia(): string {
+  const a = estado.emerg.fac.actual; if (!a) return '';
+  const p = FAC.DEF[a.fac].peticiones[a.i], cs = FAC.coste(a), txt = Object.keys(cs).length ? textoRec(cs as Partial<Record<Recurso, number>>) : 'gratis', puede = Object.entries(cs).every(([r, v]) => (estado.eco.rec[r as Recurso] ?? 0) >= (v ?? 0));
+  return `<div class="peticion"><div class="pt-cab"><b>Audiencia: ${FAC.DEF[a.fac].nombre}</b><span>${PT.reloj(a.queda)}</span></div><p>«${p.texto}»</p><div class="pt-pie"><button class="mini" data-aud="no">Rechazar</button><button class="mini primario" data-aud="si" ${puede ? '' : 'disabled'}>Conceder (${txt})</button></div></div>`;
+}
 function htmlPeticion(): string {
   const p = estado.peticiones.actual;
   if (!p) return '';
@@ -18147,7 +18159,7 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const pet = htmlTraicion() + htmlCrisis() + htmlConsejo() + htmlPeticion();
+  const pet = htmlTraicion() + htmlDinastia() + htmlAudiencia() + htmlCrisis() + htmlConsejo() + htmlPeticion();
   const prox = htmlProximo();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + pet + prox;
   if (f === firmaBalance) return;
@@ -18703,7 +18715,6 @@ function jugar() {
   if (!estado.reino.padres && !pruebas.has('sinbautizo')) setTimeout(() => { padFlujo = false; elegirPadres(); }, 800); // v0.99.243: partidas de antes: elegir padres una vez
   enInicio = false; CRG.abrir(estado.ciudad ? 'Volviendo a ' + estado.ciudad.nombre : 'Buscando tierras para tu reino');
   document.body.classList.remove("en-inicio");
-  setTimeout(() => { if (!enInicio && !finPartida && estado.ciudad && estado.ciudad.nivel >= 6 && !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length) avisar('👑 Tu Rey no tiene esposa: si muere, no habrá heredero y se acabará la partida. Cásate en el Palacio (corte o historias de los reinos).', 'mal'); }, 25000); // v0.99.238
   cam.x = camGuardada.x; cam.y = camGuardada.y; cam.s = zoomObjetivo = camGuardada.s;
   if (estado.modo === 'rey') { cam.x = estado.rey.x; cam.y = estado.rey.y; }
   $('inicio').classList.add('fuera');
@@ -19658,7 +19669,7 @@ function vidaSocial(dt: number) {
       const k = estado.emerg.fac;
       if (estado.ciudad && !enInicio) {
         const r = FAC.tick(k, eco.poblacion, E.eraDe(eco), paso);
-        if (r.nueva) { avisar(`📜 Audiencia pedida por ${FAC.DEF[r.nueva.fac].nombre.toLowerCase()}: ábrela en Ciudadanos.`, ''); A.sonar('objetivo', 0.4); firmaCiu = ''; }
+        if (r.nueva) { A.sonar('objetivo', 0.4); firmaCiu = ''; } // sale en «Tu ciudad pide», con sus botones
         if (r.caduca) { avisar(`📜 Dejaste esperar a los ${FAC.DEF[r.caduca.fac].nombre.toLowerCase()}: se enfadan.`, 'mal'); firmaCiu = ''; }
         const fx = FAC.efectos(k); eco.prodMult = (eco.prodMult ?? 1) * (1 + fx.prod); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fx.animo; eco.ataqueMult = (eco.ataqueMult ?? 0) + fx.ataque; eco.comidaMult = (eco.comidaMult ?? 0) + fx.comida;
       }
@@ -19910,7 +19921,12 @@ function ciudadCal(eco: Economia): CAL.Ciudad {
   const niv = nivEra(eco);
   return { niv, poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), invierno: CL.estacionDe(RLJ.ahora()) === 'invierno', casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length, extraPlaga: ESP.protPlagaMascotas(entEsp(eco)) };
 }
-/** v0.99.85: panel de calamidades (Ciudadanos). */
+function responderAudiencia(si: boolean) {
+  const r = FAC.resolver(estado.emerg.fac, si, estado.eco.rec as unknown as Record<string, number>);
+  if (r.ok && r.gasto) for (const [rr, v] of Object.entries(r.gasto)) estado.eco.rec[rr as Recurso] -= v;
+  avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = '';
+}
+/** v0.99.85: panel de calamidades (Vecinos). */
 function panelCalamidades(eco: Economia) {
   const f = CAL.filas(estado.emerg.cal, ciudadCal(eco), RLJ.ahora()), k = estado.emerg.cal;
   return `<h3>Calamidades (se pueden prevenir)</h3>${f.map((x) => `<div class="dato">${x.i} <b>${x.nombre}</b>: ${x.estado} <small>· ${x.prot}</small></div>`).join('')}<p class="nota">Evitadas gracias a tu previsión: <b>${k.evitadas}</b> · sufridas: <b>${k.sufridas}</b></p>`;
@@ -19983,7 +19999,7 @@ $('dlg-ciudadania').addEventListener('click', (e) => {
   if (t.closest('[data-arbol-real]')) { abrirGenealogia(); return; }
   { const a = pulsado('ciu', t); if (a) { aptCiu = a; firmaCiu = ''; (document.activeElement as HTMLElement | null)?.blur(); pintarCiudadania(); $('ciudadania-cuerpo').querySelector('section')!.scrollTop = 0; A.sonar('clic'); return; } }
   { const ab = t.closest<HTMLElement>('[data-aud]');
-    if (ab) { const r = FAC.resolver(estado.emerg.fac, ab.dataset.aud === 'si', estado.eco.rec as unknown as Record<string, number>); if (r.ok && r.gasto) for (const [rr, v] of Object.entries(r.gasto)) estado.eco.rec[rr as Recurso] -= v; avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return; } }
+    if (ab) { responderAudiencia(ab.dataset.aud === 'si'); pintarCiudadania(); return; } }
   if (t.closest('[data-neu]')) { const [acc, id] = (t.closest('[data-neu]') as HTMLElement).dataset.neu!.split(':'), a = estado.emerg.neu.aldeas[+id], rec = estado.eco.rec; const r = acc === 'ayudar' ? NEU.ayudar(a, rec) : acc === 'proteger' ? NEU.proteger(a, rec) : NEU.anexionar(a, rec); if (r.ok && r.coste) { for (const kk of Object.keys(r.coste) as (keyof NEU.Rec)[]) rec[kk] -= r.coste[kk] ?? 0; A.sonar('objetivo', 0.6); } if (r.ok) moral(acc === 'ayudar' ? 'ayudar_aldea' : acc === 'proteger' ? 'proteger_aldea' : 'anexionar_aldea'); avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   if (t.closest('[data-infantil]')) { estado.sociedad.infantil = !estado.sociedad.infantil; moral(estado.sociedad.infantil ? 'infantil_si' : 'infantil_no'); avisar(estado.sociedad.infantil ? '👧 Permites el trabajo infantil: más brazos hoy, menos estudios mañana y mala fama.' : '🏫 Prohíbes el trabajo infantil: los niños vuelven a la escuela.', estado.sociedad.infantil ? 'mal' : 'bien'); cacheVida.t = 0; guardar(); }
   if (t.closest('[data-fes]')) { const est = estAhora() as FES.EstFes, r = FES.celebrar(estado.emerg.fes, est, CL.indiceEstacion(RLJ.ahora()), RLJ.ahora(), { comida: estado.eco.rec.comida, oro: estado.eco.rec.oro }, estado.eco.poblacion); if (r.ok && r.coste) { estado.eco.rec.comida -= r.coste.comida; estado.eco.rec.oro -= r.coste.oro; A.sonar('objetivo', 0.6); } avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
