@@ -9155,6 +9155,8 @@ $('panel-ed').addEventListener('click', (e) => {
 });
 
 montarSonidosUI(); // v0.99.350: sonidos de la interfaz (sonidosUI.ts)
+/** dónde empiezan (en vertical) las barras de abajo que estén abiertas: los letreros salen por encima */
+const topeBarras = () => Math.min(innerHeight, ...['ci-barra', 'tira-ed', 'barra-trazo', 'barra-campos'].map((id) => document.getElementById(id)?.getBoundingClientRect()).map((r) => (r?.height ? r.top : innerHeight)));
 // v0.99.204: cartel de ayuda propio (papel) al pasar el cursor por cualquier cosa con «title»: sale al momento y se lee mejor
 {
   const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.append(tip);
@@ -9167,10 +9169,10 @@ montarSonidosUI(); // v0.99.350: sonidos de la interfaz (sonidosUI.ts)
     const t = el.dataset.tip; if (!t) return ocultar();
     dueño = el; const k = t.indexOf(':');
     tip.innerHTML = k > 0 && k < 40 ? `<b>${esc(t.slice(0, k))}</b>${esc(t.slice(k + 1))}` : esc(t);
-    tip.hidden = false;
+    tip.hidden = false; tip.style.left = '0'; // pegado a la derecha se estrecharía y se mediría mal
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     let x = r.right + 10, y = r.top + r.height / 2 - h / 2;
-    if (x + w > innerWidth - 6 || r.bottom > innerHeight - 90) // v0.99.349: lo de abajo (barra de mando), encima y no tapando la pestaña de al lado { x = r.left + r.width / 2 - w / 2; y = r.top - h - 8; if (y < 6) y = r.bottom + 8; }
+    if (x + w > innerWidth - 6 || r.bottom > innerHeight - 90 || el.closest('#barra-trazo, #barra-campos')) { x = r.left + r.width / 2 - w / 2; y = Math.min(r.top, el.closest('#ci-barra') ? topeBarras() : r.top) - h - 8; if (y < 6) y = r.bottom + 8; } // v0.99.349: lo de abajo (barra de mando), encima y no tapando la pestaña de al lado
     tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, x))}px`; tip.style.top = `${Math.max(6, Math.min(innerHeight - h - 6, y))}px`;
   });
   document.addEventListener('pointerdown', ocultar);
@@ -19966,7 +19968,7 @@ function pintarCartel(cx: number, cy: number) {
   el.hidden = false;
   el.innerHTML = `<b style="color:${c.color}">${c.titulo}</b><br>${c.sub}`;
   el.style.left = Math.min(cx + 14, innerWidth - 240) + 'px';
-  el.style.top = (cy + 14) + 'px';
+  const h = el.offsetHeight; el.style.top = (cy + 14 + h > topeBarras() - 4 ? Math.max(6, cy - h - 10) : cy + 14) + 'px'; // junto a las barras de abajo, encima del cursor
 }
 
 /** Imperios que el jugador ya conoce (descubiertos explorando, o con los que ya trató). */
