@@ -39,7 +39,7 @@ try {
   if (!(await P.waitFor(`window.era && window.era.listo()`, 120000))) throw new Error('no carga');
   await P.click('[data-test=modo-solo]'); await sleep(500); await P.click('[data-test=solo-nueva]'); await sleep(3000);
   await P.waitFor(`window.era && window.era.listo()`, 120000);
-  await P.ev(`(async () => { const e = window.era; e.estado.tutorial.saltado = true; for (const d of document.querySelectorAll('.dlg')) d.hidden = true; e.ponerSitio(8410, 1479); await e.fundar('Probeta'); })()`);
+  await P.ev(`(async () => { const e = window.era; e.estado.tutorial.saltado = true; for (const d of document.querySelectorAll('.dlg')) d.hidden = true; e.ponerSitio(8160, 8247); await e.fundar('Probeta'); })()`);
   await P.ev(`(async () => { window.HIS = await import('/src/juego/historias.ts'); window.IMP = await import('/src/juego/imperios.ts'); })()`);
   const ciudad = await P.ev(`({ x: era.estado.ciudad.x, y: era.estado.ciudad.y })`); log('ciudad en', J(ciudad));
   // reserva: recursos, defensa y tiempo tranquilo
