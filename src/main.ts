@@ -3381,11 +3381,10 @@ function panelTren(b: Edificio) {
     const trae = [textoRec(dv.carga), dv.familias ? `${dv.familias} familia` : '', dv.defensa ? `+${dv.defensa} defensa` : ''].filter(Boolean).join(', ');
     return `<button class="bt mini" data-acc="vagon+" data-v="${v}" ${ok ? '' : 'disabled'} title="${esc(`${dv.desc} Trae por viaje (nivel 1): ${trae}. Peso ${dv.peso}. Cuesta ${textoRec(dv.coste)}.`)}"><img src="${VH.spriteVagon[v][0].toDataURL()}" alt="" style="height:20px;image-rendering:pixelated;vertical-align:middle"> ＋ ${dv.nombre}</button>`; }).join('');
   return `<h3 style="margin-top:8px;font-size:16px">🚂 Tu tren de mercancías</h3><p class="sub">Engancha vagones para que traiga más cosas en cada viaje, pero cada vagón PESA: cuanto más peso para la potencia de la locomotora, más despacio va. Si te pasas, no arranca.</p>
-<div class="dato">Locomotora: ${locos}</div>
 <div class="dato">En el andén (${t.vagones.length}/${max}): <img src="${VH.spriteLoco[lo.dib][0].toDataURL()}" alt="" style="height:22px;image-rendering:pixelated;vertical-align:middle">${tren || ' <i>sin vagones</i>'}</div>
 <div class="dato">Peso ${Math.round(p * 10) / 10} / potencia ${lo.potencia} <span style="display:inline-block;width:90px;height:8px;background:#333;vertical-align:middle;border-radius:3px"><span style="display:block;height:100%;width:${pct}%;background:${col};border-radius:3px"></span></span> · velocidad <b>${Math.round(f * 100)} %</b></div>
 <div class="dato">${isFinite(d) ? `Llega cada <b>${d} s</b> con: ${textoRec(c.rec) || 'nada'}${c.familias ? ` y ${c.familias} familia(s) que se quedan si hay casa` : ''}. Por minuto: ${textoRec(pm) || '—'}.` : '<b style="color:var(--mal)">¡No arranca! Lleva demasiado peso: quita vagones o pon una locomotora más fuerte.</b>'}${FC.defensa(t) ? ` · 🛡 +${FC.defensa(t)} defensa` : ''}</div>
-<div class="dato">${nuevos}</div>
+${pliegue('tren-vagones', 'Enganchar vagones', `<div class="dato">${nuevos}</div>`)}${pliegue('tren-locos', `Locomotora: ${lo.nombre}`, `<div class="dato">${locos}</div>`)}
 <div class="dato">🚉 Apeaderos en la vía: <b>${t.apeaderos ?? 0}/${FC.MAX_APEADEROS}</b> (cada uno +${Math.round(FC.BONO_APEADERO * 100)} % de carga y +${FC.PARADA_APEADERO} s de viaje)${(t.apeaderos ?? 0) < FC.MAX_APEADEROS ? ` <button class="bt mini" data-acc="apeadero" ${E.puedePagar(eco, FC.costeApeadero(t.apeaderos ?? 0)) ? '' : 'disabled'}>＋ Construir apeadero (${costeHtml(FC.costeApeadero(t.apeaderos ?? 0))})</button>` : ''}</div>
 <div class="dato">🏴 Riesgo de asalto de bandidos: <b>${Math.round(FC.riesgoAsalto(t) * 100)} %</b> por viaje (los vagones blindados lo bajan y defienden la carga)${FC.curaHospital(t) ? ` · ✚ cura ${String(FC.curaHospital(t)).replace('.', ',')} vida/s a tus tropas` : ''}${FC.radioTropas(t) > 12 ? ` · 🪖 el Rey se lleva a las tropas a ${FC.radioTropas(t)} casillas` : ''}</div>
 <p class="sub">Al subir de nivel la estación caben más vagones (${FC.maxVagones(b.nivel + 1)} en el nivel ${b.nivel + 1}) y cada uno trae más.</p>`;
@@ -5946,7 +5945,7 @@ function panelColonia(b: E.Edificio) {
   const ic = (r: string) => E.NOMBRE_RECURSO[r as Recurso] ?? r, lista = (a: COL.Almacen) => (Object.keys(a) as Recurso[]).filter((r) => (a[r] ?? 0) >= 1).map((r) => `${ic(r)} ${Math.floor(a[r]!)}`).join(' · ') || '—';
   const ida = col.viaje < dur / 2, falta = Math.ceil(ida ? dur / 2 - col.viaje : dur - col.viaje);
   return `<h4>🏕 Miniciudad minera</h4>
-    ${htmlVirrey(b, col)}
+    ${col.vir ? htmlVirrey(b, col) : pliegue('col-virrey', 'Nombrar un virrey', htmlVirrey(b, col))}
     <div class="dato">👷 Colonos: <b>${col.colonos}</b> de ${pl} plazas · ${pu} puestos de trabajo · rinden al <b>${Math.round((col.ef ?? 0) * 100)} %</b></div>
     <div class="dato"><button class="mini" data-acc="colonos" data-n="1">＋1</button> <button class="mini" data-acc="colonos" data-n="5">＋5</button> <button class="mini primario" data-acc="colonos" data-n="justos" title="Manda los colonos justos para cubrir los puestos">Los justos</button> <button class="mini" data-acc="colonos" data-n="-1">－1</button></div>
     <div class="dato">🛡 Guarnición: <b>${col.tropas}</b> soldados${aereo ? ' · el convoy vuela: los bandidos no lo alcanzan' : col.tropas < COL.ESCOLTA ? ` <span style="color:var(--mal)">(con menos de ${COL.ESCOLTA}, los bandidos pueden asaltar el convoy)</span>` : ' · el convoy va escoltado'}</div>
@@ -5960,7 +5959,7 @@ function panelColonia(b: E.Edificio) {
     ${(() => { const nucs = E.nucleosColonia(eco), h = COL.hermanaDe(nucs, b.id); if (!h) return `<div class="dato">🤝 Sin colonia hermana (otra colonia a menos de ${COL.DIST_HERMANA} casillas compartiría comida y madera con esta).</div>`; // v0.90
       const n = nucs.findIndex((x) => x.id === h.id) + 1, lleva = h.id > b.id ? col : eco.colonias?.[h.id], u = lleva?.ultRuta;
       return `<div class="dato">🤝 Hermana de la colonia ${n} (a ${Math.round(h.dist)} casillas): con un carro se prestan comida y madera cuando a una le falta.${u ? ` Último reparto: ${lista(u.a === h.id ? u.ida : u.vuelta)} → allí · ${lista(u.a === h.id ? u.vuelta : u.ida)} → aquí` : ''}</div>`; })()}
-    ${htmlTurno(turnoCol(col), camasColonia(b.id), 'data-acc', 'construye un hospital dentro del círculo de la colonia')}
+    ${pliegue('col-horario', `Horario: ${TN.efecto(turnoCol(col), leyesN()).trabajo} h · colonos ${TN.etiqueta(turnoCol(col))}`, sinTitulo(htmlTurno(turnoCol(col), camasColonia(b.id), 'data-acc', 'construye un hospital dentro del círculo de la colonia')))}
     <div class="dato">📦 Almacén: ${lista(col.alm)}</div>
     <div class="dato">⛏ Produce por minuto: ${lista(pc.prod)}</div>
     <div class="dato">🍞 Gasta por minuto: ${lista(k)} · reserva justa: ${lista(res)}</div>
@@ -8602,12 +8601,12 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'puerto') { const m = MO.elegido('barco', E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada('barco', b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">⛵ Barco mercante: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo('barco')}</div>`; } // v0.99.54: modelos
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelTren(b); // v0.99.57: locomotora y vagones
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelEstacion(b);
-    if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia() + panelReliquias() + panelZ4();
+    if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia() + pliegue('reliquias', `Reliquias (${eco.reliquias?.length ?? 0}/${Object.keys(LY.RELIQUIA).length})`, sinTitulo(panelReliquias())) + (norteSabido() ? pliegue('norte', 'El continente helado', panelZ4()) : panelZ4());
     if (b.obra <= 0 && b.tipo === 'escuela_naval') cuerpo += panelBuzos(); // v0.99.261
     if (b.obra <= 0 && b.tipo === 'faro_costa') cuerpo += panelFaro(); // v0.99.263
     if (b.obra <= 0 && b.tipo === 'calabozo') cuerpo += panelCalabozo(); // v0.99.253
     if (b.obra <= 0 && b.tipo === 'molino_coral') cuerpo += panelMolinoCoral(); // v0.99.254
-    if (b.obra <= 0 && b.tipo === 'puerto') cuerpo += (SG.tieneGaviota(estado.sagas) ? `<div class="dato"><b>La Gaviota Negra</b><br>${botonGaviota()}</div>` : '') + panelZ4(); // v0.99.149
+    if (b.obra <= 0 && b.tipo === 'puerto') cuerpo += (SG.tieneGaviota(estado.sagas) ? `<div class="dato"><b>La Gaviota Negra</b><br>${botonGaviota()}</div>` : '') + (norteSabido() ? pliegue('norte', 'El continente helado', panelZ4()) : panelZ4()); // v0.99.149
     if (b.obra <= 0 && b.tipo === 'forja_ascenso') cuerpo += panelForja(); // v0.99.150
     if (b.obra <= 0 && b.tipo === 'casa') { // v0.71: categoría y necesidades (Kingdoms Reborn)
       const cat = CF.categoria(b), cub = CF.cubiertas(eco, b), obj = CF.objetivo(eco, b);
@@ -8646,6 +8645,7 @@ function pintarPanel() {
     const bt = cu.querySelector<HTMLButtonElement>(`.acciones > [data-acc="${ac}"]`); if (!bt) continue; const caja = bt.parentElement!, co = ac === 'mejorar' ? caja.querySelector('.costes') : null;
     if (corto) { bt.title = bt.title || (bt.textContent ?? ''); bt.textContent = corto; } else bt.classList.add('pe-mejora'); pie.append(bt); if (co) bt.append(co); if (!caja.textContent?.trim()) caja.remove();
   }
+  plegarTextos(cu);
   if (!pie.children.length) pie.remove(); if (mismo) cu.scrollTop = sc;
 }
 document.addEventListener('click', (e) => { // v0.99.54: elegir modelo de transporte
@@ -9682,13 +9682,13 @@ function panelCamara() {
   const fila = (id: VOC.IdVoc) => {
     const d = VOC.VOCACIONES[id], n = VOC.nivel(pts[id]), act = v.actual === id, no = VOC.motivoNo(v, id, pts, dia), sig = VOC.UMBRALES[n];
     const barra = `<i class="barra" style="display:inline-block;width:80px;vertical-align:middle"><i style="width:${Math.min(100, Math.round((pts[id] / VOC.UMBRALES[2]) * 100))}%"></i></i>`;
-    return `<div class="dato"${act ? ' style="background:rgba(232,192,80,.18)"' : ''}><b>${d.nombre}</b> ${barra} nivel ${n}/3 <small>(${pts[id]} puntos${sig ? `, siguiente a ${sig}` : ''})</small><br><small>${d.desc} Ventaja: ${VOC.textoEf(d.ef)} a nivel 1 (×1,4 a nivel 2 y ×1,8 a nivel 3, más con la Cámara de cada era); pega: ${VOC.textoEf(d.pega)}.</small> ` +
+    return `<div class="dato"${act ? ' style="background:rgba(232,192,80,.18)"' : ''}><b title="${esc(d.desc)}">${d.nombre}</b> ${barra} nivel ${n}/3 <small>(${pts[id]} puntos${sig ? `, siguiente a ${sig}` : ''})</small><br><small>${VOC.textoEf(d.ef)}; a cambio, ${VOC.textoEf(d.pega)}.</small> ` +
       (act ? '<b>Tu vocación</b>' : no ? `<span class="tenue">${no}</span>` : `<button class="mini primario" data-acc="vocacion" data-v="${id}" ${estado.eco.rec.oro >= coste ? '' : 'disabled'}>Declarar${coste ? ` (${coste} oro)` : ''}</button>`) + '</div>';
   };
   const ef = efVoc();
-  return `<h4>Vocación de la ciudad</h4><p class="nota">Cada edificio suma puntos a una o varias vocaciones. Declara la que tu ciudad merece (nivel 1 o más): su ventaja crece con el nivel. Solo una a la vez; para cambiar hay que esperar ${VOC.ESPERA_DIAS} días.</p>
+  return `<h4>Vocación de la ciudad</h4><p class="nota">Cada edificio suma puntos a una o varias vocaciones. Declara la que tu ciudad merece (nivel 1 o más): su ventaja crece con el nivel (×1,4 a nivel 2 y ×1,8 a nivel 3) y con la era de la Cámara. Solo una a la vez; para cambiar hay que esperar ${VOC.ESPERA_DIAS} días.</p>
     ${v.actual ? `<div class="dato">Ahora: <b>${VOC.VOCACIONES[v.actual].nombre}</b> · ${VOC.textoEf(ef)}${v.actual === 'financiera' ? ` · intereses: +${VOC.interes(estado.eco.rec.oro, VOC.nivel(pts.financiera)).toFixed(0)} oro/min` : ''}</div>` : ''}
-    ${[...VOC.IDS_VOC].sort((a, b) => pts[b] - pts[a]).map(fila).join('')}`;
+    ${conResto('vocaciones', [...VOC.IDS_VOC].sort((a, b) => pts[b] - pts[a]).map((id, i): [boolean, string] => [i < 3 || v.actual === id, fila(id)]), 'vocaciones con menos puntos')}`;
 }
 function declararVocacion(id: VOC.IdVoc) {
   const coste = VOC.costeCambio(estado.vocacion.cambios, E.eraDe(estado.eco));
@@ -13570,12 +13570,17 @@ const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'a
 function panelTecnologia() {
   const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco);
   const act = s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : '<div class="dato">Elige un avance para investigar (uno cada vez; con la Biblioteca a más nivel, más rápido).</div>';
-  const col = (r: TC.Rama) => TC.ORDEN_TEC.filter((id) => TC.TEC[id].rama === r).map((id) => {
+  const tarjeta = (id: TC.IdTec) => {
     const d = TC.TEC[id], hecho = s.hechas.includes(id), no = TC.motivoNoInvestigar(eco, id, era, true), puede = !no && E.puedePagar(eco, d.coste);
     return `<button class="tec ${hecho ? 'hecha' : s.actual?.id === id ? 'actual' : no ? 'bloq' : ''}" data-acc="investigar" data-tec="${id}" data-test="tec-${id}" title="${esc(d.desc)}" ${puede ? '' : 'disabled'}>
       <b>${hecho ? '✓ ' : ''}${d.nombre}</b><small>${esc(d.desc)}</small><small>${hecho ? 'Investigado' : s.actual?.id === id ? 'Investigando…' : no && !/Ya estás/.test(no) ? '🔒 ' + esc(no) : costeHtml(d.coste) + ` · ${d.tiempo} s`}</small></button>`;
-  }).join('');
-  return `<h3 class="tec-titulo">🔬 Árbol tecnológico</h3><div class="fila"><button class="primario" data-acc="arbol">🌳 Abrir el árbol completo</button></div>${act}<div class="arbol-tec">${TC.RAMAS.map((r) => `<div class="rama"><div class="rama-t">${r.icono} ${r.nombre}</div>${col(r.id)}</div>`).join('')}</div>`;
+  };
+  // a la vista, lo que se investiga y lo que se puede empezar ya; lo de después y lo ya sabido, plegado
+  const toca = (id: TC.IdTec) => s.actual?.id === id || !TC.motivoNoInvestigar(eco, id, era, true) || /Ya estás/.test(TC.motivoNoInvestigar(eco, id, era, true) ?? '');
+  const quedan = TC.ORDEN_TEC.filter((id) => !s.hechas.includes(id)), luego = quedan.filter((id) => !toca(id)), ya = TC.ORDEN_TEC.filter((id) => s.hechas.includes(id));
+  return `<h3 class="tec-titulo">🔬 Árbol tecnológico</h3><div class="fila"><button class="primario" data-acc="arbol">🌳 Abrir el árbol completo</button></div>${act}<div class="arbol-tec">${quedan.filter(toca).map(tarjeta).join('')}</div>
+    ${luego.length ? `<details class="plegable mas" data-k="tec-luego" ${seccionesAbiertas.has('tec-luego') ? 'open' : ''}><summary>+${luego.length} más adelante</summary><div class="arbol-tec">${TC.RAMAS.map((r) => { const l = luego.filter((id) => TC.TEC[id].rama === r.id); return l.length ? `<div class="rama"><div class="rama-t">${r.icono} ${r.nombre}</div>${l.map(tarjeta).join('')}</div>` : ''; }).join('')}</div></details>` : ''}
+    ${ya.length ? pliegue('tec-ya', `Ya investigado (${ya.length})`, `<div class="arbol-tec">${ya.map(tarjeta).join('')}</div>`) : ''}`;
 }
 function panelBiblioteca() {
   const eco = estado.eco, c = estado.ciudad!, n = E.eraDe(eco), sig = E.ERAS[n];
@@ -16968,6 +16973,14 @@ function entrarCueva(c: CU.Cueva) {
 const seccionesAbiertas = new Set<string>();
 /** Un apartado cerrado que recuerda si lo abriste (lo que no hace falta ver siempre). */
 function pliegue(k: string, titulo: string, resto: string) { return resto ? `<details class="plegable" data-k="${k}" ${seccionesAbiertas.has(k) ? 'open' : ''}><summary class="tec-titulo">${titulo}</summary>${resto}</details>` : ''; }
+/** Las explicaciones largas de un panel, en su primera frase; el resto, detrás de «Más» (sobre el HTML ya puesto). */
+function plegarTextos(caja: HTMLElement) {
+  for (const p of caja.querySelectorAll<HTMLElement>('p.sub, p.nota, .dato > small:only-child')) {
+    const t = (p.textContent ?? '').trim(); if (t.length < 135 || p.closest('.carta, details.txt') || p.querySelector('button, select, input, a')) continue;
+    const k = 'txt:' + t.replace(/[\d.,]+/g, '').slice(0, 28), d = document.createElement('details'), s = document.createElement('summary'); let corto = CAV.resumir(t, 110).replace(/\s…$/, ''); if (!/[.!?»]$/.test(corto)) corto += '…';
+    d.className = 'txt ' + p.className; d.dataset.k = k; d.open = seccionesAbiertas.has(k); s.innerHTML = `<span>${esc(corto)}</span> <u></u>`; p.replaceWith(d); d.append(s, p); p.className = '';
+  }
+}
 /** Una lista larga: a la vista lo que se tiene o ya se puede; lo demás, detrás de «+N …». */
 function conResto(k: string, l: [ver: boolean, html: string][], que = 'por descubrir', caja = '') {
   const v = l.filter((x) => x[0]).map((x) => x[1]).join(''), r = l.filter((x) => !x[0]);
