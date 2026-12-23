@@ -19884,7 +19884,7 @@ function nivEra(eco: Economia): Record<string, number> {
 /** v0.99.85: lo que las calamidades necesitan saber de la ciudad. */
 function ciudadCal(eco: Economia): CAL.Ciudad {
   const niv = nivEra(eco);
-  return { niv, poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), invierno: CL.estacionDe(RLJ.ahora()) === 'invierno', casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length, extraPlaga: ESP.protPlagaMascotas(entEsp(eco)) };
+  return { niv, puedeCementerio: E.sabe(eco, 'ed:cementerio'), poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), invierno: CL.estacionDe(RLJ.ahora()) === 'invierno', casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length, extraPlaga: ESP.protPlagaMascotas(entEsp(eco)) };
 }
 /** v0.99.85: panel de calamidades (Ciudadanos). */
 function panelCalamidades(eco: Economia) {

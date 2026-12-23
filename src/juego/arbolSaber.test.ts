@@ -63,12 +63,22 @@ describe('Árbol del Saber', () => {
     expect(AS.HITOS[s.hitos!].pob).toBeGreaterThan(26);
     expect(AS.alcanzarHitos(s, AS.HITOS[s.hitos!].pob, 1).length).toBe(1);
   });
-  it('v0.99.388: la Tribal tiene 25 edificios y nada de lo suyo pide hierro ni cosas de después', () => {
+  it('una partida Tribal guardada antes de alargar el principio conserva todos sus edificios y no cobra puntos dos veces', () => {
+    const V: [number, string][] = [[8, 'aserradero cantera'], [11, 'cuartel pesqueria'], [14, 'torre plaza'], [17, 'farola almacen'], [20, 'mercado almejero'], [24, 'criadero despensa trampa'], [28, 'establo corral foso'], [32, 'puesto ganaderia'], [36, 'oratorio herbolario campo_tiro'], [41, 'cementerio domador']];
+    for (let k = 1; k <= V.length; k++) {
+      const s = AS.nuevo(), pd = s.pd; s.ap.push(...V.slice(0, k).flatMap((h) => h[1].split(' ')).map((t) => 'ed:' + t)); s.hitos = k; s.vh = 4; const tenia = [...s.ap];
+      AS.alcanzarHitos(s, V[k - 1][0], 1); expect(s.pd, 'hito ' + k).toBe(pd); for (const x of tenia) expect(s.ap, x).toContain(x);
+      AS.alcanzarHitos(s, 60, 1); expect(s.pd - pd).toBeLessThanOrEqual(14);
+    }
+  });
+  it('la Tribal reparte 17 de sus 25 edificios (los otros 8 llegan en la del Hierro) y nada de lo suyo pide hierro ni cosas de después', () => {
     const LEJOS = ['aeropuerto', 'santuario_norte', 'pabellon_princesas', 'forja_ascenso'], T = Object.keys(DEF).filter((t) => (DEF[t as 'casa'].era ?? 1) === 1 && !LEJOS.includes(t));
     expect(T.length).toBe(25);
     for (const t of T) { expect(DEF[t as 'casa'].coste.hierro, t).toBeUndefined(); for (const r of REQUISITO[t as 'casa']?.ed ?? []) expect(T, `${t} pide ${r}`).toContain(r); }
     for (const [u, d] of Object.entries(DEFU)) if ((d.era ?? 1) === 1) expect(d.coste?.hierro, u).toBeUndefined();
-    const s = AS.nuevo(); AS.alcanzarHitos(s, 1000, 1); for (const t of T) expect(s.ap, t).toContain('ed:' + t);
+    const s = AS.nuevo(); AS.alcanzarHitos(s, 1000, 1); const luego = T.filter((t) => !s.ap.includes('ed:' + t));
+    expect(luego.sort()).toEqual(['almejero', 'campo_tiro', 'cementerio', 'domador', 'ganaderia', 'herbolario', 'oratorio', 'puesto']); // principio alargado (usuario, 23-12-2026)
+    AS.alcanzarHitos(s, 1000, 2); for (const t of T) expect(s.ap, t).toContain('ed:' + t);
   });
   it('los edificios se pagan con fama de ciudad y las tropas con la de ejército', () => { expect(AS.NODO_S['ed:puerto'].pool).toBe('ciudad'); expect(AS.NODO_S['tr:arquero'].pool).toBe('ejercito'); expect(AS.NODO_S['tec:formacion'].pool).toBe('ejercito'); });
   it('al empezar se puede aprender algo ya (una pieza del Rey con los puntos iniciales)', () => { const s = AS.nuevo(), c = { era: 1 }; const n = AS.NODOS_S.find((x) => x.tipo !== 'ed' && AS.motivoNo(s, x.id, c) === null); expect(n).toBeTruthy(); expect(AS.aprender(s, n!.id, c)).toBe(true); });
@@ -96,9 +106,9 @@ describe('Árbol del Saber', () => {
   it('v0.99.413: las ramas no cuestan y los sectores se abren cuando sirven', () => {
     const s = AS.nuevo(), c = { era: 1 }; s.pd = 50;
     for (const n of AS.NODOS_S) if (n.tipo === 'grupo') expect(n.coste, n.id).toBe(0);
-    expect(AS.motivoNo(s, 'tr:lancero', c)).toMatch(/11 habitantes/); expect(AS.sabido(s, 'sec:ejercito')).toBe(false); expect(AS.sabido(s, 'sec:rey')).toBe(true);
-    AS.alcanzarHitos(s, 11, 1); expect(AS.motivoNo(s, 'tr:lancero', c)).toBeNull(); expect(AS.aprender(s, 'tr:lancero', c)).toBe(true);
-    expect(AS.motivoNo(s, 'tec:doma', c)).toMatch(/24 habitantes/); expect(AS.sabido(s, 'sec:mar')).toBe(false);
+    expect(AS.motivoNo(s, 'tr:lancero', c)).toMatch(/12 habitantes/); expect(AS.sabido(s, 'sec:ejercito')).toBe(false); expect(AS.sabido(s, 'sec:rey')).toBe(true);
+    AS.alcanzarHitos(s, 12, 1); expect(AS.motivoNo(s, 'tr:lancero', c)).toBeNull(); expect(AS.aprender(s, 'tr:lancero', c)).toBe(true);
+    expect(AS.motivoNo(s, 'tec:doma', c)).toMatch(/42 habitantes/); expect(AS.sabido(s, 'sec:mar')).toBe(false);
     for (const k of Object.values(AS.LLAVE_SECTOR)) expect(AS.HITO_DE[k!], k).toBeGreaterThanOrEqual(0);
   });
   it('todas las eras tienen bastante que aprender (sin contar piezas sueltas del Rey)', () => {

@@ -9,22 +9,22 @@ export interface DefRitmo { id: IdRitmo; nombre: string; min: number; pob: numbe
 export const RITMO: DefRitmo[] = [
   // v0.99.425: repartidos para que en cada rato lleguen uno o dos, y siempre después de los edificios que los previenen (`antes`)
   // v0.99.413: lo que antes pasaba desde el primer minuto (ferias, bandidos, augurios, forasteros, el Rey Rival) también espera su momento
-  { id: 'hordas', nombre: 'Hordas de saurios', min: 10, pob: 11, antes: ['cuartel'], aviso: 'Los saurios de la horda rondan tus tierras: levanta empalizada y entrena lanceros.', llega: 'Las hordas de saurios ya atacan tu ciudad.' },
-  { id: 'asaltadores', nombre: 'Bandidos', min: 22, pob: 12, aviso: 'Se habla de bandidos en los caminos: no te alejes de la ciudad sin un arma y algo de escolta.', llega: 'los bandidos ya asaltan a quien anda lejos de su ciudad.' },
-  { id: 'ferias', nombre: 'Ferias y sucesos del mapa', min: 30, pob: 8, aviso: '', llega: 'por los caminos ya pasan ferias, caravanas y otras cosas que ver. Salen marcadas en el mapa.' },
-  { id: 'rarezas', nombre: 'Rarezas del mundo', min: 34, pob: 0, aviso: '', llega: 'fíjate al pasear: hay plantas y animales que salen muy pocas veces.' },
-  { id: 'augurios', nombre: 'Augurios', min: 38, pob: 36, antes: ['oratorio'], aviso: '', llega: 'la gente mira al cielo y se asusta con lo que no entiende. Un oratorio ayuda a explicarlo.' },
-  { id: 'noches', nombre: 'Monstruos de la noche', min: 40, pob: 25, antes: ['farola', 'torre'], aviso: 'De noche se oyen cosas raras fuera de la muralla: pronto llegarán los monstruos nocturnos y los impostores. Un cuerpo de guardia ayuda.', llega: 'Las noches ya traen monstruos e impostores.' },
-  { id: 'forasteros', nombre: 'Forasteros', min: 45, pob: 41, aviso: '', llega: 'llegan viajeros, refugiados y predicadores de otras tierras. Las leyes de acogida están en Ciudadanía.' },
-  { id: 'incendios', nombre: 'Incendios', min: 62, pob: 57, era: 2, antes: ['bomberos', 'fuente'], aviso: 'Con tanta gente y tanta leña, pronto habrá incendios: piensa en un parque de bomberos y en pozos.', llega: 'Desde ahora puede haber incendios.' },
-  { id: 'crisis', nombre: 'Crisis de temporada', min: 78, pob: 70, era: 2, antes: ['despensa', 'hospital', 'biblioteca', 'fuente'], aviso: 'Los viejos del pueblo temen un mal año: guarda comida en el almacén.', llega: 'Ya puede haber crisis de temporada (sequías, heladas, plagas).' },
-  { id: 'crimen', nombre: 'Delincuencia y bandas', min: 88, pob: 84, era: 2, antes: ['comisaria'], aviso: 'Con la riqueza llegan los ladrones: pronto hará falta policía.', llega: 'Ya hay delincuencia: si el pueblo está pobre y sin policía, crecerán las bandas.' },
-  { id: 'rival', nombre: 'El Rey Rival', min: 100, pob: 90, aviso: 'Otro rey ha oído hablar de ti y no le gusta lo que oye.', llega: 'un rey enemigo te ha elegido como rival: aprenderá de cada pelea contigo.' },
-  { id: 'luna', nombre: 'Lunas rojas', min: 114, pob: 100, era: 2, antes: ['cuerpo_guardia', 'muralla'], aviso: 'Los sabios ven la luna teñirse de rojo: pronto habrá noches de luna roja, mucho más peligrosas.', llega: 'Ya puede salir la luna roja.' },
-  { id: 'calamidades', nombre: 'Calamidades', min: 128, pob: 110, era: 2, antes: ['dique', 'hospital', 'refugio', 'molino'], aviso: 'Tus consejeros temen inundaciones, epidemias y derrumbes: prepara la ciudad.', llega: 'Ya puede haber calamidades (se previenen con los edificios adecuados).' },
-  { id: 'naturaleza', nombre: 'Volcanes y migraciones', min: 142, pob: 120, era: 2, antes: ['refugio'], aviso: 'La tierra tiembla y las manadas se mueven: pronto llegarán erupciones y migraciones de bestias.', llega: 'Ya hay erupciones y migraciones de bestias.' },
-  { id: 'espias', nombre: 'Justicia y espionaje', min: 156, pob: 140, era: 2, antes: ['comisaria', 'calabozo'], aviso: 'Otros reinos empiezan a mandar espías: pronto harán falta juzgados y cárcel.', llega: 'Ya hay espías, contrabando y presos que juzgar.' },
-  { id: 'traiciones', nombre: 'Traiciones', min: 240, pob: 140, aviso: 'Hay murmullos en la corte: alguien podría traicionarte pronto.', llega: 'Ya puede haber traiciones en la corte.' },
+  { id: 'hordas', nombre: 'Hordas de saurios', min: 25, pob: 12, antes: ['cuartel'], aviso: 'Los saurios de la horda rondan tus tierras: levanta empalizada y entrena lanceros.', llega: 'Las hordas de saurios ya atacan tu ciudad.' },
+  { id: 'asaltadores', nombre: 'Bandidos', min: 39, pob: 20, aviso: 'Se habla de bandidos en los caminos: no te alejes de la ciudad sin un arma y algo de escolta.', llega: 'los bandidos ya asaltan a quien anda lejos de su ciudad.' },
+  { id: 'ferias', nombre: 'Ferias y sucesos del mapa', min: 61, pob: 8, aviso: '', llega: 'por los caminos ya pasan ferias, caravanas y otras cosas que ver. Salen marcadas en el mapa.' },
+  { id: 'noches', nombre: 'Monstruos de la noche', min: 67, pob: 45, antes: ['farola', 'torre'], aviso: 'De noche se oyen cosas raras fuera de la muralla: pronto llegarán los monstruos nocturnos y los impostores. Un cuerpo de guardia ayuda.', llega: 'Las noches ya traen monstruos e impostores.' },
+  { id: 'rarezas', nombre: 'Rarezas del mundo', min: 71, pob: 0, aviso: '', llega: 'fíjate al pasear: hay plantas y animales que salen muy pocas veces.' },
+  { id: 'forasteros', nombre: 'Forasteros', min: 94, pob: 70, aviso: '', llega: 'llegan viajeros, refugiados y predicadores de otras tierras. Las leyes de acogida están en Ciudadanía.' },
+  { id: 'augurios', nombre: 'Augurios', min: 99, pob: 82, era: 2, antes: ['oratorio'], aviso: '', llega: 'la gente mira al cielo y se asusta con lo que no entiende. Un oratorio ayuda a explicarlo.' },
+  { id: 'incendios', nombre: 'Incendios', min: 106, pob: 73, era: 2, antes: ['bomberos', 'fuente'], aviso: 'Con tanta gente y tanta leña, pronto habrá incendios: piensa en un parque de bomberos y en pozos.', llega: 'Desde ahora puede haber incendios.' },
+  { id: 'crisis', nombre: 'Crisis de temporada', min: 122, pob: 114, era: 2, antes: ['despensa', 'hospital', 'biblioteca', 'fuente'], aviso: 'Los viejos del pueblo temen un mal año: guarda comida en el almacén.', llega: 'Ya puede haber crisis de temporada (sequías, heladas, plagas).' },
+  { id: 'crimen', nombre: 'Delincuencia y bandas', min: 130, pob: 114, era: 2, antes: ['comisaria'], aviso: 'Con la riqueza llegan los ladrones: pronto hará falta policía.', llega: 'Ya hay delincuencia: si el pueblo está pobre y sin policía, crecerán las bandas.' },
+  { id: 'rival', nombre: 'El Rey Rival', min: 138, pob: 110, aviso: 'Otro rey ha oído hablar de ti y no le gusta lo que oye.', llega: 'un rey enemigo te ha elegido como rival: aprenderá de cada pelea contigo.' },
+  { id: 'luna', nombre: 'Lunas rojas', min: 146, pob: 135, era: 2, antes: ['cuerpo_guardia', 'muralla'], aviso: 'Los sabios ven la luna teñirse de rojo: pronto habrá noches de luna roja, mucho más peligrosas.', llega: 'Ya puede salir la luna roja.' },
+  { id: 'calamidades', nombre: 'Calamidades', min: 158, pob: 155, era: 2, antes: ['dique', 'hospital', 'refugio', 'molino'], aviso: 'Tus consejeros temen inundaciones, epidemias y derrumbes: prepara la ciudad.', llega: 'Ya puede haber calamidades (se previenen con los edificios adecuados).' },
+  { id: 'naturaleza', nombre: 'Volcanes y migraciones', min: 170, pob: 155, era: 2, antes: ['refugio'], aviso: 'La tierra tiembla y las manadas se mueven: pronto llegarán erupciones y migraciones de bestias.', llega: 'Ya hay erupciones y migraciones de bestias.' },
+  { id: 'espias', nombre: 'Justicia y espionaje', min: 186, pob: 200, era: 2, antes: ['comisaria', 'calabozo'], aviso: 'Otros reinos empiezan a mandar espías: pronto harán falta juzgados y cárcel.', llega: 'Ya hay espías, contrabando y presos que juzgar.' },
+  { id: 'traiciones', nombre: 'Traiciones', min: 250, pob: 195, aviso: 'Hay murmullos en la corte: alguien podría traicionarte pronto.', llega: 'Ya puede haber traiciones en la corte.' },
 ];
 export const RIT: Record<IdRitmo, DefRitmo> = Object.fromEntries(RITMO.map((r) => [r.id, r])) as never;
 /** minutos de aviso antes de que llegue */
@@ -37,6 +37,7 @@ const minutos = (e: Economia) => (e.tActivo ?? 0) / 60;
 export function activa(e: Economia, id: IdRitmo): boolean {
   if (e.tActivo === undefined) return true;
   const d = RIT[id];
+  if (e.ritmoFijo?.includes(id) && e.poblacion >= 12) return true; // partida de un calendario anterior: lo que ya había llegado se queda
   return (e.era ?? 1) >= ERA_TODO || ((e.era ?? 1) >= (d.era ?? 1) && minutos(e) >= d.min && e.poblacion >= d.pob);
 }
 /** Suma tiempo activo y devuelve los avisos nuevos (lo que llega pronto y lo que ya llegó), una sola vez cada uno. */
@@ -50,9 +51,12 @@ export function paso(e: Economia, dt: number): string[] {
   }
   return av;
 }
+/** Al cambiar los minutos o los habitantes de RITMO, subir en uno: las partidas guardadas conservan los sucesos que ya tenían. 2: principio alargado. */
+export const VERSION_RITMO = 2;
 /** Partidas de antes del ritmo: si ya tenían algo de ciudad, todo sigue como estaba (activo y sin avisos). */
 export function iniciar(e: Economia, nueva: boolean) {
-  if (e.tActivo !== undefined) return;
+  if (e.tActivo !== undefined) { if (e.ritmoV !== VERSION_RITMO) { e.ritmoV = VERSION_RITMO; const ya = (e.ritmoVisto ?? []).filter((x) => x.startsWith('l:')).map((x) => x.slice(2)); if (ya.length) e.ritmoFijo = ya; } return; }
+  e.ritmoV = VERSION_RITMO;
   if (nueva || (e.poblacion < 30 && (e.era ?? 1) === 1 && e.edificios.length < 12)) { e.tActivo = 0; e.ritmoVisto = []; return; }
   e.tActivo = 60 * 60 * 10; e.ritmoVisto = RITMO.flatMap((d) => ['a:' + d.id, 'l:' + d.id]);
 }

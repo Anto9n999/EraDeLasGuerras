@@ -21,7 +21,7 @@ describe('economía de la ciudad', () => {
   it('las casas hacen crecer la población hasta llenarse', () => {
     const eco = E.nuevaEconomia(), c = ciudad();
     ed(eco, 'granja'); ed(eco, 'granja'); ed(eco, 'casa');
-    correr(eco, c, 900);
+    correr(eco, c, 1100); // 84 s por vecino al principio (principio alargado)
     // v0.99.4: se llena y, si la ciudad atrae, llegan unos pocos más sin casa (a la puerta del castillo)
     const viv = E.vivienda(eco, c);
     expect(eco.poblacion).toBeGreaterThanOrEqual(viv);

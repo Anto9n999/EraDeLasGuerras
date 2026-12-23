@@ -26,6 +26,22 @@ describe('Línea del tiempo', () => {
     const cuartos = [media(0, k), media(k, 2 * k), media(2 * k, 3 * k), media(3 * k, n.length)];
     for (let i = 1; i < 4; i++) expect(cuartos[i], cuartos.join(' ')).toBeGreaterThanOrEqual(cuartos[i - 1]);
   });
+  // Pedido por el usuario (23-12-2026): que el triángulo salga también por reloj y la primera media hora sea de las más ligeras.
+  it('por reloj también: la primera media hora es de las más ligeras y después sube suave, sin abrirse mucho', () => {
+    const h = LT.mediasHoras(), t = h.join(' '), llenas = h.slice(0, -1), media = (a: number, b: number) => llenas.slice(a, b).reduce((x, y) => x + y, 0) / (b - a);
+    expect(h[0], t).toBeLessThanOrEqual(14); expect(h[1], t).toBeLessThanOrEqual(16);
+    expect(llenas.filter((x) => x < h[0]).length, t).toBeLessThanOrEqual(2);
+    for (let i = 1; i < llenas.length; i++) { expect(llenas[i], `media hora ${i}: ${t}`).toBeLessThanOrEqual(llenas[i - 1] + 4); expect(llenas[i], `media hora ${i}: ${t}`).toBeGreaterThanOrEqual(llenas[i - 1] - 5); }
+    expect(Math.max(...h), t).toBeLessThanOrEqual(18);
+    const m = Math.floor(llenas.length / 2); expect(media(m, llenas.length), t).toBeGreaterThanOrEqual(media(0, m) - 0.5);
+    expect(LT.salidaTribal()).toBeGreaterThan(60); expect(LT.salidaTribal()).toBeLessThan(90);
+  });
+  it('lo que piden los primeros objetivos llega a tiempo: aserradero casi al empezar, cuartel antes de la horda y Plaza y castillo antes de salir de la Tribal', () => {
+    const min = (t: string) => LT.minutosDe(HITOS[HITO_DE['ed:' + t]]?.pob ?? 0);
+    expect(min('aserradero')).toBeLessThan(3); expect(min('cuartel')).toBeLessThan(15);
+    for (const t of ['plaza', 'torre', 'criadero', 'mercado', 'almacen', 'cantera']) expect(min(t), t).toBeLessThan(LT.salidaTribal() - 10);
+    for (const t of CASTILLO.filter((c) => c.era === 1).flatMap((c) => c.req?.ed ?? [])) expect(HITOS[HITO_DE['ed:' + t]]?.era ?? 1, t).toBe(1);
+  });
   it('no hay ratos vacíos: siempre llega algo antes de una hora, y al principio antes de cinco minutos', () => {
     const m = [...new Set(LT.TRAMOS.flatMap((t) => t.nov.map((v) => v.min)))].sort((a, b) => a - b);
     for (let i = 1; i < m.length; i++) expect(m[i] - m[i - 1], `tras el minuto ${Math.round(m[i - 1])}`).toBeLessThanOrEqual(m[i] < 60 ? 6 : 60);
