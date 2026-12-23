@@ -3587,7 +3587,7 @@ function panelLogros() {
   const s = estadisticas(), hechos = estado.logros.hechos ?? [];
   const filas: [string, number][] = [['Enemigos abatidos', s.abatidos], ['Hordas rechazadas', s.hordas], ['Campamentos arrasados', s.campamentos], ['Bestias capturadas', s.capturas], ['Crías nacidas', s.crias], ['Jefes de mundo', s.jefes], ['Ruinas exploradas', s.ruinas], ['Tesoros de isla', s.tesoros], ['Pasos conquistados', s.pasos], ['Viajes en tren', s.viajes], ['Edificios', s.edificios], ['Reliquias', s.reliquias]];
   return `<h3 class="tec-titulo">📊 Estadísticas del reino</h3><div class="miembros">${filas.map(([n, v]) => `<div class="miembro"><span>${n}</span><span><b>${v}</b></span></div>`).join('')}</div>
-    <h3 class="tec-titulo">🏆 Logros (${hechos.length}/${LG.ORDEN_LOGROS.length})</h3><div class="arbol-tec">${LG.ORDEN_LOGROS.map((id) => { const d = LG.LOGROS[id], h = hechos.includes(id); return `<div class="tec ${h ? 'hecha' : 'bloq'}"><b>${h ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small></div>`; }).join('')}</div>`;
+    <h3 class="tec-titulo">🏆 Logros (${hechos.length}/${LG.ORDEN_LOGROS.length})</h3>${conResto('logros', LG.ORDEN_LOGROS.map((id) => { const d = LG.LOGROS[id], h = hechos.includes(id); return [h, `<div class="tec ${h ? 'hecha' : 'bloq'}"><b>${h ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small></div>`]; }), 'por conseguir', 'arbol-tec')}`;
 }
 // ---------------- v0.27: el Rey y sus héroes ----------------
 let gritoHasta = 0, firmaRey = '';
@@ -4840,38 +4840,47 @@ function pintarRey() {
   const forj = new Set(r.forjadas ?? []);
   // v0.92: de la armería de trofeos se ven las forjadas y las 3 siguientes de cada hueco
   const visibles = (hu: string) => { let sig = 0; return H.ORDEN_EQUIPO.filter((id) => H.EQUIPO[id].hueco === hu && !AR2.esPiezaRey(id) && (!ARM.PIEZA[id] || forj.has(id) || r.equipo[hu as 'arma'] === id || sig++ < 3)); };
-  const huecos = (['arma', 'armadura', 'amuleto'] as const).map((hu) => `<div class="rama"><div class="rama-t">${hu === 'arma' ? '⚔ Arma' : hu === 'armadura' ? '🛡 Armadura' : '✦ Amuleto'}</div>${visibles(hu).map((id) => {
+  const huecos = (['arma', 'armadura', 'amuleto'] as const).map((hu) => `<div class="rama"><div class="rama-t">${hu === 'arma' ? '⚔ Arma' : hu === 'armadura' ? '🛡 Armadura' : '✦ Amuleto'}</div>${conResto('eq-' + hu, visibles(hu).map((id): [boolean, string] => {
     const d = H.EQUIPO[id], puesto = r.equipo[hu] === id, hecha = forj.has(id), no = hecha ? '' : nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : !tieneTrofeos(id) ? 'Faltan trofeos' : '';
-    return `<button class="tec ${puesto ? 'hecha' : no ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no ? 'disabled' : ''}><b>${puesto ? '✓ ' : ''}${ARM.PIEZA[id] ? '🗡 ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : hecha ? 'Forjada: póntela gratis' : no || costeHtml(d.coste)}</small>${!puesto && !hecha && (d.trofeos || ARM.PIEZA[id]) ? `<small>${textoTrofeos(id)}</small>` : ''}</button>`;
-  }).join('')}</div>`).join('');
-  const heroes = H.ORDEN_HEROES.map((id) => {
+    return [puesto || hecha || !no, `<button class="tec ${puesto ? 'hecha' : no ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no ? 'disabled' : ''}><b>${puesto ? '✓ ' : ''}${ARM.PIEZA[id] ? '🗡 ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : hecha ? 'Forjada: póntela gratis' : no || costeHtml(d.coste)}</small>${!puesto && !hecha && (d.trofeos || ARM.PIEZA[id]) ? `<small>${textoTrofeos(id)}</small>` : ''}</button>`];
+  }))}</div>`).join('');
+  const hsig = H.ORDEN_HEROES.find((id) => !r.heroes.some((h) => h.tipo === id)), heroes = conResto('heroes', H.ORDEN_HEROES.map((id): [boolean, string] => {
     const d = H.HEROE[id], tiene = r.heroes.find((h) => h.tipo === id), no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
-    return `<button class="tropa ${tiene ? '' : no ? 'bloq' : ''}" data-rey="heroe" data-v="${id}" data-test="heroe-${id}" ${tiene || no ? 'disabled' : ''}><img src="${spriteU[('heroe_' + id) as TipoU][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${d.desc}</small><small>${tiene ? (tiene.caido > RLJ.ahora() ? `Herido: vuelve en ${Math.ceil((tiene.caido - RLJ.ahora()) / 1000)} s` : 'Te acompaña') : no || costeHtml(d.coste)}</small></span></button>`;
-  }).join('');
-  morfo($('rey-cuerpo'), `
-    <div class="dato">Nivel <b>${nv}</b> · ${r.xp} XP${nv < H.NIVEL_MAX ? ` (siguiente: ${sig})` : ''} · +${H.bonoNivel(nv).vida} vida, +${H.bonoNivel(nv).ataque} ataque</div>
+    return [!!tiene || !no || id === hsig, `<button class="tropa ${tiene ? '' : no ? 'bloq' : ''}" data-rey="heroe" data-v="${id}" data-test="heroe-${id}" ${tiene || no ? 'disabled' : ''}><img src="${spriteU[('heroe_' + id) as TipoU][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${d.desc}</small><small>${tiene ? (tiene.caido > RLJ.ahora() ? `Herido: vuelve en ${Math.ceil((tiene.caido - RLJ.ahora()) / 1000)} s` : 'Te acompaña') : no || costeHtml(d.coste)}</small></span></button>`];
+  }), 'por reclutar', 'tropas');
+  const pts = HL.puntosLibres(eco, nv), era = E.eraDe(eco), leg = legendariosHtml(), corte = leg.indexOf('<h3', 5), fin = estado.final, noche = estado.noche, I = iconoUI;
+  const L: Apartado[] = [
+    { id: 'rey', ico: iconoCorona, nombre: 'El Rey', dato: `nivel ${nv}`, ojo: pts > 0, html: () => `<div class="dato">Nivel <b>${nv}</b> · ${r.xp} XP${nv < H.NIVEL_MAX ? ` (siguiente: ${sig})` : ''} · +${H.bonoNivel(nv).vida} vida, +${H.bonoNivel(nv).ataque} ataque</div>
     <div class="progreso"><div style="width:${nv < H.NIVEL_MAX ? Math.round(((r.xp - ant) / Math.max(1, sig - ant)) * 100) : 100}%"></div></div>
-    <div class="fila"><button data-rey="arbol" class="${HL.puntosLibres(eco, nv) > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${HL.puntosLibres(eco, nv) > 0 ? ` · ${HL.puntosLibres(eco, nv)} punto(s) por gastar` : ''}</button></div>
-    ${plegar(finalHtml() + analesHtml() + corteHtml() + edictosHtml() + legendariosHtml() + campanasHtml() + retosHtml() + fortalezasHtml())}
+    <div class="fila"><button data-rey="arbol" class="${pts > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${pts > 0 ? ` · ${pts} ${pts > 1 ? 'puntos' : 'punto'} por gastar` : ''}</button></div>
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
-    <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>
-    <h3 class="tec-titulo">Aspecto</h3>
+    <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>` },
+    { id: 'equipo', ico: I('espadas'), nombre: 'Equipo', dato: r.equipo.arma ? H.EQUIPO[r.equipo.arma]?.nombre : 'sin arma', html: () => `<h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>${arsenalReyHtml(nv)}` },
+    { id: 'heroes', ico: I('escudo'), nombre: 'Héroes', dato: `${r.heroes.length} de ${H.ORDEN_HEROES.length}`, html: () => `<h3 class="tec-titulo">Héroes</h3>${heroes}${(noche.guardianes ?? []).length || (noche.esquirlas ?? 0) > 0 || diaReino() >= 10 ? leg.slice(0, corte) : '<p class="sub">Los guardianes legendarios llegan con la primera luna roja (día 10).</p>'}` },
+    { id: 'gobierno', ico: I('pergamino'), nombre: 'Corte y leyes', dato: `${estado.edictos.activos.length} de ${ED.maxEdictos(era)} edictos`, ojo: !!estado.traiciones.conjura, html: () => edictosHtml() + corteHtml() },
+    { id: 'guerras', ico: I('bandera'), nombre: 'Campañas', dato: estado.campanas.activa ? 'una en marcha' : `${estado.campanas.hechas.length} hechas`, html: () => campanasHtml() + pliegue('fortalezas', `Fortalezas de los clanes · ${estado.clanesCaidos.length}/${HO.CLANES.length}`, sinTitulo(fortalezasHtml())) + pliegue('retos', 'Modo reto', sinTitulo(retosHtml())) },
+    { id: 'memoria', ico: I('libro'), nombre: 'Crónica y logros', dato: `${(estado.logros.hechos ?? []).length} logros`, html: () => analesHtml() + panelLogros() + pliegue('bestiario', 'Bestiario completo · mejoras permanentes', sinTitulo(leg.slice(corte))) },
+    { id: 'aspecto', ico: I('linaje'), nombre: 'Aspecto', html: () => `<h3 class="tec-titulo">Aspecto</h3>
     <div class="dato">Capa: ${colores('capa')}</div>
     <div class="dato">Estandarte: ${colores('estandarte')}</div>
     <div class="dato">Corona: ${(['oro', 'hierro', 'laton', 'eter'] as const).map((c) => `<button class="mini ${r.aspecto.corona === c ? 'primario' : ''}" data-rey="corona" data-v="${c}">${{ oro: 'Oro', hierro: 'Hierro', laton: 'Latón', eter: 'Éter' }[c]}</button>`).join('')}</div>
-    ${blasonHtml()}
-    <h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>${arsenalReyHtml(nv)}
-    <h3 class="tec-titulo">Héroes</h3><div class="tropas">${heroes}</div>${panelLogros()}`);
+    ${blasonHtml()}` },
+    // la coronación y el asedio final, cuando ya se ven cerca
+    ...(era >= 4 || fin.coronado || fin.asedio || fin.victoria ? [{ id: 'final', ico: I('trono'), nombre: 'El final', dato: fin.victoria ? 'vencido' : 'coronación y asedio', html: () => finalHtml() }] : []),
+  ];
+  morfo($('rey-cuerpo'), apartados('rey', L, aptRey));
 }
+let aptRey = 'rey';
+const sinTitulo = (h: string) => h.replace(/^\s*<h([34])[^>]*>[\s\S]*?<\/h\1>/, '');
 // v0.99.25: edictos del Rey (leyes con ventaja y desventaja)
 function edictosHtml() {
   const ed = estado.edictos, era = E.eraDe(estado.eco), ahora = RLJ.ahora(), max = ED.maxEdictos(era);
-  const cartas = ED.ORDEN_EDICTOS.map((id) => {
+  const cartas = conResto('edictos', ED.ORDEN_EDICTOS.map((id): [boolean, string] => {
     const d = ED.def(id), vigor = ed.activos.includes(id), no = vigor ? null : ED.motivoNo(ed, id, era, estado.eco.rec.oro, ahora);
-    return `<button class="tec ${vigor ? 'hecha' : no ? 'bloq' : ''}" data-rey="${vigor ? 'derogar' : 'edicto'}" data-v="${id}" data-test="edicto-${id}" ${!vigor && no ? 'disabled' : ''}><b>${vigor ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${ED.textoEf(d.ef)}</small><small>${vigor ? 'En vigor · pulsa para derogar' : no ?? `Proclamar · ${ED.costeProclamar(era).oro} oro`}</small></button>`;
-  }).join('');
-  return `<h3 class="tec-titulo">📜 Edictos del Rey · ${ed.activos.length}/${max}</h3><p class="sub">Leyes con ventaja y desventaja. Puedes tener ${max} a la vez (más en eras siguientes). Derogar es gratis; proclamar cuesta oro y hay que esperar entre una ley y otra.</p><div class="arbol-tec">${cartas}</div>`;
+    return [vigor || !no || !/era/i.test(no), `<button class="tec ${vigor ? 'hecha' : no ? 'bloq' : ''}" data-rey="${vigor ? 'derogar' : 'edicto'}" data-v="${id}" data-test="edicto-${id}" ${!vigor && no ? 'disabled' : ''}><b>${vigor ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${ED.textoEf(d.ef)}</small><small>${vigor ? 'En vigor · pulsa para derogar' : no ?? `Proclamar · ${ED.costeProclamar(era).oro} oro`}</small></button>`];
+  }), 'en otras eras', 'arbol-tec');
+  return `<h3 class="tec-titulo">📜 Edictos del Rey · ${ed.activos.length}/${max}</h3><p class="sub">Leyes con ventaja y desventaja. Puedes tener ${max} a la vez (más en eras siguientes). Derogar es gratis; proclamar cuesta oro y hay que esperar entre una ley y otra.</p>${cartas}`;
 }
 // v0.99.20: editor del blasón (bandera pintada a mano, colores del Rey y pintura del ejército)
 let pincel = 4, cubo = false;
@@ -4913,6 +4922,7 @@ function textoTrofeos(id: string) {
 $('b-corona').addEventListener('click', abrirRey);
 $('b-cerrar-rey').addEventListener('click', cerrarRey);
 $('dlg-rey').addEventListener('click', (e) => {
+  { const ap = pulsado('rey', e.target as HTMLElement); if (ap) { aptRey = ap; A.sonar('clic'); firmaRey = ''; pintarRey(); return; } }
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-rey]');
   if (!b || b.disabled) return;
   const r = estado.reino, que = b.dataset.rey!, v = b.dataset.v ?? '';
@@ -7884,10 +7894,11 @@ function arsenalReyHtml(nv: number) {
   const grupos = (hu: 'arma' | 'armadura', fusion = false) => {
     const por = new Map<string, AR2.PiezaRey[]>();
     for (const p of AR2.PIEZAS_REY) if (p.hueco === hu && !!p.receta === fusion && (!p.unica || tiene.has(p.id))) { const l = por.get(p.tipo) ?? []; l.push(p); por.set(p.tipo, l); }
-    return [...por].map(([t, l]) => {
+    return conResto('ars-' + hu + fusion, [...por].map(([t, l]): [boolean, string] => {
       const n = l.filter((p) => tiene.has(p.id)).length, abierto = l.some((p) => r.equipo[hu] === p.id);
-      return `<details class="grupo-rey"${abierto ? ' open' : ''}><summary><img src="${iconoPieza(l[l.length - 1].id)}" alt=""> <b>${AR2.nombreTipo(t)}</b> ${n}/${l.length} <span class="tenue">· ${esc(AR2.descTipo(t))}</span></summary><div class="piezas-rey">${l.sort((a, b) => a.rareza - b.rareza || a.nivel - b.nivel).map(boton).join('')}</div></details>`;
-    }).join('');
+      if (!n && !seccionesAbiertas.has('ars-' + hu + fusion)) return [false, '']; // cientos de iconos: solo si se abre
+      return [n > 0, `<details class="grupo-rey"${abierto ? ' open' : ''}><summary><img src="${iconoPieza(l[l.length - 1].id)}" alt=""> <b>${AR2.nombreTipo(t)}</b> ${n}/${l.length} <span class="tenue">· ${esc(AR2.descTipo(t))}</span></summary><div class="piezas-rey">${l.sort((a, b) => a.rareza - b.rareza || a.nivel - b.nivel).map(boton).join('')}</div></details>`];
+    }), 'tipos por conseguir');
   };
   return `<h3 class="tec-titulo">⚔ Arsenal del Rey · ${mias}/${total}</h3><p class="sub">Cada TIPO de arma golpea a su manera (estocada, abanico, guadaña, aplastar, disparo…) y cada armadura para un tipo de daño. Se forjan con recursos de la ciudad y materiales del Confín; las míticas, solo de los jefes de mar. Colores: ${AR2.RAREZAS_ARS.map((n, i) => `<b style="color:${AR2.COLOR_RAREZA_ARS[i]}">${n}</b>`).join(' · ')}.</p>
     <div class="rama-t">Armas</div>${grupos('arma')}<div class="rama-t">Armas de fusión</div><p class="sub">Se funden con una ALEACIÓN de dos minerales, MADERA de una especie de árbol concreta (tala ese árbol: cada especie da la suya) y una pieza de un ANIMAL cazado (colmillo, pluma, escama o ala). Cada ingrediente cambia el arma: la madera ligera golpea más rápido, la pesada pega más, la flexible llega más lejos; los minerales y el animal le dan efectos. Tienes madera de ${Object.values(estado.equipo.maderas ?? {}).filter((n) => n > 0).length}/${AR.ESPECIES.length} especies.</p>${grupos('arma', true)}<div class="rama-t">Armaduras</div>${grupos('armadura')}`;
@@ -16910,13 +16921,15 @@ function entrarCueva(c: CU.Cueva) {
 }
 /** Secciones plegables del panel del Rey (recuerda cuáles dejaste abiertas). */
 const seccionesAbiertas = new Set<string>();
-function plegar(html: string) {
-  return html.split('<h3 class="tec-titulo">').filter((x) => x.trim()).map((parte) => {
-    const i = parte.indexOf('</h3>'), titulo = parte.slice(0, i), resto = parte.slice(i + 5), k = titulo.replace(/<[^>]+>/g, '').replace(/[^A-Za-zÁÉÍÓÚáéíóúñÑ ]/g, '').trim().split(/\s+/).slice(0, 2).join(' ');
-    return `<details class="plegable" data-k="${esc(k)}" ${seccionesAbiertas.has(k) ? 'open' : ''}><summary class="tec-titulo">${titulo}</summary>${resto}</details>`;
-  }).join('');
+/** Un apartado cerrado que recuerda si lo abriste (lo que no hace falta ver siempre). */
+function pliegue(k: string, titulo: string, resto: string) { return resto ? `<details class="plegable" data-k="${k}" ${seccionesAbiertas.has(k) ? 'open' : ''}><summary class="tec-titulo">${titulo}</summary>${resto}</details>` : ''; }
+/** Una lista larga: a la vista lo que se tiene o ya se puede; lo demás, detrás de «+N …». */
+function conResto(k: string, l: [ver: boolean, html: string][], que = 'por descubrir', caja = '') {
+  const v = l.filter((x) => x[0]).map((x) => x[1]).join(''), r = l.filter((x) => !x[0]);
+  const c = (h: string) => (caja && h ? `<div class="${caja}">${h}</div>` : h);
+  return c(v) + (r.length ? `<details class="plegable mas" data-k="${k}" ${seccionesAbiertas.has(k) ? 'open' : ''}><summary>+${r.length} ${que}</summary>${c(r.map((x) => x[1]).join(''))}</details>` : '');
 }
-$('dlg-rey').addEventListener('toggle', (e) => { const d = e.target as HTMLDetailsElement; if (!d.dataset?.k) return; if (d.open) seccionesAbiertas.add(d.dataset.k); else seccionesAbiertas.delete(d.dataset.k); }, true);
+document.addEventListener('toggle', (e) => { const d = e.target as HTMLDetailsElement; if (!d.dataset?.k) return; if (d.open) seccionesAbiertas.add(d.dataset.k); else seccionesAbiertas.delete(d.dataset.k); if (d.open && d.dataset.k.startsWith('ars-') && !d.querySelector('.grupo-rey')) { firmaRey = ''; pintarRey(); } }, true);
 // ---------------- v0.99.39: preparativos de defensa entre hordas ----------------
 const estacasHechas = new Set<number>();
 let canonT = 0;
@@ -17036,9 +17049,9 @@ function campanasHtml() {
     const cp = CP.porId(a.id)!, cerca = Math.hypot(a.lugar.x - estado.rey.x, a.lugar.y - estado.rey.y) < 7, [h, t] = CP.progreso(e, valorCampana, cerca);
     act = `<div class="carta"><b>📜 ${cp.nombre}</b> · paso ${a.paso + 1}/${cp.pasos.length}<p class="nota">${cp.pasos.map((p, i) => `${i < a.paso ? '✅' : i === a.paso ? '▶' : '⬜'} ${p.texto}${i === a.paso && p.t === 'contar' ? ` (${h}/${t})` : ''}`).join('<br>')}</p>${CP.pasoActual(e)!.t !== 'contar' ? `<p class="sub">El lugar está ${FO.rumbo(estado.rey, a.lugar)} del Rey (bandera dorada en el mapa).</p>` : ''}</div>`;
   }
-  const lista = CP.CAMPANAS.map((c) => { const no = CP.disponible(e, c.id, era), hecha = e.hechas.includes(c.id);
-    return `<button class="tec ${hecha ? 'hecha' : no ? 'bloq' : ''}" data-rey="campana" data-v="${c.id}" data-test="campana-${c.id}" ${no ? 'disabled' : ''}><b>${hecha ? '✓ ' : ''}${c.nombre}</b><small>${c.desc}</small><small>${c.pasos.length} pasos · premio ${c.premio.oro} oro y ${c.premio.esquirlas} esquirla${c.premio.esquirlas > 1 ? 's' : ''}</small><small>${no ?? 'Empezar campaña'}</small></button>`; }).join('');
-  return `<h3 class="tec-titulo">📜 Campañas · ${e.hechas.length}/${CP.CAMPANAS.length}</h3><p class="sub">Cadenas de misiones por región con un jefe al final. Una a la vez; cada paso cumplido paga oro.</p>${act}<div class="arbol-tec">${lista}</div>`;
+  const lista = conResto('campanas', CP.CAMPANAS.map((c): [boolean, string] => { const no = CP.disponible(e, c.id, era), hecha = e.hechas.includes(c.id);
+    return [hecha || !no || no === 'En curso', `<button class="tec ${hecha ? 'hecha' : no ? 'bloq' : ''}" data-rey="campana" data-v="${c.id}" data-test="campana-${c.id}" ${no ? 'disabled' : ''}><b>${hecha ? '✓ ' : ''}${c.nombre}</b><small>${c.desc}</small><small>${c.pasos.length} pasos · premio ${c.premio.oro} oro y ${c.premio.esquirlas} esquirla${c.premio.esquirlas > 1 ? 's' : ''}</small><small>${no ?? 'Empezar campaña'}</small></button>`]; }), 'más adelante', 'arbol-tec');
+  return `<h3 class="tec-titulo">📜 Campañas · ${e.hechas.length}/${CP.CAMPANAS.length}</h3><p class="sub">Cadenas de misiones por región con un jefe al final. Una a la vez; cada paso cumplido paga oro.</p>${act}${lista}`;
 }
 // ---------------- v0.99.28: fortalezas de clanes ----------------
 let fortCache: FO.Fortaleza[] | null = null;

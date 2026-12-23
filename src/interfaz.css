@@ -197,7 +197,7 @@ body:has(#maz-info:not([hidden])) :is(#lado-izq, #guia) { display: none !importa
 .rejilla-obj { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 .rejilla-obj .obj { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; background: #fbf8f1; border: 1px solid #e0d6c0; border-radius: 6px; text-align: center; font-size: 13px; }
 .rejilla-obj .obj span { font-size: 24px; line-height: 1; }
-#dlg-ciudadania .caja, #dlg-mochila .caja { width: min(900px, 96vw); max-width: 96vw; }
+#dlg-ciudadania .caja, #dlg-mochila .caja, #dlg-rey .caja { width: min(900px, 96vw); max-width: 96vw; }
 @media (max-width: 720px) {
   .apartados { grid-template-columns: 1fr; min-height: 0; }
   .apartados nav { flex-direction: row; overflow-x: auto; }
@@ -224,3 +224,4 @@ body:has(#maz-info:not([hidden])) :is(#lado-izq, #guia) { display: none !importa
 .bal-av { padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: #8a5a1a !important; font-size: 12px; text-decoration: underline; cursor: pointer; }
 #avisos-cuerpo { max-height: 56vh; overflow: auto; } #avisos-cuerpo .dato { border-left: 4px solid #d8cba8; } #avisos-cuerpo .bien { border-left-color: #5e9a3a; } #avisos-cuerpo .mal { border-left-color: #b0412e; } #avisos-cuerpo small { color: #8a7a5a; margin-right: 6px; }
 @media (pointer: coarse) { #aviso .toast { pointer-events: none; } } /* en el móvil el aviso no se come el arrastre (calles, mapa) */
+.plegable.mas > summary { cursor: pointer; padding: 7px 0; color: #8a5a1a; font-weight: 700; font-size: 13.5px; } .plegable.mas { border-top: 1px dashed #d8cba8; }
