@@ -294,7 +294,7 @@ import * as RDI from './render/dioses';
 import * as RTR from './render/retratos';
 import * as ART from './render/arte';
 import * as SF from './render/salasFamilia';
-import { animarEscenas, htmlEscena, ponerFranjas } from './render/arteEscenas';
+import { animarEscenas, encajarCine, htmlCine, htmlEscena, ponerFranjas } from './render/arteEscenas';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
@@ -13834,16 +13834,16 @@ function liberarArcana() {
 /** v0.99.423: carta con una escena ilustrada grande (era nueva, bodas, nacimientos…). Si no hay dibujo, no sale nada. */
 function cartaEscena(n: string, sub: string, titulo: string, texto: string) {
   const h = htmlEscena(n); if (!h || document.getElementById('carta-esc')) return;
-  const d = document.createElement('div'); d.id = 'carta-esc'; d.className = 'dlg';
-  d.innerHTML = `<div class="caja ce-caja">${h}<div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2><p>${esc(texto)}</p><button class="primario" data-test="carta-esc-ok">Continuar</button></div>`;
-  document.body.append(d); d.querySelector('button')!.onclick = () => d.remove(); d.querySelector('button')!.focus();
+  const d = document.createElement('div'); d.id = 'carta-esc'; d.className = 'dlg cine';
+  d.innerHTML = htmlCine(h, `<div class="cine-cuerpo"><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2><p>${esc(texto)}</p><div class="bot"><button class="primario" data-test="carta-esc-ok">Continuar</button></div></div>`);
+  document.body.append(d); encajarCine(d.querySelector('canvas')!); d.querySelector('button')!.onclick = () => d.remove(); d.querySelector('button')!.focus();
 }
 function cartaArcana(sub: string, titulo: string, texto: string, obj: string) {
-  const div = document.createElement('div'); div.id = 'carta-his';
-  div.innerHTML = `<div class="hoja">${htmlEscena('esc_rei_eter')}<img class="retr" src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt=""><div><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
-    <div class="sub" style="text-transform:none;letter-spacing:0">${esc(PAR.NOMBRE)}</div><p style="white-space:pre-line"></p><div class="obj">${esc(obj)}</div></div>
-    <div class="bot"><button class="primario" data-test="carta-arcana-ok">Continuar</button></div></div>`;
-  document.body.appendChild(div);
+  const div = document.createElement('div'); div.id = 'carta-his'; div.className = 'cine';
+  div.innerHTML = htmlCine(htmlEscena('esc_rei_eter'), `<img class="retr" src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt=""><div class="cine-cuerpo"><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
+    <div class="sub" style="text-transform:none;letter-spacing:0">${esc(PAR.NOMBRE)}</div><p style="white-space:pre-line"></p><div class="obj">${esc(obj)}</div>
+    <div class="bot"><button class="primario" data-test="carta-arcana-ok">Continuar</button></div></div>`);
+  document.body.appendChild(div); encajarCine(div.querySelector('canvas')!);
   const pEl = div.querySelector('p')!; let n = 0;
   const tipo = setInterval(() => { n = Math.min(texto.length, n + 3); pEl.textContent = texto.slice(0, n); if (n >= texto.length) clearInterval(tipo); }, 22);
   A.sonar('pagina', 0.6);
@@ -15372,11 +15372,11 @@ function urlDama(id: HIS.IdHist) { const f = RTR.DAMAS[id]; return f ? RTR.retra
 function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto: string, obj: string, triste = false, extras?: { texto: string; f: () => void } | { texto: string; f: () => void }[]) {
   const lista = extras ? (Array.isArray(extras) ? extras : [extras]) : [], extra = lista[0];
   const h = HIS.HISTORIAS[id], div = document.createElement('div');
-  div.id = 'carta-his';
-  div.innerHTML = `<div class="hoja">${htmlEscena('esc_rei_' + id)}<img class="retr" src="${urlDama(id)}" alt="" ${triste ? 'style="filter:grayscale(1) brightness(0.8)"' : ''}><div><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
-    <div class="sub" style="text-transform:none;letter-spacing:0">${esc(h.dama.nombre)}, ${esc(h.dama.titulo)}</div><p></p><div class="obj">${esc(obj)}</div></div>
-    <div class="bot">${lista.map((x, i) => `<button data-test="carta-his-extra${i ? i + 1 : ''}" style="margin-right:8px">${esc(x.texto)}</button>`).join('')}<button class="primario" data-test="carta-his-ok">${extra ? 'Más tarde' : 'Continuar ▶'}</button></div></div>`;
-  document.body.appendChild(div);
+  div.id = 'carta-his'; div.className = 'cine';
+  div.innerHTML = htmlCine(htmlEscena('esc_rei_' + id), `<img class="retr" src="${urlDama(id)}" alt="" ${triste ? 'style="filter:grayscale(1) brightness(0.8)"' : ''}><div class="cine-cuerpo"><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
+    <div class="sub" style="text-transform:none;letter-spacing:0">${esc(h.dama.nombre)}, ${esc(h.dama.titulo)}</div><p></p><div class="obj">${esc(obj)}</div>
+    <div class="bot">${lista.map((x, i) => `<button data-test="carta-his-extra${i ? i + 1 : ''}" style="margin-right:8px">${esc(x.texto)}</button>`).join('')}<button class="primario" data-test="carta-his-ok">${extra ? 'Más tarde' : 'Continuar'}</button></div></div>`);
+  document.body.appendChild(div); encajarCine(div.querySelector('canvas')!);
   const pEl = div.querySelector('p')!, btn = div.querySelector<HTMLButtonElement>('[data-test="carta-his-ok"]')!;
   lista.forEach((x, i) => { div.querySelector<HTMLButtonElement>(`[data-test="carta-his-extra${i ? i + 1 : ''}"]`)!.onclick = () => { n = texto.length; cerrar(); x.f(); }; });
   let n = 0; const tipo = setInterval(() => { n = Math.min(texto.length, n + 2); pEl.textContent = texto.slice(0, n); if (n >= texto.length) clearInterval(tipo); }, 22);
@@ -17424,7 +17424,7 @@ function abrirEscenaSaga(id: SG.IdSaga, titulo: string, lineas: SG.Linea[], fin:
   escSaga = { id, titulo, lineas: SG.lineasDe(lineas, estado.sagas.prog[id]?.marcas ?? []), i: 0, opciones, fin, esc: esce };
   teclas.clear(); let d = document.getElementById('dlg-saga');
   if (!d) {
-    d = document.createElement('div'); d.id = 'dlg-saga'; d.className = 'dlg'; document.body.append(d);
+    d = document.createElement('div'); d.id = 'dlg-saga'; d.className = 'dlg cine'; document.body.append(d);
     d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-sagadlg]'); if (b) seguirEscenaSaga(b.dataset.sagadlg!); });
   }
   d.hidden = false; A.sonar('menu-abrir'); pintarEscenaSaga();
@@ -17433,15 +17433,17 @@ function pintarEscenaSaga() {
   const d = document.getElementById('dlg-saga'), e = escSaga; if (!d || !e) return;
   const l = e.lineas[Math.min(e.i, e.lineas.length - 1)], ult = e.i >= e.lineas.length - 1, elegir = ult && !!e.opciones && e.op === undefined, img = l && l.q !== 'nar' ? urlSaga(l.q) : '';
   const cuesta = (o: SG.Opcion) => (o.coste ? ` <small>(${Object.entries(o.coste).map(([k, v]) => `${v} de ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(', ')})</small>` : '');
-  d.innerHTML = `<div class="caja saga-caja"><canvas class="saga-lam" width="${LSG.W}" height="${LSG.H}"></canvas><div class="sub">${esc(e.titulo)}</div><div class="saga-hab ${img ? '' : 'nar'}">${img ? `<img src="${img}" alt="">` : ''}<div>${l && l.q !== 'nar' ? `<b>${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p></div></div>
-    ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}>${i + 1}. ${esc(o.texto)}${cuesta(o)}</button>`).join('') : `<div class="fila"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
+  // v0.99.435: a pantalla completa; el lienzo se conserva entre frase y frase (la escena no parpadea) y solo cambia el recuadro de abajo
+  if (!d.querySelector('.saga-lam')) d.innerHTML = htmlCine(`<canvas class="saga-lam" width="${LSG.W}" height="${LSG.H}"></canvas>`, '');
+  d.querySelector('.cine-in')!.innerHTML = `${img ? `<img class="retr" src="${img}" alt="">` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
+    ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}>${i + 1}. ${esc(o.texto)}${cuesta(o)}</button>`).join('') : `<div class="bot"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
   pintarLaminaSaga();
 }
 /** v0.99.377: ilustración animada del capítulo, encima del texto. */
 let lamSagaT = 0;
 function pintarLaminaSaga() {
   clearTimeout(lamSagaT); const lz = document.querySelector<HTMLCanvasElement>('#dlg-saga .saga-lam'); if (!escSaga || !lz) return;
-  LSG.pintarLamina(lz, escSaga.id, escSaga.esc ?? 0, performance.now() / 1000); lamSagaT = window.setTimeout(pintarLaminaSaga, 125);
+  encajarCine(lz); LSG.pintarLamina(lz, escSaga.id, escSaga.esc ?? 0, performance.now() / 1000); lamSagaT = window.setTimeout(pintarLaminaSaga, 125);
 }
 function seguirEscenaSaga(que: string) {
   const e = escSaga; if (!e) return;
@@ -18012,9 +18014,10 @@ function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   A.sonar('derrota'); A.musicaBatalla(false);
   const c = estado.ciudad, pb = estado.pueblo, min = Math.round(pb.reloj / 60);
   $('dlg-fin').querySelector('h2')!.textContent = tipo === 'dinastia' ? 'Fin de la dinastía' : 'Has perdido el trono'; // v0.99.238
-  $('fin-cuerpo').innerHTML = `${htmlEscena(tipo === 'dinastia' ? 'esc_funeral' : 'esc_derrota')}<p class="fin-motivo">${motivo}</p>
+  { const df = $('dlg-fin'), z = document.createElement('div'); df.querySelector('.cine-esc')?.remove(); df.classList.add('cine'); z.className = 'cine-esc'; z.innerHTML = htmlEscena(tipo === 'dinastia' ? 'esc_funeral' : 'esc_derrota'); df.prepend(z); z.nextElementSibling!.className = 'cine-txt fin-partida'; } // v0.99.435: a pantalla completa
+  $('fin-cuerpo').innerHTML = `<p class="fin-motivo">${motivo}</p>
     <p>${tipo === 'dinastia' ? `Sin nadie que herede la corona, <b>${esc(estado.reino.linaje.imperio ?? c?.nombre ?? 'tu reino')}</b> se deshace en luchas por el trono.` : `El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.`}</p>
-    <p class="dato">👥 Récord de vecinos: <b>${pb.popMax}</b> · 🏰 Castillo nivel <b>${c?.nivel ?? 1}</b> · ⏳ Reinado: <b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b></p>
+    <p class="dato">Récord de vecinos: <b>${pb.popMax}</b> · Castillo nivel <b>${c?.nivel ?? 1}</b> · Reinado: <b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b></p>
     <p class="nota">${tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Harén / corte, o en las historias de los reinos). Con esposa, si el Rey muere, su hijo toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
   $('dlg-fin').hidden = false;
 }
@@ -19224,6 +19227,8 @@ async function iniciar() {
 
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
+  /** v0.99.435 (pruebas): enseña una escena a pantalla completa: 'carta' (con el nombre del dibujo), 'historia' (reino), 'saga' (id, paso) o 'fin' */
+  verEscena: (que: 'carta' | 'historia' | 'saga' | 'fin', n = '', k = 0) => { if (que === 'carta') cartaEscena(n || 'esc_boda', 'Boda real', 'Ysara de Marfil', 'Las campanas suenan en los dos reinos.'); else if (que === 'historia') { const h = HIS.HISTORIAS[(n || 'jade') as HIS.IdHist]; mostrarCartaHistoria((n || 'jade') as HIS.IdHist, `${h.titulo} · Capítulo 1`, h.caps[0].titulo, h.caps[0].texto, 'Objetivo de prueba'); } else if (que === 'saga') { const s = SGD.SAGAS[(n || 'mar') as SG.IdSaga], ps = s.pasos[k]; abrirEscenaSaga(s.id, `${s.titulo} · ${ps.titulo}`, ps.escena.lineas, () => {}, ps.escena.opciones, k as LSG.Escenario); } else gameOver('Motivo de prueba.', 'dinastia'); },
   fotoGuia, iconoUI, // para scripts/guia-jugador.mjs
   trozos: () => CT.estado(), // v0.99.371
   his: { ctx: () => ctxHistoria(), flecha: () => lugarFlecha(), lugar: (i: string, d: HIS.Donde) => lugarHistoria(i, d), k: () => estado.emerg.his }, // pruebas de los modos historia

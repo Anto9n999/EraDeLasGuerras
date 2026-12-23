@@ -3,7 +3,7 @@
  *  y si la imagen no carga (sin conexión) también: el juego nunca se queda sin cara. */
 import INDICE from './arteIndice.json';
 export const T = 128;
-const idx = INDICE as { cols: number; retratos: string[]; laminas: string[]; /** [clave, centro de la cabeza respecto al medio, altura de la cabeza] */ figuras?: [string, number, number][]; figCols?: number };
+const idx = INDICE as { /** huella de cada hoja: si cambia un dibujo, el navegador la vuelve a pedir */ v?: string; vf?: string; cols: number; retratos: string[]; laminas: string[]; /** [clave, centro de la cabeza respecto al medio, altura de la cabeza] */ figuras?: [string, number, number][]; figCols?: number };
 const pos = new Map(idx.retratos.map((k, i) => [k, i])), lams = new Set(idx.laminas);
 const BASE = import.meta.env.BASE_URL ?? './';
 let hoja: HTMLImageElement | null = null, espera: Promise<void> | null = null;
@@ -12,7 +12,7 @@ const imagen = (u: string) => new Promise<HTMLImageElement | null>((si) => { con
 /** Carga la hoja de retratos (una vez). Nunca falla ni bloquea más de `max` ms. */
 export function cargarArte(max = 6000): Promise<void> {
   if (typeof Image === 'undefined') return Promise.resolve();
-  espera ??= imagen(`${BASE}arte/retratos.webp?v=128-${idx.retratos.length}`).then((i) => { hoja = i; });
+  espera ??= imagen(`${BASE}arte/retratos.webp?v=${idx.v ?? idx.retratos.length}`).then((i) => { hoja = i; });
   return Promise.race([espera, new Promise<void>((si) => setTimeout(si, max))]);
 }
 export const arteListo = () => !!hoja;
@@ -39,6 +39,6 @@ let hojaF: HTMLImageElement | null = null, pidiendo = false;
 export const hayFigura = (k: string) => figs.has(k);
 export function figura(k: string): { hoja: HTMLImageElement; x: number; y: number; cx: number; cy: number } | null {
   const f = figs.get(k); if (!f) return null;
-  if (!hojaF) { if (!pidiendo) { pidiendo = true; void imagen(`${BASE}arte/figuras.webp?v=${figs.size}`).then((i) => { hojaF = i; }); } return null; }
+  if (!hojaF) { if (!pidiendo) { pidiendo = true; void imagen(`${BASE}arte/figuras.webp?v=${idx.vf ?? figs.size}`).then((i) => { hojaF = i; }); } return null; }
   const n = idx.figCols ?? 8; return { hoja: hojaF, x: (f.i % n) * figTam.w, y: Math.floor(f.i / n) * figTam.h, cx: f.cx, cy: f.cy };
 }

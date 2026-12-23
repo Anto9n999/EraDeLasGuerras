@@ -12,4 +12,7 @@ describe('salas del palacio con su gente', () => {
   it('tiñe solo el pelo azul: la piel, el blanco y el rojo se quedan', () => {
     const d = new Uint8ClampedArray([40, 80, 220, 255, 240, 200, 170, 255, 250, 250, 255, 255, 200, 30, 40, 255]); tenir(d, '#7a4a22'); expect(d[0]).toBeGreaterThan(d[2]); expect([...d.slice(4)]).toEqual([240, 200, 170, 255, 250, 250, 255, 255, 200, 30, 40, 255]);
   });
+  it('los brillos celestes del pelo también se tiñen; un gris azulado de la ropa, no', () => {
+    const d = new Uint8ClampedArray([0, 240, 255, 255, 60, 190, 250, 255, 184, 190, 224, 255]); tenir(d, '#6a3a1c'); for (const i of [0, 4]) expect(d[i]).toBeGreaterThan(d[i + 2]); expect([...d.slice(8)]).toEqual([184, 190, 224, 255]);
+  });
 });
