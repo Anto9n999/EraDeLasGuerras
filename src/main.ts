@@ -292,6 +292,8 @@ import { iconoArmaMaz } from './render/iconosArmasMaz';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
 import * as RTR from './render/retratos';
+import * as ART from './render/arte';
+import { animarEscenas, htmlEscena, ponerFranjas } from './render/arteEscenas';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
@@ -807,7 +809,7 @@ let evActual: { ev: EV.EventoEst; hasta: number } | null = null;
 let gActual: ReturnType<typeof EG.globalEn> = null;
 let gAvisadoProx = 0, gAnunciado = 0;
 /** Para las pruebas: forzar el tiempo y la luz. */
-const climaForzado: { tiempo?: CL.Tiempo; luz?: number; estacion?: CL.Estacion } = {};
+const climaForzado: { tiempo?: CL.Tiempo; luz?: number; hora?: number; estacion?: CL.Estacion } = {};
 const estAhora = (): CL.Estacion => climaForzado.estacion ?? CL.estacionDe(RLJ.ahora());
 const FRIOS = new Set<number>([T.TUNDRA, T.GLACIAR, T.CUMBRE, T.BOSQUE_ESCARCHA, T.TURBERA_HELADA, T.AGUJAS_HIELO, T.ESTEPA_MAMUT]);
 /** v0.99.183: zona de clima de cada bioma (tormentas de arena, ventiscas y monzones). */
@@ -4399,7 +4401,7 @@ function fichaMadre(h: HJ.Hijo): RTR.Ficha {
 function retratoHijo(h: HJ.Hijo, px = 84) {
   const k = 'hijo:' + h.id + (HJ.esBebe(h) ? ':b' : ''); let u = retratosHTML.get(k);
   if (!u) { const m = fichaMadre(h); u = (HJ.esBebe(h) ? RTR.retratoBebe(m, h.mujer, String(h.id)) : RTR.retrato(RTR.fichaHijo(m, h.mujer, h.id * 7 + h.nombre.length), k)).toDataURL(); retratosHTML.set(k, u); }
-  return `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px">`;
+  return `<img src="${u}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px">`;
 }
 function htmlDormitorio(l: HR.Consorte[]): string {
   const carta = (c: HR.Consorte) => {
@@ -8678,6 +8680,7 @@ $('panel-ed').addEventListener('click', (e) => {
         A.sonar('victoria');
         avisar(`¡Tu pueblo entra en la ${E.ERAS[E.eraDe(eco) - 1].nombre}! ${E.ERAS[E.eraDe(eco) - 1].lema}`, 'bien');
         anotarCronica('era', E.ERAS[E.eraDe(eco) - 1].nombre);
+        cartaEscena(`esc_era${E.eraDe(eco)}`, 'Nueva era', E.ERAS[E.eraDe(eco) - 1].nombre, E.ERAS[E.eraDe(eco) - 1].lema);
         avisar('🧭 Nueva era, nuevo camino: elige en el castillo si tu reino crece como ciudad, ejército o comercio.', 'bien');
         firmaMenu = ''; firmaPanel = '';
       }
@@ -8712,6 +8715,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'boda-pn': { const id = el.dataset.p as RH.IdHielo, co = estado.emerg.cor, esp = CRT.casarNorte(co, id); if (!esp) break;
       const d = CRT.DEF[esp.origen]; estado.eco.rec.oro += d.dote; if (!estado.emerg.his.reina && !co.reina) co.reina = esp.origen;
       A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 160); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡BODA EN EL NORTE!', '#bfe8ff', true);
+      cartaEscena('esc_boda', 'Boda real', `${esp.nombre}, ${d.titulo}`, 'Las campanas suenan en los dos reinos.');
       avisar(`💍 El Rey se casa con ${esp.nombre}, ${d.titulo}. Su reino celebra la unión con una dote de ${d.dote} oro. ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
       firmaImperios = ''; firmaHarem = ''; firmaPanel = ''; guardar(); break; }
     case 'campos': if (b?.tipo === 'granja') elegirCampos(b.id); break;
@@ -10606,7 +10610,7 @@ function dibujar3D(dt: number) {
   const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = eraVista(), e = esc3(), ahora = performance.now(), sReal = cam.s;
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   const sit = preparar3D(dt);
-  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round(h * 20) + luz * 1000; if (cam.y >= M.Y_SUP) sol3 = -1; else if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h, luz); } }
+  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round((climaForzado.hora ?? h) * 20) + luz * 1000; if (cam.y >= M.Y_SUP) sol3 = -1; else if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.hora ?? (climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h), luz); } }
   MP.ponerProyeccion(null);
   // 1) la capa del suelo: calles, parcelas, barrios, planos y mapas de información
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null;
@@ -10671,7 +10675,7 @@ let fOcup3 = '', tVia3 = 0, viaXY: [number, number, number] = [1e9, 0, 0], via3:
 function dibujarLejos3D() {
   const v = v3l!, c = estado.ciudad, s = cam.s, eds = estado.eco.edificios, era = eraVista(), ahora = performance.now(), calles = caminosSet();
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
-  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round(h * 20) + luz * 1000; v.bajoTierra(cam.y >= M.Y_SUP); if (cam.y >= M.Y_SUP) { sol3 = -1; v.ponerSol([0.21, 0.58, 0.79], 1); } else { if (k !== sol3) { sol3 = k; v3d!.motor.ponerSol(climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h, luz); } v.ponerSol(v3d!.motor.solAhora(), luz); } }
+  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round((climaForzado.hora ?? h) * 20) + luz * 1000; v.bajoTierra(cam.y >= M.Y_SUP); if (cam.y >= M.Y_SUP) { sol3 = -1; v.ponerSol([0.21, 0.58, 0.79], 1); } else { if (k !== sol3) { sol3 = k; v3d!.motor.ponerSol(climaForzado.hora ?? (climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h), luz); } v.ponerSol(v3d!.motor.solAhora(), luz); } }
   MP.ponerProyeccion(null); v.mirar(cam.x, cam.y, s, cam.W, cam.H, dpr);
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null, ajenas = vecinasEnVista().filter((q) => visto(q.x, q.y)), chica = v.cam.k > 2.4;
   // 1) lo que va pintado en el suelo: calles, territorios, planos y mapas de información
@@ -13557,7 +13561,7 @@ function panelSantuario(b: Edificio) {
   const elegir = rend.map((id) => { const p = PN.PANTEONES[id]; return `<button data-acc="panteon" data-p="${id}" ${s.panteon === id ? 'disabled' : ''} title="${p.desc}">${RH.DEF_HIELO[id].icono} ${p.nombre}</button>`; }).join(' ');
   if (!s.panteon) return `<div class="dato">✶ Elige a qué panteón del norte honra este santuario (solo los de los reinos que se te han rendido):</div><div class="acciones">${elegir}</div>`;
   const p = PN.PANTEONES[s.panteon], ok = PN.bendice(s, ahora), otro = estado.eco.edificios.some((o) => o.id !== b.id && o.tipo === 'santuario_norte' && o.obra <= 0 && o.sant?.panteon === s.panteon && PN.bendice(o.sant!, ahora));
-  return `<div class="dato" style="text-align:center"><img src="${retratoPanteon(s.panteon).toDataURL()}" alt="" style="width:430px;max-width:100%;image-rendering:pixelated;border-radius:6px"><br><b>${p.nombre}</b> · <i>«${p.lema}»</i></div>
+  return `<div class="dato" style="text-align:center">${htmlEscena('esc_pan_' + s.panteon) || `<img src="${retratoPanteon(s.panteon).toDataURL()}" alt="" style="width:430px;max-width:100%;image-rendering:pixelated;border-radius:6px"><br>`}<b>${p.nombre}</b> · <i>«${p.lema}»</i></div>
     <div class="dato"><small>${p.desc}</small></div>
     <div class="dato"><small>${p.miembros.map((m) => `<b>${m.titulo}</b>: ${m.rasgo}`).join(' · ')}</small></div>
     <div class="dato">${ok ? `✔ <b>Bendición activa</b>: ${p.textoEfecto}${otro ? ' <small>(ya la da otro santuario: no se suma dos veces)</small>' : ''} · ${Math.ceil(((s.hasta ?? 0) - ahora) / 60000)} min de ofrenda pagada` : `⏸ Bendición en pausa: faltan ofrendas (${IG.textoMat(p.ofrenda)} cada ${PN.CICLO_OFRENDA / 60} min). Tráelas de tus colonias del norte.`}</div>
@@ -13703,9 +13707,16 @@ function liberarArcana() {
   A.sonar('victoria', 0.8);
   cartaArcana('Imperio topo · la Ciudadela ha caído', 'Una princesa en la celda más honda', PAR.TEXTO_LIBERADA, 'Ve al Pabellón de las Princesas para conocer sus caprichos.');
 }
+/** v0.99.423: carta con una escena ilustrada grande (era nueva, bodas, nacimientos…). Si no hay dibujo, no sale nada. */
+function cartaEscena(n: string, sub: string, titulo: string, texto: string) {
+  const h = htmlEscena(n); if (!h || document.getElementById('carta-esc')) return;
+  const d = document.createElement('div'); d.id = 'carta-esc'; d.className = 'dlg';
+  d.innerHTML = `<div class="caja ce-caja">${h}<div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2><p>${esc(texto)}</p><button class="primario" data-test="carta-esc-ok">Continuar</button></div>`;
+  document.body.append(d); d.querySelector('button')!.onclick = () => d.remove(); d.querySelector('button')!.focus();
+}
 function cartaArcana(sub: string, titulo: string, texto: string, obj: string) {
   const div = document.createElement('div'); div.id = 'carta-his';
-  div.innerHTML = `<div class="hoja"><img class="retr" src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt=""><div><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
+  div.innerHTML = `<div class="hoja">${htmlEscena('esc_rei_eter')}<img class="retr" src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt=""><div><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
     <div class="sub" style="text-transform:none;letter-spacing:0">${esc(PAR.NOMBRE)}</div><p style="white-space:pre-line"></p><div class="obj">${esc(obj)}</div></div>
     <div class="bot"><button class="primario" data-test="carta-arcana-ok">Continuar</button></div></div>`;
   document.body.appendChild(div);
@@ -13720,7 +13731,7 @@ function ctxPA(): PAR.CtxPA { return { mineral: (id) => estado.z5.minerales[id] 
 const nomMatPA = (m: IG.IdMat) => `${IG.MATERIALES[m].icono} ${IG.MATERIALES[m].nombre}`, nomItemPA = (id: FL.IdItem) => `${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre}`;
 function panelArcana() {
   const e = paEst(), co = estado.emerg.cor, casada = CRT.casada(co, PAR.ORIGEN);
-  const img = `<img src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt="" width="96" height="96" style="image-rendering:pixelated;border-radius:6px;float:left;margin-right:8px">`;
+  const img = `<img src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt="" width="128" height="128" style="image-rendering:pixelated;border-radius:6px;float:left;margin-right:8px">`;
   const cab = `<h3 class="tec-titulo">La princesa del subsuelo</h3><div class="dato" style="overflow:hidden">${img}<b>${PAR.NOMBRE}</b>, ${casada ? PAR.TITULO : PAR.TITULO_CAUTIVA}<br><small>${PAR.DESC}</small><br><small>Como Reina: ${PAR.TEXTO_BONO} (consorte: un tercio). La mejor esposa del juego.</small>`;
   if (!e.libre) return `${cab}<br><small>Dicen que el Emperador de Hondura guarda a alguien en la celda más honda de su Ciudadela, en el centro del imperio topo de la Z5.</small></div>`;
   if (casada) return `${cab}<br><b>Es tu esposa.</b></div>`;
@@ -14239,7 +14250,7 @@ function panelPabellon() {
   const ICON: Record<PRN.Pieza, string> = { ramo: '💐 El ramo', cabeza: '💀 La cabeza', vestido: '👗 El vestido' };
   const filas = PRN.ORDEN_PRINCESAS.map((id) => {
     const p = PRN.PRINCESAS[id], en = e.enc[id];
-    const cab = `<div class="dato" style="overflow:hidden"><img src="${retratoPrincesa(id).toDataURL()}" alt="" width="72" height="72" style="image-rendering:pixelated;border-radius:6px;float:left;margin-right:8px"><b>${p.nombre}</b>, ${p.titulo} <small>(${RH.DEF_HIELO[id].icono} ${RH.DEF_HIELO[id].nombre})</small><br><small>${p.desc}</small><br><small>👑 Como Reina: ${p.textoBono} (consorte: un tercio).</small>`;
+    const cab = `<div class="dato" style="overflow:hidden"><img src="${retratoPrincesa(id).toDataURL()}" alt="" width="128" height="128" style="image-rendering:pixelated;border-radius:6px;float:left;margin-right:8px"><b>${p.nombre}</b>, ${p.titulo} <small>(${RH.DEF_HIELO[id].icono} ${RH.DEF_HIELO[id].nombre})</small><br><small>${p.desc}</small><br><small>👑 Como Reina: ${p.textoBono} (consorte: un tercio).</small>`;
     if (c.casada(id)) return `${cab}<br>💍 <b>Es tu esposa.</b></div>`;
     if (!en) { const no = PRN.motivoPedir(e, id, c); return `${cab}<br><button class="mini ${no ? '' : 'primario'}" data-acc="pedir-mano" data-p="${id}" ${no ? 'disabled' : ''}>💌 Pedir su mano</button>${no ? ` <small>${esc(no)}</small>` : ''}</div>`; }
     const piezas = PRN.PIEZAS.map((pz) => {
@@ -15234,7 +15245,7 @@ function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto
   const lista = extras ? (Array.isArray(extras) ? extras : [extras]) : [], extra = lista[0];
   const h = HIS.HISTORIAS[id], div = document.createElement('div');
   div.id = 'carta-his';
-  div.innerHTML = `<div class="hoja"><img class="retr" src="${urlDama(id)}" alt="" ${triste ? 'style="filter:grayscale(1) brightness(0.8)"' : ''}><div><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
+  div.innerHTML = `<div class="hoja">${htmlEscena('esc_rei_' + id)}<img class="retr" src="${urlDama(id)}" alt="" ${triste ? 'style="filter:grayscale(1) brightness(0.8)"' : ''}><div><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
     <div class="sub" style="text-transform:none;letter-spacing:0">${esc(h.dama.nombre)}, ${esc(h.dama.titulo)}</div><p></p><div class="obj">${esc(obj)}</div></div>
     <div class="bot">${lista.map((x, i) => `<button data-test="carta-his-extra${i ? i + 1 : ''}" style="margin-right:8px">${esc(x.texto)}</button>`).join('')}<button class="primario" data-test="carta-his-ok">${extra ? 'Más tarde' : 'Continuar ▶'}</button></div></div>`;
   document.body.appendChild(div);
@@ -15313,14 +15324,14 @@ $('his-hud').addEventListener('click', (e) => {
 const retratosHTML = new Map<string, string>();
 function retratoDama(id: HIS.IdHist, px = 40) {
   let u = retratosHTML.get(id); if (!u) { const f = RTR.DAMAS[id]; u = f ? RTR.retrato(f, 'dama:' + id).toDataURL() : ''; retratosHTML.set(id, u); }
-  return u ? `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">` : HIS.HISTORIAS[id].dama.retrato;
+  return u ? `<img src="${u}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">` : HIS.HISTORIAS[id].dama.retrato;
 }
 function retratoCorte(origen: string, nombre: string, px = 40) {
-  if (origen === PAR.ORIGEN) return `<img src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.332
-  const rn = PRN.reinoDeOrigen(origen); if (rn) return `<img src="${retratoPrincesa(rn).toDataURL()}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.169
+  if (origen === PAR.ORIGEN) return `<img src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.332
+  const rn = PRN.reinoDeOrigen(origen); if (rn) return `<img src="${retratoPrincesa(rn).toDataURL()}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.169
   const k = 'corte:' + origen + ':' + nombre; let u = retratosHTML.get(k);
   if (!u) { u = RTR.retrato(RTR.fichaCorte(origen, nombre), k).toDataURL(); retratosHTML.set(k, u); }
-  return `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`;
+  return `<img src="${u}" alt="" width="${px}" height="${px}" style="vertical-align:middle;border-radius:4px;margin-right:4px">`;
 }
 /** v0.99.148: «a unas N casillas al Noreste» desde el Rey. */
 function rumboA(x: number, y: number): string {
@@ -15450,7 +15461,7 @@ function pintarPanteon() {
     const prog = r.t === 'caza' ? ` · presas ${Math.min(r.n, pa.cazas - cu.caza0)}/${r.n}` : r.t === 'batalla' ? ` · abatidos ${Math.min(r.n, pa.abatidos - cu.abat0)}/${r.n}` : '';
     const sacr = r.t === 'sacrificio' ? (c.bestias.length ? `<select class="mini" data-bes="${id}">${c.bestias.map((b) => `<option value="${b.id}" ${cu.cebada === b.id ? 'selected' : ''}>${esc(b.nombre)}${cu.cebada === b.id ? ' (cebada)' : ''}</option>`).join('')}</select>${r.comida > 0 ? ` <button class="mini" data-dios="cebar:${id}">🍖 Cebar (${r.comida} comida)</button>` : ''}` : '<div class="nota">Necesitas una bestia adulta en tu establo.</div>') : '';
     return `<div class="dios ${est}${d.invoca ? ' mayor' : ''}">
-      <div class="ret"><img src="${imgDios(id)}" alt="" width="150" height="150"></div>
+      <div class="ret"><img src="${imgDios(id)}" alt="" width="256" height="256" style="image-rendering:pixelated"></div>
       <div class="placa"><div class="nom">${esc(d.nombre)}</div><div class="tit">${esc(d.titulo)}</div>
       <div class="tipo">${d.invoca ? `🌟 Dios mayor · ${d.invoca.map((x) => SO.DOGMAS[x].nombre).join(' + ')}` : `Patrón · ${d.dogmas!.filter((x) => so.propia?.dogmas.includes(x)).map((x) => SO.DOGMAS[x].nombre).join(', ') || 'Cientifismo'}`}</div>
       <div class="favor"><i style="width:${Math.round(cu.favor)}%"></i><span>Favor ${Math.round(cu.favor)}</span></div>
@@ -15491,7 +15502,7 @@ $('b-panteon').onclick = abrirPanteon;
 document.addEventListener('change', (e) => {
   if (!(e.target as HTMLElement).matches?.('[data-dogma]')) return;
   const dog = [...document.querySelectorAll<HTMLInputElement>('[data-dogma]:checked')].map((x) => x.dataset.dogma as SO.Dogma), pv = document.getElementById('prev-dioses'); if (!pv) return;
-  pv.innerHTML = dog.length > SO.MAX_DOGMAS ? `⚠ Como mucho ${SO.MAX_DOGMAS} dogmas.` : `🔱 Tus dioses serán: ${DIO.panteonDe(dog).map((x) => `<img src="${imgDios(x.id)}" width="28" height="28" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px"> <b>${esc(DIO.def(x.id).nombre)}</b> (${esc(DIO.def(x.id).titulo)})`).join(' · ')}`;
+  pv.innerHTML = dog.length > SO.MAX_DOGMAS ? `⚠ Como mucho ${SO.MAX_DOGMAS} dogmas.` : `🔱 Tus dioses serán: ${DIO.panteonDe(dog).map((x) => `<img src="${imgDios(x.id)}" width="28" height="28" style="vertical-align:middle;border-radius:4px"> <b>${esc(DIO.def(x.id).nombre)}</b> (${esc(DIO.def(x.id).titulo)})`).join(' · ')}`;
 });
 $('b-cerrar-panteon').onclick = () => { $('dlg-panteon').hidden = true; clearInterval(relojPanteon); };
 $('dlg-panteon').addEventListener('click', (e) => {
@@ -17856,7 +17867,7 @@ function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   A.sonar('derrota'); A.musicaBatalla(false);
   const c = estado.ciudad, pb = estado.pueblo, min = Math.round(pb.reloj / 60);
   $('dlg-fin').querySelector('h2')!.textContent = tipo === 'dinastia' ? 'Fin de la dinastía' : 'Has perdido el trono'; // v0.99.238
-  $('fin-cuerpo').innerHTML = `<p class="fin-motivo">${motivo}</p>
+  $('fin-cuerpo').innerHTML = `${htmlEscena(tipo === 'dinastia' ? 'esc_funeral' : 'esc_derrota')}<p class="fin-motivo">${motivo}</p>
     <p>${tipo === 'dinastia' ? `Sin nadie que herede la corona, <b>${esc(estado.reino.linaje.imperio ?? c?.nombre ?? 'tu reino')}</b> se deshace en luchas por el trono.` : `El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.`}</p>
     <p class="dato">👥 Récord de vecinos: <b>${pb.popMax}</b> · 🏰 Castillo nivel <b>${c?.nivel ?? 1}</b> · ⏳ Reinado: <b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b></p>
     <p class="nota">${tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Harén / corte, o en las historias de los reinos). Con esposa, si el Rey muere, su hijo toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
@@ -19007,7 +19018,7 @@ const faltaCargar = () => (!v3dPide ? 0 : !v3d || !v3l ? 60 : faltan3);
 async function iniciar() {
   $('version').textContent = VERSION;
   $('version-inicio').textContent = VERSION;
-  redimensionar(); CRG.abrir('Dibujando a tu gente'); await CRG.respiro();
+  void ART.cargarArte(); animarEscenas(); ponerFranjas(); redimensionar(); CRG.abrir('Dibujando a tu gente'); await CRG.respiro();
   crearTodo();
   crearCastillos();
   crearEdificios(); CRG.paso('Dibujando a tu gente', 14); await CRG.respiro();
@@ -19022,7 +19033,7 @@ async function iniciar() {
   // antes el menú esperaba a tenerla (unos 12 s la primera vez)
   void generarVista(() => { /* sin barra */ });
   CT.iniciar(nuevoHilo, copiaLS()); // v0.99.371: carga por trozos en segundo plano
-  CRG.paso('Abriendo tu reino', 34); await CRG.respiro(); if (v3dPide) cargarVista3D();
+  CRG.paso('Abriendo tu reino', 34); await ART.cargarArte(2500); if (v3dPide) cargarVista3D();
   cargar(await partida);
   listoParaGuardar = true;
   if (N.nubeConfigurada) await Promise.race([refrescarVecinas(), new Promise((r) => setTimeout(r, 4000))]);
@@ -19088,7 +19099,7 @@ async function iniciar() {
     proponer: (uid: string, clase: string, cant: number, r: Recurso) => proponerTratadoUI(uid, clase, cant, r),
     responder: (id: number, si: boolean) => N.responderTratado(id, si), asaltable: () => caravanaAsaltable()?.id ?? null,
     motivo: (uid: string) => { const c = vecinas.find((v) => v.uid === uid); return c ? motivoNoAsaltarLejano(c) : 'no está'; },
-    clima: (tiempo?: CL.Tiempo, luz?: number) => { climaForzado.tiempo = tiempo; climaForzado.luz = luz; climaT = 0; },
+    clima: (tiempo?: CL.Tiempo, luz?: number, hora?: number) => { climaForzado.tiempo = tiempo; climaForzado.luz = luz; climaForzado.hora = hora; climaT = 0; },
     temporada: () => { hazana('jefe'); subidaT = -1e9; comprobarLogros(); return estado.logros.temporada; },
     leyendas: (r: number) => ({ jefes: LY.guaridasEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn), ruinas: LY.ruinasEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) }),
     santuarios: (r: number) => ET.santuariosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn),

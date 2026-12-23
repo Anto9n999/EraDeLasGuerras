@@ -1,4 +1,4 @@
-Era de las Guerras — créditos de audio (todo CC0 / dominio público)
+Era de las Guerras — créditos (el audio es todo CC0 / dominio público)
 
 Efectos
 - Kenney Vleugels (www.kenney.nl) — "RPG Audio" (50 RPG sound effects), "UI Audio" (UI SFX set) y "Music Jingles" (85 short music jingles). CC0.
@@ -43,3 +43,10 @@ Efectos (v0.99.128)
 Efectos de la interfaz (v0.99.350)
 - Kenney — "Interface Sounds" (tic, selección, error, confirmación). CC0. https://opengameart.org/content/interface-sounds
 - Kenney — "RPG Audio" (tela, cuero, cierre metálico). CC0. https://opengameart.org/content/50-rpg-sound-effects
+
+Dibujos
+- Retratos de los personajes y escenas ilustradas (v0.99.423): imágenes generadas por ordenador con el modelo abierto
+  FLUX.2 [klein] 4B de Black Forest Labs (licencia Apache 2.0), a partir de descripciones propias de cada personaje, y pasadas
+  después a pixel art (rejilla y paleta reducidas) con un programa propio.
+  https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
+- El resto de dibujos y modelos del juego están hechos por código para este juego.
