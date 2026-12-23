@@ -6,6 +6,7 @@
  *  · En la Z4 hace un frío que mata: sin armadura climatizada, el Rey y sus tropas pierden vida poco a poco. */
 import { ANCHO, ANCHO_VIEJO, ALTO, Y_SUP, VELOCIDAD, T, azar, X_MIN, NORTE, BANQUISA } from '../mundo/mundo';
 import { normalizarTrenPolar } from './trenPolar';
+import { mirarCelda } from './presupuestoCelda';
 
 export type Saber = 'rompehielos' | 'climatizada';
 export const SABERES: Saber[] = ['rompehielos', 'climatizada'];
@@ -103,7 +104,7 @@ export function yacimientosEn(x0: number, y0: number, x1: number, y1: number, ti
   for (let j = Math.floor(y0 / CELDA_YAC); j <= Math.floor(y1 / CELDA_YAC); j++)
     for (let i = Math.floor(x0 / CELDA_YAC); i <= Math.floor(x1 / CELDA_YAC); i++) {
       const k = i + ',' + j;
-      if (!cache.has(k)) cache.set(k, yacDe(i, j, tipoEn));
+      if (!cache.has(k) && !mirarCelda(cache, k, () => yacDe(i, j, tipoEn))) continue;
       const v = cache.get(k);
       if (v && v.x >= x0 && v.x <= x1 && v.y >= y0 && v.y <= y1) out.push(v);
     }

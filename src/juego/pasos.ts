@@ -3,7 +3,7 @@
 // reyes que lo crucen le pagan peaje (lo cobra el servidor), y su dueño gana una renta de oro.
 // Las fortalezas salen de la semilla del mapa (iguales para todos); en la nube solo se guarda quién manda.
 import { azar, nombreProcedural, tipoEn, T, ALTO } from '../mundo/mundo';
-import { quedaTiempo, registrar, centroCelda } from './presupuestoCelda';
+import { mirarCelda, registrar, centroCelda } from './presupuestoCelda';
 
 
 export const CELDA_PASO = 240;
@@ -112,14 +112,13 @@ export function pasosEn(x0: number, y0: number, x1: number, y1: number, escalera
   for (let j = Math.floor((y0 - 45) / CELDA_PASO); j <= Math.floor((y1 + 45) / CELDA_PASO); j++)
     for (let i = Math.floor((x0 - 45) / CELDA_PASO); i <= Math.floor((x1 + 45) / CELDA_PASO); i++) {
       const k = i + ',' + j;
-      if (!cache.has(k) || !cacheIstmo.has(k) || !cacheIsla.has(k)) { if (!quedaTiempo()) continue; }
-      if (!cache.has(k)) cache.set(k, pasoDeCelda(i, j, escalera, transitable));
+      if (!cache.has(k) && !mirarCelda(cache, k, () => pasoDeCelda(i, j, escalera, transitable))) continue;
       const p = cache.get(k);
       if (p && p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) out.push(p);
-      if (!cacheIstmo.has(k)) cacheIstmo.set(k, istmoDeCelda(i, j, transitable)); // v0.61
+      if (!cacheIstmo.has(k) && !mirarCelda(cacheIstmo, k, () => istmoDeCelda(i, j, transitable))) continue; // v0.61
       const q = cacheIstmo.get(k);
       if (q && q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1 && (!p || Math.hypot(p.x - q.x, p.y - q.y) > 30)) out.push(q);
-      if (!cacheIsla.has(k)) cacheIsla.set(k, islaDeCelda(i, j, transitable)); // v0.62
+      if (!cacheIsla.has(k) && !mirarCelda(cacheIsla, k, () => islaDeCelda(i, j, transitable))) continue; // v0.62
       const z = cacheIsla.get(k);
       if (z && z.x >= x0 && z.x <= x1 && z.y >= y0 && z.y <= y1 && [p, q].every((o) => !o || Math.hypot(o.x - z.x, o.y - z.y) > 30)) out.push(z);
     }

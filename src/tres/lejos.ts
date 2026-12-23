@@ -8,20 +8,20 @@ import { ARTE, rgb } from './cuevas';
 import { SUBT_H, SUBT_W, enImperio } from '../mundo/subterraneo';
 import * as MP from '../render/mapa';
 import type { Motor } from './motor';
-import { FRONDOSOS, TIERRA, arboleda } from './relieve';
+import { TIERRA, arboleda } from './relieve';
+import { BLOQUE, VERDES, alisa, borde, lee as leeSuelo, manda } from './lectura';
+import * as CT from '../render/cargaTrozos';
 import { RAMPAS } from './oleaje';
 import { ARBOLES, FORMAS, arbolDe, az, escalon, ficha, sigue, simplifica, type NomForma, type Simple } from './maqueta';
 const T = M.T;
-/** alto de un nivel en casillas (igual que de cerca), píxeles de lado de la lámina del suelo y casillas por bloque de lectura */
-const NIV = (52 / 48) * 0.751, VIA = 1024, BLOQUE = 32, /** ancho de un árbol en píxeles del dibujo, más o menos */ TAM = 10;
-const VERDES = new Set<number>([T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.SABANA, T.CIENAGA, T.TAIGA, T.ESTEPA, T.MANGLAR, T.SECUOYAS, T.PRADO_MARINO, T.ISLA_ACANTILADO]), HIERBA = new Set<number>([T.PRADERA, T.BOSQUE, T.COLINA, T.SECUOYAS, T.PRADO_MARINO]), HELADOS = new Set<number>([T.TUNDRA, T.CUMBRE, T.GLACIAR, T.MONTANA, T.ALTA_MONTANA]);
+/** alto de un nivel en casillas (igual que de cerca), píxeles de lado de la lámina del suelo */
+const NIV = (52 / 48) * 0.751, VIA = 1024, /** ancho de un árbol en píxeles del dibujo, más o menos */ TAM = 10;
+const HIERBA = new Set<number>([T.PRADERA, T.BOSQUE, T.COLINA, T.SECUOYAS, T.PRADO_MARINO]), HELADOS = new Set<number>([T.TUNDRA, T.CUMBRE, T.GLACIAR, T.MONTANA, T.ALTA_MONTANA]);
 /** la roca maciza de las cuevas usa una fila de colores por bioma, detrás de las de los tipos de casilla */
 const ROCA = M.NUM_TIPOS, FILAS = M.NUM_TIPOS + 20;
 /** cuánto se llena de setas, cristales o árboles de luz cada bioma de las cuevas en la vista de lejos (0 a 1) y si son puntiagudos */
 const BOSQUE_SUBT = ARTE.map((A) => { const g = A.corro.filter((p) => (p[3] ?? 0) >= 0.5); return { p: g.length ? 0.62 : 0.3, t: (g[0] ?? A.corro[0])[2], pico: /cristal|bobina|costillas|sal|basalto/.test((g[0] ?? A.corro[0])[0]) }; });
 const PINOS = new Set<number>([T.TAIGA, T.SECUOYAS, T.BOSQUE_ESCARCHA]);
-/** arboledas de adorno (las mismas manchas que de cerca) */
-const espesura = (t: number, x: number, y: number) => { if (!FRONDOSOS.has(t)) return 0; const a = arboleda(x, y), es = t === T.PRADERA || t === T.COLINA || t === T.PRADO_MARINO ? 0.6 : 0.47; return a > es ? Math.min(0.85, (a - 0.42) * 2.6) : 0; };
 /** color de las copas de cada bosque (los que no están: el verde del suelo, más oscuro) */
 const COPA: Record<number, number[]> = { [T.BOSQUE]: [66, 150, 62], [T.SELVA]: [40, 132, 62], [T.TAIGA]: [48, 120, 92], [T.SECUOYAS]: [52, 128, 74], [T.MANGLAR]: [84, 140, 62], [T.BOSQUE_ESCARCHA]: [150, 190, 206], [T.BOSQUE_ARCANO]: [140, 90, 190], [T.CRISTALES]: [150, 190, 240], [T.CENIZA]: [92, 82, 78], [T.BREA]: [70, 64, 58], [T.CHATARRAL]: [150, 96, 60] };
 
@@ -93,7 +93,7 @@ precision highp float; flat in vec3 col; uniform float sombra; uniform vec3 osc;
 
 /** el mar de lejos, con los mismos azules que de cerca */
 const rgbDe = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), MAR_LEJOS: Record<number, number[]> = { [T.PROFUNDO]: rgbDe(RAMPAS.mar[2]), [T.COSTA]: rgbDe(RAMPAS.mar[3]), [T.ARRECIFE]: rgbDe(RAMPAS.mar[4]), [T.MAR_BRAVO]: rgbDe(RAMPAS.bravo[2]), [T.MAR_HELADO]: rgbDe(RAMPAS.helado[3]) };
-interface Rejilla { p: number; o: [number, number]; d: Uint8Array; tex: WebGLTexture; /** nivel y agua suavizados con las celdas vecinas */ s: Uint8Array; liso: WebGLTexture; hechos: Uint8Array; /** el nivel más alto leído */ tope: number; falta: number[]; sucia: boolean; subida: number }
+interface Rejilla { p: number; o: [number, number]; d: Uint8Array; tex: WebGLTexture; /** nivel y agua suavizados con las celdas vecinas */ s: Uint8Array; liso: WebGLTexture; hechos: Uint8Array; /** el nivel más alto leído */ tope: number; falta: number[]; /** bloques pedidos a otro hilo */ ped: Set<number>; sucia: boolean }
 /** una pieza de la maqueta: modelo, sitio, altura, giro y colores. bx, by: de dónde cuelga (al agrandarse, crece desde ahí); g: tamaño */
 export interface Pieza { m: string; x: number; y: number; z: number; r: number; t?: [string, string, string]; bx?: number; by?: number; g?: number }
 /** un montón de piezas ya simplificadas y subidas a la tarjeta */
@@ -124,29 +124,36 @@ export function crearLejos(lienzo: HTMLCanvasElement, P: Record<keyof typeof FUE
     if (hondo) { // bajo tierra: suelo, agua, lava y roca, con la roca más alta cuanto más adentro
       if (x < 0 || y < M.Y_SUP || x >= SUBT_W || y >= M.Y_SUP + SUBT_H) { d[o] = ROCA; d[o + 1] = 4; d[o + 2] = 0; d[o + 3] = 1; return; }
       const t = M.tipoEn(x, y), b = M.biomaSubt(x, y), pared = t === T.PARED_SUBT, liq = M.esAgua(t); d[o] = pared ? ROCA + b : liq ? t : M.SUELO_SUBT + b; d[o + 1] = M.nivelEn(x, y) | (liq ? 128 : 0); const a = pared || liq ? 0 : arboleda(x + 900, y - 700); d[o + 2] = pared || liq || enImperio(x, y - M.Y_SUP) ? 0 : Math.round(255 * (a > 0.47 ? BOSQUE_SUBT[b].p : 0.04)); d[o + 3] = 1; return; }
-    if (x < M.X_MIN || y < M.Y_MIN || x >= M.ANCHO || y >= M.Y_SUP) { d[o] = 0; d[o + 1] = 128; d[o + 2] = 0; d[o + 3] = 1; return; }
-    let t: number, n: number; if (p === 1) { t = M.tipoEn(x, y); n = M.nivelEn(x, y); } else { const m = M.muestra(x, y); t = m.tipo; n = m.nivel; }
-    const agua = M.esAgua(t); if (!agua && p === 1) { t = M.sueloEn(x, y); if (M.esAgua(t)) t = T.ARENA; }
-    d[o] = t; d[o + 1] = Math.max(0, Math.min(11, n)) | (agua ? 128 : 0); d[o + 2] = agua || (p < 8 && (M.estaDespejado(x, y) || ocupado(x, y))) ? 0 : Math.min(225, Math.round(Math.max((M.FRAC_ARBOL[t] ?? (VERDES.has(t) ? 0.008 : 0)) * (p > 1 ? 8 : 4.2), espesura(t, x, y)) * 255)); d[o + 3] = 1; };
+    leeSuelo(d, o, x, y, p); if (p < 8 && d[o + 2] && (M.estaDespejado(x, y) || ocupado(x, y))) d[o + 2] = 0; };
   function rejilla(p: number, x: number, y: number): Rejilla {
     let r = rej.get(p); const salto = p * BLOQUE * 2, ox = Math.round((x - (N * p) / 2) / salto) * salto, oy = Math.round((y - (N * p) / 2) / salto) * salto;
-    if (!r) rej.set(p, (r = { p, o: [ox, oy], d: new Uint8Array(N * N * 4), tex: nueva(N, N, gl.RGBA8UI, gl.RGBA_INTEGER, null), s: new Uint8Array(N * N * 4), liso: nueva(N, N, gl.RGBA8, gl.RGBA, null, true), hechos: new Uint8Array(NB * NB), tope: 0, falta: [], sucia: true, subida: 0 }));
+    if (!r) rej.set(p, (r = { p, o: [ox, oy], d: new Uint8Array(N * N * 4), tex: nueva(N, N, gl.RGBA8UI, gl.RGBA_INTEGER, null), s: new Uint8Array(N * N * 4), liso: nueva(N, N, gl.RGBA8, gl.RGBA, null, true), hechos: new Uint8Array(NB * NB), tope: 0, falta: [], ped: new Set(), sucia: true }));
     else if (Math.abs(r.o[0] - ox) + Math.abs(r.o[1] - oy) >= salto * 1.5) { // la ventana se corre: lo que ya estaba leído se aprovecha
       const dx = (ox - r.o[0]) / p, dy = (oy - r.o[1]) / p, d = new Uint8Array(N * N * 4), s = new Uint8Array(N * N * 4), h = new Uint8Array(NB * NB); for (let j = 0; j < N; j++) { const q = j + dy; if (q < 0 || q >= N) continue; const a = Math.max(0, -dx), b = Math.min(N, N - dx); if (b > a) d.set(r.d.subarray((q * N + a + dx) * 4, (q * N + b + dx) * 4), (j * N + a) * 4); if (b > a) s.set(r.s.subarray((q * N + a + dx) * 4, (q * N + b + dx) * 4), (j * N + a) * 4); }
-      for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = i + dx / BLOQUE, b = j + dy / BLOQUE; if (a >= 0 && b >= 0 && a < NB && b < NB) h[j * NB + i] = r.hechos[b * NB + a]; } r.d = d; r.s = s; r.hechos = h; r.o = [ox, oy]; r.falta = []; r.sucia = true; r.subida = 0; }
-    if (!r.falta.length) { r.falta = []; const cx = (x - r.o[0]) / p / BLOQUE - 0.5, cy = (y - r.o[1]) / p / BLOQUE - 0.5; for (let i = 0; i < NB * NB; i++) if (!r.hechos[i]) r.falta.push(i); r.falta.sort((a, b) => Math.hypot((b % NB) - cx, Math.floor(b / NB) - cy) - Math.hypot((a % NB) - cx, Math.floor(a / NB) - cy)); }
+      for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = i + dx / BLOQUE, b = j + dy / BLOQUE; if (a >= 0 && b >= 0 && a < NB && b < NB) h[j * NB + i] = r.hechos[b * NB + a]; } r.d = d; r.s = s; r.hechos = h; r.o = [ox, oy]; r.falta = []; r.ped.clear(); r.sucia = true; }
+    if (!r.falta.length) { r.falta = []; const cx = (x - r.o[0]) / p / BLOQUE - 0.5, cy = (y - r.o[1]) / p / BLOQUE - 0.5; for (let i = 0; i < NB * NB; i++) if (!r.hechos[i] && !r.ped.has(i)) r.falta.push(i); r.falta.sort((a, b) => Math.hypot((b % NB) - cx, Math.floor(b / NB) - cy) - Math.hypot((a % NB) - cx, Math.floor(a / NB) - cy)); }
     return r; }
-  function leeBloque(r: Rejilla, b: number) { const i0 = (b % NB) * BLOQUE, j0 = Math.floor(b / NB) * BLOQUE, m = r.p >> 1; for (let j = j0; j < j0 + BLOQUE; j++) for (let i = i0; i < i0 + BLOQUE; i++) { const o = (j * N + i) * 4; lee(r.d, o, r.o[0] + i * r.p + m, r.o[1] + j * r.p + m, r.p); r.tope = Math.max(r.tope, r.d[o + 1] & 127); } if (r.p > 1) manda(r.d, i0, j0); r.hechos[b] = 1; r.sucia = true; { const a = r.p > 2 ? 2 : 1; alisa(r.d, r.s, N, N, i0 - a, j0 - a, i0 + BLOQUE + a, j0 + BLOQUE + a, a, r.p < 8); } }
-  /** de lejos, cada celda toma el bioma que más abunda a su alrededor (tierra con tierra, agua con agua): sin él, los bordes salen a motas */
-  const cuenta = new Uint8Array(256), copiaT = new Uint8Array(BLOQUE * BLOQUE);
-  function manda(d: Uint8Array, i0: number, j0: number) { for (let j = 0; j < BLOQUE; j++) for (let i = 0; i < BLOQUE; i++) { const o = ((j0 + j) * N + i0 + i) * 4, w = d[o + 1] & 128; let mejor = d[o], n = 0; const l: number[] = []; for (let b = -2; b < 3; b++) for (let c = -2; c < 3; c++) { if (i + c < 0 || j + b < 0 || i + c >= BLOQUE || j + b >= BLOQUE) continue; const q = o + (b * N + c) * 4; if ((d[q + 1] & 128) !== w) continue; const t = d[q]; l.push(t); if (++cuenta[t] > n || (cuenta[t] === n && t === d[o])) { n = cuenta[t]; mejor = t; } } for (const t of l) cuenta[t] = 0; copiaT[j * BLOQUE + i] = mejor; } for (let j = 0; j < BLOQUE; j++) for (let i = 0; i < BLOQUE; i++) d[((j0 + j) * N + i0 + i) * 4] = copiaT[j * BLOQUE + i]; }
-  /** suaviza nivel y agua con los vecinos, para que orillas y precipicios hagan curvas y no dientes de sierra */
-  function alisa(d: Uint8Array, s: Uint8Array, w: number, h: number, x0: number, y0: number, x1: number, y1: number, ancho = 1, fino = false) { const P = ancho > 1 ? [1, 3, 4, 3, 1] : [1, 4, 1], R = ancho; for (let j = Math.max(0, y0); j < Math.min(h, y1); j++) for (let i = Math.max(0, x0); i < Math.min(w, x1); i++) { const o = (j * w + i) * 4; if (!d[o + 3]) continue; let n = 0, m = 0, a = 0, ma = 0, v = 0; for (let b = -R; b <= R; b++) for (let c = -R; c <= R; c++) { let q = ((j + b) * w + i + c) * 4; if (i + c < 0 || j + b < 0 || i + c >= w || j + b >= h || !d[q + 3]) q = o; const p = P[b + R] * P[c + R]; n += (d[q + 1] & 127) * p; v += d[q + 2] * p; m += p; const pa = fino && ancho > 1 ? (b < -1 || b > 1 || c < -1 || c > 1 ? 0 : (b ? 1 : 4) * (c ? 1 : 4)) : p; a += (d[q + 1] >> 7) * pa; ma += pa; } s[o] = Math.round((n / m) * 20); s[o + 1] = Math.round((a / ma) * 255); s[o + 2] = Math.round(v / m); s[o + 3] = 255; } }
+  /** sube a la tarjeta solo el rectángulo que ha cambiado (la lámina entera son 2,4 MB y daba tirones) */
+  function marca(r: Rejilla, x0: number, y0: number, x1: number, y1: number) { cambios.push([r, Math.max(0, x0), Math.max(0, y0), Math.min(N, x1), Math.min(N, y1)]); }
+  const cambios: [Rejilla, number, number, number, number][] = [];
+  function subirCambios() { if (!cambios.length) return; version++; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, N); gl.activeTexture(gl.TEXTURE15);
+    for (const [r, x0, y0, x1, y1] of cambios) { if (r.sucia || rej.get(r.p) !== r) continue; const o = (y0 * N + x0) * 4; gl.bindTexture(gl.TEXTURE_2D, r.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, x1 - x0, y1 - y0, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, r.d, o); gl.bindTexture(gl.TEXTURE_2D, r.liso); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, x1 - x0, y1 - y0, gl.RGBA, gl.UNSIGNED_BYTE, r.s, o); }
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); cambios.length = 0; }
+  // los otros hilos leen el mundo; aquí solo se coloca lo que llega
+  let turno: Rejilla[] = [];
+  CT.lejos.siguientes = (n) => { const l: [number, number, number][] = []; if (hondo) return l; for (const r of turno) { if (r.p === 1) continue; while (r.falta.length && l.length < n) { const b = r.falta.pop()!; if (r.hechos[b] || r.ped.has(b)) continue; r.ped.add(b); l.push([r.p, r.o[0] + (b % NB) * BLOQUE * r.p, r.o[1] + Math.floor(b / NB) * BLOQUE * r.p]); } } return l; };
+  CT.lejos.falla = () => { for (const r of rej.values()) r.ped.clear(); };
+  CT.lejos.llega = (l) => { if (hondo) return; for (const q of l) { const r = rej.get(q.p); if (!r) continue; const i = (q.x - r.o[0]) / q.p / BLOQUE, j = (q.y - r.o[1]) / q.p / BLOQUE; if (i < 0 || j < 0 || i >= NB || j >= NB) continue; const b = j * NB + i, m = q.p >> 1; r.ped.delete(b); if (r.hechos[b]) continue; r.hechos[b] = 1;
+    for (let y = 0; y < BLOQUE; y++) { const a = y * BLOQUE * 4, o = ((j * BLOQUE + y) * N + i * BLOQUE) * 4; if (q.p < 8) for (let x = 0; x < BLOQUE; x++) { const X = q.x + x * q.p + m, Y = q.y + y * q.p + m; if (q.d[a + x * 4 + 2] && (M.estaDespejado(X, Y) || ocupado(X, Y))) q.d[a + x * 4 + 2] = q.s[a + x * 4 + 2] = 0; } for (let x = 1; x < BLOQUE * 4; x += 4) r.tope = Math.max(r.tope, q.d[a + x] & 127); r.d.set(q.d.subarray(a, a + BLOQUE * 4), o); r.s.set(q.s.subarray(a, a + BLOQUE * 4), o); }
+    marca(r, i * BLOQUE, j * BLOQUE, (i + 1) * BLOQUE, (j + 1) * BLOQUE); } };
+  function leeBloque(r: Rejilla, b: number) { const i0 = (b % NB) * BLOQUE, j0 = Math.floor(b / NB) * BLOQUE, m = r.p >> 1; for (let j = j0; j < j0 + BLOQUE; j++) for (let i = i0; i < i0 + BLOQUE; i++) { const o = (j * N + i) * 4; lee(r.d, o, r.o[0] + i * r.p + m, r.o[1] + j * r.p + m, r.p); r.tope = Math.max(r.tope, r.d[o + 1] & 127); } if (r.p > 1) manda(r.d, N, i0, j0); r.hechos[b] = 1; { const a = borde(r.p); marca(r, i0 - a, j0 - a, i0 + BLOQUE + a, j0 + BLOQUE + a); alisa(r.d, r.s, N, N, i0 - a, j0 - a, i0 + BLOQUE + a, j0 + BLOQUE + a, a, r.p < 8); } }
   /** lee un poco más de mundo en cada fotograma, lo del centro primero. Los trozos que otro hilo aún está calculando se dejan para luego */
   function llenar(l: Rejilla[], ms: number) { const t0 = performance.now(), queda = () => performance.now() - t0 < ms;
     while (!hondo && filaG < GH && (filaG < 8 || queda())) { for (let i = 0; i < GW; i++) lee(mundo, (filaG * GW + i) * 4, M.X_MIN + i * PG + 64, M.Y_MIN + filaG * PG + 64, PG); filaG++; if (filaG % 40 === 0 || filaG === 8 || filaG === GH) { alisa(mundo, mundoS, GW, GH, 0, 0, GW, filaG); sube(tMundo, GW, GH, gl.RGBA_INTEGER, mundo); sube(tMundoS, GW, GH, gl.RGBA, mundoS); } }
-    for (const r of l) { let vueltas = r.falta.length, caro = 0; while (vueltas-- > 0 && r.falta.length && queda()) { const b = r.falta.pop()!; if (r.hechos[b]) continue; if (r.p === 1 && caro >= 1 && !M.tieneTrozo(Math.floor((r.o[0] + (b % NB) * BLOQUE) / M.CHUNK), Math.floor((r.o[1] + Math.floor(b / NB) * BLOQUE) / M.CHUNK))) { r.falta.unshift(b); continue; } if (r.p === 1) caro++; leeBloque(r, b); }
-      const a = performance.now(); if (r.sucia && (a - r.subida > 140 || !r.falta.length)) { sube(r.tex, N, N, gl.RGBA_INTEGER, r.d); sube(r.liso, N, N, gl.RGBA, r.s); version++; r.sucia = false; r.subida = a; } } }
+    const otros = CT.activo() && !hondo; turno = l;
+    for (const r of l) { if (r.sucia) { sube(r.tex, N, N, gl.RGBA_INTEGER, r.d); sube(r.liso, N, N, gl.RGBA, r.s); version++; r.sucia = false; } if (otros && r.p > 1) continue; let vueltas = r.falta.length, caro = 0;
+      while (vueltas-- > 0 && r.falta.length && queda()) { const b = r.falta.pop()!; if (r.hechos[b]) continue; const x = r.o[0] + (b % NB) * BLOQUE * r.p, y = r.o[1] + Math.floor(b / NB) * BLOQUE * r.p; if (r.p === 1 && !hondo && (otros ? CT.pedir(x, y) : caro >= 1 && !M.tieneTrozo(Math.floor(x / M.CHUNK), Math.floor(y / M.CHUNK)))) { r.falta.unshift(b); continue; } if (r.p === 1) caro++; leeBloque(r, b); } }
+    if (otros) CT.repartirLejos(); subirCambios(); }
   let colores = new Uint8Array(16 * FILAS * 4);
   function pintarPaleta() { const e = String(MP.estacionMapa()); if (e === est) return; est = e; const d = new Uint8Array(16 * FILAS * 4), frio = e === 'invierno', P = motor.C.paletas[motor.C.hierba].map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16))), hex = (c: string) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
     for (let t = 0; t < M.NUM_TIPOS; t++) { const pon = (x: number, c: number[]) => { for (let j = 0; j < 3; j++) d[(t * 16 + x) * 4 + j] = Math.max(0, Math.min(255, Math.round(c[j]))); d[(t * 16 + x) * 4 + 3] = 255; }, agua = M.esAgua(t), nieva = frio && (VERDES.has(t) || HELADOS.has(t));
@@ -212,8 +219,8 @@ export function crearLejos(lienzo: HTMLCanvasElement, P: Record<keyof typeof FUE
   function ponerVia(c: HTMLCanvasElement, x: number, y: number, l: number) { subeC(tVia, c); rVia = [x, y, l]; }
   function dibujar(ms: number, ciudad: boolean, nieblaTam: number, verCasas: boolean) {
     const W = Math.max(1, Math.round(cam.W / cam.px)), H = Math.max(1, Math.round(cam.H / cam.px)); if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } pintarPaleta();
-    const a = rejilla(paso, cam.x, cam.y), b = paso < 128 ? rejilla(paso * 2, cam.x, cam.y) : a; llenar(a.hechos.some((q) => q) || b.falta.length < NB * NB * 0.6 ? [a, b] : [b, a], Math.max(6, Math.min(60, (ms - tAntes) * 0.35))); tAntes = ms; /* en los equipos lentos, más por fotograma */
-    tope = Math.max(a.tope, b.tope, b.falta.length > NB * NB * 0.6 ? 11 : 0); // mientras se lee, la cima más alta posible: si no, se cortan los tejados
+    const a = rejilla(paso, cam.x, cam.y), b = paso < 128 ? rejilla(paso * 2, cam.x, cam.y) : a; llenar(a.hechos.some((q) => q) || b.hechos.reduce((q, z) => q + z, 0) > NB * NB * 0.4 ? [a, b] : [b, a], CT.activo() && !hondo ? 2.5 : Math.max(6, Math.min(60, (ms - tAntes) * 0.35))); tAntes = ms; /* sin otros hilos, en los equipos lentos, más por fotograma */
+    tope = Math.max(a.tope, b.tope, b.falta.length + b.ped.size > NB * NB * 0.6 ? 11 : 0); // mientras se lee, la cima más alta posible: si no, se cortan los tejados
     if (nieblaN !== nieblaTam) { nieblaN = nieblaTam; if (hondo) subeC(tNieb, memoria()); else if (ciudad) subeC(tNieb, mascara); }
     const S = Math.sin(cam.giro), C = Math.cos(cam.giro), Z = Math.sin(cam.alto), A = Math.cos(cam.alto), o = a.o, arte = hondo ? ARTE[M.biomaSubt(cam.x, cam.y)] : null, prof = (Math.hypot(cam.W, cam.H / Z) / cam.k) * 1.5 + 60; plantar(ms);
     gl.viewport(0, 0, W, H); [a.tex, b.tex, tMundo, tPal, tVia, tNieb, a.liso, b.liso, tMundoS].forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); });
@@ -230,6 +237,6 @@ export function crearLejos(lienzo: HTMLCanvasElement, P: Record<keyof typeof FUE
     if (dia > 0.05 || hondo) { gl.depthMask(false); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); cosas(1); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true); }
     cosas(0); gl.bindVertexArray(null); }
   MP.alCambiar.lejos = (x, y) => { const r = rej.get(1); if (!r) return; const i = Math.floor((x - r.o[0]) / BLOQUE), j = Math.floor((y - r.o[1]) / BLOQUE); if (i >= 0 && j >= 0 && i < NB && j < NB) { r.hechos[j * NB + i] = 0; r.falta.push(j * NB + i); } };
-  return { cam, aPantalla, aMundo, enPlano, altura, mirar, ponerOcupado, ponerMini, ponerSitios, ponerVia, dibujar, ponerSol: (s: number[], d: number) => { sol = s; dia = d; }, ladoVia: () => Math.pow(2, Math.ceil(Math.log2((Math.hypot(cam.W, cam.H / Math.sin(cam.alto)) / cam.k + 8) * 1.12) * 2) / 2), VIA, bajoTierra, faltan: () => (rej.get(paso)?.falta.length ?? 0) + (hondo ? 0 : GH - filaG) };
+  return { cam, aPantalla, aMundo, enPlano, altura, mirar, ponerOcupado, ponerMini, ponerSitios, ponerVia, dibujar, ponerSol: (s: number[], d: number) => { sol = s; dia = d; }, ladoVia: () => Math.pow(2, Math.ceil(Math.log2((Math.hypot(cam.W, cam.H / Math.sin(cam.alto)) / cam.k + 8) * 1.12) * 2) / 2), VIA, bajoTierra, faltan: () => (rej.get(paso)?.falta.length ?? 0) + (rej.get(paso)?.ped.size ?? 0) + (hondo ? 0 : GH - filaG) };
 }
 export type Lejos = ReturnType<typeof crearLejos>;

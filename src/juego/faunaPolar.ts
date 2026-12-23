@@ -10,6 +10,7 @@ import type { DefU, TipoU } from './combate';
 import { GRUPOS_BP, BOTIN_BP, type TipoBP } from './bestiarioPolar';
 export { DEF_BESTIARIO_POLAR } from './bestiarioPolar';
 import type { IdMat } from './confin';
+import { mirarCelda } from './presupuestoCelda';
 
 export type TipoFaunaPolar = 'mamut_lanudo' | 'oso_polar' | 'lobo_blanco' | 'morsa' | 'mamut_ancestral' | 'sierpe_escarcha' | 'trompapala';
 export const DEF_FAUNA_POLAR: Record<TipoFaunaPolar, DefU> = {
@@ -72,8 +73,6 @@ export const CELDA_JEFE = 3000;
 export interface GuaridaJefe { clave: string; x: number; y: number; tipo: 'mamut_ancestral' | 'sierpe_escarcha'; nombre: string }
 const cacheJefe = new Map<string, GuaridaJefe | null>();
 function jefeDe(i: number, j: number, transitable: (x: number, y: number) => boolean): GuaridaJefe | null {
-  const k = i + ',' + j;
-  if (cacheJefe.has(k)) return cacheJefe.get(k)!;
   let out: GuaridaJefe | null = null;
   const x0 = i * CELDA_JEFE, y0 = j * CELDA_JEFE;
   if (x0 >= X_MIN + 2000 && x0 + CELDA_JEFE <= ANCHO && y0 >= -NORTE && y0 + CELDA_JEFE <= -(BANQUISA + 600) && azar(i, j, 8901) < 0.35) {
@@ -84,7 +83,6 @@ function jefeDe(i: number, j: number, transitable: (x: number, y: number) => boo
       out = { clave: `leyhielo:${i},${j}`, x: x + 0.5, y: y + 0.5, tipo, nombre: tipo === 'mamut_ancestral' ? 'Guarida del Mamut ancestral' : 'Cubil de la Sierpe de escarcha' };
     }
   }
-  cacheJefe.set(k, out);
   return out;
 }
 export function jefesEn(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean): GuaridaJefe[] {
@@ -92,14 +90,14 @@ export function jefesEn(x0: number, y0: number, x1: number, y1: number, transita
   if (y0 > -BANQUISA) return out;
   for (let j = Math.floor(y0 / CELDA_JEFE); j <= Math.floor(Math.min(-1, y1) / CELDA_JEFE); j++)
     for (let i = Math.floor(Math.max(X_MIN, x0) / CELDA_JEFE); i <= Math.floor(Math.min(ANCHO - 1, x1) / CELDA_JEFE); i++) {
-      const g = jefeDe(i, j, transitable);
+      const k = i + ',' + j; if (!cacheJefe.has(k) && !mirarCelda(cacheJefe, k, () => jefeDe(i, j, transitable))) continue; const g = cacheJefe.get(k);
       if (g && g.x >= x0 && g.x <= x1 && g.y >= y0 && g.y <= y1) out.push(g);
     }
   return out;
 }
 export function jefeDeClave(clave: string, transitable: (x: number, y: number) => boolean): GuaridaJefe | null {
   const m = /^leyhielo:(-?\d+),(-?\d+)$/.exec(clave);
-  return m ? jefeDe(Number(m[1]), Number(m[2]), transitable) : null;
+  if (!m) return null; const k = m[1] + ',' + m[2]; if (!cacheJefe.has(k)) cacheJefe.set(k, jefeDe(Number(m[1]), Number(m[2]), transitable)); return cacheJefe.get(k)!;
 }
 
 // ---------------- botín: los materiales del norte ----------------

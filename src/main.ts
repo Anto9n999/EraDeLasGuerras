@@ -3534,7 +3534,7 @@ function leyendasVisibles(): (LY.Guarida | LY.Ruina)[] { return memoVista('ley',
 function leyendasVisibles0(): (LY.Guarida | LY.Ruina)[] {
   if (cam.s < 1.2) return [];
   const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6;
-  return celdasConTiempo(() => [...LY.guaridasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn), ...LY.ruinasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn)]);
+  return celdasConTiempo(() => [...LY.guaridasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP), ...LY.ruinasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP)]);
 }
 function dibujarLeyenda(l: LY.Guarida | LY.Ruina) {
   const s = cam.s, [x, y] = aPantalla(cam, l.x, l.y), k = Math.max(1, s / 16);
@@ -5094,6 +5094,15 @@ $('dlg-rey').addEventListener('click', (e) => {
 const memoVistas = new Map<string, { k: string; t: number; v: unknown[] }>();
 let memoAMedias = false;
 /** v0.99.371: búsqueda de celdas del mapa con un límite de tiempo por fotograma (ver presupuestoCelda.ts). */
+/** lo mismo que M.tipoEn, transitable y M.escaleraEn, pero para lo que solo se pinta: si ese trozo de terreno aún no está hecho se
+ *  encarga a otro hilo y se sigue sin él; en la niebla ni se mira. Calcularlo aquí mismo daba tirones de 100 a 300 ms al mover la cámara */
+function sinTerreno(x: number, y: number): boolean {
+  if (PCB.PC.hasta === Infinity || !CT.activo()) return false;
+  const osc = !PCB.PC.niebla && !visto(x, y) && !visto(x - 40, y) && !visto(x + 40, y) && !visto(x, y - 40) && !visto(x, y + 40);
+  if (!osc && !CT.pedir(x, y)) return false; if (osc && M.tieneTrozo(Math.floor(x / M.CHUNK), Math.floor(y / M.CHUNK))) return false;
+  PCB.FALTA.oscuro = osc; if (PCB.PC.enCelda) throw PCB.FALTA; if (!osc) PCB.PC.incompleto = true; return true;
+}
+const tipoP = (x: number, y: number) => (sinTerreno(x, y) ? T.ABISMO : M.tipoEn(x, y)), transP = (x: number, y: number) => !sinTerreno(x, y) && transitable(x, y), escaleraP = (x: number, y: number) => (sinTerreno(x, y) ? 0 : M.escaleraEn(x, y));
 function celdasConTiempo<T>(f: () => T, ms = 3): T { if (zDet() < 3) ms = Math.min(ms, 1); /* v0.99.372: vista lejos, más despacio */ const r = PCB.conPresupuesto(ms, f); if (!r.completo) memoAMedias = busquedaAMedias = true; return r.v; }
 function memoVista<T>(id: string, f: () => T[]): T[] {
   const paso = Math.max(1, 8 / cam.s), k = `${Math.round(cam.x / paso)},${Math.round(cam.y / paso)},${Math.round(cam.s * 20)},${cam.W},${cam.H}`, t = performance.now(), m = memoVistas.get(id);
@@ -5104,7 +5113,7 @@ function santuariosVisibles() { return memoVista('sant', santuariosVisibles0); }
 function santuariosVisibles0() {
   if (cam.s < 1.5) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
-  return celdasConTiempo(() => ET.santuariosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn)).filter((z) => (estado.mil.arrasados[z.clave] ?? 0) <= RLJ.ahora());
+  return celdasConTiempo(() => ET.santuariosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP)).filter((z) => (estado.mil.arrasados[z.clave] ?? 0) <= RLJ.ahora());
 }
 function voladoresCerca() { const r = estado.rey; return estado.mil.unidades.filter((u) => u.bando === 'rey' && C.DEFU[u.tipo].vuela && Math.hypot(u.x - r.x, u.y - r.y) < 16).length; }
 const volador = (e: Especie) => e === 'pterodactilo' || !!B.DEFE[e].montura.vuela;
@@ -6948,7 +6957,7 @@ function dibujarMinimapa() {
   { const lg = lugarCampana(); if (lg && lg.x > v.x0 && lg.x < v.x0 + v.L && lg.y > v.y0 && lg.y < v.y0 + v.L) { mctx.fillStyle = '#000'; mctx.fillRect(lg.x * kx - 4, lg.y * ky - 4, 8, 8); mctx.fillStyle = Math.floor(performance.now() / 500) % 2 ? '#ffd84a' : '#fff6c0'; mctx.fillRect(lg.x * kx - 3, lg.y * ky - 3, 6, 6); } }
   for (const f of fortalezas()) if (DS.sabe(estado.descubierto, f.clave) && f.x > v.x0 && f.x < v.x0 + v.L && f.y > v.y0 && f.y < v.y0 + v.L) { const caida = estado.clanesCaidos.includes(f.clan); mctx.fillStyle = '#000'; mctx.fillRect(f.x * kx - 3.5, f.y * ky - 3.5, 7, 7); mctx.fillStyle = caida ? '#777' : HO.CLANES[f.ci].color; mctx.fillRect(f.x * kx - 2.5, f.y * ky - 2.5, 5, 5); }
   for (const z of mazmorrasConocidasLista()) if (z.x > v.x0 && z.x < v.x0 + v.L && z.y > v.y0 && z.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(z.x * kx - 2.5, z.y * ky - 2.5, 5, 5); mctx.fillStyle = '#e8a04a'; mctx.fillRect(z.x * kx - 1.5, z.y * ky - 1.5, 3, 3); }
-  if (v.x0 + v.L > M.ANCHO_VIEJO) for (const y of Z4.yacimientosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if (visto(y.x, y.y)) { mctx.fillStyle = '#111'; mctx.fillRect(y.x * kx - 3, y.y * ky - 3, 6, 6); mctx.fillStyle = Z4.estadoYac(estado.z4, y) === 'hecho' ? '#7a7a7a' : '#7fe0ff'; mctx.fillRect(y.x * kx - 2, y.y * ky - 2, 4, 4); } // v0.99.149: yacimientos de los Antiguos
+  if (v.x0 + v.L > M.ANCHO_VIEJO) for (const y of celdasConTiempo(() => Z4.yacimientosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, tipoP), 1)) if (visto(y.x, y.y)) { mctx.fillStyle = '#111'; mctx.fillRect(y.x * kx - 3, y.y * ky - 3, 6, 6); mctx.fillStyle = Z4.estadoYac(estado.z4, y) === 'hecho' ? '#7a7a7a' : '#7fe0ff'; mctx.fillRect(y.x * kx - 2, y.y * ky - 2, 4, 4); } // v0.99.149: yacimientos de los Antiguos
   for (const c of cuevasConocidasLista()) if (c.x > v.x0 && c.x < v.x0 + v.L && c.y > v.y0 && c.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(c.x * kx - 2, c.y * ky - 2, 4, 4); mctx.fillStyle = '#c8b8f0'; mctx.fillRect(c.x * kx - 1, c.y * ky - 1, 2, 2); }
   for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (visto(cp.x, cp.y) && cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
@@ -6959,16 +6968,16 @@ function dibujarMinimapa() {
   mctx.fillStyle = '#c87a3a'; for (const x of estado.eco.expediciones ?? []) { const p = EX.posicion(x); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); } // v0.80: expediciones mineras
   mctx.fillStyle = '#f2c230'; // v0.45: caravanas que vienen a tu ciudad
   for (const v of estado.transporte.envios) { const p = TR.posicion(v); mctx.fillRect(p.x * kx - 1.5, p.y * ky - 1.5, 3, 3); }
-  if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= RLJ.ahora()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
-  if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const t of MAR.tesorosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[t.clave] ?? 0) <= RLJ.ahora()) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(t.x * kx - 2, t.y * ky - 2, 5, 5); mctx.fillStyle = '#f2c230'; mctx.fillRect(t.x * kx - 1, t.y * ky - 1, 3, 3); }
+  if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const z of celdasConTiempo(() => ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, tipoP), 1)) if ((estado.mil.arrasados[z.clave] ?? 0) <= RLJ.ahora()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
+  if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const t of celdasConTiempo(() => MAR.tesorosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, tipoP), 1)) if ((estado.mil.arrasados[t.clave] ?? 0) <= RLJ.ahora()) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(t.x * kx - 2, t.y * ky - 2, 5, 5); mctx.fillStyle = '#f2c230'; mctx.fillRect(t.x * kx - 1, t.y * ky - 1, 3, 3); }
   if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const z of zonasCtrl.values()) { // v0.87: comarcas controladas o en disputa
     if (!z.bando && !z.disputa) continue;
     const [a, b] = z.zona.split(',').map(Number), L = ZN.LADO;
     mctx.fillStyle = z.disputa ? 'rgba(240,200,60,0.18)' : z.bando === 'mio' ? 'rgba(95,211,90,0.16)' : 'rgba(224,80,58,0.16)';
     mctx.fillRect(a * L * kx, b * L * ky, L * kx, L * ky);
   }
-  for (const m of celdasConTiempo(() => MV.sitiosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, transitable, M.escaleraEn), 2)) if (visto(m.x, m.y)) { const em = estadoMaravilla(m.clave); mctx.fillStyle = '#10141a'; mctx.fillRect(m.x * kx - 4, m.y * ky - 4, 8, 8); mctx.fillStyle = em.dueno ? (em.dueno === miBando() ? '#5fd35a' : '#e0503a') : MV.TIPOS[m.tipo].color; mctx.fillRect(m.x * kx - 3, m.y * ky - 3, 6, 6); } // v0.88
-  if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const p of pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.escaleraEn, transitable)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
+  for (const m of celdasConTiempo(() => MV.sitiosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, transP, escaleraP), 1)) if (visto(m.x, m.y)) { const em = estadoMaravilla(m.clave); mctx.fillStyle = '#10141a'; mctx.fillRect(m.x * kx - 4, m.y * ky - 4, 8, 8); mctx.fillStyle = em.dueno ? (em.dueno === miBando() ? '#5fd35a' : '#e0503a') : MV.TIPOS[m.tipo].color; mctx.fillRect(m.x * kx - 3, m.y * ky - 3, 6, 6); } // v0.88
+  if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const p of celdasConTiempo(() => pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, escaleraP, transP), 1)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
   if (estado.ciudad) {
     mctx.fillStyle = '#b8322e';
     mctx.fillRect(estado.ciudad.x * kx - 3, estado.ciudad.y * ky - 3, 6, 6);
@@ -9784,11 +9793,11 @@ function dibujarCargaClase() {
   ctx.beginPath(); ctx.ellipse(sx, sy, 9 * k, 3.6 * k, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); ctx.stroke(); ctx.restore();
 }
 // ---------- v0.99.361: LUGARES DEL MUNDO, ATALAYAS Y MAPA DEL PRIMER REY (ideas 1, 2 y 8) ----------
-const valeLugar = (x: number, y: number) => { const t = M.tipoEn(x, y); return M.VELOCIDAD[t] > 0 && !MAR.navegable(t) && t !== T.ACANTILADO && t !== T.ABISMO; };
+const valeLugar = (x: number, y: number) => { const t = tipoP(x, y); return M.VELOCIDAD[t] > 0 && !MAR.navegable(t) && t !== T.ACANTILADO && t !== T.ABISMO; };
 let espLug: LUG.Especiales | null = null;
 const especialesLug = () => (espLug ??= LUG.especiales(valeLugar));
 const celdaLug = new Map<string, LUG.Lugar | null>();
-const hayJefe = (x: number, y: number) => JB.jefeDeBioma(M.tipoEn(x, y)) !== null;
+const hayJefe = (x: number, y: number) => JB.jefeDeBioma(tipoP(x, y)) !== null;
 function lugarCelda(ci: number, cj: number) { const k = ci + ',' + cj; let l = celdaLug.get(k); if (l === undefined) { l = LUG.lugarDe(ci, cj, valeLugar, especialesLug(), hayJefe); celdaLug.set(k, l); } return l; }
 const jefeDeLugar = (l: LUG.Lugar) => (l.tipo === 'guarida' ? JB.jefeDeBioma(M.tipoEn(l.x, l.y)) : null);
 let vistaLug: { k: string; l: LUG.Lugar[] } = { k: '', l: [] };
@@ -9799,8 +9808,8 @@ function lugaresVista(): LUG.Lugar[] {
   const ci0 = Math.floor((cam.x - w - 10) / C0), ci1 = Math.floor((cam.x + w + 10) / C0), cj0 = Math.floor((cam.y - h - 10) / C0), cj1 = Math.floor((cam.y + h + 40) / C0);
   const k = `${ci0},${ci1},${cj0},${cj1}`; if (vistaLug.k === k) return vistaLug.l;
   const l: LUG.Lugar[] = []; if ((ci1 - ci0 + 1) * (cj1 - cj0 + 1) > 400) { vistaLug = { k, l }; return l; }
-  for (let cj = cj0; cj <= cj1; cj++) for (let ci = ci0; ci <= ci1; ci++) { const q = lugarCelda(ci, cj); if (q) l.push(q); }
-  vistaLug = { k, l }; return l;
+  const pr = CT.activo(), esp = especialesLug(); let faltan = false; for (let cj = cj0; cj <= cj1; cj++) for (let ci = ci0; ci <= ci1; ci++) { const kk = ci + ',' + cj; if (pr && !celdaLug.has(kk)) { PCB.PC.niebla = true; const r = PCB.conPresupuesto(1e6, () => PCB.mirarCelda(celdaLug, kk, () => LUG.lugarDe(ci, cj, valeLugar, esp, hayJefe))); PCB.PC.niebla = false; if (!r.v) { faltan = true; continue; } } const q = lugarCelda(ci, cj); if (q) l.push(q); }
+  if (!faltan) vistaLug = { k, l }; return l; // lo que falta por saber (el terreno lo está haciendo otro hilo) sale en cuanto llegue
 }
 function dibujarLugar(l: LUG.Lugar, enNiebla: boolean) {
   const [sx, sy] = aPantalla(cam, l.x, l.y), k = Math.max(0.35, (cam.s / TS) * 1.5), w = ANCHO_LUG * k, h = ALTO_LUG * k;
@@ -11886,7 +11895,7 @@ function dibujarMuralla(cx: number, cy: number, r: number) {
 const pasosEnMundo = P.pasosEn;
 // ---------------- v0.99.149: la Z4 (continente helado), arqueología y frío ----------------
 // ---------------- v0.99.307: Z5, bombas y bocas de cueva ----------------
-function bocasVisibles(): Z5.BocaCueva[] { return memoVista('bocas', () => { const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z5.bocasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn); }); }
+function bocasVisibles(): Z5.BocaCueva[] { return memoVista('bocas', () => { const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return celdasConTiempo(() => Z5.bocasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP)); }); }
 function bocaCercaRey(): Z5.BocaCueva | null { const r = estado.rey; return r.y < M.ALTO ? null : Z5.bocaCercana(Z5.bocasEn(r.x - 4, r.y - 4, r.x + 4, r.y + 4, M.tipoEn), r.x, r.y); }
 function usarBoca() {
   const b = bocaCercaRey(); if (!b) return;
@@ -12036,7 +12045,7 @@ function dibujarMemoriaSubt() {
   ctx.drawImage(cv, x0, y0, x1 - x0, y1 - y0, ox + x0 * s, oy + y0 * s, (x1 - x0) * s, (y1 - y0) * s);
   ctx.restore();
 }
-function antiguosVisibles(): Z4.Yacimiento[] { return memoVista('yac', () => { if (cam.s < 1.2 || (cam.x + cam.W / cam.s < M.ANCHO_VIEJO && cam.y > 0)) return []; const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z4.yacimientosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn).filter((y) => visto(y.x, y.y)); }); }
+function antiguosVisibles(): Z4.Yacimiento[] { return memoVista('yac', () => { if (cam.s < 1.2 || (cam.x + cam.W / cam.s < M.ANCHO_VIEJO && cam.y > 0)) return []; const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return celdasConTiempo(() => Z4.yacimientosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP)).filter((y) => visto(y.x, y.y)); }); }
 function antiguoCercaRey(): Z4.Yacimiento | null {
   const r = estado.rey; if ((!M.enReinadas(r.x) && r.y >= 0) || estado.mil.rey.muerto > 0 || estado.mil.navegando) return null;
   return Z4.yacimientosEn(r.x - Z4.PULSA_EXCAVAR, r.y - Z4.PULSA_EXCAVAR, r.x + Z4.PULSA_EXCAVAR, r.y + Z4.PULSA_EXCAVAR, M.tipoEn).find((y) => Z4.estadoYac(estado.z4, y) === 'virgen') ?? null;
@@ -12215,7 +12224,7 @@ function botinNorte(clave: string) {
 function jefesVisibles() {
   const w = cam.W / 2 / cam.s + 10, h = cam.H / 2 / cam.s + 10;
   if (cam.s < 1.5 || cam.y - h > -M.BANQUISA) return [];
-  return FP.jefesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0).filter((g) => visto(g.x, g.y));
+  return celdasConTiempo(() => FP.jefesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, (x, y) => M.VELOCIDAD[tipoP(x, y)] > 0)).filter((g) => visto(g.x, g.y));
 }
 function dibujarGuarida(g: FP.GuaridaJefe) {
   const [x, y] = aPantalla(cam, g.x, g.y), k = Math.max(1, cam.s / 16);
@@ -13046,7 +13055,7 @@ function actualizarMar(dt: number) {
 function tesorosVisibles() {
   if (cam.s < 2) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
-  return celdasConTiempo(() => MAR.tesorosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn)).filter((t) => (estado.mil.arrasados[t.clave] ?? 0) <= RLJ.ahora());
+  return celdasConTiempo(() => MAR.tesorosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP)).filter((t) => (estado.mil.arrasados[t.clave] ?? 0) <= RLJ.ahora());
 }
 function dibujarTesoro(t: MAR.Tesoro) {
   const s = cam.s, [x, y] = aPantalla(cam, t.x, t.y), k = Math.max(1, s / 16);
@@ -13078,7 +13087,7 @@ function dibujarBarco(x: number, y: number, k: number, delante: boolean) {
 function pasosVisibles() {
   if (cam.s < 1.2) return [];
   const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6;
-  return celdasConTiempo(() => P.pasosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.escaleraEn, transitable));
+  return celdasConTiempo(() => P.pasosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, escaleraP, transP));
 }
 function colorPaso(d: string | null | undefined) {
   if (!d) return '#9a9a9a';
@@ -13151,7 +13160,7 @@ const maravillaCerca = () => MV.sitiosEn(estado.rey.x - 10, estado.rey.y - 10, e
 function maravillasVisibles() {
   if (cam.s < 1.2) return [];
   const w = cam.W / 2 / cam.s + 8, h = cam.H / 2 / cam.s + 8;
-  return celdasConTiempo(() => MV.sitiosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, transitable, M.escaleraEn));
+  return celdasConTiempo(() => MV.sitiosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, transP, escaleraP));
 }
 /** E junto a un solar de maravilla: aporta oro, piedra y hierro a tu bando. */
 function aportarMaravilla(): boolean {
@@ -14726,7 +14735,7 @@ function campamentosVisibles() { return memoVista('camp', campamentosVisibles0);
 function campamentosVisibles0() {
   if (cam.s < 1.5) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
-  return C.campamentosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, transitable)
+  return celdasConTiempo(() => C.campamentosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, transP))
     .filter((k) => !estado.ciudad || Math.hypot(k.x - estado.ciudad.x, k.y - estado.ciudad.y) > estado.ciudad.radio + 14)
     .filter((k) => (estado.mil.arrasados[k.clave] ?? 0) <= RLJ.ahora())
     .concat(campHistoria().filter((k) => Math.abs(k.x - cam.x) < w && Math.abs(k.y - cam.y) < h)); // v0.99.117: campamento de la historia
@@ -14964,12 +14973,12 @@ function dibujarUnidad(u: Unidad) {
 
 // ---------------- Nidos y bestias ----------------
 /** v0.99.129: nidos de bestias, nunca dentro de las ciudades NPC. */
-const nidosFuera = (x0: number, y0: number, x1: number, y1: number) => C.nidosEn(x0, y0, x1, y1, M.tipoEn, transitable).filter((n) => !M.esUrbano(n.x, n.y));
+const nidosFuera = (x0: number, y0: number, x1: number, y1: number) => C.nidosEn(x0, y0, x1, y1, tipoP, transP).filter((n) => !M.esUrbano(n.x, n.y));
 function nidosVisibles() { return memoVista('nidos', nidosVisibles0); }
 function nidosVisibles0() {
   if (cam.s < 1.5) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
-  return nidosFuera(cam.x - w, cam.y - h, cam.x + w, cam.y + h)
+  return celdasConTiempo(() => nidosFuera(cam.x - w, cam.y - h, cam.x + w, cam.y + h))
     .filter((n) => !estado.ciudad || Math.hypot(n.x - estado.ciudad.x, n.y - estado.ciudad.y) > estado.ciudad.radio + 10);
 }
 // ---------------- v1.2: imperios NPC (diplomacia, oleadas, mapa) ----------------
@@ -17054,7 +17063,7 @@ function cuevasVisibles(rey = false): CU.Cueva[] {
   if (ahora - cuevaT < 300) return cuevaCache;
   cuevaT = ahora;
   const w = cam.W / 2 / cam.s + 2, h = cam.H / 2 / cam.s + 2;
-  cuevaCache = cam.s >= 3 && w < 400 ? CU.cuevasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn, M.BASE / 2) : [];
+  cuevaCache = cam.s >= 3 && w < 400 ? celdasConTiempo(() => CU.cuevasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP, M.BASE / 2)) : [];
   return cuevaCache;
 }
 function cuevasConocidasLista(): CU.Cueva[] {
@@ -17348,7 +17357,7 @@ function mazmorrasVisibles(rey = false): MZ.Mazmorra[] {
   if (ahora - mazT < 300) return mazCache;
   mazT = ahora;
   const w = cam.W / 2 / cam.s + 3, h = cam.H / 2 / cam.s + 3;
-  mazCache = cam.s >= 3 && w < 400 ? conErrantes(MZ.mazmorrasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn, M.BASE / 2), cam.x - w, cam.y - h, cam.x + w, cam.y + h) : [];
+  mazCache = cam.s >= 3 && w < 400 ? conErrantes(celdasConTiempo(() => MZ.mazmorrasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP, M.BASE / 2)), cam.x - w, cam.y - h, cam.x + w, cam.y + h) : [];
   return mazCache;
 }
 /** v0.99.271: añade las mazmorras errantes vivas, lejos de la ciudad y de las mazmorras fijas; las de jefe vencido se cierran. */
@@ -20299,7 +20308,7 @@ function yacimientosVisibles(rey = false): MN.Yacimiento[] {
   if (rey) { const r = estado.rey; return MN.yacimientosEn(r.x - 14, r.y - 14, r.x + 14, r.y + 14, M.tipoEn); }
   yacT = ahora;
   const w = cam.W / 2 / cam.s + 2, h = cam.H / 2 / cam.s + 2;
-  yacCache = cam.s >= 3 && w < 400 ? MN.yacimientosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn) : [];
+  yacCache = cam.s >= 3 && w < 400 ? celdasConTiempo(() => MN.yacimientosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, tipoP)) : [];
   return yacCache;
 }
 function yacimientosConocidos(): MN.Yacimiento[] {
