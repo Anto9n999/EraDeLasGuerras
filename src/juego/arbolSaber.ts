@@ -78,9 +78,9 @@ export const STATS_REY: { id: StatRey; nombre: string; desc: string; paso: numbe
   { id: 'vida', nombre: 'Vigor', desc: 'Más vida máxima', paso: 6, texto: (v) => `${Math.round(v)} de vida` },
   { id: 'ataque', nombre: 'Fuerza', desc: 'Más daño con cada golpe', paso: 0.5, texto: (v) => `${coma(v, 1)} de daño` },
   { id: 'vel', nombre: 'Zancada', desc: 'Anda y corre más deprisa', paso: 0.015, texto: (v) => `${coma(v * 100, 1)} % de velocidad` },
-  { id: 'defensa', nombre: 'Piel de hierro', desc: 'Recibe menos daño', paso: 0.012, texto: (v) => `${coma(v * 100, 1)} % menos daño` },
+  { id: 'defensa', nombre: 'Piel de hierro', desc: 'Recibe menos daño', paso: 0.012, texto: (v) => `${coma(v * 100, 1)} % menos de daño` },
   { id: 'aguante', nombre: 'Fuelle', desc: 'Recupera antes el aguante (correr, esquivar, parar)', paso: 0.04, texto: (v) => `${Math.round(v * 100)} % más rápido` },
-  { id: 'ritmo', nombre: 'Destreza', desc: 'Golpea más seguido', paso: 0.012, texto: (v) => `${coma(v * 100, 1)} % menos espera entre golpes` },
+  { id: 'ritmo', nombre: 'Destreza', desc: 'Golpea más seguido', paso: 0.012, texto: (v) => `${coma(v * 100, 1)} % menos de espera entre golpes` },
   { id: 'regen', nombre: 'Sangre real', desc: 'Recupera vida poco a poco, también en combate', paso: 0.0004, texto: (v) => `${coma(v * 100, 2)} % de la vida por segundo` },
 ];
 export const NIV_STAT = 18;
@@ -201,7 +201,7 @@ function construir(): NodoS[] {
     let pa = 'grp:rey:cuerpo';
     for (let nv = 1; nv <= NIV_STAT; nv++) {
       const era = 1 + Math.floor((nv - 1) / 3);
-      pa = pon({ id: `rs:${st.id}:${nv}`, nombre: `${st.nombre} ${ROMANOS[nv - 1]}`, tipo: 'hab', sector: 'rey', padre: pa, ref: st.id, era, desc: `${st.desc} (+${st.texto(st.paso)} con este nivel; ${st.texto(st.paso * nv)} en total).` }).id;
+      pa = pon({ id: `rs:${st.id}:${nv}`, nombre: `${st.nombre} ${ROMANOS[nv - 1]}`, tipo: 'hab', sector: 'rey', padre: pa, ref: st.id, era, desc: `${st.desc} (${/ menos /.test(st.texto(1)) ? '' : '+'}${st.texto(st.paso)} con este nivel; ${st.texto(st.paso * nv)} en total).` }).id;
     }
   }
   // con qué fama se paga cada cosa (para que nada pida fama que solo se gana teniéndolo ya):
