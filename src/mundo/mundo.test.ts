@@ -123,8 +123,20 @@ describe('ríos, lagos y nieve (v0.18)', () => {
     for (let y = 300; y < M.ALTO; y += 160) for (let x = 300; x < M.ANCHO; x += 160) {
       const m = M.muestra(x, y);
       if (m.tipo === T.CUMBRE) expect(m.nivel).toBeGreaterThanOrEqual(M.NIVEL_NIEVE);
-      if (m.tipo === T.GLACIAR || m.tipo === T.TUNDRA) expect(Math.abs((y > M.BASE ? M.ALTO - y : y) / M.BASE - 0.5) * 2).toBeGreaterThan(0.6);
+      if (m.tipo === T.GLACIAR || m.tipo === T.TUNDRA) expect(Math.abs(y / M.ALTO - 0.5) * 2).toBeGreaterThan(0.55); // v0.99.412: un solo ecuador
     }
+  });
+});
+
+describe('separación entre zonas (v0.99.412)', () => {
+  it('ninguna tierra llega a menos de MARGEN_ZONA casillas de la frontera de su zona', () => {
+    const mira = (x: number, y: number) => { if (M.continente(x, y) >= 0.5) throw new Error(`tierra pegada a la frontera en ${x},${y}`); };
+    for (let d = 40; d < M.MARGEN_ZONA; d += 90) for (const s of [-1, 1]) {
+      for (let t = 60; t < M.ALTO; t += 90) { mira(d * s, t); mira(M.ANCHO_VIEJO + d * s, t); } // Z2|Z1 y Z1|Z3
+      for (let x = s < 0 ? M.X_MIN : 60; x < M.ANCHO; x += 90) mira(x, d * s); // Z4 al norte y las demás al sur
+      for (let x = 60; x < M.ANCHO; x += 90) mira(x, M.ALTO + d * s); // Z5
+    }
+    expect(M.SEPARACION_ZONAS).toBeGreaterThanOrEqual(2400);
   });
 });
 

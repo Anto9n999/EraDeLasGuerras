@@ -242,6 +242,7 @@ import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
 import { spriteCriatura } from './render/criaturasCueva';
 import * as MZV from './mazmorraViva'; // v0.99.410: las mazmorras y las cuevas son sitios de verdad
+import * as SAL from './juego/salto';
 import * as M3 from './juego/mazmorra3d';
 import type { SitioMapa } from './tres/sitioMapa';
 import { iconoUI, iconoAyuda, iconoEngranajes, iconoClan } from './render/iconosUI'; // v0.99.202: iconos pixel art (sin emoticonos)
@@ -2172,8 +2173,28 @@ function dirRey(): 0 | 1 | 2 | 3 { const [a, b] = aVista(...miraRey); return Mat
 let dashT = 0, dashCd = 0, invulT = 0, dashX = 0, dashY = 1, shiftT = 0, guardiaRotaT = 0, ultDX = 0, ultDY = 1;
 const DIRV: [number, number][] = [[0, 1], [0, -1], [1, 0], [-1, 0]];
 const bloqueando = () => estado.modo === 'rey' && (teclas.has('KeyQ') || botonRey === 3) && guardiaRotaT <= 0 && estado.mil.rey.muerto <= 0 && !estado.mil.navegando;
+// v0.99.412: tirarse por un acantilado (src/juego/salto.ts): empujando un momento contra el borde, o esquivando hacia él
+let salto: SAL.Salto | null = null, bordeT = 0; const saltosTropa: { u: C.Unidad; s: SAL.Salto; espera: number }[] = [];
+function saltar(b: { x: number; y: number; caida: number }) {
+  const r = estado.rey, d = Math.hypot(b.x - r.x, b.y - r.y); salto = { x0: r.x, y0: r.y, x1: b.x, y1: b.y, t: 0, dur: SAL.duracionSalto(d, b.caida), caida: b.caida }; bordeT = 0; dashT = 0; embiste.t = 0; invulT = Math.max(invulT, salto.dur); A.sonar('clic', 0.4);
+  // los suyos, detrás: la escolta que está cerca y sin pelear se lanza por el mismo sitio
+  let i = 0; saltosTropa.length = 0;
+  if (estado.mil.orden === 'seguir') for (const u of estado.mil.unidades) { if (u.bando !== 'rey' || u.vida <= 0 || u.orden || Math.hypot(u.x - r.x, u.y - r.y) > 9 || M.nivelEn(u.x, u.y) <= M.nivelEn(b.x, b.y)) continue; const g = i * 2.4, q = 0.6 + (i % 5) * 0.28; let x1 = b.x + Math.cos(g) * q, y1 = b.y + Math.sin(g) * q; if (!transitable(x1, y1) || M.nivelEn(x1, y1) !== M.nivelEn(b.x, b.y)) { x1 = b.x; y1 = b.y; } saltosTropa.push({ u, espera: 0.25 + i * 0.09, s: { x0: u.x, y0: u.y, x1, y1, t: 0, dur: SAL.duracionSalto(Math.hypot(x1 - u.x, y1 - u.y), b.caida), caida: b.caida } }); if (++i >= 40) break; }
+}
+function moverSaltos(dt: number) {
+  const r = estado.rey;
+  if (salto) {
+    if (estado.mil.rey.muerto > 0 || Math.hypot(r.x - salto.x0, r.y - salto.y0) > 9) { salto = null; saltosTropa.length = 0; return; } // lo han llevado a otro sitio
+    salto.t += dt; const f = Math.min(1, salto.t / salto.dur); r.x = salto.x0 + (salto.x1 - salto.x0) * f; r.y = salto.y0 + (salto.y1 - salto.y0) * f;
+    if (f >= 1) {
+      const d = SAL.danoCaida(salto.caida, !!B.montura(estado.establo)), v = Math.round(C.vidaRey(estado.mil) * d); JG.polvo(r.x, r.y, 14 + salto.caida * 3); A.sonar('golpe', 0.35 + 0.1 * Math.min(4, salto.caida));
+      if (v > 0) { estado.mil.rey.vida = Math.max(1, estado.mil.rey.vida - v); JG.flotar(r.x, r.y - 1.8, '-' + v, '#ff8a70'); } salto = null;
+    }
+  }
+  for (let i = saltosTropa.length - 1; i >= 0; i--) { const q = saltosTropa[i]; if ((q.espera -= dt) > 0) continue; if (q.u.vida <= 0) { saltosTropa.splice(i, 1); continue; } q.s.t += dt; const f = Math.min(1, q.s.t / q.s.dur); if (q.s.t === dt) { q.s.x0 = q.u.x; q.s.y0 = q.u.y; } q.u.x = q.s.x0 + (q.s.x1 - q.s.x0) * f; q.u.y = q.s.y0 + (q.s.y1 - q.s.y0) * f; q.u.ruta = undefined; if (f >= 1) saltosTropa.splice(i, 1); }
+}
 function dashRey() {
-  if (estado.modo !== 'rey' || dashCd > 0 || estado.mil.rey.muerto > 0 || estado.mil.navegando || aturdidoRey() > 0) return;
+  if (salto || estado.modo !== 'rey' || dashCd > 0 || estado.mil.rey.muerto > 0 || estado.mil.navegando || aturdidoRey() > 0) return;
   if (!RPG.gastar(resRey, RPG.RES.dash)) { A.sonar('golpe', 0.3); return; }
   const m = Math.hypot(ultDX, ultDY) || 1;
   dashX = ultDX / m; dashY = ultDY / m; dashT = RPG.DASH.dur; invulT = RPG.DASH.invul; dashCd = RPG.DASH.cd * alturaRey().esquiva;
@@ -8886,7 +8907,8 @@ function actualizar(dt: number) {
   for (const [id, q] of desliz) if ((q.t -= dt) <= 0) desliz.delete(id);
   if (dashT > 0) { dx = dashX; dy = dashY; } // esquivando: sale disparado hacia donde iba
   const m = Math.hypot(dx, dy);
-  r.moviendo = m > 0.1 && estado.mil.rey.muerto <= 0;
+  r.moviendo = m > 0.1 && estado.mil.rey.muerto <= 0 && !salto;
+  if (salto || saltosTropa.length) moverSaltos(dt); const antesX = r.x, antesY = r.y;
   // correr gasta resistencia (como en los souls); sin resistencia, se anda
   const correrRey = correr && r.moviendo && dashT <= 0 && resRey.v > 1 && !bloqueando() && (shiftT === 0 || performance.now() - shiftT > 220);
   if (estado.modo === 'rey') { if (correrRey && !estado.mil.navegando) RPG.gastar(resRey, RPG.RES.correr * dt, true); RPG.recuperar(resRey, dt * (1 + SAB.bonoRey(estado.eco.saber).aguante), bloqueando()); actualizarConsumibles(dt); actualizarHudRpg(dt); }
@@ -8908,6 +8930,11 @@ function actualizar(dt: number) {
     const atascado = nav || toca(r.x, r.y), choca = (x: number, y: number) => (!atascado && toca(x, y)) || chocaRoca(x, y);
     if (hieloMalRey(nx, r.y)) { /* v0.99.152: la montura pesada no pisa el hielo */ } else if (pisa(nx, r.y) && !choca(nx, r.y)) r.x = nx; else if (!pisa(nx, r.y)) cambiarAguaTierra(nx, r.y);
     if (hieloMalRey(r.x, ny)) { /* idem */ } else if (pisa(r.x, ny) && !choca(r.x, ny)) r.y = ny; else if (!pisa(r.x, ny)) cambiarAguaTierra(r.x, ny);
+    if (estado.modo === 'rey' && !nav && !vuelaR) { // v0.99.412: ¿empuja contra el borde de un acantilado?
+      const fx = dx * vel * vn * dt - (r.x - antesX), fy = dy * vel * vn * dt - (r.y - antesY), libre = (x: number, y: number) => pisa(x, y) && !toca(x, y); // lo que la roca no le ha dejado avanzar
+      if (Math.hypot(fx, fy) < vel * vn * dt * 0.5) bordeT = Math.max(0, bordeT - dt * 2);
+      else { const q = SAL.bajada(r.x, r.y, dx, dy, M.tipoEn, M.nivelEn, libre) ?? SAL.bajada(r.x, r.y, fx * 1e3, fy * 1e3, M.tipoEn, M.nivelEn, libre); if (q && ((bordeT += dt) > SAL.EMPUJE_SALTO || dashT > 0)) saltar(q); else if (!q) bordeT = 0; }
+    }
     if (r.y >= 0) oleajeConfin(r); // v0.99.252: el Estrecho de las Olas
     r.paso += vel * dt;
     if (estado.modo === 'rey' && !nav && dashT <= 0 && (pasoSonT -= dt) <= 0) { pasoSonT = SNR.ritmoPaso(correrRey); A.pisada(SNR.superficieDe(t, hayPuente(r.x, r.y)), cam.s < 6 ? 0.5 : 1); if (correrRey && Math.random() < 0.7) JG.estallido(r.x, r.y + 0.1, 2, JG.COLOR.polvo, 0.9, { g: -0.4, vida: 0.35, t: 0.1 }); } // v0.99.301: pisadas según el suelo
@@ -10416,7 +10443,7 @@ function dibujar3D(dt: number) {
       const k = { x: q.x ?? NaN, y: q.y ?? NaN, ax: cx + q.w / 2, ay: cy + q.h - q.baja }; celda = k; g.save(); g.beginPath(); g.rect(cx, cy, q.w, q.h); g.clip();
       MP.ponerProyeccion(cam, (a, b) => { if (Number.isNaN(k.x)) { k.x = a; k.y = b; } return [k.ax + (a - k.x) * q.s, k.ay + (b - k.y) * q.s]; }); // el primer punto que pide es donde pisa
       conCamara(g, { x: cam.x, y: cam.y, s: q.s, W: 2048, H: 2048 }, q.o.f); g.restore(); celda = null; if (Number.isNaN(k.x)) continue;
-      const pie = q.o.ed || q.o.cas ? (HU3(q.o, c)) : 0, s3 = q.o.vuela ? v.aire(k.x, k.y) : v.sitio(k.x, k.y - pie); L.push({ rey: q.o.rey, x: s3[0], y: s3[1], z: s3[2], r: [cx, cy, q.w, q.h], ax: q.w / 2, ay: q.baja + q.sube, w: q.w, h: q.h }); if (q.o.p) sombra.push(s3);
+      const pie = q.o.ed || q.o.cas ? (HU3(q.o, c)) : 0, s3 = q.o.vuela ? v.aire(k.x, k.y) : v.sitio(k.x, k.y - pie); if (salto && q.o.rey) s3[2] = SAL.alturaSalto(Math.min(1, salto.t / salto.dur), v.sitio(salto.x0, salto.y0)[2], v.sitio(salto.x1, salto.y1)[2], 26); L.push({ rey: q.o.rey, x: s3[0], y: s3[1], z: s3[2], r: [cx, cy, q.w, q.h], ax: q.w / 2, ay: q.baja + q.sube, w: q.w, h: q.h }); if (q.o.p) sombra.push(s3);
     }
     // la lámina, solo tan alta como haga falta (se sube a la tarjeta 30 veces por segundo)
     MP.ponerProyeccion(null); altoLam = falta ? Math.min(2048, altoLam * 2) : y + fila < altoLam * 0.4 && altoLam > 256 ? altoLam / 2 : altoLam; v.motor.ponerVivas(L, sombra, lam3.c);
@@ -18367,7 +18394,7 @@ function jugar() {
   if (!estado.reino.padres && !pruebas.has('sinbautizo')) setTimeout(() => { padFlujo = false; elegirPadres(); }, 800); // v0.99.243: partidas de antes: elegir padres una vez
   enInicio = false;
   document.body.classList.remove("en-inicio");
-  setTimeout(() => { if (!enInicio && !finPartida && !HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).length) avisar('👑 Tu Rey no tiene esposa: si muere, no habrá heredero y se acabará la partida. Cásate en el Palacio (corte o historias de los reinos).', 'mal'); }, 25000); // v0.99.238
+  setTimeout(() => { if (!enInicio && !finPartida && estado.ciudad && estado.ciudad.nivel >= 6 && !HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).length) avisar('👑 Tu Rey no tiene esposa: si muere, no habrá heredero y se acabará la partida. Cásate en el Palacio (corte o historias de los reinos).', 'mal'); }, 25000); // v0.99.238
   cam.x = camGuardada.x; cam.y = camGuardada.y; cam.s = zoomObjetivo = camGuardada.s;
   if (estado.modo === 'rey') { cam.x = estado.rey.x; cam.y = estado.rey.y; }
   $('inicio').classList.add('fuera');

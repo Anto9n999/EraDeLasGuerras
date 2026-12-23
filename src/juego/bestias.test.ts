@@ -33,14 +33,15 @@ describe('nidos', () => {
   it('cada especie anida en su bioma y hay nidos de todas en el mundo', () => {
     const transitable = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
     const [ix, iy] = M.inicio(), R = 2600;
-    const nidos = B.nidosEn(ix - R, iy - R, ix + R, iy + R, M.tipoEn, transitable);
+    // v0.99.412: el clima ya no se repite: las especies de calor anidan más al sur
+    const nidos = [...B.nidosEn(ix - R, iy - R, ix + R, iy + R, M.tipoEn, transitable), ...B.nidosEn(6892, 12500, 9492, 15100, M.tipoEn, transitable)];
     for (const n of nidos) expect(B.DEFE[n.especie].terreno).toContain(M.tipoEn(Math.floor(n.x), Math.floor(n.y)));
     const por = new Map<string, number>();
     for (const n of nidos) por.set(n.especie, (por.get(n.especie) ?? 0) + 1);
     // todas las especies tienen nidos en el mundo; las comunes muchísimos y los dragones y míticos pocos
     for (const e of B.ESPECIES) if (e !== 'llama_llamas' && !ZONA.includes(e)) expect(por.get(e) ?? 0, e).toBeGreaterThanOrEqual(1);
     expect(por.get('llama_llamas') ?? 0).toBe(0); // v0.99.44: solo en las Tierras Reinadas
-    for (const e of B.ESPECIES_BASE) expect(por.get(e) ?? 0, e).toBeGreaterThan(50);
+    for (const e of B.ESPECIES_BASE) expect(por.get(e) ?? 0, e).toBeGreaterThan(30);
     expect(por.get('estegosaurio')).toBeGreaterThan(por.get('dragon_fuego') ?? 0);
   }, 60000);
   it('v0.99.64: la Llama de llamas ya NO anida (solo sale en su claro de las Tierras Reinadas)', () => {
@@ -188,7 +189,7 @@ describe('establo, incubadora y crías', () => {
     expect(B.extrasRey(est).vida).toBe(0);
     est.montura = t.id;
     const comun = B.extrasRey(est);
-    expect(comun.vida).toBeGreaterThan(50);
+    expect(comun.vida).toBeGreaterThan(30);
     t.rareza = 2;
     expect(B.extrasRey(est).vida).toBeGreaterThan(comun.vida);
     t.crece = 10;

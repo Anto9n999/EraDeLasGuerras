@@ -175,6 +175,23 @@ const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const suave = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 // ---------------- Geografía a gran escala ----------------
+/** v0.99.412: SEPARACIÓN MÍNIMA ENTRE ZONAS (pedido del usuario). Ninguna tierra de una zona llega a menos de MARGEN_ZONA casillas de su
+ *  frontera, así que entre dos zonas siempre hay al menos SEPARACION_ZONAS casillas de mar (con test). Además, la costa del borde no es una
+ *  regla: `orla` la recorta con bahías y penínsulas, y las esquinas van redondeadas. */
+export const MARGEN_ZONA = 1200, SEPARACION_ZONAS = MARGEN_ZONA * 2;
+/** distancia al borde de un rectángulo con las esquinas redondeadas (radio r) */
+function alBorde(x: number, y: number, x0: number, y0: number, x1: number, y1: number, r: number) {
+  const a = Math.min(x - x0, x1 - x), b = Math.min(y - y0, y1 - y);
+  return a < r && b < r ? r - Math.hypot(r - a, r - b) : Math.min(a, b);
+}
+/** bahías: cuánto se mete el mar por el borde en este punto (0 a 1) */
+const orla = (x: number, y: number, sem: number) => clamp(fbm(x / 3300, y / 3300, S + sem, 3) * 2.1 - 0.62, 0, 1);
+/** aplica el borde de una zona: d = distancia recortada, d0 = distancia de verdad a la frontera */
+function conBorde(c: number, d: number, d0: number) {
+  const b = (d - MARGEN_ZONA) / 800;
+  if (b < 1) c -= (1 - Math.max(b, -0.4)) ** 2 * 0.7;
+  return d0 < MARGEN_ZONA + 300 ? Math.min(c, 0.42 + 0.25 * Math.max(0, d0 - MARGEN_ZONA) / 300) : c;
+}
 /** "Continentalidad" de un punto: < 0.5 es mar. Lisa (sin detalle fino): sirve para niveles y vistas lejanas. */
 export function continente(x: number, y: number) {
   if (y < 0) return continenteNorte(x, y);
@@ -195,17 +212,15 @@ export function continente(x: number, y: number) {
   const isl = fbm(x / 520 + 9.3, y / 520 - 4.1, S + 12, 3) + (fbm(x / 140, y / 140, S + 13, 2) - 0.5) * 0.12;
   if (c < 0.5 && isl > 0.68) c = Math.max(c, Math.min(0.62, 0.5 + (isl - 0.75) * 2.4));
   c = tierraNueva(x, y, wx, wy, c);
-  // el borde del mundo es océano
-  const b = Math.min(x, ANCHO_VIEJO - x, y, ALTO - y) / 1500;
-  if (b < 1) c -= (1 - b) * (1 - b) * 0.7;
-  return c;
+  // el borde de la zona es océano
+  return conBorde(c, alBorde(wx, wy, 0, 0, ANCHO_VIEJO, ALTO, 4600) - 2300 * orla(x, y, 601), Math.min(x, ANCHO_VIEJO - x, y, ALTO - y));
 }
 /** v0.99.409: el continente se AMPLÍA (pedido del usuario: «la Z1 es demasiado pequeña»). La tierra que ya había se queda igual; el mar
  *  que la rodeaba pasa a ser tierra nueva donde lo dice un ruido propio, y quedan golfos y mares interiores para la pesca y los barcos.
  *  Cuanto más mar adentro estaba, más alta es la tierra nueva: así la costa vieja queda como un valle suave, sin escalón. */
 const GOLFO = [[10300, 7300], [10900, 9000], [10500, 11000], [11600, 13200], [12000, 14600], [8000, 14000], [4000, 14300], [-1500, 14300]]; // se conserva un golfo cerca del inicio, con salida al mar abierto
 function tierraNueva(x: number, y: number, wx: number, wy: number, c: number) {
-  const dI = Math.hypot(x - 10500, y - 11500); let e = (fbm(wx / 2900 + 5.7, wy / 2900 - 8.3, S + 501, 5) - 0.5) * 1.5 + 0.5 + 0.13 * (1 - suave(3000, 11000, dI)) - 0.02;
+  const dI = Math.hypot(x - 10500, y - 11500); let e = (fbm(wx / 2900 + 5.7, wy / 2900 - 8.3, S + 501, 5) - 0.5) * 1.5 + 0.5 + 0.13 * (1 - suave(3000, 11000, dI)) + 0.025; // v0.99.412: algo más de tierra
   let g = 1e9; if (x < 15500 && y > 4500 && y < 18000) for (let i = 1; i < GOLFO.length; i++) { const [ax, ay] = GOLFO[i - 1], ux = GOLFO[i][0] - ax, uy = GOLFO[i][1] - ay, t = clamp(((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy), 0, 1); g = Math.min(g, Math.hypot(x - ax - ux * t, y - ay - uy * t)); }
   if (g < 1500) e -= 0.45 * (1 - suave(450, 1500, g));
   return Math.max(c, Math.min(e, 0.53 + Math.max(0, 0.5 - c) * 0.7, 0.68));
@@ -220,11 +235,8 @@ function continenteReinado(x: number, y: number) {
   c -= 0.5 * Math.max(0, 1 - rr / 0.08);
   const isl = fbm(x / 520 + 9.3, y / 520 - 4.1, S + 12, 3);
   if (c < 0.5 && isl > 0.7) c = Math.max(c, 0.56);
-  const dx = (x - ANCHO_VIEJO) / 700; // el Estrecho del Confín
-  if (dx < 1) c -= (1 - dx) * (1 - dx) * 0.9;
-  const b = Math.min(ANCHO - x, y, ALTO - y) / 1500;
-  if (b < 1) c -= (1 - b) * (1 - b) * 0.7;
-  return c;
+  // el Estrecho del Confín al oeste y océano alrededor
+  return conBorde(c, alBorde(wx, wy, ANCHO_VIEJO, 0, ANCHO, ALTO, 4600) - 2300 * orla(x, y, 602), Math.min(x - ANCHO_VIEJO, ANCHO - x, y, ALTO - y));
 }
 
 /** v0.99.149: el continente helado del norte (Z4). Al sur, la banquisa (BANQUISA casillas de mar helado); al norte y a
@@ -236,8 +248,9 @@ function continenteNorte(x: number, y: number) {
   let c = (fbm(wx / 3400, wy / 3400, S + 203, 6) - 0.5) * 2.7 + 0.62;
   const rr = Math.abs(fbm(wx / 1800, wy / 1800, S + 204, 3) * 2 - 1); // fiordos
   c -= 0.45 * Math.max(0, 1 - rr / 0.07);
-  c -= (1 - suave(BANQUISA, BANQUISA + 900, d)) * 0.95; // la banquisa
-  const b = Math.min(x - X_MIN - 2000, ANCHO - x, NORTE - d) / 2200; // océano helado en los bordes
+  const bq = BANQUISA + 1700 * orla(x, y, 603);
+  c = Math.min(c, 1.2) - (1 - suave(bq, bq + 900, d)) * 0.95; // la banquisa (con bahías: la costa no es una línea recta)
+  const b = (Math.min(wx - X_MIN - 2000, ANCHO - wx, NORTE - d) - 1300 * orla(x, y, 604)) / 2200; // océano helado en los bordes
   if (b < 1) c -= (1 - Math.max(0, b)) * (1 - Math.max(0, b)) * 1.3;
   // islitas de decoración sueltas por la banquisa (lejos del hielo roto y del continente)
   if (d > DESHIELO + 300 && d < BANQUISA - 300 && c < 0.4) {
@@ -256,8 +269,9 @@ function continenteSur(x: number, y: number) {
   let c = (fbm(wx / 3400, wy / 3400, S + 303, 6) - 0.5) * 2.7 + 0.74;
   const rr = Math.abs(fbm(wx / 1800, wy / 1800, S + 304, 3) * 2 - 1);
   c -= 0.4 * Math.max(0, 1 - rr / 0.06);
-  c -= (1 - suave(BANQUISA_SUR, BANQUISA_SUR + 900, d)) * 0.95;
-  const b = Math.min(x - 2000, ANCHO - x, SUR - d) / 2200;
+  const bq = BANQUISA_SUR + 1700 * orla(x, y, 605);
+  c -= (1 - suave(bq, bq + 900, d)) * 0.95; if (d < BANQUISA_SUR) c = Math.min(c, 0.4);
+  const b = (Math.min(wx - 2000, ANCHO - wx, SUR - d) - 1300 * orla(x, y, 606)) / 2200;
   if (b < 1) c -= (1 - Math.max(0, b)) * (1 - Math.max(0, b)) * 1.3;
   // v0.99.332: tierra firme bajo los dos biomas únicos (con un borde suave hasta la costa de alrededor)
   const zu = Math.min(distZona(PRADO_UNI, x, y, 331), distZona(GLACIAR_ROSA, x, y, 332));
@@ -372,7 +386,7 @@ function continentePoniente(x: number, y: number) {
   if (pil) c = Math.max(c, 0.53 + (1 - pil.d) * 0.1);
   const b = Math.min(x - X_MIN, y, ALTO - y) / 1200; // el borde del mundo es océano
   if (b < 1) c -= (1 - b) * (1 - b) * 0.7;
-  return c;
+  return Math.min(-x, y, ALTO - y) < MARGEN_ZONA ? Math.min(c, 0.4) : c;
 }
 /** ¿Mar bravo? Mar abierto del Poniente lejos de las islas (los barcos de vela no lo cruzan). */
 export function esMarBravo(x: number, y: number) {
@@ -393,10 +407,17 @@ function altura(x: number, y: number, c: number) {
   return Math.max(0, tierra * 3 + Math.pow(cresta, 4) * zona * tierraAdentro * 4 + terrazas * tierraAdentro);
 }
 
+/** v0.99.412: las zonas altas ya no son mesetas planas cortadas por el tope: la altura se va frenando y un ruido propio excava valles
+ *  y deja aristas, así salen sierras con picos nevados sueltos, collados y valles por donde pasar. */
+function sierra(x: number, y: number, h: number) {
+  if (h <= 5) return h;
+  const alto = h <= 6 ? h : 6 + 6 * (1 - Math.exp((6 - h) / 4)), arista = 1 - Math.abs(fbm(x / 330, y / 330, S + 610, 4) * 2 - 1);
+  return Math.min(NIVEL_MAX + 0.99, alto - suave(5, 8.5, h) * Math.pow(1 - arista, 0.8) * 9);
+}
 /** Altura en niveles del relieve «en bruto», antes de que los ríos excaven su valle (la usa la hidrografía). */
 function alturaBase(x: number, y: number, c = continente(x, y)) {
   if (c < 0.5) return 0;
-  let h = Math.min(NIVEL_MAX + 0.99, altura(x, y, c) * 2.3);
+  let h = sierra(x, y, altura(x, y, c) * 2.3);
   if (y < 0) h = alturaNorte(x, y, h);
   else if (x < 0) h = alturaPoniente(x, y, h);
   else if (x >= ANCHO_VIEJO) h = alturaReinado(x, y, h);
@@ -479,9 +500,11 @@ export const enBandaIceberg = (y: number) => -y > DESHIELO + 300 && -y < BANQUIS
 /** Altura continua medida en niveles (la terraza de un punto es su parte entera). Bajo el mar, 0. Con los valles de los ríos. */
 export function alturaNiveles(x: number, y: number, c = continente(x, y)) {
   if (y >= Y_SUP) return 0; // la capa subterránea es llana
-  const h = c < 0.5 ? alturaBase(x, y, c) : Math.min(NIVEL_MAX + 0.99, alturaBase(x, y, c) + alzaCordillera(x, y, c));
-  return c < 0.5 ? h : Math.min(h, techoRio(x, y));
+  const h = c < 0.5 ? alturaBase(x, y, c) : conAlza(alturaBase(x, y, c), alzaCordillera(x, y, c));
+  return c < 0.5 ? h : Math.min(orillaLago(x, y, h), techoRio(x, y));
 }
+/** v0.99.412: la cordillera levanta más lo bajo que lo alto (así no se aplana contra el tope) */
+const conAlza = (h: number, a: number) => Math.min(NIVEL_MAX + 0.99, h + a * clamp((NIVEL_MAX + 2 - h) / NIVEL_MAX, 0, 1));
 const nivelDe = (h: number) => clamp(Math.floor(h), 0, NIVEL_MAX);
 // ---------------- v0.99.191: cordilleras (bioma de montaña) ----------------
 // Zonas grandes, siempre fuera del mundo original aprobado, donde el relieve sube en escalones estrechos hasta una cresta:
@@ -497,7 +520,8 @@ export function fuerzaCordillera(x: number, y: number) {
   if (lejos <= 0) return 0;
   if (y >= 0) for (const [px, py] of CAPITALES_NPC) { const d = Math.hypot(x - px, y - py); if (d < 1100) lejos *= suave(600, 1100, d); }
   if (lejos <= 0) return 0;
-  return suave(0.63, 0.69, fbm(x / 2000, y / 2000, S + 240, 2)) * lejos;
+  const v = fbm(x / 2000, y / 2000, S + 240, 2); if (v < 0.58) return 0;
+  return suave(0.63, 0.69, v + (fbm(x / 190, y / 190, S + 613, 3) - 0.5) * 0.1) * lejos; // v0.99.412: el pie de la sierra ya no es una curva lisa
 }
 // v0.99.193: terreno protegido: donde ya había estructuras de una partida antes de las cordilleras, el suelo no se levanta
 const CELDA_PROT = 256, protegidos = new Map<number, [number, number][]>();
@@ -562,7 +586,7 @@ export const FUENTE_MONTE = 5;
 const PROF_LAGO = 2.2, SEP_LAGOS = 12, UMBRAL_RIO = 30, PENDIENTE_VALLE = 0.25, BANDA_VALLE = 12;
 // v1.9.1: toda la hidrografía (ríos y lagos: lo más caro del arranque) se guarda en el navegador (IndexedDB, que
 // admite Map y arrays tal cual) y se recupera con `precargarHidrografia()` antes de generar el mundo. Subir HID_V si cambia el relieve.
-const HID_V = 2
+const HID_V = 3
 const claveHid = (r = 0) => (r ? `hidro:${HID_V}:${SEMILLA}:reinadas:${ANCHO_VIEJO}:${ALTO}` : `hidro:${HID_V}:${SEMILLA}:${ANCHO_VIEJO}:${ALTO}`);
 function abrirBD(): Promise<IDBDatabase> {
   return new Promise((ok, mal) => {
@@ -789,9 +813,8 @@ function techoRio(x: number, y: number) {
 
 /** Temperatura 0 (polo) – 1 (ecuador), contando la altura. */
 export function temperatura(x: number, y: number, nivel: number) {
-  const yy = y > BASE ? ALTO - y : y; // las bandas de clima se repiten (espejo) en la parte nueva
-  const lat = Math.abs(yy / BASE - 0.5) * 2;
-  return 1.08 - lat * 1.15 + (fbm(x / 1500, y / 1500, S + 20, 3) - 0.5) * 0.55 - nivel * 0.032;
+  const lat = Math.abs(y / ALTO - 0.5) * 2; // v0.99.412: un solo ecuador, en el centro: frío junto a la Z4 (norte) y a la Z5 (sur)
+  return 1.14 - lat * 1.24 + (fbm(x / 1500, y / 1500, S + 20, 3) - 0.5) * 0.55 - nivel * 0.032;
 }
 const humedad = (x: number, y: number) => clamp((fbm(x / 1300, y / 1300, S + 21, 4) - 0.5) * 2.4 + 0.5, 0, 1);
 
@@ -811,21 +834,26 @@ function rioEn(x: number, y: number) {
 /** Nivel del último río encontrado por clasificar() (para no calcularlo dos veces). */
 let nivelRio = 0;
 /** Superficie del lago que cubre este punto (NaN si no hay lago): agua donde el suelo queda por debajo. */
-export function lagoEn(x: number, y: number, h: number) {
-  if (x < 0 || y < 0) return NaN;
-  const reg = regionDe(x), X0 = reg ? ANCHO_VIEJO : 0, sup = hidrografia(reg).superficie;
-  const i = Math.floor((x - X0) / CR), j = Math.floor(y / CR);
-  let best = NaN;
-  for (let dj = -1; dj <= 1; dj++)
-    for (let di = -1; di <= 1; di++) {
-      const a = i + di, b = j + dj;
-      if (a < 0 || b < 0 || a >= GW || b >= GH) continue;
-      const v = sup[b * GW + a];
-      // las celdas vecinas cuentan si el punto está cerca de ellas (bordes redondeados)
-      if (!Number.isNaN(v) && (di === 0 && dj === 0 || Math.hypot(x - (X0 + a * CR + CR / 2), y - (b * CR + CR / 2)) < CR * 0.9) && (Number.isNaN(best) || v > best)) best = v;
-    }
-  return !Number.isNaN(best) && h < best - 0.05 + (fbm(x / 9, y / 9, S + 30, 2) - 0.5) * 0.2 ? best : NaN;
+/** v0.99.412: lagos de orilla redondeada. Celdas de la rejilla con un lago a menos de 2 celdas (para no mirar donde no hay). */
+const cercaDeLago: (Uint8Array | undefined)[] = [];
+const ultLago = { d: 1e9, sup: 0 };
+/** Deja en `ultLago` la distancia al lago más cercano (con la orilla ondulada) y la altura de su agua. */
+function buscaLago(x: number, y: number): boolean {
+  if (x < 0 || y < 0 || y >= ALTO) return false;
+  const reg = regionDe(x), X0 = reg ? ANCHO_VIEJO : 0, sup = hidrografia(reg).superficie; let cer = cercaDeLago[reg];
+  if (!cer) { cer = cercaDeLago[reg] = new Uint8Array(GW * GH); for (let k = 0; k < sup.length; k++) if (!Number.isNaN(sup[k])) for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const i = (k % GW) + a, j = ((k / GW) | 0) + b; if (i >= 0 && j >= 0 && i < GW && j < GH) cer[j * GW + i] = 1; } }
+  const i = Math.floor((x - X0) / CR), j = Math.floor(y / CR); if (!cer[j * GW + i]) return false;
+  const px = x + (fbm(x / 26, y / 26, S + 611, 2) - 0.5) * 34, py = y + (fbm(x / 26, y / 26, S + 612, 2) - 0.5) * 34; ultLago.d = 1e9;
+  for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+    const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= GW || b >= GH) continue; const v = sup[b * GW + a]; if (Number.isNaN(v)) continue;
+    const d = Math.hypot(px - (X0 + a * CR + CR / 2), py - (b * CR + CR / 2)); if (d < ultLago.d) { ultLago.d = d; ultLago.sup = v; }
+  }
+  return ultLago.d < CR * 2.1;
 }
+const R_LAGO = CR * 0.86;
+export function lagoEn(x: number, y: number, h: number) { return buscaLago(x, y) && ultLago.d < R_LAGO && h < ultLago.sup - 0.05 ? ultLago.sup : NaN; }
+/** La orilla: el suelo de alrededor queda a la altura del agua y baja poco a poco (sin él, el lago tendría bordes por encima del terreno). */
+const orillaLago = (x: number, y: number, h: number) => (buscaLago(x, y) && ultLago.d >= R_LAGO - 6 ? Math.max(h, ultLago.sup + 0.02 - Math.max(0, (ultLago.d - CR * 1.1) / CR) * 2.4) : h);
 
 /** v1.4: cada bioma nuevo hereda la vida (fauna, flora, nidos) de sus biomas «hermanos». */
 export const HERMANOS: Record<number, number[]> = {
@@ -935,36 +963,47 @@ function biomaReinado(x: number, y: number, nivel: number, b: number): number {
 }
 // ---------------- v0.99.13: calzadas de latón sobre el Estrecho del Confín ----------------
 /** Cada calzada cruza el mar de oeste a este a una latitud: empieza en la última tierra del mundo viejo. */
-const CALZADAS_Y = [0.18, 0.37, 0.55, 0.74, 0.88].map((f) => Math.floor(ALTO * f));
-let calzadasIni: number[] | null = null;
+const CALZADAS_F = [0.18, 0.37, 0.55, 0.74, 0.88];
+/** v0.99.412: cada una busca, cerca de su sitio, la latitud donde el mar es más estrecho */
+let calzadasY: number[] | null = null;
+function yCalzadas() {
+  if (calzadasY) return calzadasY;
+  return (calzadasY = CALZADAS_F.map((f) => { let mejor = Math.floor(ALTO * f), men = 1e9; for (let y = Math.floor(ALTO * f) - 2400; y <= ALTO * f + 2400; y += 160) { let a = 0, b = 0; while (a < 9000 && continente(ANCHO_VIEJO - a, y) < 0.53) a += 120; while (b < 9000 && continente(ANCHO_VIEJO + b, y) < 0.53) b += 120; if (a + b < men && a < 9000 && b < 9000) { men = a + b; mejor = y; } } return mejor; }));
+}
+let calzadasIni: number[] | null = null, calzadasFin: number[] | null = null;
 function inicioCalzadas() {
   if (calzadasIni) return calzadasIni;
-  return (calzadasIni = CALZADAS_Y.map((y) => { // de la orilla del Estrecho hacia el oeste, hasta dar con tierra
+  return (calzadasIni = yCalzadas().map((y) => { // de la orilla del Estrecho hacia el oeste, hasta dar con tierra
     for (let x = ANCHO_VIEJO - 1400; x > ANCHO_VIEJO - 9000; x -= 24) if (continente(x, y) >= 0.53) return x;
     return ANCHO_VIEJO - 1600;
   }));
 }
-const CALZADA_FIN = ANCHO_VIEJO + 1200;
+const CALZADA_LEJOS = ANCHO_VIEJO + 9000;
+/** v0.99.412: cada calzada acaba en la primera tierra de las Reinadas (la separación entre zonas ya no es fija) */
+function finCalzadas() {
+  if (calzadasFin) return calzadasFin;
+  return (calzadasFin = yCalzadas().map((y) => { for (let x = ANCHO_VIEJO + 1000; x < CALZADA_LEJOS; x += 24) if (continente(x, y) >= 0.53) return x; return ANCHO_VIEJO + 1600; }));
+}
 /** Desvío suave de la calzada (no es una regla recta). */
 const vueltaCalzada = (i: number, x: number) => (fbm(x / 400, i * 13.7, S + 95, 2) - 0.5) * 60;
 export function enCalzada(x: number, y: number) {
-  if (x < ANCHO_VIEJO - 9000 || x > CALZADA_FIN) return false;
-  const ini = inicioCalzadas();
-  for (let i = 0; i < CALZADAS_Y.length; i++) if (x >= ini[i] - 4 && Math.abs(y + 0.5 - CALZADAS_Y[i] - vueltaCalzada(i, x)) < 2.2) return true;
+  if (x < ANCHO_VIEJO - 9000 || x > CALZADA_LEJOS) return false;
+  const ini = inicioCalzadas(), fin = finCalzadas(), ys = yCalzadas();
+  for (let i = 0; i < ys.length; i++) if (x >= ini[i] - 4 && x <= fin[i] + 4 && Math.abs(y + 0.5 - ys[i] - vueltaCalzada(i, x)) < 2.2) return true;
   return false;
 }
 /** Las calzadas (puntos de paso a las Tierras Reinadas), para el mapa y los carteles. */
-export const calzadas = () => CALZADAS_Y.map((y, i) => ({ x0: inicioCalzadas()[i], x1: CALZADA_FIN, y }));
+export const calzadas = () => yCalzadas().map((y, i) => ({ x0: inicioCalzadas()[i], x1: finCalzadas()[i], y }));
 function biomaBase(x: number, y: number, nivel: number, c: number): number {
   const polar = temperatura(x, y, 0); // frío solo por latitud
   if (polar < -0.06) return T.GLACIAR;
   if (nivel >= NIVEL_NIEVE) return T.CUMBRE;
   const n = fbm(x / 13, y / 13, S + 23, 2);
   if (nivel >= 6) return n < 0.24 ? T.COLINA : T.MONTANA;
-  const temp = Math.max(temperatura(x, y, nivel), Math.min(polar, 0.4)); // la altura enfría, pero sin llegar a nevar
-  if (nivel >= 3 && temp > 0.7 && fbm(x / 260, y / 260, S + 22, 2) > 0.76) return T.VOLCAN;
+  const temp = Math.max(temperatura(x, y, nivel), Math.min(polar, 0.4)) + (n - 0.5) * 0.09; // v0.99.412: los biomas se mezclan en la frontera; la altura enfría, pero sin llegar a nevar
+  if (nivel >= 3 && temp > 0.7 && fbm(x / 260, y / 260, S + 22, 2) + (n - 0.5) * 0.09 > 0.76) return T.VOLCAN;
   if (nivel === 0 && temp > 0.22 && c < 0.512 + (fbm(x / 30, y / 30, S + 24, 2) - 0.5) * 0.01) return T.ARENA;
-  const hum = humedad(x, y);
+  const hum = humedad(x, y) + (n - 0.5) * 0.16;
   if (polar < 0.16) return n > 0.74 ? T.BOSQUE : T.TUNDRA;
   if (temp < 0.38) return hum > 0.5 ? (n < 0.45 ? T.COLINA : T.BOSQUE) : n > 0.76 ? T.BOSQUE : n < 0.3 ? T.COLINA : T.PRADERA;
   if (temp < 0.68) {
@@ -1047,8 +1086,8 @@ export interface Trozo {
 }
 export const PAD = 4, NP = CHUNK + PAD * 2;
 const VEC: [number, number, number][] = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8], [1, -1, 16], [1, 1, 32], [-1, 1, 64], [-1, -1, 128]];
-const PERIODO_ESC = [18, 18, 14, 18]; // N, E, S, O (una rampa de 3 casillas por tramo)
-const ANCHO_RAMPA = 3;
+const PERIODO_ESC = [10, 10, 9, 10]; // N, E, S, O (una rampa por tramo). v0.99.412: casi el doble de rampas y más anchas
+const ANCHO_RAMPA = 4;
 const DIAG = [16 | 128, 16 | 32, 32 | 64, 64 | 128];
 
 function calcularTrozo(cx: number, cy: number): Trozo {
@@ -1101,7 +1140,7 @@ function calcularTrozo(cx: number, cy: number): Trozo {
     const l1 = k + dx * NP + dy, l2 = k - dx * NP - dy; // vecinos a lo largo del borde
     const i = k % NP, j = (k / NP) | 0;
     const u = dx === 0 ? x0 + i : y0 + j, v = dx === 0 ? y0 + j : x0 + i;
-    const P = PERIODO_ESC[d] * (fuerzaCordillera(x0 + i, y0 + j) > 0.3 ? 4 : 1), bloque = Math.floor(u / P);
+    const P = PERIODO_ESC[d] * (fuerzaCordillera(x0 + i, y0 + j) > 0.3 ? 2 : 1), bloque = Math.floor(u / P);
     const off = Math.floor(hash(bloque, v * 4 + d, S + 50) * (P - ANCHO_RAMPA));
     const pos = u - bloque * P;
     if (pos >= off && pos < off + ANCHO_RAMPA && llano(abajo) && llano(arriba) && niv[arriba] === niv[k] &&

@@ -4,7 +4,7 @@ import * as M from '../mundo/mundo';
 describe('abismos (v0.66)', () => {
   it('hay grietas de abismo en la tierra volcánica y no se pueden cruzar andando', () => {
     let p: [number, number] | null = null;
-    for (let y = 6400; y < 6440 && !p; y++) for (let x = 16450; x < 16490 && !p; x++) if (M.tipoEn(x, y) === M.T.ABISMO) p = [x, y];
+    for (let y = 11400; y < 11440 && !p; y++) for (let x = 2700; x < 2740 && !p; x++) if (M.tipoEn(x, y) === M.T.ABISMO) p = [x, y];
     expect(p).not.toBeNull();
     expect(M.VELOCIDAD[M.T.ABISMO]).toBe(0);
     expect(M.NOMBRE_TIPO[M.T.ABISMO]).toBe('Abismo');

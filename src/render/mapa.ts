@@ -103,7 +103,7 @@ function rocaDe(suelo: number, nivel: number): Roca {
 export let vista: HTMLCanvasElement | undefined;
 // v1.9.1: la imagen del mundo entero tarda unos segundos en calcularse; se guarda en el navegador (IndexedDB)
 // y las siguientes veces se abre al instante. La clave incluye la semilla, la paleta y VISTA_V (súbela si cambia el generador).
-const VISTA_V = 2;
+const VISTA_V = 3;
 const claveVista = () => `vista:${VISTA_V}:${M.SEMILLA}:${M.ANCHO}:${M.X_MIN}:${M.Y_MIN}:${M.Y_MAX}:${PASO_VISTA}:${COLOR_TIPO.join('')}`;
 function bd(): Promise<IDBDatabase> {
   return new Promise((ok, mal) => {

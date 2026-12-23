@@ -30,7 +30,7 @@ describe('pasos estratégicos (v0.20c)', () => {
     for (const q of istmos) { expect(P.esIstmo(Math.floor(q.x), Math.floor(q.y), transitable)).toBe(true); expect(q.nombre).toMatch(/^Istmo de /); }
   });
   it('islas fortaleza (v0.62): en islas pequeñas, guarnición más dura y doble renta', () => {
-    const islas = lista.filter((q) => q.clave.endsWith(',isla'));
+    const islas = P.pasosEn(10400, 8500, 11300, 9400, M.escaleraEn, transitable).filter((q) => q.clave.endsWith(',isla'));
     expect(islas.length).toBeGreaterThan(0);
     for (const q of islas) { expect(P.esIslaFortaleza(Math.floor(q.x), Math.floor(q.y), transitable)).toBe(true); expect(q.nivel).toBe(P.NIVEL_ISLA); expect(q.nombre).toMatch(/^Isla fortaleza de /); }
     expect(P.rentaDe(islas[0].clave)).toBe(2 * P.RENTA_ORO_MIN);

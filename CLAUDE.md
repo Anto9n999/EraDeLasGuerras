@@ -30,7 +30,7 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
 - No pongas nunca secretos en el repositorio (el código de administrador NO está aquí a propósito).
 
 ## Reglas del usuario para el contenido
-- Mapa procedural aprobado (semilla en `src/mundo/mundo.ts`): ampliarlo, nunca rehacerlo. Sin monetización. Pixel art. Audio CC0.
+- Mapa procedural (semilla en `src/mundo/mundo.ts`): se puede mejorar el generador. Hasta la v1 no importa lo que les pase a las partidas actuales (regla de oro del usuario, 22-12-2026). Siempre una separación mínima de mar entre zonas. Sin monetización. Pixel art. Audio CC0.
 - **Edificios y eras:** un edificio que sigue siendo útil al cambiar de era se ve distinto en cada era Y mejora de verdad:
   `src/juego/mejorasEra.ts` (5 nombres + 5 valores + texto, con test) + dibujo en `ERA_DIB` de `src/render/edificios.ts`
   (`tsc` falla si falta) + efecto aplicado donde toque. Los de una sola era no lo necesitan. Casas: `CASAS_ERA` (solo aspecto).

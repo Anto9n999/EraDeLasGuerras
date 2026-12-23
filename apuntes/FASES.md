@@ -517,3 +517,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.409: El continente donde fundas es ahora varias veces mas grande: el mar que lo encerraba es tierra nueva por explorar, con un golfo cerca del inicio que lleva al Mar del Poniente. La tierra que ya habia y las ciudades siguen en su sitio.
 - v0.99.410: Mazmorras, criptas y cuevas rehechas en 3D: entras tú con tu Rey y tus tropas, con salas distintas, niebla, llave, puerta del guardián, trampas, fuentes, cofres y jefe final
 - v0.99.411: Version de escritorio para Windows (.exe): usa la grafica potente del PC, pantalla completa y se actualiza sola
+- v0.99.412: Mundo mejorado: mar garantizado entre zonas, costas naturales, un clima con sentido, sierras con picos y valles, lagos redondeados, casi el doble de rampas; y el Rey puede tirarse por los acantilados
