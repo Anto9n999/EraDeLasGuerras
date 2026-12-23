@@ -4403,7 +4403,7 @@ function tickHijos(dt: number) {
   const crecian = estado.hijos.lista.filter((h) => HJ.esBebe(h));
   for (const h of HJ.tick(estado.hijos, l, dt, Math.random)) {
     A.sonar('victoria', 0.5); JG.flotar(estado.rey.x, estado.rey.y - 3, h.mujer ? '¡HA NACIDO UNA PRINCESA!' : '¡HA NACIDO UN PRÍNCIPE!', '#ffd8f0', true);
-    avisar(`${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}: ${h.nombre}. ${HJ.esNoble(h) ? 'Sangre noble: podrá gobernar y luchar' : 'Sin sangre noble: servirá para bodas'} cuando crezca, en ${HJ.BEBE_S / 60} min.`, 'bien');
+    avisar(`${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}: ${h.nombre}. ${HJ.esNoble(h) ? (h.mujer ? 'Sangre noble: podrá gobernar una colonia o casarse bien' : 'Sangre noble: podrá gobernar y luchar') : 'Sin sangre noble: servirá para bodas'} cuando crezca, en ${HJ.BEBE_S / 60} min.`, 'bien');
     firmaHarem = ''; guardar();
   }
   for (const h of crecian) if (!HJ.esBebe(h)) { avisar(`${h.nombre} ya tiene 18 años: decide su destino en el Comedor del harén.`, 'bien'); firmaHarem = ''; guardar(); }
@@ -4483,7 +4483,7 @@ function htmlComedor(): string {
       : `<div class="est">18 años · elige su destino:</div><div class="hijo-destinos">` + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].corto}</button>`; }).join('') + '</div>';
     return `<div data-quien="n${h.id}" class="consorte hijo"><div class="corona"></div><div class="ret">${retratoHijo(h)}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(h.nombre)}</div><div class="tit">${bebe ? (h.mujer ? 'Princesita' : 'Principito') : h.mujer ? 'Princesa' : 'Príncipe'}, hij${h.mujer ? 'a' : 'o'} de ${esc(h.madreNombre)}</div>
-      <div class="tit" title="valía según la madre">${estrellas}${HJ.esNoble(h) ? '' : ' · plebeyo'}</div>${des}${botonArmar(h)}</div></div>`;
+      <div class="tit" title="valía según la madre">${estrellas}${HJ.esNoble(h) ? '' : h.mujer ? ' · plebeya' : ' · plebeyo'}</div>${des}${botonArmar(h)}</div></div>`;
   };
   const ar = estado.armasMaz.rey ? AM.ARMA_MAZ[estado.armasMaz.rey] : null;
   const filaRey = `<div class="armar armar-rey">${ar ? `<img src="${iconoArmaMaz(ar, 32)}" width="32" height="32" alt=""> El Rey lleva <b>${esc(ar.nombre)}</b>` : `Armas de mazmorra: ${estado.armasMaz.tengo.length}`} <button class="mini primario" data-armar="rey">${ar ? 'Cambiar arma del Rey' : 'Armar al Rey'}</button></div>`;
@@ -13298,8 +13298,9 @@ function actualizarCombate(dt: number) {
       const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length;
       if (soltero && estado.pueblo.reloj < GRACIA_DINASTIA) { // v0.99.268: al principio del reinado no se acaba la dinastía
         if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
+        if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
         avisar(`El Rey ha caído y se recupera en su castillo. Cásate antes de ${Math.ceil((GRACIA_DINASTIA - estado.pueblo.reloj) / 60)} min: después, si muere sin esposa, se acaba la partida.`, 'mal');
-        return;
+        continue; // lo demás que haya pasado en este instante también cuenta
       }
       if (soltero && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
         const lj = estado.reino.linaje;
@@ -15020,12 +15021,15 @@ function consejoActivo() {
 }
 /** v0.99.148: tu esposa de historia (la Reina, si lo es) está en tu salón del trono: E junto a tu ciudad para visitarla. */
 function esposaCercaRey(): { id: HIS.IdHist; reina: boolean } | null {
-  const c = estado.ciudad; if (!c || enCueva || estado.mil.rey.muerto > 0 || Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) > 5) return null;
+  const c = estado.ciudad; if (!c || enCueva || MZV.dentro() || estado.mil.rey.muerto > 0 || Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) > 5 || salonCercaRey()) return null; // con la puerta al lado se entra en el castillo, y a ella se la visita en el trono
+  return esposaEnCasa();
+}
+function esposaEnCasa(): { id: HIS.IdHist; reina: boolean } | null {
   const k = estado.emerg.his, ahora = RLJ.ahora() / 1000, lista = HR.consortes(k, estado.emerg.cor, ahora).filter((x) => x.tipo === 'historia' && x.luto <= 0);
   const e = lista.find((x) => x.reina) ?? lista[0]; return e ? { id: e.id as HIS.IdHist, reina: e.reina } : null;
 }
 function entrarVisita() {
-  const e = esposaCercaRey(), ci = estado.ciudad; if (!e || !ci) return;
+  const e = MZV.dentro() ? esposaEnCasa() : esposaCercaRey(), ci = estado.ciudad; if (!e || !ci) return;
   const h = HIS.HISTORIAS[e.id], ch = AC.FRASES[e.id].charla;
   enCueva = true; minando = null; teclas.clear(); A.musicaEscena(MH.pistaDe(e.id));
   iniciarCastillo({
@@ -15085,10 +15089,11 @@ function salonCercaRey() {
 /** v0.99.415: E junto a tu castillo: el Rey entra y se queda dentro todo lo que quiera. Nadie puede hacerle daño y se va curando. */
 function entrarMiCastillo() {
   const c = estado.ciudad; if (!c) return;
-  const l = ICA.interior(eraVista(), c.nivel, nucleoCastillo().size + (estado.eco.alcazar?.length ?? 0), c.nombre);
+  const l = ICA.interior(eraVista(), c.nivel, nucleoCastillo().size + (estado.eco.alcazar?.length ?? 0), c.nombre), trono = l.puntos.find((q) => q.id === 'trono')!, salonT = trono.texto; let visita = !!esposaEnCasa();
+  if (visita) trono.texto = `Visitar a ${HIS.HISTORIAS[esposaEnCasa()!.id].dama.nombre} (E)`;
   entrarLugar(l, (r) => { if (!r.muerto) avisar('Sales del castillo.', ''); }, undefined, null, (id) => {
     const m = estado.mil;
-    if (id === 'trono') return entrarSalon();
+    if (id === 'trono') { if (visita) { visita = false; trono.texto = salonT; return entrarVisita(); } return entrarSalon(); }
     if (id === 'descansar') { m.rey.vida = C.vidaRey(m); A.sonar('ui-tela', 0.8); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Descansado', '#8aff9a'); return; }
     if (id === 'comer') { if (estado.eco.rec.comida < 2) return avisar('La despensa está vacía.', 'mal'); estado.eco.rec.comida -= 2; m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * 0.4); A.sonar('objetivo', 0.5); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Buen bocado', '#ffe8a0'); return; }
     if (id === 'equipo') return abrirEquipoRey();
@@ -17374,6 +17379,7 @@ function yacimientoCercaRey(): MN.Yacimiento | null {
   return yacimientosVisibles(true).filter((y) => DS.sabe(estado.descubierto, y.clave) && Math.hypot(y.x + 0.5 - r.x, y.y + 0.5 - r.y) <= 2.2)[0] ?? null;
 }
 function empezarMinado(y: MN.Yacimiento) {
+  if (minando?.clave === y.clave) return; // pulsar otra vez no empieza de cero
   const eq = estado.equipo, mi = MI.MINERALES[y.kind];
   if (MN.quedan(estado.minas, y) <= 0) return avisar('Este yacimiento está agotado.');
   if (!MI.puedeMinar(eq, y.kind)) return avisar(`⛏ Necesitas un pico de nivel ${mi.tier} (${MI.PICOS[mi.tier].nombre}) para minar ${mi.nombre.toLowerCase()}. Fabrícalo en la Mochila (U).`);
@@ -19058,7 +19064,9 @@ function pintarAccion() {
     const al = alertaCercaRey(), cuv = cuevaCercaRey(), yac = yacimientoCercaRey(), mzc = cuv ? null : mazmorraCercaRey();
     const cas = castilloCercaRey();
     const chs = charlaCerca();
-    if (chs) t = `Hablar con ${SGD.NOMBRE_ACTOR[ACTOR_NPC(chs.ps)]} (E)`; // v0.99.376
+    if (hordaActiva && salonCercaRey()) t = 'Refugiarte en el castillo (E)';
+    else if (chs) t = `Hablar con ${SGD.NOMBRE_ACTOR[ACTOR_NPC(chs.ps)]} (E)`; // v0.99.376
+    else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()} (E)`;
     else if (al) t = '🚨 Defender la mina (E)';
     else if (cas) t = cas.e.enCasa ? `👑 Entrar en tu salón del trono: audiencia con ${cas.h.dama.nombre} (E)` : `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
     else if (tabernaCercaRey()) t = '🍺 Entrar en la taberna, de incógnito (E)';
@@ -19083,8 +19091,7 @@ function pintarAccion() {
     else if (puenteHabCerca()) { const q = PH.siguiente(estado.eco.puentesHab ?? [], K.clave(Math.floor(estado.rey.x), Math.floor(estado.rey.y)))!; t = `${q === 'casa' ? '🏠 Levantar una casa sobre el puente (+4 vivienda)' : '🏪 Convertirla en tienda (+2 % oro)'} (E · ${textoCoste(PH.COSTE[q])})`; }
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
     else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)}${mzc.errante ? ` · se cierra en ${MZ.minutosRestantes(mzc, RLJ.ahora() / 1000)} min` : ''}${textoSellada(mzc)} (E)`;
-    else if (yac) t = `⛏ Picar ${MI.MINERALES[yac.kind].nombre.toLowerCase()} (E)`;
-    else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()} (E)`;
+    else if (yac) t = minando?.clave === yac.clave ? `Picando… ${Math.round(minando.t / minando.total * 100)} %` : `⛏ Picar ${MI.MINERALES[yac.kind].nombre.toLowerCase()} (E)`;
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
       if (n && C.huevosEn(m, n, RLJ.ahora()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;

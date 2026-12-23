@@ -61,13 +61,15 @@ export function tick(e: EstadoHijos, madres: Madre[], dt: number, r: () => numbe
   }
   return out;
 }
+/** 0.5 -> «0,5» */
+const cf = (n: number) => String(n).replace('.', ',');
 export const DESTINOS: Record<Destino, { nombre: string; corto: string; guerra: boolean; soloChico?: boolean; texto: (n: number) => string }> = {
-  oficial: { corto: 'Oficial', nombre: 'Oficial del ejército', guerra: true, soloChico: true, texto: (n) => `+${n} % de ataque de tus tropas` },
+  oficial: { corto: 'Oficial', nombre: 'Oficial del ejército', guerra: true, soloChico: true, texto: (n) => `+${cf(n)} % de ataque de tus tropas` },
   heroe: { corto: 'Héroe', nombre: 'Héroe', guerra: true, soloChico: true, texto: (n) => `el Rey +${2 * n} de ataque y +${15 * n} de vida (lucha a su lado)` },
-  nobles: { corto: 'Casa noble', nombre: 'Boda con una casa noble', guerra: false, texto: (n) => `los nobles se calman: +${n} de felicidad` },
-  mercaderes: { corto: 'Comercio', nombre: 'Boda con mercaderes', guerra: false, texto: (n) => `+${n} % de impuestos` },
-  reino: { corto: 'Reino vecino', nombre: 'Boda con un reino vecino', guerra: false, texto: (n) => `dote de ${150 * n} oro y +${n} % de obras` },
-  jugador: { corto: 'Otro jugador', nombre: 'Boda con la corte de otro jugador', guerra: false, texto: (n) => `dote de ${200 * n} oro y +${n} % de ataque de tus tropas` },
+  nobles: { corto: 'Casa noble', nombre: 'Boda con una casa noble', guerra: false, texto: (n) => `los nobles se calman: +${cf(n)} de felicidad` },
+  mercaderes: { corto: 'Comercio', nombre: 'Boda con mercaderes', guerra: false, texto: (n) => `+${cf(n)} % de impuestos` },
+  reino: { corto: 'Reino vecino', nombre: 'Boda con un reino vecino', guerra: false, texto: (n) => `dote de ${150 * n} oro y +${cf(n)} % de obras` },
+  jugador: { corto: 'Otro jugador', nombre: 'Boda con la corte de otro jugador', guerra: false, texto: (n) => `dote de ${200 * n} oro y +${cf(n)} % de ataque de tus tropas` },
 };
 export const ORDEN_DESTINOS = Object.keys(DESTINOS) as Destino[];
 /** Fuerza de un hijo para un destino: los plebeyos valen la mitad (y no van a la guerra). */

@@ -8,6 +8,11 @@ import type { Actor, Escena, Paso } from './escenasCastillo';
 const vacio: Paso[] = [];
 const G = (id: string, en: Actor['en']): Actor => ({ id, nombre: 'Tu guardia', retrato: '💂', aspecto: 'guardia', en });
 
+/** Las primeras frases enteras de un texto (sin cortar palabras ni comillas). */
+export function recorte(t: string, max = 170): string {
+  let r = ''; for (const f of t.match(/[^.!?…]*(?:«[^»]*»[^.!?…]*)*[.!?…]+»?\s*/g) ?? [t]) { if (r && (r + f).length > max) break; r += f; }
+  return r.trim();
+}
 export type TipoEpilogo = 'boda' | 'legado' | 'tragico';
 export const tipoEpilogo = (id: IdHist, fin: IdFinal): TipoEpilogo => fin === 'tragico' ? 'tragico' : HISTORIAS[id].finales[fin].esposa ? 'boda' : 'legado';
 
@@ -41,7 +46,7 @@ export function epilogoDe(id: IdHist, fin: IdFinal, ciudad: string): Escena {
       { t: 'cumple' }],
     pistas: [{ en: 'biblio', nombre: 'Crónica del reino', x: `Una página nueva: «${h.titulo}. ${f.titulo}». La tinta aún está fresca.` },
       { en: 'capilla', nombre: 'Recuerdo de su tierra', x: boda ? `${n} ha colocado aquí algo de su casa. Ya huele a hogar.` : `${n} ha dejado aquí algo suyo, por si vuelve.` },
-      { en: 'armeria', nombre: 'Estandarte', x: h.finales[fin].texto.slice(0, 110) + '…' }] };
+      { en: 'armeria', nombre: 'Estandarte', x: recorte(h.finales[fin].texto) }] };
 }
 
 /** v0.99.148: LA ESPOSA VIVE EN TU CASTILLO. Visita libre al salón del trono: ella charla (una frase suya al azar de la historia + una de su rango). */

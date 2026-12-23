@@ -51,6 +51,7 @@ body.ci #horda.abierta { display: block !important; position: fixed; z-index: 8;
 #ci-barra .ci-b.cambia { background: #f0ddd0; } #ci-barra .ci-b.cambia:hover { background: #ebcfbc; }
 #ci-barra .ci-b.grande { grid-template-rows: 30px auto; padding: 0 26px; background: var(--ci-o); color: #fff; font-size: 15px; line-height: 1.2; } #ci-barra .ci-b.grande span { font-size: 15px !important; }
 #ci-barra .nuevo::after { content: ''; position: absolute; top: 4px; right: 8px; width: 9px; height: 9px; background: #ff5a36; border: 2px solid var(--ci-b); border-radius: 50%; }
+#ci-barra.rey .ci-b span { white-space: normal; max-width: 74px; line-height: 1.05; text-align: center; } #ci-barra.rey .ci-b { height: auto; min-height: 46px; } /* «Libro del mundo» no cabía en una línea */
 .ci-g { position: relative; }
 .ci-lista { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); min-width: 210px; display: grid; gap: 2px; padding: 6px; background: linear-gradient(#fffdf8, #f4eee0); border: 2px solid var(--ci-b); border-radius: 5px; box-shadow: inset 0 0 0 1px var(--ci-l), 0 2px 6px #0004; }
 .ci-lista h5 { margin: 2px 8px 4px; font: 600 16px var(--f-titulo); color: var(--ci-o); }
