@@ -186,8 +186,10 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
   // ---- lo que abarca la pantalla ----
   /** píxeles de pantalla por casilla a la que se cambia a la vista de lejos: cuando ya no caben tantas casillas con sus modelos */
   const minimo = (W: number, H: number, alto: number, tope: number) => Math.hypot(W / 2, H / 2 / Math.sin(alto)) / tope;
+  /** De muy cerca se dibuja a la resolución de la pantalla (hasta FINURA veces más fino que el dibujo): los cantos, contornos y sombras salen finos y solo la textura se amplía */
+  const FINURA = 3;
   /** pone la escala: `k` = píxeles de pantalla por casilla; `grano` = píxeles de pantalla que ocupa como poco un píxel de dibujo */
-  function escala(k: number, grano: number) { const base = U * Math.SQRT2; motor.cam.esc = Math.max(grano, k / base); motor.cam.z = Math.min(1, k / (base * motor.cam.esc)); }
+  function escala(k: number, grano: number) { const base = U * Math.SQRT2; motor.cam.esc = Math.max(grano, k / base / FINURA); motor.cam.z = k / (base * motor.cam.esc); }
   interface Pedido { d: number; k: string; a: number; b: number; f: string; l: Ed[]; c: Castillo | null; p: Rincon[]; w: Tramo[]; s: Sitio[] }
   let cola: Pedido[] = [], tRepaso = 0, xAntes = 1e9, yAntes = 0, vuelta = 0; const ESPIRAL: [number, number][] = []; for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) ESPIRAL.push([i, j]); ESPIRAL.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
   /** prepara lo que se ve alrededor de (x, y): rehace unos pocos trozos por fotograma (ms = tiempo que puede gastar). Devuelve cuántos de los que se ven faltan. */
