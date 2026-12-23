@@ -247,3 +247,4 @@ body:has(#maz-info:not([hidden])) :is(#lado-izq, #guia) { display: none !importa
   #aviso .toast { font-size: 13px; padding: 4px 10px; }
 }
 @media (min-width: 761px) and (max-height: 520px) { body.ci #aviso, body.ci.m-aerea #aviso { top: calc(var(--ci-alto) + 6px) !important; left: calc(50vw + 112px) !important; width: calc(100vw - 244px); } }
+@media (max-width: 760px) { .pe-pie { flex-wrap: wrap; } body.ci #panel-ed .pe-pie .pe-mejora { flex: 1 1 100%; } body.ci:has(#guia:not([hidden])) #aviso { top: calc(var(--ci-alto) + 132px) !important; } }
