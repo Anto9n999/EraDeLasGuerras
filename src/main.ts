@@ -11348,7 +11348,7 @@ function abrirRueda() {
   let w = document.getElementById('rueda');
   if (!w) {
     w = document.createElement('div'); w.id = 'rueda';
-    const R = 140;
+    const R = 150;
     w.innerHTML = `<div class="rd-disco">${ORDENES_RUEDA.map((o, i) => { const a = (i / ORDENES_RUEDA.length) * Math.PI * 2 - Math.PI / 2; return `<button class="rd-op" data-rd="${i}" style="left:${Math.round(Math.cos(a) * R)}px;top:${Math.round(Math.sin(a) * R)}px"><img src="${iconoUI(o.ico)}" alt=""><b>${o.nombre}</b></button>`; }).join('')}<div class="rd-centro"><b>Órdenes</b><small>Suelta T sobre una</small></div></div><div class="rd-comps"></div>`;
     w.addEventListener('pointermove', (e) => marcarRueda(e.clientX, e.clientY));
     w.addEventListener('wheel', (e) => { e.preventDefault(); elegirCompRueda(ruedaComp + (e.deltaY > 0 ? 1 : -1)); }, { passive: false });
@@ -19218,7 +19218,7 @@ function tickSellos() {
   if (primera) estado.sellos = {};
   if (paginasPrev >= 0 && pags > paginasPrev) {
     const n = pags - paginasPrev, p = SL.premioPagina(era); estado.eco.rec.oro += p.oro * n; ganarXp(p.xp * n);
-    JG.flotar(estado.rey.x, estado.rey.y - 2, `+${p.oro * n} oro · Libro`, '#f0d890');
+    if (estado.modo === 'rey') JG.flotar(estado.rey.x, estado.rey.y - 2, `+${p.oro * n} oro por descubrir`, '#f0d890');
   }
   paginasPrev = pags;
   for (const c of SL.CAP_EXPLORAR) {

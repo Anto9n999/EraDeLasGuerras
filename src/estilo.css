@@ -1637,13 +1637,13 @@ body.m-rey #hud-rpg { flex-wrap: wrap; max-width: 330px; }
 #rueda { position: fixed; inset: 0; z-index: 40; background: radial-gradient(circle at 50% 50%, rgba(20,12,4,.35), rgba(20,12,4,.6)); }
 #rueda[hidden] { display: none; }
 #rueda .rd-disco { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-#rueda .rd-disco::before { content: ''; position: absolute; left: -170px; top: -170px; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, transparent 62px, rgba(230,212,171,.9) 63px, rgba(214,192,146,.92) 168px, #7a5a24 169px); box-shadow: 0 6px 24px #000a; }
+#rueda .rd-disco::before { content: ''; position: absolute; left: -170px; top: -170px; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, transparent 80px, rgba(255,254,250,.95) 81px, rgba(245,240,228,.96) 168px, #c9a14a 169px); box-shadow: 0 6px 24px #000a; }
 #rueda .rd-op { position: absolute; width: 92px; height: 70px; margin: -35px 0 0 -46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: none; border: 2px solid transparent; border-radius: 10px; color: var(--tinta); cursor: pointer; }
 #rueda .rd-op img { width: 36px; height: 36px; image-rendering: pixelated; }
 #rueda .rd-op b { font-size: 11.5px; line-height: 1.1; text-align: center; }
 #rueda .rd-op.sel { background: rgba(138,58,30,.18); border-color: var(--latón); transform: scale(1.12); }
-#rueda .rd-centro { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px; box-sizing: border-box; color: #f2e2b8; background: radial-gradient(circle, #3a2a1a, #1e150c); border: 3px solid #c8a050; }
-#rueda .rd-centro b { font-size: 13px; } #rueda .rd-centro small { font-size: 10.5px; color: #d8c8a0; margin-top: 3px; }
+#rueda .rd-centro { position: absolute; left: -82px; top: -82px; width: 164px; height: 164px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px; box-sizing: border-box; color: var(--tinta); background: #fffdf6; border: 3px solid #c8a050; }
+#rueda .rd-centro b { font-size: 13px; } #rueda .rd-centro small { font-size: 10.5px; line-height: 1.25; color: var(--tenue); margin-top: 3px; }
 /* ===== v0.99.213: HUD del Rey ABAJO a la izquierda + barra de acciones con su tecla ===== */
 body.m-rey #hud-rpg { top: auto; bottom: 14px; align-items: flex-end; }
 #hud-rpg #rpg-rapido { order: -2; margin: 0 0 6px 4px; }
@@ -1659,8 +1659,8 @@ body.m-rey #hud-rpg { top: auto; bottom: 14px; align-items: flex-end; }
 #rueda .rd-op { box-shadow: none !important; }
 #hud-rpg .hr-acc { background: radial-gradient(circle at 40% 35%, #f9f6ef, #c8aa74); }
 /* v0.99.214: selector de compañía en la rueda */
-#rueda .rd-disco::before { left: -195px; top: -195px; width: 390px; height: 390px; background: radial-gradient(circle, transparent 62px, rgba(230,212,171,.9) 63px, rgba(214,192,146,.92) 193px, #7a5a24 194px); }
-#rueda .rd-comps { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: min(760px, 96vw); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+#rueda .rd-disco::before { left: -205px; top: -205px; width: 410px; height: 410px; background: radial-gradient(circle, transparent 80px, rgba(255,254,250,.95) 81px, rgba(245,240,228,.96) 203px, #c9a14a 204px); }
+#rueda .rd-comps { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); width: min(760px, 96vw); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 #rueda .rd-comps > small { flex-basis: 100%; text-align: center; color: #f2e2b8; font-size: 12px; text-shadow: 1px 1px 0 #000; }
 #rueda .rd-comp { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 5px 10px 5px 26px; text-align: left; background: var(--papel, var(--panel)); border: 2px solid var(--borde); border-radius: 5px; color: var(--tinta); cursor: pointer; max-width: 240px; }
 #rueda .rd-comp kbd { position: absolute; left: 6px; top: 6px; font: 700 10px system-ui; }
@@ -2115,7 +2115,7 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 222px !important; /* v0.99.2
 .cp-libre span { white-space: nowrap; }
 .caja label.cp-libre { display: inline-flex !important; gap: 4px; font-size: 11px; color: #4a3420; }
 /* v0.99.238: aviso de que el Rey no tiene heredero */
-#hud-rpg.dia .hr-nom small.soltero { color: #ff9a80 !important; animation: agBajo 1.2s steps(2) infinite; cursor: help; }
+#hud-rpg.dia .hr-nom small.soltero { color: #ffe6d8 !important; cursor: help; }
 /* v0.99.239: el Rey del jugador (y los que reinaron) en el árbol */
 .gen-p.esrey .gen-marco { width: 64px; height: 64px; box-shadow: 0 0 0 2px #4a3010, 0 0 14px #ffd84a, 0 3px 5px #0004; }
 .gen-p.esrey .gen-marco img { width: 56px !important; height: 56px !important; }

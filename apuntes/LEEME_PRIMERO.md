@@ -250,7 +250,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.409: El continente donde fundas es ahora varias veces mas grande: el mar que lo encerraba es tierra nueva por explorar, con un golfo cerca del inicio que lleva al Mar del Poniente. La tierra que ya habia y las ciudades siguen en su sitio.
 - v0.99.410: Mazmorras, criptas y cuevas rehechas en 3D: entras tú con tu Rey y tus tropas, con salas distintas, niebla, llave, puerta del guardián, trampas, fuentes, cofres y jefe final
 - v0.99.411: Version de escritorio para Windows (.exe): usa la grafica potente del PC, pantalla completa y se actualiza sola
 - v0.99.412: Mundo mejorado: mar garantizado entre zonas, costas naturales, un clima con sentido, sierras con picos y valles, lagos redondeados, casi el doble de rampas; y el Rey puede tirarse por los acantilados
@@ -262,3 +261,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.418: Los animales ya no aparecen encima de los tejados: si construyes sobre su guarida, se apartan y se mudan. Cartel de «sin calle» nuevo: un camino tachado, en vez de una X. Los dibujos antiguos que salían al abrir el juego se cambian solos por los buenos en cuanto carga el 3D.
 - v0.99.419: Los vecinos rodean los árboles en vez de atravesarlos. El botón de acción (E) con letra clara, que en oscuro no se leía.
 - v0.99.420: Los corrales de la granja ganadera ya son de verdad en 3D: cerca, portillo, abrevadero y paja, con cada especie en el suyo. La cerca cambia con la era: troncos, hierro o latón con cristal. Antes eran una alfombra verde pintada en el suelo.
+- v0.99.421: Rueda de órdenes en claro y legible; el texto bajo el nombre del Rey ya se lee; sin avisos de oro flotando al mirar la ciudad
