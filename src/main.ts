@@ -65,7 +65,7 @@ import * as MC from './juego/mercantes';
 import * as TF from './juego/trofeos';
 import * as SU from './juego/suministros';
 import * as MT from './juego/mantenimiento';
-import { tamCastillo, rectDeCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
+import { tamCastillo, rectDeCastillo, girado, frenteCastillo, pasoCastillo, deFrente, casillaCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); await hidroEnHilos(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
@@ -320,6 +320,7 @@ import * as IN from './render/insignias';
 import * as IC from './render/iconos';
 import * as CA from './juego/calles';
 import * as TZ from './juego/trazo';
+import * as ZC from './juego/zonaCastillo';
 import * as AS from './juego/asedio';
 import * as AX from './juego/arsenal';
 import * as MZ from './juego/mazmorras';
@@ -1137,7 +1138,7 @@ function dibujarLuces(f: number, g: CanvasRenderingContext2D) {
   if (estado.mil.rey.muerto <= 0 && !estado.mil.navegando) luz(estado.rey.x, estado.rey.y - 0.4, 3.4, 0.3, '255,196,120'); // el Rey lleva su farol
   if (!estado.ciudad) return;
   const c = estado.ciudad;
-  luz(c.x, c.y + 0.5, 4, 0.35, '255,190,90');
+  { const f = frenteCastillo(c, 0.5); luz(f.x, f.y, 4, 0.35, '255,190,90'); }
   for (const b of estado.eco.edificios) {
     if (b.obra > 0) continue;
     const parp = 0.85 + 0.15 * Math.sin(t * 7 + b.id * 3.1) * Math.sin(t * 3.3 + b.id);
@@ -2550,6 +2551,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && document.getElementById('dlg-equipo-rey')?.hidden === false) { $('dlg-equipo-rey').hidden = true; return; }
   if (e.code === 'Tab' && estado.modo === 'rey' && estado.ciudad) { e.preventDefault(); const dq = document.getElementById('dlg-equipo-rey'); if (dq && !dq.hidden) { dq.hidden = true; A.sonar('menu-cerrar'); } else abrirEquipoRey(); }
   if (e.code === 'KeyR' && colocando && !escribiendo()) girarNuevo();
+  else if (e.code === 'KeyR' && eligiendoSitio && !estado.ciudad && !escribiendo() && $('dlg-fundar').hidden) girarCastillo();
   else if (e.code === 'KeyR' && estado.modo === 'rey' && !escribiendo()) usarRapido('cura'); // v0.99.222: R = girar al colocar / curarse en modo rey; Reinos va en el libro Mundo (sin tecla en ningún modo)
   if (e.code === 'KeyF' && estado.modo === 'rey' && estado.ciudad && !e.repeat && !escribiendo()) usarRapido('vigor');
   if (e.code === 'KeyY' && e.shiftKey) abrirArbol();
@@ -2796,7 +2798,7 @@ function actualizarSolidos() {
   const c = estado.ciudad, eds = estado.eco.edificios;
   let h = 0;
   for (const b of eds) h += b.id * 31 + b.x * 7 + b.y + (b.rot ?? 0) * 1009;
-  const f = `${eds.length}/${h}/${c ? c.x + ',' + c.y + ',' + (c.tam ?? c.nivel) : ''}/${AZ.firma(estado.eco)}`;
+  const f = `${eds.length}/${h}/${c ? c.x + ',' + c.y + ',' + (c.tam ?? c.nivel) + ',' + (c.rot ?? 0) : ''}/${AZ.firma(estado.eco)}`;
   if (f === firmaSolido) return;
   firmaSolido = f;
   solidoSet = CA.solidos(eds, c ? rectCastillo(c) : undefined); for (const k of AZ.macizas(estado.eco)) solidoSet.add(k);
@@ -2813,7 +2815,7 @@ function actualizarMacizoRey() {
   const estampa = (h: { m: Uint8Array; n: number }, cx: number, cy: number) => { const ox = Math.round(cx * 8) - h.n / 2, oy = Math.round(cy * 8) - h.n / 2; for (let j = 0; j < h.n; j++) for (let i = 0; i < h.n; i++) { if (!h.m[j * h.n + i]) continue; const X = ox + i, Y = oy + j, k = K.clave(X >> 3, Y >> 3); let q = macizoRey.get(k); if (!q) macizoRey.set(k, q = new Uint8Array(8)); q[Y & 7] |= 1 << (X & 7); } };
   const lleno = (k: number) => macizoRey.set(k, new Uint8Array(8).fill(255));
   for (const b of eds) { if (CA.PISABLES.has(b.tipo)) continue; const enObra = b.obra > 0 && b.nivel === 1, [w, h] = HU.tam(b), [w0, h0] = HU.tam(b, 0), l = enObra ? [[`obra${w0}${h0}`, 0, 0] as [string, number, number]] : PARTES3?.(b.tipo, era, b.id, b.nivel); if (l) estampa(v3d!.huella(l, b.rot ?? 0), b.x + w / 2, b.y + h / 2); else for (const [x, y] of HU.casillas(b)) lleno(K.clave(x, y)); }
-  const c = estado.ciudad; if (c) { const r = rectCastillo(c); if (kc.length) for (const q of kc) estampa(v3d!.huella(q.l.map(([n, x, y, z, g]) => [n, x, y, g ?? 0, z ?? 0] as const), 0), q.x, q.y); else if (v3d!.castillo3D(c)) estampa(v3d!.huella(CASTILLO3![c.tam ?? c.nivel], 0), r.x + r.w / 2, r.y + r.h / 2); else for (let j = 0; j < r.h - 1; j++) for (let i = 0; i < r.w; i++) lleno(K.clave(r.x + i, r.y + j)); }
+  const c = estado.ciudad; if (c) { const r = rectCastillo(c); if (kc.length) for (const q of kc) estampa(v3d!.huella(q.l.map(([n, x, y, z, g]) => [n, x, y, g ?? 0, z ?? 0] as const), 0), q.x, q.y); else if (v3d!.castillo3D(c)) estampa(v3d!.huella(CASTILLO3![c.tam ?? c.nivel], c.rot ?? 0), r.x + r.w / 2, r.y + r.h / 2); else { const { w, h } = deFrente(r); for (let j = 0; j < h - 1; j++) for (let i = 0; i < w; i++) lleno(K.clave(...casillaCastillo(r, i, j))); } }
 }
 const solidoRey = (x: number, y: number) => { if (!en3D() || !firmaMacizo) return solido(x, y); const i = Math.floor(x), j = Math.floor(y), q = macizoRey.get(K.clave(i, j)); return (!!q && !!(q[Math.floor((y - j) * 8)] & (1 << Math.floor((x - i) * 8)))) || MZV.solido(x, y); };
 /** v0.99.7: un edificio de la ciudad que no toca ninguna calle unida al castillo. */
@@ -2835,7 +2837,7 @@ function motivoNoCamino(x: number, y: number): string | null {
   const t = M.tipoEn(x, y);
   if (M.VELOCIDAD[t] <= 0 || (t === T.RIO && !M.esVado(x, y))) return 'Ahí no se puede hacer camino (en los ríos, solo por los vados o con puente).';
   const r = rectCastillo(c);
-  if (x >= r.x && x < r.x + 3 && y >= r.y - 1 && y < r.y + 3) return 'Ahí está el castillo.';
+  if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return 'Ahí está el castillo.';
   if (estado.eco.edificios.some((b) => HU.contiene(b, x, y))) return 'Ahí hay un edificio.';
   if (AZ.en(estado.eco, x, y)) return 'Ahí hay una estancia del castillo.';
   { const g = estado.eco.edificios.find((b) => PA.enParcela(b, x, y)); if (g) return `Ahí están los ${g.tipo === 'granja' ? 'campos de la granja' : 'corrales de la granja ganadera'}.`; } // v0.99.66
@@ -2846,7 +2848,7 @@ function motivoNoCamino(x: number, y: number): string | null {
 let estanciaSel: AZ.Estancia | 'quitar' = 'a';
 /** casillas del castillo con sus plantas: las añadidas y, desde el nivel 4, las del núcleo */
 let nucleoC = { f: '', m: new Map<number, string>() };
-function nucleoCastillo() { const c = estado.ciudad; if (!c) return new Map<number, string>(); const r = rectCastillo(c), f = [r.x, r.y, r.w, r.h, c.nivel].join(); if (nucleoC.f !== f) nucleoC = { f, m: AZ.nucleo(r, c.nivel) }; return nucleoC.m; }
+function nucleoCastillo() { const c = estado.ciudad; if (!c) return new Map<number, string>(); const r = rectCastillo(c), f = [r.x, r.y, r.w, r.h, c.nivel, r.rot].join(); if (nucleoC.f !== f) nucleoC = { f, m: AZ.nucleo(r, c.nivel) }; return nucleoC.m; }
 const plantasEn = (x: number, y: number) => AZ.en(estado.eco, x, y) || (nucleoCastillo().get(K.clave(x, y)) ?? '');
 let planC = { f: '', s: [] as number[] };
 /** las casillas del plano que se pueden hacer (o quitar), en orden */
@@ -2880,7 +2882,7 @@ let trozosC: { f: string; l: SitioMapa[] } = { f: '', l: [] };
 function castillo3() {
   const c = estado.ciudad, m = nucleoCastillo(), ep = eraVista(), vap = ep > 2, pre = ['', '', '', 'v_', 'i_', 'e_', 'n_'][ep], f = c ? `${AZ.firma(estado.eco)}|${nucleoC.f}|${pre}` : ''; if (f === trozosC.f) return trozosC.l; const l: SitioMapa[] = [], t: [string, string, string] = ['#ffffff', '#ffffff', '#ffffff'];
   const pon = (k: number, p: string) => { const [x, y] = K.deClave(k), q = piezasDe(x, y, p, plantasEn).map(([n, ...r]) => [pre + n, ...r] as SitioMapa['l'][number]), h = q.map((v) => v[0] + (v[4] ?? '')).join('.'); l.push({ k: 'kc' + h, x: x + 0.5, y: y + 0.5, t, rad: 0, alto: 0, l: q }); };
-  if (c) { for (const [k, p] of m) pon(k, p); for (const q of estado.eco.alcazar ?? []) pon(q.k, q.p); if (m.size) { const r = rectCastillo(c); l.push({ k: 'kcp' + pre, x: r.x + r.w / 2, y: r.y + r.h - 0.999, t, rad: 0, alto: 0, l: [[pre + 'k_porton', 0, 0], [vap ? pre + 'farola' : 'antorcha', -58, 26], [vap ? pre + 'farola' : 'antorcha', 58, 26]] }); } }
+  if (c) { for (const [k, p] of m) pon(k, p); for (const q of estado.eco.alcazar ?? []) pon(q.k, q.p); if (m.size) { const r = rectCastillo(c); const g = r.rot ?? 0, [ax, ay] = girado(0, deFrente(r).h / 2 - 0.999, g), luz = vap ? pre + 'farola' : 'antorcha', al = (dx: number): SitioMapa['l'][number] => { const [a, b] = girado(dx, 26, g); return [luz, a, b, 0, g]; }; l.push({ k: 'kcp' + pre + g, x: r.x + r.w / 2 + ax, y: r.y + r.h / 2 + ay, t, rad: 0, alto: 0, l: [[pre + 'k_porton', 0, 0, 0, g], al(-58), al(58)] }); } }
   trozosC = { f, l }; return l;
 }
 /** v0.68: dónde se puede levantar un tramo de muro o una puerta (las puertas sí van sobre un camino). */
@@ -3753,7 +3755,7 @@ function cicloNoche(dt: number) {
     const r = NC.nocheImpostores(n, guardias, Math.random, bebidas.includes('sabueso'));
     const casas = eco.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0);
     for (let i = 0; i < r.desenmascarados; i++) {
-      const b = casas[Math.floor(Math.random() * casas.length)] ?? { x: c.x, y: c.y + 3 };
+      const b = casas[Math.floor(Math.random() * casas.length)] ?? sinCasas(c);
       estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: 'cambiapiel', bando: 'horda', horda: true, nocturno: true, x: b.x + 1, y: b.y + 2.5, vida: C.DEFU.cambiapiel.vida, cd: 0, flip: false, paso: 0, golpe: 0 } as C.Unidad);
       verNoc('cambiapiel');
     }
@@ -3768,7 +3770,7 @@ function cicloNoche(dt: number) {
       const ri = IF.nocheInfiltrados(n, nivel, { mercado: has('mercado'), aserradero: has('aserradero'), guardias }, Math.random);
       if (ri.remedios.length) avisar(`💂 Tus guardias usan ${ri.remedios.map((t) => `${IF.INFILTRADOS[t].remedio.icono} ${IF.INFILTRADOS[t].remedio.nombre}`).join(' y ')}.`, 'bien');
       for (const t of ri.fuera) {
-        const b = eco.edificios[Math.floor(Math.random() * eco.edificios.length)] ?? { x: c.x, y: c.y + 3 };
+        const b = eco.edificios[Math.floor(Math.random() * eco.edificios.length)] ?? sinCasas(c);
         estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x: b.x + 1, y: b.y + 2.5, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 } as C.Unidad);
         verNoc(t);
       }
@@ -3929,7 +3931,7 @@ function sacarGuardianes() {
   if (!c || !lista.length) return;
   lista.forEach((t, i) => {
     if (estado.mil.unidades.some((u) => u.tipo === t && u.vida > 0)) return;
-    const a = (i / lista.length) * Math.PI * 2, x = c.x + Math.cos(a) * 3, y = c.y + 2 + Math.sin(a) * 2;
+    const a = (i / lista.length) * Math.PI * 2, { x, y } = frenteCastillo(c, 2 + Math.sin(a) * 2, Math.cos(a) * 3);
     estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', legendario: true, x, y, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0, orden: { x, y } } as C.Unidad);
   });
   avisar(`✨ Tus guardianes legendarios salen de la ciudadela a velar la noche: ${lista.map((t) => LE.GUARDIANES[t].nombre).join(', ')}.`, 'bien');
@@ -5281,7 +5283,7 @@ function sitioFiesta(c: E.Ciudad, n: number): [number, number][] | undefined {
   const lugar = ['teatro', 'plaza', 'taberna', 'templo'].map((t) => estado.eco.edificios.find((b) => b.tipo === t && b.obra <= 0)).find((b) => b);
   if (!lugar) return undefined;
   const a = n * 2.4, r = 0.8 + (n % 4) * 0.45;
-  return [[c.x, c.y + 1.6], [lugar.x + 1 + Math.cos(a) * r, lugar.y + 1.5 + Math.sin(a) * r * 0.7]];
+  return [Object.values(frenteCastillo(c, 1.6)) as [number, number], [lugar.x + 1 + Math.cos(a) * r, lugar.y + 1.5 + Math.sin(a) * r * 0.7]];
 }
 let faseVida: VD.Fase = 'trabajo';
 /** v0.99.415: hay una horda encima: todos a casa (juego/refugio.ts) */
@@ -5354,7 +5356,7 @@ function moverCiudadanos(dt: number) {
     const max = RC.maxRecados(estado.eco, E.asignados(estado.eco), topeGente() >> 1);
     if (recadoT > (recados.length * 3 < max ? 0.12 : 0.4) && recados.length < max) { recadoT = 0; const r = RC.nuevo(estado.eco, sigRecado++, Math.random, casaALaVista); if (r) recados.push(r); }
   } else if (fase === 'sueno' && estado.ciudad && recadoT > 2 && recados.filter((r) => r.nec === 'ronda').length < RC.maxRondas(estado.eco)) {
-    recadoT = 0; const r = RC.ronda(estado.eco, { x: estado.ciudad.x, y: estado.ciudad.y + 1.6 }, sigRecado++, Math.random); if (r) recados.push(r);
+    recadoT = 0; const r = RC.ronda(estado.eco, frenteCastillo(estado.ciudad, 1.6), sigRecado++, Math.random); if (r) recados.push(r);
   }
   recados = RC.actualizar(recados, dt, transitable);
   repartirBocadillos(dt);
@@ -5764,7 +5766,7 @@ function actualizarPatios() {
     if (b.obra > 0 || CA.PISABLES.has(b.tipo)) continue;
     obras.push({ id: b.id, casa: !(b as { patio?: number }).patio && (b.tipo.startsWith('casa') || b.tipo === 'bloque_pisos' || b.tipo === 'mansion'), r: rectEd(b), puerta: HU.puertaRect(b), eje: b.tipo === 'casa' && !(b.rot ?? 0) ? PUERTA_CASA[formaCasa(b.id)] : undefined });
   }
-  if (estado.ciudad) { const r = rectCastillo(estado.ciudad); tapa({ x: r.x, y: r.y, w: r.w, h: r.h + 2 }); }
+  if (estado.ciudad) { const r = rectCastillo(estado.ciudad); tapa(r); tapa(pasoCastillo(r, 2)); }
   patios = ALR.repartir(obras, (x, y) => calles.has(K.clave(x, y)), (x, y, dx, dy) => {
     if (ocup.has(cl(x, y))) return false; const q = M.tipoEn(x, y);
     return !M.esAgua(q) && q !== T.ESCALERA && q !== T.ACANTILADO && q !== T.CASCADA && !(M.hayArbol(q, x, y) && !M.estaDespejado(x, y)) && (!(dx || dy) || M.nivelEn(x, y) === M.nivelEn(x - dx, y - dy));
@@ -5949,7 +5951,7 @@ function actualizarExpediciones(dt: number) {
     if (!r.terminada) continue;
     const q = Math.floor(x.carga * MN.multDe(x.yac.kind)), cabe = Math.max(0, Math.min(q, E.capacidad(eco, c) - eco.rec[x.rec]));
     eco.rec[x.rec] += cabe; eco.poblacion += x.mineros;
-    x.tropas.forEach((t0, i) => { const t = (C.DEFU[t0 as TipoU] ? t0 : 'lancero') as TipoU; estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', x: c.x + (i % 4) - 1.5, y: c.y + 3 + Math.floor(i / 4), vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 }); });
+    x.tropas.forEach((t0, i) => { const t = (C.DEFU[t0 as TipoU] ? t0 : 'lancero') as TipoU; estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', ...frenteCastillo(c, 3 + Math.floor(i / 4), (i % 4) - 1.5), vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 }); });
     eco.expediciones = eco.expediciones.filter((o) => o !== x);
     avisar(`🎒 Vuelve la expedición: +${cabe} de ${E.NOMBRE_RECURSO[x.rec].toLowerCase()}${q > cabe ? ` (no cabían ${q - cabe})` : ''}${x.bajas ? ` · ${x.bajas} soldados caídos` : ''}${x.mineros0 > x.mineros ? ` · ${x.mineros0 - x.mineros} mineros perdidos` : ''}.`, 'bien');
   }
@@ -5991,7 +5993,7 @@ function moverTropas(id: number, n: number, callado = false) {
     for (let i = 0; i < -n && col.tropas > 0; i++) {
       col.tropas--;
       const t0 = col.tipos?.pop() as TipoU | undefined, t: TipoU = t0 && C.DEFU[t0] ? t0 : 'lancero';
-      estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', x: c.x + (i % 4) - 1.5, y: c.y + 3, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 });
+      estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', ...frenteCastillo(c, 3, (i % 4) - 1.5), vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 });
     }
   }
 }
@@ -6673,7 +6675,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   dedoUltimo = e.pointerType !== 'mouse'; ratonPx = [e.clientX, e.clientY];
   raton = aMundo(e.clientX, e.clientY);
-  if (eligiendoSitio && sitio && !sitio.fijo && e.pointerType === 'mouse') { sitio.tx = Math.floor(raton.x); sitio.ty = Math.floor(raton.y); }
+  if (eligiendoSitio && sitio && !sitio.fijo && e.pointerType === 'mouse' && (sitio.tx !== Math.floor(raton.x) || sitio.ty !== Math.floor(raton.y))) { sitio.tx = Math.floor(raton.x); sitio.ty = Math.floor(raton.y); pintarColocarCastillo(); }
   pintarCartel(e.clientX, e.clientY);
   if (!punteros.has(e.pointerId)) return;
   punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -7050,6 +7052,9 @@ function confinCastilloHtml(nivel: number) {
 let eligiendoSitio = false;
 /** Casilla de abajo en el centro del castillo (como siempre) y si el jugador ya la fijó con un clic/toque. */
 let sitio: { tx: number; ty: number; fijo: boolean } | null = null;
+/** hacia dónde mirará el castillo que se va a colocar (escalas.ts) */
+let rotCastillo = 0;
+function girarCastillo() { rotCastillo = (rotCastillo + 1) % 4; A.sonar('menu-abrir', 0.3, 500); pintarColocarCastillo(); }
 function elegirSitio(on?: boolean) {
   if (estado.ciudad) { eligiendoSitio = false; sitio = null; actualizarBotones(); return; }
   eligiendoSitio = on ?? !eligiendoSitio;
@@ -7057,7 +7062,7 @@ function elegirSitio(on?: boolean) {
     estado.modo = 'aerea';
     zoomObjetivo = 20;
     sitio = { tx: Math.floor(cam.x), ty: Math.floor(cam.y), fijo: false };
-    avisar(TACTIL ? 'Toca el mapa donde quieras tu castillo. Verás una vista previa: ✔ verde vale, ✖ rojo no.' : 'Mueve el ratón y haz clic donde quieras tu castillo: ✔ verde vale, ✖ rojo no. Rueda para el zoom.');
+    avisar(TACTIL ? 'Toca dentro del marco verde para poner tu castillo. En lo rojo no se puede.' : 'Haz clic dentro del marco verde para poner tu castillo (R lo gira). En lo rojo no se puede.');
   } else sitio = null;
   actualizarBotones();
 }
@@ -7103,9 +7108,9 @@ function motivoSitio(tx: number, ty: number): string | null {
   if (M.enPoniente(tx)) return 'Este es el Mar del Poniente: islas sin ley. Tu ciudad principal tiene que estar en el continente (puedes poner colonias en las islas vírgenes).'; // v0.99.16
   if (M.enNorte(ty)) return 'Este es el continente helado del norte: aquí no se puede vivir. Tu ciudad principal tiene que estar en el continente.'; // v0.99.149
   if (M.enReinadas(tx)) return 'Estas son las Tierras Reinadas: ya tienen dueño. Tu ciudad principal tiene que estar al oeste del Estrecho del Confín.'; // v0.99.13
-  for (let j = -2; j <= 1; j++)
-    for (let i = -1; i <= 1; i++)
-      if (!FUNDABLE.has(M.tipoEn(tx + i, ty + j))) return 'Terreno no apto: busca suelo firme y llano, lejos del agua y las cumbres.';
+  { const q = ZC.huellaSitio(tx, ty, rotCastillo); let agua = false, mal = false;
+    for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) { const t = M.tipoEn(q.x + i, q.y + j); if (!FUNDABLE.has(t)) { mal = true; if (M.esAgua(t)) agua = true; } }
+    if (mal) return agua ? 'Hay agua: busca suelo firme para el castillo y su puerta.' : 'Terreno no apto: busca suelo llano, lejos de riscos y cumbres.'; }
   { const n = ciudadNpcEn(tx + 0.5, ty - 0.5, 30); if (n) return `Demasiado cerca de ${n.nombre}: sus murallas y sus campos tienen dueño (faltan ${Math.ceil(n.zona - n.dist)} casillas).`; } // v0.99.131
   const otra = V.ciudadDemasiadoCerca(tx + 0.5, ty - 0.5, todasVecinas(), miUid());
   if (otra) {
@@ -7113,6 +7118,66 @@ function motivoSitio(tx: number, ty: number): string | null {
     return `Demasiado cerca de ${otra.nombre} (Rey ${otra.jugador}): faltan ${falta} casillas.`;
   }
   return null;
+}
+/** lo que impide fundar alrededor de (x, y): las ciudades de los imperios y de los otros reyes, con su distancia */
+function ocupadasCerca(x: number, y: number, R: number): ZC.Ocupada[] {
+  const l: ZC.Ocupada[] = [], uid = miUid();
+  for (const d of IM.IMPERIOS) for (const p of IM.poblados(d)) l.push({ x: p.x, y: p.y, r: CN.zona(p.capital ? 'capital' : 'aldea') + 30 });
+  if (x + R > M.ANCHO_VIEJO - 80) for (const q of RN.ciudadesEn(x - R - 70, y - R - 70, x + R + 70, y + R + 70)) l.push({ x: q.x, y: q.y, r: CN.zona(q.rango) + 30 });
+  for (const v of todasVecinas()) if (!uid || v.uid !== uid) l.push({ x: v.x, y: v.y, r: V.DIST_MIN });
+  return l;
+}
+interface CuadroS { f: string; x0: number; y0: number; w: number; h: number; paso: number }
+let zonasS: (CuadroS & { c: HTMLCanvasElement; b: [number, number, number, number][] }) | null = null;
+/** el cuadro que se está mirando: el suelo se lee poco a poco, unas filas por fotograma, para que elegir sitio no dé tirones */
+let mideS: (CuadroS & { q: Uint8Array; m: number; fila: number; falta: boolean }) | null = null;
+let tMideS = 0;
+function medirZonas() {
+  const z = mideS; if (!z) return;
+  const W = z.w + z.m * 2, H = z.h + z.m * 2, t0 = performance.now(), gasto = Math.max(6, Math.min(40, (t0 - tMideS) * 0.35)); tMideS = t0; // si el juego va lento, más filas por fotograma
+  while (z.fila < H && performance.now() - t0 < gasto) {
+    const y = z.paso > 1 ? Math.floor(z.y0 + (z.fila + 0.5) * z.paso) : z.y0 + z.fila - z.m;
+    for (let i = 0; i < W; i++) {
+      const x = z.paso > 1 ? Math.floor(z.x0 + (i + 0.5) * z.paso) : z.x0 + i - z.m; let t: number;
+      if (z.paso <= 2 && M.tieneTrozo(Math.floor(x / M.CHUNK), Math.floor(y / M.CHUNK))) t = M.tipoEn(x, y); else { t = M.muestra(x, y).tipo; if (z.paso <= 2) z.falta = true; }
+      z.q[z.fila * W + i] = FUNDABLE.has(t) && !M.enPoniente(x) && !M.enNorte(y) && !M.enReinadas(x) ? 1 : 0;
+    }
+    z.fila++;
+  }
+  if (z.fila < H) return;
+  const { x0, y0, w, h, paso, q, m } = z, R = Math.max(w, h) * paso, v = ZC.zonas(x0, y0, w, h, paso, (x, y) => q[(Math.floor((y - y0) / paso) + m) * W + Math.floor((x - x0) / paso) + m] === 1, ocupadasCerca(x0 + (w * paso) / 2, y0 + (h * paso) / 2, R), rotCastillo);
+  const l = lienzo(w, h) as unknown as { c: HTMLCanvasElement }, g = l.c.getContext('2d')!, d = g.createImageData(w, h);
+  for (let k = 0; k < v.length; k++) { const raya = ((k % w) + Math.floor(k / w)) % 4 < 2; d.data.set(v[k] ? [232, 36, 30, raya ? 158 : 112] : [120, 235, 90, 46], k * 4); }
+  g.putImageData(d, 0, 0); zonasS = { f: z.f, x0, y0, w, h, paso, c: l.c, b: ZC.borde(v, w, h) }; mideS = null; tCapa3 = tVia3 = 0;
+  if (z.falta) setTimeout(() => { if (zonasS?.f === z.f) { zonasS.f = ''; tCapa3 = tVia3 = 0; } }, 900); // había trozos del mapa sin calcular: se vuelve a mirar
+}
+/** al elegir reino, en el suelo del mapa: dónde se puede (verde, con su marco) y dónde no (velado en rojo, a rayas) */
+function dibujarZonasSitio() {
+  if (!eligiendoSitio || estado.ciudad || !sitio) return;
+  const an = cam.W / cam.s, al = cam.H / cam.s, paso = Math.max(1, Math.ceil(Math.max(an, al) / 224)), x0 = Math.floor((cam.x - an / 2) / paso) * paso, y0 = Math.floor((cam.y - al / 2) / paso) * paso, w = Math.ceil(an / paso) + 1, h = Math.ceil(al / paso) + 1;
+  const f = [x0, y0, paso, w, h, rotCastillo, todasVecinas().length].join();
+  if (zonasS?.f !== f && mideS?.f !== f) { const m = paso > 1 ? 0 : ZC.MARGEN; mideS = { f, x0, y0, w, h, paso, m, q: new Uint8Array((w + m * 2) * (h + m * 2)), fila: 0, falta: false }; }
+  const z = zonasS; if (!z || z.paso * 2 < paso) return;
+  const [px, py] = aPantalla(cam, z.x0, z.y0), q = z.paso * cam.s;
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(z.c, px, py, z.w * q, z.h * q);
+  ctx.beginPath(); for (const [a, b, c, d] of z.b) { ctx.moveTo(px + a * q, py + b * q); ctx.lineTo(px + c * q, py + d * q); }
+  const g = Math.max(1.4, Math.min(7, cam.s * 0.2)); ctx.lineCap = 'square'; ctx.strokeStyle = '#1c5a1c'; ctx.lineWidth = g * 2; ctx.stroke(); ctx.strokeStyle = '#e4ffc0'; ctx.lineWidth = g; ctx.stroke(); ctx.restore();
+}
+/** flecha pintada en el suelo que sale de la puerta del castillo */
+function flechaPuerta(c: { x: number; y: number; rot?: number }, color: string) {
+  const t = 0.25 * Math.sin(performance.now() / 260), P = ([[1.7, -0.35], [3.1, -0.35], [3.1, -0.95], [4.5, 0], [3.1, 0.95], [3.1, 0.35], [1.7, 0.35]] as const).map(([a, b]) => { const q = frenteCastillo(c, a + t, b); return aPantalla(cam, q.x, q.y); });
+  ctx.save(); ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fillStyle = color; ctx.strokeStyle = '#1a1008'; ctx.lineWidth = 2.5 * dpr; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fill(); ctx.restore();
+}
+/** vista 3D (de cerca y de lejos): el territorio, la puerta y el visto o el aspa del castillo que se va a colocar */
+function marcoSitio(alto: number) {
+  if (!eligiendoSitio || estado.ciudad || !sitio) { mideS = zonasS = null; return; }
+  medirZonas();
+  const no = motivoSitio(sitio.tx, sitio.ty), c = { x: sitio.tx + 0.5, y: sitio.ty - 0.5, rot: rotCastillo }, R = E.CASTILLO[0].radio, cerrar = (P: [number, number][]) => { ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+  ctx.save(); cerrar(Array.from({ length: 72 }, (_, i) => aPantalla(cam, c.x + Math.cos((i / 36) * Math.PI) * R, c.y + Math.sin((i / 36) * Math.PI) * R))); ctx.setLineDash([9 * dpr, 7 * dpr]); ctx.lineWidth = 3 * dpr; ctx.strokeStyle = no ? '#ff8a70' : '#ffe08a'; ctx.stroke();
+  if (lejos3) { const q = rectDeCastillo(c.x, c.y, 1, rotCastillo); cerrar([aPantalla(cam, q.x, q.y), aPantalla(cam, q.x + q.w, q.y), aPantalla(cam, q.x + q.w, q.y + q.h), aPantalla(cam, q.x, q.y + q.h)]); ctx.setLineDash([]); ctx.fillStyle = no ? '#d8402c' : '#5ac83c'; ctx.fill(); ctx.strokeStyle = '#1a1008'; ctx.lineWidth = 2 * dpr; ctx.stroke(); }
+  ctx.restore(); if (cam.s >= 4) flechaPuerta(c, no ? '#ffb4a0' : '#fff3c4');
+  const q = rectDeCastillo(c.x, c.y, 1, rotCastillo), [x, y] = aPantalla(cam, q.x + q.w / 2, q.y + q.h / 2), r = 20 * dpr, arriba = Math.max(r + 60 * dpr, y - alto);
+  marcaSitio(!no, x, arriba, r); if (no) rotulo(no.split(/[:(]/)[0].trim(), x, arriba - r * 1.9, 14, '#ffd0c0');
 }
 const motivoNoFundable = (): string | null => (sitio ? motivoSitio(sitio.tx, sitio.ty) : 'Elige primero dónde colocar el castillo.');
 function pintarColocarCastillo() {
@@ -7122,7 +7187,7 @@ function pintarColocarCastillo() {
   document.body.classList.toggle('colocando-castillo', on);
   if (!on || !sitio) return;
   const no = motivoSitio(sitio.tx, sitio.ty);
-  $('cc-texto').innerHTML = !sitio.fijo ? (TACTIL ? 'Toca el mapa para colocar el castillo' : 'Haz clic donde quieras tu castillo') : no ? `<b class="mal">✖ ${no}</b>` : '<b class="bien">✔ Sitio válido</b>. Pulsa ✔ para confirmar.';
+  $('cc-texto').innerHTML = !sitio.fijo && TACTIL ? 'Toca dentro del marco verde para poner el castillo' : !sitio.fijo && !no ? '<b class="bien">✔ Aquí se puede.</b> Haz clic para elegirlo.' : no ? `<b class="mal">✖ ${no}</b>` : '<b class="bien">✔ Sitio válido</b>. Pulsa ✔ para confirmar.';
   $<HTMLButtonElement>('cc-ok').disabled = !sitio.fijo || !!no;
 }
 /** El bioma principal (el terreno de tierra firme más abundante) alrededor del sitio. */
@@ -7163,7 +7228,7 @@ async function confirmarFundar(): Promise<boolean> {
   if (nombreOfensivo(nombre)) { avisar('Ese nombre de ciudad no está permitido: elige otro.', 'mal'); return false; }
   const antes = { ciudad: estado.ciudad, eco: estado.eco, mil: estado.mil };
   const fs = sitio!;
-  estado.ciudad = { nombre, x: fs.tx + 0.5, y: fs.ty - 0.5, radio: E.CASTILLO[0].radio, nivel: 1 };
+  estado.ciudad = { nombre, x: fs.tx + 0.5, y: fs.ty - 0.5, radio: E.CASTILLO[0].radio, nivel: 1, ...(rotCastillo ? { rot: rotCastillo } : {}) };
   if (N.cuentaActual()) {
     // el servidor tiene la última palabra: otro jugador puede haber fundado aquí hace un momento
     fundando = true;
@@ -7184,9 +7249,9 @@ async function confirmarFundar(): Promise<boolean> {
   estado.mil = C.nuevoCombate();
   sincronizarEstablo();
   // el Rey aparece por fin: a la puerta del castillo
-  estado.rey.x = fs.tx + 0.5; estado.rey.y = fs.ty + (M.VELOCIDAD[M.tipoEn(fs.tx, fs.ty + 2)] > 0 ? 2.5 : 1.5); estado.rey.dir = 0; estado.rey.moviendo = false;
+  { const f = frenteCastillo(estado.ciudad, 3); Object.assign(estado.rey, M.VELOCIDAD[M.tipoEn(Math.floor(f.x), Math.floor(f.y))] > 0 ? f : frenteCastillo(estado.ciudad, 2)); } estado.rey.dir = 0; estado.rey.moviendo = false;
   sitio = null;
-  cam.x = estado.ciudad.x; cam.y = estado.ciudad.y + 1; zoomObjetivo = Math.max(zoomObjetivo, 7);
+  Object.assign(cam, frenteCastillo(estado.ciudad, 1)); zoomObjetivo = Math.max(zoomObjetivo, 7);
   pintarColocarCastillo();
   cerrarFundar();
   guardar();
@@ -7206,6 +7271,7 @@ $('b-fundar').onclick = () => abrirFundar();
 $('cc-ok').onclick = () => { void abrirFundar(); };
 $('cc-no').onclick = () => elegirSitio(false);
 $('cc-buscar').onclick = () => buscarSitioLibre();
+$('cc-rot').onclick = girarCastillo;
 $('b-elegir').onclick = () => elegirSitio();
 $('b-rey').onclick = irAlRey;
 $('b-vista').onclick = () => cambiarModo();
@@ -7659,11 +7725,13 @@ addEventListener('keydown', (e) => {
 function cerrarAyuda() { $('dlg-ayuda').hidden = true; }
 
 // ---------------- Construcción ----------------
-interface Rect { x: number; y: number; w: number; h: number }
-const rectCastillo = (c: Ciudad): Rect => rectDeCastillo(c.x, c.y, c.tam ?? c.nivel); // v0.99.22: crece con cada nivel
+interface Rect { x: number; y: number; w: number; h: number; rot?: number }
+/** donde saldría algo de una casa, si aún no hay ninguna: delante de la puerta */
+const sinCasas = (c: Ciudad) => { const f = frenteCastillo(c, 4.5); return { x: f.x - 1, y: f.y - 2.5 }; };
+const rectCastillo = (c: Ciudad): Rect => rectDeCastillo(c.x, c.y, c.tam ?? c.nivel, c.rot); // v0.99.22: crece con cada nivel
 /** v0.99.22: lo que estorba para que el castillo crezca al tamaño `tam` (edificios y muros dentro de su nueva huella). */
 function estorbanCastillo(c: Ciudad, tam: number) {
-  const r = rectDeCastillo(c.x, c.y, tam), puerta = { x: r.x, y: r.y + r.h, w: r.w, h: 1 };
+  const r = rectDeCastillo(c.x, c.y, tam, c.rot), puerta = pasoCastillo(r, 1);
   const eds = estado.eco.edificios.filter((b) => (solapan(rectEd(b), r) || solapan(rectEd(b), puerta)) && b.tipo !== 'muralla');
   const muros = (estado.eco.muros ?? []).filter((m) => { const [x, y] = K.deClave(m.k); return solapan({ x, y, w: 1, h: 1 }, r); }).length;
   return { eds, muros };
@@ -7759,7 +7827,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
       const t = M.tipoEn(tx, ty); if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No cabe: los corrales necesitan 2 casillas de tierra a cada lado y detrás.';
     }
     if (solapan(pn, rectCastillo(c))) return 'No cabe: la parcela pisaría el castillo.'; }
-  { const rc = rectCastillo(c); if (solapan(r, { x: rc.x, y: rc.y + rc.h, w: rc.w, h: 2 })) return 'Delante de la puerta del castillo hay que dejar paso.'; } // v0.99.7
+  { if (solapan(r, pasoCastillo(rectCastillo(c), 2))) return 'Delante de la puerta del castillo hay que dejar paso.'; } // v0.99.7
   if (!plat && !CA.PISABLES.has(tipo)) { // v0.99.7: los edificios son sólidos (lo que va sobre una plataforma se sube por su escalera): ninguna puerta puede quedar tapada
     const puerta = HU.puertaRect({ tipo, x, y }, rot);
     if (estado.eco.edificios.some((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(puerta, rectEd(b)))) return 'La puerta quedaría tapada por otro edificio (deja una casilla libre delante).';
@@ -9351,7 +9419,7 @@ function puntoDeCiudad(c: Ciudad): [number, number] {
     const a = Math.random() * Math.PI * 2, d = 2 + Math.random() * (c.radio * 0.75), x = Math.floor(c.x + Math.cos(a) * d) + 0.5, y = Math.floor(c.y + Math.sin(a) * d) + 0.5;
     if (M.VELOCIDAD[M.tipoEn(x, y)] > 0 && !estado.eco.edificios.some((b) => Math.abs(b.x + 1 - x) < 1.6 && Math.abs(b.y + 1 - y) < 2)) return [x, y];
   }
-  return [c.x + 3.5, c.y + 3.5];
+  { const f = frenteCastillo(c, 3.5, 3.5); return [f.x, f.y]; }
 }
 let pistaDetT = 0;
 /** El Rey recoge las pistas que pisa. */
@@ -10388,7 +10456,7 @@ function dibujarSuelo(c: Ciudad | null, s: number) {
     ctx.save(); ctx.strokeStyle = asent ? 'rgba(160,230,120,0.85)' : 'rgba(255,200,120,0.85)'; ctx.lineWidth = Math.max(1.5, s / 10); ctx.setLineDash([s * 0.6 + 3, s * 0.4 + 3]);
     ctx.beginPath(); ctx.arc(kx, ky, rc * s, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = asent ? 'rgba(160,230,120,0.06)' : 'rgba(255,200,120,0.05)'; ctx.fill(); ctx.restore();
   }
-  if (!c && !enInicio && eligiendoSitio && sitio) dibujarSitioCastillo();
+  if (!c && !enInicio && eligiendoSitio && sitio) { dibujarZonasSitio(); if (!en3D()) { medirZonas(); dibujarSitioCastillo(); } }
   dibujarDistritos();
   marca('ciudad-suelo'); dibujarParcelas(); marca('parcelas'); // v0.99.66
   for (const b of estado.eco.edificios) if (b.tipo === 'aeropuerto') dibujarPista(AERO.pistaDe(b), b.rot ?? 0, b.obra > 0 ? 0.45 : 1); // v0.99.162
@@ -10818,7 +10886,7 @@ let huellas3 = { t: 0, f: '' };
 function huellasHielo() { const t = performance.now(); if (t > huellas3.t && (estelaHielo.size || sendas.size || huellas3.f)) huellas3 = { t: t + 500, f: estelaHielo.size || sendas.size ? `${estelaHielo.size},${sendas.size}` : '' }; return huellas3.f; }
 function firmaCapa3(c: Ciudad | null | undefined, ajenas: number, raton3: boolean) {
   let n = 0; for (const b of estado.eco.edificios) n = (n * 31 + b.id * 7 + b.nivel * 3 + (b.obra > 0 ? 1 : 0) + b.x * 5 + b.y + (b.rot ?? 0)) % 1e9;
-  return [firmaCalle3, n, c?.radio, c?.nivel, ajenas, raton3, seleccion ?? '', capaInfo ?? '', colocando ?? '', pintandoCamino, trazo, campoDe ?? '', estado.eco.muros?.length ?? 0, estado.eco.vias?.length ?? 0, ciudadesCerca.length, estado.modo, Math.round(RLJ.ahora() / 20000), huellasHielo()].join('|');
+  return [firmaCalle3, n, c?.radio, c?.nivel, ajenas, raton3, seleccion ?? '', capaInfo ?? '', colocando ?? '', pintandoCamino, trazo, campoDe ?? '', eligiendoSitio ? rotCastillo + 1 : 0, estado.eco.muros?.length ?? 0, estado.eco.vias?.length ?? 0, ciudadesCerca.length, estado.modo, Math.round(RLJ.ahora() / 20000), huellasHielo()].join('|');
 }
 function dibujar3D(dt: number) {
   const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = eraVista(), e = esc3(), ahora = performance.now(), sReal = cam.s;
@@ -10868,7 +10936,7 @@ function dibujar3D(dt: number) {
     // luces que no salen de un modelo: el farol del Rey y las farolas
     const luces: number[][] = []; if (c && estado.mil.rey.muerto <= 0) luces.push([...v.sitio(estado.rey.x, estado.rey.y), estado.rey.y >= M.Y_SUP ? 0.9 : 0.7, 1]); for (const b of eds) if (b.tipo === 'farola' && b.obra <= 0 && !v.tieneModelo(b.tipo, era) && Math.abs(b.x - cam.x) < VE3 && Math.abs(b.y - cam.y) < VE3) luces.push([...v.sitio(b.x + 1, b.y + 1), 0.9, 1]); v.motor.ponerExtras(luces);
   }
-  v.fantasma(colocando && cr ? { tipo: colocando, x: cr.x, y: cr.y, rot: rotNuevo, mal: !!no, era } : null); if (pintandoCamino && trazo === 'castillo' && (plan || tramo)) { const q = plan?.quitar ?? tramo?.quitar ?? false; v.marcar(casillasPlan().map((k) => { const [x, y] = K.deClave(k), p = AZ.en(estado.eco, x, y); return [x, y, p && p !== 'j' ? p.length * PLANTA + 24 : 0, veredicto(x, y, q) === 'ok']; })); } else if (pintandoCamino) previaTrazo3(era); else if (eligiendoSitio && !c && sitio) { const no = motivoSitio(sitio.tx, sitio.ty), q = rectDeCastillo(sitio.tx + 0.5, sitio.ty - 0.5, 1); v.poner3(CASTILLO3![1].map(([m, dx, dy, r]) => ({ m, x: q.x + q.w / 2, y: q.y + q.h / 2, dx, dy, r: r ?? 0 })), Array.from({ length: q.w * q.h }, (_, i): [number, number, boolean] => [q.x + (i % q.w), q.y + Math.floor(i / q.w), !no])); } v.elegir(seleccion);
+  v.fantasma(colocando && cr ? { tipo: colocando, x: cr.x, y: cr.y, rot: rotNuevo, mal: !!no, era } : null); if (pintandoCamino && trazo === 'castillo' && (plan || tramo)) { const q = plan?.quitar ?? tramo?.quitar ?? false; v.marcar(casillasPlan().map((k) => { const [x, y] = K.deClave(k), p = AZ.en(estado.eco, x, y); return [x, y, p && p !== 'j' ? p.length * PLANTA + 24 : 0, veredicto(x, y, q) === 'ok']; })); } else if (pintandoCamino) previaTrazo3(era); else if (eligiendoSitio && !c && sitio) { const no = motivoSitio(sitio.tx, sitio.ty), q = rectDeCastillo(sitio.tx + 0.5, sitio.ty - 0.5, 1, rotCastillo); v.poner3(CASTILLO3![1].map(([m, a, b, r]) => { const [dx, dy] = girado(a, b, rotCastillo); return { m, x: q.x + q.w / 2, y: q.y + q.h / 2, dx, dy, r: ((r ?? 0) + rotCastillo) & 3 }; }), Array.from({ length: q.w * q.h }, (_, i): [number, number, boolean] => [q.x + (i % q.w), q.y + Math.floor(i / q.w), !no])); } v.elegir(seleccion);
   { // el mar: más bravo con tormenta, quieto entre los muelles y con la estela de los barcos
     const mu = estado.eco.muelles ?? [], f = `${mu.length}:${mu.at(-1) ?? 0}`; if (f !== quietas3.f) { quietas3 = { f, s: new Set(mu) }; v.mareaNueva(); }
     const mal = !!MRA.tormentaEn(cam.x, cam.y, ahoraMar()) || tiempoRey === 'tormenta' || tiempoRey === 'monzon' || tiempoRey === 'ventisca'; if (ahora > tEstela) { tEstela = ahora + 260; estelas3 = estelas3.filter((q) => ahora - q.t < 3600); const pon = (x: number, y: number, r: number) => { const u = estelas3.find((q) => Math.hypot(q.x - x, q.y - y) < 0.55); if (!u && v.ola(x, y).z !== 0) estelas3.unshift({ x, y, r, t: ahora }); }; if (estado.mil.navegando) pon(estado.rey.x, estado.rey.y, 15); for (const u of estado.mil.unidades) if ((ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) && Math.hypot(u.x - cam.x, u.y - cam.y) < 26) pon(u.x, u.y, 17); estelas3.length = Math.min(16, estelas3.length); }
@@ -10883,7 +10951,7 @@ function dibujar3D(dt: number) {
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
-  if (eligiendoSitio && !c && sitio) { const q = rectDeCastillo(sitio.tx + 0.5, sitio.ty - 0.5, 1), [x, y] = aPantalla(cam, q.x + q.w / 2 + 1, q.y + q.h / 2); marcaSitio(!motivoSitio(sitio.tx, sitio.ty), x, y - 215 * e, 20 * dpr); }
+  marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
   if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
   cam.s = sReal;
 }
@@ -10912,7 +10980,7 @@ function dibujarLejos3D() {
     for (const q of hieloVisibles()) mete(ciudad3D('hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, ya), RH.RADIO_HIELO[q.rango]));
     for (const q of reinosVisibles()) mete(ciudad3D('reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, ya)));
     for (const p of topoVisibles()) mete(ciudad3D(TOPO.FACCION, p.x, p.y, p.capital ? 'capital' : 'ciudad', TOPO.conquistada(estado.z5.topo, p.clave), TOPO.radio(p)));
-    const kc = castillo3(), muros = tramosMuro(), firma = `${era}|${c ? `${c.x},${c.y},${c.tam ?? c.nivel}` : ''}|${trozosC.f}|${tramos3.f}|${ciudadesCerca.map((q) => q.f + q.x + ',' + q.y).join(';')}|${eds.map((b) => b.id + ':' + b.x + ',' + b.y + ',' + (b.rot ?? 0) + ',' + (b.nivel > 2 ? 1 : 0) + (b.obra > 0 && b.nivel === 1 ? 'o' : '')).join(';')}`;
+    const kc = castillo3(), muros = tramosMuro(), firma = `${era}|${c ? `${c.x},${c.y},${c.tam ?? c.nivel},${c.rot ?? 0}` : ''}|${trozosC.f}|${tramos3.f}|${ciudadesCerca.map((q) => q.f + q.x + ',' + q.y).join(';')}|${eds.map((b) => b.id + ':' + b.x + ',' + b.y + ',' + (b.rot ?? 0) + ',' + (b.nivel > 2 ? 1 : 0) + (b.obra > 0 && b.nivel === 1 ? 'o' : '')).join(';')}`;
     v.ponerMini(cam.x, cam.y, firma, () => v3d!.piezas(eds, era, c, muros, [...kc, ...cerca]));
   }
   // campamentos, nidos, minerales, cuevas, torres…: modelos que se agrandan al alejarse. Y tu castillo, que nunca se pierde de vista
@@ -10934,8 +11002,10 @@ function dibujarLejos3D() {
   dibujarConvoyes(true); dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
   if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
-  nombresMapa();
+  nombresMapa(); marcoSitio(46 * dpr); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
 }
+/** trazando la primera calle: hay que saber dónde está la puerta */
+const faltaPrimeraCalle = () => !!estado.ciudad && pintandoCamino && (trazo === 'camino' || trazo === 'calzada') && !callesUnidas().size;
 /** las calles vistas de lejos: una raya del color del firme de cada era */
 function callesLejos(calles: Set<number>, era: number) { if (cam.s < 1.2) return; ctx.fillStyle = ['#b8885c', '#b8885c', '#d8b87c', '#9a948e', '#6a6670', '#dcd8e4', '#8aa4c4'][era] ?? '#9a948e'; for (const k of calles) { const [x, y] = K.deClave(k), [a, b] = aPantalla(cam, x, y); if (a > -9 && b > -9 && a < cam.W && b < cam.H) ctx.fillRect(a, b, Math.ceil(cam.s), Math.ceil(cam.s)); } }
 /** VISTA 3D: los muros como tramos con sus vecinos (se recalcula solo si cambian) */
@@ -10999,9 +11069,9 @@ function dibujarSitioCastillo() {
   ctx.save(); ctx.strokeStyle = `rgba(${col},0.9)`; ctx.fillStyle = `rgba(${col},0.10)`; ctx.lineWidth = Math.max(1.5, s / 12); ctx.setLineDash([s * 0.5 + 3, s * 0.4 + 3]);
   ctx.beginPath(); ctx.arc(px, py, E.CASTILLO[0].radio * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
   // huella + puerta
-  const [fx, fy] = aPantalla(cam, st.tx - 2, st.ty - 3);
-  ctx.fillStyle = `rgba(${col},0.35)`; ctx.fillRect(fx, fy, CASTILLO_W * s, CASTILLO_H * s);
-  ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = Math.max(1, s / 10); ctx.setLineDash([]); ctx.strokeRect(fx, fy, CASTILLO_W * s, CASTILLO_H * s);
+  const q = rectDeCastillo(cx, cy, 1, rotCastillo), [fx, fy] = aPantalla(cam, q.x, q.y);
+  ctx.fillStyle = `rgba(${col},0.35)`; ctx.fillRect(fx, fy, q.w * s, q.h * s); flechaPuerta({ x: cx, y: cy, rot: rotCastillo }, '#fff3c4');
+  ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = Math.max(1, s / 10); ctx.setLineDash([]); ctx.strokeRect(fx, fy, q.w * s, q.h * s);
   if (s >= 3 && !(en3D() && !lejos3)) {
     const k = (s / TS) * CASTILLO_K;
     ctx.save(); ctx.globalAlpha = 0.72; ctx.drawImage(spriteCastillo[0], Math.round(px - 32 * k), Math.round(py + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k)); ctx.restore();
@@ -11021,7 +11091,7 @@ function marcaSitio(ok: boolean, bx: number, y: number, r: number) {
 /** Dónde se sienta el i-ésimo vecino sin casa: a los lados del camino de la puerta, en filas. */
 function sitioSinTecho(c: Ciudad, i: number): [number, number] {
   const lado = i % 2 ? 1 : -1, j = Math.floor(i / 2);
-  return [c.x + lado * (1.7 + (j % 4) * 0.75), c.y + 2.1 + Math.floor(j / 4) * 0.7];
+  const f = frenteCastillo(c, 2.1 + Math.floor(j / 4) * 0.7, lado * (1.7 + (j % 4) * 0.75)); return [f.x, f.y];
 }
 const MANTAS = ['#8a4a3a', '#5a6a8a', '#7a6a3a', '#6a3a5a', '#3a6a5a'];
 function dibujarSinTecho(i: number, x: number, y: number) {
@@ -11102,7 +11172,7 @@ function tropaPintada(spr: HTMLCanvasElement) {
 function dibujarCastillo(c: Ciudad) {
   if (tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   if (huellaAviso > performance.now() && cam.s >= 3) { // la huella que tendrá al crecer, con lo que estorba en rojo
-    const r = rectDeCastillo(c.x, c.y, tamTras(c, c.nivel + 1)), [fx, fy] = aPantalla(cam, r.x, r.y), s0 = cam.s;
+    const r = rectDeCastillo(c.x, c.y, tamTras(c, c.nivel + 1), c.rot), [fx, fy] = aPantalla(cam, r.x, r.y), s0 = cam.s;
     ctx.save(); ctx.strokeStyle = 'rgba(255,90,60,0.95)'; ctx.lineWidth = Math.max(2, s0 / 8); ctx.setLineDash([s0 * 0.4, s0 * 0.25]); ctx.strokeRect(fx, fy, r.w * s0, r.h * s0);
     ctx.fillStyle = 'rgba(255,60,40,0.35)'; for (const b of estorbanCastillo(c, tamTras(c, c.nivel + 1)).eds) { const [bx, by] = aPantalla(cam, b.x, b.y); ctx.fillRect(bx, by, 2 * s0, 2 * s0); } ctx.restore();
   }
@@ -11624,7 +11694,7 @@ function ordenRueda(id: string) {
   const sinOficial = () => { const enComp = new Set(estado.mando.companias.flatMap((c) => c.miembros)); return m.unidades.filter((u) => tropaPropia(u) && !enComp.has(u.id)).map((u) => u.id); };
   if (id === 'seguir' || id === 'defender') {
     C.quitarOrdenes(m, sinOficial()); m.orden = id;
-    if (comp) { delete comp.mision; comp.escolta = id === 'seguir'; if (id === 'defender' && estado.ciudad) formar(comp, estado.ciudad.x, estado.ciudad.y + 3); }
+    if (comp) { delete comp.mision; comp.escolta = id === 'seguir'; if (id === 'defender' && estado.ciudad) { const f = frenteCastillo(estado.ciudad, 3); formar(comp, f.x, f.y); } }
     avisar(id === 'seguir' ? '«¡Seguidme!»' : '«¡Al castillo!»: defienden la ciudad.', 'bien');
   } else if (comp) {
     const ids = miembrosDe(comp).map((u) => u.id), quien = `${MD.rango(comp.rango).nombre} ${comp.oficial}`;
@@ -11770,7 +11840,7 @@ function aLaVista(t: string, x: number, y: number, tam: number) {
 }
 /** el nombre de la ciudad, a la puerta del castillo; si el Rey está ahí, por debajo de sus pies */
 function rotuloCiudad(c: Ciudad) {
-  const t = `${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, [x, y0] = aPantalla(cam, c.x, c.y + 2), [rx, ry] = aPantalla(cam, estado.rey.x, estado.rey.y), e = esc3(); let y = y0 + 10 * dpr;
+  const t = `${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, pr = frenteCastillo(c, 2), [x, y0] = aPantalla(cam, pr.x, pr.y), [rx, ry] = aPantalla(cam, estado.rey.x, estado.rey.y), e = esc3(); let y = y0 + 10 * dpr;
   if (Math.abs(rx - x) < t.length * 4.6 * dpr + 14 * e && ry > y - 8 * dpr && ry - 50 * e < y + 10 * dpr) y = ry + 16 * dpr;
   rotulo(t, x, y, 15, '#fff3c4');
 }
@@ -13414,7 +13484,7 @@ function actualizarCombate(dt: number) {
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length;
       const gracia = PB.finGracia(estado.pueblo); if (soltero && estado.pueblo.reloj < gracia) { // v0.99.268: al principio del reinado no se acaba la dinastía
-        if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
+        if (c) Object.assign(estado.rey, frenteCastillo(c, 2.6));
         if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
         avisar(gracia === Infinity ? `El Rey ha caído y se recupera en su castillo. Podrá casarse cuando tengas ${PB.VECINOS_BODA} vecinos: hazlo entonces, porque más adelante, si muere sin esposa, se acaba la partida.` : `El Rey ha caído y se recupera en su castillo. Cásate antes de ${Math.ceil((gracia - estado.pueblo.reloj) / 60)} min: después, si muere sin esposa, se acaba la partida.`, 'mal');
         continue; // lo demás que haya pasado en este instante también cuenta
@@ -13424,7 +13494,7 @@ function actualizarCombate(dt: number) {
         gameOver(`${H.nombreRey(lj)} ha muerto sin esposa y sin hijos. La Dinastía ${lj.dinastia} se extingue tras ${lj.generacion} ${lj.generacion > 1 ? 'generaciones' : 'generación'}.`, 'dinastia');
         return;
       }
-      if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
+      if (c) Object.assign(estado.rey, frenteCastillo(c, 2.6));
       { const madre = HR.reina(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000) ?? HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000)[0];
         const nuevo = H.heredar(estado.reino);
         FAM.reyMuere(estado.emerg.fam, datosReal().nombre); // v0.99.239: el difunto y su hijo, en el árbol
@@ -14384,7 +14454,7 @@ function pintarConcejo() {
   h += htmlVidaNorte(col); // v0.99.179
   $('caldera-cuerpo').innerHTML = h;
 }
-const posJaula = () => { const c = estado.ciudad; return c ? { x: c.x + 8, y: c.y + 2 } : null; };
+const posJaula = () => { const c = estado.ciudad; return c ? frenteCastillo(c, 2, 8) : null; };
 function jaulaCercaRey() {
   const p = posJaula(); if (!p || !estado.caldera.dragones.length || enCueva || estado.mil.rey.muerto > 0) return false;
   return Math.hypot(estado.rey.x - p.x, estado.rey.y - p.y) <= 3;
@@ -14667,7 +14737,7 @@ function estadoDefensa() {
   let cerrada = !!eco.muros?.length;
   if (cerrada) for (let i = 0; i < 8 && cerrada; i++) {
     const a = (i / 8) * Math.PI * 2, x = c.x + Math.cos(a) * (c.radio + 8), y = c.y + Math.sin(a) * (c.radio + 8);
-    if (pisa(x, y) && buscarRuta(x, y, c.x, c.y + 1, pisa, 9000, false)) cerrada = false;
+    if (pisa(x, y) && buscarRuta(x, y, frenteCastillo(c, 1).x, frenteCastillo(c, 1).y, pisa, 9000, false)) cerrada = false;
   }
   const fosos = eco.edificios.filter((b) => b.tipo === 'foso' && E.activo(b)).length;
   const torres = eco.edificios.filter((b) => ['torre', 'canon', 'tesla', 'ballesta'].includes(b.tipo) && E.activo(b)).length + (eco.muros ?? []).filter((m) => m.torreon).length;
@@ -19439,6 +19509,8 @@ IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: l
   refrescarVecinas: () => refrescarVecinas(),
   motivoFundar: () => motivoNoFundable(),
   ponerSitio: (x: number, y: number) => ponerSitio(x, y),
+  motivoSitio: (x: number, y: number) => motivoSitio(x, y),
+  girarCastillo: (r?: number) => { if (r === undefined) girarCastillo(); else rotCastillo = r; return rotCastillo; },
   mazmorra: (tema: MZ.Tema, nivel = 3, semilla = 77) => entrarMazmorra({ ...(MZ.mazmorrasEn(8000, 1000, 9200, 2200, M.tipoEn)[0]), clave: 'z:prueba', tema, nivel, semilla } as MZ.Mazmorra), lugar: (l: M3.Lugar) => entrarLugar(l, () => {}), cueva: (prof = 2) => entrarCueva({ clave: 'c:prueba', x: 8400, y: 1480, prof, semilla: 99 } as CU.Cueva), mzv: MZV, hueco: M.HUECO_XY, // pruebas
   buscarSitio: () => { cam.x = estado.rey.x; cam.y = estado.rey.y; buscarSitioLibre(); return sitio; },
   guardarNube: () => guardarNube(true),

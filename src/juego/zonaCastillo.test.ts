@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { borde, huellaSitio, zonas } from './zonaCastillo';
+import { casillaCastillo, deFrente, frenteCastillo, pasoCastillo, rectDeCastillo } from './escalas';
+import { solidos } from './calles';
+import { nucleo } from './alcazar';
+import { clave, deClave } from './caminos';
+
+const ROT = [0, 1, 2, 3], FUERA = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+const en = (r: { x: number; y: number; w: number; h: number }, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+describe('el castillo girado', () => {
+  it('la puerta queda siempre a la misma distancia del centro, por su lado, y crece hacia el otro', () => {
+    for (const rot of ROT) for (let tam = 1; tam <= 15; tam++) {
+      const c = { x: 100.5, y: 50.5, rot }, r = rectDeCastillo(c.x, c.y, tam, rot), [a, b] = FUERA[rot];
+      const dentro = frenteCastillo(c, 1.4), fuera = frenteCastillo(c, 1.6);
+      expect(en(r, dentro.x, dentro.y)).toBe(true); expect(en(r, fuera.x, fuera.y)).toBe(false);
+      expect([Math.sign(Math.round(fuera.x - c.x)), Math.sign(Math.round(fuera.y - c.y))]).toEqual([a, b]);
+      expect(en(pasoCastillo(r, 1), fuera.x, fuera.y)).toBe(true); expect(r.w * r.h).toBe(rectDeCastillo(c.x, c.y, tam).w * rectDeCastillo(c.x, c.y, tam).h);
+    }
+  });
+  it('sin girar es exactamente como siempre', () => { expect(rectDeCastillo(100.5, 50.5, 1)).toEqual({ x: 98, y: 48, w: 5, h: 4 }); expect(huellaSitio(100, 51)).toEqual({ x: 98, y: 48, w: 5, h: 6 }); });
+  it('las paredes tapan todo menos la fila de la puerta', () => {
+    for (const rot of ROT) for (const tam of [1, 3, 4, 9]) {
+      const r = rectDeCastillo(100.5, 50.5, tam, rot), s = solidos([], r), { w, h } = deFrente(r); expect(s.size).toBe(w * (h - 1));
+      for (const k of s) expect(en(r, ...deClave(k))).toBe(true);
+      for (let i = 0; i < w; i++) expect(s.has(clave(...casillaCastillo(r, i, h - 1)))).toBe(false);
+      const p = frenteCastillo({ x: 100.5, y: 50.5, rot }, 1); expect(s.has(clave(Math.floor(p.x), Math.floor(p.y)))).toBe(false);
+    }
+  });
+  it('el castillo grande es el mismo, girado', () => {
+    for (const tam of [4, 9]) { const base = rectDeCastillo(100.5, 50.5, tam), m0 = nucleo(base, tam);
+      for (const rot of ROT) { const r = rectDeCastillo(100.5, 50.5, tam, rot), m = nucleo(r, tam), { w, h } = deFrente(r); expect(m.size).toBe(m0.size);
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) expect(m.get(clave(...casillaCastillo(r, i, j)))).toBe(m0.get(clave(base.x + i, base.y + j))); } }
+  });
+});
+describe('dónde se puede fundar', () => {
+  it('coincide con mirar la huella casilla a casilla, en los cuatro lados', () => {
+    const suelo = (x: number, y: number) => (x * 7 + y * 13) % 41 !== 0 && x < 60;
+    for (const rot of ROT) { const v = zonas(30, 30, 40, 40, 1, suelo, [], rot);
+      for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const q = huellaSitio(30 + i, 30 + j, rot); let ok = true; for (let b = 0; b < q.h; b++) for (let a = 0; a < q.w; a++) if (!suelo(q.x + a, q.y + b)) ok = false; expect(v[j * 40 + i]).toBe(ok ? 0 : 1); } }
+  });
+  it('cerca de otra ciudad no se puede', () => { const v = zonas(0, 0, 50, 10, 1, () => true, [{ x: 0, y: 5, r: 20 }]); expect(v[5 * 50 + 5]).toBe(2); expect(v[5 * 50 + 30]).toBe(0); });
+  it('de muy lejos, los riscos sueltos no ensucian el mapa y el mar sigue prohibido', () => { const v = zonas(0, 0, 40, 20, 5, (x) => x < 150 && x % 37 !== 0, []); let malas = 0; for (let j = 2; j < 18; j++) for (let i = 2; i < 28; i++) if (v[j * 40 + i]) malas++; expect(malas).toBe(0); expect(v[10 * 40 + 35]).toBe(1); });
+  it('el borde rodea la zona buena', () => { const v = new Uint8Array(25).fill(1); v[12] = 0; expect(borde(v, 5, 5)).toHaveLength(4); v[13] = 0; expect(borde(v, 5, 5).map(([a, b, c, d]) => c - a + d - b).reduce((a, b) => a + b)).toBe(6); });
+});

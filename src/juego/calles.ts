@@ -4,8 +4,9 @@
 // 3. Los caminos, muros y distritos se trazan en línea (o en rectángulo) y luego se confirma la obra.
 import * as HU from './huella';
 import { clave, deClave } from './caminos';
+import { casillaCastillo, deFrente } from './escalas';
 
-export interface Rect { x: number; y: number; w: number; h: number }
+export interface Rect { x: number; y: number; w: number; h: number; /** solo el castillo: hacia dónde mira (escalas.ts) */ rot?: number }
 
 /** Edificios que no necesitan calle: los que van fuera de la ciudad o son trampas en el suelo. */
 export const SIN_CALLE = new Set(['colonia', 'puesto', 'trampa', 'foso', 'farola', 'estatua']);
@@ -73,8 +74,8 @@ export function solidos(edificios: readonly { tipo: string; x: number; y: number
     if (PISABLES.has(b.tipo)) continue;
     for (const [cx, cy] of HU.casillas(b as { tipo: string; x: number; y: number; rot?: number })) s.add(clave(cx, cy));
   }
-  // el castillo es sólido salvo su fila de abajo (el patio de la puerta: ahí se cargan los materiales y llegan las hordas)
-  if (castillo) for (let j = 0; j < castillo.h - 1; j++) for (let i = 0; i < castillo.w; i++) s.add(clave(castillo.x + i, castillo.y + j));
+  // el castillo es sólido salvo la fila de la puerta (el patio de la puerta: ahí se cargan los materiales y llegan las hordas)
+  if (castillo) { const { w, h } = deFrente(castillo); for (let j = 0; j < h - 1; j++) for (let i = 0; i < w; i++) s.add(clave(...casillaCastillo(castillo, i, j))); }
   return s;
 }
 

@@ -1,3 +1,4 @@
+import { frenteCastillo } from './escalas';
 import { fuera } from '../mundo/despejado';
 import * as INS from './instruccion';
 import { FICHAS_ZONA } from './bestiasZona';
@@ -567,7 +568,7 @@ export interface Entorno {
   /** segundos que un enemigo cuerpo a cuerpo levanta el arma antes de pegar al Rey (0 = pega al instante): da tiempo a esquivar o a parar */ amago?: number;
   /** v0.99.65: lo que para la armadura del Rey por tipo de daño (0-0,75) y daño que devuelve (púas) */ resistRey?: Partial<Record<AG.TipoDano, number>>; espinasRey?: number;
   rey: { x: number; y: number };
-  ciudad: { x: number; y: number; radio: number; nivel: number } | null;
+  ciudad: { x: number; y: number; radio: number; nivel: number; rot?: number } | null;
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; alto?: boolean; era?: number; id?: string }[];
   /** v0.50: puestos avanzados: cerca de ellos el Rey se cura deprisa. */
   refugios?: { x: number; y: number }[];
@@ -775,6 +776,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   }
 
   // --- campamentos cercanos al Rey: aparecen y desaparecen ---
+  const puertaC = ciudad ? frenteCastillo(ciudad, 1) : null; // a donde van las hordas: la puerta, mire a donde mire
   const fueraCiudad = (k: { x: number; y: number }, margen: number) => !ciudad || dist(k, ciudad) > ciudad.radio + margen;
   const camps = [...campamentosEn(rey.x - 60, rey.y - 60, rey.x + 60, rey.y + 60, transitable), ...(env.pasos ?? [])].filter((k) => fueraCiudad(k, 14));
   for (const k of camps) {
@@ -865,7 +867,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         // si ataca un imperio, la horda llega por el lado donde está su capital
         const a = plan ? Math.atan2(plan.origen.y - ciudad.y, plan.origen.x - ciudad.x) + (Math.random() - 0.5) * (intento > 20 ? 6 : 1.2) : IA.ANGULO_LADO[lado] + (Math.random() - 0.5) * (intento > 20 ? 6 : 1.4), r = ciudad.radio + 16;
         const x = ciudad.x + Math.cos(a) * r, y = ciudad.y + Math.sin(a) * r;
-        if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, ciudad.x, ciudad.y + 1, transitable, 8000, false))) { sx = x; sy = y; break; }
+        if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, puertaC!.x, puertaC!.y, transitable, 8000, false))) { sx = x; sy = y; break; }
       }
       if (EJS.hordaPropia(plan?.imperio)) {
         // v0.99.123: si la manda un imperio o reino con ejército propio, la horda son SUS soldados
@@ -925,7 +927,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   const deRey = c.unidades.filter((u) => u.bando === 'rey' && !u.orden);
   const slots = new Map<number, { x: number; y: number }>();
   { // v0.99.246: formación por clase (ia.ts): cuerpo a cuerpo delante, hacia el peligro; tiradores detrás, junto al Rey
-    const base = c.orden === 'defender' && ciudad ? { x: ciudad.x, y: ciudad.y + 2.5 } : rey;
+    const base = c.orden === 'defender' && ciudad ? frenteCastillo(ciudad, 2.5) : rey;
     let fx = 0, fy = 0, nf = 0;
     for (const e of c.unidades) if (e.vida > 0 && e.bando !== 'rey' && hostiles('rey', e) && Math.abs(e.x - base.x) < 18 && Math.abs(e.y - base.y) < 18) { fx += e.x - base.x; fy += e.y - base.y; nf++; }
     const cuerpo = deRey.filter((u) => !DEFU[u.tipo].distancia), lejos = deRey.filter((u) => DEFU[u.tipo].distancia);
@@ -979,7 +981,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // v0.99.8: transportes voladores: van derechos al castillo por encima de todo y, al llegar, sueltan a los suyos
     if (u.pasaje) {
       if (!ciudad) { u.vida = 0; u.fuera = true; continue; }
-      const tx0 = ciudad.x, ty0 = ciudad.y + 1;
+      const { x: tx0, y: ty0 } = puertaC!;
       mover(u, tx0, ty0, d.vel * RITMO * (u.frio ? 0.55 : 1), dt, vuelo);
       u.flip = aIzquierda(tx0 - u.x, ty0 - u.y); u.paso += dt * 2;
       if (dist(u, { x: tx0, y: ty0 }) < AS.ATERRIZA) {
@@ -1177,7 +1179,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (!u.rumbo || u.rumbo.t <= 0 || dist(u, u.rumbo) < 0.4) { const a = Math.random() * Math.PI * 2, r = Math.random() * Math.max(2, ciudad.radio * 0.7); u.rumbo = { x: ciudad.x + Math.cos(a) * r, y: ciudad.y + Math.sin(a) * r, t: 2 + Math.random() * 3 }; }
       u.rumbo.t -= dt; tx = u.rumbo.x; ty = u.rumbo.y;
     } else if (u.horda && ciudad) {
-      tx = ciudad.x; ty = ciudad.y + 1;
+      tx = puertaC!.x; ty = puertaC!.y;
       // v0.99.247: los rápidos rodean por un lado; el resto marcha en bloque (el que se adelanta espera a los suyos)
       const dc = dist(u, ciudad);
       if ((papelU === 'rastreador' || papelU === 'jinete') && u.flanco !== null && dc > ciudad.radio + 2) {

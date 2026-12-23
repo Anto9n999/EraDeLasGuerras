@@ -17,7 +17,7 @@ interface Ed { id: number; tipo: string; x: number; y: number; nivel: number; ob
 interface Rincon { x: number; y: number; clase?: string; s: number }
 /** sitio del mapa con modelo propio: k = clave, l = piezas (modelo, x, y, altura y giro), corte = altura hasta la que está hecho, t = sus tres colores, rad = casillas que deja lisas y sin plantas alrededor */
 export interface Sitio { k: string; corte?: number; l: [m: string, dx: number, dy: number, dz?: number, r?: number][]; x: number; y: number; t: [string, string, string]; rad: number }
-interface Castillo { x: number; y: number; nivel: number; tam?: number }
+interface Castillo { x: number; y: number; nivel: number; tam?: number; rot?: number }
 const VERDES = new Set<number>([T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.SABANA, T.CIENAGA, T.TAIGA, T.ESTEPA, T.MANGLAR, T.SECUOYAS, T.PRADO_MARINO, T.ISLA_ACANTILADO]), HIERBA = new Set<number>([T.PRADERA, T.BOSQUE, T.COLINA, T.SECUOYAS, T.PRADO_MARINO]);
 /** clase de suelo de cada bioma (ver `detalle` en sombreado.ts) y formaciones que lo salpican (modelo y probabilidad por casilla) */
 const SUELO: Record<number, number> = { [T.ARENA]: 2, [T.DESIERTO]: 2, [T.TIERRAS_ROJAS]: 3, [T.SABANA]: 9, [T.PRADERA]: 9, [T.COLINA]: 9, [T.TUNDRA]: 4, [T.CIENAGA]: 5, [T.MANGLAR]: 5, [T.VOLCAN]: 6, [T.MONTANA]: 7, [T.ALTA_MONTANA]: 7, [T.BOSQUE]: 8, [T.SELVA]: 8, [T.TAIGA]: 8, [T.SECUOYAS]: 8,
@@ -169,7 +169,7 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
     for (const q of sit) { const z = altura(q.x, q.y) - (q.rad ? 0 : 1), t = motor.tinte(...q.t); for (const [m, a, b, h, r] of q.l) L.push({ m, x: X(q.x) + a, y: Y(q.y) + b, z: m === 's_huevo' ? z + 4 : z + (h ?? 0), r: r ?? 0, t, ...(q.corte === undefined || m === 'r_cimiento' ? {} : { corte: z + q.corte }) }); }
     for (const q of rin) L.push({ m: q.clase === 'farol' ? (era > 1 ? PRE[Math.min(era, 6)] + 'farola' : 'antorcha') : q.clase!, x: X(q.x) + 24, y: Y(q.y) + 24, z: M.nivelEn(q.x, q.y) * ESC, r: q.s & 3 });
     for (const q of mur) { const n = 'mura' + Math.max(1, Math.min(era, 6)), p = { x: X(q.x) + 24, y: Y(q.y) + 24, z: M.nivelEn(q.x, q.y) * ESC }; if (q.puerta && !q.torreon) { L.push({ m: n + 'p', ...p, r: (q.v & 5) && !(q.v & 10) ? 1 : 0 }); continue; } L.push({ m: n + (q.torreon ? 't' : 'c'), ...p, r: 0 }); for (let r = 0; r < 4; r++) if (q.v & (1 << r)) L.push({ m: n + 'b', ...p, r }); }
-    if (cast) { const tam = cast.tam ?? cast.nivel, r = rectDeCastillo(cast.x, cast.y, tam); pon(CASTILLO[tam], r.x + r.w / 2, r.y + r.h / 2, M.nivelEn(cast.x, cast.y) * ESC, 0, 249); }
+    if (cast) { const tam = cast.tam ?? cast.nivel, r = rectDeCastillo(cast.x, cast.y, tam, cast.rot); pon(CASTILLO[tam], r.x + r.w / 2, r.y + r.h / 2, M.nivelEn(cast.x, cast.y) * ESC, cast.rot ?? 0, 249); }
     return motor.hacerTrozo(antes, [0, 0, 0], S, L, F, (((cx * 3 + cy * 5) % 8) + 8) % 8 * 2000);
   }
 
@@ -179,7 +179,7 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
     for (const b of eds) { const l = partesDe(b.tipo, era, b.id, b.nivel); if (!l) continue; const [w, h] = HU.tam(b), [w0, h0] = HU.tam(b, 0); pon(b.obra > 0 && b.nivel === 1 ? [[`obra${w0}${h0}`, 0, 0]] : l, b.x + w / 2, b.y + h / 2, b.rot ?? 0); }
     for (const q of sit) for (const [m, a, b, h, r] of q.l) L.push({ m, x: q.x + a / U, y: q.y + b / U, z: h ?? 0, r: r ?? 0, t: q.t });
     for (const q of mur) { const n = 'mura' + Math.max(1, Math.min(era, 6)), p = { x: q.x + 0.5, y: q.y + 0.5, z: 0 }; if (q.puerta && !q.torreon) { L.push({ m: n + 'p', ...p, r: (q.v & 5) && !(q.v & 10) ? 1 : 0 }); continue; } L.push({ m: n + (q.torreon ? 't' : 'c'), ...p, r: 0 }); for (let r = 0; r < 4; r++) if (q.v & (1 << r)) L.push({ m: n + 'b', ...p, r }); }
-    if (cast && castillo3D(cast)) { const tam = cast.tam ?? cast.nivel, r = rectDeCastillo(cast.x, cast.y, tam); pon(CASTILLO[tam], r.x + r.w / 2, r.y + r.h / 2, 0); }
+    if (cast && castillo3D(cast)) { const tam = cast.tam ?? cast.nivel, r = rectDeCastillo(cast.x, cast.y, tam, cast.rot); pon(CASTILLO[tam], r.x + r.w / 2, r.y + r.h / 2, cast.rot ?? 0); }
     return L; }
   /** ¿el castillo tiene ya modelo 3D? */
   const castillo3D = (c: Castillo) => c.nivel <= 3 && (c.tam ?? c.nivel) <= 3;
