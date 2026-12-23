@@ -2,8 +2,10 @@
 // donde se sube o se baja) hay una fortaleza con guarnición de saurios. Quien la vence se queda el paso: los demás
 // reyes que lo crucen le pagan peaje (lo cobra el servidor), y su dueño gana una renta de oro.
 // Las fortalezas salen de la semilla del mapa (iguales para todos); en la nube solo se guarda quién manda.
-import { azar, nombreProcedural, tipoEn, T, ALTO } from '../mundo/mundo';
-import { mirarCelda, registrar, centroCelda } from './presupuestoCelda';
+import { azar, nombreProcedural, tipoEn as tipoReal, T, ALTO } from '../mundo/mundo';
+import { mirarCelda, registrar, centroCelda, PC, TERRENO } from './presupuestoCelda';
+/** al buscar para la pantalla, si ese terreno no está hecho se deja la celda para luego */
+const tipoEn = (x: number, y: number) => { if (PC.enCelda) TERRENO.mira?.(x, y); return tipoReal(x, y); };
 
 
 export const CELDA_PASO = 240;

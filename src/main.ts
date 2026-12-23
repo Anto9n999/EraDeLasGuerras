@@ -2154,6 +2154,8 @@ function desvio3(px: number, py: number, s: number): [number, number] { const { 
 function inclinarCam(d: number) { const min = ESC3D.altoMinimo(cam.H, ESC3D.pixeles(cam.s)); alto3 = Math.max(min, Math.min(ESC3D.ALTO_MAXIMO, Math.max(min, alto3) + d)); }
 /** velocidad de la cámara libre (píxeles de pantalla por segundo, en los ejes del mapa) y de su giro */
 const velCam = { x: 0, y: 0, g: 0, t: 0 };
+/** hasta cuándo se da por hecho que la cámara se está moviendo (vista de lejos) */
+let mueve3 = 0, mira3 = [0, 0, 1];
 let anclaZoom: [number, number] | null = null; // punto de la pantalla que se queda quieto al acercar o alejar
 function cargarVista3D() {
   if (v3d || v3dCarga) return; v3dCarga = true; const programas = import('./tres/lejos').then((L) => L.compilarLejos($<HTMLCanvasElement>('juegolejos'))); programas.catch(() => { /* salta más abajo */ });
@@ -5115,8 +5117,9 @@ function sinTerreno(x: number, y: number): boolean {
   if (!osc && !CT.pedir(x, y)) return false; if (osc && M.tieneTrozo(Math.floor(x / M.CHUNK), Math.floor(y / M.CHUNK))) return false;
   PCB.FALTA.oscuro = osc; if (PCB.PC.enCelda) throw PCB.FALTA; if (!osc) PCB.PC.incompleto = true; return true;
 }
+PCB.TERRENO.mira = sinTerreno;
 const tipoP = (x: number, y: number) => (sinTerreno(x, y) ? T.ABISMO : M.tipoEn(x, y)), transP = (x: number, y: number) => !sinTerreno(x, y) && transitable(x, y), escaleraP = (x: number, y: number) => (sinTerreno(x, y) ? 0 : M.escaleraEn(x, y));
-function celdasConTiempo<T>(f: () => T, ms = 3): T { if (zDet() < 3) ms = Math.min(ms, 1); /* v0.99.372: vista lejos, más despacio */ const r = PCB.conPresupuesto(ms, f); if (!r.completo) memoAMedias = busquedaAMedias = true; return r.v; }
+function celdasConTiempo<T>(f: () => T, ms = 3): T { if (zDet() < 3) ms = Math.min(ms, 1); if (lejos3 && performance.now() < mueve3) ms = -1; /* con el mapa en marcha no se busca nada nuevo: al parar */ /* v0.99.372: vista lejos, más despacio */ const r = PCB.conPresupuesto(ms, f); if (!r.completo) memoAMedias = busquedaAMedias = true; return r.v; }
 function memoVista<T>(id: string, f: () => T[]): T[] {
   const paso = Math.max(1, 8 / cam.s), k = `${Math.round(cam.x / paso)},${Math.round(cam.y / paso)},${Math.round(cam.s * 20)},${cam.W},${cam.H}`, t = performance.now(), m = memoVistas.get(id);
   if (m && m.k === k && t - m.t < 400) return m.v as T[];
@@ -10786,9 +10789,10 @@ function nombresLejos(k: number) {
 function nombresMapa() {
   const s = cam.s;
   if (s < 3) {
-    const k = lejos3 ? ESC3D.pixeles(s) : s, c = estado.ciudad && lejos3 ? aPantalla(cam, estado.ciudad.x, estado.ciudad.y) : null;
+    const k = lejos3 ? ESC3D.pixeles(s) : s, R = lejos3 ? (Math.hypot(cam.W / 2, cam.H / 2 / Math.sin(v3l!.cam.alto)) + 260) / k : 0, c = estado.ciudad && lejos3 ? aPantalla(cam, estado.ciudad.x, estado.ciudad.y) : null;
     for (const n of lejos3 ? nombresLejos(k) : M.nombres()) {
       if (!lejos3 && n.tipo === 'lugar' && s < 0.11) continue;
+      if (R && Math.hypot(n.x - cam.x, n.y - cam.y) > R) continue;
       const [x, y] = aPantalla(cam, n.x, n.y);
       if (x < -200 || y < -50 || x > cam.W + 200 || y > cam.H + 50) continue;
       if (c && Math.abs(c[0] - x) < 190 * dpr && Math.abs(c[1] - y) < 34 * dpr) continue; // no pisa el nombre de tu ciudad
@@ -11090,18 +11094,19 @@ function dibujarLejos3D() {
   const v = v3l!, c = estado.ciudad, s = cam.s, eds = estado.eco.edificios, era = eraVista(), ahora = performance.now(), calles = caminosSet();
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round((climaForzado.hora ?? h) * 20) + luz * 1000; v.bajoTierra(cam.y >= M.Y_SUP); if (cam.y >= M.Y_SUP) { sol3 = -1; v.ponerSol([0.21, 0.58, 0.79], 1); } else { if (k !== sol3) { sol3 = k; v3d!.motor.ponerSol(climaForzado.hora ?? (climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h), luz); } v.ponerSol(v3d!.motor.solAhora(), luz); } }
+  if (Math.hypot(cam.x - mira3[0], cam.y - mira3[1]) * v.cam.k > 1.5 || Math.abs(Math.log(s / mira3[2])) > 0.004) { mueve3 = ahora + 160; mira3 = [cam.x, cam.y, s]; }
   MP.ponerProyeccion(null); v.mirar(cam.x, cam.y, s, cam.W, cam.H, dpr);
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null, ajenas = vecinasEnVista().filter((q) => visto(q.x, q.y)), chica = v.cam.k > 2.4;
   // 1) lo que va pintado en el suelo: calles, territorios, planos y mapas de información
   const L = v.ladoVia(), lado = v.VIA;
   if (ahora > tVia3 || L !== viaXY[2] || Math.hypot(cam.x - viaXY[0], cam.y - viaXY[1]) > L * 0.1) {
-    tVia3 = ahora + (colocando || pintandoCamino ? 110 : 420); viaXY = [Math.round(cam.x), Math.round(cam.y), L]; via3 ??= lienzo(lado, lado); const g = via3.c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lado, lado); enCapa = true;
+    tVia3 = ahora + (colocando || pintandoCamino ? 110 : ahora < mueve3 ? 900 : 420); viaXY = [Math.round(cam.x), Math.round(cam.y), L]; via3 ??= lienzo(lado, lado); const g = via3.c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lado, lado); enCapa = true;
     conCamara(g, { x: viaXY[0], y: viaXY[1], s: lado / L, W: lado, H: lado }, () => {
       callesLejos(calles, era); dibujarSuelo(c, cam.s); dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias(); for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista(); dibujarCapaInfo();
       if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y), [w, h] = HU.tam({ tipo: colocando }, rotNuevo); g.fillStyle = no ? 'rgba(220,60,40,0.7)' : 'rgba(120,220,90,0.7)'; g.fillRect(x, y, w * cam.s, h * cam.s); dibujarRadios(colocando, cr, x, y, cam.s); }
     }); enCapa = false; v.ponerVia(via3.c, viaXY[0] - L / 2, viaXY[1] - L / 2, L);
   }
-  if (s > zoomMaqueta() * 0.5) preparar3D(0.016, 5); else faltan3 = 1;
+  if (s <= zoomMaqueta() * 0.6) faltan3 = 1; else if (ahora > mueve3 || s > zoomMaqueta()) preparar3D(0.016, 4); // la vista de cerca se va haciendo con la cámara quieta
   // 2) las ciudades en miniatura, con los mismos modelos de cerca
   if (chica) {
     ciudadesCerca = []; const cerca: SitioMapa[] = [], mete = (l: SitioMapa[]) => { for (const q of l) cerca.push(q); }, ya = RLJ.ahora();
