@@ -2568,6 +2568,7 @@ addEventListener('keydown', (e) => {
   if (['KeyB', 'KeyK', 'KeyG'].includes(e.code) && estado.modo === 'rey' && estado.ciudad && !escribiendo()) { cambiarModo('aerea'); avisar('Vista libre: construye y organiza la defensa. Pulsa V para volver al Rey.'); }
   if (['KeyU', 'KeyY'].includes(e.code) && estado.modo === 'aerea' && !escribiendo()) cambiarModo('rey');
   if (e.code === 'KeyQ' && estado.modo !== 'rey') verCiudad();
+  if (e.code === 'Escape' && document.getElementById('rueda')?.hidden === false) { cerrarRueda(false); A.sonar('menu-cerrar', 0.6); return; }
   if (e.code === 'Escape' && document.getElementById('dlg-equipo-rey')?.hidden === false) { $('dlg-equipo-rey').hidden = true; return; }
   if (e.code === 'Tab' && estado.modo === 'rey' && estado.ciudad) { e.preventDefault(); const dq = document.getElementById('dlg-equipo-rey'); if (dq && !dq.hidden) { dq.hidden = true; A.sonar('menu-cerrar'); } else abrirEquipoRey(); }
   if (e.code === 'KeyR' && colocando && !escribiendo()) girarNuevo();
@@ -2578,7 +2579,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyY') abrirRey();
   if (e.code === 'KeyI') abrirImperios();
   if (e.code === 'KeyU') abrirMochila();
-  if (e.code === 'KeyT' && !e.repeat) { if (estado.modo === 'rey' && estado.ciudad) abrirRueda(); else gritoDeGuerra(); } // v0.99.213: en la vista RPG, rueda de órdenes
+  if (e.code === 'KeyT' && !e.repeat) { if (estado.modo === 'rey' && estado.ciudad) abrirRueda(true); else gritoDeGuerra(); } // v0.99.213: en la vista RPG, rueda de órdenes
   if (e.code === 'KeyK') alternarCaminos();
   if (e.code === 'F9') { e.preventDefault(); abrirTrucos(); }
   teclas.add(e.code);
@@ -11825,9 +11826,10 @@ function pintarCompsRueda() {
   el.innerHTML = cs.length ? `<small>Compañía (1-9 o rueda del ratón)</small>` + cs.map((c, i) => `<button class="rd-comp ${i === ruedaComp ? 'sel' : ''} ${DST.enApuros(c) ? 'hambre' : ''}" data-rd-comp="${i}"><kbd>${i + 1}</kbd><b>${esc(c.nombre)}</b><span>${MD.rango(c.rango).nombre} ${esc(c.oficial)} · ${miembrosDe(c).length} soldados${c.escolta ? ' · escolta' : c.mision ? (c.mision.tipo === 'guardia' ? ' · protege un enclave' : ' · punto de control') : ''}</span>${c.escolta ? '' : `<em>${DST.estadoViveres(c)}</em>`}</button>`).join('')
     : '<small>Sin oficiales: las tropas solo te siguen o defienden el castillo. Nombra oficiales para dividir el ejército.</small>';
 }
-let ruedaSel = -1, ruedaPunto: { x: number; y: number } | null = null, ruedaCx = 0, ruedaCy = 0;
-function abrirRueda() {
-  let w = document.getElementById('rueda');
+let ruedaSel = -1, ruedaPunto: { x: number; y: number } | null = null, ruedaCx = 0, ruedaCy = 0, ruedaConT = false;
+/** conT: abierta manteniendo la tecla (se elige al soltarla); si no, con un clic en la barra */
+function abrirRueda(conT = false) {
+  let w = document.getElementById('rueda'); ruedaConT = conT;
   if (!w) {
     w = document.createElement('div'); w.id = 'rueda';
     const R = 150;
@@ -11847,7 +11849,7 @@ function marcarRueda(x: number, y: number) {
   if (x >= 0 && Math.hypot(dx, dy) > 40) { const n = ORDENES_RUEDA.length; ruedaSel = Math.round(((Math.atan2(dy, dx) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / n)) % n; }
   w.querySelectorAll<HTMLElement>('.rd-op').forEach((b, i) => b.classList.toggle('sel', i === ruedaSel));
   const o = ORDENES_RUEDA[ruedaSel], c = w.querySelector('.rd-centro')!;
-  c.innerHTML = o ? `<b>${o.nombre}</b><small>${o.desc}</small>` : `<b>Órdenes</b><small>${TACTIL ? 'Toca una' : 'Suelta T sobre una'}</small>`;
+  c.innerHTML = o ? `<b>${o.nombre}</b><small>${o.desc}</small>` : `<b>Órdenes</b><small>${TACTIL ? 'Toca una' : ruedaConT ? 'Suelta T sobre una' : 'Elige una · Esc para cerrar'}</small>`;
 }
 function cerrarRueda(ejecutar: boolean) {
   const w = document.getElementById('rueda'); if (!w || w.hidden) return;
