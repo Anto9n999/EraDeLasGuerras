@@ -1,6 +1,8 @@
 /* Era de las Guerras — interfaz v0.8
    Idea: lo importante arriba (reino, recursos, amenaza), las acciones abajo en una barra con su tecla,
    paneles a los lados, avisos apilados en el centro. Latón y madera oscura, letras grandes y legibles. */
+/* v0.99.437: en Pixelify Sans el 2 y el 6 se leen como un 8: las cifras van en una letra clara también en los títulos */
+@font-face { font-family: 'Cifras claras'; src: local('Segoe UI Semibold'), local('SegoeUI-SemiBold'), local('Roboto Medium'), local('Roboto'), local('Helvetica Neue'), local('Arial'); unicode-range: U+30-39; }
 :root {
   --latón: #e8b84e;
   --latón-osc: #8a6420;
@@ -18,7 +20,7 @@
   --sombra: 0 3px 0 #120b04, 0 6px 18px rgba(0, 0, 0, 0.35);
   --radio: 8px;
   --f-texto: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; /* v1.9.4: letra clara para leer */
-  --f-titulo: 'Pixelify Sans', ui-monospace, monospace; /* pixel art solo en títulos y cifras grandes */
+  --f-titulo: 'Cifras claras', 'Pixelify Sans', ui-monospace, monospace; /* pixel art solo en títulos y cifras grandes */
 }
 * { box-sizing: border-box; }
 html, body {

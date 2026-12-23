@@ -5856,12 +5856,12 @@ function panelExpediciones() {
   const fuerza = elegidos.reduce((a, u) => a + EX.fuerzaUnidad(C.DEFU[u.tipo].vida, C.DEFU[u.tipo].ataque), 0);
   const filas = destinosExpedicion().map((y) => {
     const d = Math.hypot(y.x - c.x, y.y - c.y), pel = EX.peligro(MN.INFO[y.kind].tier, d), no = EX.motivoNo(act.length, elegidos.length, expMin, eco.poblacion, MN.quedan(estado.minas, y));
-    return `<div class="dato">${imgMineral(y.kind)} ${MN.INFO[y.kind].nombre} (${MN.RIQUEZA[y.riq]}) · ${Math.round(d)} casillas · peligro <b style="color:${fuerza >= pel ? 'var(--bien)' : 'var(--aviso)'}">${pel}</b>
+    return `<div class="dato" style="display:flex;align-items:center;gap:8px;justify-content:space-between"><span>${imgMineral(y.kind)} ${MN.INFO[y.kind].nombre} (${MN.RIQUEZA[y.riq]}) · ${Math.round(d)} casillas · peligro <b style="color:${fuerza >= pel ? 'var(--bien)' : 'var(--aviso)'}">${pel}</b></span>
       <button class="mini" data-acc="expedicion" data-clave="${y.clave}" ${no ? `disabled title="${no}"` : ''}>Enviar</button></div>`;
   }).join('') || '<div class="dato">No conoces yacimientos libres: explóralos con el Rey.</div>';
   const enMarcha = act.map((x) => `<div class="dato">${x.yac.kind in MN.INFO ? imgMineral(x.yac.kind) : "⛏"} ${x.fase === 'ida' ? `En camino (${Math.ceil(x.marcha - x.t)} s)` : x.fase === 'mina' ? `Picando (${Math.ceil(EX.T_MINA - x.t)} s)` : `Volviendo (${Math.ceil(x.marcha - x.t)} s)`} · ${x.tropas.length} soldados, ${x.mineros} mineros · ${Math.floor(x.carga)} de mineral</div>`).join('');
   return `<h4>⛏ Expediciones mineras</h4>
-    <div class="dato">Escolta: <button class="mini" data-acc="exp-s" data-d="-1">－</button> <b>${elegidos.length}</b>/${expSold} soldados <button class="mini" data-acc="exp-s" data-d="1">＋</button> (fuerza ${fuerza}) · Mineros: <button class="mini" data-acc="exp-m" data-d="-1">－</button> <b>${expMin}</b> <button class="mini" data-acc="exp-m" data-d="1">＋</button></div>
+    <div class="dato">Escolta: <button class="mini" data-acc="exp-s" data-d="-1">－</button> <b>${elegidos.length}</b>/${expSold} soldados <button class="mini" data-acc="exp-s" data-d="1">＋</button> · fuerza ${fuerza}</div><div class="dato">Mineros: <button class="mini" data-acc="exp-m" data-d="-1">－</button> <b>${expMin}</b> <button class="mini" data-acc="exp-m" data-d="1">＋</button></div>
     ${filas}${enMarcha ? `<h4>En marcha</h4>${enMarcha}` : ''}
     <p class="nota">Sin fundar colonia: los mineros (de tu población) pican ${EX.T_MINA} s y vuelven con hasta ${EX.CARGA_MINERO} cada uno. Si el peligro supera la fuerza de la escolta, las emboscadas causan bajas y se pierde carga.</p>`;
 }

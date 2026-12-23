@@ -14,6 +14,12 @@ describe('v0.98 balance de la ciudad', () => {
     expect(d[0].nivel).toBe('mal');
     expect(d[0].sugiere).toContain('granja');
   });
+  it('con comida para horas no avisa, aunque se gaste un poco más de lo que entra', () => {
+    const e = E.nuevaEconomia(), c = ciudad(); e.poblacion = 20;
+    const gasto = -E.tasas(e, c).comida; expect(gasto).toBeGreaterThan(0);
+    e.rec.comida = gasto * 200; expect(BL.diagnostico(e, c).find((x) => x.id === 'comida')!.nivel).toBe('bien');
+    e.rec.comida = gasto * 20; expect(BL.diagnostico(e, c).find((x) => x.id === 'comida')!.nivel).toBe('aviso');
+  });
   it('con más puestos que vecinos pide casas', () => {
     const e = E.nuevaEconomia(), c = ciudad();
     e.poblacion = 2; e.rec.comida = 500;

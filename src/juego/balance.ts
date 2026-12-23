@@ -22,19 +22,21 @@ const ORDEN: Record<Nivel, number> = { mal: 0, aviso: 1, bien: 2 };
 export const productoresDe = (r: Recurso) => E.ORDEN_ED.filter((t) => E.DEF[t].produce?.r === r);
 const ALEGRES: TipoEd[] = ['plaza', 'taberna', 'templo', 'parque', 'fuente', 'banos', 'teatro'];
 
+/** v0.99.437: con comida para más minutos que estos no se avisa (salía lo primero «se acaba en 261 min»). */
+export const COMIDA_AVISO_MIN = 45;
 /** Diagnóstico de la ciudad, de lo más urgente a lo que va bien. */
 export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   const out: Diagnostico[] = [], t = E.tasas(e, c), cap = E.capacidad(e, c), viv = E.vivienda(e, c), pob = e.poblacion;
   // 🍞 comida: lo primero, sin comida la gente se va
   {
     const tc = t.comida, r = e.rec.comida;
-    if (tc < -0.05) {
-      const min = r / -tc;
+    const min = tc < -0.05 ? r / -tc : Infinity;
+    if (min <= COMIDA_AVISO_MIN) {
       out.push({ id: 'comida', icono: '🍞', nivel: min < 3 ? 'mal' : 'aviso', barra: Math.max(0, Math.min(1, min / 15)),
         texto: `Comida ${tc.toFixed(0)}/min${r < 1 ? ': ¡se acabó!' : ` · se acaba en ${min < 1 ? 'menos de 1' : Math.floor(min)} min`}`,
         consejo: r < 1 ? 'La gente pasa hambre y se marcha. Construye una granja ya o pon más trabajadores en las que tienes.' : 'Gastas más comida de la que produces. Una granja más, o un pesquero junto al agua.',
         sugiere: productoresDe('comida') });
-    } else out.push({ id: 'comida', icono: '🍞', nivel: 'bien', barra: 1, texto: `Comida +${tc.toFixed(0)}/min`, consejo: 'Hay comida de sobra: la ciudad puede crecer.', sugiere: [] });
+    } else out.push({ id: 'comida', icono: '🍞', nivel: 'bien', barra: 1, texto: `Comida ${tc < 0 ? '' : '+'}${tc.toFixed(0)}/min`, consejo: min < Infinity ? `Gastas un poco más de lo que produces, pero tienes para ${min < 120 ? `${Math.floor(min)} min` : `${Math.floor(min / 60)} horas`}.` : 'Hay comida de sobra: la ciudad puede crecer.', sugiere: [] });
   }
   // 🏠 vivienda: sin casas libres no llega nadie
   {

@@ -165,6 +165,8 @@ function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
 const CORTESANOS: Record<EC.Lugar, string[]> = { castillo: ['Cortesano', 'Criado', 'Escriba'], taberna: ['Parroquiano', 'Moza', 'Juglar'], tienda: ['Soldado', 'Mensajero', 'Explorador'],
   almacen: ['Estibador', 'Mozo', 'Contable'], templo: ['Fiel', 'Novicio', 'Peregrino'] };
 // ---------------- escena ----------------
+/** v0.99.437: la letra de la interfaz también en los diálogos de las escenas */
+const LETRA = "'Atkinson Hyperlegible', 'Segoe UI', sans-serif";
 export function iniciarCastillo(cx: ContextoCastillo) {
   let ambT = 3;
   const e = cx.escena, lugar = e.lugar ?? 'castillo', NL = EC.NOMBRE_LUGAR[lugar];
@@ -218,7 +220,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); accion(); }); ui.appendChild(b); mandos.push(b);
   }
   const btnSalir = document.createElement('button'); btnSalir.textContent = '🚪 Salir';
-  btnSalir.style.cssText = 'position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));padding:6px 12px;font-size:15px;background:rgba(40,28,16,0.85);color:#fff;border:2px solid #c8a24a;border-radius:8px;pointer-events:auto';
+  btnSalir.style.cssText = 'position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));padding:6px 12px;font-size:15px;background:#fbf6ea;color:#8a3a1e;font-weight:600;border:2px solid #c8a24a;border-radius:8px;pointer-events:auto';
   btnSalir.addEventListener('click', () => salir()); ui.appendChild(btnSalir);
   // v0.99.180: modo decorar (solo en tu castillo)
   let decorando = false, selMueble: IdMueble | null = null, camUlt = { cxm: 0, cym: 0, T: 32 };
@@ -346,7 +348,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     cartas.style.flexDirection = innerWidth < 600 ? 'column' : 'row'; cartas.style.bottom = tactil ? '190px' : '6%';
     for (const c of ['a', 'b'] as const) {
       const o = cx.opciones[c], b = document.createElement('button');
-      b.style.cssText = `flex:1;text-align:left;padding:12px 14px;border-radius:10px;border:3px solid ${est.adorno};background:rgba(24,18,12,0.94);color:#fff;font-size:15px;cursor:pointer`;
+      b.style.cssText = `flex:1;text-align:left;padding:12px 14px;border-radius:10px;border:3px solid ${est.adorno};background:#fbf6ea;color:#33281a;font-size:15px;cursor:pointer`;
       b.innerHTML = `<div style="font-size:12px;opacity:.7">${c === 'a' ? '1' : '2'} · decisión</div><div style="font-weight:bold;font-size:17px;margin:4px 0">${o.texto.replace(/</g, '&lt;')}</div><div style="font-size:13px;opacity:.85;font-style:italic">${o.efecto.replace(/</g, '&lt;')}</div>`;
       b.addEventListener('click', (ev) => { ev.stopPropagation(); elegir(c); });
       cartas.appendChild(b);
@@ -496,32 +498,32 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     const cine = bloqueado() && fase !== 'elige' && !pistaAbierta, fr = cine ? Math.round(H * 0.07) : 0;
     if (fr) { g.fillStyle = '#000'; g.fillRect(0, 0, W, fr); g.fillRect(0, H - fr, W, fr); }
     // cabecera: sala y objetivo
-    g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top';
-    g.fillStyle = 'rgba(0,0,0,0.55)'; const tit = e.sala.includes(cx.reino) ? `${NL.icono} ${e.sala}` : `${NL.icono} ${e.sala} · ${cx.reino}`; g.fillRect(8, fr + 8, g.measureText(tit).width + 20, H * 0.022 + 14); g.fillStyle = '#ffe8a8'; g.fillText(tit, 18, fr + 15);
-    if (ob) { const t = `🎯 ${ob.x}`; g.font = `${Math.max(13, Math.round(H * 0.022))}px sans-serif`; const w = g.measureText(t).width + 20; g.fillStyle = 'rgba(40,28,12,0.85)'; g.fillRect(8, fr + H * 0.022 + 28, w, H * 0.022 + 14); g.fillStyle = '#fff'; g.fillText(t, 18, fr + H * 0.022 + 35); }
-    if (e.pistas.length) { const t = `🔍 Pistas ${encontradas.size}/${e.pistas.length}`; g.font = `${Math.max(12, Math.round(H * 0.019))}px sans-serif`; g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(8, fr + H * 0.044 + 50, g.measureText(t).width + 16, H * 0.019 + 10); g.fillStyle = '#e8dcc0'; g.fillText(t, 16, fr + H * 0.044 + 55); }
-    const pc = pistaCerca(); if (pc >= 0 && !texto && fase !== 'elige') { const q = PT[e.pistas[pc].en]; g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px sans-serif`; g.textAlign = 'center'; const t = tactil ? `🔍 ${e.pistas[pc].nombre}` : `🔍 ${e.pistas[pc].nombre} (E)`; const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(sx(q.x) - w / 2, sy(q.y) - T * 1.9, w, 24); g.fillStyle = '#ffe8a8'; g.fillText(t, sx(q.x), sy(q.y) - T * 1.9 + 5); g.textAlign = 'left'; }
+    g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px ${LETRA}`; g.textAlign = 'left'; g.textBaseline = 'top';
+    g.fillStyle = 'rgba(251,246,234,0.94)'; const tit = e.sala.includes(cx.reino) ? `${NL.icono} ${e.sala}` : `${NL.icono} ${e.sala} · ${cx.reino}`; g.fillRect(8, fr + 8, g.measureText(tit).width + 20, H * 0.022 + 14); g.fillStyle = '#8a3a1e'; g.fillText(tit, 18, fr + 15);
+    if (ob) { const t = `🎯 ${ob.x}`; g.font = `${Math.max(13, Math.round(H * 0.022))}px ${LETRA}`; const w = g.measureText(t).width + 20; g.fillStyle = 'rgba(251,246,234,0.94)'; g.fillRect(8, fr + H * 0.022 + 28, w, H * 0.022 + 14); g.fillStyle = '#33281a'; g.fillText(t, 18, fr + H * 0.022 + 35); }
+    if (e.pistas.length) { const t = `🔍 Pistas ${encontradas.size}/${e.pistas.length}`; g.font = `${Math.max(12, Math.round(H * 0.019))}px ${LETRA}`; g.fillStyle = 'rgba(251,246,234,0.88)'; g.fillRect(8, fr + H * 0.044 + 50, g.measureText(t).width + 16, H * 0.019 + 10); g.fillStyle = '#75654c'; g.fillText(t, 16, fr + H * 0.044 + 55); }
+    const pc = pistaCerca(); if (pc >= 0 && !texto && fase !== 'elige') { const q = PT[e.pistas[pc].en]; g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px ${LETRA}`; g.textAlign = 'center'; const t = tactil ? `🔍 ${e.pistas[pc].nombre}` : `🔍 ${e.pistas[pc].nombre} (E)`; const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(251,246,234,0.94)'; g.fillRect(sx(q.x) - w / 2, sy(q.y) - T * 1.9, w, 24); g.fillStyle = '#33281a'; g.fillText(t, sx(q.x), sy(q.y) - T * 1.9 + 5); g.textAlign = 'left'; }
     // caja de diálogo (no al decorar: la barra de muebles ocupa ese sitio)
     if (texto && !decorando) {
       // v0.99.182: en el móvil la caja crece con el texto y se pone encima del joystick y del botón de acción
-      const estrecho = W < 600, fs = Math.max(14, Math.min(19, Math.round(H * 0.026))), rp0 = estrecho ? 56 : 128, bw = Math.min(W - 24, 900), tw = bw - Math.min(rp0, 132) - 44;
-      g.font = `${texto.q === 'narr' ? 'italic ' : ''}${fs}px sans-serif`;
+      const estrecho = W < 600, fs = Math.max(14, Math.min(19, Math.round(H * 0.026))), rp0 = texto.q === 'narr' ? 0 : estrecho ? 56 : 128, bw = Math.min(W - 24, 900), tw = bw - Math.min(rp0, 132) - (rp0 ? 44 : 32);
+      g.font = `${texto.q === 'narr' ? 'italic ' : ''}${fs}px ${LETRA}`;
       let nl = 1; { let l = ''; for (const p of texto.x.split(' ')) { const pr = l ? l + ' ' + p : p; if (g.measureText(pr).width > tw) { nl++; l = p; } else l = pr; } }
       const nom0 = nombreDe(texto.q), bh = Math.max(estrecho ? 80 : 120, Math.min(estrecho ? H * 0.5 : 156, 28 + (nom0 ? fs + 8 : 0) + nl * (fs + 5))), bx = (W - bw) / 2, by = H - bh - fr - 14 - (tactil ? 170 : 0);
-      g.fillStyle = 'rgba(16,12,8,0.93)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = est.adorno; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
+      g.fillStyle = '#fbf6ea'; g.fillRect(bx, by, bw, bh); g.strokeStyle = est.adorno; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
       const rp = Math.min(rp0, bh - 24), ri = retratoImg(texto.q, texto.q === 'narr' ? 'normal' : EM.emocionDe(texto.x));
       if (ri) { g.imageSmoothingEnabled = false; g.drawImage(ri, bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); }
-      else { g.fillStyle = aclarar(est.muro, -0.3); g.fillRect(bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); g.font = `${Math.round(rp * 0.5)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(retratoDe(texto.q), bx + 12 + rp / 2, by + 12 + rp / 2 + 2); }
+      else if (rp) { g.fillStyle = aclarar(est.muro, -0.3); g.fillRect(bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); g.font = `${Math.round(rp * 0.5)}px ${LETRA}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(retratoDe(texto.q), bx + 12 + rp / 2, by + 12 + rp / 2 + 2); }
       g.textAlign = 'left'; g.textBaseline = 'top';
-      const tx = bx + rp + 28;
-      const nom = nombreDe(texto.q); if (nom) { g.font = `bold ${fs}px sans-serif`; g.fillStyle = est.adorno === '#1a1a14' ? '#ffd24a' : aclarar(est.adorno, 0.35); g.fillText(nom, tx, by + 14); }
-      g.font = `${texto.q === 'narr' ? 'italic ' : ''}${fs}px sans-serif`; g.fillStyle = '#f2ead8';
+      const tx = bx + (rp ? rp + 28 : 16);
+      const nom = nombreDe(texto.q); if (nom) { g.font = `bold ${fs}px ${LETRA}`; g.fillStyle = '#8a3a1e'; g.fillText(nom, tx, by + 14); }
+      g.font = `${texto.q === 'narr' ? 'italic ' : ''}${fs}px ${LETRA}`; g.fillStyle = '#33281a';
       const palabras = texto.x.slice(0, Math.floor(texto.t)).split(' '); let lin = '', yy = by + 14 + (nom ? fs + 8 : 0);
       for (const p of palabras) { const prueba = lin ? lin + ' ' + p : p; if (g.measureText(prueba).width > tw) { g.fillText(lin, tx, yy); yy += fs + 5; lin = p; } else lin = prueba; }
       g.fillText(lin, tx, yy);
-      if (texto.t >= texto.x.length && Math.sin(anim * 6) > 0) { g.fillStyle = '#ffd24a'; g.fillText('▼', bx + bw - 28, by + bh - fs - 10); }
+      if (texto.t >= texto.x.length && Math.sin(anim * 6) > 0) { g.fillStyle = '#8a3a1e'; g.fillText('▼', bx + bw - 28, by + bh - fs - 10); }
     }
-    if (avisoT > 0) { g.font = `bold ${Math.max(14, Math.round(H * 0.024))}px sans-serif`; g.textAlign = 'center'; const w = g.measureText(aviso).width + 24; g.fillStyle = 'rgba(120,30,20,0.9)'; g.fillRect(W / 2 - w / 2, H * 0.42, w, 34); g.fillStyle = '#fff'; g.fillText(aviso, W / 2, H * 0.42 + 9); g.textAlign = 'left'; }
+    if (avisoT > 0) { g.font = `bold ${Math.max(14, Math.round(H * 0.024))}px ${LETRA}`; g.textAlign = 'center'; const w = g.measureText(aviso).width + 24; g.fillStyle = 'rgba(120,30,20,0.9)'; g.fillRect(W / 2 - w / 2, H * 0.42, w, 34); g.fillStyle = '#fff'; g.fillText(aviso, W / 2, H * 0.42 + 9); g.textAlign = 'left'; }
   }
   function bucle(t: number) {
     if (fin) return;
