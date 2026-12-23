@@ -82,4 +82,11 @@ describe('ciudades de los reinos NPC', () => {
     const c = CN.ciudad('puesto', 1, 'sal');
     expect(c.piezas.map((p) => p.t).sort()).toEqual(['casa', 'casa', 'torre']);
   });
+  it('v0.99.408: por apretado que esté el terreno, nunca falta la taberna (ni mercado y templo donde los hay)', () => {
+    for (const f of FACC) for (const ancho of [2, 3, 4, 6]) for (let k = 0; k < 6; k++) {
+      const t: CN.Terreno = (x, y) => (Math.abs(x) <= ancho && Math.abs(y) <= 6 ? 'tierra' : 'roca');
+      expect(cuenta(CN.ciudad('aldea', 100 + k, f, t), 'taberna'), `${f} ${ancho}`).toBe(1);
+      const c = CN.ciudad('capital', 100 + k, f, t); for (const q of ['taberna', 'mercado', 'templo'] as CN.TipoPieza[]) expect(cuenta(c, q), `${f} ${ancho} ${q}`).toBeGreaterThan(0);
+    }
+  });
 });

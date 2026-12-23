@@ -3,7 +3,7 @@
  *  firmar tratados, aguantar una vigilia…) y deja un premio. Al final de cada historia el Rey se casa con su
  *  protagonista: una ESPOSA con bonificaciones para todo el mandato. Una de ellas es la Reina (bono entero); las demás
  *  son consortes (un tercio del bono). Las decisiones cambian el final y la bonificación. Lógica pura (sin DOM). */
-import { NOMBRE_RECURSO, type Recurso } from './economia';
+import { DEF, ERAS, NOMBRE_RECURSO, RECURSOS_ETER, RECURSOS_HIERRO, RECURSOS_INDUSTRIA, RECURSOS_VAPOR, type Recurso } from './economia';
 import { HIST_RPG } from './historiasRpg';
 import { HIST_ENEMISTAD } from './historiasEnemistad';
 import { HIST_MIXTAS } from './historiasMixtas';
@@ -257,12 +257,20 @@ export const probOperacion = (o: Extract<Obj, { t: 'operacion' }>, c: Ctx) => Ma
 export const AVISO_ASALTO = 45;
 const marcaAsalto = (p: Prog) => `${p.cap}:${p.ola}:${p.intento}`;
 const reloj = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+/** v0.99.408: si el capítulo pide algo que tu era aún no tiene, se dice cuándo llega (antes parecía que la historia se había roto). */
+const eraRec = (r: Recurso) => (RECURSOS_HIERRO.includes(r) ? 2 : RECURSOS_VAPOR.includes(r) ? 3 : RECURSOS_INDUSTRIA.includes(r) ? 4 : RECURSOS_ETER.includes(r) ? 5 : 1);
+export function aunNo(o: Obj, c: Ctx): string {
+  if (o.t === 'edificio') { const tipos = [o.tipo, ...(o.alt && c.sinCosta ? [o.alt.tipo] : [])], e = Math.min(...tipos.map((t) => DEF[t as keyof typeof DEF]?.era ?? 1)); return edsObj(o, c) < o.n && e > c.era ? ` · se puede construir desde la ${ERAS[e - 1].nombre}` : ''; }
+  const pide = o.t === 'entregar' ? o.rec : o.t === 'operacion' ? o.coste : null; if (!pide) return '';
+  const l = Object.entries(pide).filter(([k, v]) => eraRec(k as Recurso) > c.era && (c.rec[k] ?? 0) < (v ?? 0)).map(([k]) => `${NOMBRE_RECURSO[k as Recurso].toLowerCase()}: desde la ${ERAS[eraRec(k as Recurso) - 1].nombre}`);
+  return l.length ? ` · ${l.join(', ')}` : '';
+}
 export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string; frac: number } {
   const f = (a: number, b: number) => Math.max(0, Math.min(1, a / b));
   switch (o.t) {
     case 'pob': return { texto: `Llega a ${o.n} vecinos (${Math.floor(c.pob)})`, frac: f(c.pob, o.n) };
     case 'soldados': return { texto: `Ten ${o.n} soldados (${c.soldados})`, frac: f(c.soldados, o.n) };
-    case 'edificio': { const alt = o.alt && c.sinCosta ? ` (tu ciudad no da al mar: vale un ${o.alt.nombre})` : ''; return { texto: `Construye en tu ciudad: ${o.nombre}${alt} (${edsObj(o, c)}/${o.n})`, frac: f(edsObj(o, c), o.n) }; }
+    case 'edificio': { const alt = o.alt && c.sinCosta ? ` (tu ciudad no da al mar: vale un ${o.alt.nombre})` : ''; return { texto: `Construye en tu ciudad: ${o.nombre}${alt} (${edsObj(o, c)}/${o.n})${aunNo(o, c)}`, frac: f(edsObj(o, c), o.n) }; }
     case 'rel': return { texto: `Relación ${o.n} con el reino (${Math.round(c.rel(imp))}): sube con regalos, tratados, visitas del Rey y una ofrenda en su templo`, frac: f(c.rel(imp), o.n) };
     case 'pacto': { const con = o.conNombre ? `con ${o.conNombre}` : 'con el reino'; return { texto: o.alianza ? `Firma una alianza ${con}` : `Firma un tratado ${con} (paz, comercio o alianza)`, frac: cumplido(o, p, imp, c) ? 1 : 0 }; }
     case 'hordas': { const n = c.hordas - p.base.hordas; return { texto: `Rechaza ${o.n} hordas (${n}/${o.n})`, frac: f(n, o.n) }; }
@@ -280,11 +288,11 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
     case 'capitales': return { texto: `Conquista ${o.n} capitales de las Tierras Reinadas (${c.capitales})`, frac: f(c.capitales, o.n) };
     case 'era': return { texto: `Alcanza la era ${o.n} (estás en la ${c.era})`, frac: f(c.era, o.n) };
     case 'visita': return { texto: 'Ve con el Rey a la capital del reino', frac: c.enPersona(imp) ? 1 : 0 };
-    case 'entregar': return { texto: `Manda un convoy con ${textoRec(o.rec)}`, frac: falta(c.rec, o.rec) ? 0 : 1 };
+    case 'entregar': return { texto: `Manda un convoy con ${textoRec(o.rec)}${aunNo(o, c)}`, frac: falta(c.rec, o.rec) ? 0 : 1 };
     case 'decidir': return { texto: 'Decide', frac: 0 };
     case 'operacion': { const pr = Math.round(probOperacion(o, c) * 100), mejora = o.ayuda.filter((a) => c.eds(a.tipo) < 1).map((a) => a.nombre);
       return p.op !== undefined ? { texto: `${o.icono} ${o.nombre}: en marcha, ${reloj(p.op)} (éxito ${pr} %)`, frac: f(o.seg - p.op, o.seg) }
-        : { texto: `${o.icono} ${o.nombre}: cuesta ${textoRec(o.coste)} · éxito ${pr} %${mejora.length ? ` (sube con: ${mejora.join(', ')})` : ''}`, frac: 0 }; }
+        : { texto: `${o.icono} ${o.nombre}: cuesta ${textoRec(o.coste)} · éxito ${pr} %${mejora.length ? ` (sube con: ${mejora.join(', ')})` : ''}${aunNo(o, c)}`, frac: 0 }; }
     case 'asalto': { const lanz = p.lanzado === marcaAsalto(p);
       return lanz ? { texto: `🔥 ${o.nombre}: ¡defiende tu ciudad! Que no lleguen a saquearla${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}`, frac: f(p.ola, o.oleadas) }
         : { texto: `🔥 ${o.nombre}: llegan a tu ciudad en ${reloj(Math.max(0, AVISO_ASALTO - p.t))}${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}: prepara murallas, torres y tropas`, frac: f(p.ola, o.oleadas) }; }

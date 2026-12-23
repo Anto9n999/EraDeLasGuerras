@@ -231,7 +231,13 @@ export function ciudad(rango: Rango, semilla: number, f: string, terreno: Terren
   const junto = (x0: number, y0: number, w: number, hh: number) => { for (let x = x0; x < x0 + w; x++) { if (en(x, y0 + hh) && calle[id(x, y0 + hh)]) return 2; if (en(x, y0 - 1) && calle[id(x, y0 - 1)]) return 1; } for (let y = y0; y < y0 + hh; y++) if ((en(x0 - 1, y) && calle[id(x0 - 1, y)]) || (en(x0 + w, y) && calle[id(x0 + w, y)])) return 1; return 0; };
   const especial = (t: TipoPieza, w: number, hh: number, cerca: [number, number]) => {
     let mejor: [number, number] | null = null, md = 1e9;
-    for (let y = -N; y <= N; y++) for (let x = -N; x <= N; x++) { if (!libre(x, y, w, hh) || !junto(x, y, w, hh)) continue; const d = Math.hypot(x + w / 2 - cerca[0], y + hh - cerca[1]); if (d < md) { md = d; mejor = [x, y]; } }
+    const clave = ['taberna', 'mercado', 'templo'].includes(t) && !piezas.some((q) => q.t === t); // las que usan las historias
+    // v0.99.408: en las aldeas apretadas no cabía y la historia se quedaba sin taberna: se conforma con menos sitio y, si no hay calle, con cualquier hueco
+    for (const [an, al, calleja] of [[w, hh, true], [2, 2, true], [w, hh, false], [2, 2, false], [1, 1, false]] as const) {
+    if (mejor || (!clave && !(an === w && al === hh && calleja))) break; w = an; hh = al;
+    for (let y = -N; y <= N; y++) for (let x = -N; x <= N; x++) { if (!libre(x, y, w, hh) || (calleja && !junto(x, y, w, hh))) continue; const d = Math.hypot(x + w / 2 - cerca[0], y + hh - cerca[1]); if (d < md) { md = d; mejor = [x, y]; } }
+    }
+    if (!mejor && clave) { piezas.push({ t, x: cerca[0] < 0 ? -1.5 : 2.5, y: 3, v: 0 }); return; } // ni un hueco: a un lado de la plaza
     if (mejor) { ocupar(mejor[0], mejor[1], w, hh); piezas.push({ t, x: mejor[0] + w / 2, y: mejor[1] + hh, v: 0 }); }
   };
   especial('taberna', 3, 2, [-4, 4]);
