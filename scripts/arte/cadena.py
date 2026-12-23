@@ -33,7 +33,13 @@ def dibujo(i,piel=True):
     if i.startswith(('sala_','esc_','lam_')):
         from recorte import recorta; h=f'hecho_esc/{i}.png'
         if not os.path.exists(h) or os.path.getmtime(h)<m: voto(recorta(Image.open(f),W,H),W,H,64,False,1.12)[0].convert('RGB').save(h)
-        return Image.open(h).convert('RGB')
+        e=lee(f'ojos_d/{i}.json',{}); o=Image.open(h).convert('RGB')   # retoques de escenas: cambia [x0,y0,x1,y1,de,a] y pinta [x,y,ancho,alto,color]
+        if e:
+            import numpy as np; D=np.array(o); q=lambda t:[int(t[k:k+2],16) for k in(1,3,5)]
+            for x0,y0,x1,y1,de,a in e.get('cambia',[]): Z=D[y0:y1,x0:x1]; Z[(Z==q(de)).all(2)]=q(a)
+            for x,y,w,t,k in e.get('pinta',[]): D[y:y+t,x:x+w]=q(k)
+            o=Image.fromarray(D)
+        return o
     if not os.path.exists(h) or os.path.getmtime(h)<m: voto(Image.open(f),128,128)[0].save(h)
     r=retocar(i,Image.open(h))
     if piel and i.startswith(('dama_','norte_')):   # norma de piel por rango (piel.py)
