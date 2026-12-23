@@ -66,9 +66,9 @@ describe('Árbol del Saber', () => {
   it('una partida Tribal guardada antes de alargar el principio conserva todos sus edificios y no cobra puntos dos veces', () => {
     const V: [number, string][] = [[8, 'aserradero cantera'], [11, 'cuartel pesqueria'], [14, 'torre plaza'], [17, 'farola almacen'], [20, 'mercado almejero'], [24, 'criadero despensa trampa'], [28, 'establo corral foso'], [32, 'puesto ganaderia'], [36, 'oratorio herbolario campo_tiro'], [41, 'cementerio domador']];
     for (let k = 1; k <= V.length; k++) {
-      const s = AS.nuevo(), pd = s.pd; s.ap.push(...V.slice(0, k).flatMap((h) => h[1].split(' ')).map((t) => 'ed:' + t)); s.hitos = k; s.vh = 4; const tenia = [...s.ap];
+      const s = AS.nuevo(), pd = s.pd ?? 0; s.ap.push(...V.slice(0, k).flatMap((h) => h[1].split(' ')).map((t) => 'ed:' + t)); s.hitos = k; s.vh = 4; const tenia = [...s.ap];
       AS.alcanzarHitos(s, V[k - 1][0], 1); expect(s.pd, 'hito ' + k).toBe(pd); for (const x of tenia) expect(s.ap, x).toContain(x);
-      AS.alcanzarHitos(s, 60, 1); expect(s.pd - pd).toBeLessThanOrEqual(14);
+      AS.alcanzarHitos(s, 60, 1); expect((s.pd ?? 0) - pd).toBeLessThanOrEqual(14);
     }
   });
   it('la Tribal reparte 17 de sus 25 edificios (los otros 8 llegan en la del Hierro) y nada de lo suyo pide hierro ni cosas de después', () => {

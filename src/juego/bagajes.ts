@@ -14,7 +14,7 @@ export const BAGAJES: Record<IdBagaje, DefBagaje> = {
   porteador: { nombre: 'Porteador', era: 1, carga: 8, coste: { oro: 15, comida: 10 }, ed: 'cuartel', desc: 'Un mozo con un cesto a la espalda. Barato y va por cualquier sitio.' },
   acemila: { nombre: 'Acémila', era: 1, carga: 20, coste: { oro: 30, comida: 10 }, ed: 'establo', desc: 'Mula con alforjas: el bagaje clásico.' },
   carro_bueyes: { nombre: 'Carro de bueyes', era: 2, carga: 50, coste: { oro: 60, madera: 40, comida: 20 }, ed: 'establo', desc: 'Carro de dos ruedas tirado por bueyes. Lento pero carga mucho.' },
-  carreta_vapor: { nombre: 'Carreta de vapor', era: 3, carga: 110, coste: { oro: 150, hierro: 60, carbon: 30 }, ed: 'garaje', desc: 'Locomóvil de caldera con remolque de lona.' },
+  carreta_vapor: { nombre: 'Carreta de vapor', era: 3, carga: 110, coste: { oro: 150, hierro: 60, carbon: 30 }, ed: 'taller', desc: 'Locomóvil de caldera con remolque de lona.' },
   camion: { nombre: 'Camión de intendencia', era: 4, carga: 220, coste: { oro: 300, hierro: 120, acero: 30 }, ed: 'garaje', desc: 'Camión de motor con caja cubierta.' },
   zepelin_repostador: { nombre: 'Zepelín repostador', era: 5, carga: 350, coste: { oro: 500, acero: 80, laton: 40, eter: 40 }, ed: 'taller_zepelines', desc: 'Dirigible cisterna de latón: vuela sobre la compañía y le baja los víveres con una manguera y una cesta, como los aviones cisterna que repostan a los cazas en vuelo. No le importan ríos, nieve ni montañas.', nieve: true },
   trineo_perros: { nombre: 'Trineo de perros', era: ERA_POLAR, carga: 70, coste: { oro: 80, madera: 30, comida: 30 }, ed: 'establo', desc: 'Trineo con perros de tiro: en la nieve no se atasca.', nieve: true },
