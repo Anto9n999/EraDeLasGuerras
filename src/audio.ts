@@ -23,11 +23,20 @@ const ultimo = new Map<Efecto, number>();
 async function cargar(nombre: string) {
   if (!ac || buffers.has(nombre)) return;
   buffers.set(nombre, 'cargando');
-  try {
-    const r = await fetch(`${BASE}audio/${nombre}`);
-    buffers.set(nombre, await ac.decodeAudioData(await r.arrayBuffer()));
-  } catch { buffers.set(nombre, 'error'); }
+  // los iPhone antiguos no leen .ogg: hay una copia de cada efecto en audio/wav (solo la baja quien la necesita)
+  for (const url of leeOgg() ? [nombre, wavDe(nombre)] : [wavDe(nombre)]) {
+    try {
+      const r = await fetch(`${BASE}audio/${url}`);
+      if (!r.ok) continue;
+      buffers.set(nombre, await ac.decodeAudioData(await r.arrayBuffer()));
+      return;
+    } catch { /* a la siguiente copia */ }
+  }
+  buffers.set(nombre, 'error');
 }
+const wavDe = (n: string) => `wav/${n.replace('.ogg', '.wav')}`;
+let ogg: boolean | null = null;
+const leeOgg = () => (ogg ??= new Audio().canPlayType('audio/ogg; codecs="vorbis"') !== '');
 
 export function desbloquear() {
   if (!ac) {
@@ -223,7 +232,7 @@ const musica = new (class {
   soltar() { if (!this.el) return; this.saliendo?.pause(); this.saliendo = this.el; this.vSale = this.el.volume / SALE; this.el = null; }
   tocar() {
     if (!this.activa || opciones.musica <= 0) return;
-    const nombre = MU.elegir(this.lista(), this.ultimas); this.silencio = 0; this.nombre = nombre; this.ultimas = [...this.ultimas.slice(-5), nombre];
+    const nombre = MU.elegir(MU.legibles(this.lista(), leeOgg()), this.ultimas); this.silencio = 0; this.nombre = nombre; this.ultimas = [...this.ultimas.slice(-5), nombre];
     this.soltar();
     const el = new Audio(`${BASE}musica/${nombre}`);
     el.preload = 'auto';
