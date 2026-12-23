@@ -43,7 +43,7 @@ export function llegaria(casillas: readonly number[], todas: ReadonlySet<number>
   return casillas.some((k) => u.has(k));
 }
 
-/** v0.99.435: la primera calle suele empezar a un par de casillas de la puerta: las que le faltan para tocar el castillo ([] = ya llega o queda lejos). */
+/** v0.99.436: la primera calle suele empezar a un par de casillas de la puerta: las que le faltan para tocar el castillo ([] = ya llega o queda lejos). */
 export function hastaCastillo(casillas: readonly number[], castillo: Rect, max = 4): number[] {
   if (!casillas.length || llegaria(casillas, new Set(), castillo)) return [];
   const borde = lados(castillo).map(deClave); let mejor: [number, number][] | null = null;

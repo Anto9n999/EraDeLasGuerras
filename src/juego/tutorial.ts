@@ -5,7 +5,7 @@ import type { IdPieza } from './desbloqueos';
 export interface CtxTut {
   movido: number; eligiendo: boolean; ciudad: boolean; menuConstruir: boolean; dlgFundar: boolean; colocando: string | null;
   tiene: Record<string, boolean>; panelAbierto: boolean; asignados: boolean; dialogos: Record<string, boolean>; caminos: boolean; modoAerea: boolean;
-  /** v0.99.7: hay al menos una calle unida al castillo */ calle: boolean; /** v0.99.435: hay calles, pero ninguna llega */ suelta?: boolean; /** v0.99.435: la granja aún está en obras */ granjaEnObras?: boolean;
+  /** v0.99.7: hay al menos una calle unida al castillo */ calle: boolean; /** v0.99.436: hay calles, pero ninguna llega */ suelta?: boolean; /** v0.99.435: la granja aún está en obras */ granjaEnObras?: boolean;
   piezas: Record<string, 1>; movil: boolean;
 }
 export interface PasoTut { id: string; titulo: string; texto: (movil: boolean, c?: CtxTut) => string; /** se trabaja sobre el mapa: ni se oscurece ni se tapa */ mapa?: (c: CtxTut) => boolean; foco?: (c: CtxTut) => string | null; manual?: boolean; hecho: (c: CtxTut) => boolean }
@@ -15,6 +15,9 @@ export const nuevoTut = (): EstadoTut => ({ paso: 0, saltado: false, vistos: {} 
 const t = (movil: boolean, tactil: string, pc: string) => (movil ? tactil : pc);
 const edif = (tipo: string) => () => `[data-ed="${tipo}"]`; // si la tira está cerrada, se señala su categoría en la barra
 
+/** v0.99.436: ya elegido el edificio, toca pulsar en el mapa: ni velo ni volver a señalar su botón (pulsarlo otra vez lo cancela) */
+const elegido = (tipo: string) => (c: CtxTut) => c.colocando === tipo;
+const ponlo = (m: boolean) => t(m, 'Toca un sitio libre pegado a tu calle y confirma con ✔.', 'Haz clic en un sitio libre pegado a tu calle.');
 export const NUCLEO: PasoTut[] = [
   { id: 'mover', titulo: 'Mira el mundo', texto: (m) => t(m, 'Aún no tienes Rey: primero eliges dónde vivirá. Arrastra el mapa con el dedo (o el joystick) y pellizca para el zoom.', 'Aún no tienes Rey: primero eliges dónde vivirá. Mueve la cámara con W A S D (o arrastrando) y usa la rueda para el zoom.'), hecho: (c) => c.movido >= 5 || c.ciudad },
   { id: 'elegir', titulo: 'Elige dónde vivir', texto: () => 'Toca «Elegir sitio». Busca un llano con bosque, piedra y agua cerca: tu castillo no se podrá mover después.', foco: () => '#b-elegir', hecho: (c) => c.eligiendo || c.ciudad },
@@ -25,9 +28,9 @@ export const NUCLEO: PasoTut[] = [
   { id: 'casa', titulo: 'Elige la Casa', texto: () => 'Las casas dan hogar a tus ciudadanos y pagan impuestos. Toca la Casa.', foco: edif('casa'), hecho: (c) => c.colocando === 'casa' || c.tiene.casa },
   { id: 'colocar', titulo: 'Colócala', texto: (m) => t(m, 'Toca un sitio libre pegado a tu calle, dentro del círculo dorado (tu territorio).', 'Haz clic en un sitio libre pegado a tu calle, dentro del círculo dorado (tu territorio).'), hecho: (c) => c.tiene.casa },
   { id: 'panel', titulo: 'Mira un edificio', texto: (m) => t(m, 'Toca tu castillo o tu casa: se abre su panel con datos, mejoras y trabajadores.', 'Haz clic en tu castillo o tu casa: se abre su panel con datos, mejoras y trabajadores.'), hecho: (c) => c.panelAbierto },
-  { id: 'granja', titulo: 'Da de comer a tu gente', texto: () => 'Construye una Granja en pradera o sabana (el % verde del edificio es su rendimiento). Está en «Recursos», en la barra de abajo.', foco: edif('granja'), hecho: (c) => c.tiene.granja },
+  { id: 'granja', titulo: 'Da de comer a tu gente', texto: (m, c) => c?.colocando === 'granja' ? ponlo(m) : 'Construye una Granja en pradera o sabana (el % verde del edificio es su rendimiento). Está en «Recursos», en la barra de abajo.', mapa: elegido('granja'), foco: (c) => (elegido('granja')(c) ? null : edif('granja')()), hecho: (c) => c.tiene.granja },
   { id: 'trabajadores', titulo: 'Tus trabajadores', texto: (m, c) => c?.granjaEnObras ? 'Tus vecinos llevan la madera y levantan la granja ellos solos. Espera un momento a que acaben: luego elegirás cuántos trabajan en ella.' : t(m, 'Los vecinos parados buscan trabajo solos (👷 +1), primero donde más falta. Toca la granja: con «+» y «−» decides tú cuántos trabajan ahí.', 'Los vecinos parados buscan trabajo solos (👷 +1), primero donde más falta. Haz clic en la granja: con «+» y «−» decides tú cuántos trabajan ahí.'), foco: (c) => (c.panelAbierto && !c.granjaEnObras ? '#panel-ed' : null), hecho: (c) => c.asignados },
-  { id: 'aserradero', titulo: 'Consigue madera', texto: () => 'La madera se gasta rápido. Construye un Aserradero junto a un bosque.', foco: edif('aserradero'), hecho: (c) => c.tiene.aserradero },
+  { id: 'aserradero', titulo: 'Consigue madera', texto: (m, c) => c?.colocando === 'aserradero' ? ponlo(m) : 'La madera se gasta rápido. Construye un Aserradero junto a un bosque.', mapa: elegido('aserradero'), foco: (c) => (elegido('aserradero')(c) ? null : edif('aserradero')()), hecho: (c) => c.tiene.aserradero },
   { id: 'fin', titulo: '¡Ya sabes lo básico!', texto: () => 'Irán apareciendo más menús (con la etiqueta NUEVO) y te los explicaré uno a uno. Sigue el objetivo 🎯 para saber qué hacer después.', manual: true, hecho: () => false },
 ];
 

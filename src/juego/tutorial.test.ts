@@ -28,6 +28,13 @@ describe('tutorial guiado', () => {
     c.dialogos = { mochila: true }; TU.avanzar(e, c); expect(TU.actual(e, c)?.id).toBe('rey');
     c.dialogos = { mochila: true, rey: true }; TU.avanzar(e, c); expect(TU.actual(e, c)).toBeNull();
   });
+  it('con el edificio ya elegido se trabaja en el mapa: no se vuelve a señalar su botón', () => {
+    for (const id of ['granja', 'aserradero']) {
+      const p = TU.NUCLEO.find((q) => q.id === id)!, c = { ...base(), colocando: id };
+      expect(p.foco!(c)).toBeNull(); expect(p.mapa!(c)).toBe(true); expect(p.texto(false, c)).toMatch(/calle/);
+      expect(p.foco!(base())).toBe(`[data-ed="${id}"]`);
+    }
+  });
   it('saltar y repetir', () => {
     const e = TU.nuevoTut(); TU.saltar(e); expect(TU.actual(e, base())).toBeNull();
     TU.repetir(e); expect(TU.actual(e, base())?.id).toBe('mover');
