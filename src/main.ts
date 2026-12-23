@@ -2140,7 +2140,7 @@ function aIzq3(dx: number, dy: number) { if (!en3D()) return dx < 0; const g = v
 C.ladoPantalla.f = aIzq3;
 /** pasa un movimiento de la pantalla (derecha, abajo) al mapa, según hacia dónde mira la cámara */
 function giro3D(x: number, y: number): [number, number] { if (!en3D()) return [x, y]; const g = v3d!.motor.cam.giro, S = Math.sin(g), C = Math.cos(g); return [x * S + y * C, -x * C + y * S]; }
-/** de las cuatro direcciones del mapa (0 sur, 1 norte, 2 oeste, 3 este) a la que se ve con la cámara girada */
+/** de las cuatro direcciones del mapa (0 sur, 1 norte, 2 este, 3 oeste; aquí el eje x va en espejo a la ida y a la vuelta) a la que se ve con la cámara girada */
 function dir3D(d: number) { if (!en3D()) return d; const g = v3d!.motor.cam.giro - Math.PI / 4, S = Math.sin(g), C = Math.cos(g), [x, y] = [[0, 1], [0, -1], [-1, 0], [1, 0]][d] ?? [0, 1], a = x * C - y * S, b = x * S + y * C; return Math.abs(b) >= Math.abs(a) - 0.01 ? (b > 0 ? 0 : 1) : a > 0 ? 3 : 2; }
 let tercera = (() => { try { return localStorage.getItem('era.tercera') === 'si'; } catch { return false; } })();
 const usaTercera = () => tercera && !en3D() && estado.modo === 'rey' && !!estado.ciudad;
@@ -5698,6 +5698,16 @@ function pintarTrozoCalle(t: TrozoCalle, piedra: boolean) {
   }
   t.c = c;
 }
+function senalAtasco(px: number, py: number, s: number) { const u = s / 16, R = (c: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px + a * u), Math.round(py + b * u), Math.max(1, Math.round(w * u)), Math.max(1, Math.round(h * u))); }; R('#2a1c14', 7, 2, 2, 2); R('#2a1c14', 6, 4, 4, 2); R('#2a1c14', 5, 6, 6, 2); R('#2a1c14', 4, 8, 8, 3); R('#f2c230', 7, 4, 2, 2); R('#f2c230', 6, 6, 4, 2); R('#f2c230', 5, 8, 6, 2); R('#b8322e', 7.5, 5, 1, 3); R('#b8322e', 7.5, 9, 1, 1); }
+/** v0.99.408: en 3D la señal de atasco va de pie sobre la calle (pintada en el suelo salía aplastada y no se entendía). */
+function senalesAtasco3D() {
+  if (pintandoCamino || Math.floor(performance.now() / 700) % 2) return;
+  const s = Math.max(28, Math.min(56, cam.s * 0.9)) * dpr;
+  for (const { x, y, q } of cargadasTC) {
+    if (q <= 1 || (x * 7 + y * 13) % 9 || Math.abs(x - cam.x) > 60 || Math.abs(y - cam.y) > 60) continue;
+    const [px, py] = aPantalla(cam, x + 0.5, y + 0.5); if (px > -s && py > -s && px < cam.W + s && py < cam.H + s) senalAtasco(px - s / 2, py - s * 0.8, s);
+  }
+}
 function dibujarCaminos() {
   const l = estado.eco.caminos;
   if (!l?.length || cam.s < 1.5) return;
@@ -5722,7 +5732,7 @@ function dibujarCaminos() {
     if (!verTrafico && (q <= 1 || (x * 7 + y * 13) % 9)) continue; // v0.99.379: fuera de la vista de tráfico, solo una señal de atasco de vez en cuando (antes, calles teñidas de rojo)
     const [px, py] = aPantalla(cam, x, y); if (px < -s || py < -s || px > cam.W || py > cam.H) continue;
     // v0.73: vista de tráfico: verde = fluido, amarillo = cargado, rojo = atasco
-    if (!verTrafico) { if (s >= 14 && Math.floor(performance.now() / 700) % 2) { const u = s / 16, R = (c: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px + a * u), Math.round(py + b * u), Math.max(1, Math.round(w * u)), Math.max(1, Math.round(h * u))); }; R('#2a1c14', 7, 2, 2, 2); R('#2a1c14', 6, 4, 4, 2); R('#2a1c14', 5, 6, 6, 2); R('#2a1c14', 4, 8, 8, 3); R('#f2c230', 7, 4, 2, 2); R('#f2c230', 6, 6, 4, 2); R('#f2c230', 5, 8, 6, 2); R('#b8322e', 7.5, 5, 1, 3); R('#b8322e', 7.5, 9, 1, 1); } continue; }
+    if (!verTrafico) { if (!en3D() && s >= 14 && Math.floor(performance.now() / 700) % 2) senalAtasco(px, py, s); continue; } // en 3D va de pie: senalesAtasco3D
     ctx.fillStyle = verTrafico ? (q > 1 ? 'rgba(220,50,30,0.6)' : q > 0.75 ? 'rgba(240,180,40,0.55)' : q > 0 ? 'rgba(80,200,80,0.45)' : 'rgba(80,200,80,0.15)') : q > 1 ? `rgba(220,50,30,${Math.min(0.55, 0.25 + (q - 1) * 0.3)})` : 'rgba(240,180,40,0.28)';
     const m = Math.max(1, s * 0.14); ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m);
   }
@@ -10648,7 +10658,7 @@ function dibujar3D(dt: number) {
   MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H);
   cargas3 = []; dibujarConvoyes(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
   for (const q of sit) if (q.rot && Math.abs(q.x - cam.x) < 24 && Math.abs(q.y - cam.y) < 24 && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -200 && x < cam.W + 200 && y < cam.H + 300) q.rot(x, y - (q.alto + 14) * e); }
-  dibujarNumerosInfo(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D();
+  dibujarNumerosInfo(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
@@ -18745,11 +18755,10 @@ function pintarRPG() {
   } else {
     const c = estado.ciudad;
     if (!c) { $('defensa-hud').textContent = 'Funda tu ciudad para organizar su defensa.'; return; }
-    const s = Math.max(0, Math.ceil(m.horda.proxima)), mm = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     const torres = estado.eco.edificios.filter((b) => b.tipo === 'torre' && b.obra <= 0).length, tropas = m.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length;
     const activa = m.unidades.some((u) => u.horda);
     const quien = IM.IMPERIOS.filter((d) => d.oleadas || IM.actitud(d, estado.imperios[d.id]) === 'hostil').filter((d) => { const q = estado.imperios[d.id]; return q.pacto === 'ninguno' && q.treguaHasta <= ahora && !IM.sometido(estado.influencia, d.id); }).map((d) => (DS.sabe(estado.descubierto, DS.claveImperio(d.id)) ? d.nombre : 'un enemigo desconocido'));
-    $('defensa-hud').innerHTML = `${activa ? '<span class="peligro">⚔ ¡Oleada en curso!</span>' : `Próxima oleada en <b>${mm}</b>${quien.length ? '' : ' (todos apaciguados: pospuesta)'}`} · Defensa <b>${miDefensa()}</b> · 🗼 ${torres} torres · 🛡 ${tropas} tropas${quien.length ? `<br><small>Amenaza: ${(() => { const nd = quien.filter((q) => q === 'un enemigo desconocido').length, sab = quien.filter((q) => q !== 'un enemigo desconocido'); return [...sab, ...(nd ? [nd === 1 ? 'un enemigo desconocido' : `${nd} enemigos desconocidos`] : [])].join(', '); })()}</small>` : ''}`;
+    $('defensa-hud').innerHTML = `${activa ? '<span class="peligro">⚔ ¡Oleada en curso!</span>' : quien.length ? '' : 'Todos apaciguados: oleada pospuesta'}${activa || !quien.length ? ' · ' : ''}Defensa <b>${miDefensa()}</b> · 🗼 ${torres} torres · 🛡 ${tropas} tropas${quien.length ? `<br><small>Amenaza: ${(() => { const nd = quien.filter((q) => q === 'un enemigo desconocido').length, sab = quien.filter((q) => q !== 'un enemigo desconocido'); return [...sab, ...(nd ? [nd === 1 ? 'un enemigo desconocido' : `${nd} enemigos desconocidos`] : [])].join(', '); })()}</small>` : ''}`;
   }
 }
 let firmaRapido = '';
@@ -19054,6 +19063,7 @@ async function iniciar() {
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
   trozos: () => CT.estado(), // v0.99.371
+  his: { ctx: () => ctxHistoria(), flecha: () => lugarFlecha(), lugar: (i: string, d: HIS.Donde) => lugarHistoria(i, d), k: () => estado.emerg.his }, // pruebas de los modos historia
   saga: { est: () => estado.sagas, topo: () => plazasTopo(), obj: (id: SG.IdSaga) => SG.pasoDe(estado.sagas, id)?.obj.t, empezar: (id: SG.IdSaga) => empezarSaga(id), confesar: () => SG.confesion(estado.sagas), sitio: ponerSitioSaga, cumplir: cumplirSaga, esc: () => escSaga, sigue: seguirEscenaSaga, infil: () => infil, quemar: () => { quemadoHasta = 0; }, charla: charlaSaga, html: seccionSagas, acc: accSaga, lugar: lugarSaga, corre: () => gaviotaMar(), ir: (x: number, y: number) => { estado.rey.x = x; estado.rey.y = y; irAlRey(); } }, // v0.99.376 (pruebas)
   medirObjs: (n = 10) => { perfObjs = {}; for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); } const r = Object.entries(perfObjs).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${(v / n).toFixed(2)} ${k}`); perfObjs = null; return r; },
   medirPartes: (n = 30) => { perfPartes = {}; for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); } const r = Object.fromEntries(Object.entries(perfPartes).map(([k, v]) => [k, +(v / n).toFixed(2)])); perfPartes = null; return r; },

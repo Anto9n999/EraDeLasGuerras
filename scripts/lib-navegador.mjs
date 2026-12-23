@@ -13,11 +13,11 @@ export const check = (name, ok, extra = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  · ' + extra : ''}`);
 };
 
-/** Un navegador con su propio perfil (= sus propias cookies y sesión). */
-export async function browser(name, port, APP) {
+/** Un navegador con su propio perfil (= sus propias cookies y sesión). Con `{ gpu: true }` usa la tarjeta gráfica del PC (sin límite de 60 fps). */
+export async function browser(name, port, APP, { gpu = false, ancho = 1400, alto = 1300 } = {}) {
   const profile = join(OUT, `edge-era-${name}`);
   rmSync(profile, { recursive: true, force: true });
-  const proc = spawn(EDGE, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--window-size=1400,1300', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(EDGE, ['--headless=new', ...(gpu ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--disable-frame-rate-limit', '--disable-gpu-vsync'] : ['--disable-gpu']), '--autoplay-policy=no-user-gesture-required', '--mute-audio', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${ancho},${alto}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
   return pagina(name, port, APP, proc);
 }
 
