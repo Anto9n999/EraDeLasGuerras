@@ -2449,10 +2449,10 @@ function actualizarHudRpg(dt: number) {
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
     acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Clic', 'Atacar: clic izquierdo hacia el ratón (mantén para seguir golpeando)'], ['mano', 'espadas', 'C', 'En la mano: arma, hacha para talar o pico para minerales. Pulsa C para cambiar'], ['esquiva', 'esquiva', 'Espacio', 'Esquiva: Espacio (o toque corto de Mayús). Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Clic D.', 'Guardia: mantén el clic derecho (o Q) para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
       .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoHab(id) || iconoUI(ico)}" alt=""><i></i>${id === 'cura' || id === 'vigor' ? '<b class="hr-cargas"></b>' : ''}${k === 'Clic' || k === 'Clic D.' ? `<kbd class="raton"><img src="${iconoRaton(k === 'Clic' ? 'izq' : 'der')}" alt="${k}"></kbd>` : `<kbd>${k}</kbd>`}<em>${NOMBRE_ACC[id]}</em></button>`).join('');
-    acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') usarMano(); else if (id === 'mano') cambiarMano(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar(TACTIL ? 'Deja el dedo en el escudo: mientras aprietas, el Rey se cubre.' : 'Mantén Q para ponerte en guardia.', ''); });
+    acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') usarMano(); else if (id === 'mano') cambiarMano(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else if (performance.now() - Number(acc.dataset.cubre ?? 0) > 450 && TACTIL) return; else avisar(TACTIL ? 'Deja el dedo en el escudo: mientras aprietas, el Rey se cubre.' : 'Mantén Q para ponerte en guardia.', ''); });
     // con el dedo: la guardia dura mientras se aprieta el escudo (antes en el móvil no había forma de cubrirse)
     acc.addEventListener('contextmenu', (e) => e.preventDefault());
-    acc.addEventListener('pointerdown', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg="guardia"]'); if (!b || e.pointerType === 'mouse') return; b.setPointerCapture(e.pointerId); teclas.add('KeyQ'); const fin = () => { teclas.delete('KeyQ'); b.removeEventListener('pointerup', fin); b.removeEventListener('pointercancel', fin); }; b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', fin); });
+    acc.addEventListener('pointerdown', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg="guardia"]'); if (!b || e.pointerType === 'mouse') return; b.setPointerCapture(e.pointerId); teclas.add('KeyQ'); acc.dataset.cubre = String(performance.now()); const fin = () => { teclas.delete('KeyQ'); b.removeEventListener('pointerup', fin); b.removeEventListener('pointercancel', fin); }; b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', fin); });
     h.querySelector('.hr-slots')!.appendChild(acc);
     h.querySelector('.hr-retrato')!.addEventListener('click', abrirEquipoRey); (h.querySelector('.hr-retrato') as HTMLElement).title = 'Equipo del Rey (Tab)';
     h.querySelector('.hr-nom')!.appendChild($('rpg-efectos')); acc.insertBefore($('rpg-rapido'), acc.children[2]); // efectos y cinturón de objetos rápidos (1-9)
@@ -6465,8 +6465,8 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
     if (enemigo && Math.hypot(a.x - estado.rey.x, a.y - estado.rey.y) < 25) {
       bajas++;
       const n = JG.sumarBaja(), m = JG.multRacha(n);
-      if (n >= 2) { JG.flotar(a.x, a.y - 2, `${n}× RACHA${m > 1 ? ` · XP ×${m}` : ''}`, n >= 10 ? '#ff9a3c' : n >= 6 ? '#f2c230' : '#fff3c4', n === 3 || n === 6 || n === 10 || n === 20); A.tintineo('racha', Math.min(2.5, 1 + n * 0.06), 30); }
-      if (n === 3 || n === 6 || n === 10 || n === 20) { A.tintineo('subir', 0.8 + n * 0.02); JG.sacudir(0.25); avisar(`🔥 ¡Racha de ${n} bajas! La experiencia se multiplica ×${m} mientras sigas encadenando.`, 'bien'); }
+      if (n >= 2) { JG.flotar(a.x, a.y - 2, `${n}× RACHA${m > 1 ? ` · XP ×${String(m).replace('.', ',')}` : ''}`, n >= 10 ? '#ff9a3c' : n >= 6 ? '#f2c230' : '#fff3c4', n === 3 || n === 6 || n === 10 || n === 20); A.tintineo('racha', Math.min(2.5, 1 + n * 0.06), 30); }
+      if (n === 3 || n === 6 || n === 10 || n === 20) { A.tintineo('subir', 0.8 + n * 0.02); JG.sacudir(0.25); avisar(`🔥 ¡Racha de ${n} bajas! La experiencia se multiplica ×${String(m).replace('.', ',')} mientras sigas encadenando.`, 'bien'); }
     }
   }
   C.salieron.clear();
@@ -6491,7 +6491,7 @@ function hudRacha() {
   el.hidden = false;
   if (n !== rachaVista) {
     const m = JG.multRacha(n);
-    el.innerHTML = `<b>${n}×</b>RACHA<small>${m > 1 ? `XP ×${m}` : `${n >= 3 ? '' : 'a 3: XP ×1,25'}`}</small><div class="barra"><i></i></div>`;
+    el.innerHTML = `<b>${n}×</b>RACHA<small>${m > 1 ? `XP ×${String(m).replace('.', ',')}` : `${n >= 3 ? '' : 'a 3: XP ×1,25'}`}</small><div class="barra"><i></i></div>`;
     el.classList.remove('sube'); void el.offsetWidth; el.classList.add('sube');
     el.classList.toggle('fuego', n >= 6);
     rachaVista = n;
@@ -16820,7 +16820,8 @@ function tickHogueras(dt: number) {
   quietoRey = r.moviendo ? 0 : quietoRey + dt;
   const vmax = C.vidaRey(estado.mil);
   const sit: HG.Situacion = { quietoS: quietoRey, madera: estado.eco.rec.madera, distCiudad: Math.hypot(r.x - c.x, r.y - c.y), vida: estado.mil.rey.vida, vidaMax: vmax, noche: esNocheAhora(),
-    enAgua: !!estado.mil.navegando || TIPOS_AGUA.has(M.tipoEn(Math.floor(r.x), Math.floor(r.y))), x: r.x, y: r.y };
+    enAgua: !!estado.mil.navegando || TIPOS_AGUA.has(M.tipoEn(Math.floor(r.x), Math.floor(r.y))), x: r.x, y: r.y, bajoTecho: MZV.lugar()?.clase === 'castillo',
+    peligro: quietoRey >= HG.ESPERA_S && estado.mil.unidades.some((u) => u.bando !== 'rey' && u.vida > 0 && !(u.agotada && u.agotada > 0) && Math.hypot(u.x - r.x, u.y - r.y) < 12) };
   if (HG.motivoNo(sit, hogueras) === null) {
     estado.eco.rec.madera -= HG.COSTE_MADERA; hogueras.push({ x: r.x + 0.9, y: r.y, t: HG.DURA_S });
     avisar('Enciendes una hoguera para descansar (-' + HG.COSTE_MADERA + ' madera): cura y alumbra un par de minutos.', 'bien'); A.sonar('fuego', 0.6); quietoRey = 0; encargo('acampar');
@@ -17063,8 +17064,8 @@ function cazar(a: AnimalVivo): boolean {
   const k = doble ? 2 : 1;
   if (estado.ciudad) {
     const cap = E.capacidad(estado.eco, estado.ciudad);
-    estado.eco.rec.comida = Math.min(cap, estado.eco.rec.comida + c.comida * k);
-    estado.eco.rec.oro = Math.min(cap, estado.eco.rec.oro + (c.oro ?? 0) * k);
+    estado.eco.rec.comida = Math.min(Math.max(cap, estado.eco.rec.comida), estado.eco.rec.comida + c.comida * k);
+    estado.eco.rec.oro = estado.eco.rec.oro + (c.oro ?? 0) * k;
   }
   { const m = hechoSoc({ t: 'cazar', peso: FA.FAUNA[a.id].peso, cat: FA.FAUNA[a.id].cat, id: a.id }); if (m) avisar(m, 'mal'); }
   const botin = FL.botinFauna(a.id, doble || (!!estado.reino.equipo.cuchillo && Math.random() < EQ.BOTIN_CUCHILLO)); // v0.99.212: el cuchillo despieza mejor
