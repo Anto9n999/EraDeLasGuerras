@@ -1,0 +1,61 @@
+// Cola de avisos: que dé tiempo a leerlos. Lo urgente pasa delante, la respuesta a lo que acabas de pulsar sale al momento,
+// lo demás espera su turno, lo del mismo tipo se junta y lo que ya se anota en el Libro no interrumpe. Sin DOM.
+export type TipoAviso = 'bien' | 'mal' | '';
+export interface Aviso { texto: string; tipo: TipoAviso; clase: 'urgente' | 'respuesta' | 'normal'; t: number; grupo?: string; items?: string[] }
+export interface Hecho { texto: string; tipo: TipoAviso; t: number }
+
+const URGENTE = /horda|invasi[oó]n|asedio|saque|prendido|incendio|fuego|arde |campana|rey ha ca[ií]do|rey (est[aá] )?(mal)?herido|destrona|manifestaci|alzado|rebeli[oó]n|bajo ataque|os atacan|te atacan|declara la guerra|muert[oa] de hambre|¡hambre/i;
+const NO_URGENTE = /rechazad|sofocad|apagad|se disuelve|termina|arreglado|has perdido lo invertido/i;
+const RESPUESTA = /^(No |Necesitas|Te faltan?|Faltan?|Demasiado|Aqu[ií] no|Primero|Nada que|Coloca )/;
+/** Los que se juntan en uno: [clave, qué se saca del texto, principio en singular y en plural] */
+const GRUPOS: [string, RegExp, string, string][] = [
+  ['arreglado', /^(.+): ¡arreglado!$/, 'Arreglado', 'Arreglado'],
+  ['nuevo', /^Nuevo: (.+?) —/, 'Nuevo', 'Nuevo'],
+  ['peligro', /^([^:.]+): Ya (?:puede|pueden|hay) /, 'Desde ahora', 'Desde ahora'],
+  ['medalla', /^¡Medalla de ciudad: ([^!]+)!/, 'Medalla de ciudad', 'Medallas de ciudad'],
+  ['sello', /^(Sello .+?)\./, 'Libro', 'Libro'],
+  ['logro', /^¡?Logro(?: conseguido| desbloqueado)?: ([^!.(]+)/, 'Logro', 'Logros'],
+  ['libro', /^(?:Descubiert[oa]|Anotado en el Libro): ([^(.]+)/, 'Descubierto', 'Descubierto'],
+];
+export const TOPE_COLA = 6, CADUCA = 60, TOPE_HISTORIA = 60;
+
+/** ¿Va solo al Libro? (lo corriente que se descubre a cada paso; lo raro sí se avisa) */
+export const soloLibro = (t: string) => /^(Descubiert[oa]|Anotado en el Libro): /.test(t) && !/(raro|rara|épic[oa]|legendari[oa]|mític[oa])\)/i.test(t.replace(/poco (común|rar[oa])/gi, ''));
+
+/** `pulsado`: el aviso contesta a un clic o a una tecla de ahora mismo. */
+export function clasificar(texto: string, tipo: TipoAviso, t: number, pulsado = false): Aviso {
+  const g = GRUPOS.find(([, re]) => re.test(texto));
+  return {
+    texto, tipo, t,
+    clase: pulsado || RESPUESTA.test(texto) ? 'respuesta' : tipo !== 'bien' && URGENTE.test(texto) && !NO_URGENTE.test(texto) ? 'urgente' : 'normal',
+    ...(g ? { grupo: g[0], items: [texto.match(g[1])![1].trim()] } : {}),
+  };
+}
+const lista = (l: string[]) => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`);
+/** El texto de un grupo: el suyo si es uno, y si son varios la lista (los tres primeros). */
+function textoGrupo(a: Aviso): string {
+  const g = GRUPOS.find((x) => x[0] === a.grupo)!, n = a.items!.length;
+  return n < 2 ? a.texto : `${n > 1 ? g[3] : g[2]}: ${n > 4 ? `${a.items!.slice(0, 3).join(', ')} y ${n - 3} más` : lista(a.items!)}.`;
+}
+/** Segundos en pantalla: lo que se tarda en leerlo. */
+export const duracion = (a: Aviso) => Math.min(9, 2.4 + a.texto.length * 0.045 + (a.clase === 'urgente' ? 1 : 0));
+
+export class ColaAvisos {
+  cola: Aviso[] = []; historia: Hecho[] = [];
+  anotar(a: Hecho) { this.historia.unshift({ texto: a.texto, tipo: a.tipo, t: a.t }); if (this.historia.length > TOPE_HISTORIA) this.historia.pop(); }
+  /** Lo pone a esperar: se junta con los de su tipo, no se repite y, si la cola se llena, se cae lo menos importante (queda en la lista). */
+  meter(a: Aviso) {
+    if (this.cola.some((x) => x.texto === a.texto)) return;
+    const j = a.grupo ? this.cola.find((x) => x.grupo === a.grupo) : undefined;
+    if (j) { for (const i of a.items!) if (!j.items!.includes(i)) j.items!.push(i); j.texto = textoGrupo(j); j.t = a.t; return; }
+    this.cola.push(a);
+    if (this.cola.length > TOPE_COLA) this.cola.splice(this.cola.indexOf(this.cola.reduce((m, x) => (peso(x) < peso(m) ? x : m))), 1);
+  }
+  /** El siguiente que toca (lo urgente, lo malo y luego por orden); lo que lleva mucho esperando ya no viene a cuento. */
+  sacar(t: number, soloUrgente = false): Aviso | undefined {
+    this.cola = this.cola.filter((x) => x.clase === 'urgente' || t - x.t < CADUCA);
+    let k = -1; this.cola.forEach((x, i) => { if ((!soloUrgente || x.clase === 'urgente') && (k < 0 || peso(x) > peso(this.cola[k]))) k = i; });
+    return k < 0 ? undefined : this.cola.splice(k, 1)[0];
+  }
+}
+const peso = (a: Aviso) => (a.clase === 'urgente' ? 4 : 0) + (a.tipo === 'mal' ? 2 : a.tipo === 'bien' ? 1 : 0);

@@ -21,7 +21,7 @@ const PISTAS: Record<Obj['t'], string> = {
   hordas: 'Las hordas llegan solas; refuerza la muralla y las torres y deja soldados en la ciudad.',
   abatidos: 'Cada enemigo abatido cuenta. Sal con el Rey y tu ejército a cazar a los que rondan tu territorio.',
   entregar: 'Reúne lo que pide en el almacén y pulsa «Entregar» en el panel de la historia, o llévalo en persona al almacén de su ciudad.',
-  aguantar: 'Solo hay que resistir: mantén la ciudad en pie y los ciudadanos contentos hasta que pase el tiempo.',
+  aguantar: 'Solo hay que resistir: mantén la ciudad en pie y los vecinos contentos hasta que pase el tiempo.',
   era: 'Avanza de era investigando en el árbol de tecnologías y construyendo lo que la nueva era exige.',
   visita: 'Lleva al Rey a su capital: sigue la flecha dorada del mapa.',
   decidir: 'Es tu decisión: ve a la escena que marca la flecha dorada (o decide desde Imperios). Las pistas de la sala dan relación extra.',

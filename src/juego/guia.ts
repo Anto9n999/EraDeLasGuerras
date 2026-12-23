@@ -15,7 +15,7 @@ export const PASOS: Paso[] = [
   { id: 'granja', titulo: 'Construye una granja', texto: 'Tu gente necesita comer. Ponla en pradera o sabana: el porcentaje verde indica el rendimiento.', hecho: (c) => tiene(c, 'granja') },
   { id: 'aserradero', titulo: 'Construye un aserradero', texto: 'La madera se acaba pronto. Colócalo junto al bosque.', hecho: (c) => tiene(c, 'aserradero') },
   { id: 'cuartel', titulo: 'Levanta un cuartel', texto: 'Los saurios atacarán tu ciudad. El cuartel entrena soldados.', hecho: (c) => tiene(c, 'cuartel') },
-  { id: 'soldados', titulo: 'Entrena 3 soldados', texto: 'Haz clic en el cuartel y entrena lanceros u honderos. Cada soldado sale de tu población.', hecho: (c) => c.soldados >= 3 },
+  { id: 'soldados', titulo: 'Entrena 3 soldados', texto: 'Haz clic en el cuartel y entrena lanceros. Cada soldado sale de tu población.', hecho: (c) => c.soldados >= 3 },
   // mientras llega la primera horda (minuto 25), el castillo: así no se espera mirando
   { id: 'ofrenda', titulo: 'Mejora el castillo a nivel 2', texto: 'Además de recursos, cada mejora del castillo pide una ofrenda de minerales. Pica con el Rey (E junto a las vetas de las rocas) y mira la lista en el panel del castillo: ✔ lo que ya tienes, ✘ lo que falta.', hecho: (c) => (c.ciudad?.nivel ?? 1) >= 2 },
   { id: 'horda', titulo: 'Sobrevive a la primera horda', texto: 'Mira el contador «Próxima horda». Pulsa G para que el ejército defienda la ciudad; una torre de vigía ayuda mucho.', hecho: (c) => c.hordasSuperadas >= 1 },

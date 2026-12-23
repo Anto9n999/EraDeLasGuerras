@@ -10,7 +10,7 @@ export const PIEZAS: Record<IdPieza, Pieza> = {
   caminos: { nombre: 'Calles', icono: '🛤', pista: 'Todo edificio tiene que tocar una calle que llegue al castillo.', ok: (p) => p.ciudad, falta: 'Funda tu ciudad' }, // v0.99.7: desde el principio (las calles son obligatorias)
   orden: { nombre: 'Órdenes a las tropas', icono: '⚔', pista: 'Haz que tus soldados te sigan o defiendan la ciudad.', ok: (p) => p.soldados >= 1, falta: 'Ten un soldado' },
   mochila: { nombre: 'Mochila', icono: '🎒', pista: 'Ingredientes, pociones, minerales y picos.', ok: (p) => p.items > 0 || p.minerales > 0 || p.edificios >= 7, falta: 'Recoge una planta o construye 7 edificios' },
-  ciudadanos: { nombre: 'Ciudadanos', icono: '👥', pista: 'Ánimo, horarios, religión y revueltas de tu gente.', ok: (p) => p.poblacion >= 32, falta: 'Llega a 32 habitantes' },
+  ciudadanos: { nombre: 'Vecinos', icono: '👥', pista: 'Ánimo, horarios, religión y revueltas de tu gente.', ok: (p) => p.poblacion >= 32, falta: 'Llega a 32 habitantes' },
   rey: { nombre: 'Mi Rey', icono: '👑', pista: 'Nivel, equipo, héroes y linaje de tu Rey.', ok: (p) => p.nivelRey >= 2, falta: 'Sube al Rey a nivel 2' },
   imperios: { nombre: 'Imperios', icono: '🏰', pista: 'Los imperios que has descubierto, sus ofertas y su religión.', ok: (p) => p.imperiosVistos >= 1 || p.nivelCiudad >= 3, falta: 'Descubre un imperio explorando' },
   reinos: { nombre: 'Reinos', icono: '🌍', pista: 'Alianzas, guerras y mensajes con otros jugadores.', ok: (p) => p.enLinea, falta: 'Conéctate a internet' },

@@ -60,6 +60,8 @@ body.ci #horda.abierta { display: block !important; position: fixed; z-index: 8;
 /* con el Rey: en columna, a la derecha, encima del minimapa */
 #ci-barra.rey { left: auto; right: 10px; bottom: 218px; transform: none; flex-direction: column; width: 92px; }
 #ci-barra.rey .ci-lista { bottom: auto; top: 0; left: auto; right: calc(100% + 12px); transform: none; }
+/* v0.99.429: con un panel de edificio abierto, la barra del Rey se aparta a su izquierda en vez de taparlo */
+@media (min-width: 1000px) and (min-height: 561px) { body:has(#panel-ed:not([hidden])) #ci-barra.rey { right: 372px; } }
 #ci-top.rey #ci-rec { visibility: hidden; }
 
 /* ---- la tira de edificios ---- */
@@ -197,7 +199,7 @@ body:has(#maz-info:not([hidden])) :is(#lado-izq, #guia) { display: none !importa
 .rejilla-obj { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 .rejilla-obj .obj { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; background: #fbf8f1; border: 1px solid #e0d6c0; border-radius: 6px; text-align: center; font-size: 13px; }
 .rejilla-obj .obj span { font-size: 24px; line-height: 1; }
-#dlg-ciudadania .caja, #dlg-mochila .caja { width: min(900px, 96vw); max-width: 96vw; }
+#dlg-ciudadania .caja, #dlg-mochila .caja, #dlg-rey .caja { width: min(900px, 96vw); max-width: 96vw; }
 @media (max-width: 720px) {
   .apartados { grid-template-columns: 1fr; min-height: 0; }
   .apartados nav { flex-direction: row; overflow-x: auto; }
@@ -221,3 +223,30 @@ body:has(#maz-info:not([hidden])) :is(#lado-izq, #guia) { display: none !importa
 .apartados .carta { background: #fbf8f1; background-image: none; border: 1px solid #e0d6c0; border-left: 4px solid #c8a870; box-shadow: none; }
 #capas-info .mi-lista img { width: 18px; height: 18px; image-rendering: pixelated; flex: none; }
 .carta, .reino-fila, .tec { background: #fbf8f1; background-image: none; box-shadow: none; }
+.bal-av { padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: #8a5a1a !important; font-size: 12px; text-decoration: underline; cursor: pointer; }
+#avisos-cuerpo { max-height: 56vh; overflow: auto; } #avisos-cuerpo .dato { border-left: 4px solid #d8cba8; } #avisos-cuerpo .bien { border-left-color: #5e9a3a; } #avisos-cuerpo .mal { border-left-color: #b0412e; } #avisos-cuerpo small { color: #8a7a5a; margin-right: 6px; }
+@media (pointer: coarse) { #aviso .toast { pointer-events: none; } } /* en el móvil el aviso no se come el arrastre (calles, mapa) */
+.plegable.mas > summary { cursor: pointer; padding: 7px 0; color: #8a5a1a; font-weight: 700; font-size: 13.5px; } .plegable.mas { border-top: 1px dashed #d8cba8; }
+/* «Tu ciudad pide» dentro de Vecinos (pantallas pequeñas) */
+.balance-v .cab { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.balance-v .cab b { color: var(--latón); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+.balance-v .cab span { font-size: 12px; color: var(--tenue); }
+.balance-v .peticion { margin: 4px 0 6px; padding: 6px 8px; border: 1px solid var(--latón); border-radius: 6px; background: rgba(255, 212, 121, 0.08); }
+.balance-v .peticion.nueva { animation: pt-entra 0.5s ease-out; }
+.balance-v .peticion.prisa { border-color: #e0603a; animation: pt-prisa 1.2s ease-in-out infinite; }
+.balance-v .peticion .pt-cab { display: flex; justify-content: space-between; gap: 8px; }
+.balance-v .peticion .pt-cab b { color: #7d5b12; }
+.balance-v .peticion p { margin: 3px 0; font-style: italic; font-size: 12px; }
+.balance-v .peticion .pt-pie { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+.balance-v .peticion .barra { display: block; height: 3px; margin-top: 4px; background: #d9cfb9; }
+.balance-v .peticion .barra > i { display: block; height: 100%; background: #ffd479; }
+/* móvil: el panel de edificio, a pantalla completa y con sus botones en una fila fina; los avisos, pequeños y sin tapar el objetivo */
+@media (max-width: 760px), (max-height: 520px) {
+  body.ci #panel-ed { inset: 0; z-index: 30; width: auto; max-width: none; max-height: none !important; border-radius: 0; }
+  .pe-cab { grid-template-columns: 34px 1fr auto; padding: 4px 8px; } .pe-cab > img { width: 34px; height: 30px; } .pe-cab h3 { font-size: 16px !important; }
+  .pe-pie { flex-wrap: nowrap; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); } .pe-pie > * { min-width: 0; }
+  body.ci #panel-ed .pe-pie button { padding: 6px 4px; font-size: 12.5px; min-height: 36px; } body.ci #panel-ed .pe-pie .pe-mejora { flex: 2.4 1 0; font-size: 13px; gap: 6px; } .pe-mejora .costes { font-size: 11.5px; }
+  #aviso .toast { font-size: 13px; padding: 4px 10px; }
+}
+@media (min-width: 761px) and (max-height: 520px) { body.ci #aviso, body.ci.m-aerea #aviso { top: calc(var(--ci-alto) + 6px) !important; left: calc(50vw + 112px) !important; width: calc(100vw - 244px); } }
+@media (max-width: 760px) { .pe-pie { flex-wrap: wrap; } body.ci #panel-ed .pe-pie .pe-mejora { flex: 1 1 100%; } body.ci:has(#guia:not([hidden])) #aviso { top: calc(var(--ci-alto) + 132px) !important; } }

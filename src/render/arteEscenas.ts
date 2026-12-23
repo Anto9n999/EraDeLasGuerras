@@ -14,7 +14,7 @@ export const MOV: Record<string, Mov> = {
 };
 const az = (i: number, s = 1) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 const caen = (c: C, w: number, h: number, t: number, n: number, vx: number, vy: number, cols: string[], alto = 1, vaiven = 0) => {
-  for (let i = 0; i < n; i++) { const v = 0.6 + az(i, 4) * 0.8, x = (((az(i) * w + t * vx * v + Math.sin(t * 1.3 + i) * vaiven) % w) + w) % w, y = (((az(i, 2) * h + t * vy * v) % h) + h) % h; c.fillStyle = cols[i % cols.length]; c.fillRect(Math.floor(x), Math.floor(y), 1, alto); }
+  n = Math.round(n * Math.min(3, Math.max(1, w / 192))); for (let i = 0; i < n; i++) { const v = 0.6 + az(i, 4) * 0.8, x = (((az(i) * w + t * vx * v + Math.sin(t * 1.3 + i) * vaiven) % w) + w) % w, y = (((az(i, 2) * h + t * vy * v) % h) + h) % h; c.fillStyle = cols[i % cols.length]; c.fillRect(Math.floor(x), Math.floor(y), 1, alto); }
 };
 export function mover(c: C, w: number, h: number, m: Mov, t0: number) {
   const t = Math.floor(t0 * 8) / 8;
