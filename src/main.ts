@@ -3753,7 +3753,7 @@ function cicloNoche(dt: number) {
       const h = estado.mil.horda; h.proxima = Math.min(h.proxima, 30); h.oleada += 2;
       avisar(`🔴 ¡LUNA ROJA! ${total} criaturas más fuertes y una horda en 30 s. Abate a la mayoría antes del amanecer y habrá premio.`, 'mal'); A.sonar('horda');
     } else if (NC.diasHastaLuna(dia, RT.cadaLuna(estado.retos)) === 1) avisar('🔴 Mañana, luna roja: prepara farolas, guardias, murallas y pócimas.', 'mal');
-    if (total) avisar(`🌙 Cae la noche: se acercan ${lista.map(([t, k]) => `${k} ${NC.NOCTURNOS[t].nombre.toLowerCase()}`).join(', ')}. ${inc.lamesombras ? '💡 Las farolas los espantan.' : 'Ten guardias y al Rey cerca.'}`, 'mal');
+    if (total) avisar(`🌙 Cae la noche: se acercan ${lista.length > 3 ? `${total} criaturas (${[...lista].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => NC.NOCTURNOS[t].nombre.toLowerCase()).join(', ')} y ${lista.length - 3} clases más)` : lista.map(([t, k]) => `${k} ${NC.NOCTURNOS[t].nombre.toLowerCase()}`).join(', ')}. ${inc.lamesombras ? '💡 Las farolas los espantan.' : 'Ten guardias y al Rey cerca.'}`, 'mal');
     else if (nivel < NC.NOCTURNOS.lamesombras.dia && !nocheTranquila) { nocheTranquila = true; avisar(`🌙 Noche tranquila. Con ${NC.pobDe('lamesombras')} habitantes vendrán criaturas: pon farolas antes.`, ''); }
   } else {
     let n2 = 0;
@@ -3796,7 +3796,7 @@ function tickMecanicasNoche(dt: number) {
       const t = (relojNoche.get(u.id) ?? 0) - dt; relojNoche.set(u.id, t);
       if (t > 0) continue;
       const b = eco.edificios.find((x) => x.obra <= 0 && Math.hypot(x.x + 1 - u.x, x.y + 1 - u.y) <= NC.TIZON_DIST && !estado.emerg.incendios.some((i) => i.ed === x.id));
-      if (b) { estado.emerg.incendios.push({ ed: b.id, f: 30 }); relojNoche.set(u.id, NC.TIZON_T); JG.flotar(u.x, u.y - 1, '¡Fuego!', '#ff9a3a'); avisar(`🔥 ¡Un espectro de la fragua prende fuego a ${E.DEF[b.tipo].nombre.toLowerCase()}!`, 'mal'); verNoc('tizon'); }
+      if (b) { estado.emerg.incendios.push({ ed: b.id, f: 30 }); relojNoche.set(u.id, NC.TIZON_T); JG.flotar(u.x, u.y - 1, '¡Fuego!', '#ff9a3a'); avisar(`🔥 ¡Fuego! Un espectro de la fragua quema: ${E.DEF[b.tipo].nombre}.`, 'mal'); verNoc('tizon'); }
     } else if (u.tipo === 'aullador') {
       const t = (relojNoche.get(u.id) ?? 2) - dt; relojNoche.set(u.id, t);
       if (t > 0) continue;
@@ -9075,7 +9075,7 @@ function famaTiempo(dt: number) { // v0.99.281: fama por tiempo (pueblo y sabios
   SAB.normalizar(eco.saber); mirarHitos(dt);
   // v0.99.285: el ritmo del reino: cuenta el tiempo de juego activo y avisa de lo que va llegando
   RTM.iniciar(eco, false);
-  if (!enInicio && !document.hidden && performance.now() - ultEntrada < 180000) for (const m of RTM.paso(eco, dt)) { avisar(m, m.startsWith('Pronto') ? '' : 'mal'); A.sonar('menu-abrir'); }
+  if (!enInicio && !document.hidden && performance.now() - ultEntrada < 180000) for (const m of RTM.paso(eco, dt)) { avisar(m, m.startsWith('Hordas') ? 'mal' : ''); A.sonar('menu-abrir'); }
   famaS('ciudad', eco.poblacion * 0.02 * dt);
   const sabios = eco.edificios.filter((b) => (b.tipo === 'biblioteca' || b.tipo === 'universidad' || b.tipo === 'observatorio' || b.tipo === 'gabinete' || b.tipo === 'laboratorio') && E.activo(b)).length;
   if (sabios) famaS('saber', sabios * 0.15 * dt);
@@ -14870,7 +14870,7 @@ function panelCorte(): string {
   const cj = co.cortejo ? `<div class="carta"><div class="quien">${CRT.DEF[co.cortejo.origen].icono} Cortejas a <b>${esc(co.cortejo.nombre)}</b>, ${CRT.DEF[co.cortejo.origen].titulo}</div><div class="dato">💐 Boda en ${Math.max(0, Math.ceil((CRT.CORTEJO_T - co.cortejo.t) / 60))} min${co.cortejo.origen === 'extranjera' || CRT.DEF[co.cortejo.origen].cond(c) ? '' : ` <span style="color:var(--mal)">(en pausa: vuelve a tener ${CRT.DEF[co.cortejo.origen].req})</span>`} <button class="mini" data-cor="dejar">Abandonar</button></div></div>` : '';
   const lista = conResto('corte', CRT.ORIGENES.filter((o) => !CRT.casada(co, o) && co.cortejo?.origen !== o).map((o): [boolean, string] => {
     const d = CRT.DEF[o], no = CRT.motivoNo(co, o, c);
-    return [!no || !!co.cortejo || CRT.DEF[o].cond(c), `<div class="dato">${d.icono} <b>Una ${d.titulo}</b> · ${HIS.textoBono(d.bono)}${d.coste ? ` · cortejo: ${d.coste} oro` : ''}${d.dote ? ` · dote: +${d.dote} oro` : ''} <small>${esc(d.texto)} Pide: ${esc(d.req)}.</small> <button class="mini ${no ? '' : 'primario'}" data-cor="cortejar:${o}" ${no ? `disabled title="${esc(no)}"` : ''}>💐 Cortejar</button></div>`];
+    return [!no || !!co.cortejo || CRT.DEF[o].cond(c), `<div class="dato"><div>${d.icono} <b>Una ${d.titulo}</b> · ${HIS.textoBono(d.bono)}${d.coste ? ` · cortejo: ${d.coste} oro` : ''}${d.dote ? ` · dote: +${d.dote} oro` : ''} <small>${esc(d.texto)} Pide: ${esc(d.req)}.</small></div> <button class="mini ${no ? '' : 'primario'}" data-cor="cortejar:${o}" ${no ? `disabled title="${esc(no)}"` : ''}>💐 Cortejar</button></div>`];
   }), 'esposas posibles que piden algo más');
   return `<h3>Casar al Rey</h3><p class="nota">El cortejo tarda ${CRT.CORTEJO_T / 60} min. Las esposas de las historias de los reinos, más abajo, dan mejores bonos.</p>${cj}${lista}`;
 }
@@ -15485,7 +15485,7 @@ function panelHistorias() {
       : cap.obj.t === 'rel' ? (temploActivo() ? `<div class="nota">🕯 Una ofrenda en el templo de ${esc(temploActivo()!.nombre)} ayuda: relación +${HIS.OFRENDA_REL} y hasta +3 más (una vez por capítulo). Ve con el Rey y entra (E).${temploCercaRey() ? ' <button class="mini" data-his="templo">🕯 Entrar en el templo</button>' : ''}</div>` : HIS.puedeOfrenda(k) ? '' : '<div class="nota">🕯 Ya hiciste la ofrenda de este capítulo.</div>') : '';
     const aviso = (cap.obj.t === 'batalla' || cap.obj.t === 'asalto') ? `<div class="nota" style="color:var(--mal)">💀 Si te saquean la ciudad o cae el Rey en este capítulo, la historia empieza de nuevo desde el capítulo 1${HIS.reinicios(p) ? ` (derrotas: ${HIS.reinicios(p)})` : ''}.</div>`
       : c.rel(act.imperio) < -20 ? '<div class="nota" style="color:var(--mal)">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
-    cuerpo = `<div class="carta"><div class="quien">${retratoDama(act.id, 64)} <b>${esc(act.titulo)}</b> · ${HIS.NOMBRE_DINAMICA[act.dinamica]} · capítulo ${p.cap + 1}/${act.caps.length}: <b>${esc(cap.titulo)}</b></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${aviso}${diarioHistoria(act.id, p)}</div>`;
+    cuerpo = `<div class="carta"><div class="quien">${retratoDama(act.id, 64)} <span><b>${esc(act.titulo)}</b> · ${HIS.NOMBRE_DINAMICA[act.dinamica]}<br>Capítulo ${p.cap + 1} de ${act.caps.length}: <b>${esc(cap.titulo)}</b></span></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${aviso}${diarioHistoria(act.id, p)}</div>`;
   }
   const lista = conResto('historias', HIS.IDS.map((id): [boolean, string] => {
     const h = HIS.HISTORIAS[id], p = k.prog[id], imp = { nombre: nombreImpH(h.imperio) };
@@ -18250,7 +18250,7 @@ function pintarBalance() {
   box.hidden = false;
   // lo que ya piden el objetivo o una petición no se abre solo: una cosa, un sitio
   const pt = estado.peticiones.actual, dicho = (d: BL.Diagnostico) => { const s = sugerenciaPosible(d); return pt?.diag === d.id || (!!s && (s === edObjetivo() || !!pt?.tipos.includes(s))); };
-  const tarjetas = pet.split('class="peticion').length - 1, primera = tarjetas > 1 ? undefined : malos.find((d) => !dicho(d)), caben = balanceTodo ? 99 : Math.max(2, 5 - tarjetas), quedan = malos.length - caben;
+  const tarjetas = pet.split('class="peticion').length - 1, primera = tarjetas > 1 ? undefined : malos.find((d) => !dicho(d)), caben = balanceTodo ? 99 : Math.max(2, (innerHeight < 860 && tarjetas ? 3 : 5) - tarjetas), quedan = malos.length - caben;
   const linea = (d: BL.Diagnostico) => {
     const sug = sugerenciaPosible(d), abierta = balanceAbierto ? balanceAbierto === d.id : d === primera;
     return `<div class="bal ${d.nivel}${abierta ? ' abierta' : ''}" data-bal="${d.id}"><span class="ico">${d.icono}</span><span class="txt">${d.texto}</span><i class="barra"><i style="width:${Math.round(d.barra * 100)}%"></i></i>` +

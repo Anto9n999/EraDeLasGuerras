@@ -294,7 +294,7 @@ body.ci #panel-ed .pe-pie .pe-mejora:disabled { color: #5a4a30; background: #e2d
   #ci-der .ci-vel button { width: 30px; height: 38px; }
   :root { --ci-alto: 42px; --ci-barra: 54px; } #ci-top .ci-m { width: 34px; }
   #ci-barra .ci-b { height: 48px; grid-template-rows: 26px auto; } #ci-barra .ci-b img { width: 26px; height: 26px; } #tira-ed, .ci-lista, #ci-barra.rey .ci-lista { bottom: 56px; }
-  .tab-saber .ts-guia { top: 50px; padding-top: 4px; } .ts-guia .tg-cons { grid-template-columns: 1fr 1fr; } .ts-guia h3 { margin: 10px 0 6px; font-size: 17px; } .ts-guia .tg-pts strong { font-size: 32px; } .ts-guia .tg-pts { grid-template-columns: auto 1fr 1fr; } .ts-guia .tg-niv { grid-column: auto; }
+  .tab-saber .ts-guia { top: 58px; padding-top: 4px; } .ts-guia .tg-cons { grid-template-columns: 1fr 1fr; } .ts-guia h3 { margin: 10px 0 6px; font-size: 17px; } .ts-guia .tg-pts strong { font-size: 32px; } .ts-guia .tg-pts { grid-template-columns: auto 1fr 1fr; } .ts-guia .tg-niv { grid-column: auto; }
 }
 
 /* elegir padres: los botones siempre a la vista; en el móvil, una lista (cara, nombre y lo que da) que se desplaza sola */
@@ -355,3 +355,20 @@ body.ci #panel-ed .pe-pie .pe-mejora:disabled { color: #5a4a30; background: #e2d
   body.m-rey #joystick { translate: 0 0; bottom: 96px; width: 96px; height: 96px; } body.m-rey #b-espada { translate: 0 0; bottom: 104px; } body.m-rey #b-hacha { translate: 0 0; bottom: 92px; }
   body.m-rey #mapa-caja { position: fixed; top: calc((var(--ci-alto) + 6px) / .72); right: 10px; bottom: auto; margin: 0; zoom: .72; }
 }
+#palanca { left: calc(50% - 27px); top: calc(50% - 27px); }
+@media (max-width: 760px), (max-height: 520px) { body.eligiendo-campos :is(#ci-barra, #joystick, #b-espada, #b-hacha) { display: none !important; } body.ci.eligiendo-campos #barra-campos { bottom: max(6px, env(safe-area-inset-bottom)); } body.ci #barra-campos .bt { min-height: 40px; } }
+/* Árbol del Saber en vertical: título y cerrar en una fila, los dos modos en otra y el buscador solo con el árbol entero */
+@media (max-width: 760px) {
+  .tab-saber .ts-cab { width: 100vw; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 8px; } .tab-saber .ts-cab > button { min-height: 40px; padding: 4px 8px; font-size: 14px; }
+  .tab-saber .ts-cab b { grid-column: 1; } .tab-saber .ts-cab .ts-cerrar { grid-column: 2; grid-row: 1; justify-self: end; margin: 0; } .tab-saber .ts-busca { grid-column: 1 / -1; order: 5; max-width: none; } .tab-saber.con-guia :is(.ts-busca, .ts-centro) { display: none; }
+  .tab-saber .ts-guia { top: 104px; padding-top: 6px; } .ts-guia .tg-pts strong { font-size: 34px; }
+}
+/* la ayuda: en el móvil, los controles del dedo y no los del teclado; a pantalla completa y con un solo desplazamiento */
+.teclas.con-dedo { display: none; } @media (pointer: coarse) { .teclas.con-dedo { display: block; } .con-teclado { display: none; } .con-dedo .k { font-style: normal; font-weight: 700; } }
+@media (max-width: 760px), (max-height: 520px) {
+  .caja.ayuda { width: 100vw !important; max-width: 100vw !important; height: 100dvh; max-height: 100dvh !important; box-sizing: border-box; padding: 6px 8px !important; border: 0; border-radius: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .caja.ayuda > .lam-franja { display: none; } .caja.ayuda .ay-cab { flex: none; flex-wrap: nowrap; gap: 6px; margin: 0 0 6px; } .caja.ayuda .ay-cab button { flex: 1; min-height: 40px; padding: 4px 6px; font-size: 14px; } .caja.ayuda .ay-cab #b-cerrar-ayuda { flex: 0 0 72px; }
+  #ay-guia, #ay-controles { flex: 1; min-height: 0; overflow-y: auto; } #ay-guia[hidden], #ay-controles[hidden] { display: none; } #ay-guia { display: flex; flex-direction: column; overflow: hidden; } #ay-guia .gj-cuerpo { flex: 1; min-height: 0; max-height: none; }
+}
+.caja details.plegable, #panel-ed details.plegable { margin: 0; border-top: 1px solid #e2d8c2; } .plegable > summary.tec-titulo { margin: 0 !important; }
+.dato:has(> button[data-cor^="cortejar"]) { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #e2d8c2; }
