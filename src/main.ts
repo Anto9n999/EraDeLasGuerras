@@ -319,6 +319,7 @@ import { imgBagaje, spriteBagaje } from './render/bagajes';
 import * as IN from './render/insignias';
 import * as IC from './render/iconos';
 import * as CA from './juego/calles';
+import * as TZ from './juego/trazo';
 import * as AS from './juego/asedio';
 import * as AX from './juego/arsenal';
 import * as MZ from './juego/mazmorras';
@@ -3076,13 +3077,12 @@ function quitarCamino(x: number, y: number) {
 // plano». Se pueden trazar varios tramos; luego ✔ Construir (o Enter) lo hace todo de una vez y ✖ (o Esc) lo borra.
 type TrazoPlan = 'camino' | 'calzada' | 'distrito' | 'muelle' | 'castillo' | MU.Clase;
 let plan: { trazo: TrazoPlan; quitar: boolean; casillas: number[] } | null = null;
-let tramo: { x0: number; y0: number; x1: number; y1: number; quitar: boolean } | null = null;
-const casillasTramo = (t: NonNullable<typeof tramo>) => (trazo === 'distrito' || trazo === 'castillo' ? CA.rectangulo(t.x0, t.y0, t.x1, t.y1) : CA.lineaRecta(t.x0, t.y0, t.x1, t.y1));
+let tramo: TZ.Tramo | null = null;
+/** casilla que se acaba de borrar: hasta que el ratón salga de ella no se enseña como si se fuera a poner */
+let recienBorrada = NaN;
 /** Todas las casillas en plano (las confirmadas a medias y el tramo que se arrastra), sin repetir. */
 function casillasPlan(): number[] {
-  const l = [...(plan?.casillas ?? [])], vistas = new Set(l);
-  if (tramo) for (const [x, y] of casillasTramo(tramo)) { const k = K.clave(x, y); if (!vistas.has(k)) { vistas.add(k); l.push(k); } }
-  return l;
+  return TZ.marcar(plan?.casillas ?? [], tramo, trazo === 'distrito' || trazo === 'castillo');
 }
 /** ¿Hay algo que quitar en esa casilla con la herramienta elegida? (al empezar a arrastrar sobre algo, se borra). */
 function hayAlgoParaQuitar(x: number, y: number, tz = trazo) {
@@ -3145,7 +3145,8 @@ function empezarTramo(x: number, y: number) {
   if (trazo === 'parada') return;
   if (trazo === 'distrito' && !estado.eco.distritos?.length) { DI.nuevo(estado.eco); distritoSel = 0; }
   if (plan && plan.trazo !== trazo) plan = null; // otra herramienta: empieza de cero
-  tramo = { x0: x, y0: y, x1: x, y1: y, quitar: quitando() };
+  if (plan && plan.quitar !== quitando()) plan = null; // de construir a quitar (o al revés): el plano anterior se descarta
+  tramo = TZ.empezar(plan?.casillas ?? [], x, y, quitando());
   pintarPlan();
 }
 /** torreones y puertas: son edificios, se colocan de uno en uno (con su vista previa) y se construyen al tocar */
@@ -3157,13 +3158,13 @@ function ponerSuelto(x: number, y: number) {
 }
 function cerrarTramo() {
   if (!tramo) return;
-  const quitar = tramo.quitar;
-  if (plan && plan.quitar !== quitar) plan = null; // de construir a quitar (o al revés): el plano anterior se descarta
-  const cs = casillasPlan();
+  const { quitar, borra } = tramo;
+  const cs = casillasPlan(); recienBorrada = borra ? K.clave(tramo.x1, tramo.y1) : NaN;
   tramo = null;
-  if (!quitar && (trazo === 'camino' || trazo === 'calzada') && estado.ciudad && !callesUnidas().size) for (const k of CA.hastaCastillo(cs, rectCastillo(estado.ciudad))) if (!cs.includes(k)) cs.push(k); // v0.99.436: la primera calle, hasta la puerta
+  if (borra && !cs.length) { plan = null; A.sonar('menu-cerrar'); pintarPlan(); return; }
+  if (!borra && !quitar && (trazo === 'camino' || trazo === 'calzada') && estado.ciudad && !callesUnidas().size) for (const k of CA.hastaCastillo(cs, rectCastillo(estado.ciudad))) if (!cs.includes(k)) cs.push(k); // v0.99.436: la primera calle, hasta la puerta
   plan = { trazo: trazo as TrazoPlan, quitar, casillas: cs };
-  A.sonar('menu-abrir');
+  A.sonar(borra ? 'menu-cerrar' : 'menu-abrir');
   pintarPlan();
 }
 function cancelarPlan(silencio = false) {
@@ -6606,10 +6607,12 @@ function zoomAlrededor(f: number, px: number, py: number) {
 }
 
 const punteros = new Map<number, { x: number; y: number }>();
+/** lo último que tocó el mapa fue un dedo: no hay «casilla bajo el ratón» que enseñar */
+let dedoUltimo = false;
 let arrastre: { gira?: boolean; x: number; y: number; cx: number; cy: number; movido: boolean } | null = null;
 let pellizco: { d: number; a?: number } | null = null;
 canvas.addEventListener('pointerdown', (e) => {
-  canvas.setPointerCapture(e.pointerId); ratonPx = [e.clientX, e.clientY];
+  dedoUltimo = e.pointerType !== 'mouse'; canvas.setPointerCapture(e.pointerId); ratonPx = [e.clientX, e.clientY];
   punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
   raton = aMundo(e.clientX, e.clientY);
   if (campoDe !== null && punteros.size === 1 && e.button === 0) { campoPone = null; tocarCampo(Math.floor(raton.x), Math.floor(raton.y)); arrastre = null; return; }
@@ -6668,7 +6671,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 canvas.addEventListener('pointermove', (e) => {
-  ratonPx = [e.clientX, e.clientY];
+  dedoUltimo = e.pointerType !== 'mouse'; ratonPx = [e.clientX, e.clientY];
   raton = aMundo(e.clientX, e.clientY);
   if (eligiendoSitio && sitio && !sitio.fijo && e.pointerType === 'mouse') { sitio.tx = Math.floor(raton.x); sitio.ty = Math.floor(raton.y); }
   pintarCartel(e.clientX, e.clientY);
@@ -6679,7 +6682,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (campoDe !== null && campoPone !== null && punteros.size === 1 && !arrastre) { tocarCampo(Math.floor(raton.x), Math.floor(raton.y)); return; }
   if (pintandoCamino && punteros.size === 1 && !arrastre) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
-    if (tramo && (tramo.x1 !== tx || tramo.y1 !== ty)) { tramo.x1 = tx; tramo.y1 = ty; pintarPlan(); }
+    if (tramo && TZ.mover(tramo, tx, ty)) pintarPlan();
     return;
   }
   if (pellizco && punteros.size === 2) {
@@ -10802,7 +10805,7 @@ function preparar3D(dt: number, gasto = 6): SitioMapa[] {
 /** vista previa en 3D de lo que se está trazando: el muro, la puerta o el torreón de verdad, y las casillas en verde o rojo */
 function previaTrazo3(era: number) {
   const quitar = plan?.quitar ?? tramo?.quitar ?? quitando(), sueltas = trazo === 'torreon' || trazo === 'puerta', l = casillasPlan(), P: Parameters<NonNullable<typeof v3d>['poner3']>[0] = [], Q: [number, number, boolean][] = [];
-  if (raton && !tramo && trazo !== 'parada' && trazo !== 'castillo') l.push(K.clave(Math.floor(raton.x), Math.floor(raton.y)));
+  if (raton && !tramo && !dedoUltimo && trazo !== 'parada' && trazo !== 'castillo') { const k = K.clave(Math.floor(raton.x), Math.floor(raton.y)); if (k !== recienBorrada) { l.push(k); recienBorrada = NaN; } }
   const plano = new Set(l), n = 'mura' + Math.max(1, Math.min(era, 6)), def = trazo === 'muro' || sueltas;
   for (const k of plano) { const [x, y] = K.deClave(k), v = trazo === 'rampa' ? (typeof M.rampaPosible(x, y) === 'string' ? 'no' : 'ok') : veredicto(x, y, quitar); Q.push([x, y, v !== 'no']); if (!def || quitar || v === 'no' || v === 'ya') continue; const hay = (a: number, b: number) => plano.has(K.clave(x + a, y + b)) || !!MU.muroEn(estado.eco, x + a, y + b), b = [hay(0, 1), hay(-1, 0), hay(0, -1), hay(1, 0)], q = { x: x + 0.5, y: y + 0.5, dx: 0, dy: 0 };
     if (trazo === 'puerta') { P.push({ m: n + 'p', ...q, r: (b[0] || b[2]) && !(b[1] || b[3]) ? 1 : 0 }); continue; } P.push({ m: n + (trazo === 'torreon' ? 't' : 'c'), ...q, r: 0 }); b.forEach((si, r) => { if (si) P.push({ m: n + 'b', ...q, r }); }); }
@@ -19458,9 +19461,9 @@ IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: l
   alto3D: (a: number) => { alto3 = a; },
   pantalla3D: (x: number, y: number, h: number) => { const [a, b] = v3d!.sitio(x, y), z = M.nivelEn(x, y) * 52 + h, [X, Y] = v3d!.motor.aPantalla(a, b, z); return [X / dpr, Y / dpr]; },
   seleccionarCastillo: () => seleccionar('castillo'),
-  trazarCastillo: (id: typeof estanciaSel, x0: number, y0: number, x1: number, y1: number, hacer = true) => { if (!pintandoCamino) alternarCaminos(true); trazo = 'castillo'; estanciaSel = id; empezarTramo(x0, y0); tramo!.x1 = x1; tramo!.y1 = y1; cerrarTramo(); const n = AZ.cuantas(estado.eco); if (hacer) confirmarPlan(); return AZ.cuantas(estado.eco) - n; },
+  trazarCastillo: (id: typeof estanciaSel, x0: number, y0: number, x1: number, y1: number, hacer = true) => { if (!pintandoCamino) alternarCaminos(true); trazo = 'castillo'; estanciaSel = id; empezarTramo(x0, y0); TZ.mover(tramo!, x1, y1); cerrarTramo(); const n = AZ.cuantas(estado.eco); if (hacer) confirmarPlan(); return AZ.cuantas(estado.eco) - n; },
   campos: (id: number | null, llenar = false) => { elegirCampos(id); if (llenar) $('bca-llenar').click(); },
-  trazar: (x0: number, y0: number, x1: number, y1: number, tz: TrazoPlan = 'camino') => { if (!pintandoCamino) alternarCaminos(true); trazo = tz; empezarTramo(x0, y0); tramo!.x1 = x1; tramo!.y1 = y1; tramo!.quitar = casillasTramo(tramo!).every(([x, y]) => hayAlgoParaQuitar(x, y)); cerrarTramo(); const n = casillasPlan().length; confirmarPlan(); return n; },
+  trazar: (x0: number, y0: number, x1: number, y1: number, tz: TrazoPlan = 'camino') => { if (!pintandoCamino) alternarCaminos(true); trazo = tz; plan = null; empezarTramo(x0, y0); TZ.mover(tramo!, x1, y1); tramo!.quitar = casillasPlan().every((k) => hayAlgoParaQuitar(...K.deClave(k))); cerrarTramo(); const n = casillasPlan().length; confirmarPlan(); return n; },
   plan: () => ({ plan, coste: costePlan() }),
   sinCalle: () => estado.eco.edificios.filter(sinCalle).map((b) => b.id),
   solido: (x: number, y: number) => solido(x, y), solidoRey: (x: number, y: number) => solidoRey(x, y), enemigo: (x: number, y: number) => C.crearUnidad(estado.mil, 'espadachin' as TipoU, 'horda', x, y, {}).id, vel: (v?: number) => { if (v !== undefined) ponerVelocidad(v); return [velTiempo, RLJ.verDesfase(), ritmo.vivo, alto3]; },
