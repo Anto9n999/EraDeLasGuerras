@@ -13182,8 +13182,7 @@ function actualizarCombate(dt: number) {
         const b = cand[Math.floor(Math.random() * cand.length)];
         if (b) { estado.emerg.incendios.push({ ed: b.id, f: 30 }); avisar(`🔥 ¡Han prendido fuego a ${E.DEF[b.tipo].nombre.toLowerCase()}!`, 'mal'); }
       }
-    } else if (s.tipo === 'rey-muere') {
-      avisar(s.texto);
+    } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length;
       if (soltero && estado.pueblo.reloj < GRACIA_DINASTIA) { // v0.99.268: la primera hora de reinado no se acaba la dinastía
