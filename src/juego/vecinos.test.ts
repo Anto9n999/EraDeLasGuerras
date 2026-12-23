@@ -31,6 +31,8 @@ describe('mundo compartido: vecinas', () => {
     const v = deFila({ user_id: 'u1', jugador: 'Ana', nombre: 'Escamia', x: '512.5', y: 300, nivel: 2, radio: 18, edificios: [{ t: 'casa', x: 510, y: 302, n: 2 }, null, { t: 'granja', x: 'mal' }] });
     expect(v).toMatchObject({ uid: 'u1', jugador: 'Ana', x: 512.5, nivel: 2, radio: 18 });
     expect(v!.edificios).toEqual([{ t: 'casa', x: 510, y: 302, n: 2 }]);
+    const g = deFila({ user_id: 'u3', x: 1, y: 1, rot: 2, edificios: [{ t: 'casa', x: 1, y: 1, n: 1, r: 3 }, { t: 'casa', x: 4, y: 1, n: 1, r: 9 }] })!;
+    expect([g.rot, g.edificios[0].r, g.edificios[1].r, v!.rot]).toEqual([2, 3, undefined, 0]);
     expect(deFila({ user_id: 'u2', x: 'nada', y: 1 })).toBeNull();
     expect(deFila({ x: 1, y: 1 })).toBeNull();
   });

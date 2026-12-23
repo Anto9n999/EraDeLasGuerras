@@ -3,7 +3,10 @@
 /** Distancia mínima entre castillos, en casillas (la misma que el disparador de supabase/esquema.sql). */
 export const DIST_MIN = 480;
 
-export interface EdificioPublico { t: string; x: number; y: number; n: number }
+/** `r`: cuartos de vuelta (sin él, sin girar) */
+export interface EdificioPublico { t: string; x: number; y: number; n: number; r?: number }
+/** Cuartos de vuelta que llegan de fuera (nube u otro navegador): siempre 0, 1, 2 o 3. */
+export const giroDe = (r: unknown): number => { const n = Number(r); return Number.isInteger(n) && n >= 0 && n <= 3 ? n : 0; };
 export interface CiudadPublica {
   uid: string;
   jugador: string;
@@ -17,6 +20,8 @@ export interface CiudadPublica {
   puntos?: number; defensa?: number; riqueza?: Record<string, number>; era?: number; tregua?: number; fundada?: number; /** v0.99.37: juega en modo reto (fuera del PvP) */ reto?: boolean;
   /** v0.99.20: bandera del reino (96 caracteres 0-f) */
   bandera?: string;
+  /** v0.99.445: hacia dónde mira el castillo (cuartos de vuelta) */
+  rot?: number;
 }
 
 /** Primera ciudad ajena demasiado cerca de (x, y), o null si se puede fundar. */
@@ -50,7 +55,7 @@ export function deFila(f: Record<string, unknown>): CiudadPublica | null {
     radio: Math.max(1, Math.min(60, Number(f.radio) || 14)),
     edificios: eds
       .filter((e): e is Record<string, unknown> => !!e && typeof e === 'object')
-      .map((e) => ({ t: String(e.t), x: Number(e.x), y: Number(e.y), n: Number(e.n) || 1 }))
+      .map((e) => ({ t: String(e.t), x: Number(e.x), y: Number(e.y), n: Number(e.n) || 1, ...(giroDe(e.r) ? { r: giroDe(e.r) } : {}) }))
       .filter((e) => Number.isFinite(e.x) && Number.isFinite(e.y)),
     puntos: Math.max(0, Number(f.puntos) || 0),
     defensa: Math.max(0, Number(f.defensa) || 20),
@@ -58,7 +63,7 @@ export function deFila(f: Record<string, unknown>): CiudadPublica | null {
     era: Math.max(1, Math.min(5, Number(f.era) || 1)),
     tregua: f.tregua_hasta ? Date.parse(String(f.tregua_hasta)) || 0 : 0,
     fundada: f.fundada ? Date.parse(String(f.fundada)) || 0 : 0,
-    reto: f.reto === true,
+    reto: f.reto === true, rot: giroDe(f.rot),
     bandera: typeof f.bandera === 'string' && /^[0-9a-f]{96}$/.test(f.bandera) ? f.bandera : undefined,
   };
 }

@@ -132,7 +132,7 @@ import * as V from './juego/vecinos';
 import * as SP from './juego/espionaje';
 import * as ME from './juego/mejorasEra';
 import { valorEra } from './juego/mejorasEra';
-import type { CiudadPublica } from './juego/vecinos';
+import { giroDe, type CiudadPublica } from './juego/vecinos';
 import { Red, MAX_JUGADORES, type EstadoRed, type Mensaje, type Jugador } from './red/p2p';
 import * as D from './juego/diplomacia';
 import * as K from './juego/caminos';
@@ -2015,7 +2015,7 @@ function miCiudadPublica(): N.MiCiudad | null {
   if (!c) return null;
   const eco = estado.eco;
   return {
-    nombre: c.nombre, x: c.x, y: c.y, nivel: c.nivel, radio: c.radio, edificios: eco.edificios.filter((b) => b.obra <= 0 || b.nivel > 1).map((b) => ({ t: b.tipo, x: b.x, y: b.y, n: b.nivel })),
+    nombre: c.nombre, x: c.x, y: c.y, nivel: c.nivel, radio: c.radio, edificios: eco.edificios.filter((b) => b.obra <= 0 || b.nivel > 1).map((b) => ({ t: b.tipo, x: b.x, y: b.y, n: b.nivel, ...(b.rot ? { r: b.rot } : {}) })), rot: c.rot ?? 0,
     // v0.19: lo que ven los demás para la clasificación y para asaltarte sin conexión (recursos redondeados a decenas)
     puntos: misPuntos(), defensa: miDefensa(), era: E.eraDe(eco), bandera: miBandera(), reto: estado.retos.reglas.length > 0,
     riqueza: Object.fromEntries(E.RECURSOS_BASE.map((r) => [r, Math.floor(eco.rec[r] / 10) * 10])),
@@ -10615,7 +10615,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   const enV = (x: number, y: number) => (v3 ? Math.abs(x - cam.x) < VE3 && Math.abs(y - cam.y) < VE3 : Math.abs(x - cam.x) < vW && y > vT && y < vB);
   const letrero = (y: number, f: () => void, g = true) => { if (v3) encima3D.push(f); else objs.push({ y, g, f }); }; // en 3D el edificio es un modelo (buscarSitios3D) y aquí queda su letrero
   for (const v of ajenas) {
-    if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF && enV(e.x, e.y + 2)) objs.push({ y: e.y + 2, ed: { tipo: e.t, x: e.x, y: e.y }, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1 }, 1, v.era ?? 1) }); });
+    if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF && enV(e.x, e.y + 2)) objs.push({ y: e.y + 2, ed: { tipo: e.t, x: e.x, y: e.y, rot: giroDe(e.r) }, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1, rot: giroDe(e.r) }, 1, v.era ?? 1) }); });
     letrero(v.y + 1.5, () => dibujarCastilloAjeno(v));
   }
   objs.push({ y: 1e9, f: dibujarPistas });
@@ -10902,7 +10902,7 @@ function buscarSitios3D(lejos = false, alc = VE3 + 6): SitioMapa[] { // lejos: p
   for (const q of hieloVisibles()) cerca(ciudad3D('hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, ahora), RH.RADIO_HIELO[q.rango]));
   for (const q of reinosVisibles()) cerca(ciudad3D('reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, ahora)));
   for (const p of topoVisibles()) cerca(ciudad3D(TOPO.FACCION, p.x, p.y, p.capital ? 'capital' : 'ciudad', TOPO.conquistada(estado.z5.topo, p.clave), TOPO.radio(p)));
-  for (const v of vecinasEnVista()) { if (!visto(v.x, v.y)) continue; const q = rectDeCastillo(v.x, v.y, v.nivel), m: SitioMapa['l'] = v.nivel <= 3 ? [['salon', 0, -24], ...ANTORCHAS3] : q.w < 7 ? [['r_torreon', 0, 0], ['r_te_pico_g', 0, 0, 130]] : [['r_castillo', 0, 0], ['r_te_pico_g', 0, -34, 130], ...[-134, 134].flatMap((a) => [-106, 106].map((b): SitioMapa['l'][0] => ['r_te_pico_t', a, b, 100]))]; pon(`cas:${v.x},${v.y}`, m, q.x + q.w / 2, q.y + q.h / 2, ['#8e929c', '#3a5aa8', '#c8a040'], 2, 0); }
+  for (const v of vecinasEnVista()) { if (!visto(v.x, v.y)) continue; const g = giroDe(v.rot), q = rectDeCastillo(v.x, v.y, v.nivel, g), m: SitioMapa['l'] = v.nivel <= 3 ? [['salon', 0, -24], ...ANTORCHAS3] : q.w < 7 ? [['r_torreon', 0, 0], ['r_te_pico_g', 0, 0, 130]] : [['r_castillo', 0, 0], ['r_te_pico_g', 0, -34, 130], ...[-134, 134].flatMap((a) => [-106, 106].map((b): SitioMapa['l'][0] => ['r_te_pico_t', a, b, 100]))]; pon(`cas:${v.x},${v.y},${g}`, m.map(([n, a, b, h, r]): SitioMapa['l'][0] => [n, ...girado(a, b, g), h ?? 0, ((r ?? 0) + g) & 3]), q.x + q.w / 2, q.y + q.h / 2, ['#8e929c', '#3a5aa8', '#c8a040'], 2, 0); }
   for (const m of maravillasVisibles()) { const em = estadoMaravilla(m.clave), h = em.dueno ? 1 : Math.min(1, em.lider / MV.META); pon(m.clave, h >= 1 ? 'r_m_' + m.tipo : [['r_cimiento', 0, 0], ...(h > 0 ? [['r_m_' + m.tipo, 0, 0] as [string, number, number]] : [])], m.x, m.y, ['#a8a49c', '#6a4a2a', '#c8a040'], 3, 0); if (h < 1) L[L.length - 1].corte = 14 + Math.round(h * 20) * 12; }
   for (const l of puertosVisibles()) pon('puerto' + l.x + ',' + l.y, [['r_puertolibre', 0, 0], ...(M.esAgua(M.tipoEn(Math.floor(l.x), Math.floor(l.y + 2.4))) ? [['r_velas', 0, 0] as [string, number, number]] : [])], l.x, l.y, ['#c8a878', '#8a3a2a', '#c83a3a'], 5, 0);
   for (const p of pasosVisibles()) pon(p.clave, 'r_paso', p.x, p.y, ['#8a8680', '#5e5b57', colorPaso(duenosPasos.get(p.clave)?.dueno)], 1, 0);
@@ -11405,7 +11405,7 @@ function dibujarCastilloAjeno(v: CiudadPublica) {
   const s = cam.s;
   const [cx, cy] = aPantalla(cam, v.x, v.y);
   if (s >= 5) {
-    const k = (s / TS) * CASTILLO_K, sp = castilloDe(v.nivel), rv = rectDeCastillo(v.x, v.y, v.nivel), [mx] = aPantalla(cam, rv.x + rv.w / 2, v.y);
+    const k = (s / TS) * CASTILLO_K, sp = castilloDe(v.nivel), rv = rectDeCastillo(v.x, v.y, v.nivel, giroDe(v.rot)), [mx] = aPantalla(cam, rv.x + rv.w / 2, v.y);
     if (!antes3D) ctx.drawImage(sp, Math.round(mx - (sp.width / 2) * k), Math.round(cy + 1.5 * s - (sp.height - 2) * k), Math.round(sp.width * k), Math.round(sp.height * k));
     if (v.bandera && BS.valida(v.bandera)) dibujarBandera(v.bandera, mx + (sp.width / 2 + 3) * k, cy + 1.5 * s - 4 * k, k, 44 + v.nivel * 2); // v0.99.20
     rotulo(`${v.nombre} · nv ${v.nivel}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#cfe6ff');
