@@ -11,18 +11,32 @@ OJ={'arcana':('magenta',[48,48,6,5,2],[69,46,6,5,2]),'dama_ambar':('ambar',[50,4
 'dama_laton':('pizarra',[48,47,6,5,3],[70,44,6,4,3]),'dama_legion2':('castano',[43,45,5,4,2],[62,44,6,4,2]),'dama_marfil2':('azul',[48,48,5,5,2],[67,45,6,5,3]),
 'dama_sal':('turquesa',[49,47,5,4,3],[69,44,5,5,3]),'dama_tormenta':('celeste',[48,49,5,4,2],[68,47,5,4,3]),'dama_vapor':('verde',[42,51,5,4,2],[65,48,6,5,3]),
 'norte_aurora2':('violeta',[48,51,5,5,3],[70,48,6,5,3]),'norte_colmillo2':('celeste',[48,48,5,5,3],[68,47,6,5,3]),'norte_escarcha':('hielo',[50,52,5,4,2],[69,50,5,4,2]),
-'norte_mamut2':('verde',[46,47,5,5,3],[67,45,6,5,3])}
+'norte_mamut2':('verde',[46,47,5,5,3],[67,45,6,5,3]),
+'corte_pueblo':('castano',[46,46,5,4,3],[67,46,5,5,3]),'corte_pueblo_b':('castano',[48,47,5,4,3],[69,46,5,4,3]),'corte_mercader':('verde',[47,52,5,4,2],[67,50,5,4,3]),
+'corte_mercader_b':('ambar',[47,46,5,4,3],[69,44,5,4,3]),'corte_noble':('gris',[48,45,5,4,2],[68,43,5,4,3]),'corte_noble_b':('azul',[48,50,5,4,1],[66,48,5,5,2]),
+'corte_sabia':('castano',[47,51,5,4,3],[69,49,6,5,3]),'corte_extranjera':('violeta',[47,47,5,4,2],[67,45,6,4,2]),'corte_cautiva_salinas':('celeste',[45,49,5,6,3],[67,46,6,6,3]),
+'corte_cautiva_brisa':('azul',[49,42,5,4,1],[68,40,5,4,2]),'corte_cautiva_coral':('castano',[45,51,5,5,3],[67,50,5,4,3]),'corte_cautiva_perla':('castano',[49,51,5,4,3],[69,49,5,5,3]),
+'corte_cautiva_marea':('verde',[47,49,5,4,2],[67,48,5,4,3]),
+'corte_veterano2':('ambar',[49,40,5,5,2],[68,38,5,5,2]),'corte_cautiva_ondina2':('jade',[49,43,5,4,1],[68,41,5,4,3]),'corte_mercader2':('verde',[50,52,5,4,1],[69,50,5,4,3]),
+'corte_cautiva_ancla2':('gris',[48,47,5,4,3],[66,45,6,4,2]),
+'corte_cautiva_faro2':('ambar',[51,42,5,5,1],[70,41,5,4,3]),
+#FIN_OJ
+}
 LIMPIA={'dama_legion2':[(66,40,71,45,'rojo','#0a0408')],'dama_draconis2':[(51,48,55,62,.35,None)],'dama_tormenta':[(54,50,56,56,.45,None)]}
+import os,json
+def extra(i):   # retoques apuntados con cadena.py, uno por archivo
+    f=f'ojos_d/{i}.json'; return json.load(open(f)) if os.path.exists(f) else {}
 h=lambda s:np.array([int(s[i:i+2],16) for i in(1,3,5)])
 def retocar(i,im):
     A=np.array(im.convert('RGB')).astype(int); L=lambda p:(p@[.3,.59,.11])/255
-    for x0,y0,x1,y1,u,c in LIMPIA.get(i,[]):
+    E=extra(i)
+    for x0,y0,x1,y1,u,c in E.get('limpia',LIMPIA.get(i,[])):
         R=A[y0:y1,x0:x1]; m=(R[...,0]>170)&(R[...,1]<90) if u=='rojo' else L(R)<u
         if c is None: q,n=np.unique(R[~m],axis=0,return_counts=True); t=q[n.argsort()[-1]]; c2=(t*[.9,.8,.78]).astype(int)
         else: c2=h(c)
         R[m]=c2
-    if i in OJ:
-        col,*ojos=OJ[i]; o,m,l=map(h,T[col])
+    if i in OJ or 'ojos' in E:
+        col,*ojos=E.get('ojos') or OJ[i]; o,m,l=map(h,T[col])
         for x,y,w,H,s in ojos:
             for a in range(1,s+1):                                                # blanco del ojo, con la sombra del párpado arriba
                 for b in range(1,H):
@@ -37,4 +51,5 @@ def retocar(i,im):
             A[y+1,x+1]=(255,255,255)
             if H>5: A[y+2,x+1]=(255,255,255)
             if H>4: A[y+H-2,x+w-2]=(l+255)//2
+    for x,y,w,H,c in E.get('pinta',[]): A[y:y+H,x:x+w]=h(c)
     return Image.fromarray(A.astype('uint8'))

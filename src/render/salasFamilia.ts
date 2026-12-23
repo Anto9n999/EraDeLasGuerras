@@ -25,7 +25,7 @@ export function claveHijo(h: Hijo): string {
 export function tenir(d: Uint8ClampedArray, color: string) {
   const n = parseInt(color.slice(1, 7), 16), P = [(n >> 16) & 255, (n >> 8) & 255, n & 255], lp = Math.max(24, P[0] * 0.3 + P[1] * 0.59 + P[2] * 0.11);
   for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], g = d[i + 1], b = d[i + 2]; if (!d[i + 3] || b < 40 || b < r * 1.45 || b < g * 1.12 || b - Math.min(r, g) < 34) continue;
+    const r = d[i], g = d[i + 1], b = d[i + 2]; if (!d[i + 3] || b < 40 || b < r * 1.45 || b - r < 34 || g > b * 1.08 || (g > b * 0.89 && b - r < 90)) continue; // azul y sus brillos celestes; los grises y verdes no
     const l = (r * 0.3 + g * 0.45 + b * 0.25) / 92, k = l < 1 ? l : 1 + (l - 1) * 0.55; for (let j = 0; j < 3; j++) { const v = P[j] * k; d[i + j] = v > 255 ? 255 : v + (l > 1.25 ? (255 - v) * Math.min(0.4, (l - 1.25) * 0.4) : 0) + (l < 0.6 ? lp * 0.02 : 0); }
   }
 }

@@ -1,5 +1,19 @@
 [
 {
+"id": "sala_noche",
+"seed": 22,
+"w": 1152,
+"h": 464,
+"prompt": "Pixel art scene illustration, 16-bit adventure game background, limited palette, crisp square pixels, wide composition. Private chamber of a medieval castle at night, dark warm stone walls with tapestries, one big stone fireplace with a bright fire in the center, gothic pointed windows with full moon and starry night sky, two carved wooden high-backed chairs with furs, wooden shelves with old leather books, iron candle stands with lit candles, blue carpet, wide empty floor in the lower half, cozy firelight, no people. No text, no border."
+},
+{
+"id": "sala_trono",
+"seed": 21,
+"w": 1152,
+"h": 464,
+"prompt": "Pixel art scene illustration, 16-bit adventure game background, limited palette, crisp square pixels, wide composition. Medieval fantasy castle throne room, light grey stone walls with thick pillars, red banners with golden dragons hanging from the walls, tall gothic pointed windows with blue sky and mountains outside, two carved golden thrones with red velvet side by side in the center on a low stone step, two stone dragon statues, iron ring chandelier with candles, long red carpet, wide empty stone floor in the lower half, soft daylight with clear contrast and rich colours, no people. No text, no border."
+},
+{
 "id": "esc_nacimiento",
 "seed": 11,
 "w": 1152,
@@ -7,59 +21,14 @@
 "prompt": "Pixel art scene illustration, 16-bit adventure game cutscene, limited palette, chunky crisp square pixels, cinematic wide composition, clear well lit scene with rich colours and visible details, the picture fills the whole frame edge to edge without dark borders. Royal bedroom by candlelight, a wooden cradle with a sleeping newborn baby wrapped in white cloth in the center; on the left the father, a king with gold crown, short brown beard and red cloak; on the right the mother, a queen with long blonde hair, small gold tiara and a long blue dress, both smiling at the baby. No text."
 },
 {
-"id": "corte_veterano",
+"id": "hijo_joven3",
 "seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Daughter of a veteran captain, adult of 27, short brown hair, hazel eyes, brave smile, leather jacket over chainmail with a red scarf. Background: barracks yard. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Young prince, adult man of 20, wavy bright pure blue hair, brown eyes, gentle, white shirt and dark green vest with a book emblem. Background: palace hall. Head and shoulders, face large and centered, three quarter view, clear bright eyes, strong light from upper left. No text."
 },
 {
-"id": "corte_sabia",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Court scholar woman, adult of 29, black hair in a loose bun with a quill, round golden glasses, brown eyes, curious smile, dark blue scholar robe with white collar. Background: library shelves. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
-},
-{
-"id": "corte_extranjera",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Foreign court lady, adult of 27, long dark hair with a silver veil, brown skin, violet eyes, turquoise and silver gown with high collar. Background: white domed palace. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
-},
-{
-"id": "corte_cautiva_ondina",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Ondina, shipowner's daughter, adult of 27, wavy light brown hair with small shells, sea green eyes, sea blue dress with high white collar. Background: marina with sail ships. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
-},
-{
-"id": "corte_cautiva_salinas",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Salmira, count's daughter, adult of 26, platinum white hair in a braid, blue eyes, white and pale pink dress with high collar. Background: white salt flats at sunset. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
-},
-{
-"id": "corte_cautiva_brisa",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Marchioness Brisa, adult of 30, copper red hair blown by wind, blue eyes, confident, dark green captain coat with golden buttons. Background: shipyard with a wooden hull. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
-},
-{
-"id": "corte_cautiva_coral",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Coralina, baron's daughter, adult of 26, black hair with a red coral comb, brown eyes, coral red dress with high collar, pearl necklace. Background: reef lagoon. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
-},
-{
-"id": "corte_cautiva_perla",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Countess Perla, adult of 28, honey blonde curly hair, brown eyes, joyful smile, pearl white dress with high collar and pearl diadem. Background: seaside festival with lanterns. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
-},
-{
-"id": "corte_cautiva_ancla",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Anclara, admiral's daughter, adult of 27, dark brown hair in a ponytail, grey eyes, determined, navy uniform with silver epaulettes. Background: warship deck. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
-},
-{
-"id": "corte_cautiva_marea",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Marea, island gardener, adult of 27, long dark curly hair with tropical flowers, dark skin, green eyes, leaf green dress with high collar. Background: hanging gardens over the sea. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
-},
-{
-"id": "corte_cautiva_faro",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Lucerna, viscount's daughter, adult of 26, light blonde short hair, amber eyes, attentive, yellow raincoat cloak over a grey dress. Background: lighthouse lamp room at night. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+"id": "hijo_bebe2",
+"seed": 5,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Newborn infant baby only a few months old lying in a wooden cradle, big round bald head with only one tiny tuft of bright pure blue hair, chubby round cheeks, big brown eyes, tiny nose, toothless happy smile, tightly swaddled in a white and gold blanket. Background: warm palace nursery, golden light. Face large and centered, clear bright eyes, strong light from upper left. No text."
 },
 {
 "id": "hijo_bebe",
@@ -95,11 +64,6 @@
 "id": "hijo_joven2",
 "seed": 3,
 "prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Young prince, adult man of 22, long tied bright pure blue hair, brown eyes, light beard, brave, steel gorget and brown leather coat. Background: palace hall. Head and shoulders, face large and centered, three quarter view, clear bright eyes, strong light from upper left. No text."
-},
-{
-"id": "hijo_joven3",
-"seed": 3,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Young prince, adult man of 20, wavy bright pure blue hair, brown eyes, gentle, white shirt and dark green vest with a book emblem. Background: palace hall. Head and shoulders, face large and centered, three quarter view, clear bright eyes, strong light from upper left. No text."
 },
 {
 "id": "hijo_dama1",
@@ -289,7 +253,7 @@
 "seed": 3,
 "w": 512,
 "h": 768,
-"ref": "crudo/corte_mercader.png",
+"ref": "crudo/corte_mercader2.png",
 "prompt": "The same character as in the picture. Full body from head to feet standing upright, whole figure visible with empty space above the head and below the shoes, centered, three quarter view, same face, same hair, same colours, long modest clothing. Plain solid flat white background, no shadow, no scenery. Pixel art game character, limited palette, crisp square pixels, thick dark outline. No text."
 },
 {
@@ -321,7 +285,7 @@
 "seed": 3,
 "w": 512,
 "h": 768,
-"ref": "crudo/corte_veterano.png",
+"ref": "crudo/corte_veterano2.png",
 "prompt": "The same character as in the picture. Full body from head to feet standing upright, whole figure visible with empty space above the head and below the shoes, centered, three quarter view, same face, same hair, same colours, long modest clothing. Plain solid flat white background, no shadow, no scenery. Pixel art game character, limited palette, crisp square pixels, thick dark outline. No text."
 },
 {
@@ -345,7 +309,7 @@
 "seed": 3,
 "w": 512,
 "h": 768,
-"ref": "crudo/corte_cautiva_ondina.png",
+"ref": "crudo/corte_cautiva_ondina2.png",
 "prompt": "The same character as in the picture. Full body from head to feet standing upright, whole figure visible with empty space above the head and below the shoes, centered, three quarter view, same face, same hair, same colours, long modest clothing. Plain solid flat white background, no shadow, no scenery. Pixel art game character, limited palette, crisp square pixels, thick dark outline. No text."
 },
 {
@@ -385,7 +349,7 @@
 "seed": 3,
 "w": 512,
 "h": 768,
-"ref": "crudo/corte_cautiva_ancla.png",
+"ref": "crudo/corte_cautiva_ancla2.png",
 "prompt": "The same character as in the picture. Full body from head to feet standing upright, whole figure visible with empty space above the head and below the shoes, centered, three quarter view, same face, same hair, same colours, long modest clothing. Plain solid flat white background, no shadow, no scenery. Pixel art game character, limited palette, crisp square pixels, thick dark outline. No text."
 },
 {
@@ -401,16 +365,16 @@
 "seed": 3,
 "w": 512,
 "h": 768,
-"ref": "crudo/corte_cautiva_faro.png",
+"ref": "crudo/corte_cautiva_faro2.png",
 "prompt": "The same character as in the picture. Full body from head to feet standing upright, whole figure visible with empty space above the head and below the shoes, centered, three quarter view, same face, same hair, same colours, long modest clothing. Plain solid flat white background, no shadow, no scenery. Pixel art game character, limited palette, crisp square pixels, thick dark outline. No text."
 },
 {
 "id": "fig_hijo_bebe",
 "seed": 3,
 "w": 512,
-"h": 768,
-"ref": "crudo/hijo_bebe.png",
-"prompt": "The same character as in the picture. A baby sitting on a red cushion wrapped in the blanket. Full body from head to feet standing upright, whole figure visible with empty space above the head and below the shoes, centered, three quarter view, same face, same hair, same colours, long modest clothing. Plain solid flat white background, no shadow, no scenery. Pixel art game character, limited palette, crisp square pixels, thick dark outline. No text."
+"h": 512,
+"ref": "crudo/hijo_bebe2.png",
+"prompt": "The same baby as in the picture, newborn infant with one tiny tuft of bright pure blue hair, tightly swaddled in a white and gold blanket, lying inside a small wooden rocking cradle seen from the side in three quarter view. Whole cradle visible, centered, empty space around. Plain solid flat white background, no shadow, no scenery. Pixel art game sprite, limited palette, crisp square pixels, thick dark outline. No text."
 },
 {
 "id": "fig_hijo_nino1",
@@ -493,254 +457,422 @@
 "prompt": "The same character as in the picture. Full body from head to feet standing upright, whole figure visible with empty space above the head and below the shoes, centered, three quarter view, same face, same hair, same colours, long modest clothing. Plain solid flat white background, no shadow, no scenery. Pixel art game character, limited palette, crisp square pixels, thick dark outline. No text."
 },
 {
+"id": "rey_largo",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: his hair is now long, loose and straight, bright pure blue, falling behind and over the shoulders on both sides of the neck, ears covered."
+},
+{
+"id": "rey_calvo",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: his head is now completely shaved and bald, smooth skin scalp, no hair on the head, only the bright pure blue eyebrows remain."
+},
+{
+"id": "rey_rizado",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: his hair is now short, thick and very curly, bright pure blue ringlets all over the head."
+},
+{
+"id": "rey_coleta",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: his bright pure blue hair is now combed back and tied in a long ponytail that falls over his left shoulder in front of the white fur collar."
+},
+{
+"id": "rey_bigote",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: he now has a thick well groomed bright pure blue moustache, chin and cheeks clean shaven."
+},
+{
+"id": "rey_perilla",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: he now has a short pointed bright pure blue goatee on the chin and a thin moustache, cheeks clean shaven."
+},
+{
+"id": "rey_barba",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: he now has a full short trimmed bright pure blue beard covering jaw, cheeks and chin, with moustache."
+},
+{
+"id": "rey_larga",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: he now has a very long thick bright pure blue wizard beard falling down over the chest, with moustache."
+},
+{
+"id": "rey_corona",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: he now wears a big ornate royal golden crown with red rubies on the head, over the hair, fully visible inside the picture."
+},
+{
+"id": "rey_diadema",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: he now wears a thin silver circlet across the forehead with one glowing cyan crystal in the middle."
+},
+{
+"id": "rey_cuernos",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: two curved ivory dragon horns now grow from the top of his head through the hair, fully visible inside the picture."
+},
+{
+"id": "rey_parche",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: he now wears a black leather eye patch over the eye on the right side of the picture, with a thin black strap around the head."
+},
+{
+"id": "rey_gafas",
+"seed": 7,
+"ref": "crudo/rey_baseB.png",
+"prompt": "Same pixel art portrait, same character, same face, same pose, same clothes, same background, same colors, same framing. Change only this: he now wears round steampunk brass goggles with pale glass lenses over both eyes, with a brown leather strap."
+},
+{
+"id": "rey_baseA",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval fantasy hero king, handsome man of 30, short neat bright pure blue hair, bright pure blue eyebrows, clean shaven smooth face, brown eyes, noble calm look, no crown, nothing on the head, bright pure green royal tunic and cloak with golden trim, white fur collar and round golden clasp. Background: warm cream castle hall with plain red banners, no blue and no green in the background. Head and shoulders, face large and centered, three quarter view, some empty space above the head, clear bright eyes, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "rey_baseB",
+"seed": 8,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval fantasy hero king, handsome man of 30, short neat bright pure blue hair, bright pure blue eyebrows, clean shaven smooth face, brown eyes, noble calm look, no crown, nothing on the head, bright pure green royal tunic and cloak with golden trim, white fur collar and round golden clasp. Background: warm cream castle hall with plain red banners, no blue and no green in the background. Head and shoulders, face large and centered, three quarter view, some empty space above the head, clear bright eyes, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_faro2",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Lucerna, medieval viscount's daughter, adult of 26, light blonde short hair, amber eyes, attentive, mustard yellow wool medieval cloak with hood and a bronze clasp over a grey velvet gown with high lace collar. Background: old stone lighthouse lamp room at night with a big brass lantern and starry sea. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_veterano2",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Daughter of a veteran medieval captain, adult of 27, short brown hair, hazel eyes, brave smile, polished steel gorget over a chainmail coat and a brown quilted gambeson, red wool cape. Background: medieval castle training yard with stone walls, wooden palisade and red pennants. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_ondina2",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Ondina, medieval shipowner's daughter, adult of 27, wavy light brown hair with small shells, sea green eyes, sea blue velvet medieval gown with golden embroidery and high white lace collar. Background: medieval harbour with big wooden galleons with white sails. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_mercader2",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Rich medieval merchant's daughter, adult of 27, dark brown hair in an elegant bun with golden pins, green eyes, confident smile, teal brocade dress with high golden collar. Background: medieval stone harbour with wooden sailing ships, cloth bales and barrels, half timbered houses. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_ancla2",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Anclara, admiral's daughter, adult of 27, dark brown hair in a ponytail, grey eyes, determined, navy blue 18th century naval coat with silver epaulettes and high collar. Background: wooden deck of an old galleon with ropes, mast, white sails and wooden steering wheel. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_veterano",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Daughter of a veteran captain, adult of 27, short brown hair, hazel eyes, brave smile, leather jacket over chainmail with a red scarf. Background: barracks yard. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_sabia",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Court scholar woman, adult of 29, black hair in a loose bun with a quill, round golden glasses, brown eyes, curious smile, dark blue scholar robe with white collar. Background: library shelves. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_extranjera",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Foreign court lady, adult of 27, long dark hair with a silver veil, brown skin, violet eyes, turquoise and silver gown with high collar. Background: white domed palace. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_ondina",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Ondina, shipowner's daughter, adult of 27, wavy light brown hair with small shells, sea green eyes, sea blue dress with high white collar. Background: marina with sail ships. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_salinas",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Salmira, count's daughter, adult of 26, platinum white hair in a braid, blue eyes, white and pale pink dress with high collar. Background: white salt flats at sunset. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_brisa",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Marchioness Brisa, adult of 30, copper red hair blown by wind, blue eyes, confident, dark green captain coat with golden buttons. Background: shipyard with a wooden hull. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_coral",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Coralina, baron's daughter, adult of 26, black hair with a red coral comb, brown eyes, coral red dress with high collar, pearl necklace. Background: reef lagoon. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_perla",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Countess Perla, adult of 28, honey blonde curly hair, brown eyes, joyful smile, pearl white dress with high collar and pearl diadem. Background: seaside festival with lanterns. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_ancla",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Anclara, admiral's daughter, adult of 27, dark brown hair in a ponytail, grey eyes, determined, navy uniform with silver epaulettes. Background: warship deck. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_marea",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Marea, island gardener, adult of 27, long dark curly hair with tropical flowers, dark skin, green eyes, leaf green dress with high collar. Background: hanging gardens over the sea. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
+"id": "corte_cautiva_faro",
+"seed": 3,
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lady Lucerna, viscount's daughter, adult of 26, light blonde short hair, amber eyes, attentive, yellow raincoat cloak over a grey dress. Background: lighthouse lamp room at night. Head and shoulders, face large and centered, three quarter view, modest high-necked clothing, clear bright eyes, elegant detailed face, strong light from upper left with cool shadows. No text."
+},
+{
 "id": "saga_preso",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Old pirate prisoner, man of 50, tan weathered skin, long dark matted hair and beard, black eye patch, scar, torn brown shirt. Background: dungeon cell with moonlight. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Old pirate prisoner, man of 50, tan weathered skin, long dark matted hair and beard, black eye patch, scar, torn brown shirt. Background: dungeon cell with moonlight. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_tadeo",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Tadeo, old retired sailor, man of 75, white short hair and beard, wrinkles, worn grey blue sweater. Background: warm tavern. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Tadeo, old retired sailor, man of 75, white short hair and beard, wrinkles, worn blue wool medieval fisherman tunic with a hood. Background: warm tavern. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_isaura",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Isaura, legendary retired pirate captain, woman of 70, tan wrinkled skin, long silver braid, teal eyes, gold hoop earrings, black coat with white collar. Background: sunny sea. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Isaura, legendary retired pirate captain, woman of 70, tan wrinkled skin, long silver braid, teal eyes, gold hoop earrings, black coat with white collar. Background: sunny sea. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_lastre",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Amaro Lastre, cruel navy captain, man of 55, grey hair and moustache, black tricorne hat with gold trim, dark navy uniform with gold buttons, scar. Background: ship deck at dusk. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Amaro Lastre, cruel navy captain, man of 55, grey hair and moustache, black tricorne hat with gold trim, dark navy uniform with gold buttons, scar. Background: ship deck at dusk. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_viuda",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. The Widow, pale pirate captain woman of 45, black hair in a bun, black tricorne with veil, tired grey eyes, black uniform with silver buttons. Background: grey fog and ship masts. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. The Widow, pale pirate captain woman of 45, black hair in a bun, black tricorne with veil, tired grey eyes, black uniform with silver buttons. Background: grey fog and ship masts. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_ilse",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Ilse, young adult scholar explorer woman of 30, copper ponytail, round glasses, green eyes, blue travel cloak with cream scarf. Background: snowy mountains. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Ilse, young adult scholar explorer woman of 30, copper ponytail, round glasses, green eyes, blue travel cloak with cream scarf. Background: snowy mountains. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_chaman",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Blind tribal elder shaman woman of 80, dark tan wrinkled skin, white braids, pale blind eyes, ochre face paint, fur cloak, bone necklace. Background: hide tent with fire. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Blind tribal elder shaman woman of 80, dark tan wrinkled skin, white braids, pale blind eyes, ochre face paint, fur cloak, bone necklace. Background: hide tent with fire. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_vidente",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Old hooded aurora seer, man of 80, pale skin, white beard, violet eyes, dark teal hooded robe with glowing mint runes. Background: green aurora night. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Old hooded aurora seer, man of 80, pale skin, white beard, violet eyes, dark teal hooded robe with glowing mint runes. Background: green aurora night. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_cinco",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Survivor of a forgotten kingdom, woman of 60, tan skin, messy ash white hair, orange eyes, ragged brown shawl with orange embroidery. Background: ember lit dark cell. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Survivor of a forgotten kingdom, woman of 60, tan skin, messy ash white hair, orange eyes, ragged brown shawl with orange embroidery. Background: ember lit dark cell. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_borrador",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. The Eraser, mysterious agent with smooth blank white porcelain mask with two black eye holes, dark grey hood and cloak. Background: cold grey mist. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. The Eraser, mysterious agent with smooth blank white porcelain mask with two black eye holes, dark grey hood and cloak. Background: cold grey mist. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_rezongo",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Humanoid creature, mix of mole, reptile and ant: brown fur mole snout, green scales on cheeks, insect antennae, yellow eyes with miner goggles, ragged miner vest. Background: earth tunnel with lantern. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Humanoid creature, mix of mole, reptile and ant: brown fur mole snout, green scales on cheeks, insect antennae, yellow eyes with miner goggles, ragged miner vest. Background: earth tunnel with lantern. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_madre",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Matriarch creature, mix of mole, reptile and ant: reddish fur, mole snout, scales, insect antennae, kind amber eyes, white hair bun, orange chitin dress with golden necklace. Background: warm nest cave with candles. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Matriarch creature, mix of mole, reptile and ant: reddish fur, mole snout, scales, insect antennae, kind amber eyes, white hair bun, orange chitin dress with golden necklace. Background: warm nest cave with candles. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_obrero",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Tired worker creature, mix of mole, reptile and ant: brown fur mole snout, scales, insect antennae, miner helmet with lamp, sleepy eyes. Background: dark mine. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Tired worker creature, mix of mole, reptile and ant: brown fur mole snout, scales, insect antennae, miner helmet with lamp, sleepy eyes. Background: dark mine. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_voz",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Sinister courtier creature, mix of mole, reptile and ant: dark purple fur mole snout, scales, insect antennae, glowing lime eyes, crimson hooded robe with golden collar. Background: dark throne hall. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Sinister courtier creature, mix of mole, reptile and ant: dark purple fur mole snout, scales, insect antennae, glowing lime eyes, crimson hooded robe with golden collar. Background: dark throne hall. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "saga_rey",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. The King, the hero, man of 32, brown short hair and trimmed beard, blue eyes, golden crown, red royal cloak with fur and gold clasp, noble calm look. Background: castle hall with red banners. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. The King, the hero, man of 32, brown short hair and trimmed beard, blue eyes, golden crown, red royal cloak with fur and gold clasp, noble calm look. Background: castle hall with red banners. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_marfil_corvan",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Corvan, exiled prince turned beggar, man of 27, ivory blonde short hair, blue eyes, scar, tired eyes, ragged grey clothes. Background: ruined alley. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Corvan, exiled prince turned beggar, man of 27, ivory blonde short hair, blue eyes, scar, tired eyes, ragged grey clothes. Background: ruined alley. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_marfil_viejo",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Old king of Ivory, man of 75, white hair and beard, blue eyes, golden crown, white and gold cloak. Background: white marble hall. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Old king of Ivory, man of 75, white hair and beard, blue eyes, golden crown, white and gold cloak. Background: white marble hall. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_escudo_senescal",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Seneschal of the Order, bald man of 60, grey moustache, steel armour with blue tabard. Background: stone fortress. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Seneschal of the Order, bald man of 60, grey moustache, steel armour with blue tabard. Background: stone fortress. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_jade_abad",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Kind bald monk abbot, man of 70, orange robe and wooden bead necklace. Background: green monastery garden. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Kind bald monk abbot, man of 70, orange robe and wooden bead necklace. Background: green monastery garden. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_jade_enfermo",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Sick villager, man of 35, pale yellowish skin, dark circles under the eyes, brown rags. Background: dim infirmary. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Sick villager, man of 35, pale yellowish skin, dark circles under the eyes, brown rags. Background: dim infirmary. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_sal_maestre",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Salt guild master, bald tan man of 60, grey beard, blue cloak with gold chain. Background: harbour. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Salt guild master, bald tan man of 60, grey beard, blue cloak with gold chain. Background: harbour. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_sal_contable",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Skinny accountant, man of 40, dark combed hair, monocle, grey suit with white collar. Background: office with sacks of salt. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Skinny accountant, man of 40, dark combed hair, monocle, grey doublet with white ruff collar. Background: office with sacks of salt. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_vapor_consul",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Steam Republic consul, man of 50, black top hat, big black moustache, dark suit with brass buttons. Background: council room with gears. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Steam Republic consul, man of 50, black top hat, big black moustache, dark Victorian frock coat with brass buttons. Background: council room with gears. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_vapor_general",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Steam general, bald man of 60, huge grey moustache, monocle, scar, brown uniform with brass medals. Background: airship hangar. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Steam general, bald man of 60, huge grey moustache, monocle, scar, brown uniform with brass medals. Background: airship hangar. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_ambar_decana",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Dean of merchants, elegant woman of 70, white hair bun, amber necklace, orange red gown. Background: rich hall. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Dean of merchants, elegant woman of 70, white hair bun, amber necklace, orange red gown. Background: rich hall. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_ambar_socio",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Greedy merchant partner, man of 45, black slick hair, thin moustache, monocle, brown and gold suit. Background: coin vault. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Greedy merchant partner, man of 45, black slick hair, thin moustache, monocle, brown and gold brocade doublet. Background: coin vault. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_ceniza_gharr",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Gharr, ferocious warlord of the ash clan, man of 50, burnt tan skin, long black hair and beard, red war paint, scars, orange eyes, bone armour. Background: volcano. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Gharr, ferocious warlord of the ash clan, man of 50, burnt tan skin, long black hair and beard, red war paint, scars, orange eyes, bone armour. Background: volcano. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_ceniza_chaman",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Ash clan shaman woman of 65, dark tan skin, white long hair with feathers, orange face paint, ragged grey robe. Background: ember smoke. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Ash clan shaman woman of 65, dark tan skin, white long hair with feathers, orange face paint, ragged grey robe. Background: ember smoke. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_laton_herrero",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Burly bald blacksmith, man of 50, brown beard, goggles, leather apron. Background: forge. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Burly bald blacksmith, man of 50, brown beard, goggles, leather apron. Background: forge. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_laton_capataz",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Cruel foundry foreman, man of 45, black hair, moustache, scar, dark uniform with brass. Background: smokestacks. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Cruel foundry foreman, man of 45, black hair, moustache, scar, dark uniform with brass. Background: smokestacks. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_brea_baron",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Fat tar baron, bald man of 55, black top hat, moustache, monocle, black coat with orange lining. Background: oil lamps. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Fat tar baron, bald man of 55, black top hat, moustache, monocle, black coat with orange lining. Background: oil lamps. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_brea_baron2",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Thin tar baron, man of 50, brown beard, top hat, olive suit. Background: oil derricks at night. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Thin tar baron, man of 50, brown beard, top hat, olive Victorian frock coat. Background: oil derricks at night. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_eter_archimago",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Archmage Vesper, man of 75, long white beard, violet eyes, purple hood with silver runes, severe look. Background: arcane tower. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Archmage Vesper, man of 75, long white beard, violet eyes, purple hood with silver runes, severe look. Background: arcane tower. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_eter_aprendiz",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Nervous apprentice mage, man of 24, brown hair, dark purple hood. Background: library. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Nervous apprentice mage, man of 24, brown hair, dark purple hood. Background: library. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_tormenta_vharos",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Vharos the Thunder, pirate lord, man of 45, dark wild hair and beard, eye patch, tricorne, navy coat with gold. Background: storm and lightning. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Vharos the Thunder, pirate lord, man of 45, dark wild hair and beard, eye patch, tricorne, navy coat with gold. Background: storm and lightning. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_tormenta_capitan",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Ship captain, tan man of 40, black ponytail, moustache, blue uniform with yellow sash. Background: ship deck. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Ship captain, tan man of 40, black ponytail, moustache, blue uniform with yellow sash. Background: ship deck. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_legion_tribuno",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Tribune Varro, arrogant legionary officer, man of 45, bronze helmet with red crest, red cape and armour. Background: military camp. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Tribune Varro, arrogant legionary officer, man of 45, bronze helmet with red crest, red cape and armour. Background: military camp. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_legion_veterano",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Old legion veteran, bald man of 60, grey beard, scars, worn steel armour. Background: camp fire. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Old legion veteran, bald man of 60, grey beard, scars, worn steel armour. Background: camp fire. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_draconis_ignaroth",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Emperor Ignaroth, huge red dragon man, scaled red face, black horns, golden crown, yellow eyes, black cloak with gold. Background: lava throne room. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Emperor Ignaroth, huge red dragon man, scaled red face, black horns, golden crown, yellow eyes, black cloak with gold. Background: lava throne room. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_draconis_chaman",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lizard folk shaman, green scaled face, dark hood, bead necklace, yellow eyes. Background: red cave. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Lizard folk shaman, green scaled face, dark hood, bead necklace, yellow eyes. Background: red cave. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_corona_relojero",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. The Clockmaker King, clockwork automaton with a pale metal face, golden crown of gears, glowing yellow eyes, purple cloak. Background: giant clock. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. The Clockmaker King, clockwork automaton with a pale metal face, golden crown of gears, glowing yellow eyes, purple cloak. Background: giant clock. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "act_corona_cronista",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Old chronicler, bald man of 75, white beard, monocle, purple robe, holding a book. Background: archive. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Old chronicler, bald man of 75, white beard, monocle, purple robe, holding a book. Background: archive. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "vil_gorrak",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Gorrak Red Fang, lizard warlord, green scaled face, horns, scar, red war paint, iron armour. Background: burning camp. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Gorrak Red Fang, lizard warlord, green scaled face, horns, scar, red war paint, iron armour. Background: burning camp. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "vil_barbanegra",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Fearsome pirate, man of 50, huge black beard, eye patch, scar, dark coat. Background: ship at night. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Fearsome pirate, man of 50, huge black beard, eye patch, scar, dark coat. Background: ship at night. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "vil_sombra",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Green Shadow, king of raiders, man of 35, dark green hood, glowing green eyes, green face paint, scar. Background: dark forest. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Green Shadow, king of raiders, man of 35, dark green hood, glowing green eyes, green face paint, scar. Background: dark forest. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "vil_alquitran",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Captain Tar, pirate man of 45, black beard and ponytail, tricorne, tar stained coat. Background: smoky ship. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Captain Tar, pirate man of 45, black beard and ponytail, tricorne, tar stained coat. Background: smoky ship. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "vil_kharn",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Kharn Soot Mask, warrior with a black iron mask with glowing orange eyes, iron armour. Background: embers. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Kharn Soot Mask, warrior with a black iron mask with glowing orange eyes, iron armour. Background: embers. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "vil_rask",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Rask, corsair, man of 35, long red brown hair, eye patch, moustache, red coat, tricorne. Background: harbour at sunset. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Rask, corsair, man of 35, long red brown hair, eye patch, moustache, red coat, tricorne. Background: harbour at sunset. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "vil_vexilo",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Legate Magnus Vexilo, man of 60, grey hair, golden legion helmet, scar, black armour with gold. Background: legion banners. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Legate Magnus Vexilo, man of 60, grey hair, golden legion helmet, scar, black armour with gold. Background: legion banners. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "vil_engranaje",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. General Gear, automaton soldier, steel face with rivets, glowing yellow eyes, monocle lens, brown officer uniform. Background: clockwork factory. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. General Gear, automaton soldier, steel face with rivets, glowing yellow eyes, monocle lens, brown officer uniform. Background: clockwork factory. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "dios_axion",
@@ -1261,151 +1393,151 @@
 {
 "id": "padre_duque_frontera",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Frontier duke, man of 60, grey hair and beard, scar, golden coronet, blue steel armour. Background: snowy fortress. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Frontier duke, man of 60, grey hair and beard, scar, golden coronet, blue steel armour. Background: snowy fortress. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_conde_mercader",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Count of the ports, tan man of 45, black hair, fine moustache, coronet, teal cloak, gold chain. Background: harbour. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Count of the ports, tan man of 45, black hair, fine moustache, coronet, teal cloak, gold chain. Background: harbour. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_marques_erudito",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Scholar marquis, bald man of 70, white beard, monocle, coronet, purple robe. Background: library. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Scholar marquis, bald man of 70, white beard, monocle, coronet, purple robe. Background: library. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_baron_dragones",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Dragon hunter baron, man of 45, long red hair and beard, scar, coronet, brown armour with dragon scales. Background: cave with a dragon skull. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Dragon hunter baron, man of 45, long red hair and beard, scar, coronet, brown armour with dragon scales. Background: cave with a dragon skull. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_gran_maestre",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Grand master knight, man of 50, brown moustache, open steel helmet, white and red armour. Background: knight hall. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Grand master knight, man of 50, brown moustache, open steel helmet, white and red armour. Background: knight hall. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_vizconde_minas",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Viscount of the mines, man of 50, black beard, dark top hat with silver band, dark grey uniform. Background: mine with lantern. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Viscount of the mines, man of 50, black beard, dark top hat with silver band, dark grey uniform. Background: mine with lantern. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_principe_desterrado",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Exiled prince, man of 40, long golden hair, scar, coronet, crimson cloak. Background: road at sunset. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Exiled prince, man of 40, long golden hair, scar, coronet, crimson cloak. Background: road at sunset. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_lord_vapor",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Engineer lord, man of 45, brown hair, moustache, goggles, brown coat with brass gears. Background: steam workshop. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Engineer lord, man of 45, brown hair, moustache, goggles, brown coat with brass gears. Background: steam workshop. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_herrero",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Blacksmith, bald tan man of 45, black beard, scar, leather apron. Background: forge. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Blacksmith, bald tan man of 45, black beard, scar, leather apron. Background: forge. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_granjero",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Farmer, tan man of 50, curly brown hair and beard, straw coloured shirt. Background: wheat field. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Farmer, tan man of 50, curly brown hair and beard, straw coloured shirt. Background: wheat field. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_cartografo",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Wandering cartographer, blond man of 35, green hood with feather, blue eyes. Background: mountain path. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Wandering cartographer, blond man of 35, green hood with feather, blue eyes. Background: mountain path. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_domador",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Lizard tamer, dark tan man of 35, black ponytail, orange face paint, scar. Background: jungle with a small raptor. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Lizard tamer, dark tan man of 35, black ponytail, orange face paint, scar. Background: jungle with a small raptor. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_mercenario",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Mercenary, man of 40, brown hair and beard, eye patch, scar, iron armour. Background: battlefield at dusk. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Mercenary, man of 40, brown hair and beard, eye patch, scar, iron armour. Background: battlefield at dusk. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_cantero",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Master stonemason, bald man of 60, white moustache, stone grey tunic. Background: castle under construction. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Master stonemason, bald man of 60, white moustache, stone grey tunic. Background: castle under construction. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_contrabandista",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Smuggler, tan man of 35, dark hood, moustache, earring, purple scarf. Background: night alley. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Smuggler, tan man of 35, dark hood, moustache, earring, purple scarf. Background: night alley. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_duquesa_diplomatica",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Ambassador duchess, woman of 40, black hair pinned up, tiara, blue gown with white lace, pearls. Background: palace. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Ambassador duchess, woman of 40, black hair pinned up, tiara, blue gown with white lace, pearls. Background: palace. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_princesa_escamas",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Warrior princess, woman of 35, long red braid, green eyes, tiara, green scale armour. Background: forest camp. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Warrior princess, woman of 35, long red braid, green eyes, tiara, green scale armour. Background: forest camp. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_condesa_alquimista",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Alchemist countess, woman of 38, long black hair, violet eyes, tiara, purple gown, cyan gem. Background: laboratory. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Alchemist countess, woman of 38, long black hair, violet eyes, tiara, purple gown, cyan gem. Background: laboratory. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_marquesa_wyvern",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Wyvern rider marquise, woman of 35, brown ponytail with feather, tiara, brown flight jacket. Background: clouds and a wyvern. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Wyvern rider marquise, woman of 35, brown ponytail with feather, tiara, brown quilted leather riding coat with fur collar. Background: clouds and a wyvern. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_baronesa_tesorera",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Treasurer baroness, woman of 65, grey hair bun, monocle, tiara, brown and gold gown. Background: treasury. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Treasurer baroness, woman of 65, grey hair bun, monocle, tiara, brown and gold gown. Background: treasury. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_gran_sacerdotisa",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. High priestess, woman of 45, golden hair under a white veil, white and gold robe. Background: temple. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. High priestess, woman of 45, golden hair under a white veil, white and gold robe. Background: temple. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_dama_inventora",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Inventor lady, woman of 38, chestnut hair pinned up, goggles, brass and brown dress. Background: workshop. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Inventor lady, woman of 38, chestnut hair pinned up, goggles, brass and brown dress. Background: workshop. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_archiduquesa_cosechas",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Archduchess of harvests, woman of 45, wheat blonde hair, golden wheat tiara, green gown. Background: golden fields. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Archduchess of harvests, woman of 45, wheat blonde hair, golden wheat tiara, green gown. Background: golden fields. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_curandera",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Village healer, woman of 45, brown braid with a flower, green dress. Background: herb hut. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Village healer, woman of 45, brown braid with a flower, green dress. Background: herb hut. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_tabernera",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Cheerful innkeeper, woman of 45, curly red hair, earrings, red dress with white apron. Background: tavern. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Cheerful innkeeper, woman of 45, curly red hair, earrings, red dress with white apron. Background: tavern. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_pescadora",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Fishwife, tan woman of 40, black ponytail, earrings, blue worn shirt. Background: harbour market. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Fishwife, tan woman of 40, black ponytail, earrings, blue linen blouse with a grey wool shawl. Background: harbour market. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_domadora",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Dinosaur tamer, dark tan woman of 38, black braid with feather, orange face paint. Background: jungle with a triceratops. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Dinosaur tamer, dark tan woman of 38, black braid with feather, orange face paint. Background: jungle with a triceratops. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_arquera",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Huntress archer, woman of 35, blonde hair, green hood with feather, bow on the back. Background: forest. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Huntress archer, woman of 35, blonde hair, green hood with feather, bow on the back. Background: forest. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_maestra",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. School teacher, woman of 42, brown hair bun, monocle, grey blue dress. Background: classroom with books. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. School teacher, woman of 42, brown hair bun, monocle, grey blue dress. Background: classroom with books. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 },
 {
 "id": "padre_tejedora",
 "seed": 7,
-"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Old weaver, woman of 65, grey hair bun, pink shawl, necklace. Background: loom with coloured threads. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
+"prompt": "Pixel art portrait, 16-bit JRPG dialogue bust, limited palette, crisp square pixels, dark outline. Medieval steampunk fantasy world, old handmade clothes and old buildings, nothing modern. Old weaver, woman of 65, grey hair bun, pink shawl, necklace. Background: loom with coloured threads. Head and shoulders, face large and centered, three quarter view, clear eyes, expressive detailed face, strong light from upper left with cool shadows. No text."
 }
 ]

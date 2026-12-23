@@ -38,16 +38,32 @@ export function pintarEscena(lz: HTMLCanvasElement, n: string, t: number): boole
 }
 /** El HTML de una escena, o nada si no hay dibujo. */
 export function htmlEscena(n: string, clase = ''): string { if (!hayLamina(n)) return ''; lamina(n); return `<canvas class="lam-esc ${clase}" data-lam="${n}" width="192" height="76" aria-hidden="true"></canvas>`; }
+/** v0.99.435 (pedido del usuario): las escenas ocupan la pantalla entera y el texto va en un recuadro debajo, como en las novelas visuales. */
+export const htmlCine = (escena: string, texto: string) => `<div class="cine-esc">${escena || htmlEscena('esc_consejo')}</div><div class="cine-txt"><div class="cine-in">${texto}</div></div>`;
+/** Cuánto se amplía una escena de `aw`×`ah` en un hueco de `W`×`H`: llena el hueco sin deformar el píxel (múltiplos de 1/`dpr`) y sin perder más de un 40 % de los lados. */
+export function escalaCine(W: number, H: number, aw = 576, ah = 228, dpr = 1): number {
+  const paso = 1 / Math.max(1, Math.round(dpr)), sube = (v: number) => Math.ceil(v / paso - 1e-6) * paso, baja = (v: number) => Math.floor(v / paso + 1e-6) * paso;
+  return Math.max(sube(W / aw), Math.min(sube(Math.max(W / aw, H / ah)), baja(W / (aw * 0.6))));
+}
+/** Coloca el lienzo en su hueco (arriba y al centro). Se llama en cada fotograma: si la ventana cambia, se recoloca solo. */
+export function encajarCine(z: HTMLCanvasElement) {
+  const caja = z.parentElement; if (!caja || !caja.classList.contains('cine-esc')) return;
+  const txt = caja.nextElementSibling as HTMLElement | null, base = txt ? parseFloat(getComputedStyle(txt).minHeight) || 0 : 0, W = caja.clientWidth, H = window.innerHeight - base; if (!W) return;
+  const aw = z.width > 300 ? z.width : 576, ah = z.width > 300 ? z.height : 228, k = escalaCine(W, H, aw, ah, window.devicePixelRatio), w = Math.round(aw * k), h = Math.round(ah * k), firma = `${W},${H},${w},${h}`;
+  if (z.dataset.cine === firma) return; z.dataset.cine = firma;
+  z.style.width = w + 'px'; z.style.height = h + 'px'; z.style.left = Math.round((W - w) / 2) + 'px'; z.style.top = Math.min(0, Math.round((H - h) * 0.45)) + 'px';
+  caja.style.maxHeight = h + 'px'; // en una pantalla alta y estrecha, el recuadro crece hasta tocar la escena
+}
 /** Anima todas las que haya a la vista (la lista es «viva»: si no hay ninguna, no cuesta nada). */
 export function animarEscenas() {
   const l = document.getElementsByClassName('lam-esc');
-  setInterval(() => { if (document.hidden) return; const t = performance.now() / 1000; for (let k = 0; k < l.length; k++) { const z = l[k] as HTMLCanvasElement; if (z.offsetParent !== null || z.getClientRects().length) pintarEscena(z, z.dataset.lam!, t); } }, 125);
+  setInterval(() => { if (document.hidden) return; const t = performance.now() / 1000; for (let k = 0; k < l.length; k++) { const z = l[k] as HTMLCanvasElement; if (z.offsetParent !== null || z.getClientRects().length) { encajarCine(z); pintarEscena(z, z.dataset.lam!, t); } } }, 125);
 }
-/** Franja ilustrada en la cabecera de cada menú grande (id del menú → escena y altura del dibujo que se ve, en %). */
+/** Franja ilustrada en la cabecera de cada menú grande (id del menú → escena y altura del dibujo que queda en el centro de la franja, en %: la cara de quien sale). */
 const FRANJAS: Record<string, [string, number]> = {
-  'dlg-diario': ['esc_consejo', 45], 'dlg-imperios': ['esc_rei_escudo', 45], 'dlg-panteon': ['esc_templo', 40], 'dlg-mochila': ['esc_tesoro', 60], 'dlg-informes': ['esc_consejo', 60], 'dlg-tren-polar': ['esc_era6', 60],
-  'dlg-caldera': ['esc_dragon', 50], 'dlg-ciudadania': ['esc_mercado', 55], 'dlg-libro': ['esc_escuela', 45], 'dlg-fama': ['esc_victoria', 45], 'dlg-harem': ['esc_boda', 50], 'dlg-fundar': ['esc_fundar', 50],
-  'dlg-reinos': ['esc_caravana', 55], 'dlg-creditos': ['esc_taberna', 55], 'dlg-propuesta': ['esc_consejo', 45], 'dlg-ayuda': ['esc_era2', 45],
+  'dlg-diario': ['esc_consejo', 58], 'dlg-imperios': ['esc_rei_escudo', 30], 'dlg-panteon': ['esc_templo', 60], 'dlg-mochila': ['esc_tesoro', 28], 'dlg-informes': ['esc_consejo', 58], 'dlg-tren-polar': ['esc_era6', 55],
+  'dlg-caldera': ['esc_dragon', 46], 'dlg-ciudadania': ['esc_mercado', 60], 'dlg-libro': ['esc_escuela', 43], 'dlg-fama': ['esc_victoria', 25], 'dlg-harem': ['esc_boda', 45], 'dlg-fundar': ['esc_fundar', 46],
+  'dlg-reinos': ['esc_caravana', 59], 'dlg-creditos': ['esc_taberna', 53], 'dlg-propuesta': ['esc_consejo', 58], 'dlg-ayuda': ['esc_era2', 31],
 };
 export function ponerFranjas() {
   for (const [id, [n, y]] of Object.entries(FRANJAS)) {

@@ -219,15 +219,6 @@ button.tropa small { font-size: 13px; color: var(--tenue); display: flex; gap: 6
 #his-hud .pasos { height: 5px; background: #f5f1e6; border-radius: 3px; margin: 5px 0 2px; overflow: hidden; }
 #his-hud .pasos div { height: 100%; background: #d8a7ff; transition: width 0.4s; }
 #his-hud.plegada .det { display: none; }
-#carta-his { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(8, 5, 2, 0.72); animation: entrar 0.4s; }
-#carta-his .hoja { width: min(620px, 94vw); max-height: 90vh; overflow-y: auto; background: linear-gradient(#f5f0e6, #f6f2e8); border: 2px solid var(--latón); border-radius: 10px; padding: 18px; box-shadow: 0 10px 40px #e1d3b7; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
-#carta-his img.retr { image-rendering: pixelated; box-sizing: content-box; width: 256px; height: 256px; border: 2px solid var(--latón-osc); border-radius: 8px; background: #f6f2e9; }
-#carta-his .sub { color: var(--latón); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
-#carta-his h2 { margin: 2px 0 8px; color: var(--tinta); }
-#carta-his p { color: var(--tinta); font-size: 16px; line-height: 1.45; min-height: 5em; font-style: italic; }
-#carta-his .obj { color: var(--tenue); font-size: 14px; margin-top: 6px; }
-#carta-his .bot { grid-column: 1 / -1; text-align: right; }
-@media (max-width: 560px) { #carta-his .hoja { grid-template-columns: 1fr; justify-items: center; } #carta-his img.retr { width: 128px; height: 128px; } }
 #guia .cab { display: flex; align-items: center; gap: 8px; }
 #guia .cab b { color: var(--latón); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; flex: 1; }
 #guia .cab button { padding: 0 8px; font-size: 14px; line-height: 18px; }
@@ -2459,15 +2450,9 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 #buscar-res .res button { margin-top: 4px; padding: 2px 10px; font-size: 12px; }
 #buscar-res .vacio { opacity: 0.7; padding: 10px; }
 /* v0.99.376: diálogos y diario de las sagas */
-.saga-caja { width: min(620px, calc(100vw - 32px)); }
-.saga-hab { display: flex; gap: 16px; align-items: flex-start; margin: 10px 0 14px; min-height: 132px; }
-.saga-hab img { box-sizing: content-box; width: 128px; height: 128px; image-rendering: pixelated; border: 3px solid var(--latón-osc); border-radius: 6px; flex: none; }
-.saga-hab p { margin: 6px 0 0; font-size: 17px; line-height: 1.45; }
-.saga-hab.nar p { font-style: italic; }
 .saga-op { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px 12px; }
 .saga-carta { margin: 8px 0; }
 .saga-carta p { margin: 6px 0; }
-@media (max-width: 640px) { .saga-hab img { width: 84px; height: 84px; } .saga-hab p { font-size: 15px; } }
 .saga-carta p, .saga-carta .nota { color: inherit; }
 .saga-lam { display: block; width: 100%; aspect-ratio: 576 / 228; image-rendering: pixelated; border: 3px solid var(--latón-osc); border-radius: 6px; margin-bottom: 8px; box-sizing: border-box; }
 @media (max-height: 520px) { .saga-lam { width: auto; height: 34vh; max-width: 100%; margin: 0 auto 4px; } }
@@ -2548,30 +2533,27 @@ body.sin-anim #carta-hito { animation: none; }
 
 /* ===== v0.99.423: escenas ilustradas (pixel art) en cartas y menús ===== */
 .lam-esc { display: block; width: 100%; aspect-ratio: 576 / 228; image-rendering: pixelated; border: 3px solid var(--latón-osc); border-radius: 6px; box-sizing: border-box; background: #e8dfc8; }
-#carta-his .hoja > .lam-esc { grid-column: 1 / -1; }
-.ce-caja { width: min(640px, calc(100vw - 32px)); text-align: center; }
-.ce-caja .lam-esc { margin-bottom: 12px; } .ce-caja h2 { margin: 2px 0 6px; } .ce-caja p { margin: 0 0 14px; font-size: 18px; }
 .fin-partida .lam-esc { margin-bottom: 10px; }
 @media (max-height: 560px) { .lam-esc { width: auto; height: 32vh; max-width: 100%; margin-left: auto; margin-right: auto; } }
-.caja > .lam-franja { position: relative; overflow: hidden; width: 100%; height: 96px; flex: none; margin: 0 0 10px; box-sizing: border-box; border: 3px solid var(--latón-osc); border-radius: 6px; container-type: inline-size; }
-.lam-franja > .lam-esc { position: absolute; left: 50%; top: 0; --h: 228px; width: 576px; height: var(--h); max-width: none; margin: 0 0 0 -288px; border: 0; border-radius: 0; transform: translateY(calc((90px - var(--h)) * var(--y))); }
+.caja > .lam-franja { position: relative; overflow: hidden; width: 100%; --a: 90px; height: calc(var(--a) + 6px); flex: none; margin: 0 0 10px; box-sizing: border-box; border: 3px solid var(--latón-osc); border-radius: 6px; container-type: inline-size; }
+.lam-franja > .lam-esc { position: absolute; left: 50%; top: 0; --h: 228px; width: 576px; height: var(--h); max-width: none; margin: 0 0 0 -288px; border: 0; border-radius: 0; transform: translateY(round(clamp(var(--a) - var(--h), var(--a) / 2 - var(--h) * var(--y), 0px), 1px)); }
 @container (min-width: 577px) { .lam-franja > .lam-esc { --h: 456px; width: 1152px; margin-left: -576px; } }
+@media (min-height: 760px) and (min-width: 700px) { .caja > .lam-franja { --a: 132px; } }
 @media (max-height: 640px) { .caja > .lam-franja { display: none; } }
 
 /* retratos de 128: a tamaño menor se encogen suaves (con «pixelated» se comerían filas); a 128 y 256, píxel exacto */
 .pad-marco img { width: 128px !important; height: 128px !important; } .pad-foto img, .pad-anillo img { image-rendering: auto; }
-@media (max-width: 760px) { #carta-his img.retr { width: 128px; height: 128px; } }
 
 /* v0.99.427: salas del palacio con la gente dibujada dentro; debajo, las cartas sin el fondo antiguo */
 .sala-gente { aspect-ratio: 576 / 228; margin: 0 0 10px; cursor: pointer; }
+#harem-cuerpo { container-type: inline-size; }
+@media (min-width: 1270px) and (min-height: 700px) { .caja.harem { width: 1204px; } } /* cabe la sala a 2x exactos */
+@container (min-width: 582px) { .sala-gente { box-sizing: content-box; width: 576px; height: 228px; max-width: none; margin-left: auto; margin-right: auto; } }
+@media (min-height: 700px) { @container (min-width: 1158px) { .sala-gente { width: 1152px; height: 456px; } } }
 .harem-sala.con-escena { background: #f6f1e4 !important; box-shadow: none; border-color: var(--latón-osc); }
 .harem-sala.con-escena .harem-fila { padding-top: 10px; min-height: 0; }
 .consorte.elegida { animation: elegida .9s ease-out; }
 @keyframes elegida { 0%, 60% { background: rgba(242, 194, 48, .45); border-radius: 8px; } 100% { background: transparent; } }
-/* v0.99.427: las escenas se enseñan a su tamaño exacto o al doble (nunca a medias, que estropea los píxeles) */
-@media (min-width: 660px) { .saga-caja, .ce-caja { width: auto; max-width: none; } .saga-caja > .lam-esc, .saga-caja > .saga-lam, .ce-caja > .lam-esc { box-sizing: content-box; width: 576px; height: 228px; max-width: none; margin-left: auto; margin-right: auto; } .saga-caja > :not(canvas), .ce-caja > :not(canvas) { max-width: 1158px; } }
-@media (min-width: 1240px) and (min-height: 740px) { .saga-caja > .lam-esc, .saga-caja > .saga-lam, .ce-caja > .lam-esc { width: 1152px; height: 456px; } .saga-caja .saga-hab { font-size: 19px; } }
-@media (min-width: 660px) { #carta-his .hoja { width: 626px; } #carta-his .hoja > .lam-esc { box-sizing: content-box; width: 576px; height: 228px; } }
 
 /* v0.99.430: portada ilustrada detrás del menú de inicio y de la carga */
 
@@ -2579,3 +2561,24 @@ body.sin-anim #carta-hito { animation: none; }
 #inicio .portada { padding: 22px 34px 18px; background: rgba(250, 246, 236, 0.93); border: 3px solid var(--latón-osc); border-radius: 10px; box-shadow: 0 6px 0 rgba(60, 40, 10, 0.35); max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box; }
 #inicio .portada { width: min(410px, calc(100vw - 20px)); padding: 18px 20px 14px; gap: 10px; }
 #inicio .portada h1 { font-size: clamp(28px, 9vw, 36px); letter-spacing: 1px; white-space: nowrap; text-shadow: 2px 2px 0 #fffdf7; }
+
+/* ===== v0.99.435: escenas a pantalla completa con el recuadro de texto debajo (pedido del usuario) ===== */
+.cine:not([hidden]) { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 0; margin: 0; background: #f6f1e4; animation: entrar 0.35s; --cine-t: clamp(176px, 27vh, 300px); }
+.cine > .cine-esc { position: relative; flex: 10000 1 0; min-height: 26vh; overflow: hidden; background: #1c1622; }
+.cine > .cine-esc > canvas { position: absolute; left: 0; top: 0; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; aspect-ratio: auto; image-rendering: pixelated; background: none; }
+.cine > .cine-txt { position: relative; flex: 1 0 auto; box-sizing: border-box; width: 100%; max-width: none; min-height: var(--cine-t); max-height: 74vh; margin: 0; padding: 14px 24px 16px; border: 0; border-top: 4px solid var(--latón-osc); border-radius: 0; background: #fbf7ec; box-shadow: inset 0 3px 0 #f2d27a, 0 -6px 0 rgba(28, 22, 34, 0.35); }
+.cine > .cine-txt:not(:has(.retr)) { overflow-y: auto; }
+.cine-in { position: relative; display: flex; gap: 22px; align-items: flex-start; max-width: 1180px; margin: 0 auto; }
+.cine-cuerpo { flex: 1; min-width: 0; color: var(--tinta); }
+.cine-cuerpo .sub { color: #8a5a12; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+.cine-cuerpo h2 { margin: 2px 0 6px; text-align: left; font-size: 24px; color: #7d2912; } .cine-cuerpo h2::after { display: none; }
+.cine-cuerpo .quien { display: block; margin: 2px 0 0; font-size: 20px; color: #7d2912; }
+.cine-cuerpo p { margin: 6px 0 8px; font-size: 18px; line-height: 1.45; } .cine-cuerpo.nar p { font-style: italic; }
+.cine-cuerpo .obj { color: var(--tenue); font-size: 15px; }
+.cine .bot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.cine .saga-op { margin: 5px 0; }
+.cine .retr { flex: none; box-sizing: content-box; width: 128px; height: 128px; image-rendering: pixelated; border: 3px solid var(--latón-osc); border-radius: 6px; background: #f6f2e9; box-shadow: 0 0 0 2px #f2d27a; }
+/* a 2x, asomando por encima del recuadro */
+@media (min-width: 1000px) and (min-height: 700px) { .cine .retr { width: 256px; height: 256px; margin-top: calc(var(--cine-t) - 300px); } }
+@media (max-width: 640px) { .cine > .cine-txt { padding: 10px 14px 12px; max-height: none; overflow-y: auto; } .cine-in { gap: 12px; } .cine .retr { width: 64px; height: 64px; image-rendering: auto; } .cine-cuerpo p { font-size: 16px; } .cine-cuerpo h2 { font-size: 20px; } }
+.cine > .cine-txt.fin-partida { overflow-y: auto; } .cine > .fin-partida > * { max-width: 1000px; margin-left: auto; margin-right: auto; }
