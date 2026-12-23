@@ -80,7 +80,7 @@ const INICIO = M.inicio();
 import { PEINADOS, BARBAS, MARCAS, OJOS, COMPLEMENTOS } from './render/sprites';
 import { claveRey, ponAspectoRey, retratoRey } from './render/retratoRey';
 import { reyHD } from './render/reyHD';
-import { deco, crearTodo, rey as spritesRey, reyPiel, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
+import { deco, crearTodo, rey as spritesRey, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as BS from './juego/blason';
 import { conNieve as spriteNevado } from './render/fachadasCasas';
 import { casaDe as casaVecino, vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, componerLado, ED_W, molinoGira } from './render/edificios';
@@ -11979,8 +11979,8 @@ function usarItemEquipo(id: string) {
 function pintarEquipoRey() {
   const d = document.getElementById('dlg-equipo-rey'); if (!d) return;
   const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r), ex = estado.mil.reyExtra;
-  const sk = skinRey(), pj = reyPiel[sk][0][0].toDataURL();
-  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id); return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${x.desc}">${iconoEquipo(id, x.id, 40)}<span><small>${x.nombre}</small><b>${id ? esc(datosItem(id, x.id).nombre) : '—'}</b></span></button>`; }).join('');
+  const pj = spriteReyActual(0, 0).toDataURL(); // el mismo muñeco que anda por el mapa
+  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${x.desc}">${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:40px;height:40px;image-rendering:pixelated">` : iconoEquipo(id, x.id, 40)}<span><small>${x.nombre}</small><b>${id ? esc(datosItem(id, x.id).nombre) : espada ? 'Espada de siempre' : '—'}</b></span></button>`; }).join('');
   const ops = opcionesHueco(eqHueco), puesto = huecoDe(eqHueco), mios = eqHueco === 'escudo' ? new Set(r.escudos ?? []) : null;
   const lista = `<button class="eqr-item quitar" data-eqr-item="-" title="Quitar">${'<span class="eqr-vacio" style="width:36px;height:36px"></span>'}<small>Nada</small></button>` + ops.map((id) => {
     const x = datosItem(id, eqHueco), mio = !mios || mios.has(id), no = !mio ? EQ.motivoNoEscudo(id, nv, E.tiene(estado.eco, 'herreria'), (c) => E.puedePagar(estado.eco, c), [...(r.escudos ?? [])]) : null;
@@ -15359,7 +15359,7 @@ function lugarFlecha(): { x: number; y: number; nombre: string } | null {
 }
 function spriteReyActual(dir: number, fr: number) {
   const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa;
-  return spritesReyAsp(sk, ropaA)[dir][fr];
+  return spritesReyAsp(sk, ropaA, eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null)[dir][fr];
 }
 function entrarCastillo() {
   const c = castilloCercaRey(); if (!c) return;
