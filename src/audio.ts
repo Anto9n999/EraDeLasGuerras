@@ -1,55 +1,14 @@
 import type { Voz } from './juego/fauna';
 import type { Superficie, Fondo } from './juego/sonidoRey';
-// Sonido: efectos con Web Audio (Kenney, CC0) y música en streaming (RandomMind, CC0). Créditos en public/CREDITOS.txt.
+import * as MU from './juego/musica';
+import * as EF from './juego/efectos';
+// Sonido: efectos con Web Audio (grabaciones y notas de cuerda, CC0; recetas en juego/efectos.ts) y música en streaming (juego/musica.ts). Créditos en public/CREDITOS.txt.
 // Los navegadores no dejan sonar nada hasta el primer clic: desbloquear() se llama al pulsar «Jugar».
 const BASE = './'; // vite base './': rutas relativas a la página
 
-export type Efecto =
-  | 'clic' | 'interruptor' | 'menu-abrir' | 'menu-cerrar' | 'construir' | 'obra' | 'terminado'
-  | 'golpe' | 'entrenar' | 'botin' | 'monedas' | 'horda' | 'objetivo' | 'derrota' | 'victoria'
-  /** v0.99.128: escenas de castillo y ciudades NPC */
-  | 'puerta' | 'paso' | 'pagina' | 'campana' | 'fuego' | 'trueno' | 'gente' | 'gaviota' | 'aplauso' | 'maquina'
-  /** v0.99.350: interfaz (Kenney «Interface Sounds» y «RPG Audio», CC0) */
-  | 'ui-tick' | 'ui-pestana' | 'ui-error' | 'ui-confirmar' | 'ui-tela' | 'ui-cuero' | 'ui-cierre';
-
-const ARCHIVOS: Record<Efecto, string[]> = {
-  clic: ['clic.wav'], interruptor: ['interruptor.wav'], 'menu-abrir': ['menu-abrir.ogg'], 'menu-cerrar': ['menu-cerrar.ogg'],
-  construir: ['construir.ogg'], obra: ['obra.ogg'], terminado: ['terminado.ogg'], golpe: ['golpe1.ogg', 'golpe2.ogg', 'golpe3.ogg'],
-  entrenar: ['entrenar.ogg'], botin: ['botin.ogg'], monedas: ['monedas.ogg'], horda: ['horda.ogg'], objetivo: ['objetivo.ogg'],
-  derrota: ['derrota.ogg'], victoria: ['victoria.ogg'],
-  puerta: ['puerta.ogg'], paso: ['paso.ogg'], pagina: ['pagina.ogg'], campana: ['campana.ogg'], fuego: ['fuego.ogg'], trueno: ['trueno.ogg'],
-  gente: ['gente.ogg'], gaviota: ['gaviota.ogg'], aplauso: ['aplauso.ogg'], maquina: ['maquina.ogg'],
-  'ui-tick': ['ui-tick.ogg'], 'ui-pestana': ['ui-pestana.ogg'], 'ui-error': ['ui-error.ogg'], 'ui-confirmar': ['ui-confirmar.ogg'],
-  'ui-tela': ['ui-tela.ogg'], 'ui-cuero': ['ui-cuero.ogg'], 'ui-cierre': ['ui-cierre.ogg'],
-};
-/** Volumen propio de cada efecto (algunos vienen muy fuertes). */
-const GANANCIA: Partial<Record<Efecto, number>> = { 'ui-tick': 0.18, 'ui-pestana': 0.35, 'ui-error': 0.4, 'ui-confirmar': 0.45, 'ui-tela': 0.5, 'ui-cuero': 0.45, 'ui-cierre': 0.35, clic: 0.5, interruptor: 0.5, golpe: 0.45, horda: 0.8, 'menu-abrir': 0.7, 'menu-cerrar': 0.7, paso: 0.35, gente: 0.5, gaviota: 0.5, fuego: 0.6, maquina: 0.5 };
-/** v0.99.407: en la ciudad, música CALMADA (arpa, guitarra, flautas, piano), con un rato de silencio entre pieza y pieza; por era (1-5) */
-export const CIUDAD_ERA: string[][] = [
-  ['calma-arpa.mp3', 'calma-llanura.mp3', 'calma-pueblo.mp3'],
-  ['calma-pueblo.mp3', 'calma-arpa.mp3', 'calma-aldea.mp3', 'calma-llanura.mp3'],
-  ['calma-piano.mp3', 'calma-aldea.mp3', 'calma-llanura.mp3', 'calma-nomeolvides.mp3'],
-  ['calma-nomeolvides.mp3', 'calma-piano.mp3', 'calma-nieve.mp3', 'calma-aldea.mp3'],
-  ['calma-nieve.mp3', 'calma-nomeolvides.mp3', 'calma-llanura.mp3', 'calma-piano.mp3'],
-];
-/** la que antes sonaba en la ciudad: ahora es la de VIAJE, también según la era */
-export const VIAJE_ERA: string[][] = [
-  ['exploracion.mp3', 'mercado.mp3', 'bards-tale.mp3', 'cosecha.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'],
-  ['festin.mp3', 'exploracion.mp3', 'mercado.mp3', 'bards-tale.mp3', 'old-tower-inn.mp3'],
-  ['vapor.mp3', 'exploracion.mp3', 'festin.mp3', 'bards-tale.mp3', 'mercado.mp3'],
-  ['vapor.mp3', 'festin.mp3', 'exploracion.mp3', 'minstrel-dance.mp3', 'bards-tale.mp3'],
-  ['eter.mp3', 'vapor.mp3', 'exploracion.mp3', 'festin.mp3', 'bards-tale.mp3'],
-];
-/** cuánto suena cada archivo de fuerte (LUFS): se igualan todos para que ninguno pegue un grito */
-const FUERTE: Record<string, number> = { 'mercado.mp3': -8.6, 'cosecha.mp3': -11.6, 'old-tower-inn.mp3': -13.4, 'mar.mp3': -13.7, 'batalla.mp3': -13.9, 'eter.mp3': -14.1, 'vapor.mp3': -14.2, 'festin.mp3': -14.5, 'noche.mp3': -15.1, 'fiesta.mp3': -15.1, 'minstrel-dance.mp3': -16.7, 'lamento.mp3': -17, 'bards-tale.mp3': -17.2 };
-const gananciaPista = (n: string) => 10 ** ((-17 - Math.max(-17, FUERTE[n] ?? -20)) / 20);
-const SILENCIO_CIUDAD = 9; // segundos entre pieza y pieza en la ciudad
-const MUSICA = { batalla: ['batalla.mp3'] };
-/** v0.28: música según dónde está el Rey (todas CC0 de RandomMind). */
+export type Efecto = EF.Efecto;
+/** v0.28: dónde está el Rey */
 export type Contexto = 'ciudad' | 'campo' | 'mar';
-const LISTAS: Record<Exclude<Contexto, 'ciudad' | 'campo'>, string[]> = {
-  mar: ['mar.mp3', 'exploracion.mp3'],
-};
 
 export const opciones = { musica: 0.5, efectos: 0.8, interfaz: 0.8 }; // v0.99.350: volumen propio de los sonidos de menús
 const CLAVE = 'era-de-las-guerras.opciones';
@@ -76,33 +35,57 @@ export function desbloquear() {
       ac = new AudioContext();
       salida = ac.createGain();
       salida.gain.value = opciones.efectos;
-      salida.connect(ac.destination);
-      for (const lista of Object.values(ARCHIVOS)) for (const n of lista) void cargar(n);
+      const tope = ac.createDynamicsCompressor(); // si coinciden muchos sonidos, que no saturen
+      tope.threshold.value = -8; tope.ratio.value = 8; tope.release.value = 0.15;
+      salida.connect(tope).connect(ac.destination);
+      void cargar('cuerda.ogg'); for (const r of Object.values(EF.RECETAS)) for (const n of r.de ?? []) void cargar(`${n}.ogg`);
     } catch { ac = null; }
   }
   void ac?.resume();
   musica.arrancar();
 }
 
+/** Una nota de cuerda pulsada (el sol4 de una grabación, afinado a la que toque) con una campanilla muy suave detrás. */
+function nota(midi: number, t0: number, vol: number) {
+  if (!ac || !salida) return;
+  const b = buffers.get('cuerda.ogg'), k = 2 ** ((midi - 67) / 12);
+  if (b instanceof AudioBuffer) {
+    const s = ac.createBufferSource(), g = ac.createGain(), fin = 0.23 / k;
+    s.buffer = b; s.playbackRate.value = k;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.004); g.gain.setValueAtTime(vol, t0 + fin * 0.6); g.gain.linearRampToValueAtTime(0, t0 + fin);
+    s.connect(g).connect(salida); s.start(t0, 0.365); s.stop(t0 + fin + 0.01);
+  }
+  for (const [m, v, dur] of [[1, 0.22, 0.55], [2, 0.07, 0.35]]) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = 392 * k * m; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol * v, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(salida); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+}
+const anterior = new Map<Efecto, string>();
+let trazo = 0;
 /** Reproduce un efecto. `vol` (0-1) para atenuar los lejanos; `minMs` evita que se amontone el mismo sonido. */
 export function sonar(e: Efecto, vol = 1, minMs = 60) {
   if (!ac || !salida || opciones.efectos <= 0 || vol <= 0.02) return;
-  const ahora = performance.now();
-  if (ahora - (ultimo.get(e) ?? 0) < minMs) return;
+  const ahora = performance.now(), hace = ahora - (ultimo.get(e) ?? 0);
+  if (hace < minMs) return;
   ultimo.set(e, ahora);
-  const lista = ARCHIVOS[e];
-  const b = buffers.get(lista[Math.floor(Math.random() * lista.length)]);
-  if (!(b instanceof AudioBuffer)) return;
-  const src = ac.createBufferSource();
-  src.buffer = b;
-  src.playbackRate.value = e === 'golpe' ? 0.9 + Math.random() * 0.25 : 1;
-  const g = ac.createGain();
-  g.gain.value = vol * (GANANCIA[e] ?? 1) * (UI_EFECTOS.has(e) ? opciones.interfaz : 1);
-  src.connect(g).connect(salida);
-  src.start();
+  const r = EF.RECETAS[e], v = vol * (UI_EFECTOS.has(e) ? opciones.interfaz : 1), t0 = ac.currentTime + 0.005;
+  if (r.de) {
+    const otras = r.de.filter((n) => n !== anterior.get(e)), n = (otras.length ? otras : r.de)[Math.floor(Math.random() * (otras.length || 1))], b = buffers.get(`${n}.ogg`);
+    anterior.set(e, n);
+    if (b instanceof AudioBuffer) for (const t of r.veces ?? [0]) {
+      const src = ac.createBufferSource(), g = ac.createGain();
+      src.buffer = b; src.playbackRate.value = (r.ritmo ?? 1) * (0.95 + Math.random() * 0.1); // cada vez, un poco distinto
+      g.gain.value = v * EF.ajuste(n, r.a ?? -22) * (0.88 + Math.random() * 0.12);
+      src.connect(g).connect(salida); src.start(t0 + t);
+    }
+  }
+  if (!r.notas) return;
+  if (r.una) { trazo = e === 'colocar' && hace < 700 ? trazo + 1 : e === 'colocar' ? 0 : trazo; nota(e === 'colocar' ? EF.notaTrazo(trazo, r.notas) : r.notas[Math.floor(Math.random() * r.notas.length)], t0, v * (r.vol ?? 0.25)); }
+  else r.notas.forEach((m, i) => nota(m, t0 + i * (r.sep ?? 0.08), v * (r.vol ?? 0.25)));
 }
 /** v0.99.350: efectos que cuentan como sonidos de la interfaz (los regula su propio deslizador). */
-const UI_EFECTOS = new Set<Efecto>(['clic', 'interruptor', 'menu-abrir', 'menu-cerrar', 'ui-tick', 'ui-pestana', 'ui-error', 'ui-confirmar', 'ui-tela', 'ui-cuero', 'ui-cierre']);
+const UI_EFECTOS = new Set<Efecto>(['girar', 'clic', 'interruptor', 'menu-abrir', 'menu-cerrar', 'ui-tick', 'ui-pestana', 'ui-error', 'ui-confirmar', 'ui-tela', 'ui-cuero', 'ui-cierre']);
 export function volumenInterfaz(v: number) { opciones.interfaz = Math.max(0, Math.min(1, v)); guardarOpciones(); }
 
 
@@ -204,89 +187,88 @@ export function volumenEfectos(v: number) {
   guardarOpciones();
 }
 export function volumenMusica(v: number) {
-  opciones.musica = v;
+  opciones.musica = v; musica.silencio = Math.min(musica.silencio, 1); // al tocar el volumen, que se oiga ya
   musica.aplicarVolumen();
   guardarOpciones();
 }
 
-// ---------------- Música: lista de calma y tema de batalla durante las hordas, con fundido ----------------
+// ---------------- Música: piezas tranquilas con ratos largos de silencio; la de batalla, solo durante el combate ----------------
+const ENTRA = 5, SALE = 4; // segundos de fundido
 const musica = new (class {
   el: HTMLAudioElement | null = null;
   modo: 'calma' | 'batalla' = 'calma';
   ctx: Contexto = 'ciudad';
   era = 1;
-  /** v0.99.94: música de momento (noche en la ciudad, ceremonia real) */
+  /** v0.99.94: música de momento (noche, ceremonia real) */
   momento: 'noche' | 'fiesta' | null = null;
   /** v0.99.128: música de escena (castillo, lamento): manda sobre todo lo demás mientras dure */
   escena: string | null = null;
-  pista = 0; nombre = ''; silencio = 0;
+  nombre = ''; silencio = 0; ultimas: string[] = [];
   fundido = 1; // 0..1 del elemento actual
-  saliendo: HTMLAudioElement | null = null;
-  activa = false; cambioT = 0;
+  saliendo: HTMLAudioElement | null = null; vSale = 0;
+  activa = false; fallos = 0;
 
   arrancar() {
     if (this.activa) return;
     this.activa = true;
-    this.tocar();
+    if (this.escena || this.modo === 'batalla') this.tocar(); else this.silencio = 3;
   }
+  lista(): readonly string[] {
+    if (this.escena) return [this.escena];
+    if (this.modo === 'batalla') return ['batalla.mp3'];
+    if (this.momento === 'fiesta' && this.ctx === 'ciudad') return ['fiesta.mp3'];
+    if (this.ctx === 'mar') return ['mar.mp3'];
+    return this.momento === 'noche' ? MU.NOCHE : MU.CALMA_ERA[this.era - 1];
+  }
+  soltar() { if (!this.el) return; this.saliendo?.pause(); this.saliendo = this.el; this.vSale = this.el.volume / SALE; this.el = null; }
   tocar() {
     if (!this.activa || opciones.musica <= 0) return;
-    const lista = this.escena ? [this.escena] : this.modo === 'batalla' ? MUSICA.batalla : this.momento && this.ctx === 'ciudad' ? [this.momento === 'fiesta' ? 'fiesta.mp3' : 'noche.mp3'] : this.ctx === 'ciudad' ? CIUDAD_ERA[this.era - 1] : this.ctx === 'campo' ? VIAJE_ERA[this.era - 1] : LISTAS[this.ctx];
-    const nombre = lista[this.pista % lista.length]; this.silencio = 0; this.nombre = nombre;
-    if (this.el) { this.saliendo?.pause(); this.saliendo = this.el; }
+    const nombre = MU.elegir(this.lista(), this.ultimas); this.silencio = 0; this.nombre = nombre; this.ultimas = [...this.ultimas.slice(-5), nombre];
+    this.soltar();
     const el = new Audio(`${BASE}musica/${nombre}`);
     el.preload = 'auto';
-    el.loop = this.modo === 'batalla' || !!this.escena;
+    el.loop = !!this.escena;
     el.volume = 0;
-    el.addEventListener('ended', () => { if (el !== this.el) return; this.pista++; if (this.ctx === 'ciudad' && this.modo === 'calma' && !this.escena) this.silencio = SILENCIO_CIUDAD; else this.tocar(); });
+    el.addEventListener('playing', () => { this.fallos = 0; });
+    el.addEventListener('ended', () => { if (el !== this.el) return; this.el = null; this.silencio = MU.descanso(this.modo === 'batalla'); });
+    el.addEventListener('error', () => { if (el !== this.el) return; this.el = null; this.silencio = ++this.fallos > 6 ? 600 : 2; }); // un formato que el navegador no sabe leer: a la siguiente
     void el.play().catch(() => { /* bloqueado hasta un gesto */ });
     this.el = el;
     this.fundido = 0;
     if (this.escena) { this.fundido = 1; this.saliendo?.pause(); this.saliendo = null; this.aplicarVolumen(); } // en las escenas el bucle principal está parado: sin fundidos
   }
-  ponerEscena(n: string | null) { if (n === this.escena) return; this.escena = n; if (this.activa) { this.pista = 0; this.tocar(); } }
-  /** Cambia la lista de calma; si suena calma, pasa a la nueva con fundido (salvo que siga siendo parecida). */
-  contexto(c: Contexto) {
-    if (c === this.ctx) { this.cambioT = 0; return; }
-    if (this.activa && c !== 'mar' && this.ctx !== 'mar') { const t = performance.now(); this.cambioT ||= t; if (t - this.cambioT < 5000) return; } // en el borde de la ciudad no va y viene
-    this.cambioT = 0;
-    const antes = this.ctx;
-    this.ctx = c;
-    if (this.modo === 'calma' && this.activa && (c === 'mar' || antes === 'mar' || c === 'ciudad' || antes === 'ciudad')) { this.pista = 0; this.tocar(); }
-  }
-  ponerMomento(m: 'noche' | 'fiesta' | null) {
-    if (m === this.momento) return;
-    this.momento = m;
-    if (this.activa && this.modo === 'calma' && this.ctx === 'ciudad') { this.pista = 0; this.tocar(); }
-  }
-  ponerEra(e: number) {
-    const n = Math.max(1, Math.min(5, Math.round(e)));
-    if (n === this.era) return;
-    this.era = n;
-    if (this.activa && this.modo === 'calma' && this.ctx === 'ciudad') { this.pista = 0; this.tocar(); }
-  }
+  /** calla poco a poco y, tras una pausa corta, sigue con lo que toque */
+  cambiar(pausa: number) { if (!this.activa || this.escena) return; this.soltar(); this.silencio = pausa; }
+  ponerEscena(n: string | null) { if (n === this.escena) return; this.escena = n; if (!this.activa) return; if (n) this.tocar(); else { this.soltar(); this.silencio = 6; } }
+  /** De la ciudad al campo sigue la misma música; al salir a la mar (o volver) se cambia. */
+  contexto(c: Contexto) { if (c === this.ctx) return; const mar = c === 'mar' || this.ctx === 'mar'; this.ctx = c; if (mar && this.modo === 'calma') this.cambiar(3); }
+  /** La noche no corta la pieza que suena: cambia la siguiente. Una fiesta sí. */
+  ponerMomento(m: 'noche' | 'fiesta' | null) { if (m === this.momento) return; const fiesta = m === 'fiesta' || this.momento === 'fiesta'; this.momento = m; if (fiesta && this.modo === 'calma') this.cambiar(2); }
+  ponerEra(e: number) { this.era = Math.max(1, Math.min(5, Math.round(e))); }
   cambiarModo(m: 'calma' | 'batalla') {
     if (m === this.modo) return;
     this.modo = m;
-    if (m === 'calma') this.pista++;
-    else this.pista = 0;
-    this.tocar();
+    this.cambiar(m === 'batalla' ? 1.5 : 20); // tras el combate, un buen rato de calma
   }
   aplicarVolumen() {
     if (opciones.musica <= 0) { this.el?.pause(); this.saliendo?.pause(); this.el = this.saliendo = null; return; }
-    if (this.activa && !this.el) this.tocar();
-    if (this.el) this.el.volume = opciones.musica * this.fundido * (this.modo === 'batalla' ? 0.8 : 0.6) * gananciaPista(this.nombre) * 1.15;
+    const el = this.el; if (!el) { if (this.activa && this.silencio <= 0) this.tocar(); return; }
+    const resto = el.loop || !Number.isFinite(el.duration) ? 1 : Math.min(1, (el.duration - el.currentTime) / 3); // y el final, también con fundido
+    el.volume = Math.max(0, Math.min(1, opciones.musica * this.fundido * resto * 0.7 * MU.ganancia(this.nombre)));
   }
   /** Llamar en cada fotograma: hace los fundidos. */
   paso(dt: number) {
-    if (this.silencio > 0 && (this.silencio -= dt) <= 0) this.tocar();
-    if (this.el && this.fundido < 1) { this.fundido = Math.min(1, this.fundido + dt / 2); this.aplicarVolumen(); }
+    if (this.silencio > 0 && (this.silencio -= dt) <= 0) { this.silencio = 0; this.tocar(); }
+    if (this.el) { this.fundido = Math.min(1, this.fundido + dt / ENTRA); this.aplicarVolumen(); }
     if (this.saliendo) {
-      const v = this.saliendo.volume - dt * 0.5;
+      const v = this.saliendo.volume - dt * Math.max(0.01, this.vSale);
       if (v <= 0) { this.saliendo.pause(); this.saliendo = null; } else this.saliendo.volume = v;
     }
   }
+  estado() { return { nombre: this.nombre, suena: !!this.el && !this.el.paused, t: this.el?.currentTime ?? 0, volumen: this.el?.volume ?? 0, saliendo: this.saliendo?.volume ?? 0, silencio: this.silencio, modo: this.modo }; }
 })();
+/** para las pruebas: qué suena ahora */
+export const estadoMusica = () => musica.estado();
 
 export const musicaBatalla = (si: boolean) => musica.cambiarModo(si ? 'batalla' : 'calma');
 /** v0.99.128: música propia de una escena (p. ej. «corte.mp3» dentro de un castillo); null para volver a la normal. */
@@ -300,33 +282,17 @@ export function eraMusica(e: number) { musica.ponerEra(e); }
 /** v0.99.94: música según el momento (noche, ceremonia). */
 export function momentoMusica(m: 'noche' | 'fiesta' | null) { musica.ponerMomento(m); }
 
-// ---------------- v0.94 «Jugo»: tintineos sintetizados (sin archivos) para recompensas ----------------
-export type Tintineo = 'recoger' | 'moneda' | 'subir' | 'racha' | 'cofre' | 'mision' | 'critico';
-const NOTAS: Record<Tintineo, { f: number[]; sep: number; dur: number; tipo: OscillatorType; vol: number }> = {
-  recoger: { f: [880, 1320], sep: 0.05, dur: 0.09, tipo: 'square', vol: 0.12 },
-  moneda: { f: [1568, 2093], sep: 0.06, dur: 0.12, tipo: 'square', vol: 0.1 },
-  subir: { f: [523, 659, 784, 1047, 1319], sep: 0.08, dur: 0.22, tipo: 'triangle', vol: 0.28 },
-  racha: { f: [660, 990], sep: 0.04, dur: 0.08, tipo: 'sawtooth', vol: 0.08 },
-  cofre: { f: [392, 523, 659, 784, 1047, 1568], sep: 0.07, dur: 0.3, tipo: 'triangle', vol: 0.3 },
-  mision: { f: [784, 988, 1175, 1568], sep: 0.09, dur: 0.25, tipo: 'square', vol: 0.12 },
-  critico: { f: [220, 110], sep: 0.03, dur: 0.12, tipo: 'sawtooth', vol: 0.18 },
-};
+// ---------------- v0.94 «Jugo»: tintineos para recompensas, con las mismas notas que los efectos ----------------
+export type Tintineo = EF.Tintineo;
 const ultimoTin = new Map<Tintineo, number>();
-/** Arpegio corto. `tono` sube la afinación (rachas que suben de nota en nota). */
+/** Arpegio corto. `tono` sube nota a nota por la escala (rachas), sin salirse de ella. */
 export function tintineo(t: Tintineo, tono = 1, minMs = 50) {
   if (!ac || !salida || opciones.efectos <= 0) return;
   const ahora = performance.now();
   if (ahora - (ultimoTin.get(t) ?? 0) < minMs) return;
   ultimoTin.set(t, ahora);
-  const d = NOTAS[t];
-  d.f.forEach((f, i) => {
-    const t0 = ac!.currentTime + i * d.sep, o = ac!.createOscillator(), g = ac!.createGain();
-    o.type = d.tipo; o.frequency.value = f * tono;
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(d.vol, t0 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d.dur);
-    o.connect(g).connect(salida!); o.start(t0); o.stop(t0 + d.dur + 0.02);
-  });
+  const d = EF.TINTINEOS[t], pasos = Math.max(-2, Math.min(5, Math.round((tono - 1) / 0.08)));
+  d.notas.forEach((m, i) => nota(EF.subir(m, pasos), ac!.currentTime + 0.005 + i * d.sep, d.vol));
 }
 
 // ---------------- v0.99.65: sonido propio de cada arma del Rey (sintetizado, sin archivos) ----------------

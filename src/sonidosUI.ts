@@ -4,7 +4,7 @@
 // · pulsar: clic; las pestañas suenan a hoja/selección; las pestañas de la barra de mando, a tela;
 //   los botones principales (comprar, aceptar), a confirmación; lo que no se puede hacer, a error;
 // · abrir y cerrar ventanas, la ficha del edificio y el menú de construir: cuero al abrir, cierre de latón al cerrar.
-// Los sonidos son de Kenney (CC0, créditos en public/CREDITOS.txt). `sonar` ya evita que el mismo suene dos veces seguidas.
+// Los sonidos son de papel, tela y madera (CC0; recetas en juego/efectos.ts, créditos en public/CREDITOS.txt). `sonar` ya evita que el mismo suene dos veces seguidas.
 import * as A from './audio';
 
 const PULSABLE = 'button, .acc, .dk-tab, .ed2, [data-acc], [role="button"], summary, label.op-cuenta';
