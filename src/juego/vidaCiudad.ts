@@ -1,6 +1,6 @@
 /** v0.99.86: VALOR DEL SUELO, TURISMO, CENSO con educación y RUMORES (lógica pura, sobre la lista de edificios). */
 export interface Ed { tipo: string; x: number; y: number; nivel: number }
-export interface Datos { edificios: Ed[]; poblacion: number; felicidad: number; crimen: number; oro: number }
+export interface Datos { edificios: Ed[]; poblacion: number; ninos?: number; felicidad: number; crimen: number; oro: number }
 
 /** Lo que sube el valor de las casas cercanas (decoración y servicios) y lo que lo baja (ruido y humo). */
 const SUBE: Record<string, number> = { mansion: 0.08, parque: 0.10, fuente: 0.08, plaza: 0.08, estatua: 0.07, farola: 0.03, teatro: 0.08, templo: 0.06, escuela: 0.04, banos: 0.05, coloso: 0.12, fosil: 0.05 };
@@ -36,7 +36,7 @@ export const bonoSuelo = (eds: Ed[]) => Math.max(-0.15, Math.min(0.4, (sueloMedi
 
 /** Censo: niños, adultos y ancianos; con escuelas, los niños estudian y la ciudad produce más. */
 export function censo(d: Datos, exacto = true) {
-  const ni = Math.round(d.poblacion * 0.22), an = Math.round(d.poblacion * 0.16), ad = Math.max(0, d.poblacion - ni - an);
+  const ni = d.ninos ?? Math.round(d.poblacion * 0.22), an = Math.round(d.poblacion * 0.16), ad = Math.max(0, d.poblacion - ni - an);
   const plazas = d.edificios.filter((b) => b.tipo === 'escuela').reduce((a, b) => a + 12 * b.nivel, 0) + d.edificios.filter((b) => b.tipo === 'universidad').reduce((a, b) => a + 8 * b.nivel, 0);
   const escolar = ni ? Math.min(1, plazas / ni) : 0;
   const nivel = escolar >= 1 ? 'Alto' : escolar >= 0.5 ? 'Medio' : escolar > 0 ? 'Bajo' : 'Analfabeto';

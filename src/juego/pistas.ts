@@ -29,7 +29,7 @@ export const PISTAS: Pista[] = [
   { id: 'barda', titulo: 'Protege a tus bestias', texto: (c) => `${c.sinBarda} bestia${c.sinBarda === 1 ? '' : 's'} sin barda. En el establo puedes ponerles armadura: más vida, y en eras altas más ataque.`, cuando: (c) => c.sinBarda > 0 },
   { id: 'noble', titulo: 'Un noble conspira', texto: () => 'La lealtad de uno de tus nobles está muy baja. Mira «La Corte» en el panel del Rey: un regalo a tiempo evita una rebelión.', cuando: (c) => c.lealtadMin < 35 },
   { id: 'reliquia', titulo: 'Busca reliquias', texto: () => 'Las ruinas antiguas (columnas rotas) guardan reliquias con bonos permanentes. Vence a sus guardianes con el Rey y tu ejército.', cuando: (c) => c.era >= 2 && c.reliquias === 0 },
-  { id: 'madera', titulo: 'Te quedas sin madera', texto: () => 'Casi todo se construye con madera. Pon un aserradero junto a un bosque o asigna más trabajadores al que tienes.', cuando: (c) => c.madera < 40 },
+  { id: 'madera', titulo: 'Te quedas sin madera', texto: () => 'Casi todo se construye con madera. Pon un aserradero junto a un bosque, o abre el que tienes y mira si le faltan árboles o trabajadores.', cuando: (c) => c.madera < 40 },
   { id: 'corona', titulo: 'Ya puedes coronarte', texto: () => 'Cumples todo para ser Emperador. En el panel del Rey, «Coronarte Emperador», y después desafía al Rey Saurio.', cuando: (c) => c.puedeCoronar },
 ];
 

@@ -2,6 +2,7 @@
 // crea otro (más casas → más bocas y más manos; más talleres → más humo…). Este módulo lo diagnostica (lógica pura)
 // y main.ts lo enseña en el panel «Tu ciudad pide» y en la vista previa al colocar.
 import * as E from './economia';
+import * as HOG from './hogares';
 import * as CF from './confort';
 import { valorEra } from './mejorasEra';
 import type { Economia, Ciudad, TipoEd, Recurso } from './economia';
@@ -40,25 +41,27 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   }
   // 🏠 vivienda: sin casas libres no llega nadie
   {
-    const lleno = pob >= viv;
-    out.push(lleno
+    const lleno = pob >= viv, hijos = HOG.sinCasaPropia(e, viv);
+    out.push(hijos > 0 && pob <= viv
+      ? { id: 'vivienda', icono: '🏠', nivel: hijos > HOG.aguantan(viv) ? 'mal' : 'aviso', barra: 0.25, texto: `${hijos} joven${hijos > 1 ? 'es' : ''} sin casa propia`, consejo: `Se ${hijos > 1 ? 'han' : 'ha'} hecho mayor${hijos > 1 ? 'es' : ''} y no cabe${hijos > 1 ? 'n' : ''} con sus padres: cada planta de una casa es para 2 adultos y 2 niños. Construye casas o sube de nivel las que tienes.`, sugiere: ['casa'] }
+      : lleno
       ? pob > viv
         ? { id: 'vivienda', icono: '🏠', nivel: pob - viv >= 3 ? 'mal' : 'aviso', barra: 0.15, texto: `${Math.floor(pob) - viv} vecinos sin casa`, consejo: 'Duermen con una manta a la puerta del castillo. Si en 2 días no tienen casa, se manifestarán. ¡Construye casas!', sugiere: ['casa'] }
         : { id: 'vivienda', icono: '🏠', nivel: 'aviso', barra: 0.3, texto: `Casas llenas (${pob}/${viv})`, consejo: 'No cabe nadie más: construye casas para que lleguen vecinos (más impuestos y más trabajadores).', sugiere: ['casa'] }
-      : { id: 'vivienda', icono: '🏠', nivel: 'bien', barra: Math.min(1, 0.5 + (viv - pob) / Math.max(4, viv)), texto: `Vecinos ${pob}/${viv}`, consejo: 'Hay sitio: llegará gente nueva mientras haya comida y estén contentos.', sugiere: [] });
+      : { id: 'vivienda', icono: '🏠', nivel: 'bien', barra: Math.min(1, 0.5 + (viv - pob) / Math.max(4, viv)), texto: `Vecinos ${pob}/${viv}`, consejo: e.adapta ? `Tus casas eran para más gente que ahora. Tienes ${Math.ceil(e.adapta.t / 60)} min de juego para construir ${Math.max(0, Math.ceil((pob - viv + HOG.perdon(e)) / 4))} casas más.` : 'Hay sitio: llegará gente nueva mientras haya comida y estén contentos.', sugiere: [] });
   }
   // 👷 trabajo: puestos frente a vecinos
   {
-    const puestos = E.trabajadoresNecesarios(e), sobran = pob - puestos;
-    if (puestos > pob) {
-      const ef = pob / puestos, sitio = viv - pob;
-      out.push({ id: 'trabajo', icono: '👷', nivel: ef < 0.7 ? 'mal' : 'aviso', barra: ef, texto: `Faltan ${puestos - pob} trabajadores (rinden al ${Math.round(ef * 100)} %)`,
+    const puestos = E.trabajadoresNecesarios(e), manos = HOG.adultos(e), sobran = manos - puestos;
+    if (puestos > manos) {
+      const ef = manos / puestos, sitio = viv - pob;
+      out.push({ id: 'trabajo', icono: '👷', nivel: ef < 0.7 ? 'mal' : 'aviso', barra: ef, texto: `Faltan ${puestos - manos} trabajadores (rinden al ${Math.round(ef * 100)} %)`,
         // v0.99.438: con camas libres pedía «más casas» mientras al lado decía que sobraba sitio
         consejo: sitio >= 3 ? 'Tienes más puestos que vecinos. Hay casas libres y seguirá llegando gente: no abras más talleres todavía y, si algo te sobra, pasa a sus trabajadores a lo que falte (tócalo y usa − y +).'
           : 'Tienes más puestos que vecinos: los edificios trabajan a medias. Construye casas (y comida para llenarlas) antes que más producción.', sugiere: sitio >= 3 ? [] : ['casa'] });
     } else if (sobran >= 4) {
-      out.push({ id: 'trabajo', icono: '👷', nivel: 'aviso', barra: 0.6, texto: `${sobran} vecinos sin trabajo`, consejo: 'Gente parada: un edificio que produzca lo que más te falte les dará trabajo.', sugiere: [...productoresDe(recursoMasEscaso(e, t)), ...productoresDe('madera'), ...productoresDe('piedra')] });
-    } else out.push({ id: 'trabajo', icono: '👷', nivel: 'bien', barra: 1, texto: `Trabajo ${Math.min(pob, puestos)}/${puestos}`, consejo: 'Casi todos tienen trabajo y no faltan manos.', sugiere: [] });
+      out.push({ id: 'trabajo', icono: '👷', nivel: 'aviso', barra: 0.6, texto: `${sobran} adultos sin trabajo`, consejo: 'Gente parada: un edificio que produzca lo que más te falte les dará trabajo.', sugiere: [...productoresDe(recursoMasEscaso(e, t)), ...productoresDe('madera'), ...productoresDe('piedra')] });
+    } else out.push({ id: 'trabajo', icono: '👷', nivel: 'bien', barra: 1, texto: `Trabajo ${Math.min(manos, puestos)}/${puestos}`, consejo: 'Casi todos tienen trabajo y no faltan manos.', sugiere: [] });
   }
   // 😊 felicidad
   {
@@ -110,7 +113,7 @@ export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y
     const v = E.produccionEd({ id: -1, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor } as E.Edificio, E.eraDe(e)) * (1 + E.bonoProduccion(e));
     bien.push(`+${Math.round(v)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min`);
   }
-  if (d.vivienda) bien.push(`+${d.vivienda} vecinos (más impuestos y manos)`);
+  if (d.vivienda) bien.push(`sitio para ${HOG.texto(d.vivienda)}`);
   if (d.almacen) bien.push(`+${d.almacen} de almacén`);
   const av = E.ANIMO_VIVIENDA[tipo];
   if (av) (av > 0 ? bien : mal).push(av > 0 ? 'sus vecinos viven contentos en casa propia' : 'sus vecinos viven apretados: menos felicidad');
@@ -119,7 +122,7 @@ export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y
   const humo = E.HUMO[tipo];
   if (humo) mal.push(`humo: −${humo * 2} felicidad`);
   if (d.trabajadores) {
-    const libres = e.poblacion - E.trabajadoresNecesarios(e);
+    const libres = HOG.adultos(e) - E.trabajadoresNecesarios(e);
     if (libres >= d.trabajadores) bien.push(`${d.trabajadores} trabajadores (tienes ${libres} libres)`);
     else mal.push(`necesita ${d.trabajadores} trabajadores y ${libres <= 0 ? 'no tienes libres' : `solo tienes ${libres} libres`}: rendirá menos`);
   }

@@ -23,7 +23,7 @@ describe('v0.98 balance de la ciudad', () => {
   it('con más puestos que vecinos pide casas', () => {
     const e = E.nuevaEconomia(), c = ciudad();
     e.poblacion = 2; e.rec.comida = 500;
-    e.edificios.push(ed(1, 'granja', 3, 3), ed(2, 'aserradero', 6, 3), ed(3, 'cantera', 9, 3));
+    e.edificios.push(ed(1, 'granja', 3, 3), ed(2, 'aserradero', 6, 3), ed(3, 'cantera', 9, 3), ed(4, 'mina', 12, 3), ed(5, 'granja', 15, 3));
     const t = BL.diagnostico(e, c).find((x) => x.id === 'trabajo')!;
     expect(t.nivel).not.toBe('bien');
     expect(t.sugiere).toEqual([]); // quedan 6 camas libres: más casas no traen a nadie (v0.99.438)
