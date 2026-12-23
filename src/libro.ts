@@ -49,8 +49,10 @@ const esMovil = () => matchMedia('(max-width: 760px), (pointer: coarse) and (max
 const porPag = () => (esMovil() ? 12 : 12);
 const $ = (id: string) => document.getElementById(id)!;
 
+/** la primera página del capítulo donde ya hay algo descubierto */
+const primera = () => Math.max(0, Math.floor(IX.deCapitulo(est.cap).findIndex((e) => DS.sabe(ctx.descubierto(), e.clave)) / porPag()));
 export function abrirLibro(c: ContextoLibro, cap?: IX.Capitulo) {
-  ctx = c; if (cap) { est.cap = cap; est.pag = 0; est.sel = ''; est.detalle = false; }
+  ctx = c; if (cap) { est.cap = cap; est.pag = primera(); est.sel = ''; est.detalle = false; } else if (!est.sel && !est.pag) est.pag = primera();
   $('dlg-libro').hidden = false; document.body.classList.add('con-libro'); pintar(); ctx.sonar('menu-abrir');
 }
 export const cerrarLibro = () => { $('dlg-libro').hidden = true; document.body.classList.remove('con-libro'); };
@@ -62,8 +64,9 @@ function pintar() {
   const paginas = Math.max(1, Math.ceil(lista.length / porPag()));
   est.pag = Math.min(est.pag, paginas - 1);
   const sel = lista.find((e) => e.id === est.sel) ?? null;
-  const tabs = IX.CAPITULOS.map((c) => { const p = IX.progreso(d, c.id); return `<button class="ix-tab ${c.id === est.cap ? 'act' : ''}" data-cap="${c.id}" title="${c.nombre}"><span>${c.icono}</span><b>${c.nombre}</b><small>${p.conocidas}/${p.total}</small></button>`; }).join('');
-  const cards = lista.slice(est.pag * porPag(), (est.pag + 1) * porPag()).map((e) => {
+  const tabs = IX.CAPITULOS.map((c) => { const p = IX.progreso(d, c.id); return `<button class="ix-tab ${c.id === est.cap ? 'act' : ''}" data-cap="${c.id}" title="${c.nombre}"><span>${c.icono}</span><b>${c.nombre}</b><small>${p.conocidas}</small></button>`; }).join('');
+  const enPag = lista.slice(est.pag * porPag(), (est.pag + 1) * porPag()), nPag = enPag.filter((e) => DS.sabe(d, e.clave)).length; // la meta es la página, no los miles del libro
+  const cards = enPag.map((e) => {
     const k = DS.sabe(d, e.clave);
     return `<button class="ix-card ${k ? 'k' : ''} ${e.id === est.sel ? 'sel' : ''}" data-id="${e.id}" style="--r:${DS.COLOR_RAREZA[e.rareza]}">${figHtml(e, k)}<span class="nom">${k ? e.nombre : '???'}</span></button>`;
   }).join('');
@@ -76,13 +79,13 @@ function pintar() {
     <div class="ix-tabs">${tabs}</div>
     <div class="ix-libro ${est.detalle ? 'ver-ficha' : ''}">
       <section class="ix-pag izq">
-        <header><h2>${cap.icono} ${cap.nombre}</h2><span class="ix-cuenta">${pr.conocidas} / ${pr.total}</span></header>
-        <div class="ix-barra"><i style="width:${pr.total ? (pr.conocidas / pr.total) * 100 : 0}%"></i></div>
+        <header><h2>${cap.icono} ${cap.nombre}</h2><span class="ix-cuenta">${nPag === enPag.length ? 'Página completa' : `${nPag} de ${enPag.length} en esta página`}</span></header>
+        <div class="ix-barra"><i style="width:${enPag.length ? (nPag / enPag.length) * 100 : 0}%"></i></div>
         <div class="ix-grid">${cards}</div>
         <footer><button class="ix-flip" data-flip="-1" ${est.pag === 0 ? 'disabled' : ''}>◀</button><span>Página ${est.pag + 1} de ${paginas}</span><button class="ix-flip" data-flip="1" ${est.pag >= paginas - 1 ? 'disabled' : ''}>▶</button></footer>
       </section>
       <div class="ix-lomo"></div>
-      <section class="ix-pag der">${esMovil() ? '<button class="ix-volver" data-volver="1">◀ Índice</button>' : ''}${ficha}<div class="ix-total">Libro completo: ${tot.conocidas} de ${tot.total}${ctx.sellos ? `<br><small>${ctx.sellos()}</small>` : ''}</div></section>
+      <section class="ix-pag der">${esMovil() ? '<button class="ix-volver" data-volver="1">◀ Índice</button>' : ''}${ficha}<div class="ix-total">Llevas ${tot.conocidas} descubiertas${pr.conocidas ? `, ${pr.conocidas} en ${cap.nombre}` : ''}${ctx.sellos ? `<br><small>${ctx.sellos()}</small>` : ''}</div></section>
     </div>`;
 }
 
@@ -93,7 +96,7 @@ export function iniciarLibro(c: ContextoLibro) {
   $('libro-cuerpo').addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement;
     const tab = t.closest<HTMLElement>('[data-cap]'), card = t.closest<HTMLElement>('[data-id]'), fl = t.closest<HTMLElement>('[data-flip]'), vo = t.closest<HTMLElement>('[data-volver]');
-    if (tab) { est.cap = tab.dataset.cap as IX.Capitulo; est.pag = 0; est.sel = ''; est.detalle = false; c.sonar('clic'); }
+    if (tab) { est.cap = tab.dataset.cap as IX.Capitulo; est.pag = primera(); est.sel = ''; est.detalle = false; c.sonar('clic'); }
     else if (card) { est.sel = card.dataset.id!; est.detalle = true; c.sonar('clic'); }
     else if (fl) { est.pag += Number(fl.dataset.flip); c.sonar('clic'); }
     else if (vo) { est.detalle = false; }

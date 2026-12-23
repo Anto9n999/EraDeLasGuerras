@@ -40,7 +40,8 @@ export const INTROS: Partial<Record<IdPieza, PasoTut>> = {
   rey: { id: 'rey', titulo: 'Tu Rey', texto: () => 'Nivel, equipo, héroes y linaje de tu Rey. Ábrelo para equiparle.', foco: () => '#b-corona', hecho: (c) => !!c.dialogos.rey },
   imperios: { id: 'imperios', titulo: 'Imperios', texto: () => 'Los imperios que has descubierto: sus ofertas, su religión y cómo tratarlos. Ábrelo.', foco: () => '#b-imperios', hecho: (c) => !!c.dialogos.imperios },
 };
-export const ORDEN_INTROS: IdPieza[] = ['vista', 'caminos', 'mochila', 'ciudadanos', 'rey', 'imperios'];
+/** sin «caminos»: las calles ya se enseñan en el paso 5 del tutorial y salía dos veces */
+export const ORDEN_INTROS: IdPieza[] = ['vista', 'mochila', 'ciudadanos', 'rey', 'imperios'];
 
 /** Paso que toca enseñar ahora (o null si no hay ninguno). */
 export function actual(e: EstadoTut, c: CtxTut): PasoTut | null {
@@ -69,9 +70,9 @@ export const nucleoTerminado = (e: EstadoTut) => e.paso >= NUCLEO.length;
 
 /** Dónde va la tarjeta: pegada a lo que señala sin taparlo (encima o debajo; si no cabe, a un lado). Sin nada que señalar,
  *  arriba a la derecha: abajo están las herramientas, en el centro el mapa y a la izquierda lo que pide la ciudad. */
-export function sitioCaja(caja: { w: number; h: number }, vista: { w: number; h: number }, r: { left: number; top: number; width: number; height: number } | null): [number, number] {
+export function sitioCaja(caja: { w: number; h: number }, vista: { w: number; h: number }, r: { left: number; top: number; width: number; height: number } | null, alto = 50): [number, number] {
   const M = 8, S = 16, enX = (x: number) => Math.round(Math.max(M, Math.min(vista.w - caja.w - M, x))), enY = (y: number) => Math.round(Math.max(M, Math.min(vista.h - caja.h - M, y)));
-  if (!r) return [enX(vista.w), enY(58)];
+  if (!r) return [enX(vista.w), enY(alto + 8)];
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2, arriba = Math.max(M, r.top - caja.h - S), abajo = Math.min(vista.h - caja.h - M, r.top + r.height + S), cabeA = arriba + caja.h + 4 <= r.top, cabeB = abajo - 4 >= r.top + r.height;
   if (cabeA || cabeB) return [enX(cx - caja.w / 2), Math.round(cabeB && (cy < vista.h / 2 || !cabeA) ? abajo : arriba)];
   return [enX(r.left + r.width + S + caja.w <= vista.w - M ? r.left + r.width + S : r.left - caja.w - S), enY(cy - caja.h / 2)];

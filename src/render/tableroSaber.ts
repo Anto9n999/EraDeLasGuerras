@@ -86,7 +86,7 @@ export function abrirTablero(o: OpcTablero): () => void {
   const P = colocar();
   const fondo = document.createElement('div'); fondo.className = 'tab-saber'; fondo.dataset.test = 'tablero-saber';
   fondo.innerHTML = `<canvas></canvas>
-    <div class="ts-cab"><b>Árbol del Saber</b><span class="ts-cuenta"></span><input class="ts-busca" placeholder="Buscar (espada, cuartel, arquero...)" data-test="saber-busca"><button class="ts-modo" data-test="saber-modo"></button><button class="ts-centro">Centro</button>${o.extra ? '<button class="ts-extra">' + o.extra.texto + '</button>' : ''}<button class="ts-cerrar primario">Cerrar · Esc</button></div>
+    <div class="ts-cab"><b>Árbol del Saber</b><span class="ts-cuenta"></span><input class="ts-busca" placeholder="Buscar (espada, cuartel, arquero...)" data-test="saber-busca"><button class="ts-modo" data-test="saber-modo"></button><button class="ts-centro">Centro</button>${o.extra ? '<button class="ts-extra">' + o.extra.texto + '</button>' : ''}<button class="ts-cerrar primario">Cerrar<kbd> · Esc</kbd></button></div>
     <div class="ts-guia" data-test="saber-guia"></div><div class="ts-fama"></div><div class="ts-ficha" hidden></div>`;
   document.body.appendChild(fondo);
   const cv = fondo.querySelector('canvas')!, g = cv.getContext('2d')!, ficha = fondo.querySelector<HTMLDivElement>('.ts-ficha')!;

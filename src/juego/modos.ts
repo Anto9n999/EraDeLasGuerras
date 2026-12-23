@@ -26,7 +26,7 @@ export const CLAVE_MODO = 'era.modo';
 export const NOMBRE_MODO: Record<Modo, string> = { solo: 'Un jugador', privado: 'Multijugador privado', mundial: 'Mundial' };
 export const NOMBRE_MAPA: Record<TipoMapa, string> = { actual: 'Mapa del mundo', procedural: 'Mapa procedural' };
 export const DESC_MODO: Record<Modo, string> = {
-  solo: 'Tu propio mundo en este ordenador, sin conexión. Tu partida se guarda aquí.',
+  solo: 'Tu propio mundo sin conexión. La partida se guarda en este aparato.',
   privado: 'Partida privada con tus amigos: uno hace de anfitrión y los demás entran a su sala.',
   mundial: 'Un único mundo para todos los jugadores: sobrevive el más fuerte.',
 };
