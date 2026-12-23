@@ -261,7 +261,7 @@ import * as SAL from './juego/salto';
 import * as M3 from './juego/mazmorra3d';
 import type { SitioMapa } from './tres/sitioMapa';
 import { iconoUI, iconoAyuda, iconoEngranajes, iconoClan } from './render/iconosUI'; // v0.99.202: iconos pixel art (sin emoticonos)
-import { iniciarCastillo as iniciarCastilloBase } from './escenaCastillo';
+import { iniciarCastillo as iniciarCastilloBase, luzSalon } from './escenaCastillo';
 /** v0.99.180: toda escena en TU salón del trono (visitas, audiencias, consejo) muestra tus muebles. */
 const iniciarCastillo = (cx: Parameters<typeof iniciarCastilloBase>[0]) => iniciarCastilloBase(cx.escena.enCasa && (cx.escena.lugar ?? 'castillo') === 'castillo' && !cx.deco ? { ...cx, deco: decoCastillo(false) } : cx);
 import * as EC from './juego/escenasCastillo';
@@ -17166,7 +17166,7 @@ function dibujarPinchos(q: { x: number; y: number; f: number }) {
   for (const [a, b] of [[-5, -4], [0, -5], [5, -4], [-3, 0], [3, 0], [-5, 4], [0, 4], [5, 4]]) { const h = 8 * q.f; R('#3a3a44', a - 1, b - h * 0.5, 2, h * 0.5); R('#8a8e9c', a - 0.5, b - h * 0.8, 1, h * 0.8); R('#e8ecf4', a - 0.5, b - h, 0.6, h * 0.5); }
 }
 /** mete al Rey (y a las tropas que lleva al lado) en un sitio montado en el hueco del subsuelo */
-const luzCastillo = () => ICA.luzDeCasa(luzAhora(), climaForzado.hora ?? CL.horaDe(RLJ.ahora()));
+const luzCastillo = () => ICA.luzDeCasa(luzAhora(), climaForzado.hora ?? CL.horaDe(RLJ.ahora())); luzSalon.f = luzCastillo;
 function entrarLugar(l: M3.Lugar, salir: (r: MZV.Resultado) => void, reliquia?: (jefe: boolean) => string | null, musica: string | null = 'noche.mp3', punto?: (id: string) => void) {
   const m = estado.mil, r = estado.rey, o = { x: r.x, y: r.y }; if (m.rey.muerto > 0 || m.captura || MZV.dentro()) return;
   if (m.navegando) return avisar('Baja primero del barco.');
