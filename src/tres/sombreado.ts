@@ -174,7 +174,11 @@ export const V_TODO = `#version 300 es
 void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }`;
 // contornos y paletas: las mismas reglas que la versión dibujada
 export const F_TINTA = `#version 300 es
-precision highp float; precision highp int; precision highp sampler2D; uniform sampler2D c0,c1,pr,pal; uniform ivec2 tam; uniform float dia,bajo,sel,cueva,fz; uniform vec3 amb,aura; uniform sampler2D capa,nieb; uniform vec4 rCapa,rNieb; uniform vec3 R,U,V,foco; uniform vec2 med; out vec4 o;
+precision highp float; precision highp int; precision highp sampler2D; uniform sampler2D c0,c1,pr,pal; uniform ivec2 tam; uniform float dia,bajo,sel,cueva,fz; uniform vec3 amb,aura; uniform sampler2D capa,nieb; uniform vec4 rCapa,rNieb; uniform vec3 R,U,V,foco; uniform vec2 med,org; uniform float rel; out vec4 o;
+// sombras de nubes: ruido suave que cruza el mapa, en dos escalones y con la orilla punteada, para que siga siendo pixel art
+float az(vec2 p){ p=mod(p,256.); return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float ru(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(az(i),az(i+vec2(1.,0.)),f.x),mix(az(i+vec2(0.,1.)),az(i+1.),f.x),f.y); }
+float nube(vec2 w,ivec2 k){ vec2 p=(floor((w+org)/4.)*4.+vec2(rel*26.,rel*11.))/620.; float n=ru(p)*.62+ru(p*2.)*.26+ru(p*4.)*.12+(((k.x+k.y)&1)==0?.012:-.012); return step(.56,n)*.55+step(.63,n)*.45; }
 void main(){ ivec2 k=ivec2(gl_FragCoord.xy); float z=texelFetch(pr,k,0).r; vec4 a=texelFetch(c0,k,0),b=texelFetch(c1,k,0); ivec2 v[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1)); vec3 fondo=cueva>.5?vec3(.02,.02,.05):mix(vec3(.045,.06,.075),vec3(.1,.133,.14),dia); bool borde=false,oro=false; int id=int(a.r*255.+.5); bool brilla=(id&128)!=0,fijo=(id&64)!=0; float t=a.g*10.-2.; bool humo=a.b+a.a<.001; { int hb=int(a.a*255.+.5)>>5; id|=hb<<8; a.a-=float(hb)*32./255.; }
  for(int i=0;i<4;i++){ ivec2 q=k+v[i]; if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,tam))) continue; float y=texelFetch(pr,q,0).r; vec4 g=texelFetch(c0,q,0); g.a-=float(int(g.a*255.+.5)>>5)*32./255.; vec4 n=texelFetch(c1,q,0); bool h=g.b+g.a<.001;
   if(sel>0.&&abs(n.a*255.-sel)<.5&&y<1.&&abs(b.a*255.-sel)>.5) oro=true;
@@ -182,12 +186,14 @@ void main(){ ivec2 k=ivec2(gl_FragCoord.xy); float z=texelFetch(pr,k,0).r; vec4 
   if(otro&&dd>2.2) t=min(t,dd>7.?mix(1.5,0.,smoothstep(.25,.9,fz)):mix(2.6,.8,smoothstep(.25,.9,fz))); else if(!otro&&i==0&&!fijo&&abs(dd)<2.5&&n.r-b.r>.3) t+=.9; }
  if(oro){ o=vec4(1.,.85,.38,1.); return; } if(z==1.){ o=vec4(borde?vec3(.106,.102,.22)*mix(.6,1.,dia):fondo,1.); return; }
  vec2 n2=(vec2(k)+.5)/vec2(tam)*2.-1.; vec2 w=(foco+R*n2.x*med.x+U*n2.y*med.y-V*(z*2.-1.)*8000.).xy;
- vec3 c=texelFetch(pal,ivec2(int(clamp(floor(t+.5),0.,6.)),(id&63)|((id>>2)&448)),0).rgb; int hz=int(b.b*255.+.5); vec3 luzC=amb*(.20+.62*dia)+vec3(.78,.50,.20)*float(hz>>4)/15.+(aura*.78-.12)*float(hz&15)/15.; if(!brilla&&cueva>.5) c*=luzC; else if(!brilla){ vec3 luz=mix(vec3(.36,.44,.82),mix(vec3(1.),vec3(1.1,.9,.72),bajo),dia); luz=mix(luz,vec3(1.12,.92,.66),clamp(b.b*1.25,0.,.92)*(1.-dia)); c*=luz; } if(b.a*255.>249.5){ vec4 d=texture(capa,(w-rCapa.xy)/rCapa.zw); float s=clamp(.32+t*.17,.45,1.08); vec3 l=mix(vec3(.36,.44,.82),vec3(1.),dia); l=mix(l,vec3(1.12,.92,.66),clamp(b.b*1.25,0.,.92)*(1.-dia)); if(cueva>.5) l=luzC; c=c*(1.-d.a)+d.rgb*s*l; }
- { float ni=1.-texture(nieb,(w-rNieb.xy)/rNieb.zw).r; c=cueva>.5?mix(c,vec3(.02,.02,.05),ni):mix(c,vec3(.10,.10,.17),ni*.86); } o=vec4(min(c,1.),1.); }`;
-// ampliar: cada píxel de dibujo queda como un cuadrado limpio aunque la escala no sea entera (solo se mezcla la raya entre dos)
+ vec3 c=texelFetch(pal,ivec2(int(clamp(floor(t+.5),0.,6.)),(id&63)|((id>>2)&448)),0).rgb; int hz=int(b.b*255.+.5); float lum=clamp(floor(clamp(b.b*1.3,0.,1.)*5.+(((k.x+k.y)&1)==0?.72:.28))/5.,0.,.9); /* la luz de los fuegos, en cinco anillos con la orilla punteada */ vec3 luzC=amb*(.20+.62*dia)+vec3(.78,.50,.20)*float(hz>>4)/15.+(aura*.78-.12)*float(hz&15)/15.; if(!brilla&&cueva>.5) c*=luzC; else if(!brilla){ vec3 luz=mix(vec3(.36,.44,.82),mix(vec3(1.),vec3(1.1,.9,.72),bajo),dia); luz=mix(luz,vec3(1.24,.86,.56),lum*(1.-dia)); c*=luz; } if(!brilla&&cueva<.5) c*=mix(vec3(.93,.96,1.1),vec3(1.06,1.02,.93),clamp(t/5.,0.,1.)); if(b.a*255.>249.5){ vec4 d=texture(capa,(w-rCapa.xy)/rCapa.zw); float s=clamp(.32+t*.17,.45,1.08); vec3 l=mix(vec3(.36,.44,.82),vec3(1.),dia); l=mix(l,vec3(1.24,.86,.56),lum*(1.-dia)); if(cueva>.5) l=luzC; c=c*(1.-d.a)+d.rgb*s*l; }
+ if(!brilla&&cueva<.5&&dia>.05) c*=mix(vec3(1.),vec3(.74,.80,.93),nube(w,k)*dia);
+ { float ni=1.-texture(nieb,(w-rNieb.xy)/rNieb.zw).r; c=cueva>.5?mix(c,vec3(.02,.02,.05),ni):mix(c,vec3(.10,.10,.17),ni*.86); if(brilla&&ni>.5) brilla=false; } o=vec4(min(c,1.),brilla?0.:1.); }`;
+// de noche, lo que brilla (alfa 0) deja un halo de escalones. Ampliar: cada píxel de dibujo queda como un cuadrado limpio aunque la escala no sea entera (solo se mezcla la raya entre dos)
 export const F_COPIA = `#version 300 es
-precision highp float; uniform sampler2D c0; uniform float s; uniform vec2 des; out vec4 o; vec3 c(vec2 p){ return texelFetch(c0,ivec2(p),0).rgb; }
-void main(){ vec2 u=(gl_FragCoord.xy+des)/s-.5,b=floor(u),f=clamp((u-b-.5)*s+.5,0.,1.); o=vec4(mix(mix(c(b),c(b+vec2(1.,0.)),f.x),mix(c(b+vec2(0.,1.)),c(b+1.),f.x),f.y),1.); }`;
+precision highp float; uniform sampler2D c0; uniform float s,noche; uniform vec2 des; out vec4 o; vec3 c(vec2 p){ return texelFetch(c0,ivec2(p),0).rgb; }
+void main(){ vec2 u=(gl_FragCoord.xy+des)/s-.5,b=floor(u),f=clamp((u-b-.5)*s+.5,0.,1.); o=vec4(mix(mix(c(b),c(b+vec2(1.,0.)),f.x),mix(c(b+vec2(0.,1.)),c(b+1.),f.x),f.y),1.);
+ if(noche>.02){ ivec2 k=ivec2(floor((gl_FragCoord.xy+des)/s)); vec3 h=vec3(0.); const ivec2 v[8]=ivec2[8](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1),ivec2(1,1),ivec2(-1,1),ivec2(1,-1),ivec2(-1,-1)); for(int r=1;r<4;r++) for(int i=0;i<8;i++){ vec4 g=texelFetch(c0,k+v[i]*(r*2-1),0); h+=g.rgb*(1.-g.a)/float(r*r+1); } h=floor(min(h*.16,vec3(.42))*14.+.5)/14.; o.rgb+=h*noche*(1.-o.rgb); } }`;
 
 
 /** mapa de luz: una mancha redonda por cada fuego; donde se pisan manda la más fuerte */

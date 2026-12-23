@@ -25,7 +25,7 @@ ks=sorted(M); C=8; H=Image.new('RGB',(C*T,(len(ks)+C-1)//C*T))
 for n,k in enumerate(ks): H.paste(celda(M[k]),(n%C*T,n//C*T))
 H.save(R+'public/arte/retratos.webp',lossless=True,quality=100,method=6)
 L=[]
-W2,H2=[int(x) for x in (os.environ.get('LAM') or '192x76').split('x')]
+W2,H2=[int(x) for x in (os.environ.get('LAM') or '384x152').split('x')]
 for i in ids:
     if i.startswith(('lam_','esc_')):
         L.append(i); d=R+f'public/arte/{i}.webp'
