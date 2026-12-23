@@ -203,8 +203,21 @@ function pata(m: Modelo, xs: number, ys: number, r0: number, sx: number, suelo: 
   else m.cap(pie[0], pie[1] + r1 * 0.25, r1 * 0.95, pie[0] + r1 * 0.5, pie[1] + r1 * 0.3, r1 * 0.75, tono(c, -0.5), { z: z + 0.02 });
 }
 
+/** Quita los píxeles que flotan separados del cuerpo (grupos de hasta `max`): parecían fallos del dibujo, no destellos. */
+export function sinMotas(c: HTMLCanvasElement, max = 1): HTMLCanvasElement {
+  const x = c.getContext('2d')!, w = c.width, h = c.height, im = x.getImageData(0, 0, w, h), D = im.data, v = new Uint8Array(w * h); let toca = false;
+  for (let i = 0; i < w * h; i++) {
+    if (v[i] || D[i * 4 + 3] < 25) continue;
+    const g = [i]; v[i] = 1;
+    for (let k = 0; k < g.length; k++) { const X = g[k] % w, Y = (g[k] - X) / w; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const nx = X + a, ny = Y + b, n = ny * w + nx; if (nx >= 0 && ny >= 0 && nx < w && ny < h && !v[n] && D[n * 4 + 3] > 24) { v[n] = 1; g.push(n); } } }
+    if (g.length <= max) { for (const n of g) D[n * 4 + 3] = 0; toca = true; }
+  }
+  if (toca) x.putImageData(im, 0, 0);
+  return c;
+}
+
 export function dibujarHD(d: Dib, fr: number): HTMLCanvasElement {
-  return d.f === 'ave' ? ave(d, fr) : d.f === 'bipedo' && ((d.cola ?? 0) < (d.largo ?? 10) * 0.7 || (d.alto ?? 0) > (d.largo ?? 10) * 1.6) ? humanoide(d, fr) : bestia(d, fr);
+  return sinMotas(d.f === 'ave' ? ave(d, fr) : d.f === 'bipedo' && ((d.cola ?? 0) < (d.largo ?? 10) * 0.7 || (d.alto ?? 0) > (d.largo ?? 10) * 1.6) ? humanoide(d, fr) : bestia(d, fr), d.r?.includes('hielo') ? 9 : 1);
 }
 export const dosHD = (d: Dib) => [dibujarHD(d, 0), dibujarHD(d, 1)];
 const acabar = (m: Modelo, d: Dib, fr: number, det: ((p: Lapiz) => void)[], bx: number, by: number, asiento?: number) => {

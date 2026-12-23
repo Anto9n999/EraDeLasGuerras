@@ -18,7 +18,7 @@ import { ESPECIES_NUEVAS } from '../juego/bestias';
 import * as CD from '../juego/caballeriaDino';
 import { marcarArma } from './animar';
 import { FICHAS_BESTIAS, dosFotogramas, variar, colorHuevoNuevo, tono, conCuerpo, type Dib } from './criaturas';
-import { dosHD } from './cuerpos';
+import { dosHD, sinMotas } from './cuerpos';
 import { perezosa, an, al, densidad, hereda } from './hd';
 /** v0.99.38: completa la paleta de un saurio (luz, dientes y cresta) a partir de su color. */
 const pS = (p: Record<string, string>): Record<string, string> => ({ l: tono(p.G, 0.28), d: "#f0e8d0", K: p.e, ...p });
@@ -383,7 +383,7 @@ export function crearUnidades() {
   const archimago = (() => { const { c, ctx } = lienzo(18, 22);
     R(ctx, '#1a1030', 5, 0, 8, 7); R(ctx, '#3a2a6a', 6, 1, 6, 5); R(ctx, '#d8c8e8', 7, 4, 4, 3); R(ctx, '#bfa8ff', 7, 5, 1, 1); R(ctx, '#bfa8ff', 10, 5, 1, 1); R(ctx, '#e8e0f0', 7, 7, 4, 3);
     R(ctx, '#1a1030', 3, 7, 12, 14); R(ctx, '#4a3a8a', 4, 8, 10, 12); R(ctx, '#e8d080', 8, 8, 2, 12); R(ctx, '#2a1e5a', 4, 17, 10, 3);
-    R(ctx, '#5a3a22', 15, 2, 1, 18); R(ctx, '#bfa8ff', 14, 0, 3, 3); R(ctx, '#ffffff', 15, 1, 1, 1); R(ctx, '#8a6aff', 0, 9, 2, 2); R(ctx, '#bfa8ff', 1, 6, 1, 1); return c; })();
+    R(ctx, '#5a3a22', 15, 2, 1, 18); R(ctx, '#bfa8ff', 14, 0, 3, 3); R(ctx, '#ffffff', 15, 1, 1, 1); R(ctx, '#8a6aff', 0, 9, 2, 2); return c; })();
   const salamandra = (() => { const { c, ctx } = lienzo(18, 10);
     R(ctx, '#2a1410', 3, 3, 11, 5); R(ctx, '#b8452e', 4, 4, 9, 3); R(ctx, '#ffb347', 5, 4, 1, 1); R(ctx, '#ffb347', 8, 4, 1, 1); R(ctx, '#ffb347', 11, 4, 1, 1);
     R(ctx, '#2a1410', 13, 2, 5, 4); R(ctx, '#d8652e', 14, 3, 3, 2); R(ctx, '#ffe08a', 16, 3, 1, 1); R(ctx, '#2a1410', 0, 5, 4, 1); R(ctx, '#ff6a2a', 0, 4, 1, 1);
@@ -768,7 +768,7 @@ export function crearUnidades() {
     R(k, '#e8f4ff', W - 13, H - 3, 2, 2); R(k, '#e8f4ff', W - 2, H - 4, 2, 2); // nieve apartada
     return cv;
   });
-  Object.assign(spriteU, spritesBestiasNorte(), spritesDragonCaldera(), spritesBestiasArcanas()); // v0.99.332: + bestias arcanas // v0.99.173: + dragones de caldera
+  for (const m of [spritesBestiasNorte(), spritesDragonCaldera(), spritesBestiasArcanas()]) for (const [k, v] of Object.entries(m)) spriteU[k as TipoU] = v.map((c) => sinMotas(c)); // v0.99.332: + bestias arcanas // v0.99.173: + dragones de caldera
   // // v0.99.169-170: guardianes y monstruos de los encargos de las princesas del norte (dibujados a mano)
   perezosa(spriteU, 'salamandra_ceniza', () => dosHD({ f: 'cuad', w: 26, h: 12, c1: '#3a2a26', c2: '#ff7a2a', c3: '#ffd04a', largo: 12, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 10, r: ['llamas', 'cola-larga', 'ojo-grande'] }));
   // v0.99.41: dragón (tuyo, con silla de latón y engranajes) y wyvern de la horda, con el generador de criaturas
@@ -900,7 +900,7 @@ function dibArma(ctx: CanvasRenderingContext2D, a: Arma) {
     case 'piolet': R(ctx, MADERA, 13, 4, 1, 10); R(ctx, ACERO, 11, 3, 5, 1); R(ctx, ACERO, 11, 4, 1, 1); break;
     case 'red': R(ctx, '#c8b88a', 11, 6, 5, 5); R(ctx, '#7a6a4a', 12, 7, 1, 1); R(ctx, '#7a6a4a', 14, 9, 1, 1); R(ctx, MADERA, 1, 5, 1, 9); break;
     case 'taladro': R(ctx, '#d8b040', 10, 8, 4, 3); R(ctx, '#8a8f98', 14, 8, 2, 1); R(ctx, '#8a8f98', 14, 10, 2, 1); R(ctx, '#e8e8f0', 11, 6, 1, 2); break;
-    case 'sellos': R(ctx, '#d8b040', 12, 7, 3, 3); R(ctx, '#7fe0ff', 13, 8, 1, 1); R(ctx, '#7fe0ff', 12, 4, 1, 1); R(ctx, '#7fe0ff', 14, 3, 1, 1); break;
+    case 'sellos': R(ctx, '#d8b040', 12, 7, 3, 3); R(ctx, '#7fe0ff', 13, 8, 1, 1); R(ctx, '#7fe0ff', 12, 4, 1, 1); R(ctx, '#7fe0ff', 13, 3, 1, 1); break;
     case 'garfio': R(ctx, '#8a8f98', 13, 3, 1, 9); R(ctx, '#8a8f98', 12, 2, 1, 2); R(ctx, '#8a8f98', 14, 2, 1, 2); R(ctx, '#c8b88a', 14, 6, 1, 7); break;
     case 'carga': R(ctx, '#7a3a1c', 12, 8, 3, 4); R(ctx, '#3a3229', 13, 6, 1, 2); R(ctx, '#ffd04a', 13, 5, 1, 1); break;
   }
@@ -972,7 +972,7 @@ function crearGuardianes() {
     ['farolero_eterno', '#c8a24a', '#f2d070', '#5a4a3a', '#3a2e24', 'farol'],
   ];
   for (const [t, H, h, C, c, arma] of G) {
-    const sp = conArma(arte(SOLDADO, { ...P_BASE, H, h, C, c }), (ctx) => { dibArma(ctx, arma); R(ctx, '#bfe4ff', 7, 0, 2, 1); R(ctx, '#ffffff', 2, 3, 1, 1); });
+    const sp = conArma(arte(SOLDADO, { ...P_BASE, H, h, C, c }), (ctx) => { dibArma(ctx, arma); R(ctx, '#bfe4ff', 7, 0, 2, 1); });
     spriteU[t] = [sp, subir(sp)];
   }
 }
@@ -1048,7 +1048,7 @@ const FICHA_VIEJA: Record<string, [Dib, Dib, Dib]> = {
 
 const mam = (c1: string, c2: string, c3: string, w: number, h: number, k: number, r: Dib['r'] = []): Dib => ({ f: 'cuad', w, h, c1, c2, c3, largo: Math.round(22 * k), alto: Math.round(14 * k), patas: Math.round(9 * k), cab: Math.round(10 * k), hocico: 2, cuello: 0, cola: 4, r: ['trompa', 'colmillos', 'pelaje', 'joroba', 'cola-corta', ...r] });
 const MAMUTS: Record<string, Dib> = { mamut_furioso: mam('#6a3a22', '#9a5a38', '#e83a2a', 46, 38, 1.1), madre_manada: mam('#7a4a2e', '#b07a50', '#ffffff', 56, 46, 1.35, ['hielo']), mamut_lanudo: mam('#5a3a22', '#8a6040', '#f0e8d0', 40, 32, 0.95), mamut_ancestral: mam('#3a2a22', '#6a5a4a', '#6ad8ff', 64, 50, 1.5, ['hielo']) };
-const dosDe = (d: Dib) => (conCuerpo(d) ? dosHD(d) : dosFotogramas(d));
+const dosDe = (d: Dib) => (conCuerpo(d) ? dosHD(d) : dosFotogramas(d).map((c) => sinMotas(c, d.r?.includes('hielo') ? 3 : 1)));
 function tresRarezas(f: Dib[]) { const v: HTMLCanvasElement[][] = [[], [], []]; f.forEach((d, i) => perezosa(v, i, () => dosDe(d))); return v; }
 function crearBestias() {
   for (const esp of Object.keys(FICHA_VIEJA)) {
