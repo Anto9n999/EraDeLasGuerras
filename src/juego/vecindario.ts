@@ -57,7 +57,7 @@ export function pensar(c: Contexto, r: number): Pensamiento {
   if (c.hambre) malos.push({ icono: '🍞', texto: '¡Tengo hambre! En el almacén no queda comida.', malo: true });
   if (c.horda) malos.push({ icono: '😱', texto: '¡Vienen los saurios! Que el Rey nos proteja.', malo: true });
   if (c.frio) malos.push({ icono: '🥶', texto: 'Qué frío… no queda leña para la chimenea.', malo: true });
-  if (c.humo >= 8) malos.push({ icono: '😷', texto: 'Este humo de las forjas no me deja respirar.', malo: true });
+  if (c.humo >= 8) malos.push({ icono: '🔥', texto: 'Este humo de las forjas no me deja respirar.', malo: true });
   if (c.parado) malos.push({ icono: '🔨', texto: 'Busco trabajo. ¿Nadie necesita manos?', malo: true });
   for (const n of c.faltan) malos.push(NEC[n]);
   if (c.felicidad < 35) malos.push({ icono: '😠', texto: 'Esta ciudad va de mal en peor.', malo: true });
@@ -65,7 +65,7 @@ export function pensar(c: Contexto, r: number): Pensamiento {
   if (malos.length && (c.hambre || c.horda || c.frio || r < 0.75)) return malos[c.hambre || c.horda || c.frio ? 0 : Math.floor(r * malos.length) % malos.length];
   const buenos: Pensamiento[] = [
     { icono: '😊', texto: c.categoria === 'Mansión' ? '¡Vivo en una mansión! Quién me lo iba a decir.' : `Me gusta mi ${c.categoria.toLowerCase()}.`, malo: false },
-    { icono: '🎵', texto: 'Hoy es un buen día.', malo: false },
+    { icono: '😊', texto: 'Hoy es un buen día.', malo: false },
   ];
   if (c.fiesta) buenos.push({ icono: '🎉', texto: '¡Fiesta en la plaza!', malo: false });
   if (c.felicidad >= 80) buenos.push({ icono: '👑', texto: '¡Larga vida al Rey!', malo: false });

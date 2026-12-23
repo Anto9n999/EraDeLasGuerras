@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as VC from './vecindario';
+import * as IC from '../render/iconos';
 
 const base: VC.Contexto = { faltan: [], categoria: 'Casa', felicidad: 70, hambre: false, frio: false, humo: 0, horda: false, parado: false, fiesta: false };
 describe('v0.99.2 vecinos', () => {
@@ -22,5 +23,11 @@ describe('v0.99.2 vecinos', () => {
   it('piensa en lo que le falta a su casa y, si no le falta nada, está contento', () => {
     expect(VC.pensar({ ...base, faltan: ['agua'] }, 0.1).icono).toBe('💧');
     expect(VC.pensar(base, 0.5).malo).toBe(false);
+  });
+});
+describe('bocadillos', () => {
+  it('todo lo que piensa un vecino tiene su dibujo (si no, el bocadillo sale en blanco)', () => {
+    const peor: VC.Contexto = { ...base, faltan: ['agua', 'comida', 'fe', 'ocio', 'educacion'], hambre: true, frio: true, humo: 9, horda: true, parado: true, felicidad: 10 };
+    for (const c of [peor, { ...peor, hambre: false, horda: false }, { ...base, felicidad: 90, fiesta: true, trabajoBueno: true }, base]) for (let r = 0; r < 1; r += 0.02) { const { icono } = VC.pensar(c, r); expect(IC.EMOJIS.includes(icono), icono).toBe(true); }
   });
 });

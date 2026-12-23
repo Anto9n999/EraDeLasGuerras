@@ -23,8 +23,13 @@ export function lineaLibre(ax: number, ay: number, bx: number, by: number, pisab
 export function buscarRuta(ax: number, ay: number, bx: number, by: number, pisable: Pisable, tope = 6000, parcial = true, coste?: Coste): [number, number][] | null {
   const sx = Math.floor(ax), sy = Math.floor(ay), gx = Math.floor(bx), gy = Math.floor(by);
   if (sx === gx && sy === gy) return [[bx, by]];
-  const rap = buscarEnVentana(sx, sy, gx, gy, pisable, tope, coste);
-  if (rap !== undefined) return rap && acabar(ax, ay, bx, by, rap.pts, rap.h, sx, sy, gx, gy, pisable, parcial, coste);
+  const rap = ventana.empezar(sx, sy, gx, gy, pisable, tope, coste) ? ventana.seguir(Infinity) : 'fuera';
+  if (typeof rap === 'object') return acabar(ax, ay, bx, by, rap.pts, rap.h, sx, sy, gx, gy, pisable, parcial, coste);
+  return buscarConMapa(ax, ay, bx, by, pisable, tope, parcial, coste);
+}
+/** El A* de siempre, sin límite de distancia: solo para lo que se sale de la ventana rápida. */
+function buscarConMapa(ax: number, ay: number, bx: number, by: number, pisable: Pisable, tope: number, parcial: boolean, coste?: Coste): [number, number][] | null {
+  const sx = Math.floor(ax), sy = Math.floor(ay), gx = Math.floor(bx), gy = Math.floor(by);
   const clave = (x: number, y: number) => (x + 32768) * 65536 + (y + 32768);
   const g = new Map<number, number>(), padre = new Map<number, number>();
   // montón binario de [f, x, y]
@@ -64,23 +69,30 @@ export function buscarRuta(ax: number, ay: number, bx: number, by: number, pisab
   return acabar(ax, ay, bx, by, pts, mejorH, sx, sy, gx, gy, pisable, parcial, coste);
 }
 /** v0.99.379: el mismo A* con listas de números en una ventana de 256×256 casillas (unas 5 veces más rápido que con Map). Devuelve
- *  undefined si la búsqueda se sale de la ventana (entonces se usa el de siempre). */
-const VL = 256, vG = new Float64Array(VL * VL), vPadre = new Int32Array(VL * VL), vSello = new Int32Array(VL * VL), vPisa = new Int8Array(VL * VL), vSelloP = new Int32Array(VL * VL);
-let vVuelta = 0; const hF: number[] = [], hN: number[] = [];
-function buscarEnVentana(sx: number, sy: number, gx: number, gy: number, pisable: Pisable, tope: number, coste?: Coste): { pts: [number, number][]; h: number } | undefined {
-  if (Math.abs(gx - sx) > 100 || Math.abs(gy - sy) > 100) return undefined;
-  const ox = ((sx + gx) >> 1) - VL / 2, oy = ((sy + gy) >> 1) - VL / 2, v = ++vVuelta, fc = coste ? 0.6 : 1;
+ *  'fuera' si la búsqueda se sale de la ventana (entonces se usa el de siempre) y 'sigue' si se acaba el rato: se retoma donde iba. */
+const VL = 256;
+function crearVentana() {
+const vG = new Float64Array(VL * VL), vPadre = new Int32Array(VL * VL), vSello = new Int32Array(VL * VL), vPisa = new Int8Array(VL * VL), vSelloP = new Int32Array(VL * VL);
+let v = 0; const hF: number[] = [], hN: number[] = [];
+let ox = 0, oy = 0, gx = 0, gy = 0, fc = 1, fin = 0, mejor = 0, mejorH = 0, n = 0, tope = 0, pisable: Pisable = () => false, coste: Coste | undefined;
   const h = (x: number, y: number) => { const dx = Math.abs(x - gx), dy = Math.abs(y - gy); return (Math.max(dx, dy) + 0.41 * Math.min(dx, dy)) * fc; };
   const ok = (i: number) => { if (vSelloP[i] === v) return vPisa[i] === 1; vSelloP[i] = v; const p = pisable(ox + (i & 255) + 0.5, oy + (i >> 8) + 0.5); vPisa[i] = p ? 1 : 0; return p; };
   const push = (f: number, k: number) => { let i = hF.length; hF.push(f); hN.push(k); while (i > 0) { const p = (i - 1) >> 1; if (hF[p] <= f) break; hF[i] = hF[p]; hN[i] = hN[p]; i = p; } hF[i] = f; hN[i] = k; };
   const pop = () => { const top = hN[0], f = hF.pop()!, k = hN.pop()!, n = hF.length; if (n) { let i = 0; for (;;) { let a = 2 * i + 1; if (a >= n) break; if (a + 1 < n && hF[a + 1] < hF[a]) a++; if (hF[a] >= f) break; hF[i] = hF[a]; hN[i] = hN[a]; i = a; } hF[i] = f; hN[i] = k; } return top; };
-  hF.length = 0; hN.length = 0;
-  const ini = (sy - oy) * VL + (sx - ox), fin = (gy - oy) * VL + (gx - ox); let mejor = ini, mejorH = h(sx, sy), n = 0;
-  vG[ini] = 0; vSello[ini] = v; vPadre[ini] = -1; push(mejorH, ini);
-  while (hF.length && n++ < tope) {
+  function empezar(sx: number, sy: number, Gx: number, Gy: number, p: Pisable, top: number, c?: Coste): boolean {
+    if (Math.abs(Gx - sx) > 100 || Math.abs(Gy - sy) > 100) return false;
+    gx = Gx; gy = Gy; pisable = p; tope = top; coste = c; ox = ((sx + gx) >> 1) - VL / 2; oy = ((sy + gy) >> 1) - VL / 2; v++; fc = c ? 0.6 : 1; hF.length = 0; hN.length = 0;
+    const ini = (sy - oy) * VL + (sx - ox); fin = (gy - oy) * VL + (gx - ox); mejor = ini; mejorH = h(sx, sy); n = 0;
+    vG[ini] = 0; vSello[ini] = v; vPadre[ini] = -1; push(mejorH, ini); return true;
+  }
+  /** busca hasta que den las `hasta` (performance.now) */
+  function seguir(hasta: number): { pts: [number, number][]; h: number } | 'fuera' | 'sigue' {
+  while (hF.length && n < tope) {
+    if (hasta !== Infinity && (n & 15) === 15 && performance.now() >= hasta) { n++; tope++; return 'sigue'; }
+    n++;
     const k = pop(), x = k & 255, y = k >> 8;
     if (k === fin) { mejor = k; mejorH = 0; break; }
-    if (x < 1 || y < 1 || x > VL - 2 || y > VL - 2) return undefined;
+    if (x < 1 || y < 1 || x > VL - 2 || y > VL - 2) return 'fuera';
     const hk = h(ox + x, oy + y), gk = vG[k]; if (hk < mejorH) { mejorH = hk; mejor = k; }
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue;
@@ -94,6 +106,15 @@ function buscarEnVentana(sx: number, sy: number, gx: number, gy: number, pisable
   const pts: [number, number][] = [];
   for (let k = mejor; k >= 0; k = vPadre[k]) pts.push([ox + (k & 255) + 0.5, oy + (k >> 8) + 0.5]);
   return { pts: pts.reverse(), h: mejorH };
+  }
+  return { empezar, seguir };
+}
+const ventana = crearVentana(); let ventanaLenta: ReturnType<typeof crearVentana> | null = null;
+/** Una búsqueda que se hace a ratos (solo una a la vez): `seguir` devuelve undefined mientras no acaba. Da lo mismo que buscarRuta si el terreno no cambia por medio. */
+export function rutaARatos(ax: number, ay: number, bx: number, by: number, pisable: Pisable, tope: number, coste?: Coste): (hasta: number) => [number, number][] | null | undefined {
+  const sx = Math.floor(ax), sy = Math.floor(ay), gx = Math.floor(bx), gy = Math.floor(by), w = (ventanaLenta ??= crearVentana());
+  if ((sx === gx && sy === gy) || !w.empezar(sx, sy, gx, gy, pisable, tope, coste)) return () => buscarRuta(ax, ay, bx, by, pisable, tope, true, coste);
+  return (hasta) => { const r = w.seguir(hasta); return r === 'sigue' ? undefined : r === 'fuera' ? buscarConMapa(ax, ay, bx, by, pisable, tope, true, coste) : acabar(ax, ay, bx, by, r.pts, r.h, sx, sy, gx, gy, pisable, true, coste); };
 }
 /** Remata el camino: si no se llegó, vale acercarse lo más posible (solo si se avanza de verdad), y se quitan los puntos de más. */
 function acabar(ax: number, ay: number, bx: number, by: number, pts: [number, number][], mejorH: number, sx: number, sy: number, gx: number, gy: number, pisable: Pisable, parcial: boolean, coste?: Coste): [number, number][] | null {

@@ -16965,7 +16965,7 @@ function troncoEn(x: number, y: number): boolean { const q = arbolEn(Math.floor(
 /** dónde está el tronco del árbol de esa casilla (0 = no hay árbol en pie) */
 function arbolEn(i: number, j: number): [number, number] | 0 {
   const k = K.clave(i, j); let q = troncos.get(k);
-  if (q === undefined) { if (troncos.size > 20000) troncos.clear(); q = MP.decoEn(i, j)?.m.startsWith('a_') ? [i + 0.5 + (M.azar(i, j, 78) - 0.5) * 0.46, j + 0.5 + (M.azar(i, j, 83) - 0.5) * 0.46] : 0; troncos.set(k, q); }
+  if (q === undefined) { if (troncos.size > 20000) troncos.clear(); q = MP.esArbol(i, j) ? [i + 0.5 + (M.azar(i, j, 78) - 0.5) * 0.46, j + 0.5 + (M.azar(i, j, 83) - 0.5) * 0.46] : 0; troncos.set(k, q); }
   return q !== 0 && !M.estaDespejado(i, j) ? q : 0;
 }
 /** v0.97: cada animal anda de verdad: pasea por su casa, se aparta si el Rey se acerca, huye a la carrera si le hieres
@@ -19614,7 +19614,7 @@ function bucle(ahora: number) {
   ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); // v0.99.341
   if (en3D()) { ajustarCam3D(dt); const l = lejos3 ? 'l' : 'c'; if (l !== lienzo3) { lienzo3 = l; cambiarLienzo(lejos3); tCeldas = tCapa3 = tVia3 = 0; } if (lejos3) dibujarLejos3D(); else dibujar3D(dt); } else if (v3dPide) { ctx.fillStyle = '#f6f1e4'; ctx.fillRect(0, 0, cam.W, cam.H); if (!enInicio) { ctx.fillStyle = '#8a3a1e'; ctx.font = `600 ${20 * dpr}px 'Pixelify Sans', ui-monospace, monospace`; ctx.textAlign = 'center'; ctx.fillText('Preparando el mundo…', cam.W / 2, cam.H / 2); } } else { if (antes3D) salir3D(); dibujar(); }
   if (reySaurio && estado.mil.unidades.includes(reySaurio)) barraJefeFinal(reySaurio); // v0.99.41
-  JG.dibujar(ctx, cam, aPantalla, dpr);
+  JG.dibujar(ctx, cam, aPantalla, dpr, en3D() && lejos3);
   if (reyHerido > 0) { // v0.94: bordes rojos al recibir un golpe
     const g = ctx.createRadialGradient(cam.W / 2, cam.H / 2, Math.min(cam.W, cam.H) * 0.35, cam.W / 2, cam.H / 2, Math.max(cam.W, cam.H) * 0.7);
     g.addColorStop(0, 'rgba(200,20,10,0)'); g.addColorStop(1, `rgba(200,20,10,${(reyHerido / 0.35) * 0.45})`);

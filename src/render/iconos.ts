@@ -120,7 +120,7 @@ const DE_EMOJI: Record<string, string> = {
   '✉': 'carta', '📨': 'carta', '🕊': 'paloma', '❓': 'pregunta', '⚠': 'aviso', '💣': 'bomba', '📣': 'megafono', '📢': 'megafono', '🎉': 'confeti', '🎊': 'confeti', '🎒': 'mochila', '🪵': 'tronco',
   '🧱': 'ladrillos', '🪓': 'hacha', '⏳': 'reloj', '⌛': 'reloj', '🪨': 'roca', '⚖': 'balanza', '✊': 'puno', '🦴': 'hueso', '🚩': 'bandera', '🍖': 'carne', '🥩': 'carne', '👥': 'gente', '💎': 'gema',
   '👁': 'ojo', '🔍': 'lupa', '🔬': 'lupa', '🕵': 'espia', '🦹': 'espia', '🐪': 'camello', '🐫': 'camello', '🤝': 'manos', '💬': 'bocadillo', '💭': 'bocadillo', '🗨': 'bocadillo', '⚓': 'ancla', '🌳': 'arbol', '🌲': 'arbol', '🌴': 'arbol',
-  '☀': 'sol', '🌞': 'sol', '⏸': 'pausa', '📍': 'alfiler', '📌': 'alfiler', '♥': 'corazon', '💔': 'corazon', '🚨': 'aviso', '❗': 'aviso', '🚒': 'fuego', '📋': 'pergamino', '📊': 'pergamino', '🎖': 'estrella', '⚜': 'corona', '🏁': 'bandera', '⚒': 'martillo', '🔩': 'engranaje', '🛤': 'tren', '🚉': 'tren', '👤': 'gente', '🚶': 'gente', '💡': 'destello', '🍂': 'hoja',
+  '☀': 'sol', '🌞': 'sol', '⏸': 'pausa', '📍': 'alfiler', '📌': 'alfiler', '♥': 'corazon', '💔': 'corazon', '🚨': 'aviso', '😱': 'aviso', '❗': 'aviso', '🚒': 'fuego', '📋': 'pergamino', '📊': 'pergamino', '🎖': 'estrella', '⚜': 'corona', '🏁': 'bandera', '⚒': 'martillo', '🔩': 'engranaje', '🛤': 'tren', '🚉': 'tren', '👤': 'gente', '🚶': 'gente', '💡': 'destello', '🍂': 'hoja',
   '❤': 'corazon', '💚': 'corazon', '💧': 'gota', '🛏': 'cama', '🍺': 'jarra', '🧺': 'cesta', '💤': 'zzz', '🙏': 'oracion', '⚡': 'rayo', '💵': 'dinero', '🧳': 'mochila', '🍽': 'pan', '🌸': 'planta',
 };
 const cache = new Map<string, string>();
