@@ -145,6 +145,7 @@ body.ci:has(:is(#tira-ed, #barra-trazo, #barra-campos):not([hidden])) #carta-hit
 }
 
 @media (max-width: 719px) { body.ci.m-aerea #carta-hito, body.ci.m-aerea:has(#panel-ed:not([hidden])) #carta-hito { left: 8px; width: auto; max-width: none; } }
+@media (max-height: 520px) { #tut-caja { width: 262px; padding: 6px 10px; } .tut-cab b { font-size: 15px; } #tut-texto { margin: 3px 0; font-size: 12.5px; line-height: 1.25; } body.tut-nucleo #bt-texto { display: none; } }
 @media (max-height: 520px) { body.ci .ch-eds { gap: 6px; } body.ci .ch-eds button { width: 74px; padding: 4px 2px; } }
 
 /* ---- v0.99.410: dentro de una mazmorra ---- */

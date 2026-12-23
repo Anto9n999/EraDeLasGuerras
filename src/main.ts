@@ -18848,6 +18848,8 @@ function actualizarTutorial() {
   const zona = r && tira ? { left: r.left, width: r.width, top: ty, height: r.bottom - ty } : r;
   const [x, y] = TU.sitioCaja({ w: cj.offsetWidth, h: cj.offsetHeight }, { w: innerWidth, h: innerHeight }, foco.hidden || p.mapa?.(c) ? null : zona);
   cj.style.left = x + 'px'; cj.style.top = y + 'px';
+  // pantalla pequeña con la ventana de fundar: si no cabe sin taparla, se calla (la ventana ya lo dice todo)
+  cj.style.visibility = c.dlgFundar && r && x < r.right && x + cj.offsetWidth > r.left && y < r.bottom && y + cj.offsetHeight > r.top ? 'hidden' : '';
 }
 $('tut-ok').onclick = () => { if (pistaActual && tutPasoMostrado === 'p:' + pistaActual.id) { PI.vista(pistasE, pistaActual.id); pistaActual = null; tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); return; } TU.siguiente(estado.tutorial, TU.actual(estado.tutorial, contextoTut())); tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); };
 $('tut-saltar').onclick = () => { TU.saltar(estado.tutorial); $('tut').hidden = true; document.body.classList.remove('tut-nucleo'); guardar(); avisar('Tutorial oculto. Puedes repetirlo en Opciones.'); };

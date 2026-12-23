@@ -72,7 +72,7 @@ export const nucleoTerminado = (e: EstadoTut) => e.paso >= NUCLEO.length;
 export function sitioCaja(caja: { w: number; h: number }, vista: { w: number; h: number }, r: { left: number; top: number; width: number; height: number } | null): [number, number] {
   const M = 8, S = 16, enX = (x: number) => Math.round(Math.max(M, Math.min(vista.w - caja.w - M, x))), enY = (y: number) => Math.round(Math.max(M, Math.min(vista.h - caja.h - M, y)));
   if (!r) return [enX(vista.w), enY(58)];
-  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, arriba = r.top - caja.h - S, abajo = r.top + r.height + S, cabeA = arriba >= M, cabeB = abajo + caja.h <= vista.h - M;
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, arriba = Math.max(M, r.top - caja.h - S), abajo = Math.min(vista.h - caja.h - M, r.top + r.height + S), cabeA = arriba + caja.h + 4 <= r.top, cabeB = abajo - 4 >= r.top + r.height;
   if (cabeA || cabeB) return [enX(cx - caja.w / 2), Math.round(cabeB && (cy < vista.h / 2 || !cabeA) ? abajo : arriba)];
   return [enX(r.left + r.width + S + caja.w <= vista.w - M ? r.left + r.width + S : r.left - caja.w - S), enY(cy - caja.h / 2)];
 }
