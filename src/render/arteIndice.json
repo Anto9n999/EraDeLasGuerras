@@ -1,6 +1,6 @@
 {
 "v": "fc0cdabf",
-"vf": "36ab2a20",
+"vf": "5ebdb78a",
 "cols": 8,
 "figCols": 8,
 "figuras": [
@@ -170,6 +170,11 @@
 323
 ],
 [
+"hijo:dama1",
+2,
+25
+],
+[
 "hijo:dama2",
 0,
 19
@@ -183,6 +188,11 @@
 "hijo:joven1",
 -2,
 23
+],
+[
+"hijo:joven2",
+-3,
+20
 ],
 [
 "hijo:joven3",
