@@ -3186,7 +3186,7 @@ function confirmarPlan() {
     A.sonar('construir');
     const [x, y] = K.deClave(p.casillas[Math.floor(p.casillas.length / 2)]);
     if (!p.quitar && tz !== 'distrito') { JG.polvo(x + 0.5, y + 0.5, 10); JG.sacudir(0.05); }
-    avisar(`${p.quitar ? 'Quitadas' : tz === 'distrito' ? 'Pintadas' : 'Construidas'} ${hechas} casilla${hechas === 1 ? '' : 's'}.`, 'bien');
+    avisar(`${p.quitar ? 'Quitada' : tz === 'distrito' ? 'Pintada' : 'Construida'}${hechas === 1 ? '' : 's'} ${hechas} casilla${hechas === 1 ? '' : 's'}.`, 'bien');
     guardar();
   }
   pintarPlan();
@@ -13322,7 +13322,7 @@ function actualizarCombate(dt: number) {
       firmaRey = '';
       if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
     } else if (s.tipo === 'horda') {
-      avisar(s.texto, s.clan ? 'mal' : '');
+      avisar(s.texto, 'mal');
       if (s.clan) { const cl = HO.CLANES.find((x) => x.id === s.clan)!; JG.flotar(estado.rey.x, estado.rey.y - 2.6, `⚔ CLAN ${cl.nombre.toUpperCase()}`, cl.adorno, true); JG.sacudir(0.25); }
       if (s.desde) hordaVista = { ...s.desde, hasta: performance.now() + 8000 };
     } else avisar(s.texto);

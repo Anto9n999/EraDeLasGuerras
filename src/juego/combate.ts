@@ -872,7 +872,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const tipos = EJS.tropa(plan!.imperio, n), m0 = (1 + 0.04 * Math.max(0, c.horda.oleada - 5)) * EJS.escalaEra(era);
         for (const t of tipos) crear(c, t, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan!.imperio, mult: m0 });
         const cuenta: Record<string, number> = {}; for (const t of tipos) cuenta[DEFU[t].nombre] = (cuenta[DEFU[t].nombre] ?? 0) + 1;
-        sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `¡${plan!.texto} envía a su ejército contra tu ciudad! Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
+        sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `¡Te ataca un ejército! Lo manda: ${plan!.texto}. Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${v > 1 ? HO.plural(k.toLowerCase()) : k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
         sucesos[sucesos.length - 1].texto += notaIA; // v0.99.246
         c.horda.inicial = c.unidades.filter((x) => x.horda && x.vida > 0).length; c.horda.desbandada = false; // v0.99.247
       } else {
@@ -985,7 +985,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (dist(u, { x: tx0, y: ty0 }) < AS.ATERRIZA) {
         const pts = AS.bajada(u.x, u.y, u.pasaje.length, pisaEnemigo);
         u.pasaje.forEach((vi, i) => { const v = HO.VARIANTES[vi]; crear(c, v.papel.base, 'horda', pts[i][0], pts[i][1], { horda: true, var: vi, imperio: u.imperio, mult: (u.mult ?? 1) * v.papel.vida }); });
-        sucesos.push({ tipo: 'aviso', texto: `🎈 ¡Un ${d.nombre.toLowerCase()} ha aterrizado dentro de tu ciudad y suelta ${u.pasaje.length} enemigos! Derríbalos antes con torres y tiradores.`, desde: { x: u.x, y: u.y } });
+        sucesos.push({ tipo: 'aviso', texto: `🎈 ¡Un${/^Aeronave/.test(d.nombre) ? 'a' : ''} ${d.nombre.toLowerCase()} ha aterrizado dentro de tu ciudad y suelta ${u.pasaje.length} enemigos! Derríbalos antes con torres y tiradores.`, desde: { x: u.x, y: u.y } });
         u.pasaje = []; u.vida = 0; u.fuera = true;
       }
       continue;
@@ -1364,7 +1364,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (c.batalla.calma > 6 || (!reyVivo && c.batalla.rey !== false)) cerrarBatalla(c, env.ahora, !reyVivo, sucesos);
   }
   // v0.99.8: un transporte derribado en el aire se lleva a todos los que iban dentro
-  for (const u of muertos) if (u.pasaje?.length && !u.fuera) sucesos.push({ tipo: 'aviso', texto: `🎯 ¡${DEFU[u.tipo].nombre} derribado! Caen con él ${u.pasaje.length} enemigos.`, desde: { x: u.x, y: u.y } });
+  for (const u of muertos) if (u.pasaje?.length && !u.fuera) sucesos.push({ tipo: 'aviso', texto: `🎯 ¡${DEFU[u.tipo].nombre} derribad${/^Aeronave/.test(DEFU[u.tipo].nombre) ? 'a' : 'o'}! Caen con él ${u.pasaje.length} enemigos.`, desde: { x: u.x, y: u.y } });
   // v0.99.4: los del clan del Humo revientan al morir
   for (const u of muertos) {
     if (u.fuera) continue;
