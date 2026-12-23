@@ -2,6 +2,7 @@
 // castillo) sus materiales salen del almacén y quedan «por llevar»; los obreros los cargan en el castillo o el almacén
 // más cercano, los llevan andando a la obra (CARGA unidades por viaje) y, cuando está todo, se quedan a construir.
 // Sin obreros en la obra, la obra no avanza. Sin DOM.
+import { frenteCastillo } from './escalas';
 import * as HU from './huella';
 import type { Economia, Ciudad, Obrero, Recurso } from './economia';
 import { RECURSOS, activo } from './economia';
@@ -41,12 +42,12 @@ export function sitios(e: Economia, ciudad: Ciudad): Sitio[] {
   const l: Sitio[] = e.edificios.filter((b) => b.obra > 0).map((b) => ({ id: b.id, ...HU.puertaPunto(b, 0.2), falta: b.falta, obra: b.obra, prio: b.prioridad ?? PRIO_NORMAL }));
   // v0.53: reparaciones (mantenimiento.ts): como una obra pequeña, sin parar el edificio
   for (const b of e.edificios) if (b.obra <= 0 && b.repara) l.push({ id: b.id, ...HU.puertaPunto(b, 0.2), falta: b.repara.falta, obra: Math.max(0.01, b.repara.t), prio: b.prioridad ?? PRIO_NORMAL });
-  if (ciudad.mejora) l.push({ id: ID_CASTILLO, x: ciudad.x + 0.5, y: ciudad.y + 1.5, falta: ciudad.mejora.falta, obra: ciudad.mejora.obra, prio: ciudad.mejora.prioridad ?? PRIO_NORMAL });
+  if (ciudad.mejora) l.push({ id: ID_CASTILLO, ...frenteCastillo(ciudad, 1.5, 0.5), falta: ciudad.mejora.falta, obra: ciudad.mejora.obra, prio: ciudad.mejora.prioridad ?? PRIO_NORMAL });
   return l.filter((s) => s.prio > 0);
 }
 /** Donde se cargan los materiales y descansan los obreros: el castillo y los almacenes terminados. */
 export function bases(e: Economia, ciudad: Ciudad): Punto[] {
-  return [{ x: ciudad.x + 0.5, y: ciudad.y + 1 }, ...e.edificios.filter((b) => b.tipo === 'almacen' && activo(b)).map((b) => (HU.puertaPunto(b, 0)))];
+  return [frenteCastillo(ciudad, 1, 0.5), ...e.edificios.filter((b) => b.tipo === 'almacen' && activo(b)).map((b) => (HU.puertaPunto(b, 0)))];
 }
 const cercana = (l: Punto[], p: Punto) => l.reduce((m, b) => (dist(b, p) < dist(m, p) ? b : m), l[0]);
 /** Lo que ya va de camino a una obra. */

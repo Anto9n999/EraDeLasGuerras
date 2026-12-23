@@ -133,6 +133,12 @@ describe('separación entre zonas (v0.99.412)', () => {
   });
 });
 
+describe('v0.99.440: icebergs en el sur', () => {
+  it('la banquisa de la Z5 tiene icebergs, como la del norte', () => {
+    let n = 0, s = 0; for (let x = 4000; x < 30000 && (!n || !s); x += 37) for (let d = 1300; d < 4600; d += 41) { if (!n && M.tipoEn(x, -d) === M.T.ICEBERG) n++; if (!s && M.tipoEn(x, M.ALTO + d) === M.T.ICEBERG) s++; }
+    expect(n).toBe(1); expect(s).toBe(1);
+  });
+});
 describe('biomas nuevos (v1.4)', () => {
   it('aparecen lejos del inicio y nunca cerca de él', () => {
     const nuevos: number[] = [M.T.TAIGA, M.T.ESTEPA, M.T.MANGLAR, M.T.TIERRAS_ROJAS];

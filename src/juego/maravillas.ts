@@ -5,7 +5,7 @@
 import { fuera } from '../mundo/despejado';
 import { azar, nombreProcedural } from '../mundo/mundo';
 import type { Recurso } from './economia';
-import { quedaTiempo } from './presupuestoCelda';
+import { mirarCelda } from './presupuestoCelda';
 
 export const REGION = 2880;
 export const META = 400;
@@ -57,7 +57,7 @@ function sitiosEn0(x0: number, y0: number, x1: number, y1: number, transitable: 
     for (let i = Math.floor((x0 - 130) / REGION); i <= Math.floor((x1 + 130) / REGION); i++) {
       if (i < 0 || j < 0) continue;
       const k = i + ',' + j;
-      if (!cache.has(k)) { if (!quedaTiempo()) continue; cache.set(k, sitioDe(i, j, transitable, escalera)); }
+      if (!cache.has(k) && !mirarCelda(cache, k, () => sitioDe(i, j, transitable, escalera))) continue;
       const s = cache.get(k);
       if (s && s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1) out.push(s);
     }

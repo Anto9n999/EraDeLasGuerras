@@ -68,10 +68,35 @@ export function tamCastillo(nivel: number): { w: number; h: number } {
   return { w: 5 + Math.floor((t * 6) / 14 + 0.5), h: 4 + Math.floor((t * 4) / 14 + 0.5) };
 }
 /** Rectángulo (casillas) del castillo de tamaño `tam` con la puerta en (cx, cy+1.5): crece hacia arriba y a los lados. */
-export function rectDeCastillo(cx: number, cy: number, tam: number) {
-  const { w, h } = tamCastillo(tam);
-  return { x: Math.floor(cx) - Math.floor(w / 2), y: Math.round(cy + 1.5) - h, w, h };
+export function rectDeCastillo(cx: number, cy: number, tam: number, rot = 0): RectCastillo {
+  const { w, h } = tamCastillo(tam), X = Math.floor(cx), Y = Math.floor(cy), l = Math.floor(w / 2);
+  if (rot === 1) return { x: X - 1, y: Y - l, w: h, h: w, rot };
+  if (rot === 2) return { x: X + l - w + 1, y: Y - 1, w, h, rot };
+  if (rot === 3) return { x: X + 2 - h, y: Y + l - w + 1, w: h, h: w, rot };
+  return { x: X - l, y: Math.round(cy + 1.5) - h, w, h };
 }
+/** `rot`: hacia dónde mira la puerta (0 sur, 1 oeste, 2 norte, 3 este; sin poner = sur, como siempre) */
+export interface RectCastillo { x: number; y: number; w: number; h: number; rot?: number }
+/** gira (dx, dy), pensado con la puerta al sur, a como mira el castillo */
+export const girado = (dx: number, dy: number, rot = 0): [number, number] => (rot === 1 ? [-dy, dx] : rot === 2 ? [-dx, -dy] : rot === 3 ? [dy, -dx] : [dx, dy]);
+/** punto delante de la puerta: a `lejos` casillas del centro (la pared está a 1,5) y `lado` hacia un lado */
+export function frenteCastillo(c: { x: number; y: number; rot?: number }, lejos: number, lado = 0) { const [a, b] = girado(lado, lejos, c.rot); return { x: c.x + a, y: c.y + b }; }
+/** las `n` filas de casillas de delante de la puerta */
+export function pasoCastillo(r: RectCastillo, n: number): { x: number; y: number; w: number; h: number } {
+  if (r.rot === 1) return { x: r.x - n, y: r.y, w: n, h: r.h };
+  if (r.rot === 2) return { x: r.x, y: r.y - n, w: r.w, h: n };
+  if (r.rot === 3) return { x: r.x + r.w, y: r.y, w: n, h: r.h };
+  return { x: r.x, y: r.y + r.h, w: r.w, h: n };
+}
+/** la casilla (i, j) del castillo, contada con la puerta en la última fila, en el mapa */
+export function casillaCastillo(r: RectCastillo, i: number, j: number): [number, number] {
+  if (r.rot === 1) return [r.x + r.w - 1 - j, r.y + i];
+  if (r.rot === 2) return [r.x + r.w - 1 - i, r.y + r.h - 1 - j];
+  if (r.rot === 3) return [r.x + j, r.y + r.h - 1 - i];
+  return [r.x + i, r.y + j];
+}
+/** ancho y fondo con la puerta de frente */
+export const deFrente = (r: RectCastillo) => (r.rot && r.rot % 2 ? { w: r.h, h: r.w } : { w: r.w, h: r.h });
 
 /** Dinosaurios, dragones y monstruos: factor sobre su dibujo base cuando son tropas/criaturas (a la montura se le aplica `escalaMontura`). */
 export const ESCALA_BESTIA: Record<string, number> = {

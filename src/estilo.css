@@ -769,7 +769,7 @@ body.en-inicio #colocar-castillo { display: none; }
 .req-cast .ok { color: #3d711e; } .req-cast .no { color: #7d3812; }
 body.colocando-castillo #acciones, body.colocando-castillo #joystick, body.colocando-castillo #b-info, body.colocando-castillo #mini-obj { display: none !important; }
 body.sin-castillo #b-espada, body.sin-castillo #b-hacha, body.sin-castillo #b-grito { display: none !important; }
-.cc-boton.buscar { width: 46px; height: 46px; font-size: 22px; background: #8a6420; }
+.cc-boton.buscar { width: 46px; height: 46px; font-size: 22px; background: #f3dfae; border-color: #8a6420; box-shadow: 0 3px 0 #8a6420; }
 
 /* ---------- v1.9.3: pantalla despejada — menús y barras en los laterales (ordenador / pantallas anchas) ---------- */
 #lado-izq, #lado-der { display: contents; } /* en el móvil no hacen nada: cada pieza sigue con su sitio */

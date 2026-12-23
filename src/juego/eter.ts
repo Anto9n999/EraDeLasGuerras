@@ -5,7 +5,7 @@ import { fuera } from '../mundo/despejado';
 import { azar, T, VELOCIDAD, ALTO } from '../mundo/mundo';
 import { navegable } from './mar';
 import type { Recurso } from './economia';
-import { quedaTiempo, registrar, centroCelda } from './presupuestoCelda';
+import { mirarCelda, registrar, centroCelda } from './presupuestoCelda';
 
 
 export const CELDA_SANTUARIO = 220;
@@ -51,7 +51,7 @@ function santuariosEn0(x0: number, y0: number, x1: number, y1: number, tipoEn: (
   for (let j = Math.floor((y0 - 90) / CELDA_SANTUARIO); j <= Math.floor((y1 + 90) / CELDA_SANTUARIO); j++)
     for (let i = Math.floor((x0 - 90) / CELDA_SANTUARIO); i <= Math.floor((x1 + 90) / CELDA_SANTUARIO); i++) {
       const k = i + ',' + j;
-      if (!cache.has(k)) { if (!quedaTiempo()) continue; cache.set(k, deCelda(i, j, tipoEn)); }
+      if (!cache.has(k) && !mirarCelda(cache, k, () => deCelda(i, j, tipoEn))) continue;
       const s = cache.get(k);
       if (s && s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1) out.push(s);
     }

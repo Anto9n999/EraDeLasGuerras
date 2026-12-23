@@ -344,7 +344,7 @@ body.ci #panel-ed .pe-pie .pe-mejora:disabled { color: #5a4a30; background: #e2d
 }
 /* móvil: colocando, la barra de abajo se quita y deja sitio al terreno */
 @media (max-width: 760px), (max-height: 520px) { body:is(.colocando-ed, .colocando-castillo) #ci-barra { display: none; } #colocar-castillo, #colocar-ed { bottom: max(8px, env(safe-area-inset-bottom)); padding: 5px 10px; min-width: 0; width: min(440px, calc(100vw - 12px)); box-sizing: border-box; } }
-@media (max-width: 760px), (max-height: 520px) { #colocar-ed .cc-boton, #colocar-castillo .cc-boton { width: 48px; height: 48px; flex: none; } #colocar-ed :is(#ce-rot, #ce-menu), #cc-buscar { width: 42px !important; height: 42px !important; } #colocar-ed, #colocar-castillo { gap: 7px; } #ce-texto, #cc-texto { flex: 1; font-size: 13px; line-height: 1.2; } }
+@media (max-width: 760px), (max-height: 520px) { #colocar-ed .cc-boton, #colocar-castillo .cc-boton { width: 48px; height: 48px; flex: none; } #colocar-ed :is(#ce-rot, #ce-menu), #cc-buscar, #cc-rot { width: 42px !important; height: 42px !important; } #colocar-ed, #colocar-castillo { gap: 7px; } #ce-texto, #cc-texto { flex: 1; font-size: 13px; line-height: 1.2; } }
 @media (max-width: 760px), (max-height: 520px) { body:is(.colocando-ed, .colocando-castillo, .eligiendo-campos) #carta-hito, body:has(#tut:not([hidden])) #carta-hito { display: none !important; } }
 /* móvil: con el Rey no salen los recursos; que no quede su fila en blanco */
 @media (max-width: 760px) { body:has(#ci-top.rey) { --ci-alto: 48px; } #ci-top.rey #ci-rec { display: none; } }
@@ -486,3 +486,11 @@ body.ci #barra-trazo #bt-texto:has(.bt-modelos[open]) { max-height: min(170px, 4
 }
 @media (max-height: 520px) { .tab-saber .ts-cuenta { display: none; } .tab-saber .ts-cab button { white-space: nowrap; } }
 @media (max-height: 520px) and (min-width: 721px) { .tab-saber .ts-cab { gap: 6px; } .tab-saber .ts-cab button { flex: none; padding: 4px 9px; } .tab-saber .ts-cab .ts-busca { flex: 1 1 60px; min-width: 60px; } .tab-saber .ts-cab b { font-size: 16px; white-space: nowrap; } }
+/* ---- lo que lleva el Rey en la mano (arma, hacha o pico) ---- */
+#b-espada img { width: 62%; height: 62%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+#b-hacha { place-items: center; align-content: center; padding: 2px; line-height: 1; }
+#b-hacha img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+#b-hacha small { display: block; font-size: 12px; font-weight: 700; }
+@media (pointer: coarse) { #b-hacha { display: grid; } }
+.manos { display: flex; gap: 8px; margin: 6px 0; } .manos button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; } .manos img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; }
+@media (pointer: coarse) and (max-height: 500px) { #fardo { top: 150px; } } /* bajo el minimapa: arriba tapaba los avisos */

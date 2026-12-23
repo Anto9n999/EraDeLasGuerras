@@ -4,6 +4,7 @@
 // horario de la ciudad (vida.ts): de día va a su puesto y TRABAJA allí; de noche vuelve a casa y duerme; en las
 // fiestas va a la plaza. Anda con las reglas del Rey (andar.ts). Los recursos los mueven los transportistas
 // (transportistas.ts) y las obras los obreros (obras.ts): cada uno hace lo suyo. Sin DOM.
+import { frenteCastillo } from './escalas';
 import * as HU from './huella';
 import * as PA from './parcelas';
 import { arbolDeTurno } from './bosqueAserradero';
@@ -77,7 +78,7 @@ const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
  */
 export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope: number, fiestas: Punto[], nivel?: (x: number, y: number) => number, foco?: Punto & { trabaja: boolean }): Habitante[] {
   const casas = e.edificios.filter((b) => b.tipo === 'casa' && activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 2.3, col: b.colonia }));
-  const castillo = { x: ciudad.x + 0.5, y: ciudad.y + 1.6 };
+  const castillo = frenteCastillo(ciudad, 1.6, 0.5);
   const porClave = new Map(viejos.map((h) => [`${h.ed}:${h.id % 1000}`, h]));
   const out: Habitante[] = [];
   let eds = e.edificios.filter((b) => activo(b) && b.tipo !== 'casa');
