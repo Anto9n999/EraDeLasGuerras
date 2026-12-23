@@ -11920,7 +11920,10 @@ function filaPesado() { // v0.99.306: rompehielos pesado (Z5)
   const z = estado.z5, no = Z5.motivoPesado(z, !!estado.z4.hecho.rompehielos, hayPuerto()), coste = Object.entries(Z5.COSTE_ROMPEHIELOS_PESADO).map(([r, v]) => `${v} ${E.NOMBRE_RECURSO[r as E.Recurso]?.toLowerCase() ?? r}`).join(', ');
   return `<div class="dato">🧊 <b>Rompehielos pesado</b>${z.rompehielosPesado ? ' · <b>✔ construido</b>' : ''}<br><small>Casco reforzado que rompe el hielo grueso que rodea el desierto nevado del sur (Z5). Allí hace aún más frío y también hay turbulencias.</small>${z.rompehielosPesado ? '' : `<br><button class="mini ${no ? '' : 'primario'}" data-acc="z5pesado" ${no ? `disabled title="${esc(no)}"` : ''}>Construir (${coste})</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`;
 }
+/** ¿se sabe ya algo del continente helado? (un plano, haber pisado el norte o tener la Era Polar) */
+const norteSabido = () => { const z = estado.z4; return Z4.SABERES.some((k) => z.frag[k] > 0 || z.hecho[k]) || z.forja || !!estado.hielo.conocidos.length || !!estado.hielo.capitales.length || polarAbierta(); };
 function panelZ4() {
+  if (!norteSabido()) return E.eraDe(estado.eco) < 3 ? '' : '<p class="sub">Se dice que al norte, tras el hielo, hay otro continente. Sus planos están en los yacimientos de los Antiguos, en las Tierras Reinadas (E junto a uno).</p>';
   const z = estado.z4, fila = (s: Z4.Saber) => {
     const no = Z4.motivoConstruir(z, s, hayPuerto()), coste = Object.entries(Z4.COSTE_CONSTRUIR[s]).map(([r, v]) => `${v} ${E.NOMBRE_RECURSO[r as E.Recurso]?.toLowerCase() ?? r}`).join(', ');
     return `<div class="dato">${s === 'rompehielos' ? '🧊' : '🧥'} <b>${Z4.NOMBRE_SABER[s]}</b> · plano ${Math.min(z.frag[s], Z4.FRAG_NEC)}/${Z4.FRAG_NEC}${z.hecho[s] ? ' · <b>✔ construido</b>' : ''}<br><small>${Z4.DESC_SABER[s]}</small>
@@ -11928,7 +11931,7 @@ function panelZ4() {
   };
   const hi = estado.hielo, nR = RH.ORDEN_HIELO.length;
   const premios = RH.RECOMPENSAS.map((p, i) => `<br>${RH.recompensa(hi, i + 1) ? '✔' : '🔒'} <b>${i + 1}.º reino</b>: ${p.icono} ${p.nombre}${hi.capitales[i] ? ` <small>(${RH.DEF_HIELO[hi.capitales[i]].nombre})</small>` : ''} <small>· ${p.desc}</small>`).join('');
-  const reinosH = `<div class="dato">👑 <b>Reinos del hielo</b>: rendidos ${hi.capitales.length}/${nR} ${RH.ORDEN_HIELO.map((id) => `<span title="${esc(RH.DEF_HIELO[id].nombre)}" style="opacity:${hi.capitales.includes(id) ? 1 : 0.35}">${RH.DEF_HIELO[id].icono}</span>`).join(' ')}<br><small>Saquea la capital de un reino y se RINDE: es una muestra de fuerza, no una conquista. Deja de atacarte, te concede una colonia en sus tierras y te da un premio según el orden:</small>${premios}</div>${estado.z4.forja ? ' · ⚒ Forja del Ascenso descubierta' : ' · ⚒ busca la Forja de los Antiguos en las ruinas del continente helado'}</div>`;
+  const reinosH = `<div class="dato">👑 <b>Reinos del hielo</b>: rendidos ${hi.capitales.length}/${nR} ${RH.ORDEN_HIELO.map((id) => `<span title="${esc(RH.DEF_HIELO[id].nombre)}" style="opacity:${hi.capitales.includes(id) ? 1 : 0.35}">${RH.DEF_HIELO[id].icono}</span>`).join(' ')}<br><small>Saquea la capital de un reino y se RINDE: es una muestra de fuerza, no una conquista. Deja de atacarte, te concede una colonia en sus tierras y te da un premio según el orden:</small>${premios}<br>${estado.z4.forja ? '⚒ Forja del Ascenso descubierta' : '⚒ Busca la Forja de los Antiguos en las ruinas del continente helado'}</div>`;
   return reinosH + filaPesado() + filaAcondicionar() + filasNorte() + `<h3 class="tec-titulo">❄ Tecnologías perdidas · el continente helado (Z4)</h3><p class="sub">Al norte del mundo, tras una banquisa que sólo cruza un rompehielos, está el continente helado. Sus planos se recuperan excavando los yacimientos de los Antiguos en las Tierras Reinadas (E junto a uno; ${Z4.COSTE_EXCAVAR.oro} de oro y ${Z4.COSTE_EXCAVAR.comida} de comida).</p>${Z4.SABERES.map(fila).join('')}`;
 }
 // ---------------- v0.99.150: vuelo polar y Forja del Ascenso ----------------
@@ -13494,8 +13497,8 @@ function panelBiblioteca() {
   // v0.99.286: la sexta, la Era Polar, no se compra aquí: llega con el continente helado
   const pol = polarAbierta();
   const eras = E.ERAS.map((e, i) => `<div class="era-paso ${i + 1 < n || pol ? 'hecha' : i + 1 === n ? 'actual' : ''}"><b>${i + 1}</b><span>${e.nombre}</span></div>`).join('')
-    + `<div class="era-paso polar ${pol ? 'actual' : ''}"><b>6</b><span>Era Polar</span></div>`;
-  const textoPolar = pol ? '<p class="sub">Estás en la <b>Era Polar</b>: la del continente helado (piedra azul, latón y éter).</p>'
+    + (norteSabido() ? `<div class="era-paso polar ${pol ? 'actual' : ''}"><b>6</b><span>Era Polar</span></div>` : '');
+  const textoPolar = !norteSabido() ? '' : pol ? '<p class="sub">Estás en la <b>Era Polar</b>: la del continente helado (piedra azul, latón y éter).</p>'
     : '<p class="sub">La <b>Era Polar</b> no se alcanza aquí: llega al descubrir el continente helado del norte (rinde a sus reinos del hielo, logra el vuelo polar o encuentra la forja de los Antiguos). Puede llegar en cualquier era.</p>';
   if (!sig) return `<div class="eras">${eras}</div><p class="sub">Has llegado a la última era de la Biblioteca. ¡Construye el Gran Reloj!</p>${textoPolar}`;
   const no = E.motivoNoEra(eco, c);
