@@ -250,7 +250,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.411: Version de escritorio para Windows (.exe): usa la grafica potente del PC, pantalla completa y se actualiza sola
 - v0.99.412: Mundo mejorado: mar garantizado entre zonas, costas naturales, un clima con sentido, sierras con picos y valles, lagos redondeados, casi el doble de rampas; y el Rey puede tirarse por los acantilados
 - v0.99.413: Arbol del Saber con guia para principiantes (tres consejos segun tu reino, ramas gratis y sectores que se abren a su tiempo), sucesos que esperan su momento y animales arreglados
 - v0.99.414: Pantallas de carga, menús claros, control del tiempo, giro de cámara con el Rey, choques según el dibujo, alcance corto y nueva marca de puntería, vistas previas en 3D, muralla dentro del reino y torreones sueltos
@@ -262,3 +261,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.420: Los corrales de la granja ganadera ya son de verdad en 3D: cerca, portillo, abrevadero y paja, con cada especie en el suyo. La cerca cambia con la era: troncos, hierro o latón con cristal. Antes eran una alfombra verde pintada en el suelo.
 - v0.99.421: Rueda de órdenes en claro y legible; el texto bajo el nombre del Rey ya se lee; sin avisos de oro flotando al mirar la ciudad
 - v0.99.422: Tu ciudad pide: ahora dice que las casas están lejos de una despensa, fuente, templo, taberna o escuela, en vez de «sin comida»
+- v0.99.423: Retratos nuevos en pixel art de 64x64 para las 19 princesas (14 de las historias, 4 del norte y la arcana), con sus marcos. Hechos con un modelo de imagen abierto y gratuito (FLUX.2 klein, Apache 2.0) y pasados a rejilla y paleta de pixel art; ver scripts/arte. Preparado el sitio para láminas de escenas en historias, sagas, eras, bodas, final y menús.

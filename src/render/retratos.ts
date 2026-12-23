@@ -1,6 +1,7 @@
 /** v0.99.126: retratos en pixel art grande (64×64) para los personajes de las historias que te hablan. Se generan por
  *  capas (fondo, hombros, cuello, cabeza con sombreado, ojos, pelo y complementos) a partir de una ficha por personaje. */
 import type { Emocion } from '../juego/emociones';
+import { arteListo, hayRetrato, pintarRetrato } from './arte';
 export type Peinado = 'largo' | 'corto' | 'mono' | 'trenza' | 'calvo' | 'melena' | 'capucha' | 'rizos' | 'coleta'
   /** v0.99.146: peinados de las protagonistas */ | 'recogido' | 'dobleMono' | 'ondas' | 'trenzaCorona';
 export type Torso = 'vestido' | 'armadura' | 'tunica' | 'uniforme' | 'capa' | 'harapos' | /** v0.99.146 */ 'gala';
@@ -26,10 +27,34 @@ const cache = new Map<string, HTMLCanvasElement>();
 const hx = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 export const tono = (h: string, f: number) => '#' + hx(h).map((v) => Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))))).map((v) => v.toString(16).padStart(2, '0')).join('');
 
+/** Marco del retrato según quién sea (plata y hielo, oro y amatista, dorado de protagonista o uno sencillo). */
+function marcoRetrato(g: CanvasRenderingContext2D, f: Ficha, S: number) {
+  const nt = f.norte, cx = 32, R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, px = (x: number, y: number, col: string) => R(col, x, y, 1, 1);
+  // marco (las protagonistas de las historias, dorado con esquinas: son únicas)
+  if (nt) { // v0.99.170: marco de plata y hielo con gemas de su reino y una coronita arriba
+    const gem = nt === 'escarcha' ? '#5ac8ff' : nt === 'mamut' ? '#ff8a2a' : nt === 'aurora' ? '#7affc8' : nt === 'arcana' ? '#ff8ad8' : '#9ad8ff';
+    if (nt === 'arcana') { // marco de oro y amatista, el mejor de todos
+      g.strokeStyle = '#5a2a6a'; g.lineWidth = 4; g.strokeRect(2, 2, S - 4, S - 4); g.strokeStyle = '#f2c230'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#fff3a0'; g.strokeRect(3.5, 3.5, S - 7, S - 7);
+      for (const [a, b] of [[0, 0], [S - 7, 0], [0, S - 7], [S - 7, S - 7]]) { R('#5a2a6a', a, b, 7, 7); R('#f2c230', a + 1, b + 1, 5, 5); R('#a87aff', a + 2, b + 2, 3, 3); px(a + 2, b + 2, '#ffffff'); }
+      for (let a = 9; a < S - 9; a += 6) { const col = ['#ff8ad8', '#a87aff', '#7ac8ff'][(a / 6) % 3 | 0]; R(col, a, 1, 2, 2); R(col, a, S - 3, 2, 2); R(col, 1, a, 2, 2); R(col, S - 3, a, 2, 2); }
+      return;
+    }
+    g.strokeStyle = '#3a4a6a'; g.lineWidth = 4; g.strokeRect(2, 2, S - 4, S - 4); g.strokeStyle = '#e8f4ff'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#a8c0d8'; g.strokeRect(3.5, 3.5, S - 7, S - 7);
+    for (const [a, b] of [[0, 0], [S - 7, 0], [0, S - 7], [S - 7, S - 7]]) { R('#3a4a6a', a, b, 7, 7); R('#e8f4ff', a + 1, b + 1, 5, 5); R(gem, a + 2, b + 2, 3, 3); px(a + 2, b + 2, '#ffffff'); }
+    for (const a of [S / 2 - 1, 15, S - 17]) { R(gem, a, 1, 2, 2); R(gem, a, S - 3, 2, 2); R(gem, 1, a, 2, 2); R(gem, S - 3, a, 2, 2); }
+    R('#3a4a6a', cx - 6, 0, 12, 4); R('#e8f4ff', cx - 5, 1, 10, 2); for (let k = 0; k < 3; k++) px(cx - 4 + k * 4, 0, '#ffffff'); px(cx, 2, gem);
+    return;
+  }
+  if (f.unica) { g.strokeStyle = '#8a6a1a'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#f2c230'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3);
+    for (const [a, b] of [[0, 0], [S - 5, 0], [0, S - 5], [S - 5, S - 5]]) { R('#f2c230', a, b, 5, 5); R('#fff3a0', a + 1, b + 1, 2, 2); R('#a87a1a', a + 3, b + 3, 1, 1); } }
+  else { g.strokeStyle = tono(f.fondo, -0.5); g.lineWidth = 2; g.strokeRect(1, 1, S - 2, S - 2); }
+}
+
 export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTMLCanvasElement {
-  const k = (clave ?? JSON.stringify(f)) + (emo === 'normal' ? '' : '#' + emo); const ya = cache.get(k); if (ya) return ya;
+  const conArte = !!clave && hayRetrato(clave), k = (clave ?? JSON.stringify(f)) + (emo === 'normal' ? '' : '#' + emo) + (conArte && !arteListo() ? '~' : ''); const ya = cache.get(k); if (ya) return ya;
   const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
   const g = c.getContext('2d')!;
+  if (conArte && pintarRetrato(g, clave!, emo)) { marcoRetrato(g, f, S); cache.set(k, c); return c; }
   const px = (x: number, y: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
   const R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   /** Elipse rellena; `col` puede depender de la posición (sombreado). */
@@ -270,24 +295,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
       elipse(cx + sx * 21, y0 - 8, 3, 3, Q); elipse(cx + sx * 21, y0 - 8, 2, 2, am); px(cx + sx * 21 - 1, y0 - 9, amL);
       for (let k = 0; k < 3; k++) { elipse(cx + sx * (15 + k * 4), 53 + k * 3, 5, 3.5, Q); elipse(cx + sx * (15 + k * 4), 53 + k * 3, 4, 2.6, (_x, y) => (y < 52 + k * 3 ? '#e8b050' : '#a8682a')); } } // hombreras de quitina
   }
-  // marco (las protagonistas de las historias, dorado con esquinas: son únicas)
-  if (nt) { // v0.99.170: marco de plata y hielo con gemas de su reino y una coronita arriba
-    const gem = nt === 'escarcha' ? '#5ac8ff' : nt === 'mamut' ? '#ff8a2a' : nt === 'aurora' ? '#7affc8' : nt === 'arcana' ? '#ff8ad8' : '#9ad8ff';
-    if (nt === 'arcana') { // marco de oro y amatista, el mejor de todos
-      g.strokeStyle = '#5a2a6a'; g.lineWidth = 4; g.strokeRect(2, 2, S - 4, S - 4); g.strokeStyle = '#f2c230'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#fff3a0'; g.strokeRect(3.5, 3.5, S - 7, S - 7);
-      for (const [a, b] of [[0, 0], [S - 7, 0], [0, S - 7], [S - 7, S - 7]]) { R('#5a2a6a', a, b, 7, 7); R('#f2c230', a + 1, b + 1, 5, 5); R('#a87aff', a + 2, b + 2, 3, 3); px(a + 2, b + 2, '#ffffff'); }
-      for (let a = 9; a < S - 9; a += 6) { const col = ['#ff8ad8', '#a87aff', '#7ac8ff'][(a / 6) % 3 | 0]; R(col, a, 1, 2, 2); R(col, a, S - 3, 2, 2); R(col, 1, a, 2, 2); R(col, S - 3, a, 2, 2); }
-      cache.set(k, c); return c;
-    }
-    g.strokeStyle = '#3a4a6a'; g.lineWidth = 4; g.strokeRect(2, 2, S - 4, S - 4); g.strokeStyle = '#e8f4ff'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#a8c0d8'; g.strokeRect(3.5, 3.5, S - 7, S - 7);
-    for (const [a, b] of [[0, 0], [S - 7, 0], [0, S - 7], [S - 7, S - 7]]) { R('#3a4a6a', a, b, 7, 7); R('#e8f4ff', a + 1, b + 1, 5, 5); R(gem, a + 2, b + 2, 3, 3); px(a + 2, b + 2, '#ffffff'); }
-    for (const a of [S / 2 - 1, 15, S - 17]) { R(gem, a, 1, 2, 2); R(gem, a, S - 3, 2, 2); R(gem, 1, a, 2, 2); R(gem, S - 3, a, 2, 2); }
-    R('#3a4a6a', cx - 6, 0, 12, 4); R('#e8f4ff', cx - 5, 1, 10, 2); for (let k = 0; k < 3; k++) px(cx - 4 + k * 4, 0, '#ffffff'); px(cx, 2, gem);
-    cache.set(k, c); return c;
-  }
-  if (f.unica) { g.strokeStyle = '#8a6a1a'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#f2c230'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3);
-    for (const [a, b] of [[0, 0], [S - 5, 0], [0, S - 5], [S - 5, S - 5]]) { R('#f2c230', a, b, 5, 5); R('#fff3a0', a + 1, b + 1, 2, 2); R('#a87a1a', a + 3, b + 3, 1, 1); } }
-  else { g.strokeStyle = tono(f.fondo, -0.5); g.lineWidth = 2; g.strokeRect(1, 1, S - 2, S - 2); }
+  marcoRetrato(g, f, S);
   cache.set(k, c); return c;
 }
 
