@@ -172,6 +172,7 @@ import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
 import * as NC from './juego/nocturnos';
 import * as RN from './juego/reinos';
+import * as LH from './juego/lugaresHistoria';
 import * as RH from './juego/reinosHielo';
 import * as ASC from './juego/ascenso';
 import * as FP from './juego/faunaPolar';
@@ -14747,19 +14748,13 @@ const conocidoImpH = (i: string) => (esReinoH(i) ? estado.reinos.conocidos.inclu
 /** ¿Va el Rey sin soldados cerca? (de incógnito) */
 const reySinEscolta = () => !estado.mil.unidades.some((u) => u.bando === 'rey' && !u.bestia && Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) < 30);
 /** Ciudades de un reino de las Tierras Reinadas para su historia: la capital y la ciudad más occidental cerca de ella. */
-function ciudadReinoH(id: RN.IdReino, donde: HIS.Donde): { x: number; y: number; nombre: string } {
-  const sem = RN.DEF_REINO[id].semilla, cap = RN.ciudadDeCelda(Math.floor(sem[0] / RN.CELDA_REINO), Math.floor(sem[1] / RN.CELDA_REINO)) ?? { x: sem[0], y: sem[1], nombre: RN.DEF_REINO[id].nombre };
-  if (donde === 'capital') return cap;
-  const R = RN.CELDA_REINO * 4, cs = RN.ciudadesEn(cap.x - R, cap.y - R, cap.x + R, cap.y + R).filter((c) => c.reino === id && c.rango !== 'capital');
-  return cs.sort((a, b) => a.x - b.x)[0] ?? cap;
-}
 /** v0.99.117: distancia a la que el Rey «llega» a un reino (descubre su historia) y radio de una guarnición o batalla. */
 const HIS_CERCA = 70, HIS_RADIO = 20;
 const lugaresHis = new Map<string, { x: number; y: number; pueblo: { x: number; y: number }; nombre: string }>();
 /** Sitio de una batalla o guarnición de historia: a unas casillas de su capital o de su primera aldea, en tierra firme. */
 function lugarHistoria(imp: string, donde: HIS.Donde) {
   const k = imp + ':' + donde, ya = lugaresHis.get(k); if (ya) return ya;
-  const ps = esReinoH(imp) ? [] : IM.poblados(IM.imperio(imp)), p = esReinoH(imp) ? ciudadReinoH(imp.slice(6) as RN.IdReino, donde) : donde === 'capital' ? ps[0] : ps[1] ?? ps[0];
+  const p = LH.ciudadDe(imp, donde);
   let x = p.x, y = p.y + 14;
   for (let n = 0; n < 96; n++) {
     const a = (n / 24) * Math.PI * 2 + 0.7, r = 22 + Math.floor(n / 24) * 3, qx = p.x + Math.cos(a) * r, qy = p.y + Math.sin(a) * r;
@@ -14786,12 +14781,7 @@ function castilloCercaRey() {
 const piezasHis = new Map<string, { x: number; y: number; t: CN.TipoPieza } | null>();
 function piezaHistoria(imp: string, donde: HIS.Donde, tipos: CN.TipoPieza[]) {
   const k = imp + ':' + donde + ':' + tipos.join(','); if (piezasHis.has(k)) return piezasHis.get(k)!;
-  const p = esReinoH(imp) ? ciudadReinoH(imp.slice(6) as RN.IdReino, donde) : IM.poblados(IM.imperio(imp))[donde === 'capital' ? 0 : 1] ?? IM.poblados(IM.imperio(imp))[0];
-  const rango: CN.Rango = esReinoH(imp) ? ((p as Partial<RN.CiudadReino>).rango ?? 'capital') : (p as IM.Poblado).capital ? 'capital' : 'aldea';
-  const c = CN.ciudad(rango, CN.semillaDe(p.x, p.y), imp, (dx, dy) => { const qx = Math.floor(p.x) + dx + 0.5, qy = Math.floor(p.y) + dy + 0.5; return MAR.navegable(M.tipoEn(qx, qy)) ? 'agua' : transitable(qx, qy) ? 'tierra' : 'roca'; });
-  let r: { x: number; y: number; t: CN.TipoPieza } | null = null;
-  for (const tp of tipos) { const t = c.piezas.find((q) => q.t === tp); if (t) { r = { x: Math.floor(p.x) + t.x, y: Math.floor(p.y) + t.y + 0.5, t: tp }; break; } }
-  piezasHis.set(k, r); return r;
+  const r = LH.piezaDe(imp, donde, tipos, (x, y) => (MAR.navegable(M.tipoEn(x, y)) ? 'agua' : transitable(x, y) ? 'tierra' : 'roca')); piezasHis.set(k, r); return r;
 }
 const tabernaHistoria = (imp: string, donde: HIS.Donde) => piezaHistoria(imp, donde, ['taberna']);
 function lugarFlecha(): { x: number; y: number; nombre: string } | null {
