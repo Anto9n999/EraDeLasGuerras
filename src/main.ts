@@ -10692,8 +10692,8 @@ function sitiosDePie(pon: (k: string, m: string | SitioMapa['l'], x: number, y: 
     else if (tipo === 'mazmorra') pon(k, 's_mazmorra', g.x, g.y, ['#5a5a64', '#3a3a42', v ? '#5a5a5a' : '#6ae0ff'], 1, 0);
     else if (tipo === 'santuario') pon(k, 's_santuario', g.x, g.y, ['#8a6aff', '#2a1e3a', v ? '#5a5a6a' : '#bfa8ff'], 1, 0);
     else if (tipo === 'salvaje') pon(k, 's_cubil', g.x, g.y, ['#8a8478', '#4a443c', '#e8e0d0'], 1, 0);
-    else if (tipo === 'aldea' || (tipo === 'fortin' && g.nombre.startsWith('Pueblo'))) pon(k, [['r_casa0', -88, -10], ['r_te_tienda_c0', -88, -10, ALTO_CASA[0]], ['r_casa1', 4, -34], ['r_te_tienda_c1', 4, -34, ALTO_CASA[1]], ['r_casa0', 96, 0], ['r_te_tienda_c0', 96, 0, ALTO_CASA[0]], ['r_pozo', 8, 46]], g.x, g.y, ['#b8936a', '#8a4a3a', '#ffd890'], 2, 0);
-    else if (tipo === 'fortin') pon(k, [['r_torre', 0, -22], ['r_te_cupula_t', 0, -22, 100], ['w_bateria', -70, 34], ['w_bateria', 70, 34]], g.x, g.y, ['#9a8a78', '#4a8a7a', v ? '#5a5a5a' : '#2a5a8a'], 1, 0);
+    else if (tipo === 'aldea' || (tipo === 'fortin' && g.nombre.startsWith('Pueblo'))) ([[-88, -10, 0], [4, -34, 1], [96, 0, 0], [8, 46, -1]] as [number, number, number][]).forEach(([a, b, n], i) => pon(k + i, n < 0 ? 'r_pozo' : [['r_casa' + n, 0, 0], ['r_te_tienda_c' + n, 0, 0, ALTO_CASA[n]]], g.x + a / 48, g.y + b / 48, ['#b8936a', '#8a4a3a', '#ffd890'], n < 0 ? 0 : 1, 0)); // cada casa, a la altura de su suelo
+    else if (tipo === 'fortin') { const c: [string, string, string] = ['#9a8a78', '#4a8a7a', v ? '#5a5a5a' : '#2a5a8a']; pon(k, [['r_torre', 0, 0], ['r_te_cupula_t', 0, 0, 100]], g.x, g.y - 0.5, c, 1, 0); for (const s of [-1, 1]) pon(k + s, 'w_bateria', g.x + s * 1.5, g.y + 0.7, c, 0, 0); }
     else pon(k, tipo === 'pirata' ? 's_banda' : 's_campamento2', g.x, g.y, ['#6a5a4a', '#1a1410', v ? '#5a5a5a' : '#1a1a1a'], 1, 0); }
   for (const p of estado.z4.puestos ?? []) pon(`pz4${p.x},${p.y}`, [['s_tienda', -44, -10], ['s_fogata', 34, 14]], p.x, p.y, ['#a8906a', '#3a2a1a', '#b8322e'], 1, 0);
   for (const g of jefesVisibles()) pon(`jef${g.x},${g.y}`, 's_cubil', g.x, g.y - 0.6, ['#a8cce4', '#5a80a0', '#9ae8ff'], 1, 0);
@@ -12640,7 +12640,7 @@ function rotulosColonia(col: RH.ColoniaHielo) {
     RH.producirColonia(col, RLJ.ahora(), multColTot(estado.z4.trenPolar) * multCaldera(col));
     const n = Object.values(col.alm).reduce((a, b) => a + (b ?? 0), 0);
     rotulo(`🏘 Colonia del ${d.nombre}`, x, y - (en3D() ? 34 : 40) * k, 12, '#ffe0a0');
-    rotulo(n ? `${n} materiales esperando (E)` : 'produciendo…', x, y + 12 * k, 10, n ? '#9fdc7a' : '#c8d0d8');
+    if (cam.s >= 6) rotulo(n ? `${n} materiales esperando (E)` : 'produciendo…', x, y + 12 * k, 10, n ? '#9fdc7a' : '#c8d0d8');
   }
 }
 // ---- trompapalas ----
@@ -14466,7 +14466,7 @@ function dibujarCalderaMapa(col: RH.ColoniaHielo) {
   const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
   const cal = estado.caldera.calderas[col.reino];
   if (en3D()) { // v0.99.438: todo esto son modelos (buscarSitios3D); aquí, solo los letreros
-    if (cam.s < 2) return; const d = cal ? DC.dragonDe(estado.caldera, cal.dragon) : null;
+    if (cam.s < 6) return; const d = cal ? DC.dragonDe(estado.caldera, cal.dragon) : null; // de lejos se montaba con el de la colonia
     if (!cal) rotulo('Aquí puede ir la Gran Caldera (E)', x, y - 8 * k, 11, '#ffd8a0'); else rotulo(`Gran Caldera${d ? ` · ${d.nombre}${DC.humor(cal, RLJ.ahora()) === 'enfadado' ? ' (enfadado)' : ''}` : ' · vacía'} (E)`, x, y - 45 * k, 11, '#ffd8a0');
     return;
   }
