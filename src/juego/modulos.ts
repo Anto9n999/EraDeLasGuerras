@@ -99,3 +99,5 @@ export function modulosRegalo(tipos: Iterable<string>): IdModulo[] {
 /** Módulos que se le pueden poner a este edificio. */
 export const modulosDeEd = (ed: string) => ORDEN_MODULOS.filter((m) => MODULOS[m].ed === ed);
 export const esModular = (ed: string) => ORDEN_MODULOS.some((m) => MODULOS[m].ed === ed);
+/** qué modelo lleva cada módulo en la vista 3D (v0.99.438, MODULOS3D de src/tres/orillas.ts) */
+export const MODELO3D: Record<IdModulo, string> = { arqueria: 'tiro', tiro: 'tiro', armas: 'armas', esgrima: 'armas', cuadras: 'cuadras', logia: 'logia', ingenieros: 'taller', brazo_catapulta: 'taller', ingenieria: 'taller', foso: 'foso', polvorin: 'polvorin', nido: 'percha', tacticas: 'mapas', fundicion_canones: 'fundicion', forja_gigantes: 'fundicion', cadena_blindados: 'fundicion', grada_zepelines: 'mastil', galeria_mina: 'mina', nave_acorazados: 'boveda', forja_dragones: 'cupula', estado_mayor: 'cupula', ciencias: 'observatorio', medicina: 'medicina', leyes: 'leyes', artes: 'artes', maniobras: 'maniobras' };
