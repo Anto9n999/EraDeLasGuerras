@@ -9,12 +9,14 @@ export const DIST_CIUDAD = 25;    // más cerca de la ciudad no hace falta acamp
 export const DIST_ENTRE = 10;     // sin hogueras pegadas
 export const MAX_HOGUERAS = 3;
 export interface Hoguera { x: number; y: number; t: number }
-export interface Situacion { quietoS: number; madera: number; distCiudad: number; vida: number; vidaMax: number; noche: boolean; enAgua: boolean; x: number; y: number }
+export interface Situacion { quietoS: number; madera: number; distCiudad: number; vida: number; vidaMax: number; noche: boolean; enAgua: boolean; x: number; y: number; /** dentro de tu castillo */ bajoTecho?: boolean; /** enemigos cerca */ peligro?: boolean }
 
 /** ¿Debe encender una hoguera ahora? Devuelve el motivo para no hacerlo, o null si sí. */
 export function motivoNo(s: Situacion, hogueras: readonly Hoguera[]): string | null {
   if (s.quietoS < ESPERA_S) return 'se mueve';
   if (s.enAgua) return 'agua';
+  if (s.bajoTecho) return 'dentro de casa';
+  if (s.peligro) return 'hay enemigos cerca';
   if (s.distCiudad < DIST_CIUDAD) return 'cerca de la ciudad';
   if (s.madera < COSTE_MADERA) return 'sin madera';
   if (!s.noche && s.vida >= s.vidaMax * 0.95) return 'no lo necesita';

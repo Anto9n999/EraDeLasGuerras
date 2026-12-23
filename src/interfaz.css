@@ -494,3 +494,12 @@ body.ci #barra-trazo #bt-texto:has(.bt-modelos[open]) { max-height: min(170px, 4
 @media (pointer: coarse) { #b-hacha { display: grid; } }
 .manos { display: flex; gap: 8px; margin: 6px 0; } .manos button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; } .manos img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; }
 @media (pointer: coarse) and (max-height: 500px) { #fardo { top: 150px; } } /* bajo el minimapa: arriba tapaba los avisos */
+
+/* la tarjeta de lo recién descubierto, donde no tapa avisos ni mandos: con el Rey, abajo a la izquierda en el ordenador y bajo la barra de arriba en el móvil */
+@media (min-width: 1000px) and (min-height: 521px) {
+  body.ci.m-rey #carta-hito { top: auto; left: 12px; bottom: 16px; transform: none; max-width: min(310px, calc(50vw - 400px)); min-width: 220px; }
+  body.ci.m-rey #carta-hito.fuera { transform: translateY(18px); }
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  body.ci.m-aerea #carta-hito, body.ci.m-aerea:has(#panel-ed:not([hidden])) #carta-hito { top: calc(var(--ci-alto) + 10px); bottom: auto; z-index: 18; }
+}

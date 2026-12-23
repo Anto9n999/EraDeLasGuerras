@@ -12,6 +12,8 @@ describe('hogueras de campamento', () => {
     expect(H.motivoNo({ ...base, vida: 100, noche: true }, [])).toBeNull();
     expect(H.motivoNo(base, [{ x: 3, y: 0, t: 50 }])).toBe('ya hay una cerca');
     expect(H.motivoNo({ ...base, enAgua: true }, [])).toBe('agua');
+    expect(H.motivoNo({ ...base, bajoTecho: true }, [])).toBe('dentro de casa');
+    expect(H.motivoNo({ ...base, peligro: true }, [])).toBe('hay enemigos cerca');
   });
   it('cura cerca, nada lejos, y se apaga con el tiempo', () => {
     const h = [{ x: 0, y: 0, t: 10 }];
