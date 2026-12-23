@@ -981,7 +981,7 @@ function actualizarClima() {
   { // eventos de temporada
     const nuevo = EV.eventoEn(t);
     if (nuevo?.ev.id !== evActual?.ev.id) {
-      if (nuevo && !enInicio && c) avisar(`${nuevo.ev.icono} ${nuevo.ev.nombre}: ${nuevo.ev.texto} (10 min)`, 'bien');
+      if (nuevo && !enInicio && c) avisar(`${nuevo.ev.icono} ${nuevo.ev.nombre}: ${nuevo.ev.texto} (10 min)`, EV.malo(nuevo.ev) ? 'mal' : 'bien');
       else if (evActual && !enInicio && c) avisar(`${evActual.ev.icono} Termina: ${evActual.ev.nombre}.`);
     }
     evActual = nuevo;
@@ -13287,7 +13287,7 @@ function actualizarCombate(dt: number) {
       const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
       if (!hordaSaqueadaAviso) { hordaSaqueadaAviso = true; avisar(estadoDefensa().cerrada ? 'Han llegado al castillo. Pon fosos (frenan a los escaladores) y torres (derriban los globos).' : 'Han llegado al castillo sin que nada los pare: cierra la ciudad con murallas y fosos.', 'mal'); } // v0.99.416: los vecinos solo mueren si los pillan en la calle o tiran su casa
       for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - frac));
-      avisar(s.texto, 'mal');
+      if (s.fuego || performance.now() - saqueoAvisoT > 20000) { saqueoAvisoT = performance.now(); avisar(s.texto, 'mal'); } // v0.99.438: salía diez veces seguidas
       if (s.fuego && c && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.4: clan de la Ceniza
         const cand = eco.edificios.filter((b) => E.activo(b) && !estado.emerg.incendios.some((i) => i.ed === b.id) && Math.hypot(b.x - c.x, b.y - c.y) < 12);
         const b = cand[Math.floor(Math.random() * cand.length)];
@@ -14847,7 +14847,7 @@ function nidosVisibles0() {
     .filter((n) => !estado.ciudad || Math.hypot(n.x - estado.ciudad.x, n.y - estado.ciudad.y) > estado.ciudad.radio + 10);
 }
 // ---------------- v1.2: imperios NPC (diplomacia, oleadas, mapa) ----------------
-let hordaImperio: string | null = null, hordaSaqueada = false, hordaSaqueadaAviso = false, firmaImperios = '';
+let hordaImperio: string | null = null, hordaSaqueada = false, hordaSaqueadaAviso = false, saqueoAvisoT = -1e9, firmaImperios = '';
 const EMOJI_ACTITUD: Record<IM.Actitud, string> = { hostil: '⚔ Hostil', neutral: '😐 Neutral', amistoso: '🤝 Amistoso' };
 function abrirImperios() { if (bloqueada('imperios')) return; firmaImperios = ''; pintarImperios(); $('dlg-imperios').hidden = false; A.sonar('menu-abrir'); }
 function cerrarImperios() { $('dlg-imperios').hidden = true; }
@@ -19775,7 +19775,7 @@ function vidaSocial(dt: number) {
       if (estado.ciudad && !enInicio) {
         const r = FAC.tick(k, eco.poblacion, E.eraDe(eco), paso);
         if (r.nueva) { if (balanceEnVecinos()) avisar(`Audiencia de ${FAC.DEF[r.nueva.fac].nombre.toLowerCase()}: contesta en Vecinos.`); A.sonar('objetivo', 0.4); firmaCiu = ''; } // sale en «Tu ciudad pide», con sus botones
-        if (r.caduca) { avisar(`📜 Dejaste esperar a los ${FAC.DEF[r.caduca.fac].nombre.toLowerCase()}: se enfadan.`, 'mal'); firmaCiu = ''; }
+        if (r.caduca) { avisar(`📜 Dejaste esperar ${r.caduca.fac === 'clero' ? 'al clero: se enfada' : `a los ${FAC.DEF[r.caduca.fac].nombre.toLowerCase()}: se enfadan`}.`, 'mal'); firmaCiu = ''; }
         const fx = FAC.efectos(k); eco.prodMult = (eco.prodMult ?? 1) * (1 + fx.prod); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fx.animo; eco.ataqueMult = (eco.ataqueMult ?? 0) + fx.ataque; eco.comidaMult = (eco.comidaMult ?? 0) + fx.comida;
       }
     }
