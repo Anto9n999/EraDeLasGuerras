@@ -94,11 +94,20 @@ function persona(asp: EC.Aspecto, est: CN.Estilo, color?: string) {
 /** Plano del castillo pintado una vez a 16 px por casilla. */
 /** v0.99.148: sonido suave de cada interior (gente en la taberna y el almacén, fuego en el castillo y la tienda, campana lejana en el templo). */
 const AMBIENTE: Partial<Record<EC.Lugar, string>> = { taberna: 'gente', almacen: 'gente', castillo: 'fuego', tienda: 'fuego', templo: 'campana' };
+/** la luz de la hora que sea entra por las ventanas de los castillos (la pone main.ts) */
+export const luzSalon: { f: () => { dia: number; vidrio: string; haz: string | null } } = { f: () => ({ dia: 0.9, vidrio: '#d8f0ff', haz: '1' }) };
+const mezcla = (a: string, b: string, k: number) => { const n = parseInt(a.slice(1), 16), m = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map((s) => Math.round(((n >> s) & 255) * (1 - k) + ((m >> s) & 255) * k).toString(16).padStart(2, '0')).join(''); };
+/** paredes del castillo con ventana: las que dan a la calle, cada tres casillas (donde no hay tapiz) */
+const conTapiz = (lx: number, ly: number) => (ly === 0 && lx % 3 === 1 && lx > 7 && lx < 19) || (ly === 1 && (lx === 3 || lx === 23)) || (ly === 15 && (lx === 4 || lx === 21));
+function ventanaEn(pl: EC.Planta, x: number, y: number): boolean {
+  const t = (a: number, b: number) => (a < 0 || b < 0 || a >= pl.w || b >= pl.h ? EC.MURO : pl.t[b * pl.w + a]);
+  return t(x, y) === EC.MURO && t(x, y + 1) !== EC.MURO && t(x, y + 1) !== EC.CESPED && t(x, y - 1) === EC.MURO && t(x, y - 2) === EC.MURO && x % 3 === 0 && !conTapiz(x - (pl.ox ?? 0), y - (pl.oy ?? 0));
+}
 function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
   const tab = lugar === 'taberna', cas = lugar === 'castillo', tie = lugar === 'tienda', alm = lugar === 'almacen', tem = lugar === 'templo';
   const conMadera = tab || alm;
   const est = CN.estiloDe(f), { c, g, R } = lz(pl.w * P, pl.h * P);
-  const piedra = aclarar(est.muro, -0.45), piedraL = aclarar(est.muro, -0.35), madera = aclarar(est.madera, 0.15), maderaL = aclarar(est.madera, 0.3);
+  const yeso = mezcla(est.muroL, '#f6ead2', 0.72), canto = mezcla(est.muro, '#d8c8a8', 0.6), piedra = cas ? mezcla(est.muro, '#c49a6c', 0.8) : aclarar(est.muro, -0.45), piedraL = cas ? mezcla(est.muroL, '#d8b488', 0.8) : aclarar(est.muro, -0.35), madera = aclarar(est.madera, 0.15), maderaL = aclarar(est.madera, 0.3);
   const firma = spritePieza(f, 'firma', 0), tipoPiso = PISO[f] ?? 'marmol', ox = pl.ox ?? 0, oy = pl.oy ?? 0; // v0.99.272: plano ampliado
   /** v0.99.126: cada reino tiene su suelo. */
   const piso = (X: number, Y: number, x: number, y: number) => {
@@ -115,14 +124,15 @@ function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
   };
   for (let y = 0; y < pl.h; y++) for (let x = 0; x < pl.w; x++) {
     const t = pl.t[y * pl.w + x], X = x * P, Y = y * P, suelo = (y > 0 && pl.t[(y - 1) * pl.w + x] !== EC.MURO) || t !== EC.MURO;
-    const base = () => { if (tie) { const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; R('#6a5a3a', X, Y, P, P); R('#7a6a44', X + 1, Y + 1, P - 2, P - 2); if (h % 3 === 0) R('#5a7a32', X + 2 + (h % 9), Y + 3 + (h % 7), 2, 3); if (h % 5 === 1) R('#4a3a22', X + 6, Y + 9, 3, 2); return; } const lx = x - ox, ly = y - oy, m = conMadera || t === EC.MADERA || (cas && lx >= 0 && lx < 27 && ly < 24 && t !== EC.SUELO && t !== EC.ALFOMBRA && t !== EC.CESPED && ((lx < 7 || lx > 19) && ly < 13 || lx > 17 && ly > 15)); if (m) { R(madera, X, Y, P, P); R(maderaL, X, Y + 7, P, 1); R(maderaL, X + ((y % 2) * 8), Y, 1, 7); } else piso(X, Y, x, y); };
+    const base = () => { if (tie) { const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; R('#6a5a3a', X, Y, P, P); R('#7a6a44', X + 1, Y + 1, P - 2, P - 2); if (h % 3 === 0) R('#5a7a32', X + 2 + (h % 9), Y + 3 + (h % 7), 2, 3); if (h % 5 === 1) R('#4a3a22', X + 6, Y + 9, 3, 2); return; } const lx = x - ox, ly = y - oy, m = conMadera || t === EC.MADERA || (cas && lx >= 0 && lx < 27 && ly < 24 && t !== EC.SUELO && t !== EC.ALFOMBRA && t !== EC.CESPED && ((lx < 7 || lx > 19) && ly < 13 || lx > 17 && ly > 15)); if (m) { R(madera, X, Y, P, P); R(maderaL, X, Y + 7, P, 1); R(maderaL, X + ((y % 2) * 8), Y, 1, 7); } else { piso(X, Y, x, y); if (cas) R('#ffe2b455', X, Y, P, P); } };
     switch (t) {
       case EC.MURO: {
         const abajoSuelo = y + 1 < pl.h && pl.t[(y + 1) * pl.w + x] !== EC.MURO;
         if (tie) { R('#4a3e2a', X, Y, P, P); if (abajoSuelo) { R('#c8b48a', X, Y + 2, P, 14); R('#e0d0a8', X, Y + 2, P, 2); R('#a8946a', X + (x % 2 ? 15 : 0), Y + 2, 1, 14); R('#8a7a52', X, Y + 14, P, 2); } else { R('#b8a47a', X + 2, Y + 2, P - 4, P - 4); } break; }
-        R(aclarar(est.muro, -0.6), X, Y, P, P);
-        if (cas && !abajoSuelo) { const cerca = [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => { const t2 = pl.t[(y + dy) * pl.w + x + dx]; return t2 !== undefined && t2 !== EC.MURO; }); if (cerca) { R(aclarar(est.muro, -0.5), X, Y, P, P); R(aclarar(est.muro, -0.62), X, Y + 7, P, 1); R(aclarar(est.muro, -0.62), X + (y % 2) * 8, Y, 1, 7); R(aclarar(est.muro, -0.62), X + ((y + 1) % 2) * 8, Y + 8, 1, 8); } else R('#0c0a10', X, Y, P, P); }
-        if (abajoSuelo) { R(est.muro, X, Y + 4, P, 12); R(est.muroL, X, Y + 4, P, 2); if (cas && (((y - oy) === 0 && (x - ox) % 3 === 1 && (x - ox) > 7 && (x - ox) < 19) || ((y - oy) === 1 && ((x - ox) === 3 || (x - ox) === 23)) || ((y - oy) === 15 && ((x - ox) === 4 || (x - ox) === 21)))) { R(est.techo, X + 3, Y + 3, 10, 12); R(est.adorno, X + 3, Y + 3, 10, 2); R(est.adorno, X + 6, Y + 7, 4, 4); R(aclarar(est.techo, -0.3), X + 3, Y + 13, 2, 2); R(aclarar(est.techo, -0.3), X + 11, Y + 13, 2, 2); R('#e8c84a', X + 2, Y + 3, 12, 1); continue; } if (cas) { R(aclarar(est.muro, 0.06), X, Y + 4, P, 7); if (x % 2) R(aclarar(est.adorno, -0.1) + '55', X + 6, Y + 5, 4, 5); R('#e8c84a', X, Y + 11, P, 1); R(madera, X, Y + 12, P, 4); R(maderaL, X, Y + 12, P, 1); R('#00000040', X + (x % 2 ? 0 : 8), Y + 12, 1, 4); } else { for (let k = 0; k < 2; k++) R('#00000030', X + (k * 8 + (y % 2) * 4) % 16, Y + 6, 1, 10); R('#00000030', X, Y + 10, P, 1); } }
+        R(cas ? canto : aclarar(est.muro, -0.6), X, Y, P, P);
+        if (cas && !abajoSuelo) { const cerca = [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => { const t2 = pl.t[(y + dy) * pl.w + x + dx]; return t2 !== undefined && t2 !== EC.MURO; }); const osc = aclarar(canto, -0.14); if (cerca || x === 0 || y === 0) { R(canto, X, Y, P, P); R(osc, X, Y + 7, P, 1); R(osc, X + (y % 2) * 8, Y, 1, 7); R(osc, X + ((y + 1) % 2) * 8, Y + 8, 1, 8); } else { const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; R('#5a9048', X, Y, P, P); R('#68a052', X + (h % 6), Y + (h % 9), 7, 4); for (let k = 0; k < 3; k++) R('#7cb45e', X + ((h >> k) % 14), Y + ((h >> (k + 3)) % 14), 1, 2); if (h % 5 === 0) { R('#2f6a34', X + 3, Y + 4, 10, 8); R('#478a44', X + 4, Y + 3, 7, 6); } } }
+        if (cas && abajoSuelo && ventanaEn(pl, x, y)) { const v = luzSalon.f().vidrio; R(yeso, X, Y + 2, P, 10); R(madera, X, Y + 12, P, 4); R(maderaL, X, Y + 12, P, 1); R(aclarar(est.madera, 0.2), X + 2, Y + 1, 12, 11); R(v, X + 3, Y + 2, 10, 9); R('#ffffff66', X + 4, Y + 2, 2, 9); R(aclarar(est.madera, 0.2), X + 7, Y + 2, 2, 9); R(aclarar(est.madera, 0.2), X + 3, Y + 6, 10, 1); R(est.techoL, X, Y + 1, 3, 11); R(est.techoL, X + 13, Y + 1, 3, 11); R(est.adorno, X, Y, P, 1); break; }
+        if (abajoSuelo) { R(est.muro, X, Y + 4, P, 12); R(est.muroL, X, Y + 4, P, 2); if (cas && (((y - oy) === 0 && (x - ox) % 3 === 1 && (x - ox) > 7 && (x - ox) < 19) || ((y - oy) === 1 && ((x - ox) === 3 || (x - ox) === 23)) || ((y - oy) === 15 && ((x - ox) === 4 || (x - ox) === 21)))) { R(est.techo, X + 3, Y + 3, 10, 12); R(est.adorno, X + 3, Y + 3, 10, 2); R(est.adorno, X + 6, Y + 7, 4, 4); R(aclarar(est.techo, -0.3), X + 3, Y + 13, 2, 2); R(aclarar(est.techo, -0.3), X + 11, Y + 13, 2, 2); R('#e8c84a', X + 2, Y + 3, 12, 1); continue; } if (cas) { R(yeso, X, Y + 2, P, 9); if (x % 4 === 1) { R(est.adorno, X + 4, Y + 3, 8, 7); R('#8ab8d8', X + 5, Y + 4, 6, 3); R('#5a9048', X + 5, Y + 7, 6, 2); } R('#e8c84a', X, Y + 11, P, 1); R(madera, X, Y + 12, P, 4); R(maderaL, X, Y + 12, P, 1); R('#00000040', X + (x % 2 ? 0 : 8), Y + 12, 1, 4); } else { for (let k = 0; k < 2; k++) R('#00000030', X + (k * 8 + (y % 2) * 4) % 16, Y + 6, 1, 10); R('#00000030', X, Y + 10, P, 1); } }
         void suelo; break;
       }
       case EC.SUELO: base(); if (cas && y > 0 && pl.t[(y - 1) * pl.w + x] === EC.MURO) R('#00000038', X, Y, P, 3); break;
@@ -138,8 +148,9 @@ function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
       case EC.ARMERO: base(); R(madera, X + 1, Y - 6, 14, 3); R(madera, X + 1, Y + 9, 14, 3); for (let k = 0; k < 3; k++) { R('#c8c8d0', X + 3 + k * 5, Y - 10, 1, 22); R('#8a8a92', X + 2 + k * 5, Y - 10, 3, 3); } break;
       case EC.BRASERO: base(); R('#2a2a2a', X + 4, Y + 6, 8, 8); R('#4a4a4a', X + 3, Y + 4, 10, 3); break;
       case EC.FIRMA: base(); R('#00000040', X - 4, Y + 10, 24, 6); g.drawImage(firma, X + 8 - 14, Y + 16 - 28, 28, 28 * firma.height / firma.width); break;
-      case EC.ESTANDARTE: R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 4, P, 12); R(est.adorno, X + 3, Y + 2, 10, 13); R(aclarar(est.adorno, -0.3), X + 3, Y + 13, 10, 2); R(est.techoL, X + 6, Y + 5, 4, 4); break;
-      case EC.VENTANA: if (tem) { R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 2, P, 14); R('#2a1a3a', X + 4, Y + 2, 8, 13); for (let k = 0; k < 6; k++) R(['#c83a3a', '#3a6ac8', '#e8c84a', '#3a9a5a', '#9a3ac8', '#e87a2a'][(k + x) % 6], X + 5 + (k % 2) * 3, Y + 4 + Math.floor(k / 2) * 4, 3, 3); R('#e8c84a', X + 4, Y + 1, 8, 1); break; }
+      case EC.ESTANDARTE: R(cas ? canto : aclarar(est.muro, -0.6), X, Y, P, P); R(cas ? yeso : est.muro, X, Y + 4, P, 12); R(est.adorno, X + 3, Y + 2, 10, 13); R(aclarar(est.adorno, -0.3), X + 3, Y + 13, 10, 2); R(est.techoL, X + 6, Y + 5, 4, 4); break;
+      case EC.VENTANA: if (cas) { const v = luzSalon.f().vidrio; R(canto, X, Y, P, P); R(yeso, X, Y + 2, P, 10); R(madera, X, Y + 12, P, 4); R(aclarar(est.madera, 0.2), X + 2, Y + 1, 12, 11); R(v, X + 3, Y + 2, 10, 9); R('#ffffff66', X + 4, Y + 2, 2, 9); R(aclarar(est.madera, 0.2), X + 7, Y + 2, 2, 9); R(aclarar(est.madera, 0.2), X + 3, Y + 6, 10, 1); break; }
+        if (tem) { R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 2, P, 14); R('#2a1a3a', X + 4, Y + 2, 8, 13); for (let k = 0; k < 6; k++) R(['#c83a3a', '#3a6ac8', '#e8c84a', '#3a9a5a', '#9a3ac8', '#e87a2a'][(k + x) % 6], X + 5 + (k % 2) * 3, Y + 4 + Math.floor(k / 2) * 4, 3, 3); R('#e8c84a', X + 4, Y + 1, 8, 1); break; }
         R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 4, P, 12); R('#8ab8e8', X + 4, Y + 5, 8, 9); R('#c8e0ff', X + 4, Y + 5, 3, 9); R(est.madera, X + 7, Y + 5, 2, 9); break;
       case EC.MADERA: base(); break;
       case EC.CESPED: { const hh = ((x * 73856093) ^ (y * 19349663)) >>> 0; R('#3a7a32', X, Y, P, P); R('#4a8a3a', X + (hh % 5), Y + (hh % 7), 6, 4); for (let k = 0; k < 4; k++) R('#5aa04a', X + ((hh >> k) % 14), Y + ((hh >> (k + 3)) % 14), 1, 2); if (hh % 6 === 0) { R(['#f2e04a', '#e84a6a', '#f8f8f8'][hh % 3], X + 6, Y + 6, 2, 2); } break; }
@@ -174,7 +185,8 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   const pl = cx.deco?.planta ?? EC.planta(lugar), PT = cx.deco?.planta ? SR.puntosEn(pl) : EC.puntos(lugar), est = CN.estiloDe(cx.faccion), fondo = pintarPlanta(pl, cx.faccion, lugar);
   const sprAct = new Map<string, HTMLCanvasElement>(), guardiaS = cx.guardia();
   // v0.99.272: ventanas y fuegos del plano (para los rayos de luz y la iluminación)
-  const VENT: [number, number][] = cx.deco?.planta ? pl.t.flatMap((t, k) => (t === EC.VENTANA ? [[k % pl.w, Math.floor(k / pl.w)] as [number, number]] : [])) : EC.VENTANAS[lugar];
+  const VENT0: [number, number][] = cx.deco?.planta ? pl.t.flatMap((t, k) => (t === EC.VENTANA ? [[k % pl.w, Math.floor(k / pl.w)] as [number, number]] : [])) : EC.VENTANAS[lugar];
+  const VENT = lugar === 'castillo' ? [...VENT0, ...pl.t.flatMap((_t, k) => (ventanaEn(pl, k % pl.w, Math.floor(k / pl.w)) ? [[k % pl.w, Math.floor(k / pl.w)] as [number, number]] : []))] : VENT0;
   const FUEGOS = pl.t.flatMap((t, k) => (t === EC.BRASERO || t === EC.CHIMENEA ? [{ x: k % pl.w + 0.5, y: Math.floor(k / pl.w) + 0.4, r: t === EC.CHIMENEA ? 5 : 3.6 }] : []));
   const luzC = document.createElement('canvas');
   const esLuz = (id: string) => /^(candelabro|farol_pie|brasero_deco|candil_pared)_/.test(id);
@@ -455,8 +467,9 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     e.pistas.forEach((p, k) => { if (encontradas.has(k)) return; const q = PT[p.en], a = 0.5 + 0.5 * Math.sin(anim * 4 + k); g.fillStyle = `rgba(255,240,160,${0.35 + a * 0.5})`; g.fillRect(sx(q.x) - Z, sy(q.y) - 6 * Z - a * 2 * Z, 2 * Z, 2 * Z); g.fillRect(sx(q.x) - 3 * Z, sy(q.y) - 5 * Z - a * 2 * Z, 6 * Z, Z * 0.6); });
     // rayos de luz de las ventanas
     g.save(); g.globalCompositeOperation = 'lighter';
-    for (const [wx, wy] of VENT) {
-      const a = 0.05 + 0.02 * Math.sin(anim * 0.8 + wx), x0 = sx(wx), y0 = sy(wy + 1), dir = wx > pl.w * 0.75 ? -1 : 0.35;
+    const ls = luzSalon.f(), enCas = lugar === 'castillo';
+    if (!enCas || ls.haz) for (const [wx, wy] of VENT) {
+      const a = (0.05 + 0.02 * Math.sin(anim * 0.8 + wx)) * (enCas ? 1.7 : 1), x0 = sx(wx), y0 = sy(wy + 1), dir = enCas ? (ls.haz === '0' ? 0.45 : ls.haz === '1' ? 0.12 : -0.3) : wx > pl.w * 0.75 ? -1 : 0.35;
       g.fillStyle = `rgba(255,240,200,${a})`; g.beginPath(); g.moveTo(x0 + 3 * Z, y0); g.lineTo(x0 + 13 * Z, y0); g.lineTo(x0 + 13 * Z + dir * 5 * T, y0 + 6 * T); g.lineTo(x0 + 3 * Z + dir * 5 * T - 2 * T, y0 + 6 * T); g.closePath(); g.fill();
     }
     g.restore();
@@ -492,12 +505,12 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     // luz de ventanas y velo general
     if (lugar === 'castillo' && !decorando) { // v0.99.272: luz de verdad: penumbra con huecos de luz cálida en fuegos, velas y ventanas
       if (luzC.width !== W || luzC.height !== H) { luzC.width = W; luzC.height = H; }
-      const lg = luzC.getContext('2d')!; lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, W, H); lg.fillStyle = 'rgba(14,8,24,0.5)'; lg.fillRect(0, 0, W, H);
+      const lg = luzC.getContext('2d')!; lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, W, H); lg.fillStyle = `rgba(14,8,24,${Math.max(0.04, 1.05 - luzSalon.f().dia * 1.12).toFixed(2)})`; lg.fillRect(0, 0, W, H);
       lg.globalCompositeOperation = 'destination-out';
       const hueco = (x: number, y: number, r: number, f = 1) => { const q = lg.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(0,0,0,${f})`); q.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = q; lg.fillRect(x - r, y - r, r * 2, r * 2); };
       const fuentes = [...FUEGOS, ...(cx.deco?.piezas() ?? []).filter((q) => esLuz(q.id)).map((q) => ({ x: q.x + 0.5, y: q.y + 0.3, r: 3.2 }))];
       for (const f of fuentes) hueco(sx(f.x), sy(f.y), f.r * T * (1 + 0.04 * Math.sin(anim * 7 + f.x)));
-      for (const [wx, wy] of VENT) hueco(sx(wx + 0.5), sy(wy + 3), 5 * T, 0.8);
+      if (ls.haz) for (const [wx, wy] of VENT) hueco(sx(wx + 0.5), sy(wy + 3), 5 * T, 0.8);
       hueco(sx(rey.x), sy(rey.y), 4 * T, 0.7);
       g.drawImage(luzC, 0, 0);
       g.save(); g.globalCompositeOperation = 'lighter';
