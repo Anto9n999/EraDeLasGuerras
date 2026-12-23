@@ -15,8 +15,8 @@ Marca: [ ] pendiente · [x] hecho y visto en pantalla. Al lado, la versión.
 - [x] C2 Al construir el castillo por primera vez no se puede girar con la R.
 - [x] C3 Construcciones que se pintan (caminos…): el primer clic marca la casilla; clic sobre una ya marcada la borra, salvo que se siga manteniendo el mismo clic con el que se puso.
 ## D. Sonido
-- [ ] D1 Música gratuita mejor y más adecuada: la actual estresa demasiado.
-- [ ] D2 Sonidos de interacción (colocar, mejorar…) satisfactorios: ahora son disonantes. De una biblioteca gratuita.
+- [x] D1 Música gratuita mejor y más adecuada: la actual estresa demasiado.
+- [x] D2 Sonidos de interacción (colocar, mejorar…) satisfactorios: ahora son disonantes. De una biblioteca gratuita.
 ## E. Interior del castillo
 - [x] E1 Parece una mazmorra: muros con ventanas y luz que entra (aunque sea fingida).
 - [x] E2 No está a la medida del personaje: las cosas son demasiado grandes.
