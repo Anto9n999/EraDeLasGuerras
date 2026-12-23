@@ -60,6 +60,8 @@ body.ci #horda.abierta { display: block !important; position: fixed; z-index: 8;
 /* con el Rey: en columna, a la derecha, encima del minimapa */
 #ci-barra.rey { left: auto; right: 10px; bottom: 218px; transform: none; flex-direction: column; width: 92px; }
 #ci-barra.rey .ci-lista { bottom: auto; top: 0; left: auto; right: calc(100% + 12px); transform: none; }
+/* v0.99.429: con un panel de edificio abierto, la barra del Rey se aparta a su izquierda en vez de taparlo */
+@media (min-width: 1000px) and (min-height: 561px) { body:has(#panel-ed:not([hidden])) #ci-barra.rey { right: 372px; } }
 #ci-top.rey #ci-rec { visibility: hidden; }
 
 /* ---- la tira de edificios ---- */
