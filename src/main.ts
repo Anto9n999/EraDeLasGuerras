@@ -7205,7 +7205,7 @@ function moverCola() {
 }
 function ponerToast(a: CAV.Aviso) {
   const caja = $('aviso'), el = document.createElement('div') as Toast;
-  el.className = 'toast ' + a.tipo; el.textContent = CAV.resumir(a.texto); el.title = 'Ver los últimos avisos';
+  el.className = 'toast ' + a.tipo; el.textContent = CAV.resumir(a.texto, a.clase === 'urgente' ? 180 : undefined); el.title = 'Ver los últimos avisos';
   if (TACTIL) { const v = document.createElement('button'); v.className = 'av-ver'; v.textContent = 'Ver'; v.setAttribute('aria-label', 'Ver los últimos avisos'); v.onclick = (e) => { e.stopPropagation(); el.quitar!(); abrirAvisos(); }; el.appendChild(v); } el.av = a; el.nace = performance.now() / 1000;
   caja.appendChild(el);
   // v0.99.203: con el cursor encima de los avisos se paran TODOS (así no se mueven), y al quitarlo vuelven a contar desde cero
@@ -17967,7 +17967,7 @@ function tickPueblo(dt: number) {
   const tutorial = !(TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado);
   for (const ev of PB.tick(pb, { pop: eco.poblacion, viv, animo, dt, diaS: CL.DIA_MS / 1000 })) {
     if (ev === 'manif-empieza') { avisar('✊ ¡MANIFESTACIÓN! Hay vecinos sin casa desde hace 2 días: trabajan menos hasta que construyas casas.', 'mal'); A.sonar('horda', 0.5); JG.sacudir(0.3); }
-    else if (ev === 'manif-acaba') { avisar('🏠 Todos tienen casa: la manifestación se disuelve. ¡Vivan el Rey!', 'bien'); A.tintineo('mision'); }
+    else if (ev === 'manif-acaba') { avisar('🏠 Todos tienen casa: la manifestación se disuelve. ¡Viva el Rey!', 'bien'); A.tintineo('mision'); }
     else if (ev === 'aviso') avisar(`⚖️ La paciencia del pueblo baja al ${Math.round(pb.paciencia)} %: ${PB.motivoFin(pb, { pop: eco.poblacion, animo })}. Si llega a 0, te destronan.`, 'mal');
     else if (ev === 'fin') { if (tutorial) pb.paciencia = 30; else gameOver(PB.motivoFin(pb, { pop: eco.poblacion, animo })); }
   }
@@ -18015,12 +18015,12 @@ function tickPeticiones(dt: number) {
   }
   if (PT.toca(st) && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
     const ds = BL.diagnostico(estado.eco, c), idq = 1 + Math.floor(Math.random() * 9999);
-    const posible = (t: TipoEd) => t in E.DEF && !E.motivoNoEdificio(estado.eco, t, c.nivel);
+    const posible = (t: TipoEd) => t in E.DEF && t !== edObjetivo() && !E.motivoNoEdificio(estado.eco, t, c.nivel); // lo que ya pide el objetivo no se pide otra vez
     const p = PT.crear(st, ds, estado.eco, posible, VC.nombre(idq), tierAhora(), Math.random());
     if (!p) { st.espera = 120; return; } // la ciudad va bien: nadie se queja… de momento
     st.actual = p;
     A.sonar('menu-abrir', 0.7); JG.flotar(estado.rey.x, estado.rey.y - 2.4, '📜 ¡Una petición del pueblo!', '#ffd479', true);
-    avisar(`📜 ${p.quien} se acerca: «${p.texto}» Tienes ${Math.round(p.plazo / 60)} min.`, 'bien');
+    if (balanceEnVecinos()) avisar(`📜 ${p.quien} pide en Vecinos: «${p.texto}» Tienes ${Math.round(p.plazo / 60)} min.`, 'bien'); // en el ordenador ya sale su tarjeta
     firmaBalance = ''; balanceT = 0; guardar();
   }
 }
@@ -18198,6 +18198,9 @@ function htmlPeticion(): string {
     `<div class="pt-pie"><span>💰 +${p.oro} · ⭐ +${p.xp} · 😊 +${PT.ANIMO_BIEN}</span><button class="mini primario" data-bal-ed="${ed}">🏗 ${E.DEF[ed].nombre}</button></div>` +
     `<i class="barra"><i style="width:${Math.round((p.t / p.plazo) * 100)}%"></i></i></div>`;
 }
+/** El edificio que pide el objetivo de ahora (si se ve). */
+function edObjetivo(): TipoEd | null { const g = estado.guia; return g.oculta || g.paso >= G.PASOS.length ? null : (PDI.EDIFICIO_DE[G.PASOS[g.paso].id] as TipoEd | undefined) ?? null; }
+let balanceTodo = false;
 function pintarBalance() {
   const box = $('balance'), c = estado.ciudad;
   if (!c || enInicio || enTutorial() || !estado.desbloqueado['construir' as DB.IdPieza]) { box.hidden = true; return; } // en el tutorial manda el tutorial
@@ -18216,17 +18219,20 @@ function pintarBalance() {
   const pet = htmlTraicion() + htmlDinastia() + htmlAudiencia() + htmlCrisis() + htmlConsejo() + htmlPeticion();
   if (!avisoEsposa && pet.includes('data-esposa')) { avisoEsposa = true; if (balanceEnVecinos()) avisar('El Rey no tiene esposa: si muere, se acaba la partida. Mira Vecinos, «Tu ciudad pide».', 'mal'); }
   const prox = htmlProximo();
-  const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + pet + prox;
+  const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + balanceTodo + edObjetivo() + pet + prox;
   if (f === firmaBalance) return;
   firmaBalance = f;
   box.hidden = false;
-  const linea = (d: BL.Diagnostico, i: number) => {
-    const sug = sugerenciaPosible(d), abierta = balanceAbierto ? balanceAbierto === d.id : i === 0 && d.nivel !== 'bien';
+  // lo que ya piden el objetivo o una petición no se abre solo: una cosa, un sitio
+  const pt = estado.peticiones.actual, dicho = (d: BL.Diagnostico) => { const s = sugerenciaPosible(d); return pt?.diag === d.id || (!!s && (s === edObjetivo() || !!pt?.tipos.includes(s))); };
+  const tarjetas = pet.split('class="peticion').length - 1, primera = tarjetas > 1 ? undefined : malos.find((d) => !dicho(d)), caben = balanceTodo ? 99 : Math.max(2, 5 - tarjetas), quedan = malos.length - caben;
+  const linea = (d: BL.Diagnostico) => {
+    const sug = sugerenciaPosible(d), abierta = balanceAbierto ? balanceAbierto === d.id : d === primera;
     return `<div class="bal ${d.nivel}${abierta ? ' abierta' : ''}" data-bal="${d.id}"><span class="ico">${d.icono}</span><span class="txt">${d.texto}</span><i class="barra"><i style="width:${Math.round(d.barra * 100)}%"></i></i>` +
       (abierta ? `<p>${d.consejo}</p>${sug ? `<button class="mini primario" data-bal-ed="${sug}">🏗 ${E.DEF[sug].nombre}</button>` : ''}` : '') + '</div>';
   };
   box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'} · <button class="bal-av" data-avisos title="Los últimos avisos">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)} sin ver)` : ''}</button></span></div>` + pet +
-    malos.map(linea).join('') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>` + prox;
+    malos.slice(0, caben).map(linea).join('') + (quedan > 0 || balanceTodo && malos.length > 2 ? `<button class="bal-mas" data-balmas>${balanceTodo ? 'Ver menos' : `+${quedan} más`}</button>` : '') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>` + prox;
 }
 /** En pantallas pequeñas la tarjeta no cabe: «Tu ciudad pide» es el primer apartado de Vecinos. */
 const balanceEnVecinos = () => getComputedStyle($('balance')).display === 'none' && !$('balance').hidden;
@@ -18234,6 +18240,7 @@ $('balance').addEventListener('click', clicBalance);
 function clicBalance(e: Event) {
   const t = e.target as HTMLElement;
   if (t.closest('[data-avisos]')) { abrirAvisos(); return; }
+  if (t.closest('[data-balmas]')) { balanceTodo = !balanceTodo; firmaBalance = ''; balanceT = 0; pintarBalance(); return; }
   if (t.closest('[data-esposa]')) { estado.desbloqueado.imperios = 1; actualizarBotones(); abrirImperios(); return; }
   { const ab = t.closest<HTMLElement>('[data-aud]'); if (ab) { responderAudiencia(ab.dataset.aud === 'si'); firmaBalance = ''; balanceT = 0; pintarBalance(); return; } }
   const tz = t.closest<HTMLElement>('[data-traicion]'); // v0.99.40: conjura de un noble

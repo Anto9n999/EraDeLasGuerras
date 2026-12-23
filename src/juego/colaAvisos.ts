@@ -11,7 +11,7 @@ const RESPUESTA = /^(No |Necesitas|Te faltan?|Faltan?|Demasiado|Aqu[ií] no|Prim
 const GRUPOS: [string, RegExp, string, string][] = [
   ['arreglado', /^(.+): ¡arreglado!$/, 'Arreglado', 'Arreglado'],
   ['nuevo', /^Nuevo: (.+?) —/, 'Nuevo', 'Nuevo'],
-  ['peligro', /^([^:.]+): Ya (?:puede|pueden|hay) /, 'Desde ahora', 'Desde ahora'],
+  ['peligro', /^([^:.]+): (?:Ya (?:puede|pueden|hay)|Desde ahora) /, 'Desde ahora', 'Desde ahora'],
   ['medalla', /^¡Medalla de ciudad: ([^!]+)!/, 'Medalla de ciudad', 'Medallas de ciudad'],
   ['sello', /^(Sello .+?)\./, 'Libro', 'Libro'],
   ['logro', /^¡?Logro(?: conseguido| desbloqueado)?: ([^!.(]+)/, 'Logro', 'Logros'],
