@@ -3629,7 +3629,8 @@ function cerrarRey() { $('dlg-rey').hidden = true; }
 let lechuzaHoy = false;
 let eraNoche = false, guardiaT = 0, avisoPolilla = false;
 /** v0.99.30: luz del momento (con el reto «Noches eternas», el sol solo sale de 11 a 15). */
-function luzAhora() { return climaForzado.luz ?? (RT.activa(estado.retos, 'noche_larga') ? RT.luzReto(CL.horaDe(RLJ.ahora())) : CL.luzDe(RLJ.ahora())); }
+/** v0.99.417: sin castillo todavía (eligiendo sitio) siempre se ve como de día, aunque en el mundo común sea de noche */
+function luzAhora() { return climaForzado.luz ?? (!estado.ciudad ? 1 : RT.activa(estado.retos, 'noche_larga') ? RT.luzReto(CL.horaDe(RLJ.ahora())) : CL.luzDe(RLJ.ahora())); }
 const esNocheAhora = () => luzAhora() < 0.35;
 const diaReino = () => NC.diaDe(estado.dip.fundada ?? 0, RLJ.ahora());
 /** v0.99.36: anota un hecho en la Crónica del reino. */
@@ -6770,7 +6771,7 @@ function chincheta(g: CanvasRenderingContext2D, x: number, y: number, color: str
   g.beginPath(); g.moveTo(x, y); g.lineTo(x - 4.5, y - 8); g.arc(x, y - 10, 5, Math.PI * 0.82, Math.PI * 0.18); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = '#fff8e0'; g.beginPath(); g.arc(x, y - 10.5, 1.8, 0, Math.PI * 2); g.fill();
   if (!nombre) return;
-  g.font = 'bold 10px Georgia, serif'; const w = g.measureText(nombre).width + 8, lx = Math.max(2, Math.min(mini.width - w - 2, x - w / 2)), ly = y - 28;
+  g.font = 'bold 10px "Atkinson Hyperlegible", sans-serif'; const w = g.measureText(nombre).width + 8, lx = Math.max(2, Math.min(mini.width - w - 2, x - w / 2)), ly = y - 28;
   g.fillStyle = 'rgba(246,234,208,0.92)'; g.strokeStyle = '#8a6a3a'; g.lineWidth = 1; g.fillRect(lx, ly, w, 13); g.strokeRect(lx + 0.5, ly + 0.5, w - 1, 12);
   g.fillStyle = '#3a2a14'; g.textBaseline = 'middle'; g.fillText(nombre, lx + 4, ly + 7);
 }
@@ -6830,7 +6831,7 @@ function mrResto(r: { x: number; y: number }, W: number, dentro: (x: number, y: 
   mctx.fillStyle = '#f2c230'; mctx.strokeStyle = '#2a1a0c'; mctx.lineWidth = 2;
   mctx.beginPath(); mctx.arc(W / 2, W / 2, 5, 0, Math.PI * 2); mctx.fill(); mctx.stroke();
   // rosa de los vientos mínima y marco
-  mctx.fillStyle = '#3a2a14'; mctx.font = 'bold 11px Georgia, serif'; mctx.textAlign = 'center'; mctx.fillText('N', W - 14, 14); mctx.textAlign = 'start';
+  mctx.fillStyle = '#3a2a14'; mctx.font = 'bold 11px "Atkinson Hyperlegible", sans-serif'; mctx.textAlign = 'center'; mctx.fillText('N', W - 14, 14); mctx.textAlign = 'start';
   mctx.strokeStyle = '#8a6a3a'; mctx.lineWidth = 3; mctx.strokeRect(1.5, 1.5, W - 3, W - 3);
 }
 function dibujarMinimapa() {
@@ -10586,7 +10587,7 @@ function dibujar3D(dt: number) {
   const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = eraVista(), e = esc3(), ahora = performance.now(), sReal = cam.s;
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   const sit = preparar3D(dt);
-  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round(h * 20) + luz * 1000; if (cam.y >= M.Y_SUP) sol3 = -1; else if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.luz !== undefined ? (luz > 0.8 ? 11 : 19.5) : h, luz); } }
+  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round(h * 20) + luz * 1000; if (cam.y >= M.Y_SUP) sol3 = -1; else if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h, luz); } }
   MP.ponerProyeccion(null);
   // 1) la capa del suelo: calles, parcelas, barrios, planos y mapas de información
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null;
@@ -10651,7 +10652,7 @@ let fOcup3 = '', tVia3 = 0, viaXY: [number, number, number] = [1e9, 0, 0], via3:
 function dibujarLejos3D() {
   const v = v3l!, c = estado.ciudad, s = cam.s, eds = estado.eco.edificios, era = eraVista(), ahora = performance.now(), calles = caminosSet();
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
-  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round(h * 20) + luz * 1000; v.bajoTierra(cam.y >= M.Y_SUP); if (cam.y >= M.Y_SUP) { sol3 = -1; v.ponerSol([0.21, 0.58, 0.79], 1); } else { if (k !== sol3) { sol3 = k; v3d!.motor.ponerSol(climaForzado.luz !== undefined ? (luz > 0.8 ? 11 : 19.5) : h, luz); } v.ponerSol(v3d!.motor.solAhora(), luz); } }
+  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round(h * 20) + luz * 1000; v.bajoTierra(cam.y >= M.Y_SUP); if (cam.y >= M.Y_SUP) { sol3 = -1; v.ponerSol([0.21, 0.58, 0.79], 1); } else { if (k !== sol3) { sol3 = k; v3d!.motor.ponerSol(climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h, luz); } v.ponerSol(v3d!.motor.solAhora(), luz); } }
   MP.ponerProyeccion(null); v.mirar(cam.x, cam.y, s, cam.W, cam.H, dpr);
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null, ajenas = vecinasEnVista().filter((q) => visto(q.x, q.y)), chica = v.cam.k > 2.4;
   // 1) lo que va pintado en el suelo: calles, territorios, planos y mapas de información
