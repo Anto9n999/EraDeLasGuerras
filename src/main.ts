@@ -8004,7 +8004,6 @@ let hitoT = 0, ultEntrada = performance.now();
 for (const ev of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(ev, () => { ultEntrada = performance.now(); }, { passive: true, capture: true });
 /** v0.99.380: al llegar a un hito sale una tarjeta con los dibujos de lo que se abre (se toca uno y se construye) y lo que vendrá después.
  *  No para el juego: se va sola, y con el cursor encima espera. */
-const enCartaHito = new Set<TipoEd>();
 let cartaHitoT = 0;
 function cartaHito(hs: SAB.Hito[]) {
   let el = document.getElementById('carta-hito');
@@ -8018,7 +8017,6 @@ function cartaHito(hs: SAB.Hito[]) {
     });
   }
   const u = hs[hs.length - 1], eds = hs.flatMap((h) => h.eds).map((id) => SAB.NODO_S[id].ref as TipoEd), pts = hs.reduce((a, h) => a + SAB.puntosHito(h), 0), ver = eds.slice(-8);
-  eds.forEach((t) => enCartaHito.add(t));
   el.innerHTML = `<button class="ch-x" title="Cerrar">x</button><small>${u.pob} habitantes</small><h3>${esc(u.nombre)}</h3>
     <div class="ch-eds">${ver.map((t) => `<button data-hito-ed="${t}" title="${esc(E.DEF[t].desc)}"><img src="${fotoEd(t)}" alt=""><b>${esc(E.DEF[t].nombre)}</b></button>`).join('')}</div>
     <p>${eds.length > ver.length ? `Y ${eds.length - ver.length} más en el menú de construir. ` : ''}${pts ? `Ganas ${pts} ${pts > 1 ? 'puntos' : 'punto'} de saber.` : 'Toca uno para construirlo.'}</p>`;
@@ -18760,7 +18758,7 @@ function revisarDesbloqueos() {
   const c = estado.ciudad;
   if (!c) return;
   const ahora = new Set(E.ORDEN_ED.filter((t) => E.desbloqueado(estado.eco, t, c.nivel)));
-  if (desbloqueadosAntes) for (const t of ahora) if (!desbloqueadosAntes.has(t) && !enCartaHito.has(t)) { avisar(`🔓 ¡Nuevo edificio desbloqueado: ${E.DEF[t].nombre}!`, 'bien'); A.sonar('objetivo', 0.7); firmaMenu = ''; }
+  if (desbloqueadosAntes) for (const t of ahora) if (!desbloqueadosAntes.has(t)) firmaMenu = ''; // sin aviso: lo nuevo lo cuenta la tarjeta de hito
   desbloqueadosAntes = ahora;
 }
 function pintarRPG() {
