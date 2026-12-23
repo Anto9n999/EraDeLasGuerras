@@ -20,7 +20,7 @@ export const MATERIALES: Record<IdMat, { nombre: string; icono: string; desc: st
   sello: { nombre: 'Sello de la Corona', icono: '♛', desc: 'El sello de un gobernador del Confín. Solo lo tienen las capitales.', de: 'Capitales de los cinco reinos' },
   // v0.99.254: del Mar del Poniente (Z2)
   coral: { nombre: 'Coral vivo', icono: '🪸', desc: 'Coral rosado de los arrecifes del Poniente. Molido en el Molino de coral da la pasta que une los materiales del Confín.', de: 'Islas salvajes, santuarios y aldeas costeras del Poniente' },
-  pasta_coral: { nombre: 'Pasta de coral', icono: '🧱', desc: 'Argamasa de coral molido y cal: lo único que une el latón, el éter, la brea y el cristal del Confín sin que se rajen. Imprescindible para los Ingenios y los últimos niveles del castillo.', de: 'Molino de coral (con coral del Poniente)' },
+  pasta_coral: { nombre: 'Pasta de coral', icono: '🪸', desc: 'Argamasa de coral molido y cal: lo único que une el latón, el éter, la brea y el cristal del Confín sin que se rajen. Imprescindible para los Ingenios y los últimos niveles del castillo.', de: 'Molino de coral (con coral del Poniente)' },
   // v0.99.151: materiales del norte (Z4)
   marfil: { nombre: 'Marfil de mamut', icono: '🦷', desc: 'Colmillo de mamut o de morsa: no se astilla con el frío. Para los puestos avanzados y la armadura de escarcha.', de: 'Mamuts, morsas y los Clanes del Mamut (Z4)' },
   escarcha: { nombre: 'Cristal de escarcha', icono: '❄', desc: 'Hielo que no se derrite nunca. Con él, la armadura climatizada aguanta las ventiscas.', de: 'Osos, lobos, el Trono de Escarcha y la Aurora (Z4)' },
@@ -34,7 +34,7 @@ export const MATERIALES: Record<IdMat, { nombre: string; icono: string; desc: st
   polvo_aurora: { nombre: 'Polvo de aurora', icono: '✨', desc: 'Brilla en verde en la oscuridad. Los sacerdotes lo recogen cuando cae la aurora.', de: 'Colonia de la Teocracia de la Aurora (Z4)' },
   cuarzo_boreal: { nombre: 'Cuarzo boreal', icono: '🔮', desc: 'Cristal que vibra con la aurora. Para relojes y aparatos de precisión.', de: 'Colonia de la Teocracia de la Aurora (Z4)' },
   eter_frio: { nombre: 'Éter frío', icono: '🌫', desc: 'Niebla que pesa menos que el aire. Llena los globos sin quemarse.', de: 'Colonia de la Teocracia de la Aurora (Z4)' },
-  opalo_verde: { nombre: 'Ópalo verde', icono: '💚', desc: 'Piedra con la aurora atrapada dentro. Muy valiosa.', de: 'Colonia de la Teocracia de la Aurora (Z4)' },
+  opalo_verde: { nombre: 'Ópalo verde', icono: '💎', desc: 'Piedra con la aurora atrapada dentro. Muy valiosa.', de: 'Colonia de la Teocracia de la Aurora (Z4)' },
   piel_lobo: { nombre: 'Piel de lobo blanco', icono: '🐺', desc: 'Piel blanca que esconde en la nieve. Capas y uniformes de invierno.', de: 'Colonia de la Horda del Colmillo Blanco (Z4)' },
   grasa_morsa: { nombre: 'Grasa de morsa', icono: '🫙', desc: 'Grasa que no se congela: engrasa las máquinas con el frío.', de: 'Colonia de la Horda del Colmillo Blanco (Z4)' },
   hierro_meteorico: { nombre: 'Hierro meteórico', icono: '☄', desc: 'Hierro caído del cielo: el acero más duro del mundo.', de: 'Colonia de la Horda del Colmillo Blanco (Z4)' },
