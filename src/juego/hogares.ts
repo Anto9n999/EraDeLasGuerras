@@ -39,8 +39,8 @@ export function crecer(e: ConHogares, viv: number, dt: number): ('mayor' | 'se-v
   if (sinCasaPropia(e, viv) > aguantan(viv)) { e.espera = (e.espera ?? 0) + dt; if (e.espera >= SE_VA_S) { e.espera = 0; e.poblacion--; out.push('se-va'); } } else e.espera = 0;
   return out;
 }
-/** plazas que se perdonan ahora mismo a una partida de antes: van bajando poco a poco hasta cero */
-export const perdon = (e: ConHogares) => (e.adapta ? Math.ceil((e.adapta.n * Math.max(0, e.adapta.t)) / ADAPTA_S) : 0);
+/** plazas que se perdonan ahora mismo a una partida de antes: todas la primera hora; la segunda, van bajando hasta cero */
+export const perdon = (e: ConHogares) => (e.adapta ? Math.ceil(e.adapta.n * Math.min(1, (2 * Math.max(0, e.adapta.t)) / ADAPTA_S)) : 0);
 /** Partidas de antes: parte de los vecinos pasan a ser niños y las plazas que pierden las casas se perdonan durante la adaptación. */
 export function adoptar(e: ConHogares, plazasPerdidas: number): boolean {
   if (e.ninos !== undefined) return false;

@@ -587,7 +587,7 @@ function cargar(d: Datos | null) {
     if (d.ciudad) estado.ciudad = { nivel: 1, ...d.ciudad };
     if (estado.ciudad && estado.ciudad.tam === undefined) tamPendiente = true; // v0.99.22: se calcula cuando estén los edificios
     if (d.eco) estado.eco = d.eco;
-    if (d.eco && E.adoptarHogares(estado.eco) && d.ciudad) setTimeout(() => avisar('Desde ahora en cada casa caben 2 adultos y 2 niños por planta. Tus casas llenas tienen dos horas de juego para adaptarse: construye más o súbelas de nivel.'), 6000);
+    if (d.eco && E.adoptarHogares(estado.eco) && d.ciudad) setTimeout(() => { const e = estado.eco, llenas = !!estado.ciudad && Math.floor(e.poblacion) > E.vivienda(e, estado.ciudad) - HOG.perdon(e); avisar(`Desde ahora en cada casa caben 2 adultos y 2 niños por planta.${llenas ? ' Tus casas llenas tienen dos horas de juego para adaptarse: construye más o súbelas de nivel.' : ' A tus vecinos les sobra sitio.'}`); }, 6000);
     if (d.eco && (d.mapaV ?? 1) < 2) migrarClaves(d); // v0.99.13: el mundo es el doble de ancho
     if ((d.mapaV ?? 1) === 2) d.nieblaVieja = 2048; // v0.99.16: la niebla cuenta también el Mar del Poniente
     RLJ.ponerDesfase(MODO_JUEGO.modo === 'solo' ? d.desfase ?? 0 : 0);

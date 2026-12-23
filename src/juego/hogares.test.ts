@@ -24,6 +24,6 @@ describe('hogares', () => {
     const e = E.nuevaEconomia(); delete e.ninos; e.poblacion = 40; e.edificios = [casa(1), casa(2), casa(3), casa(4), { ...casa(5), tipo: 'granja', asig: 4 }]; // antes: 8 + 4 × 8 = 40
     expect(E.adoptarHogares(e)).toBe(true); expect(E.vivienda(e, ciudad)).toBe(40); expect(H.sinCasaPropia(e, 40)).toBe(0);
     expect(e.edificios[4].asig).toBe(E.puestos(e.edificios[4])); expect(E.eficiencia(e)).toBe(1); expect(E.adoptarHogares(e)).toBe(false);
-    H.crecer(e, 40, H.ADAPTA_S / 2); expect(E.vivienda(e, ciudad)).toBe(32); H.crecer(e, 40, H.ADAPTA_S); expect(E.vivienda(e, ciudad)).toBe(24);
+    H.crecer(e, 40, H.ADAPTA_S / 2); expect(E.vivienda(e, ciudad)).toBe(40); H.crecer(e, 40, H.ADAPTA_S / 4); expect(E.vivienda(e, ciudad)).toBe(32); H.crecer(e, 40, H.ADAPTA_S); expect(E.vivienda(e, ciudad)).toBe(24);
   });
 });
