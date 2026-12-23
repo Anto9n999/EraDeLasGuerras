@@ -918,7 +918,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   if (ciudad && !c.horda.desbandada && IA.seDesbanda(hordaVivos, c.horda.inicial ?? 0, caudilloVivo)) {
     c.horda.desbandada = true; let n = 0;
     for (const u of c.unidades) if (u.horda && u.vida > 0 && IA.huyeHerido(u.vida / vidaMax(u))) { u.huye = true; n++; }
-    if (n) sucesos.push({ tipo: 'aviso', texto: `🏳 ¡Sin su caudillo y diezmada, la horda se desbanda! ${n} enemigo${n > 1 ? 's' : ''} heridos huyen.` });
+    if (n) sucesos.push({ tipo: 'aviso', texto: `🏳 ¡Sin su caudillo y diezmada, la horda se desbanda! ${n > 1 ? `${n} enemigos heridos huyen` : 'Un enemigo herido huye'}.` });
   }
   // --- unidades ---
   const deRey = c.unidades.filter((u) => u.bando === 'rey' && !u.orden);

@@ -5236,7 +5236,7 @@ function sitioFiesta(c: E.Ciudad, n: number): [number, number][] | undefined {
 }
 let faseVida: VD.Fase = 'trabajo';
 /** v0.99.415: hay una horda encima: todos a casa (juego/refugio.ts) */
-let alarma = false, avisoMuerteT = 0;
+let alarma = false, avisoMuerteT = 0, muertosCalle = 0, muertosHorda = 0;
 const dentroObr = new Set<number>(), dentroTr = new Set<number>();
 function aCubiertoYa(malos: C.Unidad[], dt: number) {
   const c = estado.ciudad!, eco = estado.eco, antes = alarma; alarma = RF.hayAlarma(c, malos);
@@ -5251,12 +5251,12 @@ function aCubiertoYa(malos: C.Unidad[], dt: number) {
   // a quien pillan por la calle, lo matan
   avisoMuerteT -= dt; const muere = (p: { x: number; y: number }) => {
     if (!RF.pillado(p, malos) || eco.poblacion <= 1) return false;
-    eco.poblacion--; E.ajustarAsignacion(eco); if (visto(p.x, p.y)) { JG.estallido(p.x, p.y - 0.5, 10, JG.COLOR.sangre, 3, { vida: 0.6, t: 0.16 }); A.sonar('golpe', 0.7); }
-    if (avisoMuerteT <= 0) { avisoMuerteT = 6; avisar('Han alcanzado a un vecino antes de llegar a su casa.', 'mal'); } return true;
+    eco.poblacion--; muertosCalle++; muertosHorda++; E.ajustarAsignacion(eco); if (visto(p.x, p.y)) { JG.estallido(p.x, p.y - 0.5, 10, JG.COLOR.sangre, 3, { vida: 0.6, t: 0.16 }); A.sonar('golpe', 0.7); }
+    if (avisoMuerteT <= 0) { avisoMuerteT = 6; avisar(`Han alcanzado a ${muertosCalle === 1 ? 'un vecino' : `${muertosCalle} vecinos`} antes de llegar a su casa.`, 'mal'); muertosCalle = 0; } return true;
   };
   habitantes = habitantes.filter((h) => h.estado === 'casa' || !muere(h)); recados = recados.filter((r) => !muere(r));
   for (const { b, muertos } of RF.golpearCasas(eco, c, malos.map((u) => ({ x: u.x, y: u.y, ataque: C.DEFU[u.tipo]?.ataque ?? 5 })), E.eraDe(eco), dt)) {
-    E.ajustarAsignacion(eco); A.sonar('trueno', 0.8); JG.estallido(b.x + 1, b.y + 1, 30, JG.COLOR.madera, 5, { g: 4, vida: 1, t: 0.22, giro: true }); JG.polvo(b.x + 1, b.y + 1.4, 18); JG.sacudir(0.35);
+    muertosHorda += muertos; E.ajustarAsignacion(eco); A.sonar('trueno', 0.8); JG.estallido(b.x + 1, b.y + 1, 30, JG.COLOR.madera, 5, { g: 4, vida: 1, t: 0.22, giro: true }); JG.polvo(b.x + 1, b.y + 1.4, 18); JG.sacudir(0.35);
     avisar(`Han echado abajo ${b.tipo === 'casa' ? 'una casa' : E.DEF[b.tipo].nombre.toLowerCase()}${muertos ? `: mueren ${muertos === 1 ? 'el vecino que se escondía' : `los ${muertos} vecinos que se escondían`} dentro` : ''}. Los obreros la levantarán de nuevo.`, 'mal');
   }
 }
@@ -6996,7 +6996,7 @@ function ofrendaHtml(c: Ciudad) {
   if (!o) return '';
   const eq = estado.equipo, n = OFR.cuentaFalta(faltaOfrenda(c));
   const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), ok = t >= q, m = MI.MINERALES[id]; return `<span class="${ok ? 'ok' : 'no'}" title="${MI.NOMBRE_TIER[m.tier]} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}">${ok ? '✔' : '✘'} ${imgMineral(id)} ${m.nombre} ${Math.min(t, q)}/${q}</span>`; }).join('');
-  return pliegue('ofrenda', `Ofrenda de minerales · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}`, `<p class="nota">Pícalos con el Rey (E junto a una veta) o sácalos con minas y expediciones. Se entregan al mejorar el castillo.</p>
+  return pliegue('ofrenda', `Ofrenda de minerales · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}`, `<p class="nota">Pícalos con el Rey (E junto a una veta) o sácalos con minas y expediciones. Se entregan al mejorar el castillo. ${OFR.dondeBuscar(faltaOfrenda(c))}</p>
     <div class="req-cast">${mins}</div>`) + confinCastilloHtml(nivel);
 }
 /** v0.99.15: los niveles 13-15 del castillo piden materiales de las Tierras Reinadas. */
@@ -8846,7 +8846,7 @@ $('panel-ed').addEventListener('click', (e) => {
       if (b && b.tipo === 'casa' && !b.patio && E.pagar(eco, PAT.COSTE_PATIO)) { PAT.hacerPatio(b); A.sonar('terminado', 0.6, 300); avisar('🌻 Empieza a crecer un patio: huerto, gallinero, taller y colmena.', 'bien'); firmaPanel = ''; guardar(); }
       break;
     case 'mejorar':
-      if (b && b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) && E.pagar(eco, E.costeMejora(b.tipo, b.nivel))) { b.falta = E.materiales(E.costeMejora(b.tipo, b.nivel)); b.nivel++; b.obraTotal = b.obra = E.obraMejora(b.tipo, b.nivel); A.sonar('construir'); }
+      if (b && b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) && E.pagar(eco, E.costeMejora(b.tipo, b.nivel))) { b.falta = E.materiales(E.costeMejora(b.tipo, b.nivel)); b.nivel++; b.enMejora = true; b.obraTotal = b.obra = E.obraMejora(b.tipo, b.nivel); A.sonar('construir'); }
       break;
     case 'entrenar': {
       const t = el.dataset.u as TipoU;
@@ -13198,7 +13198,7 @@ function actualizarCombate(dt: number) {
     { const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan), quien = cl ? `el clan ${cl.nombre}` : 'una horda de saurios'; anotarCronica(saqueoJ ? 'saqueo' : 'horda', quien); } // v0.99.36
     { // v0.99.4: premio por defender y racha de defensas perfectas
       const oro = Math.round(HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco)) * (1 + ED.efectos(estado.edictos).premioHorda));
-      if (oro) { finDicho = true; estado.eco.rec.oro += oro; avisar(`🛡 ¡Horda rechazada, defensa perfecta! El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${(1 + 0.25 * Math.min(8, estado.cronica.racha - 1)).toFixed(2)})` : ''}.`, 'bien'); }
+      if (oro) { finDicho = true; estado.eco.rec.oro += oro; avisar(`🛡 ¡Horda rechazada${muertosHorda ? `! Pero han muerto ${muertosHorda === 1 ? 'un vecino' : `${muertosHorda} vecinos`}: más torres y soldados los habrían salvado` : ', defensa perfecta!'}${muertosHorda ? '.' : ''} El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${(1 + 0.25 * Math.min(8, estado.cronica.racha - 1)).toFixed(2)})` : ''}.`, 'bien'); }
       else if (saqueoJ) { finDicho = true; avisar(`💔 La horda se va con su botín${crece}. Refuerza las defensas antes de la próxima.`, 'mal'); }
     }
     if (!saqueoJ && estado.ciudad) { const c = estado.ciudad; JG.confeti(c.x, c.y - 2, 70); JG.flotar(c.x, c.y - 3, '¡HORDA REPELIDA!', '#ffe680', true); JG.sacudir(0.3); A.tintineo('subir'); }
@@ -13277,7 +13277,7 @@ function actualizarCombate(dt: number) {
     else if (s.tipo === 'explosion' && s.desde) { A.sonar('golpe', 1.2); if (visto(s.desde.x, s.desde.y)) { JG.estallido(s.desde.x, s.desde.y - 0.4, 24, JG.COLOR.chispas, 6, { g: 3, vida: 0.6, t: 0.2 }); JG.anillo(s.desde.x, s.desde.y, '#ff9a3c', 2, 0.4); JG.sacudir(0.3); } continue; }
     else if (s.tipo === 'rey-muere') A.sonar('derrota');
     else if (s.tipo === 'rechazada') A.sonar('victoria');
-    else if (s.tipo === 'horda') { const pr = PRP.empezar(estado.preparativos); if (pr.length) avisar(`🛡 Preparativos en marcha: ${pr.map((p) => PRP.PREPS[p].icono + ' ' + PRP.PREPS[p].nombre).join(', ')}.`, 'bien'); estacasHechas.clear(); canonT = 0; hordaActiva = true; hordaImperio = s.imperio ?? null; hordaSaqueada = false; hordaSaqueadaAviso = false; A.sonar('horda'); A.musicaBatalla(true); }
+    else if (s.tipo === 'horda') { const pr = PRP.empezar(estado.preparativos); if (pr.length) avisar(`🛡 Preparativos en marcha: ${pr.map((p) => PRP.PREPS[p].icono + ' ' + PRP.PREPS[p].nombre).join(', ')}.`, 'bien'); estacasHechas.clear(); canonT = 0; muertosHorda = muertosCalle = 0; hordaActiva = true; hordaImperio = s.imperio ?? null; hordaSaqueada = false; hordaSaqueadaAviso = false; A.sonar('horda'); A.musicaBatalla(true); }
     if (s.tipo === 'botin' && s.botin && c) {
       const cap = E.capacidad(eco, c);
       for (const r of E.RECURSOS) if (s.botin[r]) eco.rec[r] = r === 'oro' ? eco.rec[r] + s.botin[r]! : Math.min(Math.max(cap, eco.rec[r]), eco.rec[r] + s.botin[r]!);
@@ -13287,7 +13287,7 @@ function actualizarCombate(dt: number) {
       const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
       if (!hordaSaqueadaAviso) { hordaSaqueadaAviso = true; avisar(estadoDefensa().cerrada ? 'Han llegado al castillo. Pon fosos (frenan a los escaladores) y torres (derriban los globos).' : 'Han llegado al castillo sin que nada los pare: cierra la ciudad con murallas y fosos.', 'mal'); } // v0.99.416: los vecinos solo mueren si los pillan en la calle o tiran su casa
       for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - frac));
-      avisar(s.texto);
+      avisar(s.texto, 'mal');
       if (s.fuego && c && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.4: clan de la Ceniza
         const cand = eco.edificios.filter((b) => E.activo(b) && !estado.emerg.incendios.some((i) => i.ed === b.id) && Math.hypot(b.x - c.x, b.y - c.y) < 12);
         const b = cand[Math.floor(Math.random() * cand.length)];

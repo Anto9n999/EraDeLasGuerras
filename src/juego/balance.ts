@@ -51,9 +51,11 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   {
     const puestos = E.trabajadoresNecesarios(e), sobran = pob - puestos;
     if (puestos > pob) {
-      const ef = pob / puestos;
+      const ef = pob / puestos, sitio = viv - pob;
       out.push({ id: 'trabajo', icono: '👷', nivel: ef < 0.7 ? 'mal' : 'aviso', barra: ef, texto: `Faltan ${puestos - pob} trabajadores (rinden al ${Math.round(ef * 100)} %)`,
-        consejo: 'Tienes más puestos que vecinos: los edificios trabajan a medias. Construye casas (y comida para llenarlas) antes que más producción.', sugiere: ['casa'] });
+        // v0.99.438: con camas libres pedía «más casas» mientras al lado decía que sobraba sitio
+        consejo: sitio >= 3 ? 'Tienes más puestos que vecinos. Hay casas libres y seguirá llegando gente: no abras más talleres todavía y, si algo te sobra, pasa a sus trabajadores a lo que falte (tócalo y usa − y +).'
+          : 'Tienes más puestos que vecinos: los edificios trabajan a medias. Construye casas (y comida para llenarlas) antes que más producción.', sugiere: sitio >= 3 ? [] : ['casa'] });
     } else if (sobran >= 4) {
       out.push({ id: 'trabajo', icono: '👷', nivel: 'aviso', barra: 0.6, texto: `${sobran} vecinos sin trabajo`, consejo: 'Gente parada: un edificio que produzca lo que más te falte les dará trabajo.', sugiere: [...productoresDe(recursoMasEscaso(e, t)), ...productoresDe('madera'), ...productoresDe('piedra')] });
     } else out.push({ id: 'trabajo', icono: '👷', nivel: 'bien', barra: 1, texto: `Trabajo ${Math.min(pob, puestos)}/${puestos}`, consejo: 'Casi todos tienen trabajo y no faltan manos.', sugiere: [] });
@@ -74,7 +76,8 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   {
     let peor: Recurso | null = null, fr = 0;
     for (const r of E.RECURSOS) if (r !== 'oro' && t[r] > 0 && e.rec[r] / cap > fr) { fr = e.rec[r] / cap; peor = r; }
-    if (peor && fr >= 0.97) out.push({ id: 'almacen', icono: '📦', nivel: 'aviso', barra: 1 - fr, texto: `Almacén lleno de ${E.NOMBRE_RECURSO[peor].toLowerCase()}`, consejo: 'Los transportistas esperan y la producción se para. Amplía con un almacén, gástalo en obras o véndelo en el mercado.', sugiere: ['almacen', 'mercado'] });
+    const guarda = (['almacen', 'mercado'] as TipoEd[]).some((x) => !E.motivoNoEdificio(e, x, c.nivel)), faltan = E.trabajadoresNecesarios(e) > pob;
+    if (peor && fr >= 0.97) out.push({ id: 'almacen', icono: '📦', nivel: 'aviso', barra: 1 - fr, texto: `Almacén lleno de ${E.NOMBRE_RECURSO[peor].toLowerCase()}`, consejo: `${faltan ? 'Te sobra: quita ahí trabajadores (tócalo y usa −) y ponlos donde falten' : 'Lo que no cabe se pierde: gástalo en obras'}${guarda ? ', amplía con un almacén o véndelo en el mercado' : ''}.`, sugiere: faltan && peor === 'comida' ? ['mercado'] : ['almacen', 'mercado'] });
   }
   // 🏘 servicios de las casas (comida, agua, fe, ocio cerca): más categoría = más vecinos e impuestos
   {
@@ -82,10 +85,13 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
     if (casas.length >= 2) {
       const falta = new Map<CF.Necesidad, number>();
       const sv = CF.servicios(e); for (const b of casas) { const cu = CF.cubiertas(e, b, sv); for (const n of CF.pedidas(E.eraDe(e))) if (!cu[n.id]) falta.set(n.id, (falta.get(n.id) ?? 0) + 1); }
-      const [peor, n] = [...falta.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
+      // v0.99.438: solo lo que ya se puede construir (pedía una despensa media hora antes de abrirse)
+      const abierta = (id: CF.Necesidad) => CF.NECESIDADES.find((x) => x.id === id)!.tipos.some((x) => !E.motivoNoEdificio(e, x as TipoEd, c.nivel));
+      const [peor, n] = [...falta.entries()].filter(([id]) => abierta(id)).sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
       const nec = CF.NECESIDADES.find((x) => x.id === peor);
       if (nec && n > 0) out.push({ id: 'servicios', icono: '🏘', nivel: n >= casas.length * 0.5 && n >= 3 ? 'aviso' : 'bien', barra: 1 - n / casas.length,
         texto: `${n} de ${casas.length} casas lejos de ${LEJOS_DE[nec.id](E.eraDe(e))}`, consejo: `Con ${nec.nombre.toLowerCase()} cerca, las casas suben de categoría: más vecinos y más impuestos.`, sugiere: nec.tipos });
+      else if (falta.size) out.push({ id: 'servicios', icono: '🏘', nivel: 'bien', barra: 0.6, texto: 'Casas sencillas', consejo: 'Subirán de categoría cuando tu pueblo aprenda a construir más servicios.', sugiere: [] });
       else out.push({ id: 'servicios', icono: '🏘', nivel: 'bien', barra: 1, texto: 'Casas bien servidas', consejo: E.eraDe(e) < 2 ? 'Todas tienen comida, fe y ocio cerca.' : 'Todas tienen comida, agua, fe y ocio cerca.', sugiere: [] });
     }
   }
