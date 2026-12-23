@@ -7,7 +7,7 @@ export interface Pieza { nombre: string; icono: string; pista: string; ok: (p: P
 export const PIEZAS: Record<IdPieza, Pieza> = {
   construir: { nombre: 'Construir', icono: '🏗', pista: 'Abre el menú y levanta casas, granjas y más dentro de tu territorio.', ok: (p) => p.ciudad, falta: 'Funda tu ciudad' },
   vista: { nombre: 'Cámara libre', icono: '👁', pista: 'Mira tu ciudad desde arriba para construir y organizar la defensa.', ok: (p) => p.ciudad, falta: 'Funda tu ciudad' },
-  caminos: { nombre: 'Caminos', icono: '🛤', pista: 'Todo edificio tiene que tocar una calle que llegue al castillo.', ok: (p) => p.ciudad, falta: 'Funda tu ciudad' }, // v0.99.7: desde el principio (las calles son obligatorias)
+  caminos: { nombre: 'Calles', icono: '🛤', pista: 'Todo edificio tiene que tocar una calle que llegue al castillo.', ok: (p) => p.ciudad, falta: 'Funda tu ciudad' }, // v0.99.7: desde el principio (las calles son obligatorias)
   orden: { nombre: 'Órdenes a las tropas', icono: '⚔', pista: 'Haz que tus soldados te sigan o defiendan la ciudad.', ok: (p) => p.soldados >= 1, falta: 'Ten un soldado' },
   mochila: { nombre: 'Mochila', icono: '🎒', pista: 'Ingredientes, pociones, minerales y picos.', ok: (p) => p.items > 0 || p.minerales > 0 || p.edificios >= 4, falta: 'Recoge una planta o construye 4 edificios' },
   ciudadanos: { nombre: 'Ciudadanos', icono: '👥', pista: 'Ánimo, horarios, religión y revueltas de tu gente.', ok: (p) => p.poblacion >= 12, falta: 'Llega a 12 habitantes' },

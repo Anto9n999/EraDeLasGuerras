@@ -5060,7 +5060,7 @@ function alternarCaminos(si?: boolean, sinAviso = false) {
   pintandoCamino = si ?? !pintandoCamino;
   colocando = null;
   if (!pintandoCamino) cancelarPlan(true);
-  if (pintandoCamino) { cerrarMenu(); if (!sinAviso) avisar('Caminos y muros: elige abajo qué hacer y arrastra para trazar una línea. Luego pulsa ✔ para construir (o Enter). Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; }
+  if (pintandoCamino) { cerrarMenu(); if (!sinAviso) avisar('Calles y muros: elige abajo qué hacer y arrastra para trazar una línea. Luego pulsa «Construir» (o Enter). Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; }
   barraTrazo();
   actualizarBotones();
 }
@@ -7556,8 +7556,8 @@ function dentroTerritorio(px: number, py: number, tipo: string): boolean {
 }
 function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ignorar = moviendo ?? -999): string | null {
   const [fw, fh] = HU.tam({ tipo }, rot);
-  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay un camino (quítalo con la herramienta de caminos).';
-  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (MU.muroEn(estado.eco, x + i, y + j)) return 'Ahí hay un muro (quítalo con la herramienta de caminos y muros).';
+  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay una calle (quítala con «Calles», «Eliminar»).';
+  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (MU.muroEn(estado.eco, x + i, y + j)) return 'Ahí hay un muro (quítalo con la herramienta de muros).';
   for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (AZ.en(estado.eco, x + i, y + j)) return 'Ahí hay una estancia del castillo.';
   const c = estado.ciudad;
   if (!c) return 'Primero funda tu ciudad.';
@@ -18572,7 +18572,7 @@ function pintarCreador() {
     return lista.map((c) => `<button class="cp-col${act === c ? ' sel' : ''}" data-cp="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('') + `<label class="cp-libre${libre ? ' sel' : ''}" title="Cualquier color"><input type="color" data-cp-libre="${campo}" value="${act && /^#[0-9a-f]{6}$/i.test(act) ? act : '#888888'}"><span>Otro…</span></label>`; };
   const opciones = (campo: string, mapa: Record<string, string>) => Object.entries(mapa).map(([k, n]) => `<button class="cp-op${(a as unknown as Record<string, string>)[campo] === k ? ' sel' : ''}" data-cp="${campo}" data-v="${k}">${n}</button>`).join('');
   const vista = (dir: number) => { const c = sp[dir][0]; return `<img src="${c.toDataURL()}" alt="" style="width:${Math.round(96 * al.escala)}px;height:${Math.round(96 * al.escala)}px">`; };
-  morfo(d, `<div class="caja cp-caja"><h2>Crea a tu ${esc(estado.reino.linaje.nombre)}</h2>
+  morfo(d, `<div class="caja cp-caja"><h2>Crea a ${esc(estado.reino.linaje.nombre)}</h2>
     <div class="cp-cuerpo">
       <div class="cp-vista"><div class="cp-retrato"><img id="cp-ret" alt="" src="${retratoRey({ ...a }).toDataURL()}"></div><div class="cp-escenario"><i class="cp-regla"></i><span id="cp-vistas">${vista(0)}${vista(2)}${vista(1)}</span></div>
         <div class="cp-stats"><b>${al.nombre}</b><span>Vida <em class="${al.vida >= 1 ? 'mas' : 'menos'}">${pct(al.vida)}</em></span><span>Fuerza <em class="${al.fuerza >= 1 ? 'mas' : 'menos'}">${pct(al.fuerza)}</em></span><span>Velocidad <em class="${al.vel >= 1 ? 'mas' : 'menos'}">${pct(al.vel)}</em></span><span>Espera entre esquivas <em class="${al.esquiva <= 1 ? 'mas' : 'menos'}">${pct(al.esquiva)}</em></span></div>

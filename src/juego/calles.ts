@@ -49,7 +49,7 @@ export function tieneCalle(r: Rect, unidas: ReadonlySet<number>, castillo: Rect)
 export function motivoSinCalle(tipo: string, r: Rect, unidas: ReadonlySet<number>, castillo: Rect, todas: ReadonlySet<number>): string | null {
   if (SIN_CALLE.has(tipo) || tieneCalle(r, unidas, castillo)) return null;
   if (lados(r).some((k) => todas.has(k))) return 'Esa calle no llega al castillo: únela a las demás.';
-  return 'Tiene que tocar una calle que llegue al castillo (herramienta Caminos).';
+  return 'Tiene que tocar una calle que llegue al castillo (botón «Calles»).';
 }
 
 /** Casillas que ocupa cada edificio con paredes (para las colisiones). */
