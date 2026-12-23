@@ -1,4 +1,5 @@
 // MUESTRA (estética isométrica): generador de casas. Con una semilla y unas pocas opciones monta la casa entera; cualquiera se ve por sus 4 lados.
+import { racimoDe } from './follaje';
 import { Escena, azar, liso, type Punto, type Tinta, type V3 } from './modelo';
 
 // paletas cortas, de sombra (tira a violeta) a luz (tira a crema)
@@ -91,8 +92,7 @@ interface Fachada { largo: number; en: (u: number, z: number, d: number) => V3 }
 export const fachada = (a: [number, number], dir: [number, number], n: [number, number], largo: number): Fachada => ({ largo, en: (u, z, d) => [a[0] + dir[0] * u + n[0] * d, a[1] + dir[1] * u + n[1] * d, z] });
 
 export function mata(e: Escena, c: V3, r: number, s: number, flores = 0, m = P.hoja) {
-  e.objeto(); const hoja: Tinta = (i, j) => { const q = azar(i >> 1, j >> 1, s), p = azar(i, j, s + 1); return { m, t: (q > 0.7 ? 0.9 : q < 0.25 ? -1 : 0) + (p > 0.85 ? 0.6 : 0) }; };
-  for (let i = 0; i < 9; i++) { const a = i * 2.4, d = r * 0.62 * Math.sqrt(i / 9); e.bola([c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d, c[2] + r * (0.3 + 0.6 * (1 - i / 9)) + azar(i, 1, s) * r * 0.2], r * (0.5 + azar(i, 2, s) * 0.18), hoja); }
+  racimoDe(e, c[0], c[1], c[2] + r * 0.62, r * 0.92, s, m, 0, r < 9); if (r > 7) for (const k of [1, -1]) racimoDe(e, c[0] + k * r * 0.7, c[1] + r * 0.35, c[2] + r * 0.4, r * 0.55, s + k + 3, m, -0.2, true);
   for (let i = 0; i < flores; i++) { const a = azar(i, 3, s) * 6.3, d = r * (0.3 + azar(i, 4, s) * 0.6), col = [P.flor, P.oro, P.cal][Math.floor(azar(i, 5, s) * 3)]; e.bola([c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d, c[2] + r * (1.75 - d / r * 0.75)], 1.25, liso(col, 1.2), false); }
 }
 export function ventana(e: Escena, f: Fachada, u: number, z: number, w: number, h: number, s: number, post: string[], jardinera: boolean) {

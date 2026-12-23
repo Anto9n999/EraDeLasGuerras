@@ -1,6 +1,7 @@
 // MUESTRA (estética isométrica): un trozo de pueblo entero (terrazas, acantilados, calles, agua, casas, molino, puerto) y su gente.
 import { Escena, azar, liso, type Punto, type Tinta, type V3 } from './modelo';
 export { P };
+import { racimoDe } from './follaje';
 import { P, casaIso, cuerpo, enlucido, fachada, mata, mod, puerta, silleria, tabla, tejas, ventana, viga, type OpcionesCasa } from './casas';
 
 export const T = 48, ESC = 42; export let N = 23, MEDIO = (N * T) / 2; // casilla, casillas por lado, alto de cada terraza
@@ -94,8 +95,9 @@ export function pino(e: Escena, x: number, y: number, z: number, s: number, g = 
   e.bola([x, y, z + 9 * g + H], 1.6, follaje(m, s));
 }
 export function arbol(e: Escena, x: number, y: number, z: number, s: number, g = 1) {
-  e.objeto(); e.cilindro([x, y, z], 2, 18 * g, (t) => 2.8 - t * 0.6, (u, v) => ({ m: P.madera, t: azar(u, v / 5, s) > 0.6 ? -0.8 : 0 }), liso(P.clara), 3); e.objeto(); const R = (13 + azar(s, 3) * 4) * g;
-  for (let i = 0; i < 16; i++) { const a = i * 2.4, f = i / 16, d = R * 0.72 * Math.sqrt(1 - f * 0.8); e.bola([x + Math.cos(a) * d, y + Math.sin(a) * d, z + 18 * g + f * R * 1.35 + azar(i, 1, s) * 3], R * (0.42 + azar(i, 2, s) * 0.16), follaje(P.hoja, s + i)); }
+  const c: Tinta = (u, v) => ({ m: P.madera, t: azar(u, v / 5, s) > 0.6 ? -0.8 : 0 }), h = 26 * g; e.objeto(); e.cilindro([x, y, z], 2, h, (t) => (t < 0.2 ? 5.2 - t * 9 : 3.4 - t) * g, c, liso(P.clara), 5);
+  const R = (13 + azar(s, 3) * 4) * g, n = 5; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + s, d = R * 0.78; racimoDe(e, x + Math.cos(a) * d, y + Math.sin(a) * d, z + h + 3 * g + (azar(i, 1, s) - 0.3) * R * 0.5, R * (0.6 + azar(i, 2, s) * 0.18), s * 5 + i, P.hoja, -0.25); }
+  racimoDe(e, x, y, z + h + R * 0.95, R * 0.82, s * 5 + 9, P.hoja, 0.25);
 }
 export function cerca(e: Escena, x0: number, y0: number, x1: number, y1: number, z: number) {
   const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / 22)), V = viga(1), t: Tinta = (u, v) => ({ m: P.madera, t: V(u, v)!.t + 0.9 });
