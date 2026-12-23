@@ -1,7 +1,7 @@
 // @ts-ignore: solo en las pruebas (Node)
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CALMA_ERA, FUERTE, NOCHE, descanso, elegir, ganancia } from './musica';
+import { CALMA_ERA, FUERTE, NOCHE, descanso, elegir, ganancia, legibles } from './musica';
 describe('música', () => {
   const todas = [...new Set([...CALMA_ERA.flat(), ...NOCHE])];
   it('todas las piezas existen y tienen medida su fuerza', () => { for (const n of [...todas, 'batalla.mp3', 'mar.mp3', 'fiesta.mp3']) { expect(existsSync(`public/musica/${n}`), n).toBe(true); expect(FUERTE[n], n).toBeDefined(); } });
@@ -9,4 +9,5 @@ describe('música', () => {
   it('con una sola pieza, la repite', () => expect(elegir(['a'], ['a', 'a'])).toBe('a'));
   it('todas acaban sonando igual de fuerte y la de combate, menos', () => { for (const n of todas) expect(FUERTE[n] + 20 * Math.log10(ganancia(n))).toBeCloseTo(-21, 5); expect(FUERTE['batalla.mp3'] + 20 * Math.log10(ganancia('batalla.mp3'))).toBeCloseTo(-23, 5); });
   it('descansos largos en paz y cortos en combate', () => { expect(descanso(false, 0)).toBeGreaterThanOrEqual(45); expect(descanso(true, 1)).toBeLessThan(30); });
+  it('sin .ogg, cada época sigue teniendo al menos dos piezas', () => { for (const l of [...CALMA_ERA, NOCHE]) { const q = legibles(l, false); expect(q.length).toBeGreaterThan(1); expect(q.every((n) => n.endsWith('.mp3'))).toBe(true); } });
 });

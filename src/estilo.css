@@ -683,6 +683,7 @@ button.acc.activo { box-shadow: 0 0 0 2px var(--latón), 0 3px 0 #1a1008; }
 #tut-texto { margin: 6px 0 10px; font-size: 15px; line-height: 1.4; color: var(--tinta); }
 .tut-bot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 #tut-saltar { background: none; border: none; box-shadow: none; color: var(--apagado); font-size: 13px; text-decoration: underline; padding: 4px; }
+@media (pointer: coarse) { #tut-saltar { min-height: 38px; padding: 4px 10px; margin: -4px 0 -6px -6px; } }
 body.tut-nucleo #guia, body.tut-nucleo #mini-obj, body.tut-nucleo #b-info { display: none !important; }
 #b-repetir-tut { margin: 6px 0; }
 @media (pointer: coarse) { #tut-ok { min-height: 44px; } }
@@ -760,7 +761,8 @@ body.con-libro #tut { display: none !important; }
 #colocar-castillo[hidden], #colocar-ed[hidden] { display: none; }
 #cc-texto, #ce-texto { flex: 1; font-size: 14px; line-height: 1.3; text-align: center; }
 #cc-texto .mal, #ce-texto .mal { color: #7d2812; } #cc-texto .bien, #ce-texto .bien { color: #3d711e; }
-.cc-boton { width: 58px; height: 58px; border-radius: 50%; border: 3px solid #1a1008; font-size: 30px; font-weight: 900; color: #4d3219; cursor: pointer; box-shadow: 0 3px 0 #1a1008; flex: none; }
+.cc-boton { width: 58px; height: 58px; border-radius: 50%; border: 3px solid #1a1008; font-size: 30px; font-weight: 900; color: #4d3219; cursor: pointer; box-shadow: 0 3px 0 #1a1008; flex: none; padding: 0; display: grid; place-items: center; }
+.cc-boton[hidden] { display: none; }
 .cc-boton.ok { background: #3fae3a; } .cc-boton.no { background: #c8372a; }
 .cc-boton:disabled { background: #6a6a62; opacity: 0.55; cursor: not-allowed; }
 .cc-boton:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #1a1008; }
@@ -2584,3 +2586,4 @@ body.sin-anim #carta-hito { animation: none; }
 @media (min-width: 1000px) and (min-height: 700px) { .cine .retr { width: 256px; height: 256px; margin-top: calc(var(--cine-t) - 300px); } }
 @media (max-width: 640px) { .cine > .cine-txt { padding: 10px 14px 12px; max-height: none; overflow-y: auto; } .cine-in { gap: 12px; } .cine .retr { width: 64px; height: 64px; image-rendering: auto; } .cine-cuerpo p { font-size: 16px; } .cine-cuerpo h2 { font-size: 20px; } }
 .cine > .cine-txt.fin-partida { overflow-y: auto; } .cine > .fin-partida > * { max-width: 1000px; margin-left: auto; margin-right: auto; }
+@media (pointer: coarse) { .solo-raton { display: none; } }

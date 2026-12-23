@@ -3,7 +3,7 @@ import { clave } from './caminos';
 import { empezar, marcar, mover } from './trazo';
 const c = (...l: [number, number][]) => l.map(([x, y]) => clave(x, y));
 /** un clic mantenido que pasa por esos puntos */
-const arrastre = (m: number[], p: [number, number][], area = false) => { const t = empezar(m, ...p[0], false); for (const q of p.slice(1)) mover(t, ...q); return marcar(m, t, area); };
+const arrastre = (m: number[], p: [number, number][], area = false) => { const t = empezar(m, ...p[0], false); for (const q of p.slice(1)) mover(t, ...q, area ? undefined : m); return marcar(m, t, area); };
 const ord = (l: number[]) => [...l].sort((a, b) => a - b);
 
 describe('pintar casilla a casilla', () => {
@@ -23,6 +23,12 @@ describe('pintar casilla a casilla', () => {
     const a = c([0, 0], [1, 0], [2, 0], [3, 0], [4, 0]);
     expect(arrastre(a, [[1, 0], [3, 0]])).toEqual(c([0, 0], [4, 0])); // ratón rápido: también la del medio
     expect(arrastre(a, [[1, 0], [2, 0], [2, 3], [1, 0]])).toEqual(c([0, 0], [3, 0], [4, 0]));
+  });
+  it('desde el final de una línea, arrastrar hacia lo libre la alarga o dobla la esquina', () => {
+    const a = c([0, 0], [1, 0], [2, 0]);
+    expect(ord(arrastre(a, [[2, 0], [2, 1], [2, 3]]))).toEqual(ord([...a, ...c([2, 1], [2, 2], [2, 3])]));
+    expect(arrastre(a, [[2, 0], [2, 1], [1, 0], [0, 0]])).toEqual([]); // un temblor de una casilla no decide
+    expect(ord(arrastre(a, [[2, 0], [2, 3], [2, 0]]))).toEqual(ord(a)); // y volver con el mismo clic no borra
   });
   it('borra siguiendo la mano, no en línea recta', () => {
     const a = c([0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 1]);

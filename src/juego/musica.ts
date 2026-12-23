@@ -24,3 +24,5 @@ export function elegir(lista: readonly string[], ultimas: readonly string[], aza
 }
 /** segundos sin música entre pieza y pieza: que se oiga el campo */
 export const descanso = (batalla: boolean, azar = Math.random()) => (batalla ? 14 + azar * 12 : 45 + azar * 55);
+/** las piezas que este aparato sabe leer (los iPhone antiguos, solo .mp3) */
+export const legibles = (l: readonly string[], ogg: boolean) => { const q = ogg ? l : l.filter((n) => !n.endsWith('.ogg')); return q.length ? q : l; };
