@@ -5,7 +5,7 @@ Marca: [ ] pendiente · [x] hecho y visto en pantalla. Al lado, la versión.
 - [x] A1 Vista más alejada: va muy poco fluida. Debe ser un modelo que pese muy poco y no cargue nada más en lo visual, aunque el juego siga funcionando por debajo (como Rimworld). Sospecha del usuario: carga los árboles o el propio terreno. INVESTIGAR y medir.
 - [x] A2 Vista alejada: se ve todo oscuro. Mejorar los colores.
 - [x] A3 Cámara: mejorar el movimiento de lejos, y que sea libre del todo: ahora hay zonas que te encajan en una vista de arriba abajo.
-- [ ] A4 Al acercar para ver la ciudad, los píxeles parecen demasiado grandes. Vista más cómoda.
+- [x] A4 Al acercar para ver la ciudad, los píxeles parecen demasiado grandes. Vista más cómoda.
 ## B. Mapa
 - [x] B1 El mapa de lejos es poco atractivo por sus formas: refinar y mejorar el generador.
 - [x] B2 Z5: añadir el mismo hielo que en el norte.
@@ -18,8 +18,8 @@ Marca: [ ] pendiente · [x] hecho y visto en pantalla. Al lado, la versión.
 - [ ] D1 Música gratuita mejor y más adecuada: la actual estresa demasiado.
 - [ ] D2 Sonidos de interacción (colocar, mejorar…) satisfactorios: ahora son disonantes. De una biblioteca gratuita.
 ## E. Interior del castillo
-- [ ] E1 Parece una mazmorra: muros con ventanas y luz que entra (aunque sea fingida).
-- [ ] E2 No está a la medida del personaje: las cosas son demasiado grandes.
+- [x] E1 Parece una mazmorra: muros con ventanas y luz que entra (aunque sea fingida).
+- [x] E2 No está a la medida del personaje: las cosas son demasiado grandes.
 ## F. Economía y ciudad
 - [x] F1 Aserradero: hay que ponerle parcelas de árboles. Sin árboles iniciales no da madera; con ellos, los trabajadores los cortan y los replantan.
 - [x] F2 No se entiende por qué hay vacas ni por qué son legendarias. Los animales de granja se compran o se capturan por la Z1 y se llevan a la zona de ganado; allí se reproducen y se sacrifican.
