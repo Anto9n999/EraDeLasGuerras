@@ -3215,6 +3215,9 @@ function pintarPlan() {
   const ok = $('bt-ok') as HTMLButtonElement;
   ok.textContent = `✔ ${que}`;
   ok.disabled = n === 0 || !!tramo;
+  // tumbado: con un trazado hecho, todo en una fila (si no cabe, se guardan las herramientas que no se usan hasta Construir o Borrar)
+  const barra = $('barra-trazo'), medir = () => { barra.classList.remove('justa'); if (innerHeight <= 520 && ok.offsetTop > $('bt-poner').offsetTop + 20) barra.classList.add('justa'); };
+  medir(); requestAnimationFrame(medir); // otra vez cuando los iconos ya ocupan su sitio
 }
 /** Al colocar un edificio: las calles que llegan al castillo en verde y las sueltas en rojo, para saber dónde se puede. */
 function dibujarCallesColocar() {

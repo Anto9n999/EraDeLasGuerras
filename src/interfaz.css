@@ -454,5 +454,14 @@ body:has(#capas-info:not([hidden])) #carta-hito { display: none; }
   body.ci #barra-trazo .bt { min-height: 38px; } body.ci #barra-trazo #bt-salir { min-width: 40px; }
   body.ci #barra-trazo #bt-texto { max-height: 128px; line-height: 1.35; } #bt-texto small { font-size: 12px; } body.ci #barra-trazo:has(#bt-plan:not([hidden])) #bt-texto { display: none; }
 }
-@media (max-height: 520px) and (min-width: 721px) { body.ci #barra-trazo:not([hidden]) { gap: 4px; justify-content: flex-start; } body.ci #barra-trazo .bt { padding: 3px 8px; font-size: 13.5px; } body.ci #barra-trazo #bt-modo { margin: 0; padding: 0; border: 0; } body.ci #barra-trazo #bt-texto { max-height: 72px; text-align: left; } body.ci #bt-plan:not([hidden]) { order: -1; flex: 1 0 100%; margin: 0; display: flex; align-items: center; gap: 6px; } #bt-plan-txt { flex: 1; } }
+@media (max-height: 520px) and (min-width: 721px) { body.ci #barra-trazo:not([hidden]) { gap: 4px; justify-content: flex-start; } body.ci #barra-trazo .bt { padding: 3px 8px; font-size: 13.5px; } body.ci #barra-trazo #bt-modo { margin: 0; padding: 0; border: 0; } body.ci #barra-trazo #bt-texto { max-height: 72px; text-align: left; } body.ci #bt-plan:not([hidden]) { order: 4; flex: 1 1 auto; margin: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; white-space: nowrap; } #bt-plan-txt { font-size: 13px; } }
 body.ci #barra-trazo #bt-texto:has(.bt-modelos[open]) { max-height: min(170px, 40dvh); }
+/* edificios, tumbado: sin huecos grandes; módulos y apartados plegados, de dos en dos */
+@media (max-height: 520px) {
+  #panel-ed .pe-cuerpo > :is(h3, h4, p, details, .acciones, .tropas) { margin: 1px 0; } #panel-ed .pe-cuerpo > :is(h3, h4) { margin-top: 5px; }
+  #panel-ed .pe-cuerpo > details.plegable:not([open]):not(.mas) { grid-column: auto; } #panel-ed .pe-cuerpo > details.plegable:not([open]) + .acciones { margin-top: 3px; }
+  #panel-ed .acciones:has(> button:nth-child(3)) { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; } #panel-ed .acciones > :not(button) { grid-column: 1 / -1; }
+  #panel-ed .tropas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; } #panel-ed .tropas > button { margin: 0; }
+}
+#carta-hito small { font-size: 12px; }
+@media (max-height: 520px) { #barra-trazo.justa:has(#bt-plan:not([hidden])) > [data-trazo]:not(.activo) { display: none; } #barra-trazo.justa #bt-plan-txt { white-space: normal; line-height: 1.15; } #barra-trazo.justa:not([hidden]):has(#bt-plan:not([hidden])) { flex-wrap: nowrap !important; } }
