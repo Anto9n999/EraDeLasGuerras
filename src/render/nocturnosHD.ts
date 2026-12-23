@@ -131,7 +131,7 @@ function aullador(fr: number) {
   R('#3e3050', 12, 1, 1, 3); R('#3e3050', 18, 1, 1, 3); // orejas
   R('#c8a8ff', 13, 4, 1, 1); R('#c8a8ff', 17, 4, 1, 1);
   R('#1a0a10', 14, 6, 3, 2); R('#ff9ab0', 15, 7, 1, 1); // boca abierta
-  if (!a) for (const [x, y] of [[21, 4], [23, 2], [8, 4], [6, 2]]) R('#c8a8ff', x, y, 1, 1); // ondas del aullido
+  if (!a) for (const [x, y] of [[21, 3], [24, 2], [8, 3], [5, 2]]) R('#c8a8ff', x, y, 1, y === 3 ? 3 : 5); // ondas del aullido
   return c;
 }
 /** Ánima del osario: espíritu de huesos con un farol verde que cura. */

@@ -14,7 +14,7 @@ try {
   await P.go(`?sinred&sinbautizo${D3 ? '' : '&2d'}`); await P.waitFor(`window.era && window.era.listo()`, 90000);
   console.log('gráfica:', await P.ev(`(() => { const g = document.createElement('canvas').getContext('webgl2'); const d = g?.getExtension('WEBGL_debug_renderer_info'); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'sin webgl2'; })()`));
   await P.click('[data-test=modo-solo]'); await sleep(400); await P.click('[data-test=solo-nueva]'); await sleep(2500); await P.waitFor(`window.era && window.era.listo()`, 90000);
-  await P.ev(`(async () => { const e = era; e.estado.tutorial.saltado = true; for (const d of document.querySelectorAll('.dlg')) d.hidden = true; e.ponerSitio(8410, 1479); await e.fundar('Mirador'); localStorage.setItem('era.clima', 'no'); e.pvp.clima('despejado', 0.95); for (const r of Object.keys(e.estado.eco.rec)) e.estado.eco.rec[r] = 90000; e.estado.mil.horda.proxima = 99999; })()`);
+  await P.ev(`(async () => { const e = era; e.estado.tutorial.saltado = true; for (const d of document.querySelectorAll('.dlg')) d.hidden = true; e.ponerSitio(8160, 8247); await e.fundar('Mirador'); localStorage.setItem('era.clima', 'no'); e.pvp.clima('despejado', 0.95); for (const r of Object.keys(e.estado.eco.rec)) e.estado.eco.rec[r] = 90000; e.estado.mil.horda.proxima = 99999; })()`);
   if (D3) check('la vista 3D arranca', !!(await P.waitFor(`document.body.classList.contains('en3d')`, 25000)));
   const c = await P.ev(`({ x: era.estado.ciudad.x, y: era.estado.ciudad.y })`);
   if (QUE.includes('eras')) {

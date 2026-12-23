@@ -39,7 +39,7 @@ try {
   if (!(await P.waitFor(`window.era && window.era.listo()`, 120000))) throw new Error('no carga');
   await P.click('[data-test=modo-solo]'); await sleep(500); await P.click('[data-test=solo-nueva]'); await sleep(3000);
   await P.waitFor(`window.era && window.era.listo()`, 120000);
-  await P.ev(`(async () => { const e = window.era; e.estado.tutorial.saltado = true; for (const d of document.querySelectorAll('.dlg')) d.hidden = true; e.ponerSitio(8410, 1479); await e.fundar('Probeta'); })()`);
+  await P.ev(`(async () => { const e = window.era; e.estado.tutorial.saltado = true; for (const d of document.querySelectorAll('.dlg')) d.hidden = true; e.ponerSitio(8160, 8247); await e.fundar('Probeta'); })()`);
   await P.ev(`(async () => { window.HIS = await import('/src/juego/historias.ts'); window.IMP = await import('/src/juego/imperios.ts'); })()`);
   const ciudad = await P.ev(`({ x: era.estado.ciudad.x, y: era.estado.ciudad.y })`); log('ciudad en', J(ciudad));
   // reserva: recursos, defensa y tiempo tranquilo
@@ -97,7 +97,7 @@ try {
           await licenciar(); if (o.solo) await poner(lug.x + 3, lug.y + 1); else { await ejercito(lug.x + 5, lug.y + 1); await poner(lug.x + 7, lug.y + 2); }
           let v = 0; const ini = Date.now();
           while (Date.now() - ini < 60000) { const q = await est(); if (q.id !== id || q.cap !== s.cap) break; v = Math.max(v, await P.ev(`era.estado.mil.unidades.filter((u) => u.campamento?.startsWith('hist:')).length`)); await rico();
-            if (o.solo) await P.ev(`(() => { const r = era.estado.rey, m = era.estado.mil.unidades.filter((u) => u.campamento?.startsWith('hist:')).sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y))[0]; if (m) { r.x = m.x - 0.9; r.y = m.y; r.dir = 2; } era.estado.mil.rey.cd = 0; era.atacar(); })()`);
+            if (o.solo) await P.ev(`(() => { const r = era.estado.rey, m = era.estado.mil.unidades.filter((u) => u.campamento?.startsWith('hist:')).sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y))[0]; if (m) { r.x = m.x - 0.9; r.y = m.y; r.dir = 2; } era.estado.mil.rey.cd = 0; if (m) era.atacar(m.x - r.x, m.y - r.y); })()`);
             await P.ev(`era.combatir(1.5)`); await sleep(120); }
           if (!v) mal(id, s.cap + 1, 'no aparecen enemigos en la batalla'); else log(`     enemigos ${v}, ${((Date.now() - ini) / 1000).toFixed(0)} s de reloj`); await licenciar(); break; }
         case 'asalto': {

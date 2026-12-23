@@ -5062,7 +5062,7 @@ function alternarCaminos(si?: boolean, sinAviso = false) {
   pintandoCamino = si ?? !pintandoCamino;
   colocando = null;
   if (!pintandoCamino) cancelarPlan(true);
-  if (pintandoCamino) { cerrarMenu(); if (!sinAviso) avisar('Caminos y muros: elige abajo qué hacer y arrastra para trazar una línea. Luego pulsa ✔ para construir (o Enter). Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; }
+  if (pintandoCamino) { cerrarMenu(); if (!sinAviso) avisar('Calles y muros: elige abajo qué hacer y arrastra para trazar una línea. Luego pulsa «Construir» (o Enter). Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; }
   barraTrazo();
   actualizarBotones();
 }
@@ -6658,7 +6658,7 @@ const soltar = (e: PointerEvent) => {
 canvas.addEventListener('pointerup', soltar);
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointercancel', soltar);
-canvas.addEventListener('pointerleave', () => { if (!punteros.size) { raton = null; ratonPx = null; } });
+canvas.addEventListener('pointerleave', () => { $('cartel').hidden = true; if (!punteros.size) { raton = null; ratonPx = null; } });
 
 // joystick táctil
 const joy = { x: 0, y: 0 };
@@ -7386,6 +7386,7 @@ function botonCi(id: string, nombre?: string): UIC.BotonCi | null {
   return { id, nombre: nombre ?? b.querySelector('span')?.textContent?.trim() ?? '', ico: id === 'b-mochila' ? iconoUI('mochila') : id === 'b-corona' ? spritesRey[0][0].toDataURL() : id === 'b-reinos' ? iconoUI('bandera') : id === 'b-ciudadania' ? iconoPanel.gente : b.querySelector('img')?.src ?? '', tecla: b.querySelector('kbd')?.textContent ?? '', nuevo: b.classList.contains('nuevo'), activo: b.classList.contains('activo'), ayuda: b.title.replace(/\s*\([^)]*\)$/, '') };
 }
 function pintarInterfaz() {
+  document.body.classList.toggle('poniendo', !!colocando);
   const c = estado.ciudad, ahora = RLJ.ahora(), h = CL.horaDe(ahora), rey = estado.modo === 'rey' && !!c, tiraAb = !$('tira-ed').hidden;
   const recursos: UIC.VistaCi['recursos'] = [];
   if (c) for (const el of document.querySelectorAll<HTMLElement>('#recursos .rec')) {
@@ -7577,8 +7578,8 @@ function dentroTerritorio(px: number, py: number, tipo: string): boolean {
 }
 function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ignorar = moviendo ?? -999): string | null {
   const [fw, fh] = HU.tam({ tipo }, rot);
-  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay un camino (quítalo con la herramienta de caminos).';
-  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (MU.muroEn(estado.eco, x + i, y + j)) return 'Ahí hay un muro (quítalo con la herramienta de caminos y muros).';
+  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay una calle (quítala con «Calles», «Eliminar»).';
+  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (MU.muroEn(estado.eco, x + i, y + j)) return 'Ahí hay un muro (quítalo con la herramienta de muros).';
   for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (AZ.en(estado.eco, x + i, y + j)) return 'Ahí hay una estancia del castillo.';
   const c = estado.ciudad;
   if (!c) return 'Primero funda tu ciudad.';
@@ -8344,7 +8345,7 @@ function pintarMenu() {
       const l = x.eds.filter((t) => visibleEd(t) && alAlcance(t) && filtroPuedo(t)).sort((a, b) => +disponible(b) - +disponible(a));
       return l.length ? `<section>${sb || subs.length < 2 ? '' : `<h6>${x.nombre}</h6>`}<div>${l.map(botonEd).join('')}</div></section>` : '';
     }).join('');
-    const lejos = (sb ? sb.eds : MCO.edificiosDe(ap)).filter((t) => { if (!visibleEd(t)) return false; const v = menuTodo; menuTodo = false; const a = alAlcance(t); menuTodo = v; return !a; }).length;
+    const lejos = (sb && subs.length > 1 ? sb.eds : MCO.edificiosDe(ap)).filter((t) => { if (!visibleEd(t)) return false; const v = menuTodo; menuTodo = false; const a = alAlcance(t); menuTodo = v; return !a; }).length;
     html = (html || `<p class="te-vacio">${menuSoloPuedo ? 'Nada que puedas pagar ahora.' : 'Aún no hay nada aquí: llega más adelante.'}</p>`) + btTodo(lejos);
   }
   const cu = $('mc-cuerpo'), x0 = cu.dataset.ap === menuAp + menuSub ? cu.scrollLeft : 0; cu.dataset.ap = menuAp + menuSub; cu.innerHTML = html; cu.scrollLeft = x0;
@@ -9078,7 +9079,7 @@ function actualizar(dt: number) {
   let dx = 0, dy = 0;
   const k = teclas;
   // modo Rey: con el botón del ratón pulsado se sigue golpeando (la recarga marca el ritmo)
-  if (estado.modo === 'rey' && ratonPx && !lejos3) raton = aMundo(...ratonPx); // la cámara se mueve con el Rey: lo que hay bajo el ratón cambia aunque no se toque
+  if (ratonPx && ((estado.modo === 'rey' && !lejos3) || (colocando && !colocaMovil()))) raton = aMundo(...ratonPx); // la cámara se mueve con el Rey: lo que hay bajo el ratón cambia aunque no se toque
   if (estado.modo === 'rey' && botonRey >= 0 && botonRey !== 3 && estado.mil.rey.cd <= 0 && aturdidoRey() <= 0) { const v = haciaRaton(); if (botonRey === 2) hachazo(v); else atacarRey(v); }
   if (k.has('KeyW') || k.has('ArrowUp')) dy -= 1;
   if (k.has('KeyS') || k.has('ArrowDown')) dy += 1;
@@ -10656,7 +10657,7 @@ function dibujar3D(dt: number) {
     if (colocando && cr && !v.tieneModelo(colocando, era)) { const q = { id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }; objs.push({ y: cr.y, ed: q, f: () => dibujarEdificio(q, 0.7) }); }
     for (const o of objs) {
       if (Math.abs(o.y) >= 1e8) { cielo3D.push(o.f); continue; } // cosas repartidas por todo el mapa: se dibujan encima
-      if (o.cas && c && (v.castillo3D(c) || nucleoCastillo().size)) { if (estado.modo !== 'rey') encima3D.push(() => { const [x, y] = aPantalla(cam, c.x, c.y + 2); rotulo(`${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, x, y + 10 * dpr, 15, '#fff3c4'); }); continue; }
+      if (o.cas && c && (v.castillo3D(c) || nucleoCastillo().size)) { if (estado.modo !== 'rey') encima3D.push(() => rotuloCiudad(c)); continue; }
       if (o.cas && c) { const q = rectCastillo(c); tarea.push({ w: q.w * MP3 + 128, h: q.h * MP3 + 260, o, s: MP3, x: q.x + q.w / 2, y: q.y + q.h, baja: 40, sube: q.h * 11 }); continue; }
       if (o.ed) { const b = o.ed as Edificio, [w, h] = HU.tam(b); if (b.id > 0 && v.tieneModelo(b.tipo, era)) { encima3D.push(() => avisosEdificio(b, w, h)); if (b.anexo) tarea.push({ w: 160, h: 176, o: { y: 0, f: () => dibujarAnexo(b) }, s: MP3, baja: 40, sube: 0 }); continue; } tarea.push({ w: w * 48 + 64, h: h * 48 + 112, o, s: 48, x: b.x + w / 2, y: b.y + h, baja: 24, sube: (w + h) * 8 }); continue; }
       tarea.push(o.p ? { w: 72, h: 80, o, s: MP3, baja: 16, sube: 0 } : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
@@ -10688,7 +10689,8 @@ function dibujar3D(dt: number) {
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
-  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); rotulo(textoColocar(colocando, cr, no), x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
+  if (eligiendoSitio && !c && sitio) { const q = rectDeCastillo(sitio.tx + 0.5, sitio.ty - 0.5, 1), [x, y] = aPantalla(cam, q.x + q.w / 2 + 1, q.y + q.h / 2); marcaSitio(!motivoSitio(sitio.tx, sitio.ty), x, y - 215 * e, 20 * dpr); }
+  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
   cam.s = sReal;
 }
 /** VISTA 3D DE LEJOS (src/tres/lejos.ts): relieve del mundo, ciudades en miniatura y, encima, los iconos y letreros de siempre */
@@ -10730,7 +10732,7 @@ function dibujarLejos3D() {
   const objs = listaObjetos(ajenas, c, s); objs.sort((a, b) => a.y - b.y);
   for (const o of objs) {
     if (o.ed && (!chica || v3d!.tieneModelo((o.ed as Edificio).tipo, era))) continue;
-    if (o.cas && c && (v3d!.castillo3D(c) || nucleoCastillo().size)) { if (estado.modo === 'rey') continue; const [x, y] = aPantalla(cam, c.x, c.y + 2); rotulo(`${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, x, y + 10 * dpr, 15, '#fff3c4'); continue; }
+    if (o.cas && c && (v3d!.castillo3D(c) || nucleoCastillo().size)) { if (estado.modo === 'rey') continue; rotuloCiudad(c); continue; }
     o.f();
   }
   if (s >= 5) for (const q of lugs) if (q.rot && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -50 && x < cam.W + 200 && y < cam.H + 200) q.rot(x, y - (q.alto / 48) * 0.62 * v.cam.agr * v.cam.k - 8 * dpr); }
@@ -10788,7 +10790,7 @@ function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number, px: number, 
 }
 /** Vista previa del castillo al elegir sitio: sprite translúcido, huella verde/roja, territorio y ✔ / ✖. */
 function dibujarSitioCastillo() {
-  const st = sitio!, s = cam.s, no = motivoSitio(st.tx, st.ty), ok = !no;
+  const st = sitio!, s = cam.s, ok = !motivoSitio(st.tx, st.ty);
   // zonas prohibidas alrededor de las ciudades de otros reyes (480 casillas)
   for (const v of todasVecinas()) {
     const [vx, vy] = aPantalla(cam, v.x, v.y), R = V.DIST_MIN * s;
@@ -10809,8 +10811,11 @@ function dibujarSitioCastillo() {
     const k = (s / TS) * CASTILLO_K;
     ctx.save(); ctx.globalAlpha = 0.72; ctx.drawImage(spriteCastillo[0], Math.round(px - 32 * k), Math.round(py + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k)); ctx.restore();
   }
-  // ✔ / ✖ sobre el castillo
-  const r = Math.max(14 * dpr, s * 0.9), bx = px, by = Math.max(r + 4, py - 1.8 * s - r * 0.2);
+  if (!(en3D() && !lejos3)) marcaSitio(ok, px, py - 1.8 * s, Math.max(14 * dpr, s * 0.9)); // en 3D va de pie, encima del modelo
+}
+/** el visto o el aspa, sobre el castillo que se va a colocar */
+function marcaSitio(ok: boolean, bx: number, y: number, r: number) {
+  const by = Math.max(r + 4, y - r * 0.2);
   ctx.save(); ctx.fillStyle = ok ? '#3fae3a' : '#c8372a'; ctx.strokeStyle = '#1a1008'; ctx.lineWidth = 3 * dpr;
   ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, r * 0.22); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
@@ -11556,6 +11561,18 @@ function pintarDetalleEq() {
   const x = datosItem(id, eqHueco), col = AR2.COLOR_RAREZA_ARS[x.rareza] ?? '#d8d0c0';
   const extra = eqHueco === 'escudo' && !(estado.reino.escudos ?? []).includes(id) ? `<p class="eqr-coste">Se forja en la Herrería · nivel ${x.nivel} · ${Object.entries(EQ.ESCUDO[id].coste).map(([k, n]) => `${n} ${E.NOMBRE_RECURSO[k as E.Recurso]?.toLowerCase() ?? k}`).join(', ')}</p>` : '';
   el.innerHTML = `<div class="eqr-det-cab">${iconoEquipo(id, eqHueco, 48)}<div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small></div></div><p>${esc(x.desc)}</p>${extra}`;
+}
+/** la x para que un letrero quepa entero en lo que se ve del mapa (sin meterse debajo de la columna izquierda) */
+function aLaVista(t: string, x: number, y: number, tam: number) {
+  ctx.font = `700 ${Math.round((tam + 1) * dpr)}px 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif`;
+  const m = ctx.measureText(IC.quitarEmojis(t)).width / 2 + 10 * dpr, col = $('lado-izq').getBoundingClientRect(), izq = col.width && y < (col.bottom + 12) * dpr ? col.right * dpr : 0;
+  return Math.max(izq + m, Math.min(cam.W - m, x));
+}
+/** el nombre de la ciudad, a la puerta del castillo; si el Rey está ahí, por debajo de sus pies */
+function rotuloCiudad(c: Ciudad) {
+  const t = `${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, [x, y0] = aPantalla(cam, c.x, c.y + 2), [rx, ry] = aPantalla(cam, estado.rey.x, estado.rey.y), e = esc3(); let y = y0 + 10 * dpr;
+  if (Math.abs(rx - x) < t.length * 4.6 * dpr + 14 * e && ry > y - 8 * dpr && ry - 50 * e < y + 10 * dpr) y = ry + 16 * dpr;
+  rotulo(t, x, y, 15, '#fff3c4');
 }
 function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
   if (enCapa) return;
@@ -18577,7 +18594,7 @@ function pintarCreador() {
     return lista.map((c) => `<button class="cp-col${act === c ? ' sel' : ''}" data-cp="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('') + `<label class="cp-libre${libre ? ' sel' : ''}" title="Cualquier color"><input type="color" data-cp-libre="${campo}" value="${act && /^#[0-9a-f]{6}$/i.test(act) ? act : '#888888'}"><span>Otro…</span></label>`; };
   const opciones = (campo: string, mapa: Record<string, string>) => Object.entries(mapa).map(([k, n]) => `<button class="cp-op${(a as unknown as Record<string, string>)[campo] === k ? ' sel' : ''}" data-cp="${campo}" data-v="${k}">${n}</button>`).join('');
   const vista = (dir: number) => { const c = sp[dir][0]; return `<img src="${c.toDataURL()}" alt="" style="width:${Math.round(96 * al.escala)}px;height:${Math.round(96 * al.escala)}px">`; };
-  morfo(d, `<div class="caja cp-caja"><h2>Crea a tu ${esc(estado.reino.linaje.nombre)}</h2>
+  morfo(d, `<div class="caja cp-caja"><h2>Crea a ${esc(estado.reino.linaje.nombre)}</h2>
     <div class="cp-cuerpo">
       <div class="cp-vista"><div class="cp-retrato"><img id="cp-ret" alt="" src="${retratoRey({ ...a }).toDataURL()}"></div><div class="cp-escenario"><i class="cp-regla"></i><span id="cp-vistas">${vista(0)}${vista(2)}${vista(1)}</span></div>
         <div class="cp-stats"><b>${al.nombre}</b><span>Vida <em class="${al.vida >= 1 ? 'mas' : 'menos'}">${pct(al.vida)}</em></span><span>Fuerza <em class="${al.fuerza >= 1 ? 'mas' : 'menos'}">${pct(al.fuerza)}</em></span><span>Velocidad <em class="${al.vel >= 1 ? 'mas' : 'menos'}">${pct(al.vel)}</em></span><span>Espera entre esquivas <em class="${al.esquiva <= 1 ? 'mas' : 'menos'}">${pct(al.esquiva)}</em></span></div>
@@ -18841,21 +18858,19 @@ function actualizarTutorial() {
     $('tut-ok').textContent = p.id === 'fin' ? '¡A jugar!' : 'Entendido';
     $('tut-saltar').textContent = TU.nucleoTerminado(tu) ? 'Ocultar consejos' : 'Saltar tutorial';
   }
-  $('tut-texto').textContent = p.texto(TACTIL);
+  $('tut-texto').textContent = p.texto(TACTIL, c);
   // señalar el elemento
   const sel = focoMenu(p.foco?.(c) ?? null), el = sel ? document.querySelector<HTMLElement>(sel) : null, r = el && !el.hidden ? el.getBoundingClientRect() : null;
   const foco = $('tut-foco'), cj = $('tut-caja');
-  if (r && r.width > 0 && r.height > 0) {
-    foco.hidden = false;
-    Object.assign(foco.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
-    const w = cj.offsetWidth, h = cj.offsetHeight, abajo = r.top + r.height / 2 < innerHeight / 2;
-    cj.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
-    cj.style.top = Math.max(8, Math.min(innerHeight - h - 8, abajo ? r.bottom + 16 : r.top - h - 16)) + 'px';
-    cj.style.bottom = 'auto';
-  } else {
-    foco.hidden = true;
-    cj.style.left = Math.max(8, innerWidth / 2 - cj.offsetWidth / 2) + 'px'; cj.style.top = 'auto'; cj.style.bottom = (TACTIL || innerWidth < 720 ? 170 : 110) + 'px';
-  }
+  foco.hidden = !(r && r.width > 0 && r.height > 0); foco.classList.toggle('sin-velo', !!p.mapa?.(c)); cj.style.bottom = 'auto';
+  if (!foco.hidden) Object.assign(foco.style, { left: r!.left - 6 + 'px', top: r!.top - 6 + 'px', width: r!.width + 12 + 'px', height: r!.height + 12 + 'px' });
+  // lo señalado está en la barra de abajo: la tarjeta va encima de la tira o de las herramientas abiertas, no sobre ellas
+  const tira = r && ['tira-ed', 'barra-trazo'].map((i) => $(i)).find((e) => !e.hidden && r.bottom > e.getBoundingClientRect().top), ty = tira ? Math.min(r!.top, tira.getBoundingClientRect().top) : 0;
+  const zona = r && tira ? { left: r.left, width: r.width, top: ty, height: r.bottom - ty } : r;
+  const [x, y] = TU.sitioCaja({ w: cj.offsetWidth, h: cj.offsetHeight }, { w: innerWidth, h: innerHeight }, foco.hidden || p.mapa?.(c) ? null : zona);
+  cj.style.left = x + 'px'; cj.style.top = y + 'px';
+  // pantalla pequeña con la ventana de fundar: si no cabe sin taparla, se calla (la ventana ya lo dice todo)
+  cj.style.visibility = c.dlgFundar && r && x < r.right && x + cj.offsetWidth > r.left && y < r.bottom && y + cj.offsetHeight > r.top ? 'hidden' : '';
 }
 $('tut-ok').onclick = () => { if (pistaActual && tutPasoMostrado === 'p:' + pistaActual.id) { PI.vista(pistasE, pistaActual.id); pistaActual = null; tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); return; } TU.siguiente(estado.tutorial, TU.actual(estado.tutorial, contextoTut())); tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); };
 $('tut-saltar').onclick = () => { TU.saltar(estado.tutorial); $('tut').hidden = true; document.body.classList.remove('tut-nucleo'); guardar(); avisar('Tutorial oculto. Puedes repetirlo en Opciones.'); };
@@ -19112,7 +19127,7 @@ async function iniciar() {
   correr: (seg: number) => { for (let i = 0; i < seg * 20; i++) { RLJ.correr(0.05, 2); actualizar(0.05); } }, // v0.99.416 (pruebas): el tiempo de juego, sin dibujar
   asaltos: () => [...asaltos.values()].map((a) => ({ clave: a.clave, activo: asaltosActivos.has(a.clave), rotas: a.rotas, n: a.tipos.length, R: a.R, fx: a.fx, fy: a.fy, danadas: a.vida.filter((v, i) => v < a.max[i]).length })), // pruebas v0.99.194
   estado, cam, M, E, stats, red, D,
-  interrogar: (id: number) => interrogar(id), abrirFundar: () => abrirFundar(), atacar: () => atacarRey(), hachazo: () => hachazo(),
+  interrogar: (id: number) => interrogar(id), abrirFundar: () => abrirFundar(), atacar: (dx?: number, dy = 0) => atacarRey(dx === undefined ? undefined : [dx, dy]), hachazo: () => hachazo(),
   pvp: {
     buzon: () => refrescarBuzon().then(() => buzon), vecinas: () => refrescarVecinas().then(() => vecinas),
     pestana: (p: Pestana) => cambiarPestana(p), puntos: () => misPuntos(),
@@ -19283,7 +19298,7 @@ function descubrirLibro() {
 }
 function pintarCartel(cx: number, cy: number) {
   const el = $('cartel');
-  if (!raton || enInicio || cam.s < 5) { el.hidden = true; return; }
+  if (!raton || enInicio || cam.s < 5 || colocando) { el.hidden = true; return; }
   let c: ReturnType<typeof DS.cartel> | null = null, md = 1.1;
   for (const a of faunaViva()) {
     const d = Math.hypot(a.x - raton.x, a.y - raton.y);

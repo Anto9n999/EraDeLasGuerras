@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   await p.click('[data-test=modo-solo]'); await p.waitForTimeout(400); await p.click('[data-test=solo-nueva]');
   await p.waitForTimeout(3000);
   await p.waitForFunction(() => window.era && window.era.listo(), null, { timeout: 300000 });
-  await p.evaluate(async () => { const e = window.era; e.estado.tutorial.saltado = true; for (const d of document.querySelectorAll('.dlg')) d.hidden = true; e.ponerSitio(8410, 1479); await e.fundar('B'); });
+  await p.evaluate(async () => { const e = window.era; e.estado.tutorial.saltado = true; for (const d of document.querySelectorAll('.dlg')) d.hidden = true; e.ponerSitio(8160, 8247); await e.fundar('B'); });
   await p.waitForTimeout(1500);
   const extra = process.argv[2] ? await p.evaluate(process.argv[2]) : null;
   await p.waitForTimeout(1500);

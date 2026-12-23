@@ -31,10 +31,10 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
     if (tc < -0.05) {
       const min = r / -tc;
       out.push({ id: 'comida', icono: '🍞', nivel: min < 3 ? 'mal' : 'aviso', barra: Math.max(0, Math.min(1, min / 15)),
-        texto: `Comida ${Math.round(tc)}/min${r < 1 ? ': ¡se acabó!' : ` · se acaba en ${min < 1 ? 'menos de 1' : Math.floor(min)} min`}`,
+        texto: `Comida ${tc.toFixed(0)}/min${r < 1 ? ': ¡se acabó!' : ` · se acaba en ${min < 1 ? 'menos de 1' : Math.floor(min)} min`}`,
         consejo: r < 1 ? 'La gente pasa hambre y se marcha. Construye una granja ya o pon más trabajadores en las que tienes.' : 'Gastas más comida de la que produces. Una granja más, o un pesquero junto al agua.',
         sugiere: productoresDe('comida') });
-    } else out.push({ id: 'comida', icono: '🍞', nivel: 'bien', barra: 1, texto: `Comida +${Math.round(tc)}/min`, consejo: 'Hay comida de sobra: la ciudad puede crecer.', sugiere: [] });
+    } else out.push({ id: 'comida', icono: '🍞', nivel: 'bien', barra: 1, texto: `Comida +${tc.toFixed(0)}/min`, consejo: 'Hay comida de sobra: la ciudad puede crecer.', sugiere: [] });
   }
   // 🏠 vivienda: sin casas libres no llega nadie
   {
