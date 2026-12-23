@@ -13158,7 +13158,7 @@ function actualizarCombate(dt: number) {
     PRP.acabar(estado.preparativos); firmaPanel = '';
     const saqueoJ = hordaSaqueada; let crece = '';
     if (hordaImperio) {
-      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), crece = ` y ${IM.imperio(hordaImperio).nombre} se crece`, '') : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
+      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), crece = `; ${IM.imperio(hordaImperio).nombre} se crece`, '') : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
       if (msg) avisar(msg, hordaSaqueada ? 'mal' : 'bien');
       hordaImperio = null; hordaSaqueada = false;
       firmaImperios = '';
@@ -18233,7 +18233,7 @@ function pintarBalance() {
     return `<div class="bal ${d.nivel}${abierta ? ' abierta' : ''}" data-bal="${d.id}"><span class="ico">${d.icono}</span><span class="txt">${d.texto}</span><i class="barra"><i style="width:${Math.round(d.barra * 100)}%"></i></i>` +
       (abierta ? `<p>${d.consejo}</p>${sug ? `<button class="mini primario" data-bal-ed="${sug}">🏗 ${E.DEF[sug].nombre}</button>` : ''}` : '') + '</div>';
   };
-  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'} · <button class="bal-av" data-avisos title="Los últimos avisos">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)} sin ver)` : ''}</button></span></div>` + pet +
+  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'} · <button class="bal-av" data-avisos title="Los últimos avisos (entre paréntesis, los que no llegaron a salir)">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)})` : ''}</button></span></div>` + pet +
     malos.slice(0, caben).map(linea).join('') + (quedan > 0 || balanceTodo && malos.length > 2 ? `<button class="bal-mas" data-balmas>${balanceTodo ? 'Ver menos' : `+${quedan} más`}</button>` : '') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>` + prox;
 }
 /** En pantallas pequeñas la tarjeta no cabe: «Tu ciudad pide» es el primer apartado de Vecinos. */

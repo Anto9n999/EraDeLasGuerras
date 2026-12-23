@@ -4,7 +4,7 @@ export type TipoAviso = 'bien' | 'mal' | '';
 export interface Aviso { texto: string; tipo: TipoAviso; clase: 'urgente' | 'respuesta' | 'normal'; t: number; grupo?: string; items?: string[] }
 export interface Hecho { texto: string; tipo: TipoAviso; t: number; /** veces seguidas que ha salido */ n?: number }
 
-const URGENTE = /horda|invasi[oó]n|asedio|saque|prendido|incendio|fuego|arde |campana|rey ha ca[ií]do|rey (est[aá] )?(mal)?herido|destrona|manifestaci|alzado|rebeli[oó]n|bajo ataque|os atacan|te atacan|declara la guerra|muert[oa] de hambre|han llegado al castillo|¡hambre/i;
+const URGENTE = /horda|invasi[oó]n|asedio|saque|prendido|incendio|fuego|arde |campana|rey ha ca[ií]do|rey (est[aá] )?(mal)?herido|destrona|manifestaci|alzado|rebeli[oó]n|bajo ataque|os atacan|te atacan|declara la guerra|muert[oa] de hambre|han llegado al castillo|el clan .+ ataca|¡hambre/i;
 const NO_URGENTE = /rechazad|sofocad|apagad|se disuelve|termina|arreglado|has perdido lo invertido/i;
 const RESPUESTA = /^(No |Necesitas|Te faltan?|Faltan?|Demasiado|Aqu[ií] no|Primero|Nada que|Coloca )/;
 /** Los que se juntan en uno: [clave, qué se saca del texto, principio en singular y en plural] */
@@ -32,7 +32,7 @@ export const normalizarHistoria = (l: unknown): Hecho[] => (Array.isArray(l) ? l
 export const soloLibro = (t: string) => /^(Descubiert[oa]|Anotado en el Libro): /.test(t) && !/(raro|rara|épic[oa]|legendari[oa]|mític[oa])\)/i.test(t.replace(/poco (común|rar[oa])/gi, ''));
 
 /** ¿Va solo a la lista de avisos? (lo que ni pide nada ni cambia nada: no merece tapar el mapa) */
-export const soloLista = (t: string) => /^Amanece: |^Al amanecer se reparan |^Primera vez que abates |^Nuevo en tu bestiario |^¡Descubres quién te ataca|^Caravana asaltada se ha ido|^Los vecinos celebraron una fiesta|^Se ve .+ buen augurio/.test(t);
+export const soloLista = (t: string) => /^Amanece: |^Al amanecer se reparan |^Primera vez que abates |^Nuevo en tu bestiario |^¡Descubres quién te ataca|^[^.]+ se ha ido\.$|^Los vecinos celebraron una fiesta|^Se ve .+ buen augurio/.test(t);
 
 /** `pulsado`: el aviso contesta a un clic o a una tecla de ahora mismo. */
 export function clasificar(texto: string, tipo: TipoAviso, t: number, pulsado = false): Aviso {
