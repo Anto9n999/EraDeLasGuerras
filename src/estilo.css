@@ -208,7 +208,7 @@ button.ed.caro:hover { opacity: 0.85; }
 .tropas { display: grid; gap: 6px; margin-top: 8px; }
 button.tropa { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; text-align: left; padding: 6px 8px; }
 button.tropa > img { width: 40px; height: 40px; object-fit: contain; }
-button.tropa span { display: grid; gap: 2px; }
+button.tropa > span { display: grid; gap: 2px; } /* solo la columna del texto: los costes de dentro van en línea, cada número junto a su icono */
 button.tropa small { font-size: 13px; color: var(--tenue); display: flex; gap: 6px; flex-wrap: wrap; }
 
 #guia { padding: 10px 12px; font-size: 14px; color: var(--tenue); animation: entrar 0.4s; border-color: var(--latón-osc); }
