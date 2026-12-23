@@ -7900,7 +7900,7 @@ function hitosCiudad() {
   for (let i = 0; i < 5; i++) setTimeout(() => JG.confeti(c.x + (Math.random() - 0.5) * 6, c.y - 1.5, 50), i * 200);
   JG.anillo(c.x, c.y, '#9bff7a', c.radio, 1.2); JG.flotar(c.x, c.y - 4, `¡${h.pob} VECINOS!`, '#c8ff9a', true); JG.destello(0.4);
   avisar(`🎉 ¡${c.nombre} ya pasa de ${h.pob} vecinos! ${h.frase} El pueblo te regala: ${dado.map((t) => t.replace(/<img[^>]*>\s*/, '')).join(', ')}.`, 'bien');
-  anotarCronica('hito', SAB.HITOS[(eco.saber?.hitos ?? 0) - 1]?.nombre ?? h.rango); // un solo nombre de rango: el de la tarjeta de hito guardar();
+  anotarCronica('hito', SAB.HITOS[(eco.saber?.hitos ?? 0) - 1]?.nombre ?? h.rango); guardar(); // un solo nombre de rango: el de la tarjeta de hito
 }
 /** v0.45: avanza la mejora del castillo (solo con los materiales llevados y obreros trabajando en ella). */
 function avanzarCastillo(dt: number) {
