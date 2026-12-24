@@ -118,6 +118,7 @@ import * as IF from './juego/infiltrados';
 import * as ARD from './juego/armada';
 import * as AR2 from './juego/arsenalRey';
 import { iconoPieza } from './render/arsenalRey';
+import { ARMADURAS_CON_DIBUJO, iconoArmadura32 } from './render/iconosArmaduras';
 import { iconoHab, iconoRaton } from './render/iconosHab';
 import * as BE from './juego/barcosEnemigos';
 import * as MUE from './render/muelles';
@@ -11886,8 +11887,19 @@ const huecoDe = (h: EQ.HuecoRey): string | null | undefined => { const e = estad
 function iconoEquipo(id: string | null | undefined, h: EQ.HuecoRey, tam = 40): string {
   if (!id) return `<span class="eqr-vacio" style="width:${tam}px;height:${tam}px"></span>`;
   if (h === 'escudo') return imgEscudo(id, estado.reino.aspecto.estandarte, tam);
-  const u = AR2.PIEZA_REY[id] ? iconoPieza(id) : iconoUI(h === 'armadura' ? 'muro' : h === 'amuleto' ? 'anillo' : 'espadas');
-  return `<img src="${u}" alt="" style="width:${tam}px;height:${tam}px;image-rendering:pixelated">`;
+  const pieza = !!AR2.PIEZA_REY[id], coraza = !pieza && h === 'armadura', u = pieza ? iconoPieza(id) : coraza ? (corazaUrl ||= iconoArmadura32(ARMADURAS_CON_DIBUJO[0], { M: '#9aa4b4', L: '#dfe6f0', W: '#6a4424' })!.toDataURL()) : iconoUI(h === 'amuleto' ? 'anillo' : 'espadas');
+  const t = pieza || coraza ? tam : Math.max(1, Math.floor(tam / 24)) * 24; // los iconos de 24, también a escala exacta
+  return `<img src="${u}" alt="" style="width:${t}px;height:${t}px;image-rendering:pixelated">`;
+}
+let corazaUrl = '';
+/** Lo que cambiaría en el Rey al ponerse esa pieza en vez de la que lleva. */
+function cambioEquipo(id: string, h: EQ.HuecoRey) {
+  const r = estado.reino, e = { ...r.equipo };
+  if (h === 'larga') e.arma = id; else if (h === 'armadura') e.armadura = id; else if (h === 'amuleto') e.amuleto = id; else e[h] = id;
+  if (e.escudo && e.arma && EQ.motivoNoEscudoArma(claseDe(e.arma))) { if (h === 'escudo') e.arma = null; else e.escudo = null; }
+  const a = H.bonoEquipo(r), b = H.bonoEquipo({ ...r, equipo: e });
+  return ([['espadas', 'Ataque', b.ataque - a.ataque, 1, ''], ['corazon', 'Vida', b.vida - a.vida, 1, ''], ['rayo', 'Velocidad', b.vel - a.vel, 100, ' %'], ['moneda', 'Oro', b.oro - a.oro, 100, ' %']] as [string, string, number, number, string][])
+    .map(([ico, nombre, v, por, u]) => ({ ico, nombre, v: Math.round(v * por), u })).filter((x) => x.v);
 }
 const claseDe = (id: string) => EQ.claseArma(AR2.PIEZA_REY[id]?.tipo);
 /** Lo que puede ir en un hueco: lo forjado (o, en los escudos, los 30). */
@@ -11941,20 +11953,20 @@ function usarItemEquipo(id: string) {
 }
 function pintarEquipoRey() {
   const d = document.getElementById('dlg-equipo-rey'); if (!d) return;
-  const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r), ex = estado.mil.reyExtra;
+  const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r);
   const pj = spriteReyActual(0, 0).toDataURL(); // el mismo muñeco que anda por el mapa
-  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${x.desc}">${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:40px;height:40px;image-rendering:pixelated">` : iconoEquipo(id, x.id, 40)}<span><small>${x.nombre}</small><b>${id ? esc(datosItem(id, x.id).nombre) : espada ? 'Espada de siempre' : '—'}</b></span></button>`; }).join('');
+  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''} ${id || espada ? '' : 'nada'}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${id ? esc(datosItem(id, x.id).nombre) : espada ? 'tu espada de siempre' : 'nada'}"><i>${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:48px;height:48px;image-rendering:pixelated">` : id ? iconoEquipo(id, x.id, 64) : `<img src="${IC.urlIcono({ larga: 'espadas', corta: 'espadas', cuchillo: 'daga', escudo: 'escudo', armadura: 'castillo', amuleto: 'gema' }[x.id]) ?? ''}" alt="" style="width:48px;height:48px;image-rendering:pixelated">`}</i><small>${x.nombre}</small></button>`; });
+  const st = (ico: string, v: string, n: string) => `<span title="${n}"><img src="${IC.urlIcono(ico) ?? ''}" alt="">${v}<small>${n}</small></span>`;
   const ops = opcionesHueco(eqHueco), puesto = huecoDe(eqHueco), mios = eqHueco === 'escudo' ? new Set(r.escudos ?? []) : null;
-  const lista = `<button class="eqr-item quitar" data-eqr-item="-" title="Quitar">${'<span class="eqr-vacio" style="width:36px;height:36px"></span>'}<small>Nada</small></button>` + ops.map((id) => {
+  const lista = `<button class="eqr-item quitar" data-eqr-item="-" title="Quitar"><small>Nada</small></button>` + ops.map((id) => {
     const x = datosItem(id, eqHueco), mio = !mios || mios.has(id), no = !mio ? EQ.motivoNoEscudo(id, nv, E.tiene(estado.eco, 'herreria'), (c) => E.puedePagar(estado.eco, c), [...(r.escudos ?? [])]) : null;
-    return `<button class="eqr-item r${x.rareza} ${puesto === id ? 'puesto' : ''} ${mio ? '' : 'nomio'}" data-eqr-item="${id}" title="${esc(x.nombre)}${mio ? '' : no ? ' · ' + no : ' · forjar'}">${iconoEquipo(id, eqHueco, 36)}${mio ? '' : `<em><img src="${iconoUI(no ? 'candado' : 'martillo')}" alt=""></em>`}</button>`;
+    return `<button class="eqr-item r${x.rareza} ${puesto === id ? 'puesto' : ''} ${mio ? '' : 'nomio'}" data-eqr-item="${id}" title="${esc(x.nombre)}${mio ? '' : no ? ' · ' + no : ' · forjar'}">${iconoEquipo(id, eqHueco, 64)}${mio ? '' : `<em><img src="${iconoUI(no ? 'candado' : 'martillo')}" alt=""></em>`}</button>`;
   }).join('');
   morfo(d, `<div class="caja eqr"><h2>Equipo del Rey</h2>
     <div class="eqr-grid">
-      <div class="eqr-pj"><div class="eqr-figura"><img src="${pj}" alt=""></div><b>${esc(H.nombreRey(r.linaje))}</b><small>Nivel ${nv} · ${H.tituloDe(nv)}</small><small>${estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : 'Sin clase (Sala de armas)'} · ${esc(CNC.titulo(estado.conciencia))}</small>
-        <dl><dt>Vida</dt><dd>${Math.round(C.vidaRey(estado.mil))}</dd><dt>Ataque del equipo</dt><dd>+${b.ataque}</dd><dt>Guardia</dt><dd>${Math.round(paradaRey() * 100)} %</dd><dt>Velocidad</dt><dd>${b.vel >= 0 ? '+' : ''}${Math.round(b.vel * 100)} %</dd>${ex ? '' : ''}</dl></div>
-      <div class="eqr-huecos">${huecos}</div>
-      <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><p class="eqr-ayuda">${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.desc}</p><div class="eqr-lista">${lista}</div><div class="eqr-detalle"></div></div>
+      <div class="eqr-pj"><div class="eqr-mun"><div>${huecos.slice(0, 3).join('')}</div><div class="eqr-figura"><img src="${pj}" alt=""></div><div>${huecos.slice(3).join('')}</div></div><b>${esc(H.nombreRey(r.linaje))}</b><small>Nivel ${nv} · ${H.tituloDe(nv)}</small><small>${estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : 'Sin clase (Sala de armas)'} · ${esc(CNC.titulo(estado.conciencia))}</small>
+        <div class="eqr-sts">${st('corazon', String(Math.round(C.vidaRey(estado.mil))), 'Vida')}${st('espadas', `+${b.ataque}`, 'Ataque')}${st('escudo', `${Math.round(paradaRey() * 100)} %`, 'Guardia')}${st('rayo', `${b.vel >= 0 ? '+' : ''}${Math.round(b.vel * 100)} %`, 'Velocidad')}</div></div>
+      <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><div class="eqr-detalle"></div><div class="eqr-lista">${lista}</div></div>
     </div>
     <p class="eqr-pie con-teclado"><kbd>Tab</kbd> abrir/cerrar · <kbd>Mayús</kbd> toque: esquiva · <kbd>Q</kbd> mantener: guardia · <kbd>T</kbd> mantener: órdenes</p>
     <div class="fila"><button class="primario" data-eqr-cerrar>Cerrar</button></div></div>`);
@@ -11963,10 +11975,11 @@ function pintarEquipoRey() {
 function pintarDetalleEq() {
   const el = document.querySelector('#dlg-equipo-rey .eqr-detalle'); if (!el) return;
   const id = eqVer ?? huecoDe(eqHueco);
-  if (!id || id === '-') { el.innerHTML = '<p class="eqr-ayuda">Pasa el ratón por una pieza para ver qué hace.</p>'; return; }
+  if (!id || id === '-') { el.innerHTML = `<p class="eqr-ayuda">${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.desc}</p>${opcionesHueco(eqHueco).length ? '' : '<p>Aún no tienes ninguna: se forjan en la Herrería.</p>'}`; return; }
   const x = datosItem(id, eqHueco), col = AR2.COLOR_RAREZA_ARS[x.rareza] ?? '#d8d0c0';
   const extra = eqHueco === 'escudo' && !(estado.reino.escudos ?? []).includes(id) ? `<p class="eqr-coste">${EQ.ESCUDO[id].material === 'madera' ? 'Lo hace el carpintero' : 'Se forja en la Herrería'} · nivel ${x.nivel} · ${Object.entries(EQ.ESCUDO[id].coste).map(([k, n]) => `${n} ${E.NOMBRE_RECURSO[k as E.Recurso]?.toLowerCase() ?? k}`).join(', ')}</p>` : '';
-  el.innerHTML = `<div class="eqr-det-cab">${iconoEquipo(id, eqHueco, 48)}<div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small></div></div><p>${esc(x.desc)}</p>${extra}`;
+  const camb = id === huecoDe(eqHueco) ? '<span>La llevas puesta</span>' : cambioEquipo(id, eqHueco).map((q) => `<span class="${q.v > 0 ? 'si' : 'no'}"><img src="${IC.urlIcono(q.ico) ?? ''}" alt="">${q.nombre} ${q.v > 0 ? '+' : ''}${q.v}${q.u}</span>`).join('') || '<span>Igual que ahora</span>';
+  el.innerHTML = `<div class="eqr-det-cab"><i>${iconoEquipo(id, eqHueco, 64)}</i><div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small><div class="eqr-camb">${camb}</div></div></div><p>${esc(x.desc)}</p>${extra}`;
 }
 /** la x para que un letrero quepa entero en lo que se ve del mapa (sin meterse debajo de la columna izquierda) */
 function aLaVista(t: string, x: number, y: number, tam: number) {
