@@ -61,6 +61,7 @@ import * as RPG from './juego/rpg';
 import * as EQ from './juego/equipoRey';
 import { imgEscudo, spriteEscudo } from './render/escudos';
 import * as PMN from './interfaz/piezas';
+import * as PDE from './interfaz/pide';
 import { iconoHerramienta, imgHerramienta, spriteHerramienta, PUNO } from './render/herramientas';
 import * as HRR from './juego/herramientas';
 import * as BAS from './juego/bosqueAserradero';
@@ -18634,14 +18635,14 @@ function resolverConjura(s: TRC.Salida) {
   anotarCronica('traicion', d.nombre, s === 'comprar' ? 'el Rey compró su silencio con oro' : s === 'desterrar' ? 'acabó desterrado' : 'el Rey le encerró en la torre');
   firmaBalance = ''; balanceT = 0; pintarBalance(); firmaRey = ''; guardar();
 }
-function htmlTraicion(): string {
+function pideTraicion(): PDE.Tarjeta | null {
   const tr = estado.traiciones;
-  if (tr.rebelion) { const n = estado.mil.unidades.filter((u) => u.rebelde).length; return `<div class="peticion"><div class="pt-cab"><b>⚔ Rebelión de ${TRC.NOBLES[tr.rebelion].nombre}</b><span>${n} rebelde${n === 1 ? '' : 's'}</span></div><p class="sub">Tropas traidoras marchan contra la ciudad (llevan una antorcha roja). Vénce${n === 1 ? 'le' : 'les'} para recuperar la calma.</p></div>`; }
-  const c = tr.conjura; if (!c) return '';
+  if (tr.rebelion) { const n = estado.mil.unidades.filter((u) => u.rebelde).length; return { id: 'rebelion', ico: '⚔', nombre: `Rebelión de ${TRC.NOBLES[tr.rebelion].nombre}`, reloj: String(n), prisa: true, cuerpo: `<p>${n} rebelde${n === 1 ? ' marcha' : 's marchan'} contra la ciudad con una antorcha roja. Vénce${n === 1 ? 'le' : 'les'} para recuperar la calma.</p>`, pie: '' }; }
+  const c = tr.conjura; if (!c) return null;
   const d = TRC.NOBLES[c.quien], coste = TRC.coste(E.eraDe(estado.eco)), puede = E.puedePagar(estado.eco, coste), rey = reyEnCiudad();
-  return `<div class="peticion"><div class="pt-cab"><b>🗡 ${d.icono} ${d.nombre} conspira</b><span>⏳ ${PT.reloj(c.queda)}</span></div><p class="sub">Quiere ${d.quiere}. Si no haces nada se alzará con ${TRC.rebeldes(tropasLeales().length)} de tus tropas. Comprarle cuesta ${costeHtml(coste)}; encarcelarle exige al Rey en la ciudad; desterrarle baja el ánimo.</p>` +
-    `<div class="pt-pie" style="flex-wrap:wrap;gap:4px"><button class="mini" data-traicion="desterrar" title="−${TRC.ANIMO_DESTIERRO} ánimo durante 5 min">Desterrar</button><button class="mini" data-traicion="encarcelar" ${rey ? '' : 'disabled'} title="${rey ? 'El Rey le arresta en persona' : 'El Rey tiene que estar en la ciudad'}">Encarcelar</button><button class="mini primario" data-traicion="comprar" ${puede ? '' : 'disabled'}>Comprar</button></div>` +
-    `<i class="barra"><i style="width:${Math.round((c.queda / TRC.PLAZO_S) * 100)}%"></i></i></div>`;
+  return { id: 'conjura', ico: d.icono, nombre: `${d.nombre} conspira`, reloj: PT.reloj(c.queda), f: c.queda / TRC.PLAZO_S, prisa: true,
+    cuerpo: `<p>Quiere ${d.quiere}. Si no haces nada, se alzará con ${TRC.rebeldes(tropasLeales().length)} de tus tropas.</p>`,
+    pie: `<button class="mini" data-traicion="desterrar" title="−${TRC.ANIMO_DESTIERRO} ánimo durante 5 min">Desterrar <small>−${TRC.ANIMO_DESTIERRO} 😊</small></button><button class="mini" data-traicion="encarcelar" ${rey ? '' : 'disabled'} title="${rey ? 'El Rey le arresta en persona' : 'El Rey tiene que estar en la ciudad'}">Encarcelar${rey ? '' : ' <small>Rey fuera</small>'}</button><button class="mini primario" data-traicion="comprar" ${puede ? '' : 'disabled'}>Comprar ${costeHtml(coste)}</button>` };
 }
 function corteHtml(): string {
   const tr = estado.traiciones;
@@ -18652,49 +18653,50 @@ function corteHtml(): string {
     `<p class="sub">Conjuras compradas: ${tr.compradas} · nobles desterrados: ${tr.desterrados} · rebeliones sofocadas: ${tr.sofocadas}</p>`);
 }
 /** v0.99.34: tarjeta del plan de un consejero. */
-function htmlConsejo(): string {
+function pideConsejo(): PDE.Tarjeta | null {
   const p = estado.consejeros.actual;
-  if (!p) return '';
+  if (!p) return null;
   const d = CJ.CONSEJEROS[p.quien], pl = CJ.plan(p), h = estado.consejeros.hist[p.quien], f = CJ.fiabilidad(h), puede = E.puedePagar(estado.eco, pl.coste);
-  const castigo = Object.keys(pl.castigo).length ? ` · si sale mal pierdes además ${costeHtml(pl.castigo).replace(/ falta/g, '')}` : '';
-  return `<div class="peticion"><div class="pt-cab"><b>${d.icono} ${d.nombre} (${d.cargo})</b><span>⏳ ${PT.reloj(p.queda)}</span></div><p>«${pl.texto} Yo diría que sale bien ${Math.round(d.dice * 100)} de cada 100 veces.»</p>` +
-    (estado.conciencia.buenos + estado.conciencia.malos ? `<p class="sub"><i>Y una cosa más: «${CNC.voz('consejero', estado.conciencia.valor, (estado.conciencia.buenos + estado.conciencia.malos) % 7 / 7)}»</i></p>` : '') +
-    `<p class="sub">Cuesta ${costeHtml(pl.coste)} → gana ${costeHtml(pl.premio).replace(/ falta/g, '')}${castigo}. Su historial: ${f === null ? 'aún no le conoces' : `${h.aciertos} ${h.aciertos === 1 ? 'acierto' : 'aciertos'} y ${h.fallos} ${h.fallos === 1 ? 'fallo' : 'fallos'} (${Math.round(f * 100)} %)`}.</p>` +
-    `<div class="pt-pie"><button class="mini" data-consejo="no">Ignorar</button><button class="mini primario" data-consejo="si" ${puede ? '' : 'disabled'}>✔ Adelante</button></div>` +
-    `<i class="barra"><i style="width:${Math.round((p.queda / CJ.VALIDA_S) * 100)}%"></i></i></div>`;
+  const castigo = Object.keys(pl.castigo).length ? `<div class="pt-dato mal">Si sale mal, además ${costeHtml(pl.castigo).replace(/ falta/g, '')}</div>` : '', voz = estado.conciencia.buenos + estado.conciencia.malos ? CNC.voz('consejero', estado.conciencia.valor, (estado.conciencia.buenos + estado.conciencia.malos) % 7 / 7) : '';
+  return { id: 'consejo', ico: d.icono, nombre: d.nombre, reloj: PT.reloj(p.queda), f: p.queda / CJ.VALIDA_S,
+    cuerpo: `<p${voz ? ` title="Y una cosa más: «${esc(voz)}»"` : ''}>«${pl.texto}»</p>${PDE.trueque(costeHtml(pl.coste), costeHtml(pl.premio).replace(/ falta/g, ''))}${castigo}` +
+      `<div class="pt-dato" title="Lo que dice tu ${d.cargo} que saldrá bien">Dice <b>${Math.round(d.dice * 100)} %</b> · Historial ${f === null ? '<b>nuevo</b>' : `<b class="bien" title="${h.aciertos} ${h.aciertos === 1 ? 'acierto' : 'aciertos'}">${h.aciertos} ✔</b> <b class="mal" title="${h.fallos} ${h.fallos === 1 ? 'fallo' : 'fallos'}">${h.fallos} ✘</b>`}</div>`,
+    pie: `<button class="mini" data-consejo="no">Ignorar</button><button class="mini primario" data-consejo="si" ${puede ? '' : 'disabled'}>Adelante</button>` };
 }
 /** v0.99.33: tarjeta de la crisis activa, con su remedio. */
-function htmlCrisis(): string {
+function pideCrisis(): PDE.Tarjeta | null {
   const a = estado.crisis.activa;
-  if (!a) return '';
+  if (!a) return null;
   const d = CR.CRISIS[a.id], coste = d.coste(E.eraDe(estado.eco)), puede = E.puedePagar(estado.eco, coste);
-  return `<div class="peticion prisa"><div class="pt-cab"><b>${d.icono} Crisis: ${d.nombre}</b><span>⏳ ${PT.reloj(a.queda)}</span></div><p>${d.texto}${a.suave ? ' <b>Suavizada a la mitad</b>.' : ` Se suaviza con: ${d.textoSuaviza}.`}</p>` +
-    `<div class="pt-pie"><span>Aguantar: +${CR.premioAguantar(E.eraDe(estado.eco))} oro</span><button class="mini primario" data-crisis="1" ${puede ? '' : 'disabled'} title="${d.remedio}">💊 ${d.remedio} (${costeHtml(coste)})</button></div>` +
-    `<i class="barra"><i style="width:${Math.round((a.queda / d.dura) * 100)}%"></i></i></div>`;
+  return { id: 'crisis', ico: d.icono, nombre: d.nombre, reloj: PT.reloj(a.queda), f: a.queda / d.dura, prisa: true,
+    cuerpo: `<p>${d.texto}</p><div class="pt-dato">${a.suave ? '<b class="bien">Suavizada a la mitad</b>' : `Se suaviza con ${d.textoSuaviza}`}</div>`,
+    pie: `<span title="Si no pagas el remedio y aguantas hasta el final">Aguantar <span class="coste"><img src="${iconoRecurso.oro}" alt="oro">+${CR.premioAguantar(E.eraDe(estado.eco))}</span></span><button class="mini primario" data-crisis="1" ${puede ? '' : 'disabled'}>${d.remedio} ${costeHtml(coste)}</button>` };
 }
 /** El Rey sin esposa: lo que queda para que morir acabe la partida (o que ya puede pasar). */
-function htmlDinastia(): string {
+function pideDinastia(): PDE.Tarjeta | null {
   const queda = PB.finGracia(estado.pueblo) - estado.pueblo.reloj;
-  if (queda > 1500 || HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length) return '';
-  return `<div class="peticion${queda <= 0 ? ' prisa' : ''}"><div class="pt-cab"><b>El Rey no tiene esposa</b><span>${queda > 0 ? `${Math.ceil(queda / 60)} min` : 'en riesgo'}</span></div><p>${queda > 0 ? 'Pasado ese tiempo, si muere sin casarse se acaba la partida.' : 'Si muere ahora, no hay heredero y se acaba la partida.'}</p><div class="pt-pie"><span></span><button class="mini primario" data-esposa="1">Buscar esposa</button></div></div>`;
+  if (queda > 1500 || HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length) return null;
+  return { id: 'esposa', ico: '💍', nombre: 'El Rey no tiene esposa', reloj: queda > 0 ? `${Math.ceil(queda / 60)} min` : 'en riesgo', prisa: queda <= 0,
+    cuerpo: `<p>${queda > 0 ? 'Pasado ese tiempo, si muere sin casarse se acaba la partida.' : 'Si muere ahora, no hay heredero y se acaba la partida.'}</p>`, pie: '<button class="mini primario" data-esposa="1">Buscar esposa</button>' };
 }
 /** Una facción pide audiencia: se contesta aquí mismo. */
-function htmlAudiencia(): string {
-  const a = estado.emerg.fac.actual; if (!a) return '';
-  const p = FAC.DEF[a.fac].peticiones[a.i], cs = FAC.coste(a), txt = Object.keys(cs).length ? textoRec(cs as Partial<Record<Recurso, number>>) : 'gratis', puede = Object.entries(cs).every(([r, v]) => (estado.eco.rec[r as Recurso] ?? 0) >= (v ?? 0));
-  return `<div class="peticion"><div class="pt-cab"><b>Audiencia: ${FAC.DEF[a.fac].nombre}</b><span>${PT.reloj(a.queda)}</span></div><p>«${p.texto}»</p><div class="pt-pie"><button class="mini" data-aud="no">Rechazar</button><button class="mini primario" data-aud="si" ${puede ? '' : 'disabled'}>Conceder (${txt})</button></div></div>`;
+function pideAudiencia(): PDE.Tarjeta | null {
+  const a = estado.emerg.fac.actual; if (!a) return null;
+  const p = FAC.DEF[a.fac].peticiones[a.i], cs = FAC.coste(a) as Coste, puede = Object.entries(cs).every(([r, v]) => (estado.eco.rec[r as Recurso] ?? 0) >= (v ?? 0));
+  return { id: 'audiencia', ico: FAC.DEF[a.fac].icono, nombre: `Audiencia: ${FAC.DEF[a.fac].nombre.toLowerCase()}`, reloj: PT.reloj(a.queda), cuerpo: `<p>«${p.texto}»</p>`,
+    pie: `<button class="mini" data-aud="no">Rechazar</button><button class="mini primario" data-aud="si" ${puede ? '' : 'disabled'}>Conceder ${costeHtml(cs)}</button>` };
 }
-function htmlPeticion(): string {
+function pidePueblo(): PDE.Tarjeta | null {
   const p = estado.peticiones.actual;
-  if (!p) return '';
-  const ed = p.tipos.find((t) => !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1)) ?? p.tipos[0], prisa = p.t < 120;
-  return `<div class="peticion${prisa ? ' prisa' : ''}${p.t >= p.plazo - 0.5 ? ' nueva' : ''}"><div class="pt-cab"><b>📜 ${p.quien} pide</b><span>⏳ ${PT.reloj(p.t)}</span></div><p>«${p.texto}»</p>` +
-    `<div class="pt-pie"><span>💰 +${p.oro} · ⭐ +${p.xp} · 😊 +${PT.ANIMO_BIEN}</span><button class="mini primario" data-bal-ed="${ed}">🏗 ${E.DEF[ed].nombre}</button></div>` +
-    `<i class="barra"><i style="width:${Math.round((p.t / p.plazo) * 100)}%"></i></i></div>`;
+  if (!p) return null;
+  const ed = p.tipos.find((t) => !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1)) ?? p.tipos[0];
+  return { id: 'pueblo', ico: `<img src="${fotoEd(ed)}" alt="">`, nombre: p.quien, reloj: PT.reloj(p.t), f: p.t / p.plazo, prisa: p.t < 120, nueva: p.t >= p.plazo - 0.5,
+    cuerpo: `<p>«${p.texto}»</p>${PDE.trueque(E.DEF[ed].nombre, `<span class="coste"><img src="${iconoRecurso.oro}" alt="oro">${p.oro}</span> <span title="Experiencia">⭐ ${p.xp}</span> <span title="Ánimo">😊 ${PT.ANIMO_BIEN}</span>`)}`,
+    pie: `<button class="mini primario" data-bal-ed="${ed}">Construir</button>` };
 }
 /** El edificio que pide el objetivo de ahora (si se ve). */
 function edObjetivo(): TipoEd | null { const g = estado.guia; return g.oculta || g.paso >= G.PASOS.length ? null : (PDI.EDIFICIO_DE[G.PASOS[g.paso].id] as TipoEd | undefined) ?? null; }
-let balanceTodo = false, balancePend = false;
+let petAbierta: string | null = null, balancePend = false;
 /** dónde estaba la cámara y cuándo se movió por última vez */
 let marcha = { x: 0, y: 0, s: 1, t: -1e9 };
 function pintarBalance() {
@@ -18712,25 +18714,24 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const pet = htmlTraicion() + htmlDinastia() + htmlAudiencia() + htmlCrisis() + htmlConsejo() + htmlPeticion();
+  const pet = PDE.tarjetas([pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo()].filter((t) => !!t), petAbierta);
   if (!avisoEsposa && pet.includes('data-esposa')) { avisoEsposa = true; if (balanceEnVecinos()) avisar('El Rey no tiene esposa: si muere, se acaba la partida. Mira Vecinos, «Tu ciudad pide».', 'mal'); }
   const prox = htmlProximo();
-  const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + balanceTodo + edObjetivo() + pet + prox;
+  const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + edObjetivo() + pet + prox;
   if (f === firmaBalance) return;
   firmaBalance = f;
   box.hidden = false;
   // lo que ya piden el objetivo o una petición no se abre solo: una cosa, un sitio
   const pt = estado.peticiones.actual, dicho = (d: BL.Diagnostico) => { const s = sugerenciaPosible(d); return pt?.diag === d.id || (!!s && (s === edObjetivo() || !!pt?.tipos.includes(s))); };
-  const tarjetas = pet.split('class="peticion').length - 1, primera = tarjetas > 1 ? undefined : malos.find((d) => !dicho(d)), caben = balanceTodo ? 99 : Math.max(2, (innerHeight < 860 && tarjetas ? 3 : 5) - tarjetas);
-  const linea = (d: BL.Diagnostico) => {
-    const sug = sugerenciaPosible(d), abierta = balanceAbierto ? balanceAbierto === d.id : d === primera;
-    return `<div class="bal ${d.nivel}${abierta ? ' abierta' : ''}" data-bal="${d.id}"><span class="ico">${d.icono}</span><span class="txt">${d.texto}</span><i class="barra"><i style="width:${Math.round(d.barra * 100)}%"></i></i>` +
-      (abierta ? `<p>${d.consejo}</p>${sug ? `<button class="mini primario" data-bal-ed="${sug}">🏗 ${E.DEF[sug].nombre}</button>` : ''}${d.arregla === 'limites' ? '<button class="mini primario" data-bal-limites data-test="quitar-limites">Quitar los límites</button>' : ''}` : '') + '</div>';
+  // lo grave y la falta de casa van antes
+  const orden = [...malos].sort((a, b) => +(b.nivel === 'mal') - +(a.nivel === 'mal') || +(b.id === 'vivienda') - +(a.id === 'vivienda'));
+  const elegido = ds.find((d) => d.id === balanceAbierto), abierta = elegido ?? orden.find((d) => !dicho(d)) ?? orden[0];
+  const ficha = (d: BL.Diagnostico) => { // si hay quien pide algo, la del problema se queda en una línea hasta que se pulse
+    const sug = sugerenciaPosible(d), corta = !elegido && !!pet;
+    return `<div class="bal-ficha ${d.nivel}"><b>${d.texto}</b>${PMN.barra(d.barra, d.nivel === 'bien' ? 'bien' : d.nivel === 'mal' ? 'mal' : 'aviso')}${corta ? '' : `<p>${d.consejo}</p>`}` +
+      `${sug ? `<button class="mini primario" data-bal-ed="${sug}"><img src="${fotoEd(sug)}" alt="">${E.DEF[sug].nombre}</button>` : ''}${d.arregla === 'limites' ? '<button class="mini primario" data-bal-limites data-test="quitar-limites">Quitar los límites</button>' : ''}</div>`;
   };
-  // con peticiones encima, lo grave y la falta de casa van antes: si no, quedan debajo y no se ven
-  const orden = [...malos].sort((a, b) => +(b.nivel === 'mal') - +(a.nivel === 'mal') || +(b.id === 'vivienda') - +(a.id === 'vivienda')), arriba = tarjetas ? orden.filter((d) => d.nivel === 'mal' || d.id === 'vivienda' || !!d.arregla).slice(0, 2) : [], resto = orden.filter((d) => !arriba.includes(d)), cabenR = balanceTodo ? 99 : Math.max(1, caben - arriba.length);
-  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'} · <button class="bal-av" data-avisos title="Los últimos avisos (entre paréntesis, los que no llegaron a salir)">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)})` : ''}</button></span></div>` + arriba.map(linea).join('') + pet +
-    resto.slice(0, cabenR).map(linea).join('') + (resto.length > cabenR || balanceTodo && malos.length > 2 ? `<button class="bal-mas" data-balmas>${balanceTodo ? 'Ver menos' : `+${resto.length - cabenR} más`}</button>` : '') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>` + prox;
+  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? '' : '<b class="bien">✔ Todo bien</b> '}<button class="bal-av" data-avisos title="Los últimos avisos (entre paréntesis, los que no llegaron a salir)">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)})` : ''}</button></span></div><div class="bal-cas">${[...orden, ...buenos].map((d) => PDE.casillaBal(d, d === abierta)).join('')}</div>` + (abierta ? ficha(abierta) : '') + pet + prox;
 }
 /** En pantallas pequeñas la tarjeta no cabe: «Tu ciudad pide» es el primer apartado de Vecinos. */
 const balanceEnVecinos = () => getComputedStyle($('balance')).display === 'none' && !$('balance').hidden;
@@ -18739,7 +18740,7 @@ function clicBalance(e: Event) {
   const t = e.target as HTMLElement;
   if (t.closest('[data-avisos]')) { abrirAvisos(); return; }
   if (t.closest('[data-bal-limites]')) { E.quitarLimites(estado.eco); avisar('Límites quitados: los que estaban libres ya tienen trabajo.', 'bien'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); return; }
-  if (t.closest('[data-balmas]')) { balanceTodo = !balanceTodo; firmaBalance = ''; balanceT = 0; pintarBalance(); return; }
+  const pc = t.closest<HTMLElement>('[data-pet]'); if (pc) { petAbierta = pc.dataset.pet!; firmaBalance = ''; balanceT = 0; pintarBalance(); return; }
   if (t.closest('[data-esposa]')) { estado.desbloqueado.imperios = 1; actualizarBotones(); aptImp = 'boda'; abrirImperios(); return; }
   { const ab = t.closest<HTMLElement>('[data-aud]'); if (ab) { responderAudiencia(ab.dataset.aud === 'si'); firmaBalance = ''; balanceT = 0; pintarBalance(); return; } }
   const tz = t.closest<HTMLElement>('[data-traicion]'); // v0.99.40: conjura de un noble
@@ -18769,6 +18770,9 @@ function clicBalance(e: Event) {
   const l = t.closest<HTMLElement>('[data-bal]');
   if (l) { balanceAbierto = balanceAbierto === l.dataset.bal ? null : l.dataset.bal!; firmaBalance = ''; balanceT = 0; pintarBalance(); }
 }
+/** objetivo con el texto desplegado, y dibujo de los que no van de un edificio */
+let guiaLeida = '';
+const ICO_PASO: Record<string, string> = { fundar: 'bandera', soldados: 'espadas', ofrenda: 'pico', horda: 'escudo', campamento: 'espadas', rey3: 'trono', bestia: 'cuerno', reliquia: 'mapa' };
 function pintarGuia() {
   const box = $('guia'), g = estado.guia;
   const vis = !enInicio && !G.terminada(g);
@@ -18785,13 +18789,14 @@ function pintarGuia() {
   box.innerHTML = g.oculta
     ? `<button data-guia="mostrar" data-test="guia-mostrar">Guía ${g.paso + 1}/${G.PASOS.length}: ${p.titulo}</button>`
     : `<div class="cab"><b>Objetivo ${g.paso + 1} de ${G.PASOS.length}</b><button data-guia="ocultar" title="Plegar">–</button></div>
-       <div class="pasos"><div style="width:${(g.paso / G.PASOS.length) * 100}%"></div></div>
-       <div class="obj">${p.titulo}</div><p>${p.texto}</p>${faltan ? `<small>${E.DEF[PDI.EDIFICIO_DE[p.id] as TipoEd].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${donde}.</p>` : ''}${G.sePuedeDejar(g) ? `<div class="acciones" style="display:flex;gap:6px;margin-top:4px">${camp ? '<button class="mini primario" data-guia="ver">Ver dónde está</button>' : ''}<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button></div>` : ''}`;
+       <div class="pasos">${G.PASOS.map((_, i) => `<i class="${i < g.paso ? 'ya' : i === g.paso ? 'hoy' : ''}"></i>`).join('')}</div>
+       <div class="obj"><img src="${PDI.EDIFICIO_DE[p.id] ? fotoEd(PDI.EDIFICIO_DE[p.id] as TipoEd) : iconoUI(ICO_PASO[p.id] ?? 'bandera')}" alt=""><span>${p.titulo}</span></div><p class="g-txt${guiaLeida === p.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${p.texto}</p>${faltan ? `<small>${E.DEF[PDI.EDIFICIO_DE[p.id] as TipoEd].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${donde}.</p>` : ''}${G.sePuedeDejar(g) ? `<div class="acciones" style="display:flex;gap:6px;margin-top:4px">${camp ? '<button class="mini primario" data-guia="ver">Ver dónde está</button>' : ''}<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button></div>` : ''}`;
 }
 $('guia').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-guia]');
   if (!b) return;
   if (b.dataset.guia === 'ver') { const k = campamentoGuia(); if (k) { revelar(k.x, k.y, 12); if (estado.modo === 'rey') cambiarModo('aerea'); cam.x = k.x; cam.y = k.y; } return; }
+  if (b.dataset.guia === 'leer') { const id = G.PASOS[estado.guia.paso].id; guiaLeida = guiaLeida === id ? '' : id; firmaGuia = ''; pintarGuia(); return; }
   if (b.dataset.guia === 'dejar') { estado.guia.paso++; firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
   estado.guia.oculta = b.dataset.guia === 'ocultar';
   firmaGuia = '';
@@ -20569,7 +20574,7 @@ function pintarCiudadania() {
     <div id="prev-dioses" class="nota"></div><button class="mini primario" data-fundar="1">Fundar religión</button>`;
   const I = iconoUI, em = estado.emerg, pct = (v: number) => `${Math.round(v)} %`;
   const L: Apartado[] = [
-    ...(balanceEnVecinos() ? [{ id: 'pide', ico: I('lista'), nombre: 'Tu ciudad pide', ojo: !!$('balance').querySelector('.peticion, .bal.mal'), html: () => `<div class="balance-v">${$('balance').innerHTML}</div>` }] : []),
+    ...(balanceEnVecinos() ? [{ id: 'pide', ico: I('lista'), nombre: 'Tu ciudad pide', ojo: !!$('balance').querySelector('.peticion, .bq.mal'), html: () => `<div class="balance-v">${$('balance').innerHTML}</div>` }] : []),
     { id: 'animo', ico: I('aldea'), nombre: 'Ánimo', dato: `${fel} %`, ojo: fel < 40 || so.disturbios > 0, html: () => `<h3>Ánimo de la ciudad: ${fel >= 70 ? '😊' : fel >= 45 ? '😐' : fel >= 25 ? '😠' : '🔥'} ${fel} %</h3>
     ${PMN.barra(fel / 100, fel >= 70 ? 'bien' : fel >= 40 ? 'aviso' : 'mal', `${fel} %`)}
     ${so.disturbios > 0 ? '<div class="dato"><b class="mal">🔥 ¡Disturbios en curso!</b></div>' : ''}${(() => { const ag = SO.capacidadAgua(eco), pob = Math.floor(eco.poblacion); return PMN.medidores([
