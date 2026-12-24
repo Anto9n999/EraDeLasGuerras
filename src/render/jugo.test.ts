@@ -21,6 +21,17 @@ describe('v0.94 jugo', () => {
     JG.estado.textos.length = 0; for (let i = 0; i < 4; i++) JG.flotarOro(5, 5, 6, false); expect(JG.estado.textos.map((t) => t.texto)).toEqual(['+24 oro por descubrir']);
     JG.flotarOro(5, 5, 6, true); expect(JG.estado.textos.length).toBe(1); expect(JG.estado.textos[0].y).toBeLessThan(3); expect(JG.estado.textos[0].peque).toBe(true); JG.estado.textos.length = 0;
   });
+  it('si la pelea empieza con el oro en pantalla, el oro se aparta', () => {
+    JG.estado.textos.length = 0; JG.flotarOro(5, 5, 6, false); JG.flotar(5, 5, '-9'); const o = JG.estado.textos[0];
+    expect(o.peque).toBe(true); expect(o.y).toBeLessThan(3); JG.flotar(5, 5, '-9'); expect(o.y).toBeGreaterThan(2); JG.estado.textos.length = 0;
+  });
+  it('los textos suben rectos aunque el mapa esté girado, y los carteles no se salen de la pantalla', () => {
+    JG.estado.textos.length = 0; JG.flotar(10, 10, '-9'); JG.flotar(2, 10, 'CARTEL', '#fff', true); for (let i = 0; i < 20; i++) JG.actualizar(1 / 60);
+    const sitios: Record<string, number> = {}, ctx = new Proxy({}, { get: (_, k) => k === 'measureText' ? () => ({ width: 100 }) : k === 'fillText' ? (t: string, x: number) => { sitios[t] = x; } : () => {}, set: () => true }) as unknown as CanvasRenderingContext2D;
+    const cam = { x: 0, y: 0, s: 10, W: 300, H: 300 } as unknown as Parameters<typeof JG.dibujar>[1], x0 = JG.estado.textos[0].x;
+    JG.dibujar(ctx, cam, (_c, x, y) => [(x - y) * 10 + 100, (x + y) * 5]); // mapa girado 45 grados
+    expect(sitios['-9']).toBeCloseTo((x0 - 11) * 10 + 100); expect(sitios.CARTEL).toBeGreaterThanOrEqual(50); JG.estado.textos.length = 0;
+  });
   it('los carteles grandes del mismo sitio salen de uno en uno y sin repetirse', () => {
     JG.estado.textos.length = 0; for (const t of ['A', 'B', 'B', 'C']) JG.flotar(5, 5, t, '#fff', true); JG.flotar(60, 5, 'LEJOS', '#fff', true); JG.flotar(5, 5, '-7');
     const vistos = new Set<string>(); let max = 0;

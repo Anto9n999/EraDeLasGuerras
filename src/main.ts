@@ -19878,7 +19878,7 @@ function tickSellos() {
   if (primera) estado.sellos = {};
   if (paginasPrev >= 0 && pags > paginasPrev) {
     const n = pags - paginasPrev, p = SL.premioPagina(era); estado.eco.rec.oro += p.oro * n; ganarXp(p.xp * n);
-    if (estado.modo === 'rey') { const q = estado.rey; JG.flotarOro(q.x, q.y - 2, p.oro * n, estado.mil.unidades.some((u) => Math.abs(u.x - q.x) < 10 && Math.abs(u.y - q.y) < 10 && C.hostiles('rey', u))); }
+    if (estado.modo === 'rey') { const q = estado.rey; JG.flotarOro(q.x, q.y - 2, p.oro * n, JG.racha.t > 0 || estado.mil.unidades.some((u) => Math.abs(u.x - q.x) < 10 && Math.abs(u.y - q.y) < 10 && C.hostiles('rey', u))); }
   }
   paginasPrev = pags;
   for (const c of SL.CAP_EXPLORAR) {

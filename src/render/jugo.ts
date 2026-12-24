@@ -5,7 +5,7 @@ import type { Camara } from './mapa';
 import * as IC from './iconos';
 
 export interface Particula { x: number; y: number; vx: number; vy: number; g: number; vida: number; max: number; color: string; t: number; giro?: boolean }
-export interface Texto { x: number; y: number; vy: number; vida: number; max: number; texto: string; color: string; t: number; grande?: boolean; /** suma de oro del cartel «por descubrir» */ oro?: number; /** letra pequeña */ peque?: boolean }
+export interface Texto { x: number; y: number; vy: number; vida: number; max: number; texto: string; color: string; t: number; grande?: boolean; /** suma de oro del cartel «por descubrir» */ oro?: number; /** letra pequeña */ peque?: boolean; /** y del suelo del que cuelga */ pie?: number }
 export interface Anillo { x: number; y: number; r: number; v: number; vida: number; max: number; color: string }
 
 export const estado = {
@@ -74,11 +74,12 @@ export function flotar(x: number, y: number, texto: string, color = '#fff3c4', g
   texto = IC.quitarSueltos(texto); // v0.99.264: sin emoticonos
   // v0.99.382: en las batallas grandes los daños que caen juntos se suman en un número (que crece) y la racha es un solo cartel
   const dano = /^-(\d+)$/.exec(texto);
+  if (dano || grande) { const o = estado.textos.find((q) => q.oro !== undefined && !q.peque); if (o) { o.peque = true; o.y -= 2.8; } } // empieza la pelea con el oro en pantalla: se aparta
   if (dano) {
     let cerca = 0, junto: (typeof estado.textos)[number] | null = null;
     for (const o of estado.textos) if (o.color === color && Math.abs(o.x - x) < 2.4 && Math.abs(o.y - y) < 2.4 && /^-\d+$/.test(o.texto)) { cerca++; if (o.vida > o.max * 0.45) junto = o; }
     if (junto && cerca >= 3) { junto.texto = `-${-Number(junto.texto) + Number(dano[1])}`; junto.vida = Math.min(junto.max, junto.vida + 0.15); return; }
-  } else if (texto.includes('RACHA')) { const o = estado.textos.find((q) => q.texto.includes('RACHA')); if (o) { o.texto = texto; o.color = color; o.x = x; o.y = y; o.vida = o.max; o.grande = grande; return; } }
+  } else if (texto.includes('RACHA')) { const o = estado.textos.find((q) => q.texto.includes('RACHA')); if (o) { o.texto = texto; o.color = color; o.x = x; o.y = y; o.pie = y + 1; o.vida = o.max; o.grande = grande; return; } }
   // los carteles grandes del mismo sitio salen de uno en uno: encimados no se lee ninguno
   if (grande) {
     const junto = (o: { x: number; y: number }) => Math.abs(o.x - x) < 9 && Math.abs(o.y - y) < 7;
@@ -90,13 +91,13 @@ export function flotar(x: number, y: number, texto: string, color = '#fff3c4', g
   let yy = y;
   for (const o of estado.textos) if (Math.abs(o.x - x) < 1.2 && Math.abs(o.y - yy) < 0.5 && o.vida > o.max - 0.4) yy -= 0.55;
   const max = grande ? 2.2 : 1.1;
-  estado.textos.push({ x: x + (Math.random() - 0.5) * 0.3, y: yy, vy: grande ? -0.6 : -1.6, vida: max, max, texto, color, t: 0, grande });
+  estado.textos.push({ x: x + (Math.random() - 0.5) * 0.3, y: yy, vy: grande ? -0.6 : -1.6, vida: max, max, texto, color, t: 0, grande, pie: y + 1 });
 }
 /** «+12 oro por descubrir»: uno solo a la vez (si ya hay uno, se suma a él) y, en plena pelea, pequeño y bien por encima de los golpes */
 export function flotarOro(x: number, y: number, oro: number, pelea: boolean) {
   if (!ajustes.textos) return; const o = estado.textos.find((q) => q.oro !== undefined);
-  if (o) { o.oro! += oro; o.texto = `+${o.oro} oro por descubrir`; o.vida = o.max; o.vy = 0; if (pelea && !o.peque) { o.peque = true; o.y = Math.min(o.y, y - 2.8); } return; }
-  estado.textos.push({ x, y: pelea ? y - 2.8 : y, vy: -0.8, vida: 1.4, max: 1.4, texto: `+${oro} oro por descubrir`, color: '#f0d890', t: 0, grande: false, oro, peque: pelea });
+  if (o) { o.oro! += oro; o.texto = `+${o.oro} oro por descubrir`; o.vida = o.max; o.vy = 0; if (pelea && !o.peque) { o.peque = true; o.y = Math.min(o.y, y - 2.8); } if (Math.abs(o.x - x) > 3 || Math.abs(o.y - y) > 6) { o.x = x; o.y = pelea ? y - 2.8 : y; o.pie = y + 2; } return; }
+  estado.textos.push({ x, y: pelea ? y - 2.8 : y, vy: -0.8, vida: 1.4, max: 1.4, texto: `+${oro} oro por descubrir`, color: '#f0d890', t: 0, grande: false, oro, peque: pelea, pie: y + 2 });
 }
 export function anillo(x: number, y: number, color = '#f2c230', radio = 3, dur = 0.5) {
   if (!ajustes.particulas) return;
@@ -168,7 +169,8 @@ export function dibujar(ctx: CanvasRenderingContext2D, cam: Camara, aPantalla: (
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const t of E.textos) {
     if (lejos && !t.grande) continue;
-    const [x, y] = aPantalla(cam, t.x, t.y);
+    // se ancla en los pies y sube recto en la pantalla: con el mapa girado, «hacia arriba» del mundo se iba a un lado
+    const pie = t.pie ?? t.y; const q = aPantalla(cam, t.x, pie); let x = q[0]; const y = q[1] - (pie - t.y) * s;
     const base = (t.grande ? 26 : t.peque ? 11 : Math.max(11, Math.min(18, 8 + s * 0.35))) * dpr, k = rebote(t.t);
     ctx.globalAlpha = Math.min(1, t.vida / 0.35);
     ctx.font = `bold ${Math.round(base * k)}px monospace`;
@@ -180,6 +182,7 @@ export function dibujar(ctx: CanvasRenderingContext2D, cam: Camara, aPantalla: (
       ctx.textAlign = 'left'; ctx.strokeText(ie[1], x0 + tam + 2 * dpr, y); ctx.fillStyle = t.color; ctx.fillText(ie[1], x0 + tam + 2 * dpr, y); ctx.textAlign = 'center';
       continue;
     }
+    if (t.grande) { const w = ctx.measureText(t.texto).width / 2 + 6 * dpr; if (x > -w && x < cam.W + w) x = Math.max(w, Math.min(cam.W - w, x)); } // en el móvil el cartel no se sale por el borde
     ctx.strokeText(t.texto, x, y);
     ctx.fillStyle = t.color; ctx.fillText(t.texto, x, y);
   }
