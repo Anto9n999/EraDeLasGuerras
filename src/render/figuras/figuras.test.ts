@@ -45,6 +45,16 @@ async function malos(de: (I: typeof import('./indice')) => [string, () => HTMLCa
   return mal;
 }
 describe('figuras del mapa', () => {
+  it('el busto de los parientes del Rey no sale cortado por arriba ni por la derecha, y cada uno tiene su cara', async () => {
+    const { busto, BUSTO } = await import('./busto'), caras = new Set<string>(), mal: string[] = [];
+    for (const nombre of ['Aldo', 'Brisa', 'Cael', 'Dara', 'Edric', 'Faye', 'Hugo', 'Iris', 'Joren', 'Kira']) for (const edad of [5, 17, 35, 70]) for (const realeza of [false, true]) for (const corona of realeza && edad > 14 ? [false, true] : [false]) {
+      const c = busto({ clave: nombre + edad, familia: 'Escama', ella: 'BDFIK'.includes(nombre[0]), edad, vivo: true, realeza, corona }) as unknown as Falso, n = `${nombre} ${edad} ${realeza} ${corona}`; caras.add(c.d.join());
+      if (c.width !== BUSTO || c.height !== BUSTO) mal.push(n + ' medida'); let hay = 0; for (let i = 3; i < c.d.length; i += 4) if (c.d[i]) hay++; if (hay < 180) mal.push(n + ' casi vacío');
+      for (let x = 0; x < BUSTO; x++) if (c.d[x * 4 + 3]) { mal.push(n + ' arriba'); break; }
+      for (let y = 0; y < 15; y++) if (c.d[(y * BUSTO + BUSTO - 1) * 4 + 3]) { mal.push(n + ' derecha'); break; }
+    }
+    expect(mal).toEqual([]); expect(caras.size).toBeGreaterThan(80);
+  }, 60000);
   it('ningún soldado toca el borde', async () => { const { HUMANOS } = await import('./tropas'); expect(await malos((I) => Object.entries(HUMANOS).map(([n, t]) => [n, () => I.figuraHumana(t)]))).toEqual([]); }, 60000);
   it('ningún saurio ni asaltador toca el borde', async () => { const { SAURIOS } = await import('./tropas'); expect(await malos((I) => Object.entries(SAURIOS).map(([n, t]) => [n, () => I.figuraSaurio(t)]))).toEqual([]); }, 60000);
   it('ningún jinete ni montura toca el borde', async () => { const { MONTADOS } = await import('./montados'); expect(await malos((I) => Object.entries(MONTADOS).map(([n, t]) => [n, () => I.figuraMontada(t)]))).toEqual([]); }, 60000);
