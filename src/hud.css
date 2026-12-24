@@ -534,3 +534,9 @@ body.ci #guia > .cab > b { white-space: nowrap; } #guia > .cab > button { min-wi
 /* I017: lo que se pulsa dentro de una tarjeta parece un botón */
 .tec-bt { display: block; width: fit-content; margin: 4px 0 2px auto; padding: 0 8px; border: 6px solid transparent; border-image: url(./hud/boton_rojo.png) 5 fill / 10px; color: #fff3d2; font-weight: 700; font-size: 14px; image-rendering: pixelated; }
 .eqr-hueco small, .pad-info small, .grupo-rey summary { text-transform: none; }
+/* I046, I055: en el móvil, la tarjeta del objetivo entera (se salía de su columna) y los avisos debajo de ella */
+@media (max-width: 999px) { body.ci #col-izq { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px), (max-height: 520px) { body.ci #guia:not(.plegada) > .cab { display: contents; } body.ci #guia:not(.plegada) > .cab > b { font-size: 12px; grid-column: 1; } body.ci #guia > .cab > button { width: 40px; height: 40px; border: 6px solid transparent; border-image: url(./hud/boton.png) 5 fill / 10px; color: #4a2a16; font-weight: 700; } }
+@media (max-width: 760px) { body.ci:has(#guia:not([hidden])) #aviso { top: calc(var(--ci-alto) + 80px) !important; } }
+#tira-ed .te-x { border: 6px solid transparent; border-image: url(./hud/boton_rojo.png) 5 fill / 10px; background: none; color: #fff3d2; font-size: 15px; font-weight: 700; } .ix-pag h2 { background: none !important; box-shadow: none !important; }
+@media (max-height: 520px) { .eqr-pie { display: none; } #dlg-mochila .apt b { font-size: 11.5px; } }
