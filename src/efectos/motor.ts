@@ -18,7 +18,7 @@ import { Trama, rampaDe } from './trama';
 
 type P2 = { x: number; y: number };
 /** lo que el motor necesita saber de la pantalla en este fotograma */
-export interface Pantalla { ctx: CanvasRenderingContext2D; W: number; H: number; /** del mapa a la pantalla */ a: (x: number, y: number) => [number, number]; /** tamaño de un píxel de los efectos */ px: number; /** estatura en píxeles de dibujo de una unidad */ alto: (u: Unidad) => number }
+export interface Pantalla { ctx: CanvasRenderingContext2D; W: number; H: number; /** del mapa a la pantalla */ a: (x: number, y: number) => [number, number]; /** tamaño de un píxel de los efectos */ px: number; /** estatura en píxeles de dibujo de una unidad */ alto: (u: Unidad) => number; /** cuánto se ve corrida una unidad que retrocede (se dibuja deslizándose) */ corre?: (id: number) => [number, number] | null }
 
 const PRIO = { tropa: 0, golpe: 1, jefe: 2, rey: 3 } as const;
 /** tope de efectos vivos a la vez, y de los corrientes (los del Rey y los jefes siempre entran) */
@@ -29,7 +29,7 @@ const MS_NUEVOS = 5;
 // ---------------- Dibujos guardados ----------------
 interface Foto { c: HTMLCanvasElement | null; x: number; y: number; n: number }
 const fotos = new Map<string, Foto>(); let puntos = 0, msAhora = 0; const MAX_PUNTOS = 8e6;
-const cuenta = { fotogramas: 0, msPintar: 0, msNuevos: 0, nuevos: 0, maxVivos: 0, maxMs: 0 };
+const cuenta = { fotogramas: 0, msPintar: 0, msNuevos: 0, msAntes: 0, nuevos: 0, maxVivos: 0, maxMs: 0 };
 /** un fotograma ya dibujado (o recién hecho). Sin permiso para hacer nuevos y sin guardar: null */
 function foto(clave: string, hacer: () => Trama, siempre: boolean): Foto | null {
   const q = fotos.get(clave); if (q) { fotos.delete(clave); fotos.set(clave, q); return q; }
@@ -71,15 +71,19 @@ const esJefe = (u: Unidad) => u.tipo === 'jefe' || !!u.nombre || !!u.jusados || 
 export interface GolpeDelRey { rey: P2; ang: number; pieza?: PiezaRey; golpe: Golpe; efectos?: readonly EfectoArma[]; espejo: boolean; /** tercer golpe del combo */ fuerte: boolean; clase?: IdClase }
 let ultimo: { cal: number; efectos: readonly EfectoArma[]; ang: number; umbral: number; G?: T.Rampa } = { cal: 0, efectos: [], ang: 0, umbral: Infinity };
 /** el gesto del arma del Rey (o el golpe especial de su clase) */
-export function golpeRey(g: GolpeDelRey) {
+export function golpeRey(g: GolpeDelRey) { lanza(gestoRey(g, true)); }
+/** deja hechos de antemano los fotogramas del próximo golpe, uno por vuelta: así el primero no da un tirón */
+export function prepara(g: GolpeDelRey) { if (!ver || vivos.some((e) => e.prio === PRIO.rey)) return; const e = gestoRey(g, false); for (let i = 0; i < e.n; i++) { const k = claveDe(e, i); if (!fotos.has(k)) { const ms = msAhora; foto(k, () => e.hacer((i + 0.35) / e.n, i, V), true); cuenta.msAntes += msAhora - ms; msAhora = ms; return; } } }
+const claveDe = (e: { clave: string; suelo?: boolean }, i: number) => `${e.clave}|${i}${e.suelo ? '|' + claveV : ''}`;
+function gestoRey(g: GolpeDelRey, vale: boolean): Parameters<typeof lanza>[0] {
   const pz = g.pieza, cal = pz ? pz.rareza : 0, d16 = q16(g.ang), dir = de16(d16), ef = g.efectos ?? [];
-  ultimo = { cal, efectos: ef, ang: g.ang, umbral: Infinity };
-  if (g.clase) { const e = T.ESPECIAL[g.clase], R = T.RAMPA[e.elem]; ultimo.G = R; lanza({ ...g.rey, con: g.rey, dur: 0.62, n: 13, prio: PRIO.rey, suelo: true, clave: `C${e.que}${d16}`, hacer: (p, i, V) => F.especial(e.que, V, dir, g.golpe.alcance, p, i, R) }); return; }
+  if (vale) ultimo = { cal, efectos: ef, ang: g.ang, umbral: Infinity };
+  if (g.clase) { const e = T.ESPECIAL[g.clase], R = T.RAMPA[e.elem]; if (vale) ultimo.G = R; return { ...g.rey, con: g.rey, dur: 0.62, n: 13, prio: PRIO.rey, suelo: true, clave: `C${e.que}${d16}`, hacer: (p, i, V) => F.especial(e.que, V, dir, g.golpe.alcance, p, i, R) }; }
   const tipo = pz?.tipo ?? 'espada_larga', gesto = T.gestoArma(tipo) ?? T.GESTO_ARMA.espada_larga, elem = ef.length ? T.REMATE[ef[0]].elem : gesto.elem;
   const mat = pz ? colorMat(pz.material) : { color: '#c4ccd8', luz: '#ffffff' }, R = rampaDe(mat.color, mat.luz), E = elem ? T.RAMPA[elem] : pz && pz.rareza ? rampaDe(COLOR_RAREZA_ARS[pz.rareza], '#ffffff') : T.RAMPA.fisico, C = T.calidad(cal), ver = Math.min(5, cal + (g.fuerte ? 1 : 0));
-  ultimo.G = elem ? E : undefined;
-  lanza({ ...g.rey, con: g.rey, dur: C.dura * (g.fuerte ? 1.15 : 1), n: C.dibujos, prio: PRIO.rey, suelo: true, clave: `T${tipo}|${pz?.material ?? ''}|${cal}${g.fuerte ? 'f' : ''}|${elem ?? pz?.rareza ?? ''}|${d16}${g.espejo ? 'e' : ''}|${g.golpe.forma}${g.golpe.alcance.toFixed(2)}`,
-    hacer: (p, i, V) => F.tajo(V, { forma: g.golpe.forma, alcance: g.golpe.alcance, min: g.golpe.min, ancho: g.golpe.ancho, dir, espejo: g.espejo, gesto, cal: ver, R, E, elem, hayElem: !!elem }, p, i) });
+  if (vale) ultimo.G = elem ? E : undefined;
+  return { ...g.rey, con: g.rey, dur: C.dura * (g.fuerte ? 1.15 : 1), n: C.dibujos, prio: PRIO.rey, suelo: true, clave: `T${tipo}|${pz?.material ?? ''}|${cal}${g.fuerte ? 'f' : ''}|${elem ?? pz?.rareza ?? ''}|${d16}${g.espejo ? 'e' : ''}|${g.golpe.forma}${g.golpe.alcance.toFixed(2)}`,
+    hacer: (p, i, V) => F.tajo(V, { forma: g.golpe.forma, alcance: g.golpe.alcance, min: g.golpe.min, ancho: g.golpe.ancho, dir, espejo: g.espejo, gesto, cal: ver, R, E, elem, hayElem: !!elem }, p, i) };
 }
 /** los `n` golpes más fuertes de este ataque son los críticos: se ven distintos */
 export function criticos(n: number, danos: number[]) { ultimo.umbral = n > 0 && danos.length ? danos.sort((a, b) => b - a)[Math.min(n, danos.length) - 1] - 0.01 : Infinity; }
@@ -92,7 +96,7 @@ export function herido(u: Unidad, dano: number, delRey: boolean): boolean {
   if (adornos()) {
     const G = delRey ? ultimo.G : undefined;
     lanza({ x: u.x, y: u.y, con: u, dur: crit ? 0.42 : delRey ? 0.3 : 0.22, n: crit ? 9 : delRey ? 7 : 5, prio: delRey ? PRIO.jefe : PRIO.tropa, clave: `I${p.hecho}|${S}|${fu.toFixed(2)}${crit ? 'c' : ''}|${s}|${d8}|${G ? G[2] : ''}`, hacer: (q, i) => F.impacto(p.hecho, q, i, S, fu, crit, s, Math.cos(a8), Math.sin(a8), G) });
-    if (delRey) ultimo.efectos.forEach((e, k) => { const r = T.REMATE[e], c = T.calidad(ultimo.cal).remate; lanza({ x: u.x, y: u.y, con: u, espera: 0.05 + k * 0.07, dur: 0.34 + ultimo.cal * 0.03, n: 8 + ultimo.cal, prio: PRIO.golpe, clave: `R${r.remate}${r.elem}|${S}|${c}|${s}|${d8}`, hacer: (q, i) => F.remate(r.remate, T.RAMPA[r.elem], q, i, S, c, s, Math.cos(a8), Math.sin(a8)) }); });
+    if (delRey) ultimo.efectos.slice(0, vivos.length > 24 ? 1 : 3).forEach((e, k) => { const r = T.REMATE[e], c = T.calidad(ultimo.cal).remate; lanza({ x: u.x, y: u.y, con: u, espera: 0.05 + k * 0.07, dur: 0.34 + ultimo.cal * 0.03, n: 8 + ultimo.cal, prio: PRIO.golpe, clave: `R${r.remate}${r.elem}|${S}|${c}|${s}|${d8}`, hacer: (q, i) => F.remate(r.remate, T.RAMPA[r.elem], q, i, S, c, s, Math.cos(a8), Math.sin(a8)) }); });
   }
   if (crit && JG.ajustes.textos) { const n = String(Math.round(dano)); lanza({ x: u.x, y: u.y, dur: 0.95, n: 16, sube: S + 6, prio: PRIO.rey, clave: `N${n}`, hacer: (q) => F.cifra(n, q) }); return true; }
   return false;
@@ -137,7 +141,7 @@ function boca(b: Bala) {
   if (b.p.de === 'rey' && !b.p.rayo) return; // el gesto del Rey ya trae su fogonazo
   if (adornos() && q !== 'mano') lanza({ x: b.p.x, y: b.p.y + (b.p.h ?? 0.5), sube: Math.round((b.p.h ?? 0.5) * 16), dur: 0.24, n: 6, prio: PRIO.tropa, clave: `B${q}|${b.R[2]}|${b.cal}|${k}`, hacer: (p) => { const t = new Trama(-24, -24, 24, 24); F.boca(t, q, 0, 0, Math.cos(a), Math.sin(a), p, b.R, b.R, b.cal); return t.contorno(0xff1c1018); } });
 }
-function llega(b: Bala) { if (!adornos()) return; const q = T.PROY[b.que].llega, S = talla(b.S * (q === 'explosion' ? 1.5 : 1)), s = semilla(), rey = b.p.de === 'rey'; lanza({ x: b.p.tx, y: b.p.ty + 0.5, sube: q === 'explosion' ? 0 : 8, dur: q === 'explosion' ? 0.6 : 0.34, n: q === 'explosion' ? 11 : 7, prio: rey ? PRIO.jefe : q === 'explosion' ? PRIO.golpe : PRIO.tropa, suelo: true, clave: `L${q}${b.R[2]}|${S}|${s}`, hacer: (p, i, V) => F.llegada(q, p, i, S, b.R, s, V) }); }
+function llega(b: Bala) { if (!adornos()) return; const q = T.PROY[b.que].llega, S = talla(b.S * (q === 'explosion' ? 1.4 : q === 'clavada' || q === 'chispa' ? 0.6 : 0.85)), s = semilla(), rey = b.p.de === 'rey'; lanza({ x: b.p.tx, y: b.p.ty + 0.5, sube: q === 'explosion' ? 0 : 8, dur: q === 'explosion' ? 0.6 : 0.34, n: q === 'explosion' ? 11 : 7, prio: rey ? PRIO.jefe : q === 'explosion' ? PRIO.golpe : PRIO.tropa, suelo: true, clave: `L${q}${b.R[2]}|${S}|${s}`, hacer: (p, i, V) => F.llegada(q, p, i, S, b.R, s, V) }); }
 
 /** los pinchos de una trampa saltan del suelo */
 export function trampa(x: number, y: number) { if (!enPantalla(x, y)) return; const s = semilla(); lanza({ x, y, dur: 0.6, n: 12, prio: PRIO.golpe, suelo: true, clave: `X${s}`, hacer: (p, i, V) => F.pinchos(V, 1.8, p, i, s) }); }
@@ -187,6 +191,7 @@ function golpeJefe(q: Marca) {
 }
 
 // ---------------- Pintar ----------------
+const ultAura = new Map<string, Foto>();
 function pon(f: Foto, x: number, y: number) { if (!f.c || !ver) return; const px = ver.px, w = f.c.width * px, h = f.c.height * px, X = Math.round(x) + f.x * px, Y = Math.round(y) + f.y * px; if (X > ver.W || Y > ver.H || X + w < 0 || Y + h < 0) return; ver.ctx.drawImage(f.c, X, Y, w, h); }
 /** prepara la vista del fotograma (se llama antes de `tic` y de `pintar`) */
 export function mirar(p: Pantalla | null, x: number, y: number) {
@@ -194,6 +199,8 @@ export function mirar(p: Pantalla | null, x: number, y: number) {
   const [a, b] = p.a(x, y), [c, d] = p.a(x + 1, y), [e, f] = p.a(x, y + 1), r = (v: number) => Math.round((v / p.px) * 2) / 2;
   V = { ux: r(c - a), uy: r(d - b), vx: r(e - a), vy: r(f - b) }; claveV = `${V.ux},${V.uy},${V.vx},${V.vy}`;
 }
+/** dónde se ve en la pantalla (una unidad que retrocede se dibuja todavía de camino) */
+function donde(o: P2 & { id?: number }): [number, number] { const c = o.id !== undefined ? ver!.corre?.(o.id) : null; return c ? ver!.a(o.x + c[0], o.y + c[1]) : ver!.a(o.x, o.y); }
 export const activo = () => !!ver;
 /** auras de los estados, avisos, disparos y golpes, de menos a más importante. `reyEst`: estados del Rey, y su aura especial */
 export function pintar(c: Combate, rey: P2, reyEst: readonly string[]) {
@@ -201,8 +208,8 @@ export function pintar(c: Combate, rey: P2, reyEst: readonly string[]) {
   // auras: mientras dura el estado
   if (adornos()) {
     const i = Math.floor(ahora * 9) % 8; let n = 0;
-    const au = (que: string, el: T.Elem, x: number, y: number, S: number, m: number, siempre: boolean) => { S = talla(S); const W = Math.round(S * 0.8), k = (i + m) % 8, f = foto(`H${que}${el}|${S}|${k}`, () => F.aura(que, k, S, W, T.RAMPA[el]), siempre); if (f) pon(f, x, y); };
-    for (const u of c.unidades) { const e = bits(u); if ((!e && !u.furia) || n >= TOPE_AURAS || !enPantalla(u.x, u.y)) continue; n++; const [x, y] = ver.a(u.x, u.y), S = alto(u); for (const [b, id] of BIT) if (e & b) au(T.ESTADO[id].aura, T.ESTADO[id].elem, x, y, S, u.id, false); if (u.furia) au('furia', 'sangre', x, y, S, u.id, true); }
+    const au = (que: string, el: T.Elem, x: number, y: number, S: number, m: number, siempre: boolean) => { S = talla(S); const W = Math.round(S * 0.8), k = (i + m) % 8, c = `H${que}${el}|${S}|`, f = foto(c + k, () => F.aura(que, k, S, W, T.RAMPA[el]), siempre) ?? ultAura.get(c); if (f) { ultAura.set(c, f); pon(f, x, y); } };
+    for (const u of c.unidades) { const e = bits(u); if ((!e && !u.furia) || n >= TOPE_AURAS || !enPantalla(u.x, u.y)) continue; n++; const [x, y] = donde(u), S = alto(u); for (const [b, id] of BIT) if (e & b) au(T.ESTADO[id].aura, T.ESTADO[id].elem, x, y, S, u.id, false); if (u.furia) au('furia', 'sangre', x, y, S, u.id, true); }
     if (c.rey.muerto <= 0 && reyEst.length) { const [x, y] = ver.a(rey.x, rey.y); for (const id of reyEst) { const e = T.ESTADO[id as IdEstado]; au(e?.aura ?? id, e?.elem ?? (id === 'furia' ? 'fuego' : 'luz'), x, y, 20, 0, true); } }
   }
   for (const pr of [0, 1, 2]) for (const e of vivos) if (e.prio === pr) uno(e);
@@ -216,8 +223,8 @@ export function pintar(c: Combate, rey: P2, reyEst: readonly string[]) {
 const sale = (p: Proyectil): [number, number] => { const h = p.h ?? 0.5, [x, y] = ver!.a(p.x, p.y + h); return [x, y - h * 16 * ver!.px]; };
 const entra = (p: Proyectil): [number, number] => { const [x, y] = ver!.a(p.tx, p.ty + 0.5); return [x, y - 8 * ver!.px]; };
 function uno(e: Vivo) {
-  if (e.t < 0) return; const i = Math.min(e.n - 1, Math.floor((e.t / e.dur) * e.n)), x = e.con?.x ?? e.x, y = e.con?.y ?? e.y; if (e.con) { e.x = x; e.y = y; }
-  const f = foto(`${e.clave}|${i}${e.suelo ? '|' + claveV : ''}`, () => e.hacer((i + 0.35) / e.n, i, V), e.prio >= 2) ?? e.ult; if (!f) return; e.ult = f; const [X, Y] = ver!.a(x, y); pon(f, X, Y - e.sube * ver!.px);
+  if (e.t < 0) return; const i = Math.min(e.n - 1, Math.floor((e.t / e.dur) * e.n)), m = e.con; if (m) { e.x = m.x; e.y = m.y; }
+  const f = foto(claveDe(e, i), () => e.hacer((i + 0.35) / e.n, i, V), e.prio >= 2) ?? e.ult; if (!f) return; e.ult = f; const [X, Y] = donde(e.con ?? e); pon(f, X, Y - e.sube * ver!.px);
 }
 function bala(b: Bala, px: number, ahora: number) {
   const p = b.p, f = Math.min(1, p.t / p.dur), [ax, ay] = sale(p), [bx, by] = entra(p), siempre = p.de === 'rey';
@@ -228,5 +235,5 @@ function bala(b: Bala, px: number, ahora: number) {
   const t = foto(`P${b.que}${b.R[2]}|${b.cal}|${k}|${i}`, () => F.proyectil(b.que, Math.cos(a), Math.sin(a), i, b.R, b.cal), siempre) ?? null; if (t) pon(t, x, y);
 }
 /** para medir: qué cuesta por fotograma (y vuelve a empezar la cuenta si `cero`) */
-export function coste(cero = false) { const n = cuenta.fotogramas || 1, r = { fotogramas: cuenta.fotogramas, pintar: +(cuenta.msPintar / n).toFixed(3), nuevos: +(cuenta.msNuevos / n).toFixed(3), hechos: cuenta.nuevos, maxVivos: cuenta.maxVivos, maxMs: +cuenta.maxMs.toFixed(1), guardados: fotos.size, megas: +((puntos * 4) / 1048576).toFixed(1) }; if (cero) Object.assign(cuenta, { fotogramas: 0, msPintar: 0, msNuevos: 0, nuevos: 0, maxVivos: 0, maxMs: 0 }); return r; }
+export function coste(cero = false) { const n = cuenta.fotogramas || 1, r = { fotogramas: cuenta.fotogramas, pintar: +(cuenta.msPintar / n).toFixed(3), nuevos: +(cuenta.msNuevos / n).toFixed(3), antes: +(cuenta.msAntes / n).toFixed(3), hechos: cuenta.nuevos, maxVivos: cuenta.maxVivos, maxMs: +cuenta.maxMs.toFixed(1), guardados: fotos.size, megas: +((puntos * 4) / 1048576).toFixed(1) }; if (cero) Object.assign(cuenta, { fotogramas: 0, msPintar: 0, msNuevos: 0, msAntes: 0, nuevos: 0, maxVivos: 0, maxMs: 0 }); return r; }
 export function limpiar() { vivos.length = 0; balas = []; marcas = []; antes.clear(); }

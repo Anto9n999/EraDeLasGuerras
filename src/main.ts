@@ -18316,8 +18316,13 @@ const altosFX = new Map<string, number>();
 function altoFX(u: Unidad): number { const k = u.tipo + (u.rareza ?? '') + '/' + (u.var ?? ''); let a = altosFX.get(k); if (a === undefined) { try { a = alS(sprUnidad(u, 'reposo', 0)); } catch { a = 16; } altosFX.set(k, a); } return a * (u.tipo === 'jefe' ? 1.5 : ESCALA_BESTIA[u.tipo] ?? 1) * (HO.variante(u.var)?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1); }
 function efectosCombate(dt: number) {
   const px = en3D() ? Math.max(2, Math.round(2 * esc3())) : Math.max(1, Math.round(cam.s / TS)), va = cam.s >= 9 && !(en3D() && lejos3) && (en3D() || !v3dPide);
-  FX.mirar(va ? { ctx, W: cam.W, H: cam.H, px, a: (x, y) => aPantalla(cam, x, y), alto: altoFX } : null, cam.x, cam.y);
-  FX.tic(dt, estado.mil, estado.rey, estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined);
+  FX.mirar(va ? { ctx, W: cam.W, H: cam.H, px, a: (x, y) => aPantalla(cam, x, y), alto: altoFX, corre: (id) => { const q = desliz.get(id); if (!q) return null; const f = Math.max(0, q.t / DESLIZ_S) ** 1.5; return [q.dx * f, q.dy * f]; } } : null, cam.x, cam.y);
+  const pz = estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined, r = estado.rey;
+  FX.tic(dt, estado.mil, r, pz);
+  if (va && estado.modo === 'rey' && cadaRato('cercaFX', () => estado.mil.unidades.some((u) => Math.abs(u.x - r.x) < 7 && Math.abs(u.y - r.y) < 7 && C.hostiles('rey', u)))) { // hay pelea: el próximo golpe se va dibujando ya
+    const g = pz?.golpe ?? GOLPE_BASE, [vx, vy] = g.forma === 'disparo' ? miraRey : apuntar(miraRey, g.alcance).v, fuerte = comboT > 0 && comboN === 1 && g.forma !== 'disparo' && !RPG.esVara(pz?.tipo);
+    FX.prepara({ rey: r, ang: Math.atan2(vy, vx), pieza: pz, golpe: fuerte ? { ...g, alcance: g.alcance * 1.12 } : g, efectos: pz?.efectos, espejo: ladoTajo > 0, fuerte });
+  }
 }
 /** Flecha en el borde de la pantalla hacia la horda cuando no se ve. */
 /** v0.99.117: flecha dorada hacia la batalla o guarnición de la historia activa. */
@@ -19710,7 +19715,7 @@ IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: l
     mar: { puertos: () => M.islas().filter(PL.esPuertoLibre).map((l) => ({ x: l.x, y: l.y, rx: l.rx, ry: l.ry, n: PL.nombrePuerto(l) })), piratasYa: () => { piratasT = MAR.ESPERA_PIRATAS; }, tesoros: (r: number) => MAR.tesorosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) },
     pasosCerca: (r = 60) => pasosCerca(r), maravillas: (x0: number, y0: number, x1: number, y1: number) => MV.sitiosEn(x0, y0, x1, y1, transitable, M.escaleraEn), accion: () => accion(), duenosPasos: () => refrescarPasos().then(() => [...duenosPasos.values()]),
     alianza: () => refrescarAlianzas().then(refrescarChatAlianza).then(() => ({ alianzas, miembros, invitaciones, chat: chatAl })),
-  }, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
+  }, fx: FX, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
   truco: (a: string) => truco(a), taberna: () => tabernaActiva()?.l ?? null, tabernaDe: (i: string, d: HIS.Donde) => tabernaHistoria(i, d), consejo: () => [!!consejoActivo(), !!consejoCercaRey()], tienda: () => tiendaActiva()?.t ?? null, almacen: () => almacenActivo()?.q ?? null, templo: () => temploActivo()?.q ?? null, temploLibre: () => temploLibreCerca(), esAdmin, probarCodigoAdmin, abrirTrucos,
   sel: (id: number | null) => seleccionar(id), avanzarEra: () => E.avanzarEra(estado.eco, estado.ciudad!), abrirReinos, asaltar: (i = 0) => asaltar(red.lista()[i]), miFuerza, miDefensa,
   estacion: (e: CL.Estacion | null) => { climaForzado.estacion = e ?? undefined; climaT = 0; },
