@@ -12,8 +12,8 @@ const pct = (v: number) => Math.round(Math.max(0, Math.min(1, v || 0)) * 100);
 export const barra = (v: number, tono: Tono = 'oro', texto = '') => `<span class="brr ${tono}"><i style="width:${pct(v)}%"></i>${texto ? `<b>${texto}</b>` : ''}</span>`;
 /** color según lo bueno que sea (0–1) */
 export const tonoDe = (v: number): Tono => (v >= 0.6 ? 'bien' : v >= 0.3 ? 'aviso' : 'mal');
-/** icono, nombre, valor y barra en una placa; `nota` va debajo, pequeña */
-export const medidor = (m: { ico: string; nombre: string; valor: string; v?: number; tono?: Tono; nota?: string }) => `<div class="med"><img src="${m.ico}" alt=""><span><small>${m.nombre}</small><b>${m.valor}</b></span>${m.v === undefined ? '' : barra(m.v, m.tono ?? tonoDe(m.v))}${m.nota ? `<em>${m.nota}</em>` : ''}</div>`;
+/** icono (dirección de imagen o signo con dibujo propio), nombre, valor y barra en una placa; `nota` va debajo, pequeña */
+export const medidor = (m: { ico: string; nombre: string; valor: string; v?: number; tono?: Tono; nota?: string }) => `<div class="med">${/^(data:|\.?\/|https?:)/.test(m.ico) ? `<img src="${m.ico}" alt="">` : `<i class="med-i">${m.ico}</i>`}<span><small>${m.nombre}</small><b>${m.valor}</b></span>${m.v === undefined ? '' : barra(m.v, m.tono ?? tonoDe(m.v))}${m.nota ? `<em>${m.nota}</em>` : ''}</div>`;
 export const medidores = (l: Parameters<typeof medidor>[0][]) => `<div class="meds">${l.map(medidor).join('')}</div>`;
 /** La ficha de lo elegido: dibujo grande, nombre, texto y botones */
 export const fichaDe = (img: string, nombre: string, sub: string, texto: string, pie = '') => `<div class="fic"><span class="fic-h">${img}</span><div><b>${nombre}</b>${sub ? `<small>${sub}</small>` : ''}<p>${texto}</p></div>${pie ? `<div class="fic-pie">${pie}</div>` : ''}</div>`;
