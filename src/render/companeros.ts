@@ -7,10 +7,10 @@ import { figuraAnimal } from './figuras/indice';
 const FAUNA: Partial<Record<IdComp, keyof typeof FICHAS>> = { lobo: 'lobo', zorro: 'zorro_artico', halcon: 'halcon', lagarto: 'lagarto_cornudo', nutria: 'nutria', salamandra: 'salamandra' };
 const PROPIOS: Partial<Record<IdComp, () => Dib>> = {
   dragon: () => ({ ...FICHAS_BESTIAS.dragon_fuego }),
-  automata: () => ({ ...FICHAS.lobo, c1: '#c8902c', c2: '#f2d680', c3: '#5a3a1a' }),
+  automata: () => ({ ...FICHAS.lobo, c1: '#c8902c', c2: '#f2d680', c3: '#5a3a1a', r: ['orejas'] }),
 };
 const cache = new Map<IdComp, HTMLCanvasElement[]>();
 export function spriteComp(id: IdComp): HTMLCanvasElement[] {
   let c = cache.get(id); if (c) return c;
-  const f = FAUNA[id]; c = f ? spriteF[f]! : figuraAnimal(id === 'dragon' ? 'dragoncillo' : 'lobo', PROPIOS[id]!()); cache.set(id, c); return c;
+  const f = FAUNA[id]; c = f ? spriteF[f]! : figuraAnimal(id === 'dragon' ? 'dragoncillo' : 'lobo_laton', PROPIOS[id]!()); cache.set(id, c); return c;
 }

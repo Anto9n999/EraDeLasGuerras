@@ -4197,6 +4197,7 @@ function dibujarFauna() {
   if (cam.s < 1.5) return;
   const w = cam.W / 2 / cam.s, h = cam.H / 2 / cam.s, ms = performance.now(), cerca = estado.mil.navegando ? faunaCercaRey(FM.RADIO_E).find((x) => FM.ESPECIES[x.especie].cazable) : null;
   for (const a of faunaEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h)) {
+    if (!visto(a.x, a.y)) continue; // como los de tierra: bajo la niebla no se ven
     const [sx, sy] = aPantalla(cam, a.x, a.y), k = cam.s / 8, luego = { ...a }; FM.mover(luego, ahoraMar() + 0.3); // mira hacia donde nada
     pintarFaunaMar(ctx, a.especie, sx, sy, k, luego.x >= a.x ? 1 : -1, ms, a.ax); // figuras de verdad, a ras de agua (antes, rectángulos)
     if (cerca && a.clave === cerca.clave && cam.s >= 2) rotulo(`${FM.ESPECIES[a.especie].nombre} (E: ${FM.ESPECIES[a.especie].domable && !FM.motivoNoDomar(estado.fauna, a, B.hayPlaza(estado.establo, estado.eco)) ? 'domar' : 'cazar'})`, sx, sy - 14 * k, 11, '#c8f0ff');
