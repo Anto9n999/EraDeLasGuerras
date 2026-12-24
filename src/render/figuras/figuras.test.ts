@@ -55,6 +55,7 @@ describe('figuras del mapa', () => {
     }
     expect(mal).toEqual([]); expect(caras.size).toBeGreaterThan(80);
   }, 60000);
+  it('ni el autómata de latón ni la serpiente marina pierden un píxel', async () => { const { FICHAS } = await import('../criaturas'); expect(await malos((I) => [['laton', () => I.figuraAnimal('lobo_laton', { ...FICHAS.lobo, r: ['orejas'] })], ['serpiente_mar', () => I.figuraAnimal('serpiente_mar', { ...FICHAS.serpiente, alto: 5, r: ['aleta-alta', 'cobra'] })]])).toEqual([]); }, 60000);
   it('ningún soldado toca el borde', async () => { const { HUMANOS } = await import('./tropas'); expect(await malos((I) => Object.entries(HUMANOS).map(([n, t]) => [n, () => I.figuraHumana(t)]))).toEqual([]); }, 60000);
   it('ningún saurio ni asaltador toca el borde', async () => { const { SAURIOS } = await import('./tropas'); expect(await malos((I) => Object.entries(SAURIOS).map(([n, t]) => [n, () => I.figuraSaurio(t)]))).toEqual([]); }, 60000);
   it('ningún jinete ni montura toca el borde', async () => { const { MONTADOS } = await import('./montados'); expect(await malos((I) => Object.entries(MONTADOS).map(([n, t]) => [n, () => I.figuraMontada(t)]))).toEqual([]); }, 60000);

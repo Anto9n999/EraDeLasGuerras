@@ -43,6 +43,8 @@ function estela(c: HTMLCanvasElement, arma: Arma, alto: number, ZF: number) {
   else return c;
   g.putImageData(im, 0, 0); return c;
 }
+/** a los jefes (dibujos de más de tantos píxeles de alto) les pega medio ejército a la vez: si el destello fuera blanco entero, no se les vería en toda la pelea */
+const GRANDE = 150;
 /** todas las poses distintas, en el orden en que suelen hacer falta */
 const POSES = ['reposo,0', 'reposo,2', ...Array.from({ length: 8 }, (_, i) => 'andar,' + i / 2), 'ataque,0', 'ataque,1', 'ataque,2', 'ataque,3', 'herido,0', 'herido,1', 'muerte,0', 'muerte,1', 'muerte,2', 'muerte,3'];
 /** Los que se pueden pedir por su nombre. */
@@ -62,7 +64,7 @@ export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8,
     else {
       c = marcarVis(sinHundir(() => dib(a, a === 'muerte' && f === 3 ? 2 : f)), vis);
       if (a === 'ataque' && f === 1) estela(c, arma, alto, u);
-      if (a === 'herido') tinte(c, f ? (r, g, b) => [Math.min(255, r * 0.8 + 70), g * 0.7, b * 0.7] : () => [255, 255, 255]);
+      if (a === 'herido') tinte(c, f ? (r, g, b) => [Math.min(255, r * 0.8 + 70), g * 0.7, b * 0.7] : c.height > GRANDE ? (r, g, b) => [r * 0.6 + 102, g * 0.6 + 102, b * 0.6 + 102] : () => [255, 255, 255]);
       if (a === 'muerte' && f === 3) tinte(c, (r, g, b) => [r * 0.7, g * 0.62, b * 0.62]);
     }
     m.set(k, c); return c;
