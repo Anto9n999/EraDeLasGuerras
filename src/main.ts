@@ -20420,7 +20420,7 @@ function panelEsperanza(eco: Economia) {
   return `<h3>Esperanza, animales y oficios raros</h3>
     <div class="dato">🕯 Esperanza ${barra(e.esperanza, '#9fdc7a')} <b>${Math.round(e.esperanza)}</b> · 🔥 Descontento ${barra(e.descontento, '#e0562a')} <b>${Math.round(e.descontento)}</b> <small>· esperanza ≥80: +3 % producción y oro; descontento ≥85 con poca esperanza: abandonos</small></div>
     <div class="dato">🦎 Bestias de trabajo <b>${ta.n}</b> (producción +${Math.round((ta.prod - 1) * 100)} %, comen ${coma(ta.comidaPorMin, 1)}/min) <small>· domestica animales y construye establos o corrales</small></div>
-    <div class="dato">🐾 Mascotas: <b>${ms.gatos}</b> gatos-lagarto (menos plagas) · <b>${ms.perros}</b> perros guardianes (menos robos)</div>
+    <div class="dato">🐾 Mascotas: <b>${ms.gatos}</b> ${ms.gatos === 1 ? 'gato-lagarto' : 'gatos-lagarto'} (menos plagas) · <b>${ms.perros}</b> ${ms.perros === 1 ? 'perro guardián' : 'perros guardianes'} (menos robos)</div>
     <div class="dato">🧙 Profesiones raras (alquimistas, cartógrafos, domadores, relojeros): oro +${coma(bo.oro * 100, 1)} % · producción +${coma(bo.prod * 100, 1)} %</div>`;
 }
 function entCoa(eco: Economia): COA.Ent {
@@ -20430,7 +20430,7 @@ function entCoa(eco: Economia): COA.Ent {
 function panelNeutrales() {
   const k = estado.emerg.neu; if (!k.visibles) return '';
   const filas = k.aldeas.slice(0, k.visibles).map((a) => {
-    if (a.abandonada > 0) return `<div class="dato">🏚 <b>${a.nombre}</b> abandonada · vuelven colonos en ${Math.ceil(a.abandonada / 60)} min</div>`;
+    if (a.abandonada > 0) return `<div class="dato">🏚 <b>${a.nombre}</b> · aldea abandonada · vuelven colonos en ${Math.ceil(a.abandonada / 60)} min</div>`;
     const t = NEU.tributo(a);
     return `<div class="dato">${a.anexada ? '🏘' : '🛖'} <b>${a.nombre}</b> · ${a.pob} vecinos · lealtad <b>${Math.round(a.lealtad)}</b>/100${a.guardia > 0 ? ` · 🛡 guardia ${Math.ceil(a.guardia / 60)} min` : ''}${a.anexada ? ` · tributo +${coma(t.oro, 1)} oro/min` : ''}
       <button class="mini" data-neu="ayudar:${a.id}">🎁 Ayudar</button> <button class="mini" data-neu="proteger:${a.id}">🛡 Proteger</button>${a.anexada ? '' : ` <button class="mini" data-neu="anexar:${a.id}">🏴 Anexionar</button>`}</div>`;
@@ -20578,8 +20578,8 @@ function pintarCiudadania() {
     <div class="dato">🔥 Incendios activos <b>${estado.emerg.incendios.length}</b> · edificios quemados ${estado.emerg.quemados} · 🚒 potencia de bomberos <b>${coma(EM.potencia(eco, 'bomberos'), 1)}</b></div>
     <div class="dato">🦹 Delincuencia <b>${Math.round(estado.emerg.crimen)} %</b> (${EM.delincuentes(estado.emerg, eco.poblacion)} delincuentes) · robado ${Math.round(estado.emerg.robado)} oro · 👮 policía <b>${coma(EM.potencia(eco, 'comisaria'), 1)}</b> · detenidos ${estado.emerg.detenidos}</div>
     <div class="dato">🤒 Enfermos <b>${Math.round(estado.emerg.enfermos * 100)} %</b> · 🏥 hospitales <b>${coma(EM.potencia(eco, 'hospital'), 1)}</b></div>
-    <div class="dato">📍 Casas bien atendidas: 🚒 <b>${Math.round(EM.atendidas(eco, 'bomberos') * 100)} %</b> · 👮 <b>${Math.round(EM.atendidas(eco, 'comisaria') * 100)} %</b> · 🏥 <b>${Math.round(EM.atendidas(eco, 'hospital') * 100)} %</b></div>
-    <div class="dato">⏱ Llegada media a las casas: 🚒 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'bomberos'))}</b> · 👮 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'comisaria'))}</b> · 🏥 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'hospital'))}</b></div>
+    <div class="dato">📍 Casas bien atendidas: bomberos <b>${Math.round(EM.atendidas(eco, 'bomberos') * 100)} %</b> · policía <b>${Math.round(EM.atendidas(eco, 'comisaria') * 100)} %</b> · hospital <b>${Math.round(EM.atendidas(eco, 'hospital') * 100)} %</b></div>
+    <div class="dato">⏱ Llegada media a las casas: bomberos <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'bomberos'))}</b> · policía <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'comisaria'))}</b> · hospital <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'hospital'))}</b></div>
     <p class="nota">Construye Parque de bomberos, Comisaría y Hospital (menú «Emergencias»): cada uno mejora con la era. Cada servicio tiene un RADIO DE EFICACIA: con toda su fuerza hasta la mitad, cada vez menos hasta el borde y casi nada más allá; las casas lejanas necesitan otro servicio cerca. Las CENTRALES (Central de bomberos, Jefatura de policía, Hospital general) llegan el doble de lejos y tienen muchos más agentes.</p>` },
     { id: 'justicia', ico: I('candado'), nombre: 'Justicia', dato: `${em.jus.presos} presos`, html: () => paneldetectives(eco) + panelJusticia(eco) },
     { id: 'peligros', ico: I('muro'), nombre: 'Peligros', html: () => panelCalamidades(eco) + panelSitio() + panelEscombros() },
