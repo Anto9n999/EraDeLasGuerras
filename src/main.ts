@@ -86,6 +86,7 @@ import { calentarRey, fichaRey, fotoRey, PIES as PIES_REY, type AnimRey, type Re
 import { deco, crearTodo, rey as spritesRey, PIELES_REY, TS, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as VEC from './render/vecinos';
 import { figuraReySaurio } from './render/figuras/indice';
+import * as CRR from './render/figuras/carros';
 import { OBRA_W, OBRA_H } from './render/personas';
 import * as BS from './juego/blason';
 import { conNieve as spriteNevado } from './render/fachadasCasas';
@@ -5298,26 +5299,25 @@ function dibujarRecado(r: RC.Recado) {
   const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 65 : 85) + r.id) % 4 : -1, r.ropa, r.id, VC.claseVecino(r.id * 7 + 2, E.eraDe(estado.eco), false, r.nino), r.nino);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
+  const lleva = (q: CRR.Objeto, x: number, y: number) => pintaCarga(CRR.objeto(q), sx, sy, k, x, y, CRR.OBJ, CRR.OBJ); // colgado de la mano (figuras/carros.ts)
   dibujarBocadillo('r' + r.id, sx, sy, k);
   if (r.nec === 'ronda') { // sereno: farol que se balancea y su luz
     const g = Math.sin(t / 250 + r.id) * 1.2;
-    R2('#3a2a1a', 3, -12, 1, 5); R2('#f2c230', 2.5 + g * 0.3, -8, 2, 3); R2('#fff3c4', 3 + g * 0.3, -7.5, 1, 1.5);
+    lleva('farol', 4 + g * 0.3, -2.6);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(sx + 3 * k, sy - 7 * k, 0, sx + 3 * k, sy - 7 * k, 22 * k); gr.addColorStop(0, 'rgba(255,200,100,0.35)'); gr.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - 20 * k, sy - 30 * k, 46 * k, 46 * k); ctx.restore();
     return;
   }
   if (r.fase === 'alli') {
     const g = Math.floor(t / 400 + r.id) % 2;
     if (r.nec === 'fe') R2('#ffe9a0', -1, -20 - g, 2, 2); // reza
-    else if (r.nec === 'ocio') { R2('#c8a060', 3, -10 + g, 3, 4); R2('#fff3c4', 3, -11 + g, 3, 1); } // jarra en alto
-    else if (r.nec === 'agua') { R2('#6a4a2a', 3, -6 + g, 4, 4); R2('#5ab4e8', 3.5, -6 + g, 3, 1.5); } // llenando el cubo
+    else if (r.nec === 'ocio') lleva('jarra', 4.4, -5 + g); // jarra en alto
+    else if (r.nec === 'agua') lleva(g ? 'cubo' : 'cubo_vacio', 4.6, 0); // llenando el cubo
     else if (r.nec === 'visita') { if (g) { R2('#ffffff', 2, -21, 7, 4); R2('#ffffff', 3, -17, 1, 1); R2('#5a4a3a', 3, -19.5, 1, 1); R2('#5a4a3a', 5, -19.5, 1, 1); R2('#5a4a3a', 7, -19.5, 1, 1); } } // charlando en la puerta
-    else { R2('#b8864a', -4, -8, 8, 4); } // eligiendo en el puesto
+    else lleva('cesta', 0, -2.4); // eligiendo en el puesto
     return;
   }
   if (r.fase !== 'vuelta') return;
-  if (r.nec === 'agua') { R2('#6a4a2a', 3, -7, 4, 5); R2('#5ab4e8', 3.5, -7, 3, 1.5); R2('#8a92a0', 3, -9, 4, 1); }
-  else if (r.nec === 'comida') { R2('#7a5228', -4, -9, 8, 4); R2('#e0b060', -3, -10, 3, 2); R2('#c03028', 0, -10, 2, 2); R2('#6fae3c', 2, -10, 2, 1); }
-  else if (r.nec === 'fe') R2('#e8dcc0', 3, -10, 2, 4);
+  if (r.nec === 'agua') lleva('cubo', 4.4, -1); else if (r.nec === 'comida') lleva('cesta', 0, -2.4); else if (r.nec === 'fe') lleva('vela', 3.8, -3.4);
 }
 /** v0.99.379: cuánta gente se simula en la calle según lo sobrado que vaya el equipo. */
 const topeGente = () => (monitor.nivel === 'sobrado' ? 220 : monitor.nivel === 'normal' ? 140 : 80);
@@ -5481,20 +5481,12 @@ function dibujarCamion(t: IND.Camion) {
   if (t.estado === 'libre') return;
   const [sx, sy] = aPantalla(cam, t.x, t.y);
   if (sx < -40 || sy < -40 || sx > cam.W + 40 || sy > cam.H + 40) return;
-  const dir = AN.direccion(t) ?? 0, k = Math.max(1, cam.s / TS) * 0.9, horiz = dir === 2 || dir === 3, izq = dir === 3;
-  const R2 = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
-  R2('rgba(0,0,0,0.25)', -9, -1, 18, 3);
-  const carga = t.carga ? COLOR_MERC[t.carga.m] : '#6a5a48';
-  if (horiz) {
-    const f = izq ? -1 : 1, X = (x: number, w: number) => (izq ? -x - w : x);
-    R2('#20180f', X(-9, 18), -9, 18, 9); R2(carga, X(-8, 10), -8, 10, 6); R2('#3a3a42', X(-8, 10), -3, 10, 1); // caja
-    R2('#20180f', X(1, 8), -10, 8, 10); R2('#b8322e', X(2, 6), -9, 6, 6); R2('#bfe0ff', X(6 * f > 0 ? 5 : 5, 2), -8, 2, 3); // cabina
-    for (const x of [-6, 5]) { R2('#20180f', X(x, 4), -3, 4, 4); R2('#6a6a72', X(x + 1, 2), -2, 2, 2); }
-    if (Math.floor(performance.now() / 160) % 2) R2('rgba(200,200,200,0.55)', X(-11, 3), -12, 3, 3);
-  } else {
-    R2('#20180f', -4, -16, 8, 17); R2(carga, -3, -15, 6, 9); R2('#20180f', -4, dir === 1 ? -16 : -6, 8, 6); R2('#b8322e', -3, dir === 1 ? -15 : -5, 6, 4);
-    R2('#20180f', -5, -13, 1, 4); R2('#20180f', 4, -13, 1, 4); R2('#20180f', -5, -3, 1, 4); R2('#20180f', 4, -3, 1, 4);
-  }
+  pintaCarro(CRR.carro('camion', dir3D(AN.direccion(t) ?? 0), Math.floor(performance.now() / 110 + t.x * 3) & 3, t.carga ? COLOR_MERC[t.carga.m] : null), sx, sy, Math.max(1, cam.s / TS) * 0.9);
+}
+/** un carro o camión (figuras/carros.ts) con su sombra, pisando en (sx, sy) */
+function pintaCarro(spr: HTMLCanvasElement, sx: number, sy: number, k: number) {
+  const w = CRR.CARRO_W * k, h = CRR.CARRO_H * k, a = ctx.imageSmoothingEnabled; ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy - 0.6 * k, 9 * k, 2.4 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.imageSmoothingEnabled = w < spr.width - 2; ctx.drawImage(spr, Math.round(sx - w / 2), Math.round(sy + 0.5 * k - h), Math.round(w), Math.round(h)); ctx.imageSmoothingEnabled = a;
 }
 function dibujarTransportista(t: E.Transportista) {
   if (t.estado === 'libre') return;
@@ -5535,15 +5527,8 @@ function dibujarCiudadano(p: Ciudadano) {
   if (s < 8) { ctx.fillStyle = fiel && asp!.ropa ? asp!.ropa : ROPA[p.ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return; }
   // v1.4: con una cochera, parte de los porteadores van en vehículo (según la era)
   if (p.ropa % 3 === 0 && s >= 8 && estado.eco.edificios.some((b) => b.tipo === 'cochera' && b.obra <= 0)) {
-    const era = E.eraDe(estado.eco), k2 = s / TS; // v0.99.158: a escala
-    const col = ['#c8955a', '#9a6b3c', '#8e96a4', '#d8b040', '#7fe0ff'][Math.min(4, era - 1)];
-    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(sx - 7 * k2, sy - 1 * k2, 14 * k2, 2.4 * k2);
-    ctx.fillStyle = '#20180f'; ctx.fillRect(sx - 8 * k2, sy - 8 * k2, 16 * k2, 7 * k2);
-    ctx.fillStyle = col; ctx.fillRect(sx - 7 * k2, sy - 7 * k2, 14 * k2, 5 * k2);
-    ctx.fillStyle = '#2a2a30'; ctx.fillRect(sx - 6 * k2, sy - 2 * k2, 3 * k2, 3 * k2); ctx.fillRect(sx + 3 * k2, sy - 2 * k2, 3 * k2, 3 * k2);
-    if (era === 2) { ctx.fillStyle = '#e8dcc0'; ctx.fillRect(sx + 7 * k2, sy - 9 * k2, 5 * k2, 5 * k2); } // buey
-    if (era === 3) { ctx.fillStyle = 'rgba(240,240,240,0.7)'; ctx.fillRect(sx - 6 * k2, sy - 12 * k2, 3 * k2, 3 * k2); } // humo
-    return;
+    const v = p.vuelta ? -1 : 1, vx = (bx - ax) * v, vy = (by - ay) * v, d = dir3D(Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 2 : 3) : vy > 0 ? 0 : 1);
+    pintaCarro(CRR.carro(CRR.carroEra(E.eraDe(estado.eco)), d, Math.floor(performance.now() / 130 + p.ropa) & 3, p.vuelta ? null : ['#d9c04a', '#9a6b3c', '#b3a796', '#c8506a'][p.ropa % 4]), sx, sy, s / TS); return;
   }
   // como el Rey: 16×16, mira hacia donde anda (de ida o de vuelta) y alterna los pies
   let dx = bx - ax, dy = by - ay;
