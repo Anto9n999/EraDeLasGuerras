@@ -21,11 +21,11 @@ export interface Tajo { forma: FormaGolpe; alcance: number; min: number; ancho: 
 function mediaLuna(t: Trama, V: Vista, a: Tajo, p: number, o: { half: number; R: Rampa; grueso: number; tonos: number; radio: number; corona: number; E: Rampa; atras: number; alto?: number; banda?: number }) {
   const inv = aSuelo(V), cab = lim(p / 0.5), h = sale(cab), cola = lim((p - 0.18 - o.atras) / 0.8) ** 1.4, alto = o.alto ?? PECHO, s = a.espejo ? -1 : 1, b: Borde = a.gesto.borde, R = o.R, ciclo = o.half >= 3;
   const TR = R.map(tono), TE = o.E.map(tono), rM = (o.radio * 1.25) ** 2, rm = (o.radio * 0.2) ** 2, dx = Math.cos(a.dir), dy = Math.sin(a.dir), cm = o.half < 1.5 ? Math.cos(o.half) - 0.05 : -2;
-  const arco = o.half * 2, H = h * arco, C = cola * arco, px = 1 / Math.hypot(V.ux, V.uy); if (H <= C) return;
+  const arco = o.half * 2, H = h * arco, C = cola * arco, px = 1 / Math.hypot(V.ux, V.uy), larga = ciclo || o.grueso > px * 8; if (H <= C) return;
   t.pinta((x, y) => {
     const [gx, gy] = inv(x, y + alto), r2 = gx * gx + gy * gy; if (r2 > rM || r2 < rm) return 0; const r = Math.sqrt(r2); if (gx * dx + gy * dy < cm * r) return 0;
     let an = giroA(Math.atan2(gy, gx) - a.dir) * s; if (ciclo && an < -Math.PI) an += TAU; const d = an + o.half; if (d < C || d > H) return 0;
-    const v = (d - C) / (H - C + 1e-6), pq = Math.min(1, (H - d) * r / Math.max(px * 3.5, o.grueso * 0.85)), punta = pq * (2 - pq), per = Math.sin(Math.min(1, v * 1.12) * Math.PI * 0.5) ** 1.3 * Math.sqrt(punta); // fina en la cola, gorda junto al filo
+    const v = (d - C) / (H - C + 1e-6), pq = Math.min(1, (H - d) * r / Math.max(px * 3.5, o.grueso * (larga ? 2 : 0.85))), punta = larga ? pq ** 1.7 : pq * (2 - pq), per = Math.sin(Math.min(1, v * 1.12) * Math.PI * 0.5) ** 1.3 * Math.sqrt(punta); // fina en la cola, gorda junto al filo; las vueltas enteras y los tajos gordos acaban en punta larga
     let R0 = o.radio, w = o.grueso * per * lim(1.25 - p * 0.7, 0.3, 1);
     const an10 = d * r / px;
     if (b === 'dientes') R0 -= Math.abs(((an10 / 6) % 1) - 0.5) * 0.17; else if (b === 'viento') w *= 0.86 + 0.14 * Math.sin(an10 * 0.35); else if (b === 'vapor') R0 -= (azar(Math.floor(an10 / 5), 3) * 0.13); else if (b === 'gancho') w *= 0.65 + 0.75 * v * v; else if (b === 'estrella') w *= 0.7 + (v > 0.75 ? 0.75 : 0);
