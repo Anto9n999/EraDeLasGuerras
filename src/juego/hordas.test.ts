@@ -48,4 +48,8 @@ describe('v0.99.438 plurales', () => {
   it('los de los ejércitos', () => {
     expect(['incursor de la ceniza', 'caudillo de la ceniza', 'chamán', 'dragón', 'capataz', 'guardia', 'lancero montado'].map(HO.plural)).toEqual(['incursores de la ceniza', 'caudillos de la ceniza', 'chamanes', 'dragones', 'capataces', 'guardias', 'lanceros montados']);
   });
+  it('el adjetivo también va en plural, y lo que no cambia se queda', () => {
+    expect(['saurio saqueador', 'raptor', 'espadachín', 'salamandra gris', 'gran autómata', 'cazasombras', 'buque fantasma de la sal', 'águila gigante'].map(HO.plural))
+      .toEqual(['saurios saqueadores', 'raptores', 'espadachines', 'salamandras grises', 'grandes autómatas', 'cazasombras', 'buques fantasma de la sal', 'águilas gigantes']);
+  });
 });

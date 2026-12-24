@@ -14919,7 +14919,7 @@ function pintarEjercito(forzar = false) {
 }
 
 // ---------------- v0.41: informes de batalla ----------------
-const listaBajas = (r: Record<string, number>) => Object.entries(r).map(([t, k]) => `${k} ${(C.DEFU[t as TipoU]?.nombre ?? t).toLowerCase()}`).join(', ');
+const listaBajas = (r: Record<string, number>) => Object.entries(r).map(([t, k]) => { const n = (C.DEFU[t as TipoU]?.nombre ?? t).toLowerCase(); return `${k} ${k > 1 ? HO.plural(n) : n}`; }).join(', ');
 function resumenInforme(i: C.Informe) {
   const nv = Object.values(i.vencidos).reduce((a, k) => a + k, 0), nc = Object.values(i.caidos).reduce((a, k) => a + k, 0);
   const t = i.resultado === 'victoria' ? '¡Victoria!' : i.resultado === 'derrota' ? 'Derrota' : 'Escaramuza';
