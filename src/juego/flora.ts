@@ -6,6 +6,7 @@ import { azar, T, ampliarTerreno, heredarDensidad, SUELO_SUBT } from '../mundo/m
 import { FAUNA, type IdFauna } from './fauna';
 import type { Estacion } from './clima';
 import { rarezaDe } from './descubrimiento';
+import { plural } from './hordas';
 import { PLANTAS_NORTE } from './vidaPolar';
 import { PLANTAS_Z5 } from './vidaZ5';
 import { PLANTAS_ZONAS } from './vegetacionZonas';
@@ -358,4 +359,12 @@ export function produccionGranja(animales: IdFauna[]): Partial<Record<IdItem, nu
   const o: Partial<Record<IdItem, number>> = {};
   for (const a of animales) { const p = PRODUCE_ITEM_GRANJA[a]; if (p) o[p[0]] = (o[p[0]] ?? 0) + p[1]; }
   return o;
+}
+
+/** Lo que se pesa o se vierte no lleva plural: «+3 carne», «+2 miel». */
+const SIN_PLURAL = /^(miel|carne|leche|lana|cuero|pescado|ámbar|grasa|trigo|polvo|rocío|cecina|abono)\b/;
+/** Para los premios: «1 poción de vida», «2 pociones de vida», «3 huevos». */
+export function conCantidad(id: IdItem, n: number): string {
+  const nom = ITEMS[id].nombre.toLowerCase();
+  return `${n} ${n === 1 || nom.split(' ')[0].endsWith('s') || SIN_PLURAL.test(nom) ? nom : plural(nom).replace(/^liquenes/, 'líquenes')}`;
 }

@@ -8151,7 +8151,7 @@ function arsenalReyHtml(nv: number) {
 function darPremio(p: DR.Premio): string[] {
   const eco = estado.eco, c = estado.ciudad, cap = c ? E.capacidad(eco, c) : 1e9, out: string[] = [];
   for (const k of E.RECURSOS) { const v = p.rec[k]; if (!v) continue; eco.rec[k] = k === 'oro' ? eco.rec[k] + v : Math.min(Math.max(cap, eco.rec[k]), eco.rec[k] + v); out.push(`<img src="${iconoRecurso[k]}" alt=""> +${v} ${E.NOMBRE_RECURSO[k].toLowerCase()}`); }
-  for (const [id, n] of p.items) if (id in FL.ITEMS) { FL.dar(estado.mochila, id as FL.IdItem, n); out.push(`${FL.ITEMS[id as FL.IdItem].icono} +${n} ${FL.ITEMS[id as FL.IdItem].nombre.toLowerCase()}`); }
+  for (const [id, n] of p.items) if (id in FL.ITEMS) { FL.dar(estado.mochila, id as FL.IdItem, n); out.push(`${FL.ITEMS[id as FL.IdItem].icono} +${FL.conCantidad(id as FL.IdItem, n)}`); }
   if (p.xp) { ganarXp(p.xp); out.push(`⭐ +${p.xp} de experiencia`); }
   const pz = AR2.piezaDeCofre(p.rareza, estado.reino.forjadas ?? []); // v0.99.64: armas y armaduras del Rey en los cofres
   if (pz) out.push(darPiezaRey(pz.id));
@@ -16769,7 +16769,7 @@ function recogerPlanta(p: PlantaViva): boolean {
   A.sonar('botin', 0.5, 150); A.tintineo('recoger', dbl ? 1.25 : 1);
   JG.estallido(p.x + 0.5, p.y + 0.3, 12, JG.COLOR.hojas, 3, { g: 2, vida: 0.8, t: 0.16, arriba: 1.5, giro: true });
   JG.flotar(p.x + 0.5, p.y - 0.6, botin.map(([it, n]) => `+${n} ${FL.ITEMS[it].icono}`).join(' '), '#c8ff9a');
-  avisar(`${FL.PLANTAS[p.id].nombre}: ${botin.map(([it, n]) => `+${n} ${FL.ITEMS[it].nombre.toLowerCase()}`).join(', ')}`, 'bien');
+  avisar(`${FL.PLANTAS[p.id].nombre}: ${botin.map(([it, n]) => `+${FL.conCantidad(it, n)}`).join(', ')}`, 'bien');
   guardar();
   return true;
 }
@@ -17332,7 +17332,7 @@ function cazar(a: AnimalVivo): boolean {
   A.sonar('botin'); A.tintineo('recoger', 0.9);
   JG.estallido(a.x, a.y - 0.4, 14, [...JG.COLOR.polvo, ...JG.COLOR.sangre], 4, { g: 5, vida: 0.6, t: 0.18 }); JG.sacudir(0.12);
   JG.flotar(a.x, a.y - 1.4, botin.map(([it, n]) => `+${n} ${FL.ITEMS[it].icono}`).join(' ') || '¡Cazado!', '#ffe0b0');
-  avisar(`Has cazado ${FA.FAUNA[a.id].nombre.toLowerCase()}: ${estado.ciudad ? `+${FA.textoCaza(a.id)} · ` : ''}${botin.map(([it, n]) => `+${n} ${FL.ITEMS[it].nombre.toLowerCase()}`).join(', ')}. Volverá en unos minutos.`, 'bien');
+  avisar(`Has cazado ${FA.FAUNA[a.id].nombre.toLowerCase()}: ${estado.ciudad ? `+${FA.textoCaza(a.id)} · ` : ''}${botin.map(([it, n]) => `+${FL.conCantidad(it, n)}`).join(', ')}. Volverá en unos minutos.`, 'bien');
   firmaMochila = '';
   guardar();
   return true;
