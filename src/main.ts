@@ -6657,7 +6657,7 @@ function cambiarModo(m?: 'rey' | 'aerea') {
   if (!estado.ciudad) { estado.modo = 'aerea'; return; }
   if ((m ?? (estado.modo === 'rey' ? 'aerea' : 'rey')) === 'aerea' && bloqueada('vista')) return;
   estado.modo = m ?? (estado.modo === 'rey' ? 'aerea' : 'rey');
-  if (estado.modo === 'rey') { irAlRey(); colocando = null; if (pintandoCamino) alternarCaminos(false); if (campoDe !== null) elegirCampos(null); /* con las calles abiertas el Rey se quedaba sin palanca */ /* v0.99.211: en la vista RPG no se construye */ zoomObjetivo = ZOOM_RPG; /* v0.99.215: cámara de RPG, cerca del Rey */ } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
+  if (estado.modo === 'rey') { irAlRey(); if (seleccion !== null) seleccionar(null); colocando = null; if (pintandoCamino) alternarCaminos(false); if (campoDe !== null) elegirCampos(null); /* con las calles abiertas el Rey se quedaba sin palanca */ /* v0.99.211: en la vista RPG no se construye */ zoomObjetivo = ZOOM_RPG; /* v0.99.215: cámara de RPG, cerca del Rey */ } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
   actualizarBotones();
 }
 /** C / Inicio: lleva la cámara al Rey. La vista solo cambia con la V (v0.18). */
@@ -11065,7 +11065,7 @@ function dibujar3D(dt: number) {
     const borde = 420 * e; tarea.sort((a, b) => b.h - a.h); let x = 0, y = 0, fila = 0, falta = false;
     for (const q of tarea) {
       if (x + q.w > 2048) { x = 0; y += fila; fila = 0; } if (y + q.h > altoLam) { falta = true; continue; } const cx = x, cy = y; x += q.w; fila = Math.max(fila, q.h);
-      const kf = q.f ?? 1, k = { x: q.x ?? NaN, y: q.y ?? NaN, ax: cx + Math.round(q.w / 2), ay: cy + q.h - q.baja, f: kf }; let fuera = false; // fuera de la pantalla: no gasta celda celda = k; g.save(); g.beginPath(); g.rect(cx, cy, q.w, q.h); g.clip();
+      const kf = q.f ?? 1, k = { x: q.x ?? NaN, y: q.y ?? NaN, ax: cx + Math.round(q.w / 2), ay: cy + q.h - q.baja, f: kf }; let fuera = false; /* fuera de la pantalla: no gasta celda */ celda = k; g.save(); g.beginPath(); g.rect(cx, cy, q.w, q.h); g.clip();
       MP.ponerProyeccion(cam, (a, b) => { if (Number.isNaN(k.x)) { k.x = a; k.y = b; if (!q.o.rey) { const [X, Y] = v.aPantalla(a, b); if (X < -borde || Y < -borde || X > cam.W + borde || Y > cam.H + borde) { fuera = true; k.ax = k.ay = -9e3; } } } return [k.ax + (a - k.x) * q.s, k.ay + (b - k.y) * q.s]; }); // el primer punto que pide es donde pisa
       conCamara(g, { x: cam.x, y: cam.y, s: q.s, W: 2048, H: 2048 }, q.o.f); g.restore(); celda = null; if (fuera || Number.isNaN(k.x)) { x = cx; continue; }
       const pie = q.o.ed || q.o.cas ? (HU3(q.o, c)) : 0, s3 = q.o.vuela ? v.aire(k.x, k.y) : v.sitio(k.x, k.y - pie); if (salto && q.o.rey) s3[2] = SAL.alturaSalto(Math.min(1, salto.t / salto.dur), v.sitio(salto.x0, salto.y0)[2], v.sitio(salto.x1, salto.y1)[2], 26); L.push({ rey: q.o.rey, x: s3[0], y: s3[1], z: s3[2], r: [cx, cy, q.w, q.h], ax: Math.round(q.w / 2) / kf, ay: (q.baja + q.sube) / kf, w: q.w / kf, h: q.h / kf }); if (q.o.p) sombra.push(s3);
@@ -11638,11 +11638,13 @@ function dibujarRey() {
     const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa; // v0.99.75: la armadura puesta tiñe la ropa
     const sprR = spritesReyAsp(sk, ropaA, eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null)[dirRey()], tj = estado.mil.rey.tajo ?? 0, spr = tj > 0 && !B.montura(estado.establo) ? ANM.fotograma(sprR, 'ataque', Math.min(3, Math.floor((1 - tj / 0.22) * 4))) : r.moviendo || B.montura(estado.establo) ? sprR[fr] : ANM.fotograma(sprR, 'reposo', ANM.fotogramaReposo(performance.now() / 1000, 0)); // v0.99.20: colores propios; v0.99.276: quieto, respira
     const k = Math.max(1, s / TS);
-    const mont = B.montura(estado.establo);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.beginPath();
-    ctx.ellipse(rx, ry, (mont ? 9 : 5) * k, 2 * k, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const mont = B.montura(estado.establo), vadea = !!mont && !volador(mont.especie) && RPG.nadando(M.tipoEn(r.x, r.y), !!estado.mil.navegando); // la bestia, con el agua por la barriga
+    if (!vadea) {
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, (mont ? 9 : 5) * k, 2 * k, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     let alto = 0;
     const nav = !!estado.mil.navegando;
     if (nav) inclinar(rx, ry, r.x, r.y); // el barco y quien va dentro se mecen con las olas
@@ -11655,11 +11657,17 @@ function dibujarRey() {
       const sube = vuela ? 6 + Math.sin(performance.now() / 300) * 1.5 : 0;
       ctx.save();
       const km = k * escalaMontura(mont.especie);
-      ctx.translate(Math.round(rx), Math.round(ry - (alS(bs) + sube) * km + k));
+      const bajo = vadea ? Math.round(bs.height * 0.4) : 0, hundido = (alS(bs) * bajo) / bs.height; // filas del dibujo que quedan bajo el agua
+      ctx.translate(Math.round(rx), Math.round(ry - (alS(bs) + sube - hundido) * km + k));
       if (reyMiraIzq) ctx.scale(-1, 1);
-      ctx.drawImage(bs, Math.round((-anS(bs) / 2) * km), 0, Math.round(anS(bs) * km), Math.round(alS(bs) * km));
+      ctx.drawImage(bs, 0, 0, bs.width, bs.height - bajo, Math.round((-anS(bs) / 2) * km), 0, Math.round(anS(bs) * km), Math.round((alS(bs) - hundido) * km));
       ctx.restore();
-      alto = Math.round((alS(bs) * (asientoDe(bs) ?? ASIENTO[mont.especie] ?? 0.5) + sube) * km);
+      if (vadea) { // ondas alrededor de la barriga
+        const t = performance.now() / 1000, an = anS(bs) * km * 0.38; ctx.save(); ctx.strokeStyle = 'rgba(230,245,255,0.75)'; ctx.lineWidth = Math.max(1, k * 0.8);
+        for (let i = 0; i < 2; i++) { const f = (t * 0.7 + i * 0.5) % 1; ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.ellipse(rx, ry, an + f * 7 * k, (2.5 + f * 2.5) * k, 0, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.restore();
+      }
+      alto = Math.round((alS(bs) * (asientoDe(bs) ?? ASIENTO[mont.especie] ?? 0.5) + sube - hundido) * km);
     }
     if (dashT > 0) { // estela de la esquiva
       ctx.save(); for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.3 / i; ctx.drawImage(spr, Math.round(rx - 8 * k - dashX * i * 5 * k), Math.round(ry - 15 * k - alto - dashY * i * 5 * k), Math.round(16 * k), Math.round(16 * k)); } ctx.restore();
