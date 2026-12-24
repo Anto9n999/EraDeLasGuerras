@@ -19697,6 +19697,23 @@ function hud() {
 
 /** Botón contextual (E) y barra de captura. */
 let textoAccion = '';
+/** Texto del botón de acción para el puerto libre, el pecio, la fauna del mar, el tributo de los topos y el pozo de mina:
+ *  sin él, en el móvil no había forma de usarlos (el botón no salía o decía «Pescar»). */
+function textoMarYPozo(): string {
+  const r = estado.rey;
+  if (M.enSubt(r.x, r.y) && TOPO.vivo(estado.z5.topo) && !TOPO.enTregua(estado.z5.treguaTopo, RLJ.ahora())) {
+    const p = plazasTopo().find((q) => !TOPO.conquistada(estado.z5.topo, q.clave) && Math.hypot(q.x - r.x, q.y - r.y) < TOPO.radio(q) + 10);
+    if (p) return tributoPedido && RLJ.ahora() - tributoPedido <= 6000 ? 'Pagar el tributo a los topos (E)' : 'Hablar con el heraldo de los topos (E)';
+  }
+  const l = puertoCerca(); if (l) return `Entrar en ${PL.nombrePuerto(l)} (E)`;
+  if (estado.mil.navegando) {
+    const p = NF.cerca(estado.nauf, r.x, r.y); if (p) return estado.nauf.buceo ? `Los buzos bajan: ${Math.ceil(estado.nauf.buceo.t)} s` : `Bajar los buzos al pecio de ${p.nombre} (E)`;
+    const a = faunaCercaRey(FM.RADIO_E).find((x) => FM.ESPECIES[x.especie].cazable);
+    if (a) { const d = FM.ESPECIES[a.especie]; return `${d.domable && !FM.motivoNoDomar(estado.fauna, a, B.hayPlaza(estado.establo, estado.eco)) ? 'Domar' : 'Cazar'}: ${d.nombre.toLowerCase()} (E)`; }
+  }
+  const pz = pozosListos().find((b) => Math.hypot(r.x - (b.x + 1.5), r.y - (b.y + 1.5)) <= 3.5);
+  return pz ? (pz.colonia === undefined ? 'Bajar en el montacargas (E)' : 'Subir en el montacargas (E)') : '';
+}
 function pintarAccion() {
   const m = estado.mil, r = estado.rey, btn = $('b-accion'), cap = $('captura');
   if (m.captura) {
@@ -19717,6 +19734,7 @@ function pintarAccion() {
     const chs = charlaCerca();
     if (hordaActiva && salonCercaRey()) t = 'Refugiarte en el castillo (E)';
     else if (chs) t = `Hablar con ${SGD.NOMBRE_ACTOR[ACTOR_NPC(chs.ps)]} (E)`; // v0.99.376
+    else if (textoMarYPozo()) t = textoMarYPozo(); // E075: antes que «Pescar», igual que en accion()
     else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()} (E)`;
     else if (al) t = '🚨 Defender la mina (E)';
     else if (cas) t = cas.e.enCasa ? `👑 Entrar en tu salón del trono: audiencia con ${cas.h.dama.nombre} (E)` : `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
