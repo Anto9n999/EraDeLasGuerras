@@ -13630,7 +13630,7 @@ function actualizarCombate(dt: number) {
     if (asaltoHis) { asaltoHis = false; aplicarPasoHistoria(HIS.asaltoAcabado(estado.emerg.his, saqueoJ, ctxHistoria())); } // v0.99.119
     TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : 6); if (!saqueoJ) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40
     hazana('horda');
-    { const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan), quien = cl ? `el clan ${cl.nombre}` : 'una horda de saurios'; anotarCronica(saqueoJ ? 'saqueo' : 'horda', quien); } // v0.99.36
+    anotarCronica(saqueoJ ? 'saqueo' : 'horda', estado.mil.horda.quien ?? 'una horda de saurios'); // v0.99.36 (E065: horda.clan ya es el de la siguiente)
     { // v0.99.4: premio por defender y racha de defensas perfectas
       const oro = Math.round(HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco)) * (1 + ED.efectos(estado.edictos).premioHorda));
       if (oro) { finDicho = true; estado.eco.rec.oro += oro; avisar(`🛡 ¡Horda rechazada${muertosHorda ? `! Pero han muerto ${muertosHorda === 1 ? 'un vecino' : `${muertosHorda} vecinos`}: más torres y soldados los habrían salvado` : ', defensa perfecta!'}${muertosHorda ? '.' : ''} El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${coma(1 + 0.25 * Math.min(8, estado.cronica.racha - 1))})` : ''}.`, 'bien'); }
@@ -16179,17 +16179,17 @@ function pintarImperios() {
   };
   const tarjeta = (d: IM.ImperioDef) => {
     const r = estado.imperios[d.id], cap = IM.capital(d), dist = Math.round(Math.hypot(cap.x - r0.x, cap.y - r0.y)), pers = enPersona(d);
-    const act = IM.actitud(d, r), tregua = r.treguaHasta > ahora ? ` · 🕊 tregua ${Math.ceil((r.treguaHasta - ahora) / 60000)} min` : '';
+    const vencido = IM.sometido(estado.influencia, d.id), act = IM.actitud(d, r), tregua = r.treguaHasta > ahora ? ` · 🕊 tregua ${Math.ceil((r.treguaHasta - ahora) / 60000)} min` : '';
     const acciones = (['regalo', 'paz', 'comercio', 'alianza', 'tributo', 'romper', 'guerra'] as IM.AccionImp[]).map((a) => {
       const no = IM.motivoNo(a, d, r, ahora, pers);
-      if (d.actitud === 'hostil' && a !== 'tributo') return '';
+      if ((d.actitud === 'hostil' && a !== 'tributo') || (a === 'tributo' && vencido)) return ''; // E066: sin capital no ataca, no hay nada que pagar
       if (no && (a === 'guerra' || a === 'romper' || a === 'tributo' || (a === 'alianza' && r.pacto === 'ninguno') || (a === 'comercio' && r.pacto === 'ninguno'))) return '';
       const coste = IM.costeAccion(a, d, nv, r, pers), falta = !no && estado.eco.rec.oro < coste ? 'Te falta oro.' : '';
       return `<button class="mini ${no || falta || a === 'guerra' || a === 'romper' ? '' : 'primario'}" data-imp="${d.id}" data-acc="${a}" ${no || falta ? 'disabled' : ''} title="${no || falta || ''}">${NOMBRE_ACCION[a]}${coste ? ` (${coste} oro)` : ''}</button>`;
     }).join(' ');
     const boda = MAT.casada(estado.emerg.mat, d.id); // v0.99.121: ya no hay botón de boda (las esposas salen de los modos historia); las bodas de partidas antiguas se siguen viendo
     const bodaTxt = boda ? `<span class="nota">💍 Boda real${boda.heredero ? ' · 👶 heredero' : ` · heredero en ${Math.max(1, Math.ceil((MAT.NACE_T - boda.desde) / 60))} min`}</span>` : '';
-    const resp = d.oleadas ? `<div class="nota" style="color:var(--mal)">☠ Responsable de las oleadas que atacan tu ciudad · poder ${Math.round(r.poder)} %. Recházalas para debilitarlo; o págale tributo / pide la paz.</div>` : '';
+    const resp = !d.oleadas ? '' : vencido ? '<div class="nota" style="color:var(--bien)">Has tomado su capital: ya no puede enviarte oleadas.</div>' : `<div class="nota" style="color:var(--mal)">☠ Responsable de las oleadas que atacan tu ciudad · poder ${Math.round(r.poder)} %. Rechaza ${IM.RECHAZOS_TREGUA} seguidas y pedirá una tregua; también puedes pagarle tributo o tomar su capital.</div>`;
     const mios = IM.poblados_en_influencia(estado.influencia, d.id), tot = IM.poblados(d).length;
     return `<div class="imp-ficha"><div class="imp-cab"><span class="cas-h">${BLI.imgBlason(d.id, d.color, 64)}</span><div><b>${d.nombre}</b><p>«${d.lema}»</p><div class="causas"><span class="${act === 'hostil' ? 'no' : act === 'amistoso' ? 'si' : 'gris'}">${EMOJI_ACTITUD[act].replace(/^\S+ /, '')}</span><span class="gris">${d.vocacion === 'militar' ? 'Militar' : 'Comercial'}</span><span class="${r.pacto === 'ninguno' ? 'gris' : 'si'}">${IM.NOMBRE_PACTO[r.pacto]}</span></div></div></div>
       ${PMN.medidores([
@@ -16276,6 +16276,8 @@ $('dlg-imperios').addEventListener('click', (e) => {
   if (no) return avisar(no, 'mal');
   const coste = IM.costeAccion(a, d, E.tierCastillo(estado.ciudad.nivel), r, pers);
   if (estado.eco.rec.oro < coste) return avisar('Te falta oro.', 'mal');
+  if (a === 'guerra' && !confirm(`¿Declarar la guerra a ${d.nombre}? La relación baja a -100${r.pacto === 'ninguno' ? '' : ' y se rompe vuestro tratado'}, y podrá atacarte.`)) return; // E067
+  if (a === 'romper' && !confirm(`¿Romper el tratado con ${IM.conArticulo(d.nombre)}? La relación baja 30 puntos.`)) return;
   estado.eco.rec.oro -= coste;
   A.sonar('botin');
   avisar(IM.hacer(a, d, r, RLJ.ahora(), pers), a === 'romper' ? 'mal' : 'bien');
