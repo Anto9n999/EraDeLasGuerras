@@ -137,6 +137,7 @@ import * as RR from './juego/recetario';
 import { textoDedo } from './interfaz/textoDedo';
 import { vigilarTeclado } from './interfaz/teclado';
 import { plegarSecciones } from './interfaz/plegarSecciones';
+import { fraseCorta } from './interfaz/frasesCortas';
 import * as IM from './juego/imperios';
 import * as FL from './juego/flora';
 import { crearFlora, spriteP } from './render/flora';
@@ -8826,7 +8827,7 @@ function pintarPanel() {
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato ch" title="Mejora al subir de era"><img src="${iconoUI('engranajes')}" alt="">${esc(me)}</div>`; }
       if (b.tipo === 'taller_amuletos') cuerpo += tallerAmuletosHtml(); // v0.99.313
       if (b.tipo === 'pozo_mina') cuerpo += pozoHtml(b); // v0.99.334
-      if (b.tipo === 'cuerpo_guardia') cuerpo += `<div class="dato">💂 ${estado.mil.unidades.filter((u) => u.guardiaDe === b.id && u.vida > 0).length}/${guardiasDe(b)} guardias · 🧪 elixir: <b>${estado.noche.elixir}</b> dosis · día ${diaReino()}</div><div class="fila"><button class="primario" data-acc="elixir">🧪 Preparar Elixir de la verdad (${costeHtml(NC.COSTE_ELIXIR)}) → ${NC.DOSIS_ELIXIR} dosis</button></div><p class="sub">Con elixir, tus guardias desenmascaran a los cambiapieles (${Math.round(NC.probCaza(estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length) * 100)} % cada noche). Bestiario: ⇧Y.</p><div class="fila">${NC.ORDEN_POCIMAS.map((p) => { const d = NC.POCIMAS[p]; return `<button data-acc="pocima" data-v="${p}" title="${esc(d.desc)}">${d.icono} ${d.nombre} (${costeHtml(d.coste)}) · tienes ${estado.noche.pocimas[p] ?? 0}</button>`; }).join('')}</div><div class="fila">${IF.ORDEN_INF.map((t) => { const d = IF.INFILTRADOS[t]; return `<button data-acc="remedio" data-v="${t}" title="${esc(`Contra el ${d.nombre}: ${d.remedio.desc}`)}">${d.remedio.icono} ${d.remedio.nombre} (${costeHtml(d.remedio.coste)}) · tienes ${estado.noche.rem?.[t] ?? 0}</button>`; }).join('')}</div><p class="sub">Remedios contra los INFILTRADOS (${IF.DOSIS_REMEDIO} noches): 🧂 mimocofre · 🗝 sosias · 🔥 carcoma · ⛲ ahogapozos · 🪩 usurpador. Pócimas (${NC.DOSIS_POCIMA} dosis): la beben solas las noches en que viene su monstruo. 🦉 contra la Bruma ciega · 🐂 contra el Acechador · 🐕 contra los cambiapieles.</p>`;
+      if (b.tipo === 'cuerpo_guardia') cuerpo += `<div class="dato">💂 ${estado.mil.unidades.filter((u) => u.guardiaDe === b.id && u.vida > 0).length}/${guardiasDe(b)} guardias · 🧪 elixir: <b>${estado.noche.elixir}</b> dosis · día ${diaReino()}</div><div class="fila"><button class="primario" data-acc="elixir">🧪 Preparar Elixir de la verdad (${costeHtml(NC.COSTE_ELIXIR)}) → ${NC.DOSIS_ELIXIR} dosis</button></div><p class="sub">Con elixir, tus guardias desenmascaran a los cambiapieles (${Math.round(NC.probCaza(estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length) * 100)} % cada noche). Bestiario: ⇧Y.</p><h3 class="tec-titulo">Pócimas (${NC.DOSIS_POCIMA} dosis)</h3><div class="tropas mini">${NC.ORDEN_POCIMAS.map((p) => { const d = NC.POCIMAS[p]; return `<button class="tropa" data-acc="pocima" data-v="${p}" title="${esc(d.desc)}"><span class="cas-h"><span class="ico-g">${d.icono}</span></span><span><b>${d.nombre}</b><small>Contra: ${NC.NOCTURNOS[d.contra].nombre}</small><small>${costeHtml(d.coste)} · tienes ${estado.noche.pocimas[p] ?? 0}</small></span></button>`; }).join('')}</div><h3 class="tec-titulo">Remedios (${IF.DOSIS_REMEDIO} noches)</h3><div class="tropas mini">${IF.ORDEN_INF.map((t) => { const d = IF.INFILTRADOS[t]; return `<button class="tropa" data-acc="remedio" data-v="${t}" title="${esc(d.remedio.desc)}"><span class="cas-h"><span class="ico-g">${d.remedio.icono}</span></span><span><b>${d.remedio.nombre}</b><small>Contra: ${d.nombre}</small><small>${costeHtml(d.remedio.coste)} · tienes ${estado.noche.rem?.[t] ?? 0}</small></span></button>`; }).join('')}</div>`;
       if (b.tipo === 'farola' || b.tipo === 'casa') cuerpo += `<div class="dato">${LU.textoLuces(eco)}${b.tipo === 'casa' ? (LU.iluminado(lucesCiudad().l, b.x + 1, b.y + 1) ? ' · <b>esta casa tiene luz</b>' : ' · <b>esta casa está a oscuras</b>: pon una farola cerca') : ''}</div>`; // v0.99.11
       if (d.trabajadores && b.asig !== undefined) cuerpo += `<div class="dato trab">${E.puestos(b) <= 8 ? `<span class="puestos">${Array.from({ length: E.puestos(b) }, (_, i) => `<img class="${i < b.asig! ? '' : 'vac'}" src="${IC.urlIcono('obrero') ?? ''}" alt="">`).join('')}</span>` : ''}<button data-acc="trab-" title="Quitar un trabajador" ${b.asig ? '' : 'disabled'}>−</button> <b style="color:${b.asig >= E.puestos(b) ? 'var(--bien)' : 'var(--aviso)'}">${b.asig} / ${E.puestos(b)}</b> <button data-acc="trab+" title="Poner un trabajador" ${b.asig < E.puestos(b) && E.libres(eco) ? '' : 'disabled'}>+</button> <small>trabajando (${E.libres(eco)} libres)</small></div>${d.produce && E.logistica(eco, c, b) < 1 ? `<div class="dato" style="color:var(--mal)">📦 Lejos del almacén: los porteadores rinden ${Math.round(E.logistica(eco, c, b) * 100)}%. Construye un almacén cerca o une con caminos.</div>` : ''}`;
       else if (d.trabajadores) cuerpo += `<div class="dato ch"><img src="${IC.urlIcono('obrero') ?? ''}" alt="">${E.puestos(b)} trabajador${E.puestos(b) === 1 ? '' : 'es'}</div>`;
@@ -14049,10 +14050,10 @@ function panelBiblioteca() {
   const nuevos = E.ORDEN_ED.filter((t) => E.DEF[t].era === n + 1).map((t) => E.DEF[t].nombre).concat(C.ENTRENABLES.filter((t) => C.DEFU[t].era === n + 1).map((t) => C.DEFU[t].nombre));
   return `<div class="eras">${eras}</div>
     <div class="dato">Siguiente: <b>${sig.nombre}</b> — ${sig.lema}</div>
-    <div class="dato">Desbloquea: <b>${nuevos.slice(0, 12).join(', ')}</b>${nuevos.length > 12 ? ` y ${nuevos.length - 12} cosas más` : ''}</div>
     <div class="dato">Requisitos: castillo nivel ${sig.castillo}${sig.requiere ? ` y ${E.DEF[sig.requiere].nombre.toLowerCase()}` : ''}</div>
-    <p class="sub">Ojo: las hordas de cada era son más grandes y traen enemigos nuevos.</p>${textoPolar}
-    <div class="acciones"><button data-acc="avanzar-era" data-test="avanzar-era" class="primario" ${no ? `disabled title="${esc(no)}"` : ''}>Avanzar a la ${sig.nombre}</button><div class="costes">${costeHtml(sig.coste)}</div>${no ? `<div class="dato" style="color:#9a5a20">${no}</div>` : ''}</div>`;
+    <div class="acciones"><button data-acc="avanzar-era" data-test="avanzar-era" class="primario" ${no ? `disabled title="${esc(no)}"` : ''}>Avanzar a la ${sig.nombre}</button><div class="costes">${costeHtml(sig.coste)}</div>${no ? `<div class="dato" style="color:#9a5a20">${no}</div>` : ''}</div>
+    <p class="sub">Las hordas de cada era son más grandes y traen enemigos nuevos.</p>${textoPolar}
+    ${pliegue('era-sig', `Qué trae la ${sig.nombre} (${nuevos.length})`, `<p class="dato">${nuevos.join(' · ')}</p>`)}`;
 }
 /** v0.99.21: armas y armaduras para TODO el ejército (se forjan una vez y se equipan). */
 /** dibujo de las piezas del arsenal cuyo signo no tiene icono propio */
@@ -14833,7 +14834,7 @@ function panelPabellon() {
   const ICON: Record<PRN.Pieza, string> = { ramo: '💐 El ramo', cabeza: '💀 La cabeza', vestido: '👗 El vestido' };
   const filas = PRN.ORDEN_PRINCESAS.map((id) => {
     const p = PRN.PRINCESAS[id], en = e.enc[id];
-    const cab = `<div class="dato" style="overflow:hidden"><img src="${retratoPrincesa(id).toDataURL()}" alt="" width="128" height="128" style="image-rendering:pixelated;border-radius:6px;float:left;margin-right:8px"><b>${p.nombre}</b>, ${p.titulo} <small>(${RH.DEF_HIELO[id].icono} ${RH.DEF_HIELO[id].nombre})</small><br><small>${p.desc}</small><br><small>👑 Como Reina: ${p.textoBono} (consorte: un tercio).</small>`;
+    const cab = `<h4 class="tec-titulo">${p.nombre}</h4><div class="dato" style="overflow:hidden"><img src="${retratoPrincesa(id).toDataURL()}" alt="" width="128" height="128" style="image-rendering:pixelated;border-radius:6px;float:left;margin-right:8px"><b>${p.titulo}</b> <small>(${RH.DEF_HIELO[id].icono} ${RH.DEF_HIELO[id].nombre})</small><br><small>${p.desc}</small><br><small>👑 Como Reina: ${p.textoBono} (consorte: un tercio).</small>`;
     if (c.casada(id)) return `${cab}<br>💍 <b>Es tu esposa.</b></div>`;
     if (!en) { const no = PRN.motivoPedir(e, id, c); return `${cab}<br><button class="mini ${no ? '' : 'primario'}" data-acc="pedir-mano" data-p="${id}" ${no ? 'disabled' : ''}>💌 Pedir su mano</button>${no ? ` <small>${esc(no)}</small>` : ''}</div>`; }
     const piezas = PRN.PIEZAS.map((pz) => {
@@ -14844,7 +14845,7 @@ function panelPabellon() {
     const lugares = (['jardin', 'monstruo'] as const).map((que) => { const l = p[que], pos = posPN(id, que); return `${que === 'jardin' ? '🌸' : '💀'} <b>${l.nombre}</b> (${que === 'jardin' ? 'guardado por ' + PRN.DEF_PRINCESA_ENEMIGOS[l.guardia[0]].nombre.toLowerCase() + 's' : 'aquí vive el ' + PRN.DEF_PRINCESA_ENEMIGOS[p.monstruo.jefe].nombre}): ${l.desc}${pos ? ` 🧭 ${rumboA(pos.x, pos.y)}` : ''}`; }).join('<br>');
     const boda = PRN.encargosHechos(e, id) ? `<div class="acciones"><button class="primario" data-acc="boda-pn" data-p="${id}">💍 Celebrar la boda con ${p.nombre}</button></div>` : '';
     return `${cab}</div>${piezas}<div class="dato"><small>${lugares}</small></div>${boda}`;
-  }).join('<hr>');
+  }).join('');
   return `<h3 class="tec-titulo">❄ Las princesas del norte</h3><p class="sub">Rendir su reino fue una muestra de fuerza, no un sometimiento: ellas deciden. Solo escuchan a un Rey con <b>sangre real de las historias</b> (${e.sangre ? '✔' : '✘'} una princesa de un modo historia ha sido tu Reina) y con <b>al menos ${PRN.ESPOSAS_HISTORIA_MIN} princesas de los modos historia</b> en su harén (tienes ${c.esposasHistoria}). Son las mejores reinas que existen.</p>${filas}`;
 }
 /** v0.99.162: el panel del aeropuerto: la pista y el convoy aéreo. */
@@ -17557,7 +17558,7 @@ function pliegue(k: string, titulo: string, resto: string) { return resto ? `<de
 function plegarTextos(caja: HTMLElement) {
   for (const p of caja.querySelectorAll<HTMLElement>('p.sub, p.nota, .dato > small:only-child')) {
     const t = (p.textContent ?? '').trim(); if (t.length < 135 || p.closest('.carta, details.txt') || p.querySelector('button, select, input, a')) continue;
-    const k = 'txt:' + t.replace(/[\d.,]+/g, '').slice(0, 28), d = document.createElement('details'), s = document.createElement('summary'); let corto = CAV.resumir(t, 110).replace(/\s…$/, ''); if (!/[.!?»]$/.test(corto)) corto += '…';
+    const k = 'txt:' + t.replace(/[\d.,]+/g, '').slice(0, 28), d = document.createElement('details'), s = document.createElement('summary'), corto = fraseCorta(t);
     d.className = 'txt ' + p.className; d.dataset.k = k; d.open = seccionesAbiertas.has(k); s.innerHTML = `<span>${esc(corto)}</span> <u></u>`; p.replaceWith(d); d.append(s, p); p.className = '';
   }
 }
