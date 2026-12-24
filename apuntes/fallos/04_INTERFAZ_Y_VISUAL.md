@@ -246,3 +246,29 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 ### I060 · leve · Biomas muy oscuros o muy parecidos
 - Yermo de ceniza, ciénaga de brea, chatarral y tierra volcánica comparten un marrón casi negro; las criaturas y el Rey se pierden. Glaciar, cascada helada, agujas de hielo, iceberg y montaña de hielo son el mismo azul claro con rayas. **[capturas de unos 50 terrenos a zoom 34]** **Arreglo:** un color propio para cada uno (brea morada, chatarral óxido, ceniza gris clara) y una pieza grande que lo identifique.
 - Muy logrados y fáciles de reconocer: bosque arcano, campos de cristal, tierras rojas, ciénaga, desierto, selva y bosque de pilares.
+
+## H. ¿Lo entiende alguien que no ha jugado nunca?
+
+### Toques para lo más común (contados sobre las pantallas)
+| Qué | PC | Móvil | Nota |
+|---|---|---|---|
+| Construir una casa | 3 (Ciudad, Casa, sitio) | 4 (+ confirmar) | Desde «Tu ciudad pide», 2 y 3. Bien. |
+| Entrenar un lancero | 2 (cuartel, Lancero) | 2 | Si no ves el cuartel, hay que buscarlo por el mapa. |
+| Mejorar el castillo | 2 (castillo, Mejorar) | 2 | Igual: no hay atajo si estás lejos. |
+| Saber por qué baja el ánimo | 3 (Vecinos, Ciudadanos, Ánimo) | 3 | El tanto por ciento ya se ve arriba en PC. |
+| Aprender algo | 3 (Saber, árbol, Aprender) | 3 | «Te conviene ahora» ayuda mucho. |
+| Manejar al Rey | 1 (Rey) | 2 (deslizar la barra, Rey) | Ver I029. |
+
+### I061 · media · Demasiado que leer antes de jugar
+- Un jugador nuevo pasa por portada, nombre del imperio, padres (30 fichas con ventajas), creador del Rey, elegir sitio y un tutorial de 14 pasos. **[captura]**
+- **Arreglo:** un botón «Empezar ya» que lo elija todo al azar en un toque, y el tutorial en 6 pasos (sitio, calle, casa, granja, madera, cuartel); lo demás, cuando toque.
+- En Kingdoms and Castles se coloca el castillo y se juega; en Cities: Skylines los servicios se abren de uno en uno con el tamaño del pueblo. Aquí ya existen los hitos («Primeras chozas»): falta apoyarse más en ellos y menos en ventanas.
+
+### I062 · media · No hay una lista de «qué hago ahora» que lleve al sitio
+- Hay cuatro voces a la vez: tutorial, objetivo, «Tu ciudad pide» y tarjeta del hito, que pueden pedir cosas distintas (en una captura: «entrena 3 soldados», «181 vecinos sin casa» y «Aserradero»). **[captura]**
+- **Arreglo:** una sola tarjeta, ordenada por urgencia, y que al tocarla la cámara vaya al edificio. En Civilization VI hay un único botón, abajo a la derecha, que siempre dice lo siguiente que falta.
+
+### I063 · idea · Atajos que tienen otros juegos y ayudarían
+- Doble clic o botón en la barra para saltar al castillo, al cuartel o al edificio con problemas. No lo he visto.
+- Al pasar el ratón por un recurso, de dónde sale y en qué se va (Civ VI, Cities: Skylines). Hoy se ve el total y el ritmo; el detalle no lo he visto.
+- En modo Rey desaparecen los recursos de arriba: se tala sin ver cuánta madera hay. **[captura]** Dejar al menos cuatro.

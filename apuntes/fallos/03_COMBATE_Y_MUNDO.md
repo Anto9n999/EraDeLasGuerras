@@ -192,6 +192,32 @@ PC del usuario: RTX 3060, navegador Edge, sin límite de fotogramas. Ciudad prep
 - `medirPartes` y `medirDibujo` **no sirven para esto**: miden el dibujo 2D antiguo, no el 3D. Convendría hacerlos medir `dibujar3D` y `dibujarLejos3D`.
 
 ---
+## H. Segunda pasada (0.99.456, 24-12-2026)
+
+**Repaso de los graves en la 0.99.456 (leído en los cambios, no vuelto a jugar):** C001 a C010 siguen igual; ninguno de los cambios hechos desde el móvil toca esas líneas. C017 puede haber mejorado un poco (bucles más baratos en `combate.ts`), sin medir.
+
+### C024 · grave · En las misiones «de incógnito», las torres matan al Rey aunque vaya disfrazado
+- **Qué pasa:** seis capítulos piden vivir de 3 a 5 minutos junto a la taberna de una ciudad hostil. La guardia desaparece, pero las torres siguen disparando.
+- **Comprobado en el juego** (estado preparado, vida real, sin tropas, Rey a pie). Tiempo que aguanta quieto junto a la taberna:
+
+| Ciudad | Rey nuevo (120 de vida) | Rey con 60.000 de experiencia (234) |
+|---|---|---|
+| Ceniza, aldea | 5,5-6 s | 11 s |
+| Ceniza, capital | 5 s | 10 s |
+| Latón, Válruedo | 1,5 s | 3,5 s |
+| Brea, Bettrán | 3 s | 5 s |
+| Brea, capital | 1 s | 2,5 s |
+| Éter, capital | 0,5 s | 2,5 s |
+
+  En las capitales de la Brea y del Éter muere incluso antes de llegar a la puerta.
+- **Consecuencia:** las historias de Ceniza, Latón, Brea, Éter y Corona se atascan. En Puerto Ámbar, que no es hostil, el daño fue 0.
+- **Dónde:** `src/main.ts`, `filtrarIncognito` (15731) quita la guardia, pero `ciudadesEnemigasCerca` (16552) solo excluye la ciudad de las sagas (`plazaInfC`, línea 16568). Que son las torres se deduce de ahí: en la prueba no quedaba ningún enemigo vivo cerca.
+- **Arreglo:** en 16568, excluir también la aldea y la capital de la historia activa si es `rpg` o `mixta` y `reySinEscolta()`, con la misma regla que `filtrarIncognito`.
+- **Comprobar:** Rey sin tropas 60 s junto a la taberna de Betbrea: no debe perder vida.
+
+<!-- fin segunda pasada -->
+
+---
 ## F. Lo que funciona bien
 - Pausa y velocidad con vista aérea: se para y se acelera de verdad.
 - Guardar y cargar con el Rey muerto: conserva la cuenta atrás y reaparece en el castillo.

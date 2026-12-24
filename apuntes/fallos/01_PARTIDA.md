@@ -59,3 +59,22 @@ Solo son apuntes: no se ha tocado `src/`.
 ### P010 · media · Fácil quedarse sin nada de madera al empezar y sin entender por qué
 - Si se cierra la barra de parcelas (Esc) al poner el aserradero, o se eligen casillas sin pulsar «Plantar», el aserradero queda con 3 trabajadores y **0 madera para siempre**. En una prueba así, la ciudad estuvo 15 minutos con 0 de madera, 878 de oro y sin poder construir nada: ni «Próximo» ni el objetivo («Entrena 3 soldados», que también pide madera) lo decían; solo la tarjeta del tutorial, que ya se puede haber saltado. **[jugado con bot, minutos 5-20]**
 - **Arreglo:** al cerrar la barra con huecos, plantar solos los brotes si hay oro (o preguntar); y cuando la madera es 0 y ningún aserradero da, cambiar el objetivo a «Tu aserradero no tiene árboles» con botón que lo abra. Marcar el edificio con su icono de aviso encima.
+
+### P011 · grave · La ofrenda del castillo 3 (obligatorio para la Era 2) es un muro
+- **Qué pasa:** la Era del Hierro exige castillo 3, y su ofrenda pide 5 de cada uno de estos siete: sal gema, azufre, turba, carbón, lignito, cobre nativo y estaño. En la superficie hay vetas de sal gema a 44 casillas de la ciudad (8021,8138), azufre a 144 y turba a 237; de **carbón, lignito, cobre nativo y estaño no hay ninguna a menos de 260**. **[medido con las vetas del mapa]** El resto sale en cuevas, pero al azar: en las **8 cuevas más cercanas** (de 123 a 210 casillas, 576 vetas en total) hay 8 vetas de carbón, 12 de lignito, 9 de cobre y 10 de estaño, repartidas de modo que ninguna cueva tiene las cuatro cosas en cantidad, y cada veta da 1 o 2. **[medido]**
+- Para la ofrenda del castillo 2 (siete tipos comunes) el Rey a pie tardó unos 9 minutos de paseo y gastó casi un pico entero: eso está bien. **[jugado con teclas]** El salto del 2 al 3 es enorme en comparación.
+- Los castillos 4, 5 y 6 piden siete u ocho minerales más cada uno, cada vez más raros: hierro, plata, platino, tungsteno… Son otras tres excursiones de cuevas antes de la Era 3.
+- El estudio de dificultad (`02_DIFICULTAD.md`) no cuenta estas ofrendas, así que sus minutos por era son demasiado optimistas.
+- **Dónde:** `src/juego/ofrendas.ts` 16 (reparte los 100 minerales por orden, sin mirar dónde salen); `src/juego/cuevas.ts` 110 y `generarUno` (qué vetas pone cada cueva).
+- **Arreglo:** (a) pedir 3 o 4 tipos por nivel, no 7; (b) que las dos cuevas más cercanas a la ciudad lleven siempre al menos 3 vetas de cada mineral que pide el siguiente castillo; (c) que el panel del castillo tenga un botón «Llévame» que marque la cueva o veta más cercana de lo que falta; (d) poder comprarlos en el mercado a cambio de oro, que sobra (D004).
+
+### P012 · media · Consejo de la mochila encima de la partida, con todo oscuro
+- **Qué pasa:** en la vista del Rey sale el consejo «Tu Mochila» y la pantalla se oscurece entera hasta que lo cierras o abres la mochila. El Rey sigue andando, nadando y picando a oscuras, y la horda ataca la ciudad mientras tanto. En la prueba estuvo así más de cinco minutos.
+- Además el recuadro amarillo señala el botón **«Palacio»**, no una mochila: con la vista del Rey no hay ningún botón que se llame así y el jugador no sabe qué tocar. **[jugado, capturas 122, 126 y 141]**
+- **Dónde:** `src/juego/tutorial.ts` 43 (`INTROS.mochila`, foco `#b-mochila`).
+- **Arreglo:** en la vista del Rey, no oscurecer: solo la tarjeta. Texto según la vista: «Pulsa U, o Palacio y luego Mochila». Que caduque solo a los 20 segundos.
+
+### P013 · media · Cuando el Rey sale a buscar minerales, sus soldados se van con él y la ciudad se queda sin defensa
+- Con la orden de fábrica «Tropas: te siguen», los lanceros acompañan al Rey a 100 casillas; llega la horda y el informe dice «Derrota: 0 enemigos vencidos, 2 bajas propias». Pasó en dos salidas seguidas. **[jugado, captura 126]**
+- La ofrenda obliga a salir, así que castiga justo a quien hace caso al objetivo. Nada avisa al salir.
+- **Arreglo:** que al alejarse más de 30 casillas la mitad se quede de guardia sola, o que pregunte la primera vez. Con la horda a menos de 3 minutos, aviso «La ciudad se queda sola».
