@@ -4259,7 +4259,7 @@ function pintarPuerto() {
     const no = o.id === 'patente' ? PL.motivoNoPatente(r) : o.id === 'capitan' && yaCap ? 'Ya no queda capitán que venda su trozo aquí.' : oro < coste ? 'No tienes oro suficiente.' : null;
     return `<div class="dato pto-fila"><div><b>${o.nombre}</b> · ${coste} oro<br><small>${o.texto}</small></div><button class="mini${no ? '' : ' primario'}" data-pto="${o.id}" ${no ? `disabled title="${esc(no)}"` : ''}>${no ? esc(no) : 'Comprar'}</button></div>`;
   }).join('');
-  d.innerHTML = `<div class="caja pad-caja"><h3>${esc(PL.nombrePuerto(l))}</h3><p class="sub">Ciudad libre: aquí no manda ningún reino. Mercaderes, contrabandistas y piratas comercian en paz.</p>${htmlFamaPirata()}<div class="pto-filas">${filas}</div><div class="fila"><button data-pto="cerrar">Zarpar</button></div></div>`;
+  d.innerHTML = `<div class="caja pad-caja"><h2>${esc(PL.nombrePuerto(l))}</h2><p class="sub">Ciudad libre: aquí no manda ningún reino. Mercaderes, contrabandistas y piratas comercian en paz.</p>${htmlFamaPirata()}<div class="pto-filas">${filas}</div><div class="fila"><button data-pto="cerrar">Zarpar</button></div></div>`; ponerFranjas();
 }
 function accPuerto(id: string) {
   const l = puertoAbierto, r = estado.piratas;
@@ -7553,6 +7553,7 @@ function montarDock() {
 const avataresGen = new Map<string, string>();
 function avatarGen(p: FAM.Persona): string {
   const k = `${p.id}|${p.vivo}|${p.edad >= 60 ? 'v' : p.edad < 14 ? 'n' : 'a'}|${p.realeza ? 1 : 0}`;
+  if (p.esRey) return retratoRey({ ...estado.reino.aspecto }).toDataURL(); // el que reina, con su retrato de verdad
   let u = avataresGen.get(k); if (u) return u;
   const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d')!;
   const h = (t: string) => { let x = 7; for (const ch of t) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
@@ -18745,7 +18746,8 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const pet = PDE.tarjetas([pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo()].filter((t) => !!t), petAbierta);
+  const icoPide: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
+  const pet = PDE.tarjetas([pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(icoPide[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; }), petAbierta);
   if (!avisoEsposa && pet.includes('data-esposa')) { avisoEsposa = true; if (balanceEnVecinos()) avisar('El Rey no tiene esposa: si muere, se acaba la partida. Mira Vecinos, «Tu ciudad pide».', 'mal'); }
   const prox = htmlProximo();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + edObjetivo() + pet + prox;

@@ -62,7 +62,7 @@ export function animarEscenas() {
 /** Franja ilustrada en la cabecera de cada menú grande (id del menú → escena y altura del dibujo que queda en el centro de la franja, en %: la cara de quien sale). */
 const FRANJAS: Record<string, [string, number]> = {
   'dlg-diario': ['esc_consejo', 45], 'dlg-imperios': ['esc_rei_escudo', 30], 'dlg-panteon': ['esc_templo', 60], 'dlg-mochila': ['esc_tesoro', 28], 'dlg-informes': ['esc_consejo', 45], 'dlg-tren-polar': ['esc_era6', 55],
-  'dlg-caldera': ['esc_dragon', 50], 'dlg-ciudadania': ['esc_mercado', 60], 'dlg-libro': ['esc_escuela', 43], 'dlg-fama': ['esc_victoria', 32], 'dlg-harem': ['esc_boda', 33], 'dlg-fundar': ['esc_fundar', 46],
+  'dlg-caldera': ['esc_dragon', 50], 'dlg-ciudadania': ['esc_mercado', 60], 'dlg-libro': ['esc_escuela', 43], 'dlg-fama': ['esc_victoria', 32], 'dlg-harem': ['esc_boda', 33], 'dlg-fundar': ['esc_fundar', 46], 'dlg-puerto': ['esc_puerto', 50],
   'dlg-reinos': ['esc_caravana', 59], 'dlg-creditos': ['esc_taberna', 53], 'dlg-propuesta': ['esc_consejo', 45], 'dlg-ayuda': ['esc_era2', 31],
 };
 export function ponerFranjas() {
