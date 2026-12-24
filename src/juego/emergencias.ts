@@ -193,19 +193,19 @@ export function efectos(em: Emergencias) {
 }
 
 /** Avanza dt segundos. Devuelve avisos para el jugador. `azar()` debe dar valores en [0,1). */
-export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: boolean, dt: number, azar: () => number, fuegoPosible = true, crimenPosible = true): string[] {
+export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: boolean, dt: number, azar: () => number, fuegoPosible = true, crimenPosible = true, dif: { desgracias: number; avance: number } = { desgracias: 1, avance: 1 }): string[] {
   const av: string[] = [];
   const min = dt / 60;
   // ---- incendios
   // v0.99.4: hasta que no se puede construir el parque de bomberos no prende nada (sería injusto)
   if (fuegoPosible) for (const b of e.edificios) {
     if (!E.activo(b) || em.incendios.some((i) => i.ed === b.id)) continue;
-    if (azar() < riesgoIncendio(e, b) * min) { em.incendios.push({ ed: b.id, f: 20 }); av.push(`🔥 ¡Incendio en ${conEl(b.tipo)}! Construye un parque de bomberos cerca.`); }
+    if (azar() < riesgoIncendio(e, b) * min * dif.desgracias) { em.incendios.push({ ed: b.id, f: 20 }); av.push(`🔥 ¡Incendio en ${conEl(b.tipo)}! Construye un parque de bomberos cerca.`); }
   }
   for (const inc of [...em.incendios]) {
     const b = e.edificios.find((x) => x.id === inc.ed);
     if (!b) { em.incendios = em.incendios.filter((i) => i !== inc); continue; }
-    inc.f += (0.7 - 2.4 * extincion(e, b)) * dt; // v0.99.458 (D019): dos minutos y medio de margen; // sin bomberos crece; con ellos se apaga
+    inc.f += (0.7 * dif.avance - 2.4 * extincion(e, b)) * dt; // v0.99.458 (D019): dos minutos y medio de margen; // sin bomberos crece; con ellos se apaga
     if (inc.f <= 0) { em.incendios = em.incendios.filter((i) => i !== inc); av.push(`🚒 Los bomberos apagan el incendio ${conDe(b.tipo)}.`); continue; }
     if (inc.f >= 60 && azar() < 0.02 * dt) { // salta a un vecino
       const v = e.edificios.find((o) => o.id !== b.id && E.activo(o) && Math.hypot(o.x - b.x, o.y - b.y) < 5 && !em.incendios.some((i) => i.ed === o.id));
@@ -235,8 +235,8 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
   }
   // ---- salud
   const rs = riesgoSalud(e, aguaOk);
-  em.enfermos = Math.max(0, Math.min(1, em.enfermos + Math.sign(rs - em.enfermos) * Math.min(Math.abs(rs - em.enfermos), 0.03 * min)));
-  if (e.poblacion > 25 && E.desbloqueado(e, 'herbolario', 99) && (!e.saber || e.saber.ap.includes('ed:herbolario')) && azar() < 0.015 * (1 - 0.8 * Math.min(1, coberturaMedia(e, 'hospital'))) * min) { em.enfermos = Math.min(1, em.enfermos + 0.2); av.push(`🤒 ¡Brote de peste! ${E.eraDe(e) < 2 ? 'Un herbolario' : 'Un hospital'} ayuda a curar a los enfermos.`); }
+  em.enfermos = Math.max(0, Math.min(1, em.enfermos + Math.sign(rs - em.enfermos) * Math.min(Math.abs(rs - em.enfermos), 0.03 * min * (rs > em.enfermos ? dif.avance : 1))));
+  if (e.poblacion > 25 && E.desbloqueado(e, 'herbolario', 99) && (!e.saber || e.saber.ap.includes('ed:herbolario')) && azar() < 0.015 * (1 - 0.8 * Math.min(1, coberturaMedia(e, 'hospital'))) * min * dif.desgracias) { em.enfermos = Math.min(1, em.enfermos + 0.2); av.push(`🤒 ¡Brote de peste! ${E.eraDe(e) < 2 ? 'Un herbolario' : 'Un hospital'} ayuda a curar a los enfermos.`); }
   const cura = 0.06 * coberturaMedia(e, 'hospital') * min; // v0.99.79: según lo cerca que estén los hospitales
   if (cura > 0) em.enfermos = Math.max(0, em.enfermos - cura);
   if (em.enfermos > 0.35 && azar() < 0.2 * min && e.poblacion > 2) { e.poblacion -= 1; av.push('☠ La enfermedad se cobra una vida.'); }

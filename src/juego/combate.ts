@@ -432,7 +432,7 @@ export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
   /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
-  horda: { proxima: number; oleada: number; clan?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
+  horda: { proxima: number; oleada: number; clan?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
   /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
   ia?: IA.Memoria;
   /** v0.99.249: avisos en el suelo de los ataques de los jefes (se dibujan en main.ts) */
@@ -505,6 +505,13 @@ export const vidaRey = (c: Combate) => REY.vida + (c.reyExtra?.vida ?? 0);
 export const ALCANCE_TORRE = 11;
 /** primera oleada a los 30 minutos de juego y luego una cada 18 (v0.99.458: van con el ritmo de llegada de vecinos) */
 export const PRIMERA_HORDA = 1800, ENTRE_HORDAS = 1080;
+/** v0.99.459 (D012): desde la Era del Vapor una de cada cuatro hordas es grande: más dura y anunciada cinco minutos antes */
+export const hordaGrande = (oleada: number, era: number) => era >= 3 && oleada % 4 === 0;
+export const AVISO_GRANDE = 300, VIDA_GRANDE = 1.6;
+/** vida de los enemigos de una horda (×): sube con la fuerza y un 12 % por era */
+export const vidaHorda = (fuerza: number, era: number, grande = false) => (1 + 0.04 * Math.max(0, fuerza - 5)) * (1 + 0.12 * (era - 1)) * (grande ? VIDA_GRANDE : 1);
+/** v0.99.459 (D013): lo más que crece una horda respecto a la anterior, contando a los que van dentro de los globos */
+export const topeTam = (ultima: number | undefined) => (ultima ? Math.max(ultima + 3, Math.floor(ultima * 1.35)) : Infinity);
 /** paso general de tropas y bestias: las velocidades de las fichas se multiplican por esto (todo iba demasiado deprisa) */
 export const RITMO = 0.48;
 /** ¿ese movimiento va hacia la izquierda de la pantalla? main.ts lo cambia al girar la cámara 3D */
@@ -640,7 +647,7 @@ export interface Entorno {
   /** v0.41: nivel de altura de una casilla (terrazas): desde arriba se pega más fuerte. */
   nivelEn?: (x: number, y: number) => number;
   /** v0.99.30: modo reto «Hordas dobles» (multiplica el tamaño de la horda). */
-  retoHorda?: number;
+  retoHorda?: number; /** v0.99.459 (D020): cada cuánto vienen las hordas (×), según la dificultad */ entreHordas?: number;
   /** v0.99.49: ¿se ve en pantalla esta casilla? (para dejar en reposo a las bestias y guardias que nadie ve) */
   visto?: (x: number, y: number) => boolean;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
@@ -861,15 +868,22 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // --- hordas contra la ciudad ---
   if (ciudad) {
     c.horda.proxima -= dt;
+    if (c.horda.proxima > 0 && c.horda.proxima <= AVISO_GRANDE && c.horda.avisada !== c.horda.oleada + 1 && hordaGrande(c.horda.oleada + 1, env.era ?? 1)) { // v0.99.459 (D012)
+      c.horda.avisada = c.horda.oleada + 1;
+      sucesos.push({ tipo: 'aviso', texto: `Los vigías ven una gran horda: llega en ${Math.ceil(c.horda.proxima / 60)} min y es más dura que las demás. Prepara murallas, torres y tropas.` });
+    }
     const plan = c.horda.proxima <= 0 ? env.planOleada?.(c.horda.oleada + 1) : undefined;
     if (plan?.pospone) c.horda.proxima = plan.pospone;
     else if (c.horda.proxima <= 0) {
-      c.horda.proxima = ENTRE_HORDAS;
+      c.horda.proxima = ENTRE_HORDAS * (env.entreHordas ?? 1);
       c.horda.oleada++;
       const fuerza = Math.min(c.horda.oleada, env.topeOleada ?? Infinity);
       const era = env.era ?? 1;
-      const n = Math.max(2, Math.round(tamHorda(fuerza + (c.horda.extra ?? 0), Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
-      c.horda.extra = undefined;
+      let n = Math.max(2, Math.round(tamHorda(fuerza + (c.horda.extra ?? 0), Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
+      const pedida = c.horda.extra; c.horda.extra = undefined;
+      const grande = hordaGrande(c.horda.oleada, era), fuera = EJS.hordaPropia(plan?.imperio), cuantos = (k: number) => k + (fuera ? 0 : AS.deMas(AS.planAsedio(fuerza, era, k)));
+      if (!pedida) while (n > 2 && cuantos(n) > topeTam(c.horda.ultTam)) n--; // las invasiones y las provocadas vienen como vengan
+      if (!pedida) c.horda.ultTam = cuantos(n);
       // v0.99.246: antes de salir, la horda mira tu ejército y tus defensas, y recuerda cómo le fue la última vez
       const mem = (c.ia ??= IA.nuevaMemoria());
       IA.asentarHorda(mem);
@@ -887,10 +901,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
       if (EJS.hordaPropia(plan?.imperio)) {
         // v0.99.123: si la manda un imperio o reino con ejército propio, la horda son SUS soldados
-        const tipos = EJS.tropa(plan!.imperio, n), m0 = (1 + 0.04 * Math.max(0, fuerza - 5)) * EJS.escalaEra(era);
+        const tipos = EJS.tropa(plan!.imperio, n), m0 = vidaHorda(fuerza, 1, grande) * EJS.escalaEra(era);
         for (const t of tipos) crear(c, t, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan!.imperio, mult: m0 });
         const cuenta: Record<string, number> = {}; for (const t of tipos) cuenta[DEFU[t].nombre] = (cuenta[DEFU[t].nombre] ?? 0) + 1;
-        sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `¡Te ataca un ejército! Lo manda: ${plan!.texto}. Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${v > 1 ? HO.plural(k.toLowerCase()) : k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
+        sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `${grande ? '¡La gran horda! ' : ''}¡Te ataca un ejército! Lo manda: ${plan!.texto}. Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${v > 1 ? HO.plural(k.toLowerCase()) : k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
         sucesos[sucesos.length - 1].texto += notaIA; // v0.99.246
         c.horda.inicial = c.unidades.filter((x) => x.horda && x.vida > 0).length; c.horda.desbandada = false; // v0.99.247
       } else {
@@ -899,10 +913,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         c.horda.clan = HO.siguienteClan(era, Math.random);
         for (const vi of ph.variantes) {
           const v = HO.VARIANTES[vi];
-          crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * (1 + 0.04 * Math.max(0, fuerza - 5)) });
+          crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * vidaHorda(fuerza, era, grande) });
         }
         // v0.99.8: especialistas de asedio: escaladores, transportes voladores con tropas dentro y voladores
-        const pa = AS.planAsedio(fuerza, era, n), ci = HO.CLANES.indexOf(ph.clan), m0 = 1 + 0.04 * Math.max(0, fuerza - 5);
+        const pa = AS.planAsedio(fuerza, era, n), ci = HO.CLANES.indexOf(ph.clan), m0 = vidaHorda(fuerza, era, grande);
         const tropa = ph.variantes.filter((vi) => HO.VARIANTES[vi].papel.id !== 'caudillo');
         for (let i = 0; i < pa.escaladores; i++) crear(c, 'escalador', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
         for (let i = 0; i < pa.arietes; i++) crear(c, 'ariete_saurio', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
@@ -915,7 +929,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const extra = [pa.arietes ? `${pa.arietes} ariete${pa.arietes > 1 ? 's' : ''}` : '', pa.torres ? `${pa.torres} torre${pa.torres > 1 ? 's' : ''} de asedio` : '', pa.escaladores ? `${pa.escaladores} escalador${pa.escaladores > 1 ? 'es' : ''} con escalas` : '', pa.transportes.length ? `${pa.transportes.length} ${DEFU[pa.transportes[0].tipo].nombre.toLowerCase()}${pa.transportes.length > 1 ? 's' : ''} con tropas dentro` : '', pa.voladores.length ? `${pa.voladores[0].n} ${DEFU[pa.voladores[0].tipo].nombre.toLowerCase()}${pa.voladores[0].n > 1 ? 's' : ''} por el aire` : ''].filter(Boolean);
         const jefe = HO.VARIANTES[ph.variantes[0]].papel.id === 'caudillo';
         const quien = plan?.texto ? `¡El clan ${ph.clan.nombre} ataca, enviado por ${plan.texto}!` : `¡El clan ${ph.clan.nombre} ataca!`;
-        sucesos.push({ tipo: 'horda', clan: ph.clan.id, imperio: plan?.imperio, texto: `${quien} 💡 Contra ellos: ${ph.clan.contra}.${jefe ? ` Los guía ${ph.caudillo}.` : ''} Vienen ${HO.resumen(ph)}${extra.length ? `, y además ${extra.join(', ')}` : ''}. ⚠ ${ph.clan.texto.charAt(0).toUpperCase() + ph.clan.texto.slice(1)}.`, desde: { x: sx, y: sy } });
+        sucesos.push({ tipo: 'horda', clan: ph.clan.id, imperio: plan?.imperio, texto: `${grande ? '¡La gran horda! ' : ''}${quien} 💡 Contra ellos: ${ph.clan.contra}.${jefe ? ` Los guía ${ph.caudillo}.` : ''} Vienen ${HO.resumen(ph)}${extra.length ? `, y además ${extra.join(', ')}` : ''}. ⚠ ${ph.clan.texto.charAt(0).toUpperCase() + ph.clan.texto.slice(1)}.`, desde: { x: sx, y: sy } });
         sucesos[sucesos.length - 1].texto += notaIA; // v0.99.246
         c.horda.inicial = c.unidades.filter((x) => x.horda && x.vida > 0).length; c.horda.desbandada = false; // v0.99.247
       }

@@ -70,6 +70,7 @@ import * as HRR from './juego/herramientas';
 import * as BAS from './juego/bosqueAserradero';
 import { arbolVisto, piedraVista } from './tres/arbolSuelto';
 import * as PIE from './juego/piedras';
+import * as DIF from './juego/dificultad';
 import * as HB from './juego/habitantes';
 import * as TP from './juego/transportistas';
 import * as FDO from './juego/fardo';
@@ -559,6 +560,9 @@ type Datos = { t?: number } & Record<string, any>;
 /** v0.99.293: el modo de juego de esta sesión (se elige en la portada; cambiarlo recarga la página). Sin elegir: Mundial. */
 const MODO_JUEGO: MJ.ConfigModo = MJ.leerModo(globalThis.localStorage) ?? { ...MJ.MUNDIAL };
 N.usarMundoCompartido(MJ.usaMundoCompartido(MODO_JUEGO));
+/** v0.99.459 (D020): la dificultad de esta partida; va en la lista de partidas de este navegador, y solo cuenta en Un jugador */
+let difGuardada: DIF.IdDificultad = DIF.normalizarDif(MODO_JUEGO.modo === 'solo' ? MJ.leerPartidas(globalThis.localStorage).find((p) => p.id === MODO_JUEGO.partida)?.dif : undefined);
+const DIFI = () => DIF.dificultad(difGuardada, MODO_JUEGO.modo === 'solo');
 const claveLocal = () => {
   const suf = MJ.sufijoGuardado(MODO_JUEGO); // Un jugador y Privado: su propio guardado en este navegador
   if (suf) return N.cuentaActual() && MODO_JUEGO.modo === 'privado' ? `${CLAVE}.${suf}.${N.cuentaActual()!.uid}` : `${CLAVE}.${suf}`;
@@ -824,6 +828,11 @@ function compartirJefes(dt: number) {
 function avisarTala(x: number, y: number) { if (red.enLinea) red.enviar({ tipo: 'tala', texto: '', datos: [x, y] }); }
 // ---------------- v0.26: día y noche, estaciones y clima ----------------
 const opcionesClima = () => { try { return localStorage.getItem('era.clima') !== 'no'; } catch { return true; } };
+{ // dificultad: solo en Un jugador; se cambia cuando se quiera
+  const s = $<HTMLSelectElement>('op-dif'), pinta = () => { $('op-dif-desc').textContent = DIF.DIFICULTADES[difGuardada].desc; };
+  s.innerHTML = DIF.ORDEN_DIFICULTAD.map((i) => `<option value="${i}">${DIF.DIFICULTADES[i].nombre}</option>`).join(''); s.value = difGuardada; $('op-dif-fila').hidden = MODO_JUEGO.modo !== 'solo'; pinta();
+  s.addEventListener('change', () => { difGuardada = DIF.normalizarDif(s.value); pinta(); guardarIndicePartidas(partidasSolo().map((p) => (p.id === MODO_JUEGO.partida ? { ...p, dif: difGuardada } : p))); avisar(`Dificultad: ${DIFI().nombre}. ${DIFI().desc}`, 'bien'); });
+}
 $<HTMLInputElement>('op-clima').checked = opcionesClima();
 $('op-clima').addEventListener('change', (e) => { try { localStorage.setItem('era.clima', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
 // v0.99.131: las cartas de capítulo del modo historia se pueden quitar
@@ -13495,12 +13504,12 @@ function actualizarCombate(dt: number) {
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
-    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, golpeAlRey, reduccionRey: RT.multDanoRey(estado.retos) * (FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
+    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, golpeAlRey, entreHordas: DIFI().entreHordas, reduccionRey: RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(),
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
-    noche: luzAhora() < 0.35, visto: enCamara, retoHorda: RT.multHorda(estado.retos), iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
+    noche: luzAhora() < 0.35, visto: enCamara, retoHorda: RT.multHorda(estado.retos) * DIFI().horda, iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
     arsenal: { ataque: (o, b, t) => AX.multAtaque(eco, o, b, t), recibe: (t) => AX.multRecibido(eco, t), vel: AX.multVel(eco) }, // v0.99.21
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', RLJ.ahora()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', RLJ.ahora()) ? 1.15 : 1) * (gritoHasta > RLJ.ahora() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
@@ -13639,7 +13648,7 @@ function actualizarCombate(dt: number) {
     else if (s.tipo === 'saqueo') {
       const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
       if (!hordaSaqueadaAviso) { hordaSaqueadaAviso = true; avisar(estadoDefensa().cerrada ? 'Han llegado al castillo. Pon fosos (frenan a los escaladores) y torres (derriban los globos).' : 'Han llegado al castillo sin que nada los pare: cierra la ciudad con murallas y fosos.', 'mal'); } // v0.99.416: los vecinos solo mueren si los pillan en la calle o tiran su casa
-      const sq = FHO.saquear(quedaSaqueo, frac, FHO.dejaDe(estado.mil.horda.oleada)); quedaSaqueo = sq.queda; for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * sq.mult);
+      const sq = FHO.saquear(quedaSaqueo, frac, DIF.dejaCon(FHO.dejaDe(estado.mil.horda.oleada), DIFI())); quedaSaqueo = sq.queda; for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * sq.mult);
       if (performance.now() - saqueoAvisoT > 20000) { saqueoAvisoT = performance.now(); avisar(s.texto, 'mal'); } // v0.99.438: salía diez veces seguidas
       if (s.fuego && c && estado.emerg.incendios.length < 3 + E.eraDe(eco) && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.438: con tope: una horda de 50 quemaba la ciudad entera // v0.99.4: clan de la Ceniza
         const cand = eco.edificios.filter((b) => E.activo(b) && !estado.emerg.incendios.some((i) => i.ed === b.id) && Math.hypot(b.x - c.x, b.y - c.y) < 12);
@@ -13649,10 +13658,10 @@ function actualizarCombate(dt: number) {
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length;
-      const gracia = PB.finGracia(estado.pueblo); if (soltero && estado.pueblo.reloj < gracia) { // v0.99.268: al principio del reinado no se acaba la dinastía
+      const gracia = PB.finGracia(estado.pueblo); if (soltero && (estado.pueblo.reloj < gracia || !DIFI().fin)) { // v0.99.268: al principio del reinado no se acaba la dinastía; en Tranquilo, nunca
         if (c) Object.assign(estado.rey, frenteCastillo(c, 2.6));
         if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
-        avisar(gracia === Infinity ? `El Rey ha caído y se recupera en su castillo. Podrá casarse cuando tengas ${PB.VECINOS_BODA} vecinos: hazlo entonces, porque más adelante, si muere sin esposa, se acaba la partida.` : `El Rey ha caído y se recupera en su castillo. Cásate antes de ${Math.ceil((gracia - estado.pueblo.reloj) / 60)} min: después, si muere sin esposa, se acaba la partida.`, 'mal');
+        avisar(!DIFI().fin ? 'El Rey ha caído y se recupera en su castillo.' : gracia === Infinity ?`El Rey ha caído y se recupera en su castillo. Podrá casarse cuando tengas ${PB.VECINOS_BODA} vecinos: hazlo entonces, porque más adelante, si muere sin esposa, se acaba la partida.` : `El Rey ha caído y se recupera en su castillo. Cásate antes de ${Math.ceil((gracia - estado.pueblo.reloj) / 60)} min: después, si muere sin esposa, se acaba la partida.`, 'mal');
         continue; // lo demás que haya pasado en este instante también cuenta
       }
       if (soltero && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
@@ -18736,6 +18745,12 @@ function pideCrisis(): PDE.Tarjeta | null {
     cuerpo: `<p>${d.texto}</p><div class="pt-dato">${a.suave ? '<b class="bien">Suavizada a la mitad</b>' : `Se suaviza con ${d.textoSuaviza}`}</div>`,
     pie: `<span title="Si no pagas el remedio y aguantas hasta el final">Aguantar <span class="coste"><img src="${iconoRecurso.oro}" alt="oro">+${CR.premioAguantar(E.eraDe(estado.eco))}</span></span><button class="mini primario" data-crisis="1" ${puede ? '' : 'disabled'}>${d.remedio} ${costeHtml(coste)}</button>` };
 }
+/** v0.99.459: se ve venir una riada: se para con sacos de arena */
+function pideRiada(): PDE.Tarjeta | null {
+  const k = estado.emerg.cal; if (!k.riada || k.sacos) return null; const coste = CAL.costeSacos(E.eraDe(estado.eco)), s = Math.max(0, (k.riada - RLJ.ahora()) / 1000);
+  return { id: 'riada', ico: '🌊', nombre: 'Se acerca una riada', reloj: PT.reloj(s), f: Math.min(1, s * 1000 / CAL.AVISO_RIADA), prisa: true, cuerpo: '<p>Si nadie lo para, el agua se llevará parte de la comida y de la madera.</p>',
+    pie: `<button class="mini primario" data-sacos="1" ${E.puedePagar(estado.eco, coste) ? '' : 'disabled'}>Poner sacos ${costeHtml(coste)}</button>` };
+}
 /** El Rey sin esposa: lo que queda para que morir acabe la partida (o que ya puede pasar). */
 function pideDinastia(): PDE.Tarjeta | null {
   const queda = PB.finGracia(estado.pueblo) - estado.pueblo.reloj;
@@ -18778,8 +18793,8 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const icoPide: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
-  const pet = PDE.tarjetas([pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(icoPide[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; }), petAbierta);
+  const icoPide: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
+  const pet = PDE.tarjetas([pideRiada(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(icoPide[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; }), petAbierta);
   if (!avisoEsposa && pet.includes('data-esposa')) { avisoEsposa = true; if (balanceEnVecinos()) avisar('El Rey no tiene esposa: si muere, se acaba la partida. Mira Vecinos, «Tu ciudad pide».', 'mal'); }
   const prox = htmlProximo();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + edObjetivo() + pet + prox;
@@ -18823,6 +18838,11 @@ function clicBalance(e: Event) {
       guardar();
     }
     firmaBalance = ''; balanceT = 0; pintarBalance();
+    return;
+  }
+  if (t.closest('[data-sacos]') && estado.emerg.cal.riada) { // v0.99.459: la riada se para con sacos
+    const coste = CAL.costeSacos(E.eraDe(estado.eco));
+    if (E.puedePagar(estado.eco, coste)) { E.pagar(estado.eco, coste); estado.emerg.cal.sacos = true; avisar('Sacos puestos: la riada no se llevará nada.', 'bien'); A.sonar('construir'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); }
     return;
   }
   if (t.closest('[data-crisis]') && estado.crisis.activa) { // v0.99.33: remedio de la crisis
@@ -18999,7 +19019,7 @@ function partidasSolo(): (MJ.PartidaSolo & { ciudad: string; era: number; t: num
   return MJ.leerPartidas(globalThis.localStorage, legado).map((p) => { const d = leerLocal(`${CLAVE}.solo.${p.id}`); return { ...p, ciudad: d?.ciudad?.nombre ?? '', era: d?.eco?.era ?? 1, t: d?.t ?? 0 }; });
 }
 function guardarIndicePartidas(l: MJ.PartidaSolo[]) {
-  try { localStorage.setItem(MJ.CLAVE_PARTIDAS, JSON.stringify(l.map(({ id, nombre, mapa, semilla, creada }) => ({ id, nombre, mapa, semilla, creada })))); } catch { /* nada */ }
+  try { localStorage.setItem(MJ.CLAVE_PARTIDAS, JSON.stringify(l.map(({ id, nombre, mapa, semilla, creada, dif }) => ({ id, nombre, mapa, semilla, creada, dif })))); } catch { /* nada */ }
 }
 let pintandoModos = 0;
 async function abrirModo(modo: MJ.Modo) {
@@ -19019,6 +19039,7 @@ async function abrirModo(modo: MJ.Modo) {
       <h3>Nueva partida</h3>
       <div class="mapas"><label>${foto('esc_inicio')}<input type="radio" name="mj-mapa-solo" value="actual" checked><b>${MJ.NOMBRE_MAPA.actual}</b><small>El mundo diseñado para empezar</small></label>
         <label>${foto('esc_puerto')}<input type="radio" name="mj-mapa-solo" value="procedural" data-test="solo-mapa-procedural"><b>${MJ.NOMBRE_MAPA.procedural}</b><small>Otro mundo al azar, con las mismas zonas</small></label></div>
+      <label class="casilla elige"><span><b>Dificultad</b><small>Se puede cambiar cuando quieras en Ajustes</small></span> <select id="mj-dif" data-test="mj-dif">${DIF.ORDEN_DIFICULTAD.map((i) => `<option value="${i}"${i === 'normal' ? ' selected' : ''} title="${DIF.DIFICULTADES[i].desc}">${DIF.DIFICULTADES[i].nombre}</option>`).join('')}</select></label>
       <div class="nueva-f"><input id="mj-nombre-partida" type="text" maxlength="24" placeholder="Nombre de la partida" value="Partida ${l.length + 1}" data-test="nombre-partida"><button class="primario" data-mj="solo-nueva" data-test="solo-nueva">Crear partida</button></div>
       <p class="vacio">No necesita conexión: cada partida se guarda aparte en este navegador.</p>`;
     return;
@@ -19078,7 +19099,7 @@ async function accionModo(b: HTMLElement) {
     const l = partidasSolo(), nombre = $<HTMLInputElement>('mj-nombre-partida').value.trim().slice(0, 24);
     const no = MJ.motivoNoNuevaPartida(l, nombre); if (no) return errorModos(no);
     const proc = document.querySelector<HTMLInputElement>('#modos-cuerpo input[name="mj-mapa-solo"]:checked')?.value === 'procedural';
-    const p: MJ.PartidaSolo = { id: MJ.nuevoIdPartida(RLJ.ahora()), nombre, mapa: proc ? 'procedural' : 'actual', semilla: proc ? MJ.nuevaSemilla() : MJ.SEMILLA_MAPA_NUEVO, creada: RLJ.ahora() };
+    const p: MJ.PartidaSolo = { id: MJ.nuevoIdPartida(RLJ.ahora()), nombre, mapa: proc ? 'procedural' : 'actual', semilla: proc ? MJ.nuevaSemilla() : MJ.SEMILLA_MAPA_NUEVO, creada: RLJ.ahora(), dif: $<HTMLSelectElement>('mj-dif').value };
     guardarIndicePartidas([p, ...l]);
     return cambiarModoJuego(MJ.configDePartida(p));
   }
@@ -20122,7 +20143,7 @@ function vidaSocial(dt: number) {
   if (RTM.activa(eco, 'forasteros')) { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
   tickPueblo(paso);
   {
-    const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.hayAgua(eco), paso, Math.random, E.desbloqueado(eco, 'bomberos', estado.ciudad!.nivel) && RTM.activa(eco, 'incendios'), RTM.activa(eco, 'crimen'));
+    const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.hayAgua(eco), paso, Math.random, E.desbloqueado(eco, 'bomberos', estado.ciudad!.nivel) && RTM.activa(eco, 'incendios'), RTM.activa(eco, 'crimen'), DIFI());
     for (const m of av) avisar(m, /apaga|detiene|Un hospital/.test(m) ? 'bien' : 'mal');
     if (RTM.activa(eco, 'crimen')) tickBandas(paso, eco); // v0.99.187
     tickAsaltadores(paso, eco); // v0.99.348
@@ -20146,7 +20167,7 @@ function vidaSocial(dt: number) {
     { // v0.99.85: calamidades prevenibles
       const ci = ciudadCal(eco), k = estado.emerg.cal;
       if (estado.ciudad && !enInicio) {
-        const rc = RTM.activa(eco, 'calamidades') ? CAL.tick(k, ci, paso, RLJ.ahora()) : { avisos: [] as string[] } as ReturnType<typeof CAL.tick>;
+        const rc = RTM.activa(eco, 'calamidades') ? CAL.tick(k, ci, paso, RLJ.ahora(), Math.random, DIFI().desgracias) : { avisos: [] as string[] } as ReturnType<typeof CAL.tick>;
         if (rc.perdida) { eco.rec.comida = Math.max(0, eco.rec.comida * (1 - rc.perdida.comida)); eco.rec.madera = Math.max(0, eco.rec.madera * (1 - rc.perdida.madera)); eco.poblacion = Math.max(1, eco.poblacion - rc.perdida.pob); }
         if (rc.crimen) estado.emerg.crimen = Math.min(100, estado.emerg.crimen + rc.crimen);
         for (const m of rc.avisos) avisar(m, 'mal');

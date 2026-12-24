@@ -240,13 +240,13 @@ Leído y visto en las medidas: `imperios.ts` l. 258: rechazar una horda baja el 
 
 Medido sobre el paquete, novato en 3 semillas: de 33 hordas perdidas a 28, de 72. Ayuda **poco por sí solo**; lo que le falta al novato es tener soldados. Hay que cambiar también el texto «pierde fuerza».
 
-### D012 · grave · Desde la hora 2 las hordas son un paseo para quien se defiende
+### D012 · HECHO en 0.99.459 · grave · Desde la hora 2 las hordas son un paseo para quien se defiende
 Medido, normal: desde la hora 5 llegan entre 26 y 64 enemigos (4.100-9.100 de vida en la semilla 1) y caen en 19-37 s, casi siempre con 0-3 bajas (la peor, 16). No pierde ninguna de las 31 hordas en ninguna de las 3 semillas.
 Causa: el tamaño lo limita `topeOleada` y la vida solo sube con `1 + 0,04·(fuerza − 5)` y el poder, mientras que las tropas cambian de era.
 - PROPUESTO: no más cantidad, sino hordas distintas. A partir de la Era 3, una de cada 4 hordas «grande» (×1,6 de vida, un jefe con nombre y 5 min de aviso) y el resto como hoy. Subir la vida +12 % por era.
 - They Are Billions y Rimworld funcionan así: oleadas normales asumibles y una grande anunciada.
 
-### D013 · media · Salto brusco cuando aparecen los globos y las torres de asedio
+### D013 · HECHO en 0.99.459 · media · Salto brusco cuando aparecen los globos y las torres de asedio
 Medido: el normal ve de 19 a 26 enemigos hasta el minuto 263 y **62 en el 277**, al cambiar de era. Más adelante alternan 26 y 64. Al novato le pasa antes: de 7 enemigos en el minuto 53-67 a **18 en el 81**, y justo ahí empieza a perder.
 Causa (leído): `asedio.ts planAsedio` da un globo por cada 9 atacantes, con 3-6 dentro.
 - PROPUESTO: contar a los que van dentro en el tamaño total, con un aumento máximo del 35 % entre una horda y la siguiente.
@@ -340,7 +340,7 @@ Regla del usuario: todas, las dos cosas.
 | **Inundación** | hasta el 90 % | **nada: se pierde al instante** | **No** |
 | **Peste** | **nada baja la probabilidad del brote** | hospital, herbolario | **No** |
 
-### D019 · A MEDIAS en 0.99.458 (peste y fuego; faltan sequía y plaga repetidas, y el aviso de la inundación) · grave · Cuatro desgracias incumplen la regla y el fuego llega demasiado fuerte
+### D019 · HECHO en 0.99.459 (peste y fuego, en la 0.99.458) · grave · Cuatro desgracias incumplen la regla y el fuego llega demasiado fuerte
 1. **Peste** (`emergencias.ts` l. 239): sale con más de 25 vecinos, un brote cada 67 min de media, pero el primer remedio (herbolario) llega con 82 y el hospital con 114. PROPUESTO: no antes de tener el herbolario; probabilidad 0,015 × (1 − 0,8·cobertura sanitaria).
 2. **Sequía y plaga repetidas**: están en `crisis.ts` y en `calamidades.ts`, y si coinciden se multiplican. PROPUESTO: dejar solo las de `crisis.ts`, que tienen remedio.
 3. **Inundación** (`calamidades.ts` l. 34 y siguientes): quita de golpe el 20 % de comida y el 15 % de madera. PROPUESTO: aviso 60 s antes con un botón para poner sacos (50 de madera × era) que la evita.
@@ -351,7 +351,7 @@ Regla del usuario: todas, las dos cosas.
 
 ## 9. Niveles de dificultad y curva propuesta
 
-### D020 · media · Falta un nivel fácil
+### D020 · HECHO en 0.99.459 · media · Falta un nivel fácil
 Leído: `modos.ts` no tiene dificultad. `retos.ts` tiene 6 reglas, y **todas la hacen más difícil**. El novato medido pierde 24-27 de 31 hordas y no tiene a dónde ir.
 
 | Qué toca | Tranquilo | Normal | Difícil |

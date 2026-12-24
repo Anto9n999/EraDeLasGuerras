@@ -46,6 +46,8 @@ export function planAsedio(oleada: number, era: number, n: number): PlanAsedio {
   return { arietes, torres, escaladores, transportes, voladores };
 }
 
+/** cuántos enemigos añade el plan, contando a los que van dentro de los transportes */
+export const deMas = (p: PlanAsedio) => p.arietes + p.torres + p.escaladores + p.transportes.reduce((a, t) => a + 1 + t.carga, 0) + p.voladores.reduce((a, v) => a + v.n, 0);
 /** Tiempo de trepar una muralla (más con un foso cerca, menos con la tecnología de escalas de la era). */
 export const tiempoTrepa = (fosoCerca: boolean, era: number) => TREPA_MURO * (fosoCerca ? TREPA_FOSO : 1) * (1 - 0.06 * Math.max(0, era - 1));
 

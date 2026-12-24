@@ -19,7 +19,7 @@ export interface ConfigModo {
   partida?: string;
 }
 /** v0.99.294: una partida guardada de Un jugador (índice en este navegador). */
-export interface PartidaSolo { id: string; nombre: string; mapa: TipoMapa; semilla: number; creada: number }
+export interface PartidaSolo { id: string; nombre: string; mapa: TipoMapa; semilla: number; creada: number; /** v0.99.459: dificultad.ts */ dif?: string }
 export const CLAVE_PARTIDAS = 'era.partidas.solo';
 export const MAX_PARTIDAS = 12;
 export const CLAVE_MODO = 'era.modo';

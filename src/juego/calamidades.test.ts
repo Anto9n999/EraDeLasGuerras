@@ -8,7 +8,7 @@ describe('calamidades', () => {
     expect(k.basura).toBeGreaterThan(20); expect(k2.basura).toBe(0);
   });
   it('la protección evita calamidades y se cuentan', () => {
-    const k = C.nuevasCalamidades(); const r = C.tick(k, ciu({}, { fuente: 5 }), 60, 0, (() => { let i = 0; return () => (i++ % 2 ? 0 : 0.01); })());
+    const k = C.nuevasCalamidades(); const r = C.tick(k, ciu({}, { dique: 5 }), 60, 0, (() => { let i = 0; return () => (i++ % 2 ? 0 : 0.01); })());
     expect(k.evitadas + k.sufridas).toBeGreaterThan(0);
     expect(C.prot.sequia(ciu({}, { fuente: 5 }))).toBe(0.9);
     expect(r.avisos.length).toBeLessThanOrEqual(4);
@@ -26,5 +26,14 @@ describe('calamidades', () => {
     const k2 = C.nuevasCalamidades(); for (let i = 0; i < 20; i++) C.tick(k2, ciu({ oro: 10 }, { posada: 3, templo: 2 }), 60, 0, () => 0.99);
     expect(k.mendigos).toBeGreaterThan(k2.mendigos);
   });
-  it('el panel tiene 6 filas', () => expect(C.filas(C.nuevasCalamidades(), ciu(), 0)).toHaveLength(6));
+  it('el panel tiene 4 filas', () => expect(C.filas(C.nuevasCalamidades(), ciu(), 0)).toHaveLength(4));
+  it('la riada avisa un minuto antes; con sacos no se lleva nada y sin ellos sí (D019)', () => {
+    for (const sacos of [true, false]) {
+      const k = C.nuevasCalamidades(), a = C.tick(k, ciu(), 60, 1000, () => 0.0001); expect(a.perdida).toBeUndefined();
+      expect(C.tick(C.nuevasCalamidades(), ciu(), 60, 1000, () => 0.5).avisos).toEqual([]);
+      const k2 = { ...C.nuevasCalamidades(), riada: 1000 + C.AVISO_RIADA, sacos }; expect(C.tick(k2, ciu(), 1, 1000, () => 0.99).perdida).toBeUndefined();
+      const b = C.tick(k2, ciu(), 1, 1000 + C.AVISO_RIADA, () => 0.99); expect(!!b.perdida).toBe(!sacos); expect(k2.riada).toBe(0); expect(b.avisos.length).toBe(1);
+    }
+    let n = 0; const k = C.nuevasCalamidades(); C.tick(k, ciu(), 60, 1000, () => (n++ === 0 ? 0.001 : 0.99)); expect(k.riada).toBe(1000 + C.AVISO_RIADA);
+  });
 });
