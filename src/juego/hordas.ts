@@ -79,7 +79,15 @@ export function resumen(p: PlanHorda): string {
   const partes = [...cuenta.entries()].sort((a, b) => b[1] - a[1]).map(([nom, n]) => `${n} ${n > 1 ? plural(nom) : nom}`);
   return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0] ?? '';
 }
-export const plural = (s: string): string => (/ /.test(s) ? s.replace(/^\S+/, (p) => plural(p)).replace(/^(\S+) (blindad|pesad|montad|ligér|liger|mecánic|acorazad)([oa])\b/, '$1 $2$3s') : /[aeiouáé]$/.test(s) ? s + 's' : /z$/.test(s) ? s.slice(0, -1) + 'ces' : /[íú]?ón$/.test(s) ? s.slice(0, -2) + 'ones' : s.endsWith('án') ? s.slice(0, -2) + 'anes' : s + 'es');
+/** nombres que van pegados a otro y no cambian: «murciélagos vampiro», «buques fantasma» */
+const PEGADOS = new Set(['titán', 'fantasma', 'vigía', 'arpón', 'linterna', 'caldera', 'reina', 'topo', 'tesla', 'vampiro', 'jinete', 'seta', 'alfa', 'fundición']);
+const LLANA: Record<string, string> = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u' };
+const palabraPlural = (p: string) => (p === 'gran' ? 'grandes' : /[áéíóú][ns]$/.test(p) ? p.slice(0, -2) + LLANA[p.at(-2)!] + p.slice(-1) + 'es' : p.length > 4 && /[sx»]$/.test(p) ? p : /[aeiouáé]$/.test(p) ? p + 's' : p.endsWith('z') ? p.slice(0, -1) + 'ces' : p + 'es');
+/** «saurio saqueador» → «saurios saqueadores», «arquero de Jade» → «arqueros de Jade». */
+export const plural = (s: string): string => {
+  let fin = false;
+  return s.split(' ').map((p, k) => { fin ||= k > 0 && /^(de|del|con|a|al|sin|la|\()/.test(p) && p.length < 4; return fin || (k > 0 && PEGADOS.has(p)) ? p : palabraPlural(p); }).join(' ');
+};
 
 /** Elige el clan de la próxima horda (los de tu era salen el doble). */
 /** v0.99.28: clanes cuya fortaleza ya cayó: no vuelven a mandar hordas (lo pone main.ts). */

@@ -6,6 +6,7 @@ import { iconoArma32 } from './iconosArmas';
 import { iconoArmadura32 } from './iconosArmaduras';
 import { ESPECIES } from '../mundo/arboles';
 import { MINERALES } from '../juego/minerales';
+import { PIEZA } from '../juego/armeria';
 
 const cache = new Map<string, string>();
 export function iconoPieza(id: string): string {
@@ -130,4 +131,23 @@ function icono16(p: AR.PiezaRey): HTMLCanvasElement {
     }
   }
   return c;
+}
+
+// Las piezas de siempre y las de trofeos: con el dibujo de su clase (una lanza no se dibuja como una espada).
+const CLASE_BASE: Record<string, [string, string]> = {
+  lanza_colmillo: ['lanza', 'hueso'], espada_hierro: ['espada', 'hierro'], espada_laton: ['espada_larga', 'laton'], hoja_eter: ['espada_bastarda', 'eter'],
+  armadura_escamas: ['escamas', 'bronce'], coraza_fosil: ['armadura_hueso', 'hueso'], cota: ['cota', 'hierro'], coraza_laton: ['coraza', 'laton'], armadura_eter: ['placas', 'eter'],
+};
+const TROFEO_ARMA = ['lanza', 'hacha', 'arco', 'maza', 'espada', 'alabarda', 'ballesta', 'mandoble', 'tridente', 'arpon_vapor', 'espada_larga', 'hoja_tesla'];
+const TROFEO_ARMADURA = ['jubon_seda', 'placas', 'cota', 'coraza', 'gambeson', 'escamas', 'anillas', 'brigantina', 'coraza_vapor', 'placas_gruesas', 'manto_runico', 'capa_eter'];
+/** El dibujo de cualquier arma o armadura del Rey (null si no tiene, como los amuletos). */
+export function iconoArmaRey(id: string): string | null {
+  if (AR.PIEZA_REY[id]) return iconoPieza(id);
+  const v = cache.get(id); if (v) return v;
+  const m = /^tr_(arma|armadura)_(\d+)$/.exec(id);
+  const d = m ? [(m[1] === 'arma' ? TROFEO_ARMA : TROFEO_ARMADURA)[+m[2]], PIEZA[id]?.minerales[0][0] ?? 'hierro'] : CLASE_BASE[id];
+  if (!d) return null;
+  const c = AR.colorMat(d[1]), col = { M: c.color, L: c.luz, W: '#6a4424' }, dib = iconoArma32(d[0], col) ?? iconoArmadura32(d[0], col);
+  if (!dib) return null;
+  const u = dib.toDataURL(); cache.set(id, u); return u;
 }

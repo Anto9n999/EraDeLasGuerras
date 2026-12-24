@@ -6,6 +6,7 @@
  *    quedándose con todas sus tropas. Se puede evitar: turno normal, hospital, y hacer caso del aviso.
  *  Módulo puro (main.ts y economia.ts lo usan). */
 
+import { coma } from './numeros';
 import { type Horario, type Fase, horasDe, horasTrabajo, cuenta, bloques, pintarHora, rejilla as de, MIN_TRABAJO } from './vida';
 import { efectos as efLeyes, type EfLeyes } from './leyesNorte';
 
@@ -71,7 +72,7 @@ export function efecto(s: EstadoTurno | undefined, leyes: readonly string[] = []
   const acc = (h <= 8 ? 0.002 : h <= 12 ? 0.002 + (h - 8) * 0.002 : 0.01 + (h - 12) * 0.00375) * ef.accMult;
   const causas: string[] = [];
   let animo = h <= 8 ? -3 + (8 - h) * 0.2 : h <= 12 ? -3 + (h - 8) * 1.125 : 1.5 + (h - 12) * 0.625;
-  if (h > 14) { const x = (h - 14) * 0.625 * (ef.emergencia ? 1 : 0); animo += x; if (x) causas.push(`turno de emergencia (+${x.toFixed(1)})`); }
+  if (h > 14) { const x = (h - 14) * 0.625 * (ef.emergencia ? 1 : 0); animo += x; if (x) causas.push(`turno de emergencia (+${coma(x, 1)})`); }
   if (sueno < 7) { animo += (7 - sueno) * 0.8; causas.push(`duermen poco (${sueno} h)`); }
   const tz = bloques(hor, 'sueno'); if (tz > 1) { animo += (tz - 1) * 0.5; causas.push(`duermen a trozos (${tz} veces)`); }
   if (com === 0) { animo += 0.5; causas.push('sin hora de comida'); }

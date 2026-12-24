@@ -18,4 +18,10 @@ describe('facciones y audiencias', () => {
     s.favor.clero = 90; s.favor.militares = 10; const e = efectos(s); expect(e.animo).toBe(4); expect(e.ataque).toBeLessThan(0);
     expect(coste({ fac: 'gremios', i: 0, era: 2, queda: 1 }).madera).toBe(160);
   });
+  it('los avisos concuerdan: «el clero lo mira», «los gremios lo miran»', () => {
+    const di = (fac: 'gremios' | 'clero' | 'militares', si: boolean) => { const s = nuevasFacciones(); s.actual = { fac, i: 0, era: 1, queda: 9 }; return resolver(s, si, { madera: 1e4, hierro: 1e4, comida: 1e4, oro: 1e4 }).aviso; };
+    expect(di('gremios', true)).toContain('la petición de los gremios: están encantados (el clero lo mira con recelo)');
+    expect(di('clero', true)).toContain('la petición del clero: está encantado (los gremios lo miran con recelo)');
+    expect(di('militares', false)).toContain('Rechazas a los militares: se marchan ofendidos'); expect(di('clero', false)).toContain('Rechazas al clero: se marcha ofendido');
+  });
 });

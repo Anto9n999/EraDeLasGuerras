@@ -1,4 +1,5 @@
 
+import { coma } from './numeros';
 import { FE_IDS, FE, NOMBRES_ERA as NOMB_FE, type IdFe } from './fe50';// v1.0.0-rc.9/10 — Los edificios antiguos cambian de aspecto con la era Y mejoran de verdad.
 // REGLA (CLAUDE.md): todo edificio que siga siendo útil al cambiar de era se apunta AQUÍ con sus 5 nombres y
 // sus 5 valores, y su dibujo de cada era va en render/edificios.ts (ERA_DIB está tipado con este registro:
@@ -16,7 +17,7 @@ export const CUARTEL_TIEMPO = [1, 0.9, 0.8, 0.7, 0.6];
 const VALORES_FE = [1, 1.3, 1.7, 2.2, 3];
 /** v0.99.97: las 50 mejoras de la fe, generadas (cada edificio: «Nombre rústico … Nombre del éter»). */
 const MEJORAS_FE = Object.fromEntries(FE_IDS.map((id) => [id, { nombres: NOMB_FE.map((n) => `${FE[id].nombre} ${n}`), valores: VALORES_FE,
-  texto: (v: number) => Object.entries(FE[id].ef).map(([k, e]) => `${k === 'animo' ? 'ánimo' : k === 'oro' ? 'oro' : k === 'prod' ? 'producción' : k === 'ataque' ? 'ataque' : k === 'crimen' ? 'crimen −' : 'salud'} ${k === 'animo' || k === 'crimen' ? `${e! >= 0 ? '+' : ''}${Math.round(e! * v * 10) / 10}` : `+${Math.round(e! * v * 1000) / 10} %`}`).join(' · ') + ' por nivel' }])) as unknown as Record<IdFe, Mejora>;
+  texto: (v: number) => Object.entries(FE[id].ef).map(([k, e]) => `${k === 'animo' ? 'ánimo' : k === 'oro' ? 'oro' : k === 'prod' ? 'producción' : k === 'ataque' ? 'ataque' : k === 'crimen' ? 'crimen −' : 'salud'} ${k === 'animo' || k === 'crimen' ? `${e! >= 0 ? '+' : ''}${coma(e! * v, 1)}` : `+${coma(e! * v * 100, 1)} %`}`).join(' · ') + ' por nivel' }])) as unknown as Record<IdFe, Mejora>;
 
 export const MEJORAS = {
   ...MEJORAS_FE,

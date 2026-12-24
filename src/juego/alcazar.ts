@@ -1,6 +1,7 @@
 // CASTILLO MODULAR (pedido por el usuario, a lo Kingdoms and Castles): alrededor del núcleo (el castillo de siempre, que gana altura con cada
 // nivel) el jugador añade estancias casilla a casilla y las apila en plantas, con la forma que quiera. Cada estancia da su ventaja.
 // Cada casilla guarda sus plantas de abajo arriba en una cadena: 'ggv' = dos plantas de gran salón y una torre encima. Lógica pura.
+import { coma } from './numeros';
 import type { Coste, Economia } from './economia';
 import { eraDe, pagar, puedePagar } from './economia';
 import { clave, deClave } from './caminos';
@@ -11,7 +12,7 @@ export interface Pieza { k: number; p: string }
 export interface Base { x: number; y: number; w: number; h: number; rot?: number }
 type Efecto = 'vivienda' | 'felicidad' | 'impuestos' | 'almacen' | 'ataque' | 'saber' | 'rey' | 'abrigo' | 'torres';
 interface Def { nombre: string; coste: Coste; ef: Efecto; /** lo que da cada estancia y hasta dónde llega */ da: number; tope: number; txt: (v: number) => string }
-const pct = (v: number) => `${Math.round(v * 1000) / 10} %`, n1 = (v: number) => String(Math.round(v * 10) / 10);
+const pct = (v: number) => `${coma(v * 100, 1)} %`, n1 = (v: number) => coma(v, 1);
 export const ESTANCIAS: Record<Estancia, Def> = {
   a: { nombre: 'Aposentos', coste: { madera: 30, piedra: 25 }, ef: 'vivienda', da: 3, tope: 120, txt: (v) => `sitio para ${Math.round(v)} vecinos` },
   g: { nombre: 'Gran salón', coste: { madera: 20, piedra: 40, oro: 20 }, ef: 'felicidad', da: 0.6, tope: 8, txt: (v) => `+${n1(v)} de felicidad` },

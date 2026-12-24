@@ -20,4 +20,7 @@ describe('Libro del mundo', () => {
     expect(IX.progreso(d, 'fauna').conocidas).toBe(1);
   });
   it('enemigos no incluyen tropas del jugador', () => { for (const e of IX.deCapitulo('enemigos')) expect(IX.esTropa(e.id)).toBe(false); });
+  it('los datos se leen en español: recursos y ambientes con su tilde, decimales con coma', () => {
+    for (const e of IX.todas()) for (const d of e.datos) { expect(d).not.toMatch(/\b(carbon|laton|eter|arido|humedo|frio)\b/); expect(d).not.toMatch(/\d\.\d/); }
+  });
 });

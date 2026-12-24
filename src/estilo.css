@@ -755,6 +755,8 @@ body.con-libro #tut { display: none !important; }
 .ix-fig img { width: 44px; height: 44px; }
 .ix-fig.grande img { width: 104px; height: 104px; }
 .ix-tabs { padding-right: 46px; }
+/* la ficha larga (Casa, Raptor) no cabía en un portátil: dibujo y espacios más pequeños */
+@media (max-height: 860px) { .ix-pag.der { padding-block: 8px; scrollbar-width: thin; scrollbar-color: #a07a38 transparent; } .caja.libro > .lam-franja { --a: 72px; --y: .37 !important; } .ix-ficha, .ix-pag.der > .ix-total { flex: none; } .ix-ficha .ix-fig.grande { width: 84px; height: 84px; margin-block: 0; } .ix-ficha .ix-fig.grande img { width: 64px; height: 64px; } .ix-ficha .ix-fig.grande .gl { font-size: 44px; } .ix-ficha h3 { margin-top: 2px; } .ix-desc { margin: 5px 4px; line-height: 1.3; } .ix-datos { margin-top: 5px; padding: 5px 12px; line-height: 1.4; max-width: 420px; } .ix-total { padding-top: 5px; } }
 
 /* ===== v1.8 — colocar el castillo: ✖ / ✔ ===== */
 #colocar-castillo, #colocar-ed { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-width: min(480px, 94vw); max-width: 94vw; background: linear-gradient(#f4efe3, #f5f1e6); border: 2px solid #a77a2c; border-radius: 14px; box-shadow: 0 6px 18px #000a, inset 0 0 0 1px #0006; color: var(--tinta); }
@@ -1063,6 +1065,7 @@ details.plegable { border-top: 1px solid #ffffff18; margin: 4px 0; }
 details.plegable > summary.tec-titulo { cursor: pointer; list-style: none; padding: 6px 0; }
 details.plegable > summary.tec-titulo::before { content: "▸ "; }
 details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
+.dogmas > details > summary { cursor: pointer; list-style: none; padding: 5px 0; } .dogmas > details > summary::before { content: "▸ "; } .dogmas > details[open] > summary::before { content: "▾ "; }
 /* v0.99.64: arsenal del Rey */
 .piezas-rey { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 8px; }
 .pieza-rey { width: 38px; height: 38px; padding: 2px; border: 2px solid; border-radius: 6px; background: #f5f1e7; cursor: pointer; }

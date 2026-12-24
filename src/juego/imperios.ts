@@ -31,6 +31,10 @@ export const IMPERIOS: ImperioDef[] = [
   { id: 'sal', nombre: 'Gremio de la Sal', gentilicio: 'salino', vocacion: 'comercial', actitud: 'neutral', color: '#a8d4e0', lema: 'La sal mueve el mundo.', celda: [2, 3], capital: 'Salinas Grandes', aldeas: ['Faro de Cristal', 'Caravana Blanca', 'Pozo Salobre', 'Dique Azul'] },
   { id: 'jade', nombre: 'Ciudades de Jade', gentilicio: 'jadeíta', vocacion: 'comercial', actitud: 'amistoso', color: '#3aa07a', lema: 'Amigos del viajero.', celda: [3, 3], capital: 'Jadeópolis', aldeas: ['Jardín de Seda', 'Puente Verde', 'Casa de Té', 'Cascada Fina'] },
 ];
+/** «el Imperio Draconiano», «los Clanes de la Ceniza»: para meter el nombre de un reino en una frase. */
+export const conArticulo = (n: string) => `${/^(Clanes|Pueblos)\b/.test(n) ? 'los' : /^Ciudades\b/.test(n) ? 'las' : /^(Orden|Liga|República|Hegemonía|Legión|Corona|Teocracia|Horda)(?=\s)/.test(n) ? 'la' : 'el'} ${n}`;
+/** «Los Clanes de la Ceniza atacan», «El Pacto de la Tormenta ataca»: para empezar una frase. */
+export const reinoAtaca = (n: string) => { const f = conArticulo(n); return `${f[0].toUpperCase()}${f.slice(1)} ${/^l[oa]s /.test(f) ? 'atacan' : 'ataca'}`; };
 export const imperio = (id: string) => IMPERIOS.find((i) => i.id === id)!;
 export const RESPONSABLE = IMPERIOS.find((i) => i.oleadas)!;
 
@@ -245,7 +249,7 @@ export function planOleada(e: EstadoImperios, ciudad: { x: number; y: number }, 
   r.poder = Math.min(140, r.poder + 1);
   const mult = (r.poder / 100) * (d.vocacion === 'militar' ? 1.1 : 0.85) * (d.oleadas ? 1 : 0.7);
   const cap = capital(d);
-  return { mult, origen: { x: cap.x, y: cap.y }, imperio: d.id, texto: `${d.nombre} (${d.capital})` };
+  return { mult, origen: { x: cap.x, y: cap.y }, imperio: d.id, texto: `${conArticulo(d.nombre)} (${d.capital})` };
 }
 /** Una oleada se ha rechazado: su poder baja; si queda muy débil pide una tregua larga. Devuelve aviso (o null). */
 export function oleadaRepelida(e: EstadoImperios, id: string, ahora: number): string | null {

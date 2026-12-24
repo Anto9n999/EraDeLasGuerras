@@ -91,6 +91,8 @@ export function modulosHechos(eds: readonly { tipo: string; obra: number; modulo
   return s;
 }
 /** ¿Se puede entrenar ya esta tropa (por módulos)? */
+/** Las tropas (o vehículos) que abre un módulo. */
+export const tropasDe = (id: IdModulo) => (Object.keys(MODULO_DE) as TipoU[]).filter((t) => MODULO_DE[t] === id);
 export const tieneModulo = (t: string, hechos: Set<IdModulo>) => { const m = moduloDe(t); return !m || hechos.has(m); };
 /** Partidas viejas: qué módulos regalar según las tropas que ya tiene el jugador (para no quitarle nada). */
 export function modulosRegalo(tipos: Iterable<string>): IdModulo[] {

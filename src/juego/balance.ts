@@ -1,6 +1,7 @@
 // v0.98 «Balance»: la ciudad dice lo que le falta y por qué. Cada cosa que construyes arregla un problema y a menudo
 // crea otro (más casas → más bocas y más manos; más talleres → más humo…). Este módulo lo diagnostica (lógica pura)
 // y main.ts lo enseña en el panel «Tu ciudad pide» y en la vista previa al colocar.
+import { coma } from './numeros';
 import * as E from './economia';
 import * as HOG from './hogares';
 import * as CF from './confort';
@@ -124,9 +125,9 @@ export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y
   const av = E.ANIMO_VIVIENDA[tipo];
   if (av) (av > 0 ? bien : mal).push(av > 0 ? 'sus vecinos viven contentos en casa propia' : 'sus vecinos viven apretados: menos felicidad');
   const al = E.ALEGRIA[tipo];
-  if (al) bien.push(`+${al} felicidad`);
+  if (al) bien.push(`+${coma(al)} felicidad`);
   const humo = E.HUMO[tipo];
-  if (humo) mal.push(`humo: −${humo * 2} felicidad`);
+  if (humo) mal.push(`humo: −${coma(humo * 2)} felicidad`);
   if (d.trabajadores) {
     const libres = HOG.adultos(e) - E.trabajadoresNecesarios(e);
     if (libres >= d.trabajadores) bien.push(`${d.trabajadores} trabajadores (tienes ${libres} libres)`);

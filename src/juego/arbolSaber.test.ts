@@ -125,4 +125,8 @@ describe('Árbol del Saber', () => {
     s.ap.push('ed:cuartel'); expect(AS.siguienteHito(s)!.eds).toContain('ed:almacen');
     AS.alcanzarHitos(s, 12, 1); expect(AS.siguienteHito(s)!.eds).toContain('ed:almacen'); // el hito se sigue cobrando igual
   });
+  it('lo que baja no lleva un «+» delante', () => {
+    expect(AS.NODO_S['rs:defensa:2'].desc).toBe('Recibe menos daño (1,2 % menos de daño con este nivel; 2,4 % menos de daño en total).');
+    expect(AS.NODO_S['rs:ataque:1'].desc).toContain('(+0,5 de daño con este nivel');
+  });
 });

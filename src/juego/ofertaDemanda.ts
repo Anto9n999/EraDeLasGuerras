@@ -1,6 +1,7 @@
 // v0.99.367: oferta y demanda en tu mercado. Además de la cotización mundial (mercado.ts), cada ciudad mueve sus
 // propios precios: si vendes mucho de algo, los mercaderes ya tienen de sobra y te pagan menos; si compras mucho,
 // lo encarecen. Con el tiempo los precios vuelven solos a lo normal (el exceso se va «gastando»).
+import { coma } from './numeros';
 import type { Recurso } from './economia';
 
 /** Unidades que hacen falta para mover el precio un 10 %. */
@@ -27,4 +28,4 @@ export function recuperar(s: Saturacion, dtS: number) {
   const k = Math.pow(1 - RECUPERA_MIN, dtS / 60);
   for (const r of Object.keys(s) as Recurso[]) { s[r] = s[r]! * k; if (Math.abs(s[r]!) < 0.5) delete s[r]; }
 }
-export function texto(f: number): string { return f < 0.97 ? `tu mercado está lleno: ×${f.toFixed(2)}` : f > 1.03 ? `escasea en tu mercado: ×${f.toFixed(2)}` : ''; }
+export function texto(f: number): string { return f < 0.97 ? `tu mercado está lleno: ×${coma(f)}` : f > 1.03 ? `escasea en tu mercado: ×${coma(f)}` : ''; }

@@ -13,13 +13,13 @@ export interface CtxPista {
   /** la lealtad más baja de los nobles (0-100) */ lealtadMin: number;
   puedeCoronar: boolean; castilloListo: boolean; murallas: number; reliquias: number; madera: number;
 }
-export interface Pista { id: string; titulo: string; texto: (c: CtxPista) => string; cuando: (c: CtxPista) => boolean }
+export interface Pista { id: string; titulo: string; texto: (c: CtxPista) => string; cuando: (c: CtxPista) => boolean; /** si lo tiene, el texto se pone al día mientras se ve y el consejo se quita solo cuando ya no toca */ sigue?: (c: CtxPista) => boolean }
 
 export const PISTAS: Pista[] = [
   { id: 'hambre', titulo: 'Tu gente pasa hambre', texto: (c) => `Pierdes ${Math.round(-c.comidaMin)} de comida por minuto. Construye otra granja o un pesquero, caza con el Rey o compra comida en el mercado.`, cuando: (c) => c.comidaMin < -2 && c.comida < 80 },
   { id: 'parados', titulo: 'Vecinos sin trabajo', texto: (c) => `Tienes ${c.parados} vecinos parados. Construye edificios que den trabajo (aserradero, cantera, taller…) o súbelos de nivel para que haya más puestos.`, cuando: (c) => c.parados >= 6 && c.poblacion >= 16 },
   { id: 'sintecho', titulo: 'Falta vivienda', texto: () => 'Hay más gente que casas: los que duermen en la calle bajan el ánimo. Construye casas o mejora el castillo.', cuando: (c) => c.poblacion > c.vivienda + 1 },
-  { id: 'horda', titulo: 'Se acerca una horda', texto: (c) => `Llega en ${Math.ceil(c.hordaEn)} s y ${c.soldados ? `solo tienes ${c.soldados} soldado${c.soldados === 1 ? '' : 's'}` : 'no tienes soldados'}. Entrena tropas en el cuartel, levanta una torre y mira los preparativos de defensa en el castillo.`, cuando: (c) => c.hordaEn < 70 && c.soldados < 3 },
+  { id: 'horda', titulo: 'Se acerca una horda', texto: (c) => `Llega en ${Math.ceil(c.hordaEn)} s y ${c.soldados ? `solo tienes ${c.soldados} soldado${c.soldados === 1 ? '' : 's'}` : 'no tienes soldados'}. Entrena tropas en el cuartel, levanta una torre y mira los preparativos de defensa en el castillo.`, cuando: (c) => c.hordaEn > 0 && c.hordaEn < 70 && c.soldados < 3, sigue: (c) => c.hordaEn > 0 && c.hordaEn < 70 && c.soldados < 3 },
   { id: 'fuego', titulo: '¡Fuego!', texto: () => 'Un edificio arde y no produce. Un pozo cerca apaga el fuego antes; en eras avanzadas, el cuartel de bomberos lo hace solo.', cuando: (c) => c.fuegos > 0 },
   { id: 'animo', titulo: 'El pueblo está descontento', texto: () => 'Con el ánimo bajo hay protestas y la gente se marcha. Tabernas, templos, plazas y fiestas lo suben; mira «Vecinos» para ver las causas.', cuando: (c) => c.animo < 40 && c.poblacion >= 10 },
   { id: 'muralla', titulo: 'Ciérrate con murallas', texto: () => 'Desde la Era del Hierro las hordas son más duras. Una muralla cerrada alrededor de la ciudad (con puertas) y fosos al lado frenan mucho a los saurios.', cuando: (c) => c.era >= 2 && c.murallas === 0 },

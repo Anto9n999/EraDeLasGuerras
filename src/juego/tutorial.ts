@@ -42,7 +42,7 @@ export const INTROS: Partial<Record<IdPieza, PasoTut>> = {
   caminos: { id: 'caminos', titulo: 'Calles', texto: () => 'Todo edificio tiene que tocar una calle que llegue al castillo. Tócalo, arrastra para trazar una línea y confirma con ✔.', foco: () => '#b-caminos', hecho: (c) => c.caminos },
   mochila: { id: 'mochila', titulo: 'Tu Mochila', texto: () => 'Aquí guardas plantas, pociones, minerales y picos. Ábrela para echar un vistazo.', foco: () => '#b-mochila', hecho: (c) => !!c.dialogos.mochila },
   ciudadanos: { id: 'ciudadanos', titulo: 'Tus ciudadanos', texto: () => 'Su ánimo, horarios y religión. Si están descontentos habrá revueltas: ábrelo y míralo.', foco: () => '#b-ciudadania', hecho: (c) => !!c.dialogos.ciudadanos },
-  rey: { id: 'rey', titulo: 'Tu Rey', texto: () => 'Nivel, equipo, héroes y linaje de tu Rey. Ábrelo para equiparle.', foco: () => '#b-corona', hecho: (c) => !!c.dialogos.rey },
+  rey: { id: 'rey', titulo: 'Palacio: Mi Rey', texto: () => 'Aquí están el nivel, el equipo, los héroes y el linaje de tu Rey. Ábrelo para equiparle.', foco: () => '#b-corona', hecho: (c) => !!c.dialogos.rey },
   imperios: { id: 'imperios', titulo: 'Imperios', texto: () => 'Los imperios que has descubierto: sus ofertas, su religión y cómo tratarlos. Ábrelo.', foco: () => '#b-imperios', hecho: (c) => !!c.dialogos.imperios },
 };
 /** sin «caminos»: las calles ya se enseñan en el paso 5 del tutorial y salía dos veces */

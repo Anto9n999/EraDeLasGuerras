@@ -1,5 +1,6 @@
 /** v0.99.31: medallas de ciudad. Metas de gestión (población, mansiones, ánimo, techo para todos, luz,
  *  distritos, transporte, barrios completos…) que dan una mejora pequeña MIENTRAS se cumplen (v0.99.37). */
+import { coma } from './numeros';
 import type { TipoEd } from './economia';
 
 /** Foto de la ciudad que hace main.ts cada segundo. */
@@ -76,6 +77,6 @@ export function textoBono(b: Bono): string {
   const t: string[] = [];
   if (b.oro) t.push(`+${Math.round(b.oro * 100)} % oro`); if (b.prod) t.push(`+${Math.round(b.prod * 100)} % producción`);
   if (b.comida) t.push(`+${Math.round(b.comida * 100)} % comida`); if (b.ataque) t.push(`+${Math.round(b.ataque * 100)} % ataque`);
-  if (b.animo) t.push(`+${b.animo} ánimo`);
+  if (b.animo) t.push(`+${coma(b.animo)} ánimo`);
   return t.join(' · ');
 }
