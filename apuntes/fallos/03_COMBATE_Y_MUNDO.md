@@ -23,6 +23,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 ## A. Barcos
 
 ### C001 · grave · Las armadas de la Z2 y la Z3 y los jefes de mar no atacan
+- **HECHO (0.99.457, rama combate-mundo):** los barcos de las armadas, los jefes de mar y los de las sagas van a por ti desde 18 casillas. Comprobado en el juego y con prueba.
 - **Qué pasa:** aparecen a 10-11 casillas y se quedan en el sitio. Solo reaccionan a 7.
 - **Comprobado en el juego:** Z3, Rey parado en el mar. Salieron el jefe del Latón y una escolta a 8,6 y 12,4 casillas; 60 s después seguían exactamente a 8,6 y 12,4 y el Rey no perdió vida. Los piratas normales de la Z1, el kraken y el leviatán sí van a por ti.
 - **Consecuencia:** sin moverse, los cañones del Rey y la flota los hunden gratis. Medido con el Rey quieto: gana el 100 % contra los 10 jefes de mar en Era 4 y 5 (flota de 4 barcos).
@@ -31,6 +32,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Comprobar:** Rey parado 60 s en la Z3; deben llegar a tiro.
 
 ### C002 · grave · En el mar, el Rey muere en segundos aunque su flota esté entera
+- **HECHO (0.99.457, rama combate-mundo):** el barco del Rey tiene casco (800/1500/3000/5000/8000 por era) con su barra; si se hunde, el Rey naufraga y vuelve vivo a puerto. Los cañones enemigos se reparten entre toda la flota. Simulado otra vez (12 peleas por caso): peligro 1-4 de la Z2 y Latón tier 1, 75-100 % con la flota normal desde la era 3; kraken 100 %; leviatán 0 % en era 3 y 100 % desde la 4; armadas de tier 2 y 3 y sus jefes piden 4 barcos; la Corona (tier 4) pide barcos polares (con ellos, 100 %). Más fácil de lo que pedía el objetivo (60-80 %) en lo de nivel bajo.
 - **Qué pasa:** el barco del Rey no tiene vida: los cañonazos van a la vida del Rey (180-570), y es siempre el blanco más cercano.
 - **Medido** (Rey que se acerca a 5 casillas; flota normal = 2 barcos en Era 3-4 y 3 en Era 5):
 
@@ -51,10 +53,12 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Archivos:** `combate.ts` 1518 (`herirRey`), `src/main.ts` 13078 (`canonesCosta`, que ya hiere menos al barco del Rey) y 12944.
 
 ### C011 · leve · Morir en el mar es un viaje gratis a casa
+- **HECHO (0.99.457, rama combate-mundo):** al naufragar o morir el Rey en el mar se pierde 1 de cada 4 tropas de a bordo y los víveres de la bodega.
 - **Leído.** `src/main.ts`, suceso `rey-muere` (~13620-13652): llama a `desembarcar` ya en el castillo, así que las tropas de a bordo y la flota vuelven enteras y al instante.
 - **Arreglo:** perder una parte de la carga o de las tropas, o que la flota tarde en volver.
 
 ### C012 · leve · Un jefe de mar hundido de un golpe muy grande podría no contar
+- **HECHO (0.99.457, rama combate-mundo):** se mira si el jefe murió, no su última vida.
 - **Leído, y difícil que ocurra hoy.** `vigilarJefes` (`src/main.ts` ~13056) solo da el premio si la última vida vista era menor del 25 %. En la Z2 ese 25 % es 1087-1852; la salva más fuerte es 748 (destructor), así que harían falta varias a la vez.
 - **Arreglo:** marcar si murió (`vida <= 0`) en vez de adivinarlo por la última vida vista.
 
