@@ -272,3 +272,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 - Doble clic o botón en la barra para saltar al castillo, al cuartel o al edificio con problemas. No lo he visto.
 - Al pasar el ratón por un recurso, de dónde sale y en qué se va (Civ VI, Cities: Skylines). Hoy se ve el total y el ritmo; el detalle no lo he visto.
 - En modo Rey desaparecen los recursos de arriba: se tala sin ver cuánta madera hay. **[captura]** Dejar al menos cuatro.
+
+### I064 · leve · «Capital de la Señorío de la Brea»
+- Los rótulos y avisos de reinos escriben siempre «de la» (Reinadas) o «del» (hielo) delante del nombre. Falla con «Señorío», «Cónclave», «Legión»… y con «del Clanes del Mamut», «del Teocracia», «del Horda».
+- Arreglo: usar el artículo que ya calcula `conArticulo` en `imperios.ts` («del Señorío», «de los Clanes»).
