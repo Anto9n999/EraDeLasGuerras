@@ -87,7 +87,8 @@ import { reyHD, type AspectoHD } from './render/reyHD';
 import { calentarRey, fichaRey, fotoRey, PIES as PIES_REY, type AnimRey, type ReyFig } from './render/figuras/rey';
 import { deco, crearTodo, rey as spritesRey, PIELES_REY, TS, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as VEC from './render/vecinos';
-import { figuraReySaurio, anticipa } from './render/figuras/indice';
+import { figuraAnimal, figuraReySaurio, anticipa } from './render/figuras/indice';
+import { pintarFaunaMar } from './render/figuras/mar';
 import * as CRR from './render/figuras/carros';
 import { flotaEnAgua } from './render/figuras/barcos';
 import { barcoRey, calentarBarco, BR_H, BR_W } from './render/figuras/barcoRey';
@@ -293,7 +294,6 @@ import * as SAB from './juego/arbolSaber';
 import { abrirTablero } from './render/tableroSaber';
 import { an as anS, al as alS, anV, alV, foto as fotoFig, fotoEnCaja, hereda, asientoDe, densidad, fino as finoHD } from './render/hd';
 import { figuraClan } from './render/figuras/indice';
-import { dosHD } from './render/cuerpos';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
 import * as MH from './juego/musicaHistoria';
@@ -4180,18 +4180,8 @@ function dibujarFauna() {
   if (cam.s < 1.5) return;
   const w = cam.W / 2 / cam.s, h = cam.H / 2 / cam.s, ms = performance.now(), cerca = estado.mil.navegando ? faunaCercaRey(FM.RADIO_E).find((x) => FM.ESPECIES[x.especie].cazable) : null;
   for (const a of faunaEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h)) {
-    const [sx, sy] = aPantalla(cam, a.x, a.y), k = cam.s / 8, R = (x: number, y: number, ww: number, hh: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.ceil(ww * k), Math.ceil(hh * k)); };
-    const f = Math.sin(ms / 500 + a.ax), dir = Math.cos(ahoraMar() / 9 + a.ax) < 0 ? 1 : -1;
-    switch (a.especie) {
-      case 'peces': for (let n = 0; n < 7; n++) R(((n * 5) % 13) - 6 + f * 2, ((n * 3) % 7) - 3, 3, 1, n % 2 ? '#d8e8f0' : '#a8c8d8'); break;
-      case 'delfin': { const y = -Math.max(0, Math.sin(ms / 400 + a.ax)) * 6; R(-5, y, 10, 3, '#6a7a8a'); R(-2, y - 2, 3, 2, '#6a7a8a'); R(-5 * dir - 1, y + 1, 2, 2, '#4a5a6a'); R(-3, y + 2, 6, 1, '#c8d0d8'); break; }
-      case 'tortuga': R(-4, -2, 8, 5, '#3a6a3a'); R(-3, -1, 6, 3, '#5a8a4a'); R(4 * dir, 0, 3 * dir, 2, '#8aa86a'); R(-4, 2, 2, 1, '#8aa86a'); R(2, 2, 2, 1, '#8aa86a'); break;
-      case 'foca': R(-5, -2, 10, 4, '#7a7a82'); R(4 * dir, -3, 3 * dir, 3, '#8a8a92'); R(-5, -1, 10, 1, '#9a9aa2'); break;
-      case 'ballena': { R(-16, -3, 32, 7, '#2a3a4a'); R(-14, 2, 28, 2, '#8a9aa8'); R(16 * dir, -5, 5 * dir, 5, '#2a3a4a'); if (Math.sin(ms / 900 + a.ax) > 0.6) { R(-1, -12, 2, 8, '#e8f4ff'); R(-3, -13, 6, 2, '#e8f4ff'); } break; }
-      case 'tiburon': R(-1, -6, 3, 6, '#5a6470'); R(0, -8, 1, 2, '#5a6470'); R(-6, 0, 12, 1, 'rgba(255,255,255,0.5)'); break;
-      case 'serpiente': for (let n = 0; n < 6; n++) { const yy = Math.sin(ms / 300 + n) * 3; R(n * 4 - 12, yy - 2, 4, 4, n === 0 ? '#2a8a6a' : '#1a6a5a'); if (n === 0) R(-12, yy - 1, 1, 1, '#ffe04a'); } break;
-      case 'kraken': R(-5, -6, 10, 8, '#8a2a4a'); R(-3, -4, 2, 2, '#ffe04a'); R(1, -4, 2, 2, '#ffe04a'); for (let n = 0; n < 4; n++) R(-8 + n * 5, 2 + Math.round(Math.sin(ms / 250 + n) * 2), 2, 5, '#6a1a3a'); break;
-    }
+    const [sx, sy] = aPantalla(cam, a.x, a.y), k = cam.s / 8, luego = { ...a }; FM.mover(luego, ahoraMar() + 0.3); // mira hacia donde nada
+    pintarFaunaMar(ctx, a.especie, sx, sy, k, luego.x >= a.x ? 1 : -1, ms, a.ax); // figuras de verdad, a ras de agua (antes, rectángulos)
     if (cerca && a.clave === cerca.clave && cam.s >= 2) rotulo(`${FM.ESPECIES[a.especie].nombre} (E: ${FM.ESPECIES[a.especie].domable && !FM.motivoNoDomar(estado.fauna, a, B.hayPlaza(estado.establo, estado.eco)) ? 'domar' : 'cazar'})`, sx, sy - 14 * k, 11, '#c8f0ff');
   }
 }
@@ -9802,12 +9792,12 @@ function tickCompanero(dt: number) {
 function dibujarCria(s: AC.Companera, id: FIE.IdComp, nivel = 0) {
   if (cam.s < 5) return;
   const [x, y] = aPantalla(cam, s.x, s.y); if (x < -40 || y < -40 || x > cam.W + 40 || y > cam.H + 40) return;
-  const t = performance.now() / 1000, base = spriteComp(id), vuela = id === 'halcon', spr = vuela ? base[Math.floor(t * 6) % 2] : s.moviendo ? ANM.fotograma(base, 'andar', Math.floor(t * 9) % 4) : ANM.fotograma(base, 'reposo', ANM.fotogramaReposo(t, 3));
-  const k = (cam.s / TS) * (0.62 + 0.03 * nivel) * Math.min(1, 22 / anS(spr)), sube = vuela ? (9 + Math.sin(t * 2) * 1.5) * (cam.s / TS) : 0, rx = Math.max(3, anS(spr) / 3) * k, ry = 1.6 * k;
+  const t = performance.now() / 1000, base = spriteComp(id), vuela = id === 'halcon', spr = vuela ? ANM.fotograma(base, 'andar', (Math.floor(t * 10) / 2) % 4) : s.moviendo ? ANM.fotograma(base, 'andar', Math.floor(t * 9) % 4) : ANM.fotograma(base, 'reposo', ANM.fotogramaReposo(t, 3));
+  const k = (cam.s / TS) * (0.62 + 0.03 * nivel) * Math.min(1, 22 / anV(spr)), sube = vuela ? (9 + Math.sin(t * 2) * 1.5) * (cam.s / TS) : 0, rx = Math.max(3, anV(spr) * 0.45) * k, ry = 1.6 * k;
   ctx.drawImage(sombraOval(false), x - rx, y - ry, 2 * rx, 2 * ry);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y - alS(spr) * k + k - sube)); if (s.dir === 3 || (s.dir !== 2 && s.x > estado.rey.x)) ctx.scale(-1, 1);
   ctx.drawImage(spr, Math.round((-anS(spr) * k) / 2), 0, Math.round(anS(spr) * k), Math.round(alS(spr) * k)); ctx.restore();
-  if (!nivel || !s.moviendo) rotulo(nivel ? FIE.def(id).nombre : `${FIE.def(id).nombre}: llévalo a la Casa de fieras`, x, y - alS(spr) * k - sube - 7 * dpr, 11, nivel ? '#e8f0ff' : '#ffe9a0');
+  if (!nivel || !s.moviendo) rotulo(nivel ? FIE.def(id).nombre : `${FIE.def(id).nombre}: llévalo a la Casa de fieras`, x, y - alV(spr) * k - sube - 7 * dpr, 11, nivel ? '#e8f0ff' : '#ffe9a0');
 }
 function panelFieras() {
   const s = estado.comp, ids = FIE.IDS_COMP.filter((id) => s.tengo[id]);
@@ -17199,11 +17189,11 @@ function dibujarAnimal(a: AnimalVivo) {
   const baseF = (a.id === 'caballo' || a.id === 'caballo_salvaje') && spriteCaballo.length ? spriteCaballo[Math.abs(Math.floor(a.semilla * 7.3)) % spriteCaballo.length] : spriteF[a.id]; // v0.99.45: 5 pelajes
   if (!baseF) return;
   const vuelaA = FA.FAUNA[a.id].hab === 'aire'; // v0.99.276: anda con 4 fotogramas y, quieto, respira; los que vuelan siguen aleteando
-  const spr = vuelaA ? baseF[Math.floor(t * 6 + a.semilla) % 2] : a.mueve ? ANM.fotograma(baseF, 'andar', Math.floor(t * 10 + a.semilla) % 4) : ANM.fotograma(baseF, 'reposo', ANM.fotogramaReposo(t, a.semilla));
-  const k = (s / TS) * escalaFauna(a.id, spr) * (a.corral ? 0.8 : 1); // v0.99.64: el ganado del corral, a escala del cercado
+  const spr = vuelaA ? ANM.fotograma(baseF, 'andar', (Math.floor(t * 10 + a.semilla) / 2) % 4) : a.mueve ? ANM.fotograma(baseF, 'andar', Math.floor(t * 10 + a.semilla) % 4) : ANM.fotograma(baseF, 'reposo', ANM.fotogramaReposo(t, a.semilla));
+  const k = (s / TS) * escalaFauna(a.id, baseF[0]) * (a.corral ? 0.8 : 1); // v0.99.64: el ganado del corral, a escala del cercado
   const vuela = d.hab === 'aire';
   const sube = vuela ? (7 + Math.sin(t * 2 + a.semilla) * 1.5) * k : 0;
-  { const rx = Math.max(3, anS(spr) / 3) * k, ry = 1.6 * k; ctx.drawImage(sombraOval(d.hab === 'agua'), x - rx, y - ry, 2 * rx, 2 * ry); } // v0.99.342: sombra guardada
+  { const rx = Math.max(3, anV(spr) * 0.45) * k, ry = 1.6 * k; ctx.drawImage(sombraOval(d.hab === 'agua'), x - rx, y - ry, 2 * rx, 2 * ry); } // v0.99.342: sombra guardada
   const ox = Math.round(x), oy = Math.round(y - alS(spr) * k + 1 * k - sube), dx = Math.round(-anS(spr) * k / 2), dw = Math.round(anS(spr) * k), dh = Math.round(alS(spr) * k);
   if (a.golpe > 0 && JG.ajustes.destellos) {
     ctx.save();
@@ -17217,13 +17207,13 @@ function dibujarAnimal(a: AnimalVivo) {
     const e = celda ? 1 : escalaRender; ctx.setTransform(-e, 0, 0, e, ox * e, oy * e); ctx.drawImage(spr, dx, 0, dw, dh); ctx.setTransform(e, 0, 0, e, 0, 0);
   } else ctx.drawImage(spr, ox + dx, oy, dw, dh);
   { const en = VZN.ENCANTADO[a.id]; if (en) { // v0.99.346: los encantados centellean (tres chispas del color de su zona que giran)
-    const col = en.zona === 2 ? '#bff4ff' : '#f0c8ff', r = Math.max(4, anS(spr) * 0.45) * k, cy = oy + dh * 0.45;
+    const col = en.zona === 2 ? '#bff4ff' : '#f0c8ff', r = Math.max(4, anV(spr) * 0.55) * k, cy = oy + dh - alV(spr) * k * 0.55;
     ctx.fillStyle = col;
     for (let i = 0; i < 3; i++) { const an = t * 1.6 + i * 2.09 + a.semilla, al = 0.35 + 0.65 * Math.abs(Math.sin(t * 3 + i + a.semilla)); ctx.globalAlpha = al; const px = Math.round(ox + Math.cos(an) * r), py = Math.round(cy + Math.sin(an) * r * 0.5), q = Math.max(1, Math.round(k * 0.9)); ctx.fillRect(px - q, py, q * 3, q); ctx.fillRect(px, py - q, q, q * 3); }
     ctx.globalAlpha = 1;
   } }
-  if (!a.dom && a.vida < a.vmax) barraVida(x, y - alS(spr) * k - sube - 3 * k, Math.max(10, anS(spr) * 0.6) * k, Math.max(0, a.vida / a.vmax), false);
-  if (a.carga > 0) rotulo('❗', x, y - alS(spr) * k - sube - 10 * k, 13, '#ff5a48');
+  if (!a.dom && a.vida < a.vmax) barraVida(x, y - alV(spr) * k - sube - 3 * k, Math.max(10, anV(spr) * 0.8) * k, Math.max(0, a.vida / a.vmax), false);
+  if (a.carga > 0) rotulo('❗', x, y - alV(spr) * k - sube - 10 * k, 13, '#ff5a48');
 }
 let faunaVozT = 0, pasoSonT = 0, fondoSonT = 4;
 /** v0.99.301: fondo del modo Rey: pájaros, grillos, viento, olas, ranas… según el bioma que pisa y la hora. */
@@ -19688,7 +19678,7 @@ async function iniciar() {
   crearCastillos();
   crearEdificios(); CRG.paso('Dibujando a tu gente', 14); await CRG.respiro();
   crearUnidades(); VH.crearVehiculos(); // v0.99.57
-  crearFauna(dosHD); CRG.paso('Soltando a las bestias', 24); await CRG.respiro();
+  crearFauna(figuraAnimal); CRG.paso('Soltando a las bestias', 24); await CRG.respiro();
   crearFlora();
   iconosAcciones(); montarDock();
   if (TACTIL) IC.filtrarTexto(textoDedo); if (TACTIL) vigilarTeclado();

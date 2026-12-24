@@ -24,6 +24,9 @@ import { ZF, sinHundir, conEscala } from './lapiz';
 import { encarga, recoge } from './adelanto';
 import type { Clan, Papel } from '../../juego/hordas';
 
+import { dibujarAnimalito, medida } from './animales';
+import type { Dib } from '../criaturas';
+
 type Dibuja = (a: Anim, i: number) => HTMLCanvasElement;
 /** golpe blanco y tinte rojo al recibir daño; el caído, apagado */
 function tinte(c: HTMLCanvasElement, f: (r: number, g: number, b: number) => [number, number, number]) {
@@ -74,6 +77,8 @@ export const figuraBruta = (b: Bruto, nombre = '') => figura((a, i) => dibujarBr
 
 export const figuraBicho = (b: Bicho, nombre = '') => figura((a, i) => dibujarBicho(b, a, i), 'ninguna', b.vis ?? [b.ancho, b.ancho * 0.6], 5, (b.ancho / 16) * (b.Z ?? zDe(b.ancho)), nombre);
 export const figuraFiera = (b: Fiera, nombre = '') => figura((a, i) => dibujarFiera(b, a, i), 'ninguna', b.vis, 5, b.Z ?? 3, nombre);
+/** Un animal del mapa, a partir de su ficha. */
+export const figuraAnimal = (id: string, d: Dib) => { const m = medida(id, d); return figura((a, i) => dibujarAnimalito(id, d, a, i), 'ninguna', m.vis, 5, m.Z); };
 /** Las máquinas llevan la paleta de su tier (bronce, cobre, latón o polar) y dicen dónde tienen las chimeneas, para el vapor. */
 export const figuraMaquina = (t: string, b: Maquina, nombre = '') => { const tier = tierMaquina(t); return figura((a, i) => { const c = dibujarMaquina(b, a, i); if (tier) pintarTier(c, tier); return c; }, 'ninguna', b.vis, 5, b.Z ?? 3, nombre); };
 /** El REY SAURIO: el doble y pico de grande que nadie, así que lleva ocho píxeles por casilla: escamas, joyas, cráneos y capa de piel. */
