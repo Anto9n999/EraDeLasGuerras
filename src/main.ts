@@ -11108,7 +11108,9 @@ function dibujar3D(dt: number) {
     const nGente = objs.reduce((n, o) => n + (o.p ? 1 : 0), 0); if (nGente > 110) multitud = true; else if (nGente < 80) multitud = false; // con margen, para que no cambie a cada paso
     const F = adapta.paso <= 1 && e >= 1.2 && !multitud ? 1.5 : 1, fina = (w: number, h: number, o: Obj, baja: number) => ({ w: Math.ceil(w * F), h: Math.ceil(h * F), o, s: MP3 * F, baja: baja * F, sube: 0, f: F });
     if (colocando && cr && !v.tieneModelo(colocando, era)) { const q = { id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }; objs.push({ y: cr.y, ed: q, f: () => dibujarEdificio(q, 0.7) }); }
+    encima3D.push(() => { cartelesCalle.length = 0; });
     for (const o of objs) {
+      if ((o as { rey?: boolean }).rey && cam.s >= 5 && (estado.modo !== 'rey' || esc3() < 0.8) && !M.enMaz(estado.rey.x, estado.rey.y)) encima3D.push(coronaRey);
       if (Math.abs(o.y) >= 1e8) { cielo3D.push(o.f); continue; } // cosas repartidas por todo el mapa: se dibujan encima
       if (o.cas && c && (v.castillo3D(c) || nucleoCastillo().size)) { if (estado.modo !== 'rey') encima3D.push(() => rotuloCiudad(c)); continue; }
       if (o.cas && c) { const q = rectCastillo(c); tarea.push({ w: q.w * MP3 + 128, h: q.h * MP3 + 260, o, s: MP3, x: q.x + q.w / 2, y: q.y + q.h, baja: 40, sube: q.h * 11 }); continue; }
@@ -11238,12 +11240,24 @@ const MP3 = 32; // píxeles pequeños por casilla
 type Lam3 = import('./tres/motor').Lamina;
 /** del borde de abajo de la huella a su centro, que es donde se planta el dibujo */
 const HU3 = (o: Obj, c: Ciudad | null) => (o.ed ? HU.tam(o.ed)[1] / 2 : c ? rectCastillo(c).h / 2 : 0);
+/** I048: una corona pequeña flotando sobre el Rey, para encontrarlo de un vistazo entre la gente (a puntos enteros de pantalla) */
+const CORONA = ['.n.n.n.n.', 'nynnynnyn', 'nyynynyyn', 'nyyyyyyyn', 'nyryyyryn', 'nooooooon', '.nnnnnnn.'], COL_CORONA: Record<string, string> = { n: '#2a1408', y: '#ffd23e', o: '#d8901c', r: '#d8362a' };
+function coronaRey() {
+  const [x, y] = aPantalla(cam, estado.rey.x, estado.rey.y), e = esc3(), p = Math.max(2, Math.round(2 * dpr * Math.min(1.5, e))), ox = Math.round(x - 4.5 * p), oy = Math.round(y - (B.montura(estado.establo) ? 78 : 46) * e - 8 * p + Math.round(Math.sin(performance.now() / 400)) * p);
+  CORONA.forEach((f, j) => [...f].forEach((c, i) => { if (c !== '.') { ctx.fillStyle = COL_CORONA[c]; ctx.fillRect(ox + i * p, oy + j * p, p, p); } }));
+}
+/** I051: dónde se ha puesto ya un cartel de «sin calle» en esta pasada: de lejos, uno para todos los de al lado */
+const cartelesCalle: [number, number][] = [];
+function cartelCalle(x: number, y: number, e: number) {
+  if (e < 1.1 && cartelesCalle.some(([a, b]) => Math.hypot(a - x, b - y) < 90 * dpr)) return;
+  cartelesCalle.push([x, y]); ctx.drawImage(cartelSinCalle(), x - 12 * e, y - 8 * e, 24 * e, 26 * e);
+}
 /** obra, falta de calle, avería y fuego de un edificio en 3D */
 function avisosEdificio(b: Edificio, w: number, h: number) {
   const e = esc3(), [x, y0] = aPantalla(cam, b.x + w / 2, b.y + h / 2), y = y0 - 64 * e;
   if (b.obra > 0) { const L = 44 * e, f = Math.max(0, Math.min(1, 1 - b.obra / b.obraTotal)); ctx.fillStyle = 'rgba(20,12,4,0.8)'; ctx.fillRect(x - L / 2 - e, y - e, L + 2 * e, 6 * e); ctx.fillStyle = '#f2c230'; ctx.fillRect(x - L / 2, y, Math.round(L * f), 4 * e); return; }
   if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b);
-  if (b.repara || (Math.floor(performance.now() / 600) % 3 !== 0 && sinCalle(b))) { if (b.repara) rotulo('En reparación', x, y, 12, '#fff3c4'); else ctx.drawImage(cartelSinCalle(), x - 12 * e, y - 8 * e, 24 * e, 26 * e); }
+  if (b.repara || (Math.floor(performance.now() / 600) % 3 !== 0 && sinCalle(b))) { if (b.repara) rotulo('En reparación', x, y, 12, '#fff3c4'); else cartelCalle(x, y, e); }
 }
 
 /** v0.98: al colocar, se ve QUÉ va a cambiar: lo bueno en verde, lo malo en rojo; los servicios marcan su alcance y las casas que ganan. */
