@@ -21,11 +21,13 @@ export function fortalezaDe(ci: number, pisable: (x: number, y: number) => boole
 export function todas(pisable: (x: number, y: number) => boolean, centro = 8192): Fortaleza[] {
   return HO.CLANES.map((_, ci) => fortalezaDe(ci, pisable, centro)).filter((f): f is Fortaleza => !!f);
 }
+/** C021: fuerza de la guarnición según la era del clan (medida contra un ejército normal de esa era). */
+const FUERZA_ERA = [0.7, 1.7, 2.9, 4, 5];
 /** Guarnición: dos de cada guerrero del clan y el caudillo; mucho más fuerte que una horda. */
 export function guarnicion(f: Fortaleza): { tipos: TipoU[]; vars: number[]; mult: number } {
   const tipos: TipoU[] = [], vars: number[] = [];
   HO.PAPELES.forEach((p, pi) => { const n = p.id === 'caudillo' ? 1 : 2; for (let i = 0; i < n; i++) { tipos.push(p.base); vars.push(f.ci * HO.PAPELES.length + pi); } });
-  return { tipos, vars, mult: 1.6 + f.era * 0.5 };
+  return { tipos, vars, mult: FUERZA_ERA[Math.max(1, Math.min(5, f.era)) - 1] };
 }
 export function comoCampamento(f: Fortaleza): Campamento & { vars: number[] } {
   const g = guarnicion(f);

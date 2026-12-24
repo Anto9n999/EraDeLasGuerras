@@ -433,6 +433,11 @@ body #panel-ed .contr .tropa > .coste { display: inline-flex; } @media (min-widt
 #ci-barra .ci-lista h5 { color: #ffd978; text-shadow: var(--hud-som); }
 #dlg-ayuda .ay-cab button[data-ay] { border: 6px solid transparent; border-image: url(./hud/boton_mad.png) 5 fill / 10px; background: none; box-shadow: none; color: #f4e2b8; } #dlg-ayuda .ay-cab button[data-ay].on { border-image-source: url(./hud/boton_rojo.png); color: #fff3d2; }
 @media (max-width: 480px) { body .dlg > .caja > h2 { font-size: 15px !important; padding: 1px 4px 3px !important; } }
+/* C022: aviso fijo dentro de una mazmorra mientras atacan la ciudad */
+#ataque-fuera { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 8px 12px; background: #5a1a14; color: #ffe8c8; border: 2px solid #1a0c08; box-shadow: inset 0 0 0 2px #a8412c, 0 3px 0 rgba(0, 0, 0, 0.4); font-weight: bold; }
+#ataque-fuera[hidden] { display: none; }
+#ataque-fuera button { min-height: 40px; white-space: nowrap; }
+body:has(#ataque-fuera:not([hidden])) #aviso { margin-top: 66px; }
 /* ==== OBJETOS (src/render/objetos): dibujos de 48 y de 32, siempre a un múltiplo exacto ==== */
 .eqr-det-cab > i { width: 108px; height: 108px; }
 .ix-fig img.px-obj { width: 48px !important; height: 48px !important; } .ix-fig.grande img.px-obj { width: 96px !important; height: 96px !important; } .ix-fig.grande:has(.px-obj) { width: 132px !important; height: 132px !important; }

@@ -6520,6 +6520,18 @@ function jugoCombate(antes: Map<number, Antes>, reyAntes: number, delRey = false
   }
 }
 let reyHerido = 0;
+/** C022: dentro de una mazmorra, aviso fijo con botón mientras atacan la ciudad. */
+function hudAtaqueFuera() {
+  let el = document.getElementById('ataque-fuera');
+  const n = MZV.dentro() && MZV.lugar()?.clase !== 'castillo' && !MZV.lugar()?.defensa ? estado.mil.unidades.filter((u) => ATQ.esAtacante(u) && u.vida > 0).length : 0;
+  if (!n) { if (el) el.hidden = true; return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'ataque-fuera'; document.body.appendChild(el);
+    el.innerHTML = '<span></span><button class="mini primario">Salir a defender</button>';
+    el.querySelector('button')!.addEventListener('click', () => { if (MZV.dentro()) { MZV.cerrar(false); const c = estado.ciudad; if (c) avisar(`Tu ciudad está ${rumboA(c.x, c.y)}.`, ''); } });
+  }
+  el.hidden = false; const t = `Atacan tu ciudad: ${n === 1 ? 'queda 1 enemigo' : `quedan ${n} enemigos`}`, s = el.querySelector('span')!; if (s.textContent !== t) s.textContent = t;
+}
 /** v0.94: contador de racha a la derecha de la pantalla (solo mientras dura). */
 let rachaVista = 0;
 function hudRacha() {
@@ -13564,7 +13576,7 @@ function actualizarCombate(dt: number) {
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
     amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, golpeAlRey, entreHordas: DIFI().entreHordas, reduccionRey: RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
-    miasma: miasmaRey(),
+    miasma: miasmaRey(), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
@@ -13751,6 +13763,7 @@ function actualizarCombate(dt: number) {
       avisar(s.texto, 'mal');
       if (s.clan) { const cl = HO.CLANES.find((x) => x.id === s.clan)!; JG.flotar(estado.rey.x, estado.rey.y - 2.6, `⚔ CLAN ${cl.nombre.toUpperCase()}`, cl.adorno, true); JG.sacudir(0.25); }
       if (s.desde) hordaVista = { ...s.desde, hasta: performance.now() + 8000 };
+      { const d = estadoDefensa(); if (estado.eco.muros?.length && !d.torres) avisar('Tu muralla no tiene torres detrás: sola, solo los retrasa unos segundos. En cuanto rompan un tramo entrarán todos por ahí.', 'mal'); } // C015
     } else avisar(s.texto);
   }
   pintarEjercito();
@@ -19817,7 +19830,7 @@ function bucle(ahora: number) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, cam.W, cam.H);
   }
   cam.x -= shx / cam.s; cam.y -= shy / cam.s;
-  hudRacha();
+  hudRacha(); hudAtaqueFuera();
   if (usaTercera()) proyectarTercera(); // v0.83
   if (ahora > tMini) { tMini = ahora + 110; dibujarMinimapa(); }
   cicloNube();
