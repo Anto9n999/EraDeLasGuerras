@@ -3,7 +3,7 @@
 // Medidas en unidades: 16 = lo que mide de alto la criatura, sea del tamaño que sea (`alto` dice cuántas casillas son).
 import { tono } from '../criaturas';
 import { Lapiz, codo, conEscala, type Px, type V2 } from './lapiz';
-import { pose, type Pose } from './poses';
+import { pose, type Manejo, type Pose } from './poses';
 import { arma, armaSuelta, MANEJO, type Arma } from './armas';
 import type { Anim } from '../animar';
 import type { Op } from '../cuerpos';
@@ -15,17 +15,18 @@ export interface Bruto {
   alto: number; Z?: number; arma: Arma; hoja?: string; luz?: string; piel: string; piel2?: string; tex?: Op['textura'];
   /** separación de los hombros */ hombros?: number; pecho?: number; tripa?: number; brazo?: number; puno?: number; pierna?: number; /** alto del pecho */ talle?: number;
   /** de qué va hecho el brazo y la pierna si no es como el cuerpo */ cBrazo?: string; cPierna?: string; cPuno?: string; cPie?: string; garras?: string; /** botas/pies anchos */ pie?: number;
-  abajo?: 'piernas' | 'falda' | 'jirones' | 'nada'; tela?: string; /** la cabeza respecto al pecho */ cab?: V2; tronco?: 'normal' | 'nada';
+  abajo?: 'piernas' | 'falda' | 'jirones' | 'nada' | 'sentado'; /** sin brazos (larvas, charcos, fuegos) */ sinBrazos?: boolean; /** cómo pega si no lleva arma de la lista */ manejo?: Manejo; /** al atacar se lanza con todo el cuerpo */ embiste?: number; tela?: string; /** la cabeza respecto al pecho */ cab?: V2; tronco?: 'normal' | 'nada';
   /** piezas propias */ detras?: (q: Q) => void; cuerpo?: (q: Q) => void; cabeza: (q: Q) => void; W?: number; H?: number; vis?: [number, number];
 }
 export function dibujarBruto(b: Bruto, a: Anim, i: number): HTMLCanvasElement {
   return conEscala(b.alto / 16, b.Z ?? zDe(b.alto), () => {
-    const P = pose(a, i, MANEJO[b.arma]), caido = P.giro !== 0, l = new Lapiz(b.W ?? 46, b.H ?? 27, P.giro, 0, 0, caido ? 7.6 : 0, caido ? (b.pecho ?? 2.3) + 0.5 : 0);
+    const P = pose(a, i, b.manejo ?? MANEJO[b.arma]), caido = P.giro !== 0, l = new Lapiz(b.W ?? 46, b.H ?? 27, P.giro, 0, 0, caido ? 7.6 : 0, caido ? (b.pecho ?? 2.3) + 0.5 : 0);
     pintar(l, b, P, a, i); return l.acabar();
   });
 }
 export const zDe = (alto: number) => (alto <= 28 ? 3 : 2);
-function pintar(l: Lapiz, b: Bruto, P: Pose, a: Anim, i: number) {
+export function pintar(l: Lapiz, b: Bruto, P: Pose, a: Anim, i: number) {
+  if (b.embiste && !P.giro) l.dx += b.embiste * (a === 'ataque' ? [-0.8, 1.6, 1.3, 0.4][Math.min(3, Math.floor(i))] : a === 'herido' ? -0.8 : 0);
   const { piel, tex = 'liso' } = b, S = b.hombros ?? 2.7, pe = b.pecho ?? 2.3, tr = b.tripa ?? 2, br = b.brazo ?? 1.15, pu = b.puno ?? 1.2, pi = b.pierna ?? 1.25, o: Op = { textura: tex, suave: 0.8 }, osc = (c: string) => tono(c, -0.22), flota = b.abajo === 'jirones' || b.abajo === 'nada';
   const r = a === 'andar' ? Math.sin((i / 4) * Math.PI * 2) : a === 'reposo' ? (i % 4 < 2 ? 0 : 1) : P.vuelo, baja = flota ? P.baja * 0.4 : P.baja;
   const cad: V2 = [-0.2 - P.incl * 0.15, 5 - baja], hom: V2 = [cad[0] + 0.2 + P.incl * 0.8, (b.talle ?? 9.2) - baja * 1.08], c0 = b.cab ?? [0.7, 3], cab: V2 = [hom[0] + c0[0] + P.cab[0] + P.incl * 0.3, hom[1] + c0[1] + P.cab[1]];
@@ -39,6 +40,7 @@ function pintar(l: Lapiz, b: Bruto, P: Pose, a: Anim, i: number) {
     l.cap(A[0], A[1], pi * 1.1, K[0], K[1], pi * 0.92, c, z, o); l.cap(K[0], K[1], pi * 0.92, F[0], F[1] + 0.3, pi * 0.85, c, z, o); l.cap(F[0] - 0.3, F[1] - 0.05, 0.75 * an, F[0] + 1.15 * an, F[1] - 0.15, 0.62 * an, f, z + 0.1, o);
     if (b.garras) l.px((x) => { for (const g of [0.6, 1.15, 1.7]) x(F[0] + g * an, F[1] - 0.1, b.garras!, U, U * 1.5); });
   }
+  if (b.abajo === 'sentado') { l.cap(cad[0], cad[1], pi * 1.05, cad[0] + 1.9, cad[1] - 1.4, pi * 0.9, c1, 1.4, o); l.cap(cad[0] + 1.9, cad[1] - 1.4, pi * 0.85, cad[0] + 1.3, cad[1] - 3.6, pi * 0.72, c1, 1.4, o); l.cap(cad[0] + 1.2, cad[1] - 3.9, 0.7, cad[0] + 2.3, cad[1] - 4, 0.55, pie, 1.5); }
   if (b.abajo === 'falda') { const t = b.tela ?? piel, v = P.vuelo * 0.45, s = a === 'andar' ? r * 0.5 : 0; for (const k of [-1.5, -0.5, 0.5, 1.5]) l.cap(cad[0] + k * tr * 0.42, cad[1] + 0.4, tr * 0.62, cad[0] + k * tr * 0.85 - v + s * (k > 0 ? 1 : -1), 1.05, 0.95 + tr * 0.1, Math.abs(k) > 1 ? tono(t, -0.09) : t, 0.1, { suave: 1.1 });
     l.px((x) => { for (const k of [-0.9, 0.1, 1]) x(cad[0] + k * tr * 0.8 - v, 2.6 + (k > 0 ? 0.6 : 0), tono(t, -0.3), u, 1.8); }); }
   if (b.abajo === 'jirones') { const t = b.tela ?? piel; for (let k = 0; k < 5; k++) { const s = k - 2, on = Math.sin(r * 1.5 + k * 1.7) * 0.55; l.curva([[cad[0] + s * tr * 0.36, cad[1] + 1], [cad[0] + s * tr * 0.5 - P.vuelo * 0.4 + on * 0.5, 2.9], [cad[0] + s * tr * 0.62 - P.vuelo + on - 0.4, 0.9 + (k % 2) * 0.9]], tr * 0.62, 0.25, k % 2 ? tono(t, -0.13) : t, k % 2 ? -0.35 : 0.1, { suave: 1 }, 9); } }
@@ -49,6 +51,7 @@ function pintar(l: Lapiz, b: Bruto, P: Pose, a: Anim, i: number) {
     if (b.garras) l.px((x) => { for (const g of [-0.6, 0, 0.6]) x(m[0] + g * pu * 0.8, m[1] - pu * 0.7, b.garras!, U, U * 2.4); });
   };
   const hoja = b.hoja ?? '#b8c0ca', luz = b.luz ?? '#e8c050';
+  if (b.sinBrazos) { b.cuerpo?.(q); b.cabeza(q); return; }
   if (P.suelta) armaSuelta(l, b.arma, { ...P, mano }, hoja, luz); else arma(l, b.arma, { ...P, mano, otra }, hoja, luz);
   brazo([hom[0] + S, hom[1] + 0.3], mano, P.dosManos ? 1.4 : -0.3, true); if (!P.suelta && b.arma !== 'ninguna') l.bola(mano[0], mano[1], pu * 0.95, b.cPuno ?? b.cBrazo ?? piel, 3.9, o);
   // ---- tronco

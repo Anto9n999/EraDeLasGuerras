@@ -52,7 +52,7 @@ export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8,
 }
 export const figuraHumana = (t: Traje) => figura((a, i) => dibujarHumano(t, a, i), t.arma, [16, 16]);
 export const figuraSaurio = (t: TrajeSaurio) => figura((a, i) => dibujarSaurio(t, a, i), t.arma, [17, 17]);
-export const figuraMontada = (t: TrajeMontado) => { const j = t.jinete ?? t.saurio, r = t.bicho.clase === 'raptor'; return figura((a, i) => dibujarMontado(t, a, i), j ? j.arma : 'ninguna', [22, j ? (r ? 20 : 21) : 15], j ? 13 : 9); };
+export const figuraMontada = (t: TrajeMontado) => { const j = t.jinete ?? t.saurio ?? t.bruto, e = t.escala ?? 1, r = t.bicho.clase === 'raptor'; return figura((a, i) => dibujarMontado(t, a, i), j ? j.arma : 'ninguna', [22 * e, (j ? (r ? 20 : 21) : 15) * e], j ? 13 : 9, ZF * e); };
 
 export const figuraBruta = (b: Bruto) => figura((a, i) => dibujarBruto(b, a, i), b.arma, b.vis ?? [b.alto, b.alto], 9, (b.alto / 16) * (b.Z ?? zDe(b.alto)));
 
