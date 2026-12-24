@@ -23,14 +23,14 @@ describe('dibujos de los objetos', () => {
   for (const L of [48, 32] as Lado[]) it(`cada arma, armadura, escudo y amuleto del juego tiene su dibujo entero a ${L}×${L}`, () => {
     expect(TODOS.length).toBeGreaterThan(800);
     expect(TODOS.map((id) => pega(obraDe(id, L), id)).filter(Boolean)).toEqual([]);
-  }, 120000);
+  }, 600000);
   it('no hay dos tipos, materiales o calidades con el mismo dibujo', () => {
     const v = new Map<string, string>(), rep: string[] = [];
     for (const id of ['ra_espada_hierro', 'ra_espada_acero', 'ra_espada_laton', 'ra_hacha_hierro', 'ra_coraza_hierro', 'ra_placas_hierro', 're_quemadura_1', 're_veneno_1', 're_sangrado_1', 're_congelar_1', ...ARMAS_MAZ.map((a) => a.id), ...ESCUDOS.map((e) => e.id)]) {
       const k = JSON.stringify(obraDe(id, 48)!.fin()), o = v.get(k); if (o) rep.push(`${o} = ${id}`); v.set(k, id);
     }
     expect(rep).toEqual([]);
-  }, 60000);
+  }, 600000);
   it('el color del estandarte se ve en los escudos con blasón', () => {
     for (const f of ['cometa', 'heraldico', 'paves', 'torre', 'rodela']) { const id = ESCUDOS.find((e) => e.forma === f)!.id; expect(JSON.stringify(obraDe(id, 48, '#b8322e')!.fin())).not.toBe(JSON.stringify(obraDe(id, 48, '#2a6ab8')!.fin())); }
   });

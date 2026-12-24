@@ -42,18 +42,18 @@ export const BANDAS: Banda[] = [
   B('tramperos', 1, 'Tramperos del bosque', 1, [['salteador_trampero', 3], ['salteador_cuchillo', 2]], 0.85, 80, { comida: 30, piedra: 30 }, 1),
   B('jinetes', 1, 'Jinetes salteadores', 2, [['salteador_jinete', 4], ['salteador_arquero', 1]], 1.1, 120, { hierro: 15, madera: 40 }, 1),
   B('cabecilla', 1, 'Banda del cabecilla', 2, [['salteador_cabecilla', 1], ['salteador_maton', 2], ['salteador_cuchillo', 2], ['salteador_arquero', 2]], 1.15, 200, { hierro: 25, comida: 60 }, 2),
-  B('desertores', 3, 'Desertores de los reinos', 1, [['desertor_reino', 3], ['rompemuros_canon', 1]], 1.2, 380, { hierro: 60, piedra: 60 }, 2),
-  B('ceniza', 3, 'Hijos de la ceniza', 1, [['saqueador_ceniza', 3], ['bombardero_alquitran', 2]], 1.2, 420, { hierro: 50, madera: 80 }, 2),
-  B('grieta', 3, 'Jinetes de la grieta', 1, [['jinete_grieta', 3], ['brujo_cristal', 1]], 1.3, 520, { hierro: 70 }, 3),
-  B('chatarrera', 3, 'Caravana chatarrera', 1, [['chatarrero_vapor', 2], ['bombardero_alquitran', 1], ['desertor_reino', 2]], 1.3, 560, { hierro: 90, piedra: 40 }, 3),
-  B('hueste', 3, 'Hueste del señor caído', 1, [['senor_guerra', 1], ['rompemuros_canon', 2], ['brujo_cristal', 2], ['jinete_grieta', 2], ['desertor_reino', 2]], 1.4, 1100, { hierro: 160, piedra: 120 }, 4),
+  B('desertores', 3, 'Desertores de los reinos', 1, [['desertor_reino', 3], ['rompemuros_canon', 1]], 0.5, 380, { hierro: 60, piedra: 60 }, 2),
+  B('ceniza', 3, 'Hijos de la ceniza', 1, [['saqueador_ceniza', 3], ['bombardero_alquitran', 2]], 0.5, 420, { hierro: 50, madera: 80 }, 2),
+  B('grieta', 3, 'Jinetes de la grieta', 1, [['jinete_grieta', 3], ['brujo_cristal', 1]], 0.6, 520, { hierro: 70 }, 3),
+  B('chatarrera', 3, 'Caravana chatarrera', 1, [['chatarrero_vapor', 2], ['bombardero_alquitran', 1], ['desertor_reino', 2]], 0.6, 560, { hierro: 90, piedra: 40 }, 3),
+  B('hueste', 3, 'Hueste del señor caído', 4, [['senor_guerra', 1], ['rompemuros_canon', 2], ['brujo_cristal', 2], ['jinete_grieta', 2], ['desertor_reino', 2]], 0.8, 1100, { hierro: 160, piedra: 120 }, 4),
 ];
 export const BANDA: Record<string, Banda> = Object.fromEntries(BANDAS.map((b) => [b.id, b]));
 
 /** Zona de asalto donde está el Rey: 1 (Z1), 3 (Z3) o 0 (en otras no salen). */
 export const zonaAsalto = (x: number, y: number): 0 | 1 | 3 => { const z = MI.zonaMin(x, y); return z === 1 ? 1 : z === 3 ? 3 : 0; };
-/** Segundos fuera de la ciudad hasta la siguiente banda (en la Z3 asaltan más a menudo). */
-export const espera = (zona: 1 | 3, r: number) => (zona === 3 ? 180 + r * 180 : 300 + r * 240);
+/** Segundos fuera de la ciudad hasta la siguiente banda (en la Z3 son más duros y más espaciados). */
+export const espera = (zona: 1 | 3, r: number) => (zona === 3 ? 420 + r * 300 : 300 + r * 240);
 /** Bandas que pueden salir en esta zona y era. */
 export const bandasDe = (zona: 1 | 3, era: number) => BANDAS.filter((b) => b.zona === zona && b.era <= era);
 /** Elige una banda (las grandes, menos a menudo). */
@@ -62,7 +62,7 @@ export function elegir(zona: 1 | 3, era: number, r: number): Banda {
   let x = r * tot; for (let i = 0; i < l.length; i++) { x -= pesos[i]; if (x <= 0) return l[i]; } return l[l.length - 1];
 }
 /** Fuerza por era: la misma banda es más dura en eras altas. */
-export const multEra = (b: Banda, era: number) => b.mult * (1 + (b.zona === 3 ? 0.25 : 0.15) * (Math.max(1, era) - 1));
+export const multEra = (b: Banda, era: number) => b.mult * (1 + (b.zona === 3 ? 0.12 : 0.15) * (Math.max(1, era) - 1));
 /** Lista de tropas (con repeticiones) de una banda. */
 export const tropas = (b: Banda): TipoAsaltador[] => b.tropa.flatMap(([t, n]) => Array<TipoAsaltador>(n).fill(t));
 /** Botín al vencerla: oro y recursos según la era y minerales exclusivos de su zona (los de tier alto, solo en la Z3). */

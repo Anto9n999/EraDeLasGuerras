@@ -259,7 +259,7 @@ Medido: sin defensa, la primera horda quita el 12 %, la segunda del 17 al 31 % y
 
 ## 6. Enemigos fuera de casa
 
-### D015 · grave · Las bandas de la Z3 son imposibles
+### D015 · HECHO en 0.99.459 (valores puestos; falta volver a medir los duelos) · grave · Las bandas de la Z3 son imposibles
 Medido en duelos (6 por casilla, con equipo del Rey **supuesto** por mí para cada era):
 
 | Era | El Rey solo contra las 5 bandas de la Z3 | Con tropas y el Rey detrás |
@@ -280,7 +280,7 @@ Parando el 60 % de los golpes aguanta de 3 a 9 s. Además salen **cada 3-6 minut
 
 Volver a pasar los duelos con estos valores: no están medidos. Objetivo: 60-80 % de victorias con una escolta normal de la era.
 
-### D016 · media · Ciudades enemigas: las normales, bien; las capitales del este, imposibles
+### D016 · HECHO en 0.99.459 (falta el aviso de fuerza recomendada en el mapa) · media · Ciudades enemigas: las normales, bien; las capitales del este, imposibles
 Medido solo contra la guarnición (sin murallas ni torres enemigas, que lo ponen más difícil), con el Rey detrás:
 
 | Objetivo | Era 3 (20 mosq. + 10 espad.) | Era 4 (30 fusil. + 4 tanq.) | Era 5 (10 tanq. + 20 fusil. + 4 mechas) |
@@ -301,7 +301,7 @@ Medido solo contra la guarnición (sin murallas ni torres enemigas, que lo ponen
 
 ## 7. Tropas y torres
 
-### D017 · grave · Los que disparan ganan a todos los demás por el mismo precio
+### D017 · HECHO en 0.99.459 (falta volver a medir y mirar el obús) · grave · Los que disparan ganan a todos los demás por el mismo precio
 Medido: mismo gasto (precios del mercado; comida y oro a 1), con un máximo de 60 soldados, contra el mismo grupo enemigo de cada era, sin el Rey. Con ese máximo las tropas baratas salen perjudicadas en las Eras 3 y 4 (el espadachín no llega a gastar su presupuesto); el coracero, sí. Victorias / tropas vivas:
 
 | Presupuesto | Dispara | Cuerpo a cuerpo |

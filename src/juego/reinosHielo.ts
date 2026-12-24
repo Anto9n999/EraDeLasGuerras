@@ -136,7 +136,7 @@ export function capitalDe(id: IdHielo): CiudadHielo | null { const c = celdaCapi
 export function guarnicionHielo(c: CiudadHielo): TipoU[] {
   const base = [...DEF_HIELO[c.reino].guardia[c.rango]];
   for (let t = 1; t < c.tier; t++) base.push(base[t % base.length]);
-  return [...base, ...base]; // v0.99.194: ciudad doble, guarnición doble
+  return [...base, ...base.slice(0, Math.ceil(base.length / 2))]; // v0.99.459 (D016): ciudad doble, guarnición y media (con el doble no había quien pudiera)
 }
 export const REPOBLAR_MIN: Record<Rango, number> = { puesto: 25, ciudad: 50, capital: 150 };
 export function botinHielo(c: CiudadHielo): { oro: number; hierro: number; carbon: number; comida: number } {

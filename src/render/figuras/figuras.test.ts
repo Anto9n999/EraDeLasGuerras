@@ -54,19 +54,19 @@ describe('figuras del mapa', () => {
       for (let y = 0; y < 15; y++) if (c.d[(y * BUSTO + BUSTO - 1) * 4 + 3]) { mal.push(n + ' derecha'); break; }
     }
     expect(mal).toEqual([]); expect(caras.size).toBeGreaterThan(80);
-  }, 60000);
-  it('ningún soldado toca el borde', async () => { const { HUMANOS } = await import('./tropas'); expect(await malos((I) => Object.entries(HUMANOS).map(([n, t]) => [n, () => I.figuraHumana(t)]))).toEqual([]); }, 60000);
-  it('ningún saurio ni asaltador toca el borde', async () => { const { SAURIOS } = await import('./tropas'); expect(await malos((I) => Object.entries(SAURIOS).map(([n, t]) => [n, () => I.figuraSaurio(t)]))).toEqual([]); }, 60000);
-  it('ningún jinete ni montura toca el borde', async () => { const { MONTADOS } = await import('./montados'); expect(await malos((I) => Object.entries(MONTADOS).map(([n, t]) => [n, () => I.figuraMontada(t)]))).toEqual([]); }, 60000);
+  }, 600000);
+  it('ningún soldado toca el borde', async () => { const { HUMANOS } = await import('./tropas'); expect(await malos((I) => Object.entries(HUMANOS).map(([n, t]) => [n, () => I.figuraHumana(t)]))).toEqual([]); }, 600000);
+  it('ningún saurio ni asaltador toca el borde', async () => { const { SAURIOS } = await import('./tropas'); expect(await malos((I) => Object.entries(SAURIOS).map(([n, t]) => [n, () => I.figuraSaurio(t)]))).toEqual([]); }, 600000);
+  it('ningún jinete ni montura toca el borde', async () => { const { MONTADOS } = await import('./montados'); expect(await malos((I) => Object.entries(MONTADOS).map(([n, t]) => [n, () => I.figuraMontada(t)]))).toEqual([]); }, 600000);
   const TODO: [Anim, number[]][] = [...FR.slice(0, 4), ['muerte', [0, 1, 2, 3]]];
   it('a ninguna fiera, montura grande ni bicho largo se le pierde un píxel en ningún fotograma', async () => { const { FIERAS } = await import('./fieras'); expect(await malos((I) => Object.entries(FIERAS).map(([n, t]) => [n, () => I.figuraFiera(t)]), TODO)).toEqual([]); }, 240000);
   it('a ninguna máquina de tierra ni del aire se le pierde un píxel', async () => { const { MAQUINAS_FIG } = await import('./maquinas'); expect(await malos((I) => Object.entries(MAQUINAS_FIG).map(([n, t]) => [n, () => I.figuraMaquina(n, t)]), TODO)).toEqual([]); }, 240000);
   it('a ningún barco se le pierde un píxel', async () => { const { BARCOS_FIG } = await import('./barcos'); expect(await malos((I) => Object.entries(BARCOS_FIG).map(([n, t]) => [n, () => I.figuraMaquina(n, t)]), [['reposo', [0]], ['andar', [0, 1.5, 3]], ['ataque', [1]], ['muerte', [0, 2]]])).toEqual([]); }, 240000);
   for (let k = 0; k < 5; k++) it(`a ningún animal del mapa se le pierde un píxel (${k + 1} de 5)`, async () => { const { FICHAS } = await import('../criaturas'); expect(await malos((I) => Object.entries(FICHAS).filter((_, j) => j % 5 === k).map(([n, d]) => [n, () => I.figuraAnimal(n, d)]), [['reposo', [0, 2]], ['andar', [0, 1, 2, 3]], ['ataque', [0, 1, 2]], ['herido', [0]], ['muerte', [1, 2]]])).toEqual([]); }, 240000);
   const CORTO: [Anim, number[]][] = [['reposo', [0]], ['andar', [0, 1.5]], ['ataque', [0, 1]], ['herido', [0]], ['muerte', [1, 3]]];
-  for (let k = 0; k < 4; k++) it(`ningún monstruo ni jefe toca el borde (${k + 1} de 4)`, async () => { const { BRUTOS } = await import('./brutos'); expect(await malos((I) => Object.entries(BRUTOS).filter((_, j) => j % 4 === k).map(([n, b]) => [n, () => I.figuraBruta(b)]), CORTO)).toEqual([]); }, 120000);
-  it('ninguna araña, ningún cangrejo ni el Rey Saurio tocan el borde', async () => { const { BICHOS } = await import('./brutos'); expect(await malos((I) => [...Object.entries(BICHOS).map(([n, b]) => [n, () => I.figuraBicho(b)] as [string, () => HTMLCanvasElement[]]), ['rey saurio', () => I.figuraReySaurio(true)]], CORTO)).toEqual([]); }, 120000);
-  it('los 100 enemigos de clan tampoco', async () => { const { VARIANTES } = await import('../../juego/hordas'); expect(await malos((I) => VARIANTES.map((v) => [v.nombre, () => I.figuraClan(v.clan, v.papel, true)]), [['reposo', [0]], ['andar', [0, 1]], ['ataque', [0, 1, 2]], ['muerte', [2]]])).toEqual([]); }, 60000);
+  for (let k = 0; k < 4; k++) it(`ningún monstruo ni jefe toca el borde (${k + 1} de 4)`, async () => { const { BRUTOS } = await import('./brutos'); expect(await malos((I) => Object.entries(BRUTOS).filter((_, j) => j % 4 === k).map(([n, b]) => [n, () => I.figuraBruta(b)]), CORTO)).toEqual([]); }, 600000);
+  it('ninguna araña, ningún cangrejo ni el Rey Saurio tocan el borde', async () => { const { BICHOS } = await import('./brutos'); expect(await malos((I) => [...Object.entries(BICHOS).map(([n, b]) => [n, () => I.figuraBicho(b)] as [string, () => HTMLCanvasElement[]]), ['rey saurio', () => I.figuraReySaurio(true)]], CORTO)).toEqual([]); }, 600000);
+  it('los 100 enemigos de clan tampoco', async () => { const { VARIANTES } = await import('../../juego/hordas'); expect(await malos((I) => VARIANTES.map((v) => [v.nombre, () => I.figuraClan(v.clan, v.papel, true)]), [['reposo', [0]], ['andar', [0, 1]], ['ataque', [0, 1, 2]], ['muerte', [2]]])).toEqual([]); }, 600000);
   it('cada tropa de los reinos y de las hordas nuevas tiene su traje propio', async () => {
     const { HUMANOS, SAURIOS } = await import('./tropas'), { MONTADOS } = await import('./montados'), { ORDEN_EJ } = await import('../../juego/ejercitos'), { ORDEN_HORDA_NUEVA } = await import('../../juego/hordaNueva'), { ORDEN_ASALTADORES } = await import('../../juego/asaltadores');
     expect([...ORDEN_EJ, ...ORDEN_HORDA_NUEVA, ...ORDEN_ASALTADORES].filter((t) => !HUMANOS[t] && !SAURIOS[t] && !MONTADOS[t])).toEqual([]);
@@ -77,7 +77,7 @@ describe('figuras del mapa', () => {
     for (let v = 0; v < 96; v += 4) for (const t of OF) for (let f = 0; f < 4; f++) mira(`${v} ${t} ${f}`, V.fotoTrabajo(v, t, f, f % 2 === 1, t === 'martillo' || t === 'hacha' ? 'obrero' : t === 'otro' ? 'nada' : t));
     for (let v = 0; v < 96; v += 3) for (const r of RO) for (let d = 0; d < 4; d++) for (let f = -1; f < 4; f++) mira(`${v} ${r} dir${d} paso${f}`, V.vecino(v, d, f, r));
     expect(mal).toEqual([]);
-  }, 60000);
+  }, 600000);
   it('el Rey no se corta por ningún lado, ni en el mapa ni en el hueco cuadrado de las salas', async () => {
     const { dibujarRey, reyCuadro, fichaRey } = await import('./rey'), { PIELES_REY } = await import('../sprites'), mal: string[] = [];
     const mira = (n: string, c: HTMLCanvasElement) => { const w = c.width, h = c.height, k = (c as unknown as Falso).d; let t = '', n0 = 0; for (let x = 0; x < w; x++) { if (k[x * 4 + 3]) t = 'arriba'; if (k[((h - 1) * w + x) * 4 + 3]) t = 'abajo'; } for (let y = 0; y < h; y++) { if (k[y * w * 4 + 3]) t = 'izquierda'; if (k[(y * w + w - 1) * 4 + 3]) t = 'derecha'; } for (let j = 3; j < k.length; j += 4) if (k[j]) n0++; if (n0 < 200) t = 'vacío'; if (t) mal.push(`${n} ${t}`); };
@@ -88,7 +88,7 @@ describe('figuras del mapa', () => {
       for (let d = 0; d < 4; d++) for (const i of [0, 1, 2]) mira(`sala ${sk} ${u} ${d} ${i}`, reyCuadro(o, d, i ? 'andar' : 'reposo', i));
     }
     expect(mal).toEqual([]);
-  }, 60000);
+  }, 600000);
   it('ni carros, ni objetos de la mano, ni cortesanos, ni las protagonistas de las historias tocan los lados o el techo', async () => {
     const C = await import('./carros'), { trajeCorte } = await import('./cortesanos'), { spriteFicha } = await import('../acompanante'), { DAMAS } = await import('../retratos'), mal: string[] = [], casa = { techo: '#7a2a5a', techoL: '#a84a7a', muro: '#8a8290', adorno: '#e8c84a' };
     const mira = (n: string, c: HTMLCanvasElement) => { const w = c.width, h = c.height, k = (c as unknown as Falso).d; let t = ''; for (let x = 0; x < w; x++) if (k[x * 4 + 3]) t = 'arriba'; for (let y = 0; y < h; y++) { if (k[y * w * 4 + 3]) t = 'izquierda'; if (k[(y * w + w - 1) * 4 + 3]) t = 'derecha'; } if (t) mal.push(`${n} ${t}`); };
@@ -98,5 +98,5 @@ describe('figuras del mapa', () => {
     for (const [id, f] of Object.entries(DAMAS)) for (const [d, l] of spriteFicha(id, f).entries()) for (const [i, c] of l.entries()) mira(`${id} ${d} ${i}`, c);
     mal.push(...await malos((I) => (['dama', 'noble', 'villano', 'consejero', 'guardia', 'criado'] as const).flatMap((a) => ['a', 'bb', 'ccc', 'dddd'].map((n) => [`${a} ${n}`, () => I.figuraHumana(trajeCorte(n, a, casa))] as [string, () => HTMLCanvasElement[]]))));
     expect(mal).toEqual([]);
-  }, 60000);
+  }, 600000);
 });

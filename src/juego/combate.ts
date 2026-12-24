@@ -147,7 +147,7 @@ export const DEFU: Record<TipoU, DefU> = {
   fusilero: { nombre: 'Fusilero', desc: 'Fusil de repetición: dispara rápido a mucha distancia.', vida: 60, ataque: 15, alcance: 8, vel: 4.4, cd: 1.1, coste: { comida: 60, hierro: 60, oro: 60 }, entreno: 14, era: 4, tec: 'fusiles', distancia: true, fuerte: ['varano', 'chaman', 'jinete'] },
   tanque: { nombre: 'Tanque de vapor', desc: 'Una caldera con orugas y un cañón. Lento pero casi indestructible.', vida: 520, ataque: 30, alcance: 5, vel: 2.8, cd: 2.4, coste: { hierro: 150, acero: 100, oro: 250 }, entreno: 30, era: 4, distancia: true, fuerte: ['jefe', 'bruto', 'triceratops'] },
   // --- Era 5 · Éter ---
-  ornitoptero: { nombre: 'Ornitóptero', desc: 'Máquina de alas batientes movida por éter: rápida y barata. Vuela.', vida: 90, ataque: 12, alcance: 1.4, vel: 8.5, cd: 0.9, coste: { hierro: 80, eter: 15, oro: 60 }, entreno: 14, era: 5, en: 'hangar', vuela: true, fuerte: ['chaman', 'fusilero', 'lanzador'] },
+  ornitoptero: { nombre: 'Ornitóptero', desc: 'Máquina de alas batientes movida por éter: rápida y barata. Vuela.', vida: 170, ataque: 12, alcance: 1.4, vel: 8.5, cd: 0.9, coste: { hierro: 80, eter: 15, oro: 60 }, entreno: 14, era: 5, en: 'hangar', vuela: true, fuerte: ['chaman', 'fusilero', 'lanzador'] },
   coche_blindado: { nombre: 'Coche blindado', desc: 'Coraza de acero y ametralladora: muy rápido por tierra. Se construye en el Garaje de blindados.', vida: 320, ataque: 16, alcance: 4.5, vel: 6.5, cd: 0.8, coste: { hierro: 100, acero: 80, carbon: 40, eter: 10, oro: 120 }, entreno: 20, era: 5, en: 'garaje', distancia: true, fuerte: ['varano', 'jinete', 'raptor'] },
   // v0.99.54: más modelos de máquinas de guerra, cada uno con sus prestaciones
   obus: { nombre: 'Obús de asedio', desc: 'Cañón corto que dispara por encima de las murallas: el que más lejos llega, pero frágil y lento. Cuenta el triple al asaltar. Se construye en el Taller mecánico.', vida: 90, ataque: 42, alcance: 13, vel: 2.2, cd: 4.2, coste: { hierro: 180, carbon: 60, laton: 80, oro: 120 }, entreno: 26, era: 4, tec: 'fusiles', en: 'taller', distancia: true, asedio: 3 },
@@ -540,7 +540,10 @@ export function nuevoCombate(): Combate {
   return { unidades: [], proyectiles: [], sigId: 1, orden: 'seguir', cola: [], horda: { proxima: PRIMERA_HORDA, oleada: 0 }, arrasados: {}, rey: { vida: REY.vida, cd: 0, muerto: 0 }, nidos: {}, captura: null, reyExtra: { vida: 0, ataque: 0 } };
 }
 
-export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1) * (u.bando === 'rey' ? bonoRango(u).vida * (u.ins ? INS.bono(u, !!DEFU[u.tipo].distancia, escuelasG).vida : 1) : 1);
+/** v0.99.459 (D017): las tropas de espada y escudo, desde la segunda era: aguantan más y las flechas y balas les hacen menos (antes, por el mismo precio, siempre ganaban los que disparan) */
+export const deChoque = (t: TipoU) => { const d = DEFU[t]; return !d.distancia && !d.vuela && !d.flota && !d.montura && (d.era ?? 1) >= 2 && !!d.coste; };
+export const CHOQUE = { vida: 1.35, disparos: 0.7 }, CUERPO_A_CUERPO = 1.5, TIRO_CERCA = 0.75;
+export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1) * (u.bando === 'rey' && deChoque(u.tipo) ? CHOQUE.vida : 1) * (u.bando === 'rey' ? bonoRango(u).vida * (u.ins ? INS.bono(u, !!DEFU[u.tipo].distancia, escuelasG).vida : 1) : 1);
 export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
 
 // ---------------- Campamentos (deterministas, repartidos por el mundo) ----------------
@@ -749,6 +752,7 @@ export function hostiles(a: Bando, b: Unidad) {
 function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
   if (u.var !== undefined) dmg *= HO.factorDanoRecibido(HO.variante(u.var), distancia);
   if (u.fd) dmg /= u.fd;
+  if (distancia && u.bando === 'rey' && deChoque(u.tipo)) dmg *= CHOQUE.disparos;
   if (u.bando === 'salvaje') {
     if (u.agotada! > 0) return;
     const min = vidaMax(u) * 0.25;
@@ -1165,6 +1169,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           u.golpe = 0.15;
           let dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo, obj === 'rey' ? undefined : obj.bando);
           { const e = CD.especialDe(u.tipo); if (e) { const t0 = env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)); dmg *= CD.factorEspecial(e, u, env.ahora, obj === 'rey' ? 1 : obj.vida / vidaMax(obj), dist(u, rey), t0 === T.RIO || t0 === T.CIENAGA); } } // v0.99.69
+          if (d.distancia && dObj < CUERPO_A_CUERPO) dmg *= TIRO_CERCA; // v0.99.459: con el enemigo encima se dispara peor
           if (u.arma) dmg *= AE.multArma(u.arma); // v0.99.76: el arma del caudillo o del jefe
           if (env.nivelEn) dmg *= factorTerreno(env.nivelEn(u.x, u.y), env.nivelEn(o.x, o.y), !!d.distancia, env.tipoEn?.(Math.floor(o.x), Math.floor(o.y)));
           if (u.bando === 'rey') dmg *= factorMoral(moral) * factorSuministro(c.suministro) * (reyVivo && dist(u, rey) < DIST_MANDO ? 1.08 : 1);

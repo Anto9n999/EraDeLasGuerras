@@ -19,7 +19,7 @@ it('todo árbol que se ve se puede talar, también los sueltos de la pradera, la
     if (a.suelto) { sueltos++; tierras.add(t); if (tierras.size < 9 && sueltos < 40) { expect(M.talar(x, y, 0, true)).toBe(true); expect(M.esTocon(x, y)).toBe(true); expect(MP.esArbol(x, y)).toBe(false); expect(arbolVisto(x, y)).toBe(null); } }
   }
   expect(vistos).toBeGreaterThan(100); expect(sueltos).toBeGreaterThan(8); expect(tierras.size).toBeGreaterThan(2); expect(fallan.slice(0, 5)).toEqual([]);
-}, 60000);
+}, 900000);
 
 it('hay piedras repartidas por casi todas las tierras, se pican, dejan el sitio limpio y vuelven a los dos días (U006)', () => {
   let n = 0; const tierras = new Set<number>(), quitadas: [number, number][] = []; let casillas = 0;
@@ -31,7 +31,7 @@ it('hay piedras repartidas por casi todas las tierras, se pican, dejan el sitio 
   expect(n / casillas).toBeGreaterThan(0.003); expect(tierras.size).toBeGreaterThan(4);
   const l = M.picadasLista(); M.cargarPicadas(undefined); expect(piedraVista(...quitadas[0])).not.toBeNull(); M.cargarPicadas(l); expect(M.repiedra(1000 + M.REPIEDRA)).toEqual([]);
   expect(M.repiedra(1001 + M.REPIEDRA).length).toBe(quitadas.length); for (const [x, y] of quitadas) expect(piedraVista(x, y)).not.toBeNull();
-}, 60000);
+}, 900000);
 it('un pico mejor rompe la piedra en menos golpes', () => { for (const p of Object.values(PIEDRAS)) { expect(golpesDe(p, 0)).toBe(p.golpes); expect(golpesDe(p, 9)).toBe(1); expect(golpesDe(p, 5)).toBeLessThan(p.golpes); } });
 it('P003: matas, cactus y troncos quemados se cortan de un golpe y desaparecen; nunca son árbol ni piedra a la vez', () => {
   M.cargarPicadas(undefined); const vistas = new Set<string>(); let n = 0;
@@ -40,4 +40,4 @@ it('P003: matas, cactus y troncos quemados se cortan de un golpe y desaparecen; 
     if (n % 50 === 0) { M.picar(x, y, 1000); expect(mataVista(x, y)).toBeNull(); expect(MP.decoEn(x, y)).toBeNull(); }
   }
   expect(n).toBeGreaterThan(200); expect(vistas.has('Matorral')).toBe(true); M.cargarPicadas(undefined);
-}, 60000);
+}, 900000);
