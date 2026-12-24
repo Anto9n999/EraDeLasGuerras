@@ -5370,7 +5370,7 @@ function vigilado(x: number, y: number) {
   return !estado.ciudad;
 }
 function moverCiudadanos(dt: number) {
-  const hordas = estado.ciudad ? estado.mil.unidades.filter((u) => u.vida > 0 && (u.bando === 'horda' || u.horda)) : [];
+  const hordas = estado.ciudad ? RF.amenazan(estado.ciudad, estado.mil.unidades.filter((u) => u.vida > 0)) : [];
   if (estado.ciudad && (hordas.length || alarma)) aCubiertoYa(hordas, dt);
   const fase = VD.faseDe(CL.horaDe(RLJ.ahora()), estado.sociedad.horario);
   if (fase !== faseVida) {
