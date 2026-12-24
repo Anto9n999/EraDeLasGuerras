@@ -9,7 +9,10 @@ import type { Amistad } from '../juego/modos';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_KEY as string | undefined;
-export const nubeConfigurada = !!(URL_ && KEY);
+/** `?sinred` en el ordenador de desarrollo: ni leer ni escribir en el servidor real, donde juega gente. En la web publicada
+ *  no vale (allí la cuenta es obligatoria). */
+export const pideSinRed = (host: string, busca: string) => ['localhost', '127.0.0.1'].includes(host) && new URLSearchParams(busca).has('sinred');
+export const nubeConfigurada = !!(URL_ && KEY) && !(typeof location !== 'undefined' && pideSinRed(location.hostname, location.search));
 
 let cliente: SupabaseClient | null = null;
 let sesion: Session | null = null;
