@@ -177,3 +177,12 @@ body.ci #panel-ed .pe-cuerpo .dato > button:not(.color):not(.primario), body.ci 
 @media (min-width: 1251px) and (max-width: 1500px) { #ci-rec { gap: 2px; } #ci-top .ci-r { padding: 0 3px 0 0; } #ci-rec .ci-r { gap: 4px; } #ci-rec .ci-r b { font-size: 15px; } #ci-rec .ci-r small { font-size: 11px; } #ci-top .ci-hora { padding: 0 4px; } #ci-top .ci-horda { padding: 0 4px 0 2px; } #ci-ciudad { padding: 0 8px 0 4px !important; } }
 @media (max-width: 720px) { .cas-rej.imps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gente-fila.boda { grid-template-columns: 80px 1fr; } .gente-fila.boda:has(> .cara.g) { grid-template-columns: 144px 1fr; } .gente-fila.boda > button { grid-column: 1 / -1; } }
 @media (min-width: 1000px) and (min-height: 521px) { #dlg-imperios > .caja { width: min(900px, 96vw); max-width: none; box-sizing: border-box; } #dlg-imperios .caja > .lam-franja { --a: 84px; } }
+
+/* ---- barra del Rey, minimapa y acción ---- */
+#hud-rpg.dia .hr-centro, #hud-rpg .hr-centro { background: url(./hud/madera.png) repeat-x center / 192px 48px, #3a2416 !important; border: 0 !important; border-top: 2px solid #1c110b !important; box-shadow: inset 0 2px 0 #9a6420, inset 0 4px 0 #d09a38, inset 0 6px 0 #1c110b, 0 4px 8px #0007 !important; image-rendering: pixelated !important; }
+#hud-rpg.dia .hr-centro .hr-acc[data-acc-rpg], #hud-rpg .hr-centro .hr-acc { border: 6px solid transparent !important; border-image: url(./hud/placa_clara.png) 4 fill / 8px !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; }
+#hud-rpg.dia .hr-centro .hr-acc[data-acc-rpg]:hover, #hud-rpg .hr-centro .hr-acc:hover { border-image: url(./hud/boton_lat.png) 5 fill / 10px !important; }
+#hud-rpg.dia .hr-centro .hr-acc em, #hud-rpg .hr-centro em { color: var(--hud-crema) !important; text-shadow: var(--hud-som) !important; }
+body.ci #hud-rpg .hr-acc::before { display: none; }
+#mapa-caja { border: 10px solid transparent; border-image: url(./hud/marco_chico.png) 9 fill / 18px; background: none; box-shadow: 0 4px 8px #0006; border-radius: 0; image-rendering: pixelated; }
+body #b-accion { border: 8px solid transparent; border-image: url(./hud/boton_rojo.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: none; color: #fff3d2; text-shadow: 0 2px 0 #4a130c; image-rendering: pixelated; }
