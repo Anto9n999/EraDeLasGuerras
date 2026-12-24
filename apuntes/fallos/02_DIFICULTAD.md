@@ -280,7 +280,7 @@ Parando el 60 % de los golpes aguanta de 3 a 9 s. Además salen **cada 3-6 minut
 
 Volver a pasar los duelos con estos valores: no están medidos. Objetivo: 60-80 % de victorias con una escolta normal de la era.
 
-### D016 · HECHO en 0.99.459 (falta el aviso de fuerza recomendada en el mapa) · media · Ciudades enemigas: las normales, bien; las capitales del este, imposibles
+### D016 · HECHO en 0.99.459 y 0.99.460 (aviso de fuerza) · media · Ciudades enemigas: las normales, bien; las capitales del este, imposibles
 Medido solo contra la guarnición (sin murallas ni torres enemigas, que lo ponen más difícil), con el Rey detrás:
 
 | Objetivo | Era 3 (20 mosq. + 10 espad.) | Era 4 (30 fusil. + 4 tanq.) | Era 5 (10 tanq. + 20 fusil. + 4 mechas) |
