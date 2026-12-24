@@ -70,7 +70,7 @@ import * as BAS from './juego/bosqueAserradero';
 import { arbolVisto, mataVista, piedraVista } from './tres/arbolSuelto';
 import * as PIE from './juego/piedras';
 import * as DIF from './juego/dificultad';
-import * as RCD from './juego/recados';
+import * as RCD from './juego/favores';
 import * as HB from './juego/habitantes';
 import * as TP from './juego/transportistas';
 import * as FDO from './juego/fardo';
@@ -18604,7 +18604,7 @@ async function empezarDeCero() {
   return true;
 }
 $('b-fin-nueva').addEventListener('click', () => { ($('b-fin-nueva') as HTMLButtonElement).disabled = true; void empezarDeCero().then((ok) => { if (!ok) ($('b-fin-nueva') as HTMLButtonElement).disabled = false; }); });
-/** v0.99.460 (D009): recados cortos entre horda y horda (juego/recados.ts) */
+/** v0.99.460 (D009): recados cortos entre horda y horda (juego/favores.ts) */
 function tickRecados(dt: number) {
   const st = estado.favores, c = estado.ciudad; if (!c || enInicio || !(TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) return;
   const r = RCD.tick(st, { era: E.eraDe(estado.eco), pob: estado.eco.poblacion, horda: hordaActiva || estado.final.asedio ? 0 : estado.mil.horda.proxima, ocupado: !!estado.peticiones.actual || !!estado.crisis.activa }, dt);
