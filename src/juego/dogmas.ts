@@ -60,7 +60,7 @@ export const DOGMAS = {
   // ---- guerra ----
   pacifista: D('guerra', 'Paz', 'Se revuelven si declaras guerras o tomas poblados.', { ira: { guerra: 22 } }),
   militarista: D('guerra', 'Militarismo', 'Aman al ejército: +10 de defensa y +6 % de ataque, pero odian los pactos de paz.', { defensa: 10, ataque: 0.06, ira: { paz: 14 }, gusta: { cuartel: 6 } }),
-  sin_sangre: D('guerra', 'Sin derramar sangre', 'Se enfadan cada vez que tus soldados matan; si son mayoría no permiten cañones.', { prohibe: ['canon'], ira: { matar: 1.2 } }),
+  sin_sangre: D('guerra', 'Sin derramar sangre', 'Se enfadan cada vez que tus soldados matan (defender la ciudad no cuenta); si son mayoría no permiten cañones.', { prohibe: ['canon'], ira: { matar: 1.2 } }),
   martir: D('guerra', 'Culto al mártir', 'Mueren con honor: +8 de defensa, pero el ánimo baja un poco.', { defensa: 8, animo: -2 }),
   // ---- culto ----
   devota: D('culto', 'Muy devota', 'Los templos alegran más a sus fieles y la fe crece más rápido.', { fe: 0.6, gusta: { templo: 6 } }),

@@ -146,7 +146,7 @@ export function causas(s: Sociedad, e: E.Economia): Causa[] {
       const f = DOGMAS[d] as Efectos;
       if (f.animo) c.push({ texto: `${r.nombre}: ${DOGMAS[d].nombre}`, valor: Math.round(share * f.animo) });
       for (const [t, v] of Object.entries(f.molesta ?? {})) if (tiene(t)) c.push({ texto: `${r.nombre}: les molesta ${E.DEF[t as E.TipoEd].nombre.toLowerCase()}`, valor: -Math.round(share * (v as number)) });
-      for (const [t, v] of Object.entries(f.gusta ?? {})) if (tiene(t)) c.push({ texto: `${r.nombre}: les gusta ${E.DEF[t as E.TipoEd].nombre.toLowerCase()}`, valor: Math.round(share * (v as number)) });
+      for (const [t, v] of Object.entries(f.gusta ?? {})) if (tiene(t)) { const texto = `${r.nombre}: les gusta ${E.DEF[t as E.TipoEd].nombre.toLowerCase()}`, valor = Math.round(share * (v as number)), ya = c.find((q) => q.texto === texto); if (ya) ya.valor += valor; else c.push({ texto, valor }); }
     }
   }
   return c.filter((x) => x.valor !== 0);

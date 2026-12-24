@@ -16,6 +16,12 @@ const correr = (c: C.Combate, e: C.Entorno, seg: number) => {
 };
 
 describe('combate', () => {
+  it('matar a quien ataca la ciudad se cuenta aparte, como defensa (E068)', () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999;
+    poner(c, 'raptor', 'horda', 5030, 5000, { horda: true, vida: 0 }); poner(c, 'raptor', 'horda', 5032, 5000, { vida: 0 });
+    const x = correr(c, env(), 0.05).find((q) => q.tipo === 'xp')!;
+    expect([x.bajas, x.defensa]).toEqual([2, 1]);
+  });
   it('se sabe quién trajo la última horda, no quién traerá la siguiente (E065)', () => {
     const ciudad = { x: 5000, y: 5000, radio: 8, nivel: 3 }, origen = { x: 9000, y: 5000 };
     const lanza = (imperio: string, texto: string) => { const c = C.nuevoCombate(); c.horda.proxima = 0.05; c.horda.clan = 'ceniza'; const s = correr(c, env({ ciudad, planOleada: () => ({ mult: 1, origen, imperio, texto }) }), 0.3); return { c, s: s.find((x) => x.tipo === 'horda')! }; };
