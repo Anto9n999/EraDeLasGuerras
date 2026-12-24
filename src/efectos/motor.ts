@@ -153,13 +153,14 @@ function ataque(u: Unidad, us: readonly Unidad[], rey: P2, reyVivo: boolean) {
   lanza({ x: tx, y: ty, con: ob ?? undefined, sube: Math.round(S * 0.42), dur: 0.26 + ta * 0.05, n: 8, prio, suelo: true, clave: `A${p.cerca}|${p.elem}|${ta}|${d16}`, obra: ['garra', p.cerca, de16(d16), p.elem, ta] });
 }
 
-/** la primera vez que aparece una clase de unidad se van encargando sus dibujos más corrientes, sin prisa */
+/** la primera vez que aparece una clase de unidad se van encargando sus dibujos más corrientes, sin prisa y una clase por fotograma */
 const vistas = new Set<string>();
-function adelanta(u: Unidad) {
-  if (!adornos() || !enPantalla(u.x, u.y, 400)) return; const p = perfil(u), S = talla(alto(u)), jefe = esJefe(u), k = `${p.hecho}${p.elem}${p.cerca}${S}${jefe}${claveV}`; if (vistas.has(k)) return; vistas.add(k); if (vistas.size > 400) vistas.clear();
+function adelanta(u: Unidad): boolean {
+  const k = `${u.tipo}${u.var ?? ''}${u.nombre ? 'n' : ''}|${claveV}`; if (vistas.has(k) || !adornos() || !enPantalla(u.x, u.y, 400)) return false; if (vistas.size > 400) vistas.clear(); vistas.add(k); const p = perfil(u), S = talla(alto(u)), jefe = esJefe(u);
   if (jefe) for (let s = 0; s < 2; s++) encarga(muerteDeJefe(u, S, s), -1, 3);
   else for (let s = 0; s < 2; s++) encarga({ dur: 0.6, n: 9, clave: `M${p.hecho}${p.elem}|${S}|${s}`, obra: ['muerte', S, T.RAMPA[p.elem], p.hecho, s] }, -1, 2);
   if (!DEFU[u.tipo].distancia && !u.arma) { const ta = tamGolpe(p, jefe); for (let d = 0; d < 16; d += jefe ? 1 : 2) encarga({ dur: 0.3, n: 8, suelo: true, clave: `A${p.cerca}|${p.elem}|${ta}|${d}`, obra: ['garra', p.cerca, de16(d), p.elem, ta] }, -1, 1); }
+  return true;
 }
 const tamGolpe = (p: T.Perfil, jefe: boolean) => Math.round(Math.min(2.6, p.talla * (jefe ? 1.25 : 1)) * 4) / 4;
 
@@ -168,10 +169,10 @@ export function tic(dt: number, c: Combate, rey: P2, reyPz?: PiezaRey) { const t
 function mueve(dt: number, c: Combate, rey: P2, reyPz?: PiezaRey) {
   let j = 0; for (const e of vivos) { e.t += dt; if (e.t < e.dur) vivos[j++] = e; } vivos.length = j;
   if (!ver) return;
-  vuelta++; const us = c.unidades, vivo = c.rey.muerto <= 0;
+  let adelantado = false; vuelta++; const us = c.unidades, vivo = c.rey.muerto <= 0;
   for (const u of us) {
-    const e = bits(u), a = antes.get(u.id); if (!a) { antes.set(u.id, { golpe: u.golpe, e, furia: !!u.furia, v: vuelta }); adelanta(u); continue; }
-    a.v = vuelta;
+    const e = bits(u), a = antes.get(u.id); if (!a) { antes.set(u.id, { golpe: u.golpe, e, furia: !!u.furia, v: vuelta }); continue; }
+    a.v = vuelta; if (!adelantado) adelantado = adelanta(u);
     if (u.golpe > a.golpe + 0.01 && u.golpe > 0.12) ataque(u, us, rey, vivo); a.golpe = u.golpe;
     if (e & ~a.e && enPantalla(u.x, u.y)) for (const [b, id] of BIT) if (e & b && !(a.e & b)) estado(id, u, alto(u)); a.e = e;
     if (u.furia && !a.furia) { gesto('furia', u); JG.sacudir(0.2); } a.furia = !!u.furia;
