@@ -853,7 +853,6 @@ export function crearUnidades() {
   tienda = c;
   crearTropasNuevas();
   crearBestias();
-  vestir(spriteU as unknown as Record<string, HTMLCanvasElement[]>, { ...HN.HORDA_NUEVA, ...ASL.ASALTADORES }); // soldados, saurios y jinetes con volumen y poses propias (render/figuras/)
   Object.assign(spriteU, crearMaquinas()); // v0.99.58: máquinas de guerra rehechas y dirigibles de guerra nuevos
   // v0.99.157: el Rompevientos tiene ya su dibujo propio en render/maquinas.ts
   Object.assign(spriteU, crearBarcosEnemigos()); // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3
@@ -879,6 +878,7 @@ export function crearUnidades() {
     R(k, '#2a1c14', x - 1, y - 1, 12, 5); R(k, '#7a4a2a', x, y, 10, 3); R(k, '#8a92a0', x + 1, y, 3, 2); R(k, '#8a92a0', x + 6, y, 3, 2); R(k, '#d8dce4', x + 1, y, 3, 1); R(k, '#d8dce4', x + 6, y, 3, 1); // barda de cuero y placas
     return cv;
   }) as [HTMLCanvasElement, HTMLCanvasElement];
+  vestir(spriteU as unknown as Record<string, HTMLCanvasElement[]>, { ...HN.HORDA_NUEVA, ...ASL.ASALTADORES }); // LO ÚLTIMO, para que mande sobre los dibujos viejos: soldados, saurios y jinetes con volumen y poses propias (render/figuras/)
 }
 
 // ---------------- v0.99.21: tropas nuevas (arsenal.ts) ----------------

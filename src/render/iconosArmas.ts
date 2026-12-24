@@ -152,6 +152,16 @@ export function pixelar(ctx: C2, w: number, h: number, borde: string) {
 }
 
 /** Dibuja el arma de tipo `tipo` en 32×32, o null si no hay diseño para ese tipo. */
+/** El arma, a cualquier tamaño y en cualquier ángulo (0 = punta arriba), agarrada en (x, y) por el punto (gx, gy) de su eje: la que lleva el Rey en la mano (figuras/rey.ts).
+ *  `corto` la acorta cuando apunta hacia quien mira; `espejo` pone el filo al otro lado. */
+export function armaEjeEn(ctx: C2, tipo: string, col: ColArma, x: number, y: number, ang: number, esc: number, gx = 0, gy = 0, corto = 1, espejo = false) {
+  const d = DIB[tipo] ?? (tipo === 'latigo' ? { f: (k: Kit) => DIB_MAZ.latigo.f(k, 0) } : DIB.espada); ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(espejo ? -esc : esc, esc * corto); ctx.translate(-gx, -gy); d.f(kit(ctx, col)); ctx.restore();
+}
+/** el pico de minar, en el mismo eje */
+export function picoEn(ctx: C2, col: ColArma, x: number, y: number, ang: number, esc: number, gy: number, corto = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(esc, esc * corto); ctx.translate(0, -gy); const k = kit(ctx, col); k.asta(20, -12);
+  k.poly(k.M, -13, -5, -8, -12, 0, -15, 8, -12, 13, -5, 7, -9, 0, -11, -7, -9); k.poly(k.L, -13, -5, -8, -12, 0, -15, 8, -12, 7, -11.5, 0, -13.5, -7, -11.5); k.rect(k.D, -2.5, -15, 5, 5); ctx.restore();
+}
 export function iconoArma32(tipo: string, col: ColArma, giro?: number): HTMLCanvasElement | null {
   const d = DIB[tipo];
   if (!d) return null;

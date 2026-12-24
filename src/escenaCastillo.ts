@@ -10,6 +10,7 @@ import * as CN from './juego/ciudadesNpc';
 import { spritePieza } from './render/ciudadesNpc';
 import * as RT from './render/retratos';
 import { spriteDama } from './render/acompanante';
+import { cortesano } from './render/figuras/cortesanos';
 import { spriteMueble } from './render/muebles';
 import { spriteAdorno, miniatura } from './render/adornos';
 import * as DCO from './juego/decoracion';
@@ -65,32 +66,6 @@ const aclarar = (hex: string, f: number) => {
 };
 function lz(w: number, h: number) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; return { c, g, R: (col: string, x: number, y: number, ww: number, hh: number) => { g.fillStyle = col; g.fillRect(x, y, ww, hh); } }; }
 
-/** Persona en pixel art (16×16) según su papel; los colores salen del estilo del reino. */
-function persona(asp: EC.Aspecto, est: CN.Estilo, color?: string) {
-  const { c, R } = lz(16, 16), piel = asp === 'monstruo' ? '#4a8a3a' : '#e8b890', sombra = '#00000044';
-  R(sombra, 3, 14, 10, 2);
-  if (asp === 'monstruo') {
-    R('#2a5a2a', 2, 5, 12, 9); R('#4a8a3a', 3, 3, 10, 9); R('#6aaa4a', 5, 1, 6, 4); R('#ffd24a', 5, 4, 2, 1); R('#ffd24a', 9, 4, 2, 1);
-    R('#b8322e', 0, 6, 3, 6); R('#b8322e', 13, 6, 3, 6); R(est.adorno, 4, 0, 8, 1); R('#e8d070', 5, 0, 1, 1); R('#e8d070', 10, 0, 1, 1);
-    return c;
-  }
-  const ropa = color ?? (asp === 'dama' ? est.techoL : asp === 'noble' ? est.techo : asp === 'villano' ? '#3a1a1a' : asp === 'consejero' ? '#5a5a6a' : asp === 'criado' ? '#6a4a2a' : est.muro);
-  const ropaL = aclarar(ropa, 0.25), ribete = est.adorno;
-  if (asp === 'dama') {
-    R(ropa, 3, 8, 10, 7); R(ropaL, 4, 8, 3, 7); R(ribete, 3, 14, 10, 1); R(ropa, 5, 6, 6, 3);
-    R('#5a2a1a', 4, 1, 8, 8); R(piel, 5, 2, 6, 5); R('#2a1a1a', 6, 4, 1, 1); R('#2a1a1a', 9, 4, 1, 1); R('#c85a5a', 7, 6, 2, 1); R(ribete, 5, 1, 6, 1); R('#ffffff', 7, 0, 2, 1);
-  } else {
-    R(ropa, 4, 7, 8, 6); R(ropaL, 5, 7, 2, 6); R('#2a2018', 5, 13, 2, 2); R('#2a2018', 9, 13, 2, 2);
-    if (asp === 'noble' || asp === 'consejero' || asp === 'villano') { R(ropa, 3, 8, 10, 6); R(ribete, 3, 13, 10, 1); }
-    R(piel, 5, 2, 6, 5); R('#2a1a1a', 6, 4, 1, 1); R('#2a1a1a', 9, 4, 1, 1);
-    if (asp === 'noble') { R('#e8c84a', 5, 0, 6, 2); R('#e8c84a', 5, 0, 1, 1); R(ribete, 7, 0, 2, 1); R('#d8d0c0', 6, 6, 4, 2); }
-    else if (asp === 'villano') { R('#1a1010', 4, 1, 8, 2); R('#1a1010', 3, 7, 2, 7); R('#1a1010', 11, 7, 2, 7); R('#c83a2a', 6, 4, 1, 1); R('#c83a2a', 9, 4, 1, 1); }
-    else if (asp === 'consejero') { R(aclarar(ropa, -0.3), 4, 0, 8, 2); R('#d8d8d8', 6, 6, 4, 3); }
-    else if (asp === 'criado') { R('#5a3a1a', 5, 1, 6, 2); R('#d8c8a0', 5, 9, 6, 4); }
-    else { R('#8a8a92', 4, 0, 8, 3); R(ribete, 4, 9, 8, 1); R('#c8c8d0', 12, 2, 1, 11); }
-  }
-  return c;
-}
 
 /** Plano del castillo pintado una vez a 16 px por casilla. */
 /** v0.99.148: sonido suave de cada interior (gente en la taberna y el almacén, fuego en el castillo y la tienda, campana lejana en el templo). */
@@ -487,14 +462,14 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       lista.push({ y: a.y, f: () => {
         const asp = a.def?.aspecto ?? 'criado';
         let sp: HTMLCanvasElement | null = asp === 'guardia' && guardiaS ? guardiaS : null;
-        if (a.id === 'dama') { const sd = spriteDama(e.id); if (sd) sp = sd[a.ruta.length ? a.dir : 0][a.ruta.length ? Math.floor(a.paso * 6) % 2 : 0]; } // v0.99.143: la protagonista con su aspecto
-        if (!sp) { const k = a.id + asp; sp = sprAct.get(k) ?? persona(asp, est, a.def?.color); sprAct.set(k, sp); }
+        if (a.id === 'dama') { const sd = spriteDama(e.id); if (sd) sp = ANM.fotograma(sd[a.ruta.length ? a.dir : 0], a.ruta.length ? 'andar' : 'reposo', a.ruta.length ? Math.floor(a.paso * 8) % 4 : ANM.fotogramaReposo(anim, 2)); } // v0.99.143: la protagonista con su aspecto
+        if (!sp) { const k = a.id + asp; sp = sprAct.get(k) ?? cortesano(a.id, asp, est, a.def?.color); sprAct.set(k, sp); }
         if (a.id !== 'dama' && a.gesto !== 'cae' && a.gesto !== 'rodilla') sp = ANM.fotograma([sp], a.ruta.length ? 'andar' : 'reposo', a.ruta.length ? Math.floor(a.paso * 8) % 4 : ANM.fotogramaReposo(anim, a.id.length + a.x)); // v0.99.278: andan y respiran
-        else if (a.id === 'dama' && !a.ruta.length) sp = ANM.fotograma([sp], 'reposo', ANM.fotogramaReposo(anim, 2));
         const w = anS(sp) * Z, h = alS(sp) * Z, salto = a.saltoT > 0 && !a.id.startsWith('cort') ? Math.abs(Math.sin(a.saltoT * 12)) * 5 * Z : 0, bob = a.ruta.length ? Math.abs(Math.sin(a.paso * 10)) * Z : 0;
         const X = sx(a.x) - w / 2, Y = sy(a.y) - h + 2 * Z - salto - bob;
         g.save();
-        if (a.gesto === 'cae') { g.translate(sx(a.x), sy(a.y)); g.rotate(Math.PI / 2); g.globalAlpha = 0.85; g.drawImage(sp, -h / 2, -w / 2 - 2 * Z, w, h); }
+        if (a.gesto === 'cae' && ANM.tienePoses(sp)) { const q = ANM.fotograma([sp], 'muerte', 3); if (a.dir === 3) { g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(q, 0, 0, w, h); } else g.drawImage(q, X, Y, w, h); }
+        else if (a.gesto === 'cae') { g.translate(sx(a.x), sy(a.y)); g.rotate(Math.PI / 2); g.globalAlpha = 0.85; g.drawImage(sp, -h / 2, -w / 2 - 2 * Z, w, h); }
         else if (a.gesto === 'rodilla') g.drawImage(sp, 0, 0, sp.width, sp.height * 0.75, X, Y + h * 0.3, w, h * 0.7);
         else { if (a.dir === 3) { g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(sp, 0, 0, w, h); } else g.drawImage(sp, X, Y, w, h); }
         g.restore();

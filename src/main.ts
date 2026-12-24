@@ -62,7 +62,7 @@ import * as EQ from './juego/equipoRey';
 import { imgEscudo, spriteEscudo } from './render/escudos';
 import * as PMN from './interfaz/piezas';
 import * as PDE from './interfaz/pide';
-import { iconoHerramienta, imgHerramienta, spriteHerramienta, PUNO } from './render/herramientas';
+import { iconoHerramienta, imgHerramienta } from './render/herramientas';
 import * as HRR from './juego/herramientas';
 import * as BAS from './juego/bosqueAserradero';
 import { arbolVisto } from './tres/arbolSuelto';
@@ -81,10 +81,12 @@ await M.precargarHidrografia(); await hidroEnHilos(); // v1.9.1: recupera los r�
 const INICIO = M.inicio();
 import { PEINADOS, BARBAS, MARCAS, OJOS, COMPLEMENTOS } from './render/sprites';
 import { claveRey, ponAspectoRey, retratoRey } from './render/retratoRey';
-import { reyHD } from './render/reyHD';
-import { deco, crearTodo, rey as spritesRey, SEQ_CORRER, PIELES_REY, TS, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
+import { reyHD, type AspectoHD } from './render/reyHD';
+import { calentarRey, fichaRey, fotoRey, PIES as PIES_REY, type AnimRey, type ReyFig } from './render/figuras/rey';
+import { deco, crearTodo, rey as spritesRey, PIELES_REY, TS, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as VEC from './render/vecinos';
 import { figuraReySaurio } from './render/figuras/indice';
+import * as CRR from './render/figuras/carros';
 import { OBRA_W, OBRA_H } from './render/personas';
 import * as BS from './juego/blason';
 import { conNieve as spriteNevado } from './render/fachadasCasas';
@@ -280,7 +282,7 @@ import * as ECO from './juego/escenasConsejo';
 import * as EAU from './juego/escenasAudiencia';
 import * as AC from './juego/acompanante';
 import * as VIL from './juego/villanos';
-import { spriteDama, spriteFicha } from './render/acompanante';
+import { DAMA_H, spriteDama, spriteFicha } from './render/acompanante';
 import * as ANM from './render/animar';
 import * as SAB from './juego/arbolSaber';
 import { abrirTablero } from './render/tableroSaber';
@@ -5297,26 +5299,25 @@ function dibujarRecado(r: RC.Recado) {
   const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 65 : 85) + r.id) % 4 : -1, r.ropa, r.id, VC.claseVecino(r.id * 7 + 2, E.eraDe(estado.eco), false, r.nino), r.nino);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
+  const lleva = (q: CRR.Objeto, x: number, y: number) => pintaCarga(CRR.objeto(q), sx, sy, k, x, y, CRR.OBJ, CRR.OBJ); // colgado de la mano (figuras/carros.ts)
   dibujarBocadillo('r' + r.id, sx, sy, k);
   if (r.nec === 'ronda') { // sereno: farol que se balancea y su luz
     const g = Math.sin(t / 250 + r.id) * 1.2;
-    R2('#3a2a1a', 3, -12, 1, 5); R2('#f2c230', 2.5 + g * 0.3, -8, 2, 3); R2('#fff3c4', 3 + g * 0.3, -7.5, 1, 1.5);
+    lleva('farol', 4 + g * 0.3, -2.6);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(sx + 3 * k, sy - 7 * k, 0, sx + 3 * k, sy - 7 * k, 22 * k); gr.addColorStop(0, 'rgba(255,200,100,0.35)'); gr.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - 20 * k, sy - 30 * k, 46 * k, 46 * k); ctx.restore();
     return;
   }
   if (r.fase === 'alli') {
     const g = Math.floor(t / 400 + r.id) % 2;
     if (r.nec === 'fe') R2('#ffe9a0', -1, -20 - g, 2, 2); // reza
-    else if (r.nec === 'ocio') { R2('#c8a060', 3, -10 + g, 3, 4); R2('#fff3c4', 3, -11 + g, 3, 1); } // jarra en alto
-    else if (r.nec === 'agua') { R2('#6a4a2a', 3, -6 + g, 4, 4); R2('#5ab4e8', 3.5, -6 + g, 3, 1.5); } // llenando el cubo
+    else if (r.nec === 'ocio') lleva('jarra', 4.4, -5 + g); // jarra en alto
+    else if (r.nec === 'agua') lleva(g ? 'cubo' : 'cubo_vacio', 4.6, 0); // llenando el cubo
     else if (r.nec === 'visita') { if (g) { R2('#ffffff', 2, -21, 7, 4); R2('#ffffff', 3, -17, 1, 1); R2('#5a4a3a', 3, -19.5, 1, 1); R2('#5a4a3a', 5, -19.5, 1, 1); R2('#5a4a3a', 7, -19.5, 1, 1); } } // charlando en la puerta
-    else { R2('#b8864a', -4, -8, 8, 4); } // eligiendo en el puesto
+    else lleva('cesta', 0, -2.4); // eligiendo en el puesto
     return;
   }
   if (r.fase !== 'vuelta') return;
-  if (r.nec === 'agua') { R2('#6a4a2a', 3, -7, 4, 5); R2('#5ab4e8', 3.5, -7, 3, 1.5); R2('#8a92a0', 3, -9, 4, 1); }
-  else if (r.nec === 'comida') { R2('#7a5228', -4, -9, 8, 4); R2('#e0b060', -3, -10, 3, 2); R2('#c03028', 0, -10, 2, 2); R2('#6fae3c', 2, -10, 2, 1); }
-  else if (r.nec === 'fe') R2('#e8dcc0', 3, -10, 2, 4);
+  if (r.nec === 'agua') lleva('cubo', 4.4, -1); else if (r.nec === 'comida') lleva('cesta', 0, -2.4); else if (r.nec === 'fe') lleva('vela', 3.8, -3.4);
 }
 /** v0.99.379: cuánta gente se simula en la calle según lo sobrado que vaya el equipo. */
 const topeGente = () => (monitor.nivel === 'sobrado' ? 220 : monitor.nivel === 'normal' ? 140 : 80);
@@ -5480,20 +5481,12 @@ function dibujarCamion(t: IND.Camion) {
   if (t.estado === 'libre') return;
   const [sx, sy] = aPantalla(cam, t.x, t.y);
   if (sx < -40 || sy < -40 || sx > cam.W + 40 || sy > cam.H + 40) return;
-  const dir = AN.direccion(t) ?? 0, k = Math.max(1, cam.s / TS) * 0.9, horiz = dir === 2 || dir === 3, izq = dir === 3;
-  const R2 = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
-  R2('rgba(0,0,0,0.25)', -9, -1, 18, 3);
-  const carga = t.carga ? COLOR_MERC[t.carga.m] : '#6a5a48';
-  if (horiz) {
-    const f = izq ? -1 : 1, X = (x: number, w: number) => (izq ? -x - w : x);
-    R2('#20180f', X(-9, 18), -9, 18, 9); R2(carga, X(-8, 10), -8, 10, 6); R2('#3a3a42', X(-8, 10), -3, 10, 1); // caja
-    R2('#20180f', X(1, 8), -10, 8, 10); R2('#b8322e', X(2, 6), -9, 6, 6); R2('#bfe0ff', X(6 * f > 0 ? 5 : 5, 2), -8, 2, 3); // cabina
-    for (const x of [-6, 5]) { R2('#20180f', X(x, 4), -3, 4, 4); R2('#6a6a72', X(x + 1, 2), -2, 2, 2); }
-    if (Math.floor(performance.now() / 160) % 2) R2('rgba(200,200,200,0.55)', X(-11, 3), -12, 3, 3);
-  } else {
-    R2('#20180f', -4, -16, 8, 17); R2(carga, -3, -15, 6, 9); R2('#20180f', -4, dir === 1 ? -16 : -6, 8, 6); R2('#b8322e', -3, dir === 1 ? -15 : -5, 6, 4);
-    R2('#20180f', -5, -13, 1, 4); R2('#20180f', 4, -13, 1, 4); R2('#20180f', -5, -3, 1, 4); R2('#20180f', 4, -3, 1, 4);
-  }
+  pintaCarro(CRR.carro('camion', dir3D(AN.direccion(t) ?? 0), Math.floor(performance.now() / 110 + t.x * 3) & 3, t.carga ? COLOR_MERC[t.carga.m] : null), sx, sy, Math.max(1, cam.s / TS) * 0.9);
+}
+/** un carro o camión (figuras/carros.ts) con su sombra, pisando en (sx, sy) */
+function pintaCarro(spr: HTMLCanvasElement, sx: number, sy: number, k: number) {
+  const w = CRR.CARRO_W * k, h = CRR.CARRO_H * k, a = ctx.imageSmoothingEnabled; ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy - 0.6 * k, 9 * k, 2.4 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.imageSmoothingEnabled = w < spr.width - 2; ctx.drawImage(spr, Math.round(sx - w / 2), Math.round(sy + 0.5 * k - h), Math.round(w), Math.round(h)); ctx.imageSmoothingEnabled = a;
 }
 function dibujarTransportista(t: E.Transportista) {
   if (t.estado === 'libre') return;
@@ -5534,15 +5527,8 @@ function dibujarCiudadano(p: Ciudadano) {
   if (s < 8) { ctx.fillStyle = fiel && asp!.ropa ? asp!.ropa : ROPA[p.ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return; }
   // v1.4: con una cochera, parte de los porteadores van en vehículo (según la era)
   if (p.ropa % 3 === 0 && s >= 8 && estado.eco.edificios.some((b) => b.tipo === 'cochera' && b.obra <= 0)) {
-    const era = E.eraDe(estado.eco), k2 = s / TS; // v0.99.158: a escala
-    const col = ['#c8955a', '#9a6b3c', '#8e96a4', '#d8b040', '#7fe0ff'][Math.min(4, era - 1)];
-    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(sx - 7 * k2, sy - 1 * k2, 14 * k2, 2.4 * k2);
-    ctx.fillStyle = '#20180f'; ctx.fillRect(sx - 8 * k2, sy - 8 * k2, 16 * k2, 7 * k2);
-    ctx.fillStyle = col; ctx.fillRect(sx - 7 * k2, sy - 7 * k2, 14 * k2, 5 * k2);
-    ctx.fillStyle = '#2a2a30'; ctx.fillRect(sx - 6 * k2, sy - 2 * k2, 3 * k2, 3 * k2); ctx.fillRect(sx + 3 * k2, sy - 2 * k2, 3 * k2, 3 * k2);
-    if (era === 2) { ctx.fillStyle = '#e8dcc0'; ctx.fillRect(sx + 7 * k2, sy - 9 * k2, 5 * k2, 5 * k2); } // buey
-    if (era === 3) { ctx.fillStyle = 'rgba(240,240,240,0.7)'; ctx.fillRect(sx - 6 * k2, sy - 12 * k2, 3 * k2, 3 * k2); } // humo
-    return;
+    const v = p.vuelta ? -1 : 1, vx = (bx - ax) * v, vy = (by - ay) * v, d = dir3D(Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 2 : 3) : vy > 0 ? 0 : 1);
+    pintaCarro(CRR.carro(CRR.carroEra(E.eraDe(estado.eco)), d, Math.floor(performance.now() / 130 + p.ropa) & 3, p.vuelta ? null : ['#d9c04a', '#9a6b3c', '#b3a796', '#c8506a'][p.ropa % 4]), sx, sy, s / TS); return;
   }
   // como el Rey: 16×16, mira hacia donde anda (de ida o de vuelta) y alterna los pies
   let dx = bx - ax, dy = by - ay;
@@ -7083,7 +7069,9 @@ function controlActual() {
 let skinT = 0, skinV = 5;
 /** Aspecto del soberano (se recalcula una vez por segundo). */
 /** v0.99.235: sprites del Rey con sus colores y rasgos del creador de personaje */
-function spritesReyAsp(sk: number, ropa?: string, capa?: string | null) { const a = estado.reino.aspecto; return reyHD(PIELES_REY[sk], sk, { ropa, capa: capa ?? (sk >= 5 ? a.capa : undefined), corona: sk >= 5 ? { oro: undefined, hierro: '#a9b0bb', laton: '#d8a040', eter: '#7fe0ff' }[a.corona] : undefined, piel: a.piel, pelo: a.pelo, ojos: a.ojos, peinado: a.peinado, barba: a.barba, marca: a.marca, complemento: a.complemento }); } // v0.99.237: el Rey, a 32×32
+/** lo que se ve del Rey: lo que eligió el jugador y, si va `puesto`, su era, su clase y su armadura */
+function aspectoRey(sk: number, ropa?: string, capa?: string | null, puesto = true): AspectoHD { const a = estado.reino.aspecto, eq = puesto ? equipoVisto('armadura') : null, ar = puesto ? estado.reino.equipo.armadura : null; return { era: puesto ? E.eraDe(estado.eco) : undefined, clase: puesto ? estado.clase.actual : null, armadura: eq ? { tipo: eq.tipo, M: eq.col.M, L: eq.col.L } : null, unico: ar === 'ru_capa_nadie' ? 'nadie' : ar === 'ru_armadura_vacia' ? 'vacia' : null, ropa, capa: capa ?? (sk >= 5 ? a.capa : undefined), corona: sk >= 5 ? { oro: undefined, hierro: '#a9b0bb', laton: '#d8a040', eter: '#7fe0ff' }[a.corona] : undefined, piel: a.piel, pelo: a.pelo, ojos: a.ojos, peinado: a.peinado, barba: a.barba, marca: a.marca, complemento: a.complemento }; }
+function spritesReyAsp(sk: number, ropa?: string, capa?: string | null, puesto = true) { return reyHD(PIELES_REY[sk], sk, aspectoRey(sk, ropa, capa, puesto)); }
 const alturaRey = () => RPG.alturaDe(estado.reino.aspecto.altura);
 function skinRey() { const t = performance.now(); if (t - skinT > 1000) { skinT = t; skinV = estado.ciudad ? rangoRey().skin : 0; } return skinV; }
 function rangoRey() { const c = estado.ciudad; return KS.rangoDe(c?.nivel ?? 1, E.eraDe(estado.eco), controlActual()); }
@@ -10556,7 +10544,7 @@ let perfObjs: Record<string, number> | null = null;
 let perfPartes: Record<string, number> | null = null, partesT = 0;
 function marca(n: string) { if (!perfPartes) return; ctx.getImageData(0, 0, 1, 1); const t = performance.now(); perfPartes[n] = (perfPartes[n] ?? 0) + t - partesT; partesT = t; }
 /** algo que se dibuja de pie: y = su base (orden). Para la VISTA 3D: p = pequeño (persona), g = grande, ed = edificio, cas = tu castillo */
-interface Obj { y: number; f: () => void; p?: boolean; rey?: boolean; /** celda a medida [ancho, alto] */ t?: [number, number]; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
+interface Obj { y: number; f: () => void; p?: boolean; rey?: boolean; /** figura con sus 3 puntos por casilla, en celda grande */ fino?: boolean; /** celda a medida [ancho, alto] */ t?: [number, number]; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
 /** celda justa para una tropa: su dibujo entero (lanzas, colas y monturas) y sitio para la barra de vida */
 /** cuánto se agranda el dibujo de una unidad: jefes, bestias, villanos con nombre y el Rey Saurio */
 const escUnidad = (u: Unidad) => (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (HO.variante(u.var)?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1);
@@ -10646,7 +10634,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
   for (const l of puertosVisibles()) letrero(l.y + 3, () => dibujarPuertoLibre(l)); // v0.99.260
   for (const p of pasosVisibles()) letrero(p.y + 1, () => dibujarPaso(p), false);
-  for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, f: () => dibujarCamion(t) }); // v0.99.304
+  for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, t: [80, 72], p: true, f: () => dibujarCamion(t) }); // v0.99.304
   objsSaga(objs); objs.push({ y: infil && !v3 ? Math.floor(infil.s.cy) - infil.s.R - 39 : -1e8, f: dibujarSueloSaga }); // v0.99.376
   for (const m of maravillasVisibles()) letrero(m.y + 3, () => dibujarMaravilla(m));
   if (!m3) for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
@@ -10694,14 +10682,14 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, rey: true, f: dibujarRey });
   if (!m3) for (const h of hogueras) if (visto(h.x, h.y)) { const q = h; objs.push({ y: q.y, f: () => dibujarHoguera(q) }); } // v0.99.301
   for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) { const q = cp; objs.push({ y: q.mision!.y, f: () => dibujarPuestoComp(q) }); } // v0.99.214
-  if (comp && compId) objs.push({ y: comp.y, f: dibujarCompanera });
+  if (comp && compId) objs.push({ y: comp.y, fino: true, f: dibujarCompanera });
   if (mascota && estado.comp.activo) objs.push({ y: mascota.y, f: () => dibujarCria(mascota!, estado.comp.activo!, estado.comp.tengo[estado.comp.activo!]?.nivel ?? 1) });
   if (cria) objs.push({ y: cria.s.y, f: () => dibujarCria(cria!.s, cria!.id) });
   if (estado.clase.actual && estado.modo === 'rey') objs.push({ y: estado.rey.y - 0.05, f: dibujarCargaClase }); // v0.99.365
   if (rareza) objs.push({ y: rareza.y, f: dibujarRareza }); // v0.99.363
   if (!m3) for (const l of lugaresVista()) if (NB.descubierta(niebla, l.x, l.y)) objs.push({ y: l.y, f: () => dibujarLugar(l, false) }); // v0.99.361
-  if (citaComp) objs.push({ y: citaComp.y, f: dibujarCita }); // v0.99.332
-  for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
+  if (citaComp) objs.push({ y: citaComp.y, fino: true, f: dibujarCita }); // v0.99.332
+  for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, fino: true, f: () => dibujarOtroRey(o) });
   return objs;
 }
 /** al colocar farolas y servicios: hasta dónde llegan */
@@ -11071,7 +11059,7 @@ function dibujar3D(dt: number) {
       if (o.cas && c) { const q = rectCastillo(c); tarea.push({ w: q.w * MP3 + 128, h: q.h * MP3 + 260, o, s: MP3, x: q.x + q.w / 2, y: q.y + q.h, baja: 40, sube: q.h * 11 }); continue; }
       if (o.ed) { const b = o.ed as Edificio, [w, h] = HU.tam(b); if (b.id > 0 && v.tieneModelo(b.tipo, era)) { encima3D.push(() => avisosEdificio(b, w, h)); if (b.anexo) tarea.push({ w: 160, h: 176, o: { y: 0, f: () => dibujarAnexo(b) }, s: MP3, baja: 40, sube: 0 }); continue; } tarea.push({ w: w * 48 + 64, h: h * 48 + 112, o, s: 48, x: b.x + w / 2, y: b.y + h, baja: 24, sube: (w + h) * 8 }); continue; }
       if (o.t) { tarea.push(o.p ? fina(o.t[0], o.t[1], o, 16) : { w: o.t[0], h: o.t[1], o, s: MP3, baja: 16, sube: 0 }); continue; }
-      tarea.push(o.p ? fina(72, 80, o, 16) : o.rey ? fina(168, 176, o, 40) : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
+      tarea.push(o.p ? fina(72, 80, o, 16) : o.rey || o.fino ? fina(168, 176, o, 40) : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
     }
     const borde = 420 * e; tarea.sort((a, b) => b.h - a.h); let x = 0, y = 0, fila = 0, falta = false;
     for (const q of tarea) {
@@ -11431,12 +11419,11 @@ function dibujarOtroRey(o: ReturnType<typeof red.lista>[number]) {
       ctx.drawImage(bs, Math.round(rx - (anS(bs) / 2) * km), Math.round(ry - alS(bs) * km + k), Math.round(anS(bs) * km), Math.round(alS(bs) * km));
       alto = Math.round(alS(bs) * (asientoDe(bs) ?? ASIENTO[o.montura as Especie] ?? 0.5) * km);
     }
-    ctx.save();
-    const rel = relacionCon(o.uid);
-    ctx.filter = rel === 'alianza' ? 'hue-rotate(110deg) saturate(1.2)' : rel === 'guerra' ? 'saturate(1.6) brightness(0.8)' : 'hue-rotate(200deg) saturate(1.3)';
-    ctx.drawImage(spritesRey[o.dir & 3][fr], Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto), Math.round(16 * k), Math.round(16 * k));
-    ctx.restore();
-    rotulo(o.nombre + (rel === 'guerra' ? ' ⚔' : rel === 'alianza' ? ' ♥' : ''), rx, ry - 19 * k - alto, 13, rel === 'alianza' ? '#a8f0a0' : rel === 'guerra' ? '#ff9a80' : '#9cd8ff');
+    // la misma figura que el Rey propio, con la ropa del color del trato: verde el aliado, roja el enemigo, azul los demás
+    const rel = relacionCon(o.uid), ropa = rel === 'alianza' ? '#2f8a4a' : rel === 'guerra' ? '#a8202a' : '#2f5fb0', monta = alto > 0;
+    const fig = { ...fichaRey(5, PIELES_REY[5], { ropa }), arma: { tipo: 'espada', col: ACERO }, sentado: monta }, spr = fotoRey(fig, `otro|${ropa}|${+monta}`, monta ? (o.dir === 3 ? 3 : 2) : o.dir & 3, o.mov && !monta ? 'andar' : 'reposo', o.mov && !monta ? (performance.now() / 180) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 0.5)), fw = anS(spr) * k, fh = alS(spr) * k;
+    ctx.drawImage(spr, Math.round(rx - fw / 2), Math.round(ry - alto - fh + (PIES_REY(1, monta) / spr.height) * fh), Math.round(fw), Math.round(fh));
+    rotulo(o.nombre + (rel === 'guerra' ? ' ⚔' : rel === 'alianza' ? ' ♥' : ''), rx, ry - 23 * k - alto, 13, rel === 'alianza' ? '#a8f0a0' : rel === 'guerra' ? '#ff9a80' : '#9cd8ff');
   } else {
     ctx.fillStyle = '#6fb4f0';
     ctx.strokeStyle = '#10203a';
@@ -11456,38 +11443,15 @@ function equipoVisto(hu: 'arma' | 'armadura'): { tipo: string; col: import('./re
   const M = AR2.colorMat(p.material);
   return { tipo: p.tipo, col: { M: M.color, L: M.luz, W: p.madera != null ? AR.ESPECIES[p.madera].tronco : '#6a4424' } };
 }
-function dibujarEspada(rx: number, ry: number, k: number) {
-  let angArma = 0; const armaRey = enMano();
-  const tajo = estado.mil.rey.tajo ?? 0;
-  const dirV = dirRey(), [dvx, dvy] = C.vectorDir(dirV), an = estado.mil.rey.angulo;
-  const base = tajo > 0 && an !== undefined ? (() => { const [a, b] = aVista(Math.cos(an), Math.sin(an)); return Math.atan2(b * (en3D() ? 0.7 : 1), a); })() : Math.atan2(dvy, dvx);
-  const vx = Math.cos(base), vy = Math.sin(base);
-  ctx.save();
-  ctx.translate(rx + vx * 4 * k, ry - 7 * k + vy * 2 * k);
-  if (tajo > 0) {
-    // el gesto de las armas lo pinta src/efectos por encima; aquí solo el arco pardo (astillas) de las herramientas en 2D
-    const p = 1 - tajo / 0.22;
-    if (!en3D() && armaRey !== 'espada') { ctx.strokeStyle = `rgba(214,170,110,${0.8 * (1 - p * 0.6)})`; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(0, 0, 11 * k, base - 1.2 + p * 0.3, base + 1.2 - (1 - p) * 0.3); ctx.stroke(); }
-    angArma = en3D() ? base + ladoTajo * (-1.5 + Math.min(1, p * 1.7) * 3) : base - 1.2 + p * 2.4; ctx.rotate(angArma);
-  } else if (bloqueando()) { // en guardia: con escudo, el arma va atrás; sin él, cruzada delante del pecho
-    const lado = dirV === 3 ? -1 : 1; if (escudoUsable()) ctx.translate(-lado * 7 * k, -1 * k); else ctx.translate(-lado * 3 * k, 2 * k); angArma = escudoUsable() ? -Math.PI / 2 - lado * 0.5 : -Math.PI / 2 + lado * 0.75; ctx.rotate(angArma);
-  } else { angArma = dirV === 1 ? -Math.PI / 2 - 0.4 : dirV === 0 ? Math.PI / 2 + 0.6 : dirV === 3 ? Math.PI + 0.5 : -0.5; ctx.rotate(angArma); }
-  const eqW = armaRey === 'espada' ? equipoVisto('arma') : null, armaVista = eqW ? RQ.armaEnMano(eqW.tipo, eqW.col) : null;
-  if (armaRey !== 'espada') { // el hacha o el pico de verdad que tiene
-    const sp = spriteHerramienta(armaRey, armaRey === 'hacha' ? hachaRey().nivel : MI.mejorPico(estado.equipo).nivel), sc = 0.8 * k; if (Math.cos(angArma) < 0) ctx.scale(1, -1);
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(sp, Math.round(-PUNO.x * sc), Math.round(-PUNO.y * sc), Math.round(16 * sc), Math.round(16 * sc));
-  } else if (armaVista) { // v0.99.75: el arma equipada, con su dibujo del arsenal
-    const sc = 0.55 * k; if (Math.cos(angArma) < 0) ctx.scale(1, -1);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(armaVista, Math.round(-RQ.PUNO_X * sc), Math.round(-RQ.PUNO_Y * sc), Math.round(32 * sc), Math.round(32 * sc));
-  } else {
-    // hoja, guarda y pomo
-    ctx.fillStyle = '#2a1c14'; ctx.fillRect(1 * k, -1.5 * k, 11 * k, 3 * k);
-    ctx.fillStyle = '#e4e8ee'; ctx.fillRect(2 * k, -0.5 * k, 9.5 * k, 1 * k);
-    ctx.fillStyle = '#c8901c'; ctx.fillRect(0, -2.5 * k, 1.5 * k, 5 * k);
-    ctx.fillStyle = '#7d5230'; ctx.fillRect(-2.5 * k, -0.8 * k, 2.5 * k, 1.6 * k);
-  }
-  ctx.restore();
+/** la figura del Rey tal como va ahora: ropa, armadura, clase y el arma o la herramienta en la mano (figuras/rey.ts); solo se rehace cuando cambia algo */
+let figRey: { f: string; o: ReyFig } | null = null;
+const ACERO = { M: '#c4ccd6', L: '#f0f4f8', W: '#6a4424' };
+function figuraRey(sentado: boolean, nada: boolean): { f: string; o: ReyFig } {
+  const sk = skinRey(), a = estado.reino.aspecto, q = enMano(), h = hachaRey(), pi = MI.mejorPico(estado.equipo), raton = estado.reino.equipo.armadura === 'ru_armadura_vacia' && Math.floor(performance.now() / 4000) % 3 === 0;
+  const f = `${sk}|${q}${q === 'hacha' ? h.nivel : q === 'pico' ? pi.nivel : ''}|${estado.reino.equipo.arma}|${estado.reino.equipo.armadura}|${E.eraDe(estado.eco)}|${estado.clase.actual}|${+sentado}${+nada}${+raton}|${JSON.stringify(a)}`; if (figRey?.f === f) return figRey;
+  const eqA = equipoVisto('armadura'), o = fichaRey(sk, PIELES_REY[sk], aspectoRey(sk, eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? a.ropa : a.ropa, eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null));
+  o.arma = nada ? null : q === 'hacha' ? { tipo: 'hacha', col: { M: h.color, L: h.luz, W: '#a8743c' } } : q === 'pico' ? { tipo: 'pico', col: { M: pi.color, L: '#f4f6fa', W: '#a8743c' } } : equipoVisto('arma') ?? { tipo: 'espada', col: ACERO };
+  o.sentado = sentado; o.talla = alturaRey().escala; o.raton = raton; return (figRey = { f, o });
 }
 /** 3D: la estela del hacha o el pico al trabajar, tendida sobre el terreno (la de las armas la pinta src/efectos) */
 function estelaTajo() {
@@ -11622,7 +11586,7 @@ function dibujarCompanera() {
   const [sx, sy] = aPantalla(cam, comp.x, comp.y); if (sx < -60 || sy < -60 || sx > cam.W + 60 || sy > cam.H + 60) return;
   const k = Math.max(1, cam.s / TS);
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(ANM.fotograma(spr[comp.dir], comp.moviendo ? 'andar' : 'reposo', comp.moviendo ? Math.floor(comp.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  ctx.drawImage(ANM.fotograma(spr[comp.dir], comp.moviendo ? 'andar' : 'reposo', comp.moviendo ? Math.floor(comp.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - (DAMA_H - 1) * k), Math.round(16 * k), Math.round(DAMA_H * k));
   if (!comp.texto || !JG.ajustes.textos) return;
   // bocadillo con su frase
   const ahora = performance.now() / 1000, a = Math.min(1, (comp.hasta - ahora) * 2, (AC.DURA - (comp.hasta - ahora)) * 4);
@@ -11643,11 +11607,7 @@ function dibujarRey() {
   const r = estado.rey, s = cam.s;
   const [rx, ry] = aPantalla(cam, r.x, r.y);
   if (s >= 5) {
-    // v0.99.211: 4 fotogramas al correr (zancada, paso, zancada contraria, paso), con rebote en los pasos
-    const fr = r.moviendo ? SEQ_CORRER[Math.floor(r.paso * 2.4) % 4] : 0, rebote = r.moviendo && fr >= 2 ? 1 : 0;
     const nada = RPG.nadando(M.tipoEn(r.x, r.y), !!estado.mil.navegando) && !B.montura(estado.establo);
-    const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa; // v0.99.75: la armadura puesta tiñe la ropa
-    const sprR = spritesReyAsp(sk, ropaA, eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null)[dirRey()], tj = estado.mil.rey.tajo ?? 0, spr = tj > 0 && !B.montura(estado.establo) ? ANM.fotograma(sprR, 'ataque', Math.min(3, Math.floor((1 - tj / 0.22) * 4))) : r.moviendo || B.montura(estado.establo) ? sprR[fr] : ANM.fotograma(sprR, 'reposo', ANM.fotogramaReposo(performance.now() / 1000, 0)); // v0.99.20: colores propios; v0.99.276: quieto, respira
     const k = Math.max(1, s / TS);
     const mont = B.montura(estado.establo), vadea = !!mont && !volador(mont.especie) && RPG.nadando(M.tipoEn(r.x, r.y), !!estado.mil.navegando); // la bestia, con el agua por la barriga
     if (!vadea) {
@@ -11680,33 +11640,34 @@ function dibujarRey() {
       }
       alto = Math.round((alS(bs) * (asientoDe(bs) ?? ASIENTO[mont.especie] ?? 0.5) + sube - hundido) * km);
     }
+    // la figura: hacia donde pega si está pegando; montado, siempre de lado, como la bestia
+    const tj = estado.mil.rey.tajo ?? 0, an = estado.mil.rey.angulo, [gx, gy] = tj > 0 && an !== undefined ? aVista(Math.cos(an), Math.sin(an)) : [0, 0], jinete = !!mont && !nav, guarda = bloqueando() && !nada;
+    const D = jinete ? (tj > 0 && Math.abs(gx) > 0.2 ? (gx < 0 ? 3 : 2) : reyMiraIzq ? 3 : 2) : gx || gy ? (Math.abs(gy) > Math.abs(gx) * 1.05 ? (gy > 0 ? 0 : 1) : gx > 0 ? 2 : 3) : dirRey();
+    const [anim, ia]: [AnimRey, number] = tj > 0 && !nada ? [(ladoTajo > 0) === (D === 2) ? 'ataque' : 'reves', Math.min(3, Math.floor((1 - tj / 0.22) * 4))] : guarda ? [escudoUsable() ? 'atras' : 'guardia', 0] : r.moviendo && !jinete ? ['andar', (r.paso * 2.4) % 4] : ['reposo', ANM.fotogramaReposo(performance.now() / 1000, 0)];
+    const fig = figuraRey(jinete, nada), spr = fotoRey(fig.o, fig.f, D, anim, ia), ta = fig.o.talla ?? 1, e = 1.12 * ta, fw = anS(spr) * k, fh = alS(spr) * k, pie = (PIES_REY(ta, jinete) / spr.height) * fh; calentarRey(fig.o, fig.f);
+    const ponRey = (dx: number, dy: number) => ctx.drawImage(spr, Math.round(rx - fw / 2 + dx), Math.round(ry - alto - fh + pie + dy), Math.round(fw), Math.round(fh));
     if (dashT > 0) { // estela de la esquiva
-      ctx.save(); for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.3 / i; ctx.drawImage(spr, Math.round(rx - 8 * k - dashX * i * 5 * k), Math.round(ry - 15 * k - alto - dashY * i * 5 * k), Math.round(16 * k), Math.round(16 * k)); } ctx.restore();
+      ctx.save(); for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.3 / i; ponRey(-dashX * i * 5 * k, -dashY * i * 5 * k); } ctx.restore();
     }
-    if (dirRey() === 1 && bloqueando() && escudoUsable()) dibujarGuardia(rx, ry - alto, k, 1); // de espaldas, el escudo asoma por detrás de él
+    if (D === 1 && guarda && escudoUsable()) dibujarGuardia(rx, ry - alto - k, k * e, 1); // de espaldas, el escudo asoma por detrás de él
     if (nada) { // v0.99.211: nadando: solo asoma de cintura para arriba, brazadas y ondas
       const t = performance.now() / 1000, br = Math.sin(t * 7), hund = Math.round((5 + (br > 0 ? 1 : 0)) * k);
-      ctx.drawImage(spr, 0, 0, spr.width, spr.width * 10 / 16, Math.round(rx - 8 * k), Math.round(ry - 15 * k + hund), Math.round(16 * k), Math.round(10 * k));
-      ctx.fillStyle = '#f0c8a0'; // brazos que reman
-      ctx.fillRect(Math.round(rx + (br > 0 ? -7 : 5) * k), Math.round(ry - 6 * k + hund - (br > 0 ? 2 : 0) * k), Math.round(2 * k), Math.round(2 * k));
+      const corte = 5.5 * k * e, vis = fh - pie - corte; ctx.drawImage(spr, 0, 0, spr.width, Math.round((vis / fh) * spr.height), Math.round(rx - fw / 2), Math.round(ry - 5 * k + hund - vis), Math.round(fw), Math.round(vis));
       ctx.strokeStyle = 'rgba(230,245,255,0.75)'; ctx.lineWidth = Math.max(1, k * 0.8);
       for (let i = 0; i < 2; i++) { const f = (t * 0.9 + i * 0.5) % 1; ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.ellipse(rx, ry - 5 * k + hund, (6 + f * 6) * k, (2 + f * 2) * k, 0, 0, Math.PI * 2); ctx.stroke(); }
       ctx.globalAlpha = 1;
       if (r.moviendo) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(rx + (br > 0 ? 6 : -8) * k), Math.round(ry - 8 * k + hund), Math.round(k), Math.round(k)); }
-    } else { const ea = mont ? 1 : alturaRey().escala; ctx.drawImage(spr, Math.round(rx - 8 * k * ea), Math.round(ry - 15 * k * ea - (1 - ea) * k - alto - rebote * k), Math.round(16 * k * ea), Math.round(16 * k * ea)); } // v0.99.235: más alto o más bajo
-    if (bloqueando() && escudoUsable()) { if (dirRey() !== 1) dibujarGuardia(rx, ry - alto, k, dirRey()); }
-    else if (escudoUsable() && !nada && !nav) { // v0.99.212: el escudo colgado del brazo o a la espalda
-      const ec = spriteEscudo(escudoUsable()!, estado.reino.aspecto.estandarte), D = dirRey(), t = D === 1 ? 8 : 7;
-      const ox = D === 0 ? -8 : D === 1 ? -4 : D === 2 ? -7 : 0, oy = D === 1 ? -12 : -10;
-      ctx.drawImage(ec, Math.round(rx + ox * k), Math.round(ry + oy * k - alto - rebote * k), Math.round(t * k), Math.round(t * k));
+    } else ponRey(0, 0);
+    if (guarda && escudoUsable()) { if (D !== 1) dibujarGuardia(rx, ry - alto - k, k * e, D); }
+    else if (escudoUsable() && !nada && !nav) { // v0.99.212: el escudo, en el brazo libre o a la espalda
+      const ec = spriteEscudo(escudoUsable()!, estado.reino.aspecto.estandarte), t = 8 * k * e, sy = jinete ? 4.2 * k * e : 0, ox = D === 0 ? 3.6 : D === 1 ? 0 : D === 2 ? -3 : 3, oy = D === 1 ? 6.6 : 5;
+      ctx.drawImage(ec, Math.round(rx + ox * k * e - t / 2), Math.round(ry - alto + sy - oy * k * e - t / 2), Math.round(t), Math.round(t));
     }
-    if (eqA) RQ.adornoArmadura(ctx, eqA.tipo, eqA.col, rx - 8 * k, ry - 15 * k - alto, k, dirRey(), performance.now());
-    { const ar = estado.reino.equipo.armadura; if (ar === 'ru_capa_nadie' || ar === 'ru_armadura_vacia') LSG.aspectoUnico(ctx, ar, rx - 8 * k, ry - 15 * k - alto, k, dirRey(), performance.now()); } // v0.99.377
-    if (nav) dibujarBarco(rx, ry, k, true);
-    dibujarEspada(rx, ry - alto, k); if (nav) ctx.restore();
+    if (tj > 0 && !en3D() && an !== undefined && enMano() !== 'espada') { const b = Math.atan2(gy, gx), p = 1 - tj / 0.22; ctx.strokeStyle = `rgba(214,170,110,${0.8 * (1 - p * 0.6)})`; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(rx + gx * 4 * k, ry - alto - 7 * k, 11 * k, b - 1.2 + p * 0.3, b + 1.2 - (1 - p) * 0.3); ctx.stroke(); } // en 2D, el arco pardo de las herramientas
+    if (nav) { dibujarBarco(rx, ry, k, true); ctx.restore(); }
     const vmax = C.vidaRey(estado.mil);
-    if (estado.modo === 'rey') anilloResistencia(rx + 11 * k, ry - 17 * k - alto, k);
-    else if (estado.mil.rey.vida < vmax - 0.5) barraVida(rx, ry - 19 * k - alto, 14 * k, estado.mil.rey.vida / vmax, true);
+    if (estado.modo === 'rey') anilloResistencia(rx + 11 * k, ry - 21 * k * ta - alto, k);
+    else if (estado.mil.rey.vida < vmax - 0.5) barraVida(rx, ry - 23 * k * ta - alto, 14 * k, estado.mil.rey.vida / vmax, true);
   } else {
     ctx.fillStyle = '#f2c230';
     ctx.strokeStyle = '#2a1c14';
@@ -14187,7 +14148,7 @@ function dibujarCita() {
   const [sx, sy] = aPantalla(cam, c.x, c.y); if (sx < -60 || sy < -60 || sx > cam.W + 60 || sy > cam.H + 60) return;
   const k = Math.max(1, cam.s / TS);
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(ANM.fotograma(spr[c.dir], c.moviendo ? 'andar' : 'reposo', c.moviendo ? Math.floor(c.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  ctx.drawImage(ANM.fotograma(spr[c.dir], c.moviendo ? 'andar' : 'reposo', c.moviendo ? Math.floor(c.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - (DAMA_H - 1) * k), Math.round(16 * k), Math.round(DAMA_H * k));
   const e = paEst(); if (e.cita && cam.s >= 2) rotulo(`Aelira · paseo ${Math.floor(e.cita.t)}/${PAR.CITA_T} s`, sx, sy - 20 * k, 11, '#ffd8f0');
   if (c.texto && JG.ajustes.textos && performance.now() / 1000 < c.hasta) rotulo(c.texto, sx, sy - 30 * k, 12, '#fff8e8');
 }
@@ -19219,7 +19180,7 @@ function crearPersonaje() {
   pintarCreador(); d.hidden = false; A.sonar('menu-abrir');
 }
 function pintarCreador() {
-  const d = $('dlg-creador'), a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa);
+  const d = $('dlg-creador'), a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa, null, false);
   const pct = (x: number) => `${x >= 1 ? '+' : ''}${Math.round((x - 1) * 100)} %`;
   const colores = (campo: string, lista: string[]) => { const act = (a as unknown as Record<string, string>)[campo], libre = !!act && !lista.includes(act);
     return lista.map((c) => `<button class="cp-col${act === c ? ' sel' : ''}" data-cp="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('') + `<label class="cp-libre${libre ? ' sel' : ''}" title="Cualquier color"><input type="color" data-cp-libre="${campo}" value="${act && /^#[0-9a-f]{6}$/i.test(act) ? act : '#888888'}"><span>Otro…</span></label>`; };
@@ -19245,7 +19206,7 @@ function pintarCreador() {
   refrescarVistaCreador();
 }
 function refrescarVistaCreador() {
-  const a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa), im = document.getElementById('cp-ret') as HTMLImageElement | null;
+  const a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa, null, false), im = document.getElementById('cp-ret') as HTMLImageElement | null;
   if (im) im.src = retratoRey({ ...a }).toDataURL();
   const vs = document.getElementById('cp-vistas'); if (vs) for (const [i, dir] of [0, 2, 1].entries()) { const g = vs.children[i] as HTMLImageElement; g.src = sp[dir][0].toDataURL(); g.style.width = g.style.height = Math.round(96 * al.escala) + 'px'; }
 }
