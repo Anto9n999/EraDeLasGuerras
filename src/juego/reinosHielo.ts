@@ -4,6 +4,7 @@
 // atacarte, te deja fundar una colonia y te da una recompensa según el orden. Con las CUATRO rendidas se consigue la tecnología de VUELO POLAR (z4.vuelo): no deja
 // volar sola, pero permite acondicionar los voladores que ya tienes y entrenar tropas nacidas para las turbulencias.
 // Todo es determinista (la semilla del mundo). Lógica pura.
+import { mirarCelda, PC, TERRENO } from './presupuestoCelda';
 import { ANCHO, X_MIN, NORTE, BANQUISA, VELOCIDAD, azar, esAgua, tipoEn } from '../mundo/mundo';
 import type { TipoU } from './combate';
 import { multTier, type Rango } from './reinos';
@@ -58,7 +59,8 @@ export const CELDA_HIELO = 1400;
 export const RADIO_HIELO: Record<Rango, number> = { capital: 30, ciudad: 22, puesto: 16 };
 export const rangoCiudad = (r: Rango): 'capital' | 'ciudad' | 'aldea' => (r === 'puesto' ? 'aldea' : r);
 export interface CiudadHielo { clave: string; reino: IdHielo; nombre: string; x: number; y: number; rango: Rango; tier: number }
-const firme = (x: number, y: number) => { const t = tipoEn(x, y); return VELOCIDAD[t] > 0 && !esAgua(t); };
+/** al dibujar, si ese terreno aún no está hecho lo calcula otro hilo y la ciudad sale en cuanto llega (aquí mismo daba tirones de medio segundo) */
+const firme = (x: number, y: number) => { if (PC.enCelda) TERRENO.mira?.(x, y); const t = tipoEn(x, y); return VELOCIDAD[t] > 0 && !esAgua(t); };
 /** Un sitio firme de 7×7 en la celda (o null). */
 function sitio(i: number, j: number, intentos: number): [number, number] | null {
   const x0 = i * CELDA_HIELO, y0 = j * CELDA_HIELO;
@@ -120,7 +122,9 @@ export function ciudadesHieloEn(x0: number, y0: number, x1: number, y1: number):
   if (y0 > -BANQUISA) return out;
   for (let j = Math.floor(y0 / CELDA_HIELO); j <= Math.floor(Math.min(-1, y1) / CELDA_HIELO); j++)
     for (let i = Math.floor(Math.max(X_MIN, x0) / CELDA_HIELO); i <= Math.floor(Math.min(ANCHO - 1, x1) / CELDA_HIELO); i++) {
-      const c = ciudadHieloDeCelda(i, j);
+      const k = `${i},${j}`;
+      if (!cacheCelda.has(k) && !mirarCelda(cacheCelda, k, () => ciudadHieloDeCelda(i, j))) continue;
+      const c = cacheCelda.get(k);
       if (c && c.x >= x0 && c.x <= x1 && c.y >= y0 && c.y <= y1) out.push(c);
     }
   return out;
