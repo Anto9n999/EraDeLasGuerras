@@ -33,7 +33,7 @@ export const POLAR = new Map([[P.cobre, P.zafiro], [P.oxido, P.zafiro], [P.asfal
 /** era que se está modelando: con 3 (Vapor) los mismos edificios salen con chapa, ladrillo y hierro. Se lee al montar el modelo. */
 export const EPOCA = { n: 2 };
 const CHAPAS = new Map([[P.roja, P.cobre], [P.azul, P.pizarra], [P.parda, P.pizarra], [P.verde, P.patina]]);
-export const tejado = (m: string[]) => (EPOCA.n >= 3 ? CHAPAS.get(m) ?? m : m);
+export const tejado = (m: string[]) => (EPOCA.n === 4 && m === P.parda ? P.patina : EPOCA.n >= 3 ? CHAPAS.get(m) ?? m : m); // en la Industrial, lo pardo va de cobre verde para no repetir la pizarra del Vapor
 /** chapa de metal en bandas verticales con junta levantada y remaches */
 const uralita = (m: string[], s: number): Tinta => { const luz = m !== P.metal && m !== P.vidrio; return (u, v) => { const k = Math.floor(u / 13), r = Math.floor(v / 21), f = u % 4; if (luz && v > 7 && v < 25 && k % 4 === 2) return (u % 13 < 1.2 || u % 13 > 11.6 || v < 8.4 || v > 23.6 ? { m: P.metal, t: 0.8 } : { m: P.vidrio, t: Math.floor(v / 6) & 1 ? 4 : 3.2, fijo: true }); return { m, t: (f < 1 ? -0.9 : f < 2 ? 0.7 : 0) + (v % 21 < 1 ? -1 : 0) + (azar(k, r, s) - 0.5) * 0.6 + (azar(u / 5, v / 9, s + 4) > 0.9 ? -0.7 : 0) }; }; };
 export const chapa = (m: string[], s: number): Tinta => (EPOCA.n === 6 ? lajas(m, s) : EPOCA.n === 5 ? cristal(m, s) : EPOCA.n === 4 ? uralita(m, s) : plancha(m, s));
@@ -123,13 +123,20 @@ export function puerta(e: Escena, f: Fachada, u: number, z: number, w: number, h
   e.objeto(); const lu = u + w / 2 + 9; C(lu - 0.6, z + h - 4, 0, lu + 0.6, z + h - 3, 4, liso(P.metal, -0.5)); C(lu - 1.7, z + h - 10, 2.2, lu + 1.7, z + h - 5, 5.6, (a, b) => (a < 0.8 || a > 2.6 || b < 0.8 || b > 4.2 ? { m: P.metal, t: 0, fijo: true } : { m: P.oro, t: 5, fijo: true }));
 }
 
-interface Cuerpo { eje: 'x' | 'y'; c: [number, number]; a: number; l0: number; l1: number; z0: number; alto: number; pend: number; vuelo: number }
+/** cubiertas de la Era Industrial: dientes de sierra con cristal, azotea con pretil, bóveda de chapa o las dos aguas de siempre (iglesias) */
+export type Cubierta = 'sierra' | 'plana' | 'boveda' | 'aguas';
+interface Cuerpo { eje: 'x' | 'y'; c: [number, number]; a: number; l0: number; l1: number; z0: number; alto: number; pend: number; vuelo: number; cubierta?: Cubierta }
+/** muro de fábrica: ladrillo menudo entre pilares y vigas de hormigón */
+const fabrica = (m: string[], s: number, largo: number, hp: number, alto: number): Tinta => { const n = Math.max(1, Math.round(largo / 30)), paso = largo / n; return (u, v) => {
+  const w = alto - v, k = mod(u + 2.4, paso), h = mod(w, hp); if (v > 0 && (k < 4.8 || u > largo - 2.4)) return { m: P.hormigon, t: k < 1 || u > largo - 1 ? 0.9 : k > 3.8 ? -0.7 : 0.3 }; if (v >= 0 && (h > hp - 3 || v < 3)) return { m: P.hormigon, t: h > hp - 1 || v < 1 ? 1 : 0.2 };
+  const f = Math.floor(v / 3), c = mod(u + mod(f, 2) * 3, 6), q = azar((u + mod(f, 2) * 3) / 6, f, s); return { m, t: mod(v, 3) < 0.9 || c < 0.9 ? -1.1 : -0.1 + (q - 0.5) * 1.1 }; }; };
 /** cuerpo de casa: cuatro muros y tejado a dos aguas. eje = hacia dónde corre la cumbrera; a = medio ancho */
 export function cuerpo(e: Escena, q: Cuerpo, mu: { m: string[]; s: number; entramado: boolean; plantas: number; /** muros de piedra en vez de enlucido */ sillar?: boolean }, tej: string[]) {
   tej = tejado(tej); if (EPOCA.n >= 3 && !mu.sillar) mu = { ...mu, sillar: true, entramado: false, m: mu.m === P.cal ? P.ladrillo : mu.m };
   const muro = (q: Muro): Tinta => { const f = enlucido(q), g = silleria(q.m, q.s, 6); return mu.sillar ? (u, v) => f(u, v) && g(u, v) : f; };
   const { a, l0, l1, z0, alto, pend, vuelo } = q, W = (p: number, t: number, z: number): V3 => (q.eje === 'y' ? [q.c[0] + t, q.c[1] + p, z] : [q.c[0] + p, q.c[1] + t, z]), D = (p: number, t: number, z: number): V3 => (q.eje === 'y' ? [t, p, z] : [p, t, z]);
   const zA = z0 + alto, zC = zA + a * pend, L = l1 - l0, hp = alto / mu.plantas;
+  if (EPOCA.n === 4) { const cub = q.cubierta ?? (pend > 1.05 ? 'aguas' : L > a * 2.6 ? (mu.plantas > 1 && (mu.s % 2 === 0 || mu.m === P.cal) ? 'plana' : 'sierra') : mu.plantas > 1 || mu.s % 2 ? 'plana' : 'boveda'); if (cub !== 'aguas') return nave4(e, q, mu, tej, cub, W, D); }
   e.objeto(); // zócalo de piedra
   e.caja(W(l0 - 1.6, -a - 1.6, 0), W(l1 + 1.6, a + 1.6, z0), () => silleria(P.piedra, mu.s + 2, 5));
   e.objeto(); const base = { alto, m: mu.m, entramado: mu.entramado, plantas: mu.plantas, hp };
@@ -143,7 +150,33 @@ export function cuerpo(e: Escena, q: Cuerpo, mu: { m: string[]; s: number; entra
     for (const [p, n] of [[l0 - vuelo, -1], [l1 + vuelo, 1]]) { e.objeto(); const lar = Math.hypot(av, baja); e.cara(W(p + n * 0.6, 0, zF + 0.6), D(0, av * k, -baja), [0, 0, -5.2], D(n, 0, 0), (u, v) => ({ m: P.madera, t: v < 1.2 ? 1.5 : v > 4.2 ? -0.7 : 0.6 + (Math.abs(u - lar * 0.5) < 0.8 ? -0.8 : 0) })); }
   }
   e.objeto(); for (let y = l0 - vuelo - 0.6, i = 0; y < l1 + vuelo; y += 6.2, i++) { const fin = Math.min(6.2, l1 + vuelo + 0.6 - y); e.cilindro(W(y, 0, zF - 0.6), q.eje === 'y' ? 1 : 0, fin, (t) => 2.5 + (t > 0.7 ? 0.5 : 0), (_, v) => ({ m: tej, t: 0.3 + (azar(i, 1, mu.s) - 0.5) * 0.8 + (v % 6.2 > fin - 1.2 ? 0.7 : v % 6.2 < 1 ? -1.4 : 0) }), liso(tej, -0.3), 3); }
-  return { zA, zC, techo: (t: number) => zF - Math.abs(t) * pend, W };
+  return { zA, zC, techo: (t: number) => zF - Math.abs(t) * pend, W, cubierta: 'aguas' as Cubierta };
+}
+type Lugar = (p: number, t: number, z: number) => V3;
+/** el mismo cuerpo en la Industrial, con cubierta de fábrica. Devuelve la misma cumbrera que el de dos aguas: chimeneas y humos no se mueven. */
+function nave4(e: Escena, q: Cuerpo, mu: { m: string[]; s: number; plantas: number }, tej: string[], cub: Cubierta, W: Lugar, D: Lugar) {
+  const { a, l0, l1, z0, alto, pend } = q, zA = z0 + alto, L = l1 - l0, hp = alto / mu.plantas, s = mu.s, H = P.hormigon, caja = (p0: number, t0: number, za: number, p1: number, t1: number, zb: number, f: (c: 'x' | 'y' | 'z') => Tinta) => e.caja(W(p0, t0, za), W(p1, t1, zb), f);
+  const muro = (largo: number, k: number): Tinta => (mu.m === P.piedra ? silleria(P.piedra, s + k, 6) : fabrica(mu.m, s + k, largo, hp, alto)), h = cub === 'boveda' ? a * 0.68 : Math.min(19, a * 0.8), arco = (t: number) => h * Math.sqrt(Math.max(0, 1 - (t / a) ** 2));
+  e.objeto(); caja(l0 - 1.6, -a - 1.6, 0, l1 + 1.6, a + 1.6, z0, () => silleria(P.piedra, s + 2, 5));
+  e.objeto(); for (const k of [-1, 1]) { e.cara(W(l0, a * k, zA), D(L, 0, 0), [0, 0, -alto], D(0, k, 0), muro(L, k)); const m = muro(2 * a, 4 + k), o = cub === 'boveda' ? h : 0; e.cara(W(k < 0 ? l0 : l1, -a, zA + o), D(0, 2 * a, 0), [0, 0, -alto - o], D(k, 0, 0), (u, v) => (v < o - arco(u - a) ? null : m(u, v - o))); }
+  if (cub === 'boveda') { // media caña de chapa ondulada con aros de hierro
+    const N = 9, r = (i: number, x = 0): [number, number] => { const g = Math.PI * (i / N); return [-Math.cos(g) * (a + 3 + x), zA + Math.sin(g) * (h + 3 + x)]; }, tinta = chapa(tej, s); let de = 0; e.objeto();
+    for (let i = 0; i < N; i++) { const [t0, y0] = r(i), [t1, y1] = r(i + 1), lar = Math.hypot(t1 - t0, y1 - y0), d = de; de += lar; e.cara(W(l0 - 4, t0, y0), D(L + 8, 0, 0), D(0, t1 - t0, y1 - y0), D(0, -(y1 - y0), t1 - t0), (u, v) => (mod(u, 26) < 2.4 || u > L + 5.6 ? { m: P.metal, t: mod(u, 26) < 1 ? 1.2 : 0 } : tinta(u, v + d + 26))); }
+    for (const [p, k] of [[l0 - 4, -1], [l1 + 4, 1]]) for (let i = 0; i < N; i++) { const [t0, y0] = r(i), [t1, y1] = r(i + 1); e.cara(W(p, Math.min(t0, t1), Math.max(y0, y1)), D(0, Math.abs(t1 - t0), 0), [0, 0, -Math.abs(y1 - y0) - 4], D(k, 0, 0), (u, v) => { const sube = t0 + t1 < 0, x = u / Math.abs(t1 - t0), z = Math.abs(y1 - y0) * (sube ? 1 - x : x); return v < z || v > z + 3.6 ? null : { m: P.metal, t: v < z + 1.2 ? 1.4 : -0.2 }; }); }
+    e.objeto(); for (let p = l0 + L * 0.28; p < l1 - 6; p += L * 0.44) { e.cilindro(W(p, 0, zA + h + 1), 2, 6, () => 3.4, liso(P.metal, 0), liso(P.metal, 0.8)); e.cilindro(W(p, 0, zA + h + 7), 2, 4, (t) => 6 - t * 4, liso(P.metal, 0.8), liso(P.metal, 0.4), 2); }
+  } else {
+    e.objeto(); caja(l0 - 2.4, -a - 2.4, zA - 1, l1 + 2.4, a + 2.4, zA + 2.4, (c) => liso(H, c === 'z' ? 0 : 0.8));
+    if (cub === 'sierra') { const n = Math.max(2, Math.round(L / 26)), d = L / n, z = zA + 2.4, tinta = chapa(tej, s); for (let i = 0; i < n; i++) { const p = l0 + i * d; e.objeto();
+      e.cara(W(p - 1, -a - 2, z), D(0, 2 * a + 4, 0), D(d + 1, 0, h), D(-h, 0, d), (u, v) => (v > Math.hypot(d, h) - 2 ? { m: P.metal, t: 1.2 } : tinta(u, v + 27)));
+      e.cara(W(p + d, -a, z + h), D(0, 2 * a, 0), [0, 0, -h], D(1, 0, 0), (u, v) => (v < 2 || v > h - 1.6 || u < 1.6 || u > 2 * a - 1.6 || mod(u, 7) < 1 || Math.abs(v - h * 0.55) < 0.6 ? { m: P.metal, t: v < 2 ? 0.8 : -0.4 } : { m: azar(u / 7, i, s) > 0.8 ? P.oro : P.vidrio, t: v < h * 0.5 ? 3.4 : 2.4 + azar(u / 7, v / 9, s + i), fijo: true }));
+      for (const k of [-1, 1]) e.cara(W(p, a * k, z + h), D(d, 0, 0), [0, 0, -h], D(0, k, 0), (u, v) => (v < h * (1 - u / d) ? null : v < h * (1 - u / d) + 2.2 ? { m: P.metal, t: 0.8 } : fabrica(mu.m === P.piedra ? P.ladrillo : mu.m, s + i, 999, 99, 99)(u + 9, v + 9))); } }
+    else { const z = zA + 9, g = 3.4; e.objeto(); caja(l0, -a, zA + 1, l1, a, zA + 3, () => (u, v) => ({ m: P.asfalto, t: (azar(u >> 1, v >> 1, s) > 0.82 ? 0.8 : 0.1) + (mod(u, 22) < 1 ? -0.8 : 0) }));
+      const pr = (c: string): Tinta => (c === 'z' ? liso(H, 1.1) : (u, v) => ({ m: H, t: v < 2.4 ? 0.9 : mod(u, 10) < 1 ? -0.8 : 0 })); e.objeto(); for (const k of [-1, 1]) { caja(l0 - 1.4, k * (a + 1.4), zA + 2, l1 + 1.4, k * (a + 1.4 - g), z, pr); caja(k < 0 ? l0 - 1.4 : l1 + 1.4 - g, -a, zA + 2, k < 0 ? l0 - 1.4 + g : l1 + 1.4, a, z, pr); }
+      const m = (l0 + l1) / 2, zt = zA + 3; // en la azotea: claraboya a un lado y depósito de agua sobre patas al otro
+      e.objeto(); caja(m + L * 0.06, -a * 0.5, zt, m + L * 0.34, a * 0.2, zt + 6, (c) => (u, v) => (c !== 'z' ? { m: P.metal, t: 0 } : mod(u, 6) < 1 || mod(v, 7) < 1 ? { m: P.metal, t: 0.8 } : { m: P.vidrio, t: 2.6 + azar(u / 6, v / 7, s) * 1.6, fijo: true }));
+      if (a > 21) { const R = Math.min(9, a * 0.3), [x, y] = W(m - L * 0.26, -a * 0.42, 0); e.objeto(); for (const i of [-1, 1]) for (const j of [-1, 1]) palo(e, [x + i * R * 0.62, y + j * R * 0.62, zt], [x + i * R * 0.62, y + j * R * 0.62, zt + 10]); e.objeto(); e.cilindro([x, y, zt + 10], 2, 15, () => R, (u, v) => ({ m: P.madera, t: v % 6 < 1.2 ? 1.6 : u % 3 < 0.9 ? -0.9 : 0.4 }), liso(P.metal, 0.3)); e.objeto(); e.cilindro([x, y, zt + 25], 2, 7, (t) => (R + 1.6) * (1 - t) + 0.6, liso(P.cobre, 0.3), liso(P.cobre), 5); } }
+  }
+  return { zA, zC: zA + a * pend, techo: (t: number) => (cub === 'boveda' ? zA + arco(t) + 3 : zA + 2), W, cubierta: cub };
 }
 /** cristal que flota: ocho caras planas, cada una con su brillo */
 export const gema = (e: Escena, x: number, y: number, z: number, r: number, h: number, m: string[] = P.eter) => { const zm = z + h * 0.4; e.objeto(); for (const [nx, ny] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) for (const [zp, b] of [[z + h, 0], [z, 1]]) { const H = Math.hypot(r, zm - zp), px = -ny, py = nx; e.cara([x - px * r, y - py * r, zp], [px * 2 * r, py * 2 * r, 0], [nx * r, ny * r, zm - zp], [nx * Math.abs(zm - zp), ny * Math.abs(zm - zp), b ? -r : r], (u, v) => (Math.abs(u - r) > (r * v) / H + 0.3 ? null : { m, t: (nx > 0 ? 3 : 4.4) - b * 0.9 + (Math.abs(u - r) > (r * v) / H - 1 ? 1.2 : 0), fijo: true })); } };
@@ -175,11 +208,11 @@ export function casaIso(o: OpcionesCasa = {}, e = new Escena()): Escena {
   if (ala) { cuerpo(e, { eje: 'x', c: [0, ala.c], a: ala.a, l0: 2, l1: ala.l1, z0, alto: hp + 1, pend: 1, vuelo: 5 }, { ...mu, s: s + 40, plantas: 1 }, tej); ventana(e, fachada([ala.l1, ala.c - ala.a], [0, 1], [1, 0], 2 * ala.a), ala.a, z0 + 14, 10, 15, s + 41, post, true); ventana(e, fachada([a, ala.c + ala.a], [1, 0], [0, 1], 30), 17, z0 + 14, 8, 15, s + 42, post, false); }
   // huecos: puerta en el piñón de delante; ventanas repartidas en cada planta
   puerta(e, F.frente, a * 0.7, z0, 14, 25, s, tej); ventana(e, F.frente, a * 1.52, z0 + 14, 8, 15, s + 1, post, true);
-  ventana(e, F.frente, a, C.zA + 6, 7, 9, s + 2, post, pl > 1); ventana(e, F.atras, a, C.zA + 6, 7, 9, s + 3, post, false);
+  if (C.cubierta === 'aguas') { ventana(e, F.frente, a, C.zA + 6, 7, 9, s + 2, post, pl > 1); ventana(e, F.atras, a, C.zA + 6, 7, 9, s + 3, post, false); }
   for (let p = 0; p < pl; p++) { const z = z0 + 14 + p * hp, n = b > 46 ? 3 : 2;
     for (let i = 0; i < n; i++) { const u = 2 * b * ((i + 0.5) / n); if (!(ala && p === 0 && u < 52)) ventana(e, F.der, u, z, 10, 15, s + 10 + i + p * 5, post, (i + p) % 2 === 0 || azar(i, p, s) > 0.5); ventana(e, F.izq, u, z, 10, 15, s + 20 + i + p * 5, post, i === 1); }
     for (const u of [a * 0.55, a * 1.45]) ventana(e, F.atras, u, z, 9, 13, s + 30 + p, post, false); if (p) for (const u of [a * 0.5, a * 1.5]) ventana(e, F.frente, u, z, 9, 13, s + 33 + p, post, u < a); }
-  if (o.buhardilla) buhardilla(e, a * 0.62, 8, C.techo, tej, m, s + 60, 1);
+  if (o.buhardilla && C.cubierta === 'aguas') buhardilla(e, a * 0.62, 8, C.techo, tej, m, s + 60, 1);
   chimenea(e, a * 0.42, -b * 0.52, C.techo(a * 0.42) - 12, C.zC + 9, s + 6, o.humo !== false);
 
   // alrededor: barril, leña, matas
