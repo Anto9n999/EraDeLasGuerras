@@ -34,4 +34,5 @@ describe('Mercado global', () => {
     expect(M.etiqueta(0.7)).toBe('barato');
     expect(M.etiqueta(1.3)).toBe('caro');
   });
+  it('la tendencia, con palabras (I041)', () => { expect([M.rumbo('▲'), M.rumbo('▼'), M.rumbo('=')]).toEqual(['subiendo', 'bajando', '']); });
 });
