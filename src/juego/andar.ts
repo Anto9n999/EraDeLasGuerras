@@ -16,6 +16,8 @@ export const presupuesto = { n: 6, ms: Infinity, gastado: 0 };
 export const reponer = (n = 6) => { presupuesto.n = n; presupuesto.gastado = 0; };
 /** v0.99.4: coste de las casillas para la gente de la ciudad (main.ts pone los caminos más baratos). */
 export const preferencia: { coste?: Coste } = {};
+/** Casillas que se miran como mucho: con 5000 fijas, las obras a unas 30 casillas (el puesto avanzado) se daban por inalcanzables. Crece con la distancia, con techo. */
+export const topeDe = (ax: number, ay: number, bx: number, by: number) => Math.round(Math.min(24000, Math.max(5000, ((bx - ax) ** 2 + (by - ay) ** 2) * 24)));
 
 /**
  * Prepara el camino hasta (bx, by). Devuelve 'ok', 'espera' (sin presupuesto este fotograma: probar luego) o 'no' (no se puede llegar).
@@ -29,11 +31,11 @@ export function rumbo(a: Andante, bx: number, by: number, pisable: Pisable, cost
   if (r === undefined) {
     if (presupuesto.n <= 0) return 'espera';
     const t0 = performance.now(), gasta = () => { if ((presupuesto.gastado += performance.now() - t0) >= presupuesto.ms) presupuesto.n = 0; }, recuerda = (q: string, l: [number, number][] | null) => { if (recordadas.size > 1500) recordadas.clear(); recordadas.set(q, l); };
-    if (!rec || presupuesto.ms === Infinity) { presupuesto.n--; r = buscarRuta(a.x, a.y, bx, by, pisable, 5000, true, coste); gasta(); if (rec) recuerda(k, r); }
+    if (!rec || presupuesto.ms === Infinity) { presupuesto.n--; r = buscarRuta(a.x, a.y, bx, by, pisable, topeDe(a.x, a.y, bx, by), true, coste); gasta(); if (rec) recuerda(k, r); }
     else {
       const hasta = t0 + presupuesto.ms - presupuesto.gastado;
       for (let vez = 0; vez < 2 && r === undefined; vez++) { // primero, la que estaba a medias; si sobra rato, la de este
-        if (!aMedias) { presupuesto.n--; aMedias = { k, sigue: rutaARatos(a.x, a.y, bx, by, pisable, 5000, coste) }; }
+        if (!aMedias) { presupuesto.n--; aMedias = { k, sigue: rutaARatos(a.x, a.y, bx, by, pisable, topeDe(a.x, a.y, bx, by), coste) }; }
         const m = aMedias, l = m.sigue(hasta); if (l === undefined) break;
         aMedias = null; recuerda(m.k, l); if (m.k === k) r = l; else if (performance.now() >= hasta) break;
       }

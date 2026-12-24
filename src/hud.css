@@ -61,3 +61,119 @@ body button.primario:active:not(:disabled) { border-image-source: url(./hud/boto
   body.ci #guia, body.ci #balance, #tira-ed, #barra-trazo, #barra-campos { border-width: 6px; border-image-width: 9px; padding: 4px 6px; }
   #ci-top .ci-r, #ci-top .ci-horda { border-width: 4px; border-image-width: 4px; padding: 0 4px 0 1px; }
 }
+
+/* ==== PIEZAS COMUNES DE LAS VENTANAS (HTML en src/interfaz/piezas.ts) ==== */
+.px-obj { image-rendering: pixelated; vertical-align: middle; }
+/* título de la ventana, en una cinta */
+body .dlg > .caja > h2 { width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto 12px; padding: 2px 34px 5px; border: 0 solid transparent; border-image: url(./hud/cinta.png) 0 8 fill / 0 16px; background: none; color: #fff3d2; font-size: 22px; line-height: 27px; text-shadow: 0 2px 0 #4a130c; image-rendering: pixelated; }
+body .dlg > .caja > h2::after { display: none; }
+body .dlg > .caja > .lam-franja + h2 { margin-top: -14px; position: relative; z-index: 1; }
+/* título de apartado: rombo de latón y raya doble */
+body .dlg > .caja h3 { padding: 0 0 5px 24px; border-bottom: 2px solid #b99c6c; box-shadow: 0 2px 0 #fdf6e0; background: url(./hud/rombo.png) no-repeat 0 2px / 18px 18px; image-rendering: pixelated; }
+/* pestañas de la izquierda: tablillas de madera; la elegida, roja */
+body .apartados .apt { border: 6px solid transparent; border-image: url(./hud/boton_mad.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: none; color: var(--hud-crema); padding: 1px 6px 3px; image-rendering: pixelated; text-shadow: var(--hud-som); }
+body .apartados .apt small { color: #dcc698; }
+body .apartados .apt:hover { background: none; filter: brightness(1.12); }
+body .apartados .apt.sel { border-image-source: url(./hud/boton_rojo.png); background: none; box-shadow: none; color: #fff3d2; } body .apartados .apt.sel small { color: #f8cfae; }
+body .apartados .apt > i { right: 2px; top: 2px; width: 8px; height: 8px; border-radius: 0; background: #f0cc68; box-shadow: 0 0 0 2px #1c110b; }
+/* botones que no mandan: hueso en relieve */
+body .dlg button.mini:not(.primario), body .dlg .fila > button:not(.primario), body .dlg .manos button:not(.primario), body #panel-ed button.mini:not(.primario) { border: 6px solid transparent; border-image: url(./hud/boton.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: none; color: #3a2416; text-shadow: none; padding: 1px 6px 4px !important; image-rendering: pixelated; }
+body .dlg button.mini.primario { padding: 1px 6px 4px !important; }
+/* tarjetas */
+body .dlg .carta { border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; background: none; border-radius: 0; box-shadow: none; padding: 2px 6px; }
+/* barras */
+.brr, body .dlg .progreso { position: relative; display: block; box-sizing: border-box; height: 18px; border: 6px solid transparent; border-image: url(./hud/barra.png) 3 fill / 6px; background: none; border-radius: 0; box-shadow: none; overflow: visible; image-rendering: pixelated; }
+.brr > i, body .dlg .progreso > div { display: block; height: 6px; background: linear-gradient(#fff2b8 2px, #f0cc68 2px 4px, #9a6420 4px); }
+.brr.bien > i { background: linear-gradient(#c8f090 2px, #7cc048 2px 4px, #3f7a2a 4px); } .brr.aviso > i { background: linear-gradient(#ffe08a 2px, #f0a830 2px 4px, #a8601a 4px); } .brr.mal > i, .brr.rojo > i { background: linear-gradient(#ffa080 2px, #d8452e 2px 4px, #7c2416 4px); } .brr.agua > i { background: linear-gradient(#b8ecff 2px, #4aa8d8 2px 4px, #24608a 4px); }
+.brr > b { position: absolute; inset: -6px 0; display: grid; place-items: center; font-size: 12px; line-height: 1; color: #fff; text-shadow: 1px 0 #1c110b, -1px 0 #1c110b, 0 1px #1c110b, 0 -1px #1c110b; }
+.brr:has(> b) { height: 22px; } .brr:has(> b) > i { height: 10px; background-size: 100% 100%; }
+/* casillas */
+.cas-rej { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+body .cas { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; min-width: 0; min-height: 0; color: inherit; }
+body .dlg button.cas { min-height: 0; padding: 0; } body button.cas:hover { background: none; filter: brightness(1.05); }
+.cas-h { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 100%; max-width: 88px; aspect-ratio: 1; border: 8px solid transparent; border-image: url(./hud/casilla.png) 5 fill / 10px; image-rendering: pixelated; }
+.cas-h > img { margin: -8px; } .cas.sel .cas-h { border-image-source: url(./hud/casilla_sel.png); } .cas.vacia .cas-h, .cas.no .cas-h { border-image-source: url(./hud/casilla_no.png); } .cas.no .cas-h > img { opacity: .45; filter: grayscale(1); }
+.cas-h > b { position: absolute; right: -2px; bottom: -3px; font-size: 16px; line-height: 1; color: #fff; text-shadow: 1px 0 #1c110b, -1px 0 #1c110b, 0 1px #1c110b, 0 -1px #1c110b, 1px 1px #1c110b, 2px 2px #1c110b; }
+.cas-h > i { position: absolute; left: -4px; top: -4px; min-width: 16px; padding: 0 3px; font: 700 12px/16px var(--f-texto); text-align: center; color: #fff3d2; background: #a83a20; box-shadow: 0 0 0 2px #1c110b; }
+.cas > small { font-size: 12px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+/* lo elegido, en grande */
+.fic { display: grid; grid-template-columns: 112px 1fr auto; gap: 4px 12px; align-items: center; min-height: 112px; margin: 0 0 8px; border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; padding: 2px 6px 2px 2px; image-rendering: pixelated; }
+.fic-h { display: grid; place-items: center; width: 112px; height: 112px; box-sizing: border-box; border: 8px solid transparent; border-image: url(./hud/casilla_sel.png) 5 fill / 10px; } .fic-h > img { margin: -8px; }
+.fic > div > b { display: block; font-size: 18px; line-height: 1.2; color: #7c2416; } .fic > div > small { display: block; font-size: 13px; color: #7a5a30; } .fic p { margin: 4px 0 0; font-size: 15px; line-height: 1.3; } .fic-pie { display: grid; gap: 6px; }
+/* medidores: icono, dato y barra */
+.meds { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; margin: 4px 0 8px; }
+.med { display: grid; grid-template-columns: 40px 1fr; gap: 2px 8px; align-items: center; align-content: start; border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; padding: 0 4px 2px 0; image-rendering: pixelated; }
+.med > img { justify-self: center; image-rendering: pixelated; } .med > span:not(.brr) > small { display: block; font-size: 13px; line-height: 1.15; color: #7a5a30; } .med > span > b { font-size: 18px; line-height: 1.15; } .med > .brr, .med > em { grid-column: 1 / -1; } .med > em { font-style: normal; font-size: 12.5px; line-height: 1.25; color: #6a4a28; }
+/* recetas: el plato, lo que lleva y el botón */
+.rct { display: grid; grid-template-columns: 80px 1fr auto; gap: 2px 10px; align-items: center; margin: 0 0 6px; border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; padding: 0 4px 2px 0; image-rendering: pixelated; }
+.rct > .cas-h { width: 80px; grid-row: 1 / 3; } .rct > div > b { font-size: 16px; } .rct > div > small { display: block; font-size: 13px; line-height: 1.25; color: #6a4a28; }
+.rct-ing { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; } .rct-ing > span { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; } .rct-ing .falta { color: #a83a20; } .rct-ing .hay { color: #3f7a2a; } .rct .brr { max-width: 220px; margin-top: 2px; }
+@media (max-width: 760px), (max-height: 520px) {
+  body .dlg > .caja > h2 { max-width: calc(100% - 100px); padding: 1px 24px 3px !important; font-size: 17px; line-height: 24px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body .dlg > .caja > .lam-franja + h2 { margin-top: 0; }
+  body .apartados .apt { border-width: 4px; border-image-width: 5px; padding: 2px 4px; }
+  .fic { grid-template-columns: 80px 1fr auto; min-height: 80px; gap: 2px 8px; } .fic-h { width: 80px; height: 80px; } .fic-h > img { width: 64px; height: 64px; } .fic p { font-size: 13.5px; } .fic > div > b { font-size: 16px; }
+}
+@media (max-width: 720px) { .cas-rej { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cas.vacia:nth-child(n+17):nth-child(-n+18):nth-last-child(-n+2) { display: none; } .rct { grid-template-columns: 80px 1fr; } .rct > button { grid-column: 2; justify-self: start; } .rct > .cas-h { grid-row: 1 / 4; } .fic { grid-template-columns: 80px 1fr; } .fic-pie { grid-column: 1 / -1; grid-auto-flow: column; justify-content: end; } .meds { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+
+/* ---- la ficha del Rey ---- */
+.rey-ficha { display: grid; grid-template-columns: 276px 1fr; gap: 12px; align-items: start; }
+.rey-ret { display: block; width: 276px; box-sizing: border-box; border: 10px solid transparent; border-image: url(./hud/casilla_sel.png) 5 fill / 10px; image-rendering: pixelated; } .rey-ret > img { display: block; width: 256px; height: 256px; image-rendering: pixelated; }
+.rey-nv { display: block; font: 400 22px/1.2 var(--f-titulo, inherit); color: #7c2416; } .rey-datos .meds { grid-template-columns: 1fr 1fr; } .rey-datos .med { align-content: center; }
+.rey-datos .cas-rej { grid-template-columns: repeat(6, minmax(0, 1fr)); } .rey-datos .cas > small { font-size: 11px; } 
+@media (min-width: 761px) and (min-height: 521px) { .rey-datos .cas-rej { grid-template-columns: repeat(3, 88px); justify-content: space-between; } .rey-datos .cas { grid-template-rows: auto; } }
+@media (max-width: 760px), (max-height: 520px) { .rey-ficha { grid-template-columns: 148px 1fr; gap: 8px; } .rey-ret { width: 148px; } .rey-ret > img { width: 128px; height: 128px; } .rey-datos .meds { gap: 4px; margin: 4px 0; } }
+@media (max-width: 720px) { .rey-datos { display: contents; } .rey-datos > .rey-nv { align-self: end; } .rey-izq { grid-row: 1 / 4; } .rey-datos .meds { grid-template-columns: 1fr; margin: 0; } .rey-datos .med { grid-template-columns: 24px 1fr; } .rey-datos .med > em { display: none; } .rey-datos .cas-rej { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); } }
+.rey-izq { display: grid; gap: 8px; } body .rey-izq > button { width: 100%; white-space: normal; line-height: 1.2; }
+/* tarjetas que se pulsan (edictos, equipo, campañas…) */
+body .dlg button.tec { border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; background: none; border-radius: 0; box-shadow: none; padding: 1px 5px 3px; image-rendering: pixelated; } body .dlg button.tec:hover:not(:disabled) { background: none; filter: brightness(1.06); }
+body .dlg button.tec.hecha { border-image: url(./hud/casilla_sel.png) 5 fill / 10px; }
+
+/* ---- panel del edificio elegido ---- */
+@media (min-width: 761px) and (min-height: 521px) { body.ci #panel-ed { border: 12px solid transparent; border-image: url(./hud/marco_chico.png) 9 fill / 18px; background: none; border-radius: 0; box-shadow: 0 4px 8px #0006; image-rendering: pixelated; width: 364px; } }
+.pe-cab { background: none; border-bottom: 2px solid #b99c6c; } .pe-pie { background: none; border-top: 2px solid #b99c6c; } body #panel-ed .pe-cab h3 { background: none; padding: 0; border: 0; box-shadow: none; }
+body.ci #panel-ed .pe-cab .cerrar { border: 6px solid transparent; border-image: url(./hud/boton_rojo.png) 5 fill / 10px; background: none; color: #fff3d2; line-height: .8; image-rendering: pixelated; }
+body.ci #panel-ed .pe-pie button, body.ci #panel-ed .pe-cuerpo .acciones > button { border: 6px solid transparent; border-image: url(./hud/boton.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: none; padding: 2px 6px 5px; image-rendering: pixelated; }
+body.ci #panel-ed .pe-pie .pe-mejora { border-image-source: url(./hud/boton_rojo.png); background: none; color: #fff3d2; padding: 4px 6px 7px; } body.ci #panel-ed .pe-pie .pe-mejora:disabled { border-image-source: url(./hud/boton.png); background: none; color: #5a4a30; filter: none; }
+body.ci #panel-ed .pe-pie .peligro { color: #7c2416; }
+#panel-ed .meds { grid-template-columns: 1fr 1fr; } #panel-ed .med { grid-template-columns: 24px 1fr; } #panel-ed .med > span > b { font-size: 16px; }
+/* lo que falta para subir el castillo */
+.sig-cast { border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; padding: 0 4px 2px; margin: 0 0 8px; image-rendering: pixelated; } .sig-cast > b { display: block; font-size: 16px; line-height: 1.2; color: #7c2416; } .sig-cast > small { display: block; font-size: 13px; color: #7a5a30; } .sig-cast .nota { margin: 4px 0 0; font-size: 13px; }
+.sig-cast .ofr-t { margin: 4px 0 2px; } .cas-rej.ofr { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); } .cas-rej.ofr .cas-h { width: 64px; } .cas-rej.ofr .cas { cursor: default; }
+.cas-h > b > u { text-decoration: none; } .cas-h .hay { color: #c8f090; } .cas-h .falta { color: #ffb098; } .cas-rej.ofr .cas-h > b { font-size: 14px; }
+body.ci #panel-ed .pe-cuerpo .dato > button:not(.color):not(.primario), body.ci #panel-ed .pe-cuerpo .seccion > button:not(.primario) { border: 6px solid transparent; border-image: url(./hud/boton.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: none; padding: 1px 6px 4px; image-rendering: pixelated; }
+
+/* ---- Vecinos: gente con cara, servicios y causas ---- */
+.gente-fila { display: grid; grid-template-columns: 80px 1fr; gap: 10px; align-items: center; margin: 0 0 6px; border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; padding: 0 6px 2px 0; image-rendering: pixelated; } .gente-fila > .cas-h { width: 80px; } .gente-fila b { font-size: 16px; } .gente-fila small { font-size: 13px; color: #7a5a30; } .gente-fila p { margin: 4px 0 2px; font-size: 14px; font-style: italic; } .gente-fila .brr { margin-top: 3px; } .gente-fila .brr b { font-size: 12px; }
+.cas-h > .sv { max-width: 64px; max-height: 64px; object-fit: contain; }
+.causas { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .causas > span { padding: 1px 8px 2px; font-size: 13px; font-weight: 700; color: #fff3d2; background: #3f7a2a; box-shadow: 0 0 0 2px #1c110b; margin: 2px; } .causas > .no { background: #a83a20; }
+.caras { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 4px; margin: 6px 0; } .caras .cas > b { font-size: 13px; line-height: 1.1; } .caras .cas > small { font-size: 11.5px; color: #7a5a30; }
+.med-i { justify-self: center; font-style: normal; }
+/* trece pestañas: que quepan todas de una vez */
+@media (min-width: 761px) and (min-height: 521px) { #dlg-ciudadania .apartados nav { gap: 2px; } #dlg-ciudadania .apartados .apt { padding: 0 4px 2px; min-height: 0; } #dlg-ciudadania .apartados .apt > span { display: flex; flex: 1; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; } #dlg-ciudadania .apartados .apt b { font-size: 13.5px; white-space: nowrap; } #dlg-ciudadania .apartados .apt small { font-size: 11.5px; white-space: nowrap; overflow: hidden; } #dlg-ciudadania .apartados .apt img { width: 24px; height: 24px; } #dlg-ciudadania .caja > .lam-franja { --a: 84px; } }
+@media (max-width: 720px) { .caras { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* ventanas con pestañas en el ordenador: la X siempre a la vista arriba y solo se desplaza el contenido */
+@media (min-width: 761px) and (min-height: 521px) {
+  .dlg > .caja:has(> .fila:last-child > [id^="b-cerrar"]:only-child):has(> [id$="-cuerpo"] > .apartados) { display: flex; flex-direction: column; overflow: hidden;
+    > * { flex: none; }
+    > .fila:last-child { position: absolute; top: 14px; right: 14px; bottom: auto; margin: 0; padding: 0; background: none; z-index: 3; }
+    > .fila:last-child > button { width: 40px; min-width: 0; height: 38px; min-height: 0; padding: 0 0 3px; font-size: 0; } > .fila:last-child > button::after { content: '✕'; font-size: 17px; }
+    > [id$="-cuerpo"] { flex: 0 1 auto; min-height: 0; max-height: none; display: flex; overflow: hidden; }
+    > [id$="-cuerpo"] > .apartados { flex: 1; min-width: 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    > [id$="-cuerpo"] > .apartados > nav { min-height: 0; overflow-y: auto; } > [id$="-cuerpo"] > .apartados > section { max-height: none; min-height: 0; overflow-y: auto; }
+  }
+}
+.med > em { padding: 0 3px; }
+.cas-rej.alegran { grid-template-columns: repeat(7, minmax(0, 1fr)); } .cas-rej.alegran .cas { cursor: default; } @media (max-width: 720px) { .cas-rej.alegran { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---- Imperios: escudos, ficha del imperio, bodas e historias ---- */
+.cas-rej.imps { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; } .cas-rej.imps .cas > small { font-size: 11.5px; line-height: 1.1; } .cas-rej.imps .cas-h { width: 100%; max-width: 80px; } .imps .cas-h img, .imp-cab .cas-h img { width: 64px; height: 64px; }
+.imp-ficha { border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; padding: 2px 6px 6px; margin: 8px 0; image-rendering: pixelated; } .imp-cab { display: grid; grid-template-columns: 80px 1fr; gap: 10px; align-items: center; margin-bottom: 6px; } .imp-cab > .cas-h { width: 80px; } .imp-cab b { font-size: 20px; color: #7c2416; } .imp-cab p { margin: 0 0 2px; font-style: italic; font-size: 14px; }
+.causas > .gris { background: #6a4a2e; } .gente-fila.boda { grid-template-columns: 80px 1fr auto; } .gente-fila .pie { margin-top: 4px; } .gente-fila > .cara.g { width: 144px; max-width: none; } .gente-fila .cara.g > img { width: 128px !important; height: 128px !important; margin: 0 !important; border-radius: 0 !important; image-rendering: pixelated; } .gente-fila:has(> .cara.g) { grid-template-columns: 144px 1fr; } .gente-fila.boda:has(> .cara.g) { grid-template-columns: 144px 1fr auto; } .gente-fila small { line-height: 1.3; }
+.ico-g { font-style: normal; } .ico-g img, .ico-g .px { width: 48px !important; height: 48px !important; image-rendering: pixelated; }
+/* E036: la racha no tapa el panel del edificio */
+@media (min-width: 761px) { body:has(#panel-ed:not([hidden])) #racha { right: 390px; } } @media (max-width: 760px) { body:has(#panel-ed:not([hidden])) #racha { display: none; } }
+/* E038: con cifras largas, la barra de arriba aprieta antes de cortar el hueco de casas */
+@media (min-width: 1251px) and (max-width: 1500px) { #ci-rec { gap: 2px; } #ci-top .ci-r { padding: 0 3px 0 0; } #ci-rec .ci-r { gap: 4px; } #ci-rec .ci-r b { font-size: 15px; } #ci-rec .ci-r small { font-size: 11px; } #ci-top .ci-hora { padding: 0 4px; } #ci-top .ci-horda { padding: 0 4px 0 2px; } #ci-ciudad { padding: 0 8px 0 4px !important; } }
+@media (max-width: 720px) { .cas-rej.imps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gente-fila.boda { grid-template-columns: 80px 1fr; } .gente-fila.boda:has(> .cara.g) { grid-template-columns: 144px 1fr; } .gente-fila.boda > button { grid-column: 1 / -1; } }
+@media (min-width: 1000px) and (min-height: 521px) { #dlg-imperios > .caja { width: min(900px, 96vw); max-width: none; box-sizing: border-box; } #dlg-imperios .caja > .lam-franja { --a: 84px; } }

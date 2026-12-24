@@ -42,7 +42,7 @@ export const MEJORAS = {
   mercado: { nombres: ['Trueque', 'Puesto con balanza', 'Lonja de vapor', 'Bolsa', 'Mercado de éter'],
     valores: [0, 0.03, 0.06, 0.1, 0.15], texto: (v) => `vendes a +${Math.round(v * 100)} % del precio base` },
   criadero: { nombres: ['Corral de paja', 'Corral de piedra', 'Establo de vapor', 'Establo industrial', 'Biodomo de éter'],
-    valores: [0, 1, 1, 2, 3], texto: (v) => `+${v} plazas por nivel` },
+    valores: [0, 1, 1, 2, 3], texto: (v) => `+${v} ${v === 1 ? 'plaza' : 'plazas'} por nivel` },
   incubadora: { nombres: ['Nido de brasas', 'Horno de arcilla', 'Incubadora de vapor', 'Incubadora eléctrica', 'Matriz de éter'],
     valores: [1, 1.1, 1.2, 1.35, 1.5], texto: (v) => `los huevos eclosionan ×${x(v)} más rápido` },
   torre: { nombres: ['Arqueros de madera', 'Ballesta de torre', 'Mosquetes', 'Fusiles de repetición', 'Rayo de éter'],

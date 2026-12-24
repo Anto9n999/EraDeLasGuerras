@@ -79,13 +79,3 @@ export function efectos(j: Justicia, c: Ent): { oro: number; prod: number; animo
   oro += 0.04 * j.peaje * (1 + 0.5 * Math.min(2, n(c, 'aduana'))) + 0.03 * n(c, 'aduana'); if (j.peaje >= 2) animo -= 2 * (j.peaje - 1);
   return { oro, prod, animo, ataque: -0.05 * j.espias };
 }
-export function filas(j: Justicia, c: Ent) {
-  const ma = miedoAmor(j, c), v = vigilancia(c);
-  return [
-    `⛓ Cárcel: <b>${j.presos}</b> presos de <b>${capacidadCarcel(c)}</b> plazas · fugas ${j.fugas}`,
-    `⚖ Juicios: ${hayJueces(c) ? `condenados <b>${j.condenados}</b> · desterrados <b>${j.desterrados}</b> · absueltos <b>${j.absueltos}</b>` : 'sin jueces: construye un <b>Ayuntamiento</b>'}`,
-    `🕵 Contrabandistas <b>${j.contrabando}</b> (decomisos ${j.decomisos}) · espías infiltrados <b>${j.espias}</b> (cazados ${j.espiasCazados}) · vigilancia <b>${Math.round(v * 100)} %</b>`,
-    `🚪 Peaje en las puertas: ${['sin peaje','bajo','medio','alto'][j.peaje]} (oro +${4 * j.peaje} %, más contrabando${j.peaje >= 2 ? ', vecinos molestos' : ''}) ${[0, 1, 2, 3].map((k) => `<button class="mini${j.peaje === k ? ' primario' : ''}" data-peaje="${k}">${k}</button>`).join(' ')}`,
-    `😨 Miedo <b>${ma.miedo}</b> · ❤ Amor <b>${ma.amor}</b> <small>· amor ≥70: +6 % oro · miedo ≥70 sin amor: tiranía (−ánimo)</small>`,
-  ];
-}
