@@ -16,11 +16,11 @@ describe('muros a tramos (v0.68)', () => {
     expect(MU.poner(e, 10, 10)).not.toBeNull();
     expect(MU.bloquea(e, 10.4, 10.7, false)).toBe(true);
     expect(MU.poner(e, 11, 10, 'puerta')).toBeNull();
-    expect(e.rec.madera).toBe(994 - 18);
+    expect(e.rec.madera).toBe(1000 - 4 * MU.COSTE_MURO[0].madera!);
     expect(MU.bloquea(e, 11.5, 10.5, false)).toBe(false);
     expect(MU.bloquea(e, 11.5, 10.5, true)).toBe(true);
     expect(MU.quitar(e, 10, 10)).toBe(true);
-    expect(e.rec.madera).toBe(994 - 18 + 3);
+    expect(e.rec.madera).toBe(1000 - 4 * MU.COSTE_MURO[0].madera! + Math.floor(MU.COSTE_MURO[0].madera! / 2));
     expect(MU.muroEn(e, 10, 10)).toBeUndefined();
   });
   it('sin material no se pone', () => {
