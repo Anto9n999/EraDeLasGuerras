@@ -556,3 +556,7 @@ body #panel-ed .tropas.mini .tropa > .cas-h { display: grid; place-items: center
 .gen-cab { background: none; box-shadow: none; margin: 0 0 8px; } .gen-cab b { color: #a8391e; } .gen-cab small, .gen-cab em { color: #6a4a28 !important; } .gen-lienzo { background: #fff6dc !important; }
 body .eqr-pj { background: #eadbb4 !important; } .eqr-pj, .eqr-pj :is(b, small, span, em) { color: #3a2416 !important; text-shadow: none !important; } .eqr-pj > b { color: #a8391e !important; } .eqr-sts > * { background: #fff6dc !important; box-shadow: 0 0 0 2px #6a4a2e !important; }
 @media (max-width: 760px) { .eqr-pie { display: none; } }
+/* I061: portada con «Empezar ya» (partida nueva) */
+#ini-jugar { display: grid; gap: 6px; } #inicio-menu #b-ya[hidden] { display: none; } #inicio-menu #b-ya { border-image-source: url(./hud/boton_rojo.png); color: #fff3d2; font: 600 26px/1.05 var(--f-titulo) !important; text-shadow: 2px 2px 0 #5a1a0c; } #b-ya small { display: block; font: 600 13px/1.2 var(--f-texto, inherit); text-shadow: 1px 1px 0 #5a1a0c; margin-top: 2px; }
+#inicio-menu #ini-jugar.dos #b-jugar { border-image-source: url(./hud/boton.png); color: #3a2416; font: 700 16px/1.1 var(--f-texto, inherit) !important; text-shadow: none; min-height: 0; }
+@media (max-height: 520px) { #inicio-menu #b-ya { font-size: 20px !important; } #b-ya small { font-size: 12px; } }

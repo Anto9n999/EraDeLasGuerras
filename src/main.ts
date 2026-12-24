@@ -677,7 +677,7 @@ function cargar(d: Datos | null) {
     estado.emerg = EM.normalizar(d.emerg);
     estado.minas = MN.normalizar(d.minas);
     estado.desbloqueado = d.desbloqueado ?? {};
-    estado.tutorial = d.tutorial ? { ...TU.nuevoTut(), ...d.tutorial } : (d.ciudad ? { paso: TU.NUCLEO.length, saltado: false, vistos: Object.fromEntries(TU.ORDEN_INTROS.map((i) => [i, 1])) as Record<string, 1> } : TU.nuevoTut());
+    estado.tutorial = d.tutorial ? TU.ponerAlDia(d.tutorial) : (d.ciudad ? { paso: TU.NUCLEO.length, saltado: false, v: 2, vistos:Object.fromEntries(TU.ORDEN_INTROS.map((i) => [i, 1])) as Record<string, 1> } : TU.nuevoTut());
     if (d.desbloqueado?.construir && !d.desbloqueado.v380) for (const p of DB.PIEZAS_380) estado.desbloqueado[p] = 1; // v0.99.380: a las partidas de antes no se les esconde nada
     estado.desbloqueado.v380 = 1;
     migrarDesb = !d.desbloqueado; // partida antigua: se desbloquea lo ya conseguido sin anunciarlo
@@ -2604,7 +2604,7 @@ addEventListener('keydown', (e) => {
     if (b) { e.preventDefault(); b.click(); return; }
   }
   if (!$('dlg-ayuda').hidden) { if (['Escape', 'KeyH', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); cerrarAyuda(); } return; }
-  if (enInicio) { if (e.code === 'Enter' || e.code === 'Space') jugar(); return; }
+  if (enInicio) { if (e.code === 'Enter' || e.code === 'Space') { if (document.activeElement instanceof HTMLButtonElement || document.querySelector('.dlg:not([hidden])')) return; $($('b-ya').hidden ? 'b-jugar' : 'b-ya').click(); } return; } // con un botón señalado, Intro pulsa ese
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) shiftT = performance.now();
   if (e.code === 'KeyO') abrirOpciones();
   if (e.code === 'KeyN') abrirCiudadania();
@@ -19398,6 +19398,20 @@ function pintarPadres() {
 }
 /** v0.99.235: CREADOR DE PERSONAJE al empezar: cara (ojos, marcas, barba), pelo (color y peinado), piel, ropa y ALTURA
  *  (más alto = más vida y fuerza pero más lento; más bajo = más rápido y esquiva antes; RPG.ALTURAS, equilibrado). */
+const deLista = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)];
+function aspectoAlAzar() {
+  Object.assign(estado.reino.aspecto, { piel: deLista(BS.PIELES), pelo: deLista(BS.PELOS), ropa: deLista(BS.ROPAS), peinado: deLista(Object.keys(PEINADOS)), barba: deLista(Object.keys(BARBAS)), marca: deLista(Object.keys(MARCAS)), complemento: deLista(Object.keys(COMPLEMENTOS)), ojos: deLista(OJOS), altura: deLista([-2, -1, 0, 1, 2]) });
+}
+/** I061: «Empezar ya»: nombres, padres y aspecto al azar en un toque. Lo que ya se hubiera elegido (si se recargó a medias) se respeta. */
+let empezarYa = false;
+function reinoAlAzar() {
+  const r = estado.reino, lj = r.linaje;
+  if (!lj.bautizado) Object.assign(lj, { imperio: deLista(SUG_IMPERIO), capital: deLista(SUG_CAPITAL), nombre: deLista(SUG_REY), dinastia: deLista(SUG_DINASTIA), bautizado: true });
+  if (!r.padres) { const p = PD.alAzar(); r.padres = { ...p, contexto: PD.contexto(p.padre, p.madre) }; estado.eco.padres = r.padres; }
+  if (!r.creado) { aspectoAlAzar(); r.creado = true; }
+  if (lj.capital) $<HTMLInputElement>('nombre-ciudad').value = lj.capital;
+  guardar(); avisar(`Eres ${lj.nombre} de la Casa ${lj.dinastia}, soberano de ${lj.imperio}.`, 'bien');
+}
 function crearPersonaje() {
   let d = document.getElementById('dlg-creador');
   const a = estado.reino.aspecto;
@@ -19409,8 +19423,7 @@ function crearPersonaje() {
       const campo = b.dataset.cp!, v = b.dataset.v ?? '';
       if (campo === 'listo') { d!.hidden = true; estado.reino.creado = true; guardar(); A.tintineo('subir', 1.2); jugar(); return; }
       if (campo === 'azar') {
-        const al = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)];
-        Object.assign(a, { piel: al(BS.PIELES), pelo: al(BS.PELOS), ropa: al(BS.ROPAS), peinado: al(Object.keys(PEINADOS)), barba: al(Object.keys(BARBAS)), marca: al(Object.keys(MARCAS)), complemento: al(Object.keys(COMPLEMENTOS)), ojos: al(OJOS), altura: al([-2, -1, 0, 1, 2]) });
+        aspectoAlAzar();
       } else if (campo === 'altura') a.altura = Number(v);
       else (a as unknown as Record<string, string>)[campo] = v;
       A.sonar('clic'); pintarCreador();
@@ -19507,6 +19520,7 @@ function jugar() {
   A.desbloquear();
   A.sonar('clic');
   if (!estado.ciudad) porLaManana();
+  if (empezarYa && !estado.ciudad) reinoAlAzar();
   if (!estado.ciudad && !estado.reino.linaje.bautizado && !pruebas.has('sinbautizo')) { bautizarImperio(); return; } // v0.99.234
   if (!estado.ciudad && !estado.reino.creado && !pruebas.has('sinbautizo')) { padFlujo = true; elegirPadres(); return; } // v0.99.459 (P001): si se recargó a medias, vuelve al paso que faltaba
   if (!estado.reino.padres && !pruebas.has('sinbautizo')) setTimeout(() => { padFlujo = false; elegirPadres(); }, 800); // v0.99.243: partidas de antes: elegir padres una vez
@@ -19578,6 +19592,7 @@ function cerrarOpciones() {
   A.sonar('menu-cerrar');
 }
 $('b-jugar').onclick = jugar;
+$('b-ya').onclick = () => { empezarYa = true; jugar(); empezarYa = false; };
 $('b-opciones-inicio').onclick = abrirOpciones;
 // v1.0: créditos (autores del sonido y la música CC0)
 $('b-creditos').onclick = async () => {
@@ -19656,6 +19671,7 @@ function contextoTut(): TU.CtxTut {
     movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('tira-ed').hidden, dlgFundar: dlg('dlg-fundar'),
     colocando, tiene: tipos, panelAbierto: panel, panelVisto: tutPanel.visto && !panel ? paso : null,
     dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0, suelta: !!eco.caminos?.length, granjaEnObras: !eco.edificios.some((b) => b.tipo === 'granja' && b.obra <= 0), sinArboles: sinArboles(),
+    faltaCuartel: paso === 'cuartel' && !tipos.cuartel ? Object.entries(E.DEF.cuartel.coste).filter(([k, v]) => eco.rec[k as Recurso] < v!).map(([k, v]) => `${Math.ceil(v! - eco.rec[k as Recurso])} de ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(' y ') : '',
     piezas: estado.desbloqueado, movil: TACTIL,
   };
 }
@@ -19947,7 +19963,7 @@ IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticono
   actualizarBotones();
   document.body.classList.add('cargado');
   animarPortada(); // v0.99.43
-  $('b-jugar').textContent = estado.ciudad ? `Continuar · ${estado.ciudad.nombre}` : 'Jugar';
+  { const nuevo = !estado.ciudad && !estado.reino.creado; $('b-ya').hidden = !nuevo; $('ini-jugar').classList.toggle('dos', nuevo); $('b-jugar').textContent = estado.ciudad ? `Continuar · ${estado.ciudad.nombre}` : nuevo ? 'Crear mi Rey' : 'Jugar'; }
   pintarModosInicio(); // v0.99.293
   setInterval(guardarLocal, 2000);
   try { if (N.cuentaActual() && localStorage.getItem(CLAVE + '.subir') === N.cuentaActual()!.uid) void guardarNube(true); } catch { /* nada */ }
@@ -19957,7 +19973,7 @@ IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticono
   // v0.99.414: el menú solo se enseña cuando ya se puede usar (con el 3D cargado y sin parones)
   await CRG.esperar(faltaCargar, 'Levantando el mundo', 44); $('inicio-menu').hidden = false; let auto = false;
   try { auto = !!sessionStorage.getItem('era.autojugar'); sessionStorage.removeItem('era.autojugar'); } catch { /* nada */ }
-  if (auto) jugar(); if (enInicio) { CRG.cerrar(); $('b-jugar').focus(); }
+  if (auto) jugar(); if (enInicio) { CRG.cerrar(); $($('b-ya').hidden ? 'b-jugar' : 'b-ya').focus(); }
 }
 
 // API de pruebas
