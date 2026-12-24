@@ -830,7 +830,7 @@ $('op-fidelidad').addEventListener('change', (e) => ponerAltaFidelidad((e.target
 // v0.96: efectos visuales que se pueden quitar uno a uno
 function pintarAjustesVisuales() {
   const caja = $('op-visuales');
-  caja.innerHTML = (Object.keys(JG.NOMBRE_AJUSTE) as JG.Ajuste[]).map((a) => `<label class="casilla"><input type="checkbox" data-aj="${a}"${JG.ajustes[a] ? ' checked' : ''} /> ${JG.NOMBRE_AJUSTE[a]}</label>`).join('') +
+  caja.innerHTML = (Object.keys(JG.NOMBRE_AJUSTE) as JG.Ajuste[]).map((a) => `<label class="casilla"><input type="checkbox" data-aj="${a}"${JG.ajustes[a] ? ' checked' : ''} /> <span>${JG.NOMBRE_AJUSTE[a].replace(/^([^(]+?) \((.+)\)$/, '<b>$1</b><small>$2</small>')}</span></label>`).join('') +
     '<div class="fila"><button class="mini" data-aj-todo="1">Activar todo</button><button class="mini" data-aj-todo="0">Quitar todo</button></div>';
   document.body.classList.toggle('sin-anim', !JG.ajustes.interfaz);
 }
@@ -8269,9 +8269,11 @@ function pintarDiario() {
   const f = `${d.dia}|${d.encargos.map((e) => e.hecho).join(',')}|${d.bono}|${JSON.stringify(estado.sagas)}`;
   if (f === firmaDiario) return;
   firmaDiario = f;
-  $('diario-cuerpo').innerHTML = `${d.encargos.map((e) => `<div class="encargo ${e.hecho >= e.meta ? 'hecho' : ''}"><span>${DR.ENCARGOS[e.tipo].icono} ${DR.ENCARGOS[e.tipo].texto(e.meta)}</span><b>${e.hecho}/${e.meta}</b><div class="barra"><i style="width:${(e.hecho / e.meta) * 100}%"></i></div></div>`).join('')}
-    <p class="dato">${d.bono ? '🏆 ¡Los 3 hechos! Ya tienes el cofre épico de hoy.' : `Cada encargo da +${DR.premioEncargo(tier).rec.oro} oro y experiencia. Si haces los 3: <b>cofre épico</b>. Mañana habrá otros.`}</p>${seccionSagas()}`;
+  const ya = d.encargos.filter((e) => e.hecho >= e.meta).length;
+  $('diario-cuerpo').innerHTML = `<h3>Encargos de hoy</h3><div class="enc-rej">${d.encargos.map((e) => { const h = e.hecho >= e.meta; return `<div class="encargo ${h ? 'hecho' : ''}"><i><img src="${IC.urlIcono(ICONO_ENC[e.tipo] ?? 'pergamino') ?? ''}" alt=""></i><span>${DR.ENCARGOS[e.tipo].texto(e.meta)}</span>${PMN.barra(e.hecho / e.meta, h ? 'bien' : 'oro', h ? 'Hecho' : `${e.hecho} de ${e.meta}`)}</div>`; }).join('')}</div>
+    <div class="enc-cofre"><img src="${IC.urlIcono('cofre') ?? ''}" alt=""><span>${d.bono ? '<b>Cofre épico conseguido.</b> Mañana habrá otros encargos.' : `<b>Cofre épico</b> si haces los ${d.encargos.length} hoy. Cada uno da +${DR.premioEncargo(tier).rec.oro} de oro y experiencia.`}</span><span class="cine-pts">${d.encargos.map((_, i) => `<i class="${i < ya ? 'si' : ''}"></i>`).join('')}</span></div>${seccionSagas()}`;
 }
+const ICONO_ENC: Partial<Record<DR.TipoEncargo, string>> = { cazar: 'arco', recoger: 'hoja', picar: 'pico', talar: 'hacha', construir: 'martillo', abatir: 'espadas', campamento: 'fuego', acampar: 'carpa' };
 function abrirDiario() { if (!estado.ciudad) return avisar('Funda tu ciudad para recibir encargos.'); firmaDiario = ''; pintarDiario(); $('dlg-diario').hidden = false; A.sonar('menu-abrir'); }
 const monitor = RD.nuevoMonitor();
 let simAcum = 0;
@@ -18137,14 +18139,15 @@ function seccionSagas(): string {
   const e = estado.sagas; let h = '<h3>Aventuras</h3>';
   for (const id of SG.IDS_SAGA) {
     const s = SGD.SAGAS[id], p = e.prog[id], ps = SG.pasoDe(e, id);
-    if (!p) { h += `<div class="carta saga-carta"><b>${esc(s.zona)}</b><div class="nota">Aquí hay una historia por descubrir. ${esc(s.comoEmpieza)}</div></div>`; continue; }
+    const foto = `<span class="sg-foto"><span class="par-foto">${htmlEscena('esc_premio_' + id)}</span>${p ? '' : `<img src="${IC.urlIcono('candado') ?? ''}" alt="">`}</span>`;
+    if (!p) { h += `<div class="sg oculta">${foto}<div><b>${esc(s.zona)}</b><p>${esc(s.comoEmpieza)}</p></div></div>`; continue; }
     const hechos = SG.recorrido(e, id), d = p.sitio ? Math.round(Math.hypot(p.sitio.x - estado.rey.x, p.sitio.y - estado.rey.y)) : 0;
-    h += `<div class="carta saga-carta"><b>${esc(s.titulo)}</b> <span class="nota">${esc(s.zona)} · capítulo ${Math.min(p.paso + 1, s.pasos.length)} de ${s.pasos.length}</span>`;
+    h += `<div class="sg ${e.seguida === id ? 'seguida' : ''}">${foto}<div><b>${esc(s.titulo)}</b><span class="cine-pts" title="Capítulo ${Math.min(p.paso + 1, s.pasos.length)} de ${s.pasos.length}">${s.pasos.map((_, i) => `<i class="${i < p.paso || p.fin ? 'si' : i === p.paso ? 'ya' : ''}"></i>`).join('')}</span>`;
     if (ps) h += `<p><b>${esc(ps.titulo)}.</b> ${esc(ps.diario)}</p><p class="nota">${esc(sagaCumplida(id) ? 'Hecho: la historia sigue en cuanto haya calma.' : SG.queHacer(id, ps, p))}${p.sitio ? ` Está ${rumboA(p.sitio.x, p.sitio.y)}.` : ''}</p>
       <button class="mini ${e.seguida === id ? '' : 'primario'}" data-saga="seguir:${id}">${e.seguida === id ? 'Dejar de seguir' : 'Seguir (flecha azul)'}</button>${id === 'hielo' && p.paso > 0 && p.sitio && d > 300 && trineoPuede() ? ' <button class="mini primario" data-saga="trineo">Ir en el trineo de Ilse (tú solo)</button>' : ''}`;
     else h += `<p>${esc(SG.epilogo(e, id))}</p><p class="nota">${esc(s.recompensa)}</p>${id === 'mar' ? botonGaviota() : ''}`;
     if (hechos.length) h += `<details><summary class="nota">Capítulos vividos (${hechos.length})</summary><div class="nota">${hechos.map(esc).join(' · ')}</div></details>`;
-    h += '</div>';
+    h += '</div></div>';
   }
   return h;
 }
@@ -19130,7 +19133,7 @@ $('modos-cuerpo').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).
 // ---------------- Pantalla de inicio y opciones ----------------
 /** Pantalla de título: las escenas grandes van pasando de fondo (render/portada.ts). */
 function animarPortada() {
-  const ini = $('inicio'); for (const i of ini.querySelectorAll<HTMLImageElement>('[data-ini-ico]')) i.src = IC.urlIcono(i.dataset.iniIco!) ?? '';
+  const ini = $('inicio'); for (const i of document.querySelectorAll<HTMLImageElement>('[data-ini-ico]')) i.src = IC.urlIcono(i.dataset.iniIco!) ?? '';
   PRT.animarPortada($<HTMLCanvasElement>('ini-esc'), ini.querySelector<HTMLElement>('.portada')!, () => ini.isConnected && !ini.classList.contains('fuera'));
 }
 /** v0.99.243: LOS PADRES DEL REY, entre «Funda tu imperio» y el creador de personaje. 15 padres y 15 madres con retrato
@@ -19335,7 +19338,7 @@ function pestanasAjustes() {
   const h2 = caja.querySelector('h2')!; h2.after(nav);
   let ant: Element = nav;
   grupos.forEach(([nombre, els], i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = nombre; b.setAttribute('role', 'tab'); b.dataset.aj = String(i);
+    const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<img src="${iconoUI(['cuerno', 'pantalla', 'engranaje', 'trono'][i] as Parameters<typeof iconoUI>[0])}" alt="">${nombre}`; b.setAttribute('role', 'tab'); b.dataset.aj = String(i);
     nav.append(b);
     const sec = document.createElement('div'); sec.className = 'aj-sec'; sec.dataset.aj = String(i);
     for (const e of els) if (e) sec.append(e);
@@ -19345,7 +19348,7 @@ function pestanasAjustes() {
   nav.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-aj]'); if (b) elegir(b.dataset.aj!); });
   for (const r of caja.querySelectorAll<HTMLInputElement>('input[type="range"]')) { // el número al lado de cada deslizador
     const o = document.createElement('output'); o.className = 'aj-num'; r.after(o);
-    const pon = () => { o.textContent = `${r.value} %`; }; r.addEventListener('input', pon); pon(); (r as HTMLInputElement & { pon?: () => void }).pon = pon;
+    const pon = () => { o.textContent = `${r.value} %`; r.style.setProperty('--v', `${r.value}%`); }; r.addEventListener('input', pon); pon(); (r as HTMLInputElement & { pon?: () => void }).pon = pon;
   }
   elegir('0');
 }
