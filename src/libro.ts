@@ -7,6 +7,7 @@ import * as DS from './juego/descubrimiento';
 import { spriteF } from './render/criaturas';
 import { spriteP } from './render/flora';
 import { spriteU, spriteB } from './render/unidades';
+import { foto } from './render/hd';
 import { spriteEd } from './render/edificios';
 import { spriteCriatura } from './render/criaturasCueva';
 import * as MI from './juego/minerales';
@@ -18,7 +19,7 @@ import { spritePez } from './render/peces'; // v0.99.358
 
 type Fig = { img?: string; glyph?: string; color?: string };
 const cacheImg = new Map<string, string>();
-const url = (k: string, c?: HTMLCanvasElement) => { if (!c) return undefined; let u = cacheImg.get(k); if (!u) { u = c.toDataURL(); cacheImg.set(k, u); } return u; };
+const url = (k: string, c?: HTMLCanvasElement) => { if (!c) return undefined; let u = cacheImg.get(k); if (!u) { u = foto(c); cacheImg.set(k, u); } return u; };
 const EQ_ICONO: Record<string, string> = { arma: '🗡', armadura: '🛡' };
 
 function figura(e: IX.Entrada): Fig {

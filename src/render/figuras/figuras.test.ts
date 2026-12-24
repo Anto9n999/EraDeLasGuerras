@@ -1,0 +1,49 @@
+// Recorre TODAS las figuras (soldados, saurios, clanes y jinetes) en todos sus fotogramas: ninguna puede tocar el borde de su lienzo
+// (saldría cortada; abajo, donde pisan, solo puede llegar la línea oscura del contorno), y todos los fotogramas de una figura miden lo mismo (si no, daría saltos al cambiar de animación).
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import type { Anim } from '../animar';
+
+/** lienzo de mentira: lo justo para rellenar rectángulos y leer o poner píxeles */
+class Falso {
+  private w = 0; private h = 0; d = new Uint8ClampedArray(0);
+  get width() { return this.w; } set width(v: number) { this.w = v; this.d = new Uint8ClampedArray(v * this.h * 4); }
+  get height() { return this.h; } set height(v: number) { this.h = v; this.d = new Uint8ClampedArray(this.w * v * 4); }
+  fillStyle = '#000000'; globalAlpha = 1; imageSmoothingEnabled = false;
+  getContext() { return this; }
+  get canvas() { return this; }
+  createImageData(w: number, h: number) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; }
+  getImageData(_x: number, y: number, w: number, h: number) { return { width: w, height: h, data: this.d.slice(y * w * 4, (y + h) * w * 4) }; }
+  putImageData(i: { data: Uint8ClampedArray }) { this.d.set(i.data); }
+  drawImage(o: Falso) { this.d.set(o.d); }
+  fillRect(x: number, y: number, w: number, h: number) { for (let j = Math.max(0, y); j < Math.min(this.h, y + h); j++) for (let i = Math.max(0, x); i < Math.min(this.w, x + w); i++) { const k = (j * this.w + i) * 4, c = parseInt(this.fillStyle.slice(1, 7), 16); this.d.set([c >> 16, (c >> 8) & 255, c & 255, 255], k); } }
+}
+const g = globalThis as unknown as { document?: unknown }; let antes: unknown;
+beforeAll(() => { antes = g.document; g.document = { createElement: () => new Falso() }; });
+afterAll(() => { g.document = antes; });
+
+const FR: [Anim, number[]][] = [['reposo', [0, 2]], ['andar', [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]], ['ataque', [0, 1, 2, 3]], ['herido', [0]], ['muerte', [0, 1, 2]]];
+/** qué fotogramas se salen o cambian de medida */
+async function malos(de: (I: typeof import('./indice')) => [string, () => HTMLCanvasElement[]][], anims = FR) {
+  const I = await import('./indice'), { fotograma } = await import('../animar'), mal: string[] = [];
+  for (const [n, f] of de(I)) {
+    const b = f(), w = b[0].width, h = b[0].height;
+    for (const [a, l] of anims) for (const i of l) {
+      const c = fotograma(b, a, i) as unknown as Falso, k = c.d; let toca = '';
+      if (c.width !== w || c.height !== h) toca = 'medida';
+      for (let x = 0; x < w; x++) { if (k[x * 4 + 3]) toca = 'arriba'; /* herido: destello blanco */ const o = ((h - 1) * w + x) * 4; if (a !== 'herido' && k[o + 3] && k[o] + k[o + 1] + k[o + 2] > 190) toca = 'abajo'; }
+      for (let y = 0; y < h; y++) { if (k[y * w * 4 + 3]) toca = 'izquierda'; if (k[(y * w + w - 1) * 4 + 3]) toca = 'derecha'; }
+      if (toca) mal.push(`${n} ${a}${i} ${toca}`);
+    }
+  }
+  return mal;
+}
+describe('figuras del mapa', () => {
+  it('ningún soldado toca el borde', async () => { const { HUMANOS } = await import('./tropas'); expect(await malos((I) => Object.entries(HUMANOS).map(([n, t]) => [n, () => I.figuraHumana(t)]))).toEqual([]); }, 60000);
+  it('ningún saurio ni asaltador toca el borde', async () => { const { SAURIOS } = await import('./tropas'); expect(await malos((I) => Object.entries(SAURIOS).map(([n, t]) => [n, () => I.figuraSaurio(t)]))).toEqual([]); }, 60000);
+  it('ningún jinete ni montura toca el borde', async () => { const { MONTADOS } = await import('./montados'); expect(await malos((I) => Object.entries(MONTADOS).map(([n, t]) => [n, () => I.figuraMontada(t)]))).toEqual([]); }, 60000);
+  it('los 100 enemigos de clan tampoco', async () => { const { VARIANTES } = await import('../../juego/hordas'); expect(await malos((I) => VARIANTES.map((v) => [v.nombre, () => I.figuraClan(v.clan, v.papel)]), [['reposo', [0]], ['andar', [0, 1]], ['ataque', [0, 1, 2]], ['muerte', [2]]])).toEqual([]); }, 60000);
+  it('cada tropa de los reinos y de las hordas nuevas tiene su traje propio', async () => {
+    const { HUMANOS, SAURIOS } = await import('./tropas'), { MONTADOS } = await import('./montados'), { ORDEN_EJ } = await import('../../juego/ejercitos'), { ORDEN_HORDA_NUEVA } = await import('../../juego/hordaNueva'), { ORDEN_ASALTADORES } = await import('../../juego/asaltadores');
+    expect([...ORDEN_EJ, ...ORDEN_HORDA_NUEVA, ...ORDEN_ASALTADORES].filter((t) => !HUMANOS[t] && !SAURIOS[t] && !MONTADOS[t])).toEqual([]);
+  });
+});

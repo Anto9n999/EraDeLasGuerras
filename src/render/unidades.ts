@@ -17,6 +17,7 @@ import type { TipoU } from '../juego/combate';
 import { ESPECIES_NUEVAS } from '../juego/bestias';
 import * as CD from '../juego/caballeriaDino';
 import { marcarArma } from './animar';
+import { vestir } from './figuras/indice';
 import { FICHAS_BESTIAS, dosFotogramas, variar, colorHuevoNuevo, tono, conCuerpo, type Dib } from './criaturas';
 import { dosHD, sinMotas } from './cuerpos';
 import { perezosa, an, al, densidad, hereda } from './hd';
@@ -852,6 +853,7 @@ export function crearUnidades() {
   tienda = c;
   crearTropasNuevas();
   crearBestias();
+  vestir(spriteU as unknown as Record<string, HTMLCanvasElement[]>, { ...HN.HORDA_NUEVA, ...ASL.ASALTADORES }); // soldados, saurios y jinetes con volumen y poses propias (render/figuras/)
   Object.assign(spriteU, crearMaquinas()); // v0.99.58: máquinas de guerra rehechas y dirigibles de guerra nuevos
   // v0.99.157: el Rompevientos tiene ya su dibujo propio en render/maquinas.ts
   Object.assign(spriteU, crearBarcosEnemigos()); // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3

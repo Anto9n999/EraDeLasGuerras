@@ -2,6 +2,7 @@
  *  castillo del reino, que tiene sus colores, su guardia y su emblema; se juega el guion de la gran decisión de la
  *  historia (diálogos con retrato, actores que caminan, objetivos de «ve aquí / habla con», efectos) y al final se elige
  *  delante de todos. Las pistas escondidas por las salas dan relación extra. */
+import { an as anS, al as alS } from './render/hd';
 import * as EM from './juego/emociones';
 import * as ANM from './render/animar';
 import * as EC from './juego/escenasCastillo';
@@ -490,7 +491,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
         if (!sp) { const k = a.id + asp; sp = sprAct.get(k) ?? persona(asp, est, a.def?.color); sprAct.set(k, sp); }
         if (a.id !== 'dama' && a.gesto !== 'cae' && a.gesto !== 'rodilla') sp = ANM.fotograma([sp], a.ruta.length ? 'andar' : 'reposo', a.ruta.length ? Math.floor(a.paso * 8) % 4 : ANM.fotogramaReposo(anim, a.id.length + a.x)); // v0.99.278: andan y respiran
         else if (a.id === 'dama' && !a.ruta.length) sp = ANM.fotograma([sp], 'reposo', ANM.fotogramaReposo(anim, 2));
-        const w = sp.width * Z, h = sp.height * Z, salto = a.saltoT > 0 && !a.id.startsWith('cort') ? Math.abs(Math.sin(a.saltoT * 12)) * 5 * Z : 0, bob = a.ruta.length ? Math.abs(Math.sin(a.paso * 10)) * Z : 0;
+        const w = anS(sp) * Z, h = alS(sp) * Z, salto = a.saltoT > 0 && !a.id.startsWith('cort') ? Math.abs(Math.sin(a.saltoT * 12)) * 5 * Z : 0, bob = a.ruta.length ? Math.abs(Math.sin(a.paso * 10)) * Z : 0;
         const X = sx(a.x) - w / 2, Y = sy(a.y) - h + 2 * Z - salto - bob;
         g.save();
         if (a.gesto === 'cae') { g.translate(sx(a.x), sy(a.y)); g.rotate(Math.PI / 2); g.globalAlpha = 0.85; g.drawImage(sp, -h / 2, -w / 2 - 2 * Z, w, h); }

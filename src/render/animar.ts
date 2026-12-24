@@ -10,6 +10,16 @@
  *  - muerte (4): se tambalea hacia atrás, se dobla y cae tumbado (giro exacto de 90 grados, sin emborronar).
  *  Los sprites miran a la derecha. Todo va en caché por dibujo. */
 import { hereda } from './hd';
+/** Figuras con cada fotograma dibujado de verdad (render/figuras/): su lienzo base sabe dar cualquier pose. En «andar», `i` admite decimales (8 pasos por ciclo). */
+export type Poses = (a: Anim, i: number) => HTMLCanvasElement;
+const propias = new WeakMap<HTMLCanvasElement, Poses>();
+export const conPoses = (c: HTMLCanvasElement, f: Poses) => { propias.set(c, f); return c; };
+export const tienePoses = (c: HTMLCanvasElement) => propias.has(c);
+/** Una copia retocada (los colores del ejército…) de una figura con poses: el mismo retoque, en cada fotograma y solo cuando se pide. */
+export function derivar(src: HTMLCanvasElement, dst: HTMLCanvasElement, retoca: (c: HTMLCanvasElement) => HTMLCanvasElement) {
+  const P = propias.get(src); if (!P) return dst;
+  const m = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>(); return conPoses(dst, (a, i) => { const o = P(a, i); let c = m.get(o); if (!c) { c = hereda(o, retoca(o)); m.set(o, c); } return c; });
+}
 export type Anim = 'reposo' | 'andar' | 'ataque' | 'estocada' | 'mazazo' | 'embestida' | 'disparo' | 'herido' | 'muerte';
 export const FOTOGRAMAS: Record<Anim, number> = { reposo: 4, andar: 4, ataque: 4, estocada: 4, mazazo: 4, embestida: 4, disparo: 4, herido: 2, muerte: 4 };
 /** v0.99.278: cada cuerpo a cuerpo golpea a su manera: tajo (espadas, por defecto), estocada (lanzas y picas: el brazo sale recto),
@@ -186,7 +196,8 @@ const cache = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
 /** Fotograma i de la animación `a` a partir de los fotogramas base de andar. `inerte`: máquinas y vehículos (no respiran). */
 export function fotograma(base: HTMLCanvasElement[], a: Anim, i: number, inerte = false): HTMLCanvasElement {
   const n = FOTOGRAMAS[a]; i = ((i % n) + n) % n;
-  const b0 = base[0], src = a === 'andar' ? base[(i >> 1) % base.length] : b0;
+  const P = propias.get(base[0]); if (P) return P(a, i);
+  i = Math.floor(i); const b0 = base[0], src = a === 'andar' ? base[(i >> 1) % base.length] : b0;
   let m = cache.get(src); if (!m) { m = new Map(); cache.set(src, m); }
   const k = `${a}${i}${inerte ? 'i' : ''}`; let c = m.get(k); if (c) return c;
   const D = leer(src), u = unidad(D);

@@ -279,7 +279,8 @@ import { spriteDama, spriteFicha } from './render/acompanante';
 import * as ANM from './render/animar';
 import * as SAB from './juego/arbolSaber';
 import { abrirTablero } from './render/tableroSaber';
-import { an as anS, al as alS, hereda, asientoDe, densidad, fino as finoHD } from './render/hd';
+import { an as anS, al as alS, anV, alV, foto as fotoFig, hereda, asientoDe, densidad, fino as finoHD } from './render/hd';
+import { figuraClan } from './render/figuras/indice';
 import { dosHD } from './render/cuerpos';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
@@ -3366,7 +3367,7 @@ function corroSuelo(x: number, y: number, R: number, pinta: (g: CanvasRenderingC
   ctx.closePath(); pinta(ctx, cx, cy); ctx.restore();
 }
 /** una figura con su sombra, a escala, con los pies en (x, y) */
-const figura = (x: number, y: number, spr: HTMLCanvasElement | undefined, izq: boolean) => { if (spr) dePie(x, y, (px, py) => { const k = cam.s / TS, w = Math.max(5, anS(spr) / 3) * k; ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(px - w), Math.round(py - k), Math.round(2 * w), Math.round(2 * k)); pintarVeh(spr, px, py + k, k, izq); }, { p: anS(spr) < 32 && alS(spr) < 32, t: celdaDe(spr) }); };
+const figura = (x: number, y: number, spr: HTMLCanvasElement | undefined, izq: boolean) => { if (spr) dePie(x, y, (px, py) => { const k = cam.s / TS, w = Math.max(5, anV(spr) / 3) * k; ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(px - w), Math.round(py - k), Math.round(2 * w), Math.round(2 * k)); pintarVeh(spr, px, py + k, k, izq); }, { p: anV(spr) < 32 && alV(spr) < 32, t: celdaDe(spr) }); };
 /** ¿el punto b cae a la izquierda de a en la pantalla? */
 const aIzquierda = (a: { x: number; y: number }, b: { x: number; y: number }) => aPantalla(cam, b.x, b.y)[0] < aPantalla(cam, a.x, a.y)[0];
 /** v0.99.61: puesto naval en cada isla conquistada (allí la flota se repara). */
@@ -3981,7 +3982,7 @@ function analesHtml() {
 function legendariosHtml() {
   const n = estado.noche, tiene = n.guardianes ?? [], esq = n.esquirlas ?? 0;
   const g = LE.ORDEN_GUARDIANES.map((t) => { const d = LE.GUARDIANES[t], si = tiene.includes(t), no = si ? null : LE.motivoNoReclutar(tiene, t, esq); const sp = spriteU[t]?.[0];
-    return `<button class="tropa ${si ? '' : no ? 'bloq' : ''}" data-rey="guardian" data-v="${t}" data-test="guardian-${t}" ${si || no ? 'disabled' : ''}>${sp ? `<img src="${sp.toDataURL()}" alt="">` : ''}<span><b>${si ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc} ${d.vida} vida · ${d.ataque} ataque.</small><small>${si ? 'Vela por tu ciudad cada noche' : no ?? `Reclutar · ${d.esquirlas} esquirla${d.esquirlas > 1 ? 's' : ''}`}</small></span></button>`; }).join('');
+    return `<button class="tropa ${si ? '' : no ? 'bloq' : ''}" data-rey="guardian" data-v="${t}" data-test="guardian-${t}" ${si || no ? 'disabled' : ''}>${sp ? `<img src="${fotoFig(sp)}" alt="">` : ''}<span><b>${si ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc} ${d.vida} vida · ${d.ataque} ataque.</small><small>${si ? 'Vela por tu ciudad cada noche' : no ?? `Reclutar · ${d.esquirlas} esquirla${d.esquirlas > 1 ? 's' : ''}`}</small></span></button>`; }).join('');
   const p = progresoBestiario(), bb = LE.bonos(p);
   const hs = LE.hitos(p).map((h) => `<div class="dato">${h.hecho ? '✅' : '⬜'} <b>${h.nombre}</b> · ${h.prog} · <small>${h.premio}</small></div>`).join('');
   return `<h3 class="tec-titulo">✨ Guardianes legendarios · 🔴 ${esq} esquirla${esq === 1 ? '' : 's'} de luna</h3><p class="sub">Se ganan esquirlas sobreviviendo a las noches de luna roja (cada 10 días). Cada guardián se recluta una vez: sale a defender la ciudad todas las noches y, si cae, vuelve la siguiente.</p><div class="tropas">${g}</div>
@@ -4766,7 +4767,7 @@ function islasHtml() {
 }
 /** v0.99.62: las armadas enemigas por zonas (Z1 continente, Z2 islas, Z3 Tierras Reinadas). */
 function armadasHtml() {
-  const img = (t: TipoU) => { const sp = spriteU[t]?.[0]; return sp ? `<img src="${sp.toDataURL()}" alt="" title="${esc(`${C.DEFU[t].nombre}: ${C.DEFU[t].desc} Vida ${C.DEFU[t].vida} · ataque ${C.DEFU[t].ataque} · alcance ${coma(C.DEFU[t].alcance)}`)}" style="image-rendering:pixelated;height:28px;margin:1px">` : ''; };
+  const img = (t: TipoU) => { const sp = spriteU[t]?.[0]; return sp ? `<img src="${fotoFig(sp)}" alt="" title="${esc(`${C.DEFU[t].nombre}: ${C.DEFU[t].desc} Vida ${C.DEFU[t].vida} · ataque ${C.DEFU[t].ataque} · alcance ${coma(C.DEFU[t].alcance)}`)}" style="image-rendering:pixelated;height:28px;margin:1px">` : ''; };
   const z2 = BE.ORDEN_HERM.map((h) => `<div class="dato"><b style="color:${BE.HERMANDADES[h].vela === '#2a2a30' ? '#aaa' : BE.HERMANDADES[h].vela}">${BE.HERMANDADES[h].nombre}</b> <small>(peligro ${BE.HERMANDADES[h].tier}+ · ${BE.HERMANDADES[h].desc})</small><br>${BE.ORDEN_CLASES_Z2.map((c) => img(`z2_${c}_${h}`)).join('')}</div>`).join('');
   const z3 = BE.ORDEN_REINOS_Z3.map((r) => `<div class="dato"><b>${RN.DEF_REINO[r].icono} ${RN.DEF_REINO[r].nombre}</b> <small>${BE.ARMADAS_Z3[r].desc}</small><br>${img(`z3_${r}_escolta`)}${img(`z3_${r}_insignia`)}</div>`).join('');
   return `<h3 style="margin:12px 0 4px">⚓ Armadas enemigas</h3><p class="sub">Z1, tu continente: piratas saurios. Z2, el Mar del Poniente (solo islas): 50 barcos piratas en 10 clases (${BE.ORDEN_CLASES_Z2.map((c) => BE.CLASES_Z2[c].nombre.toLowerCase()).join(', ')}) y 5 hermandades, más peligrosos cuanto más al oeste. Z3, las Tierras Reinadas: las armadas de los 5 reinos, con escoltas y buques insignia. Pasa el ratón por encima de cada barco.</p>
@@ -4947,7 +4948,7 @@ function pintarRey() {
   }))}</div>`).join('');
   const hsig = H.ORDEN_HEROES.find((id) => !r.heroes.some((h) => h.tipo === id)), heroes = conResto('heroes', H.ORDEN_HEROES.map((id): [boolean, string] => {
     const d = H.HEROE[id], tiene = r.heroes.find((h) => h.tipo === id), no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
-    return [!!tiene || !no || id === hsig, `<button class="tropa ${tiene ? '' : no ? 'bloq' : ''}" data-rey="heroe" data-v="${id}" data-test="heroe-${id}" ${tiene || no ? 'disabled' : ''}><img src="${spriteU[('heroe_' + id) as TipoU][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${d.desc}</small><small>${tiene ? (tiene.caido > RLJ.ahora() ? `Herido: vuelve en ${Math.ceil((tiene.caido - RLJ.ahora()) / 1000)} s` : 'Te acompaña') : no || costeHtml(d.coste)}</small></span></button>`];
+    return [!!tiene || !no || id === hsig, `<button class="tropa ${tiene ? '' : no ? 'bloq' : ''}" data-rey="heroe" data-v="${id}" data-test="heroe-${id}" ${tiene || no ? 'disabled' : ''}><img src="${fotoFig(spriteU[('heroe_' + id) as TipoU][0])}" alt=""><span><b>${d.nombre}</b><small>${d.desc}</small><small>${tiene ? (tiene.caido > RLJ.ahora() ? `Herido: vuelve en ${Math.ceil((tiene.caido - RLJ.ahora()) / 1000)} s` : 'Te acompaña') : no || costeHtml(d.coste)}</small></span></button>`];
   }), 'por reclutar', 'tropas');
   const pts = HL.puntosLibres(eco, nv), era = E.eraDe(eco), leg = legendariosHtml(), corte = leg.indexOf('<h3', 5), fin = estado.final, noche = estado.noche, I = iconoUI;
   const L: Apartado[] = [
@@ -5270,7 +5271,7 @@ function repartirBocadillos(dt: number) {
   bocadillos.set(k, { p: VC.pensar(contextoVecino(casa, parado, of), Math.random()), hasta: ahora + 4000 });
 }
 function dibujarBocadillo(k: string, sx: number, sy: number, kk: number) {
-  if (celda) { const q = celda, dx = sx - q.ax, dy = sy - q.ay; encima3D.push(() => { const [X, Y] = aPantalla(cam, q.x, q.y), e = esc3(); dibujarBocadillo(k, X + dx * e, Y + dy * e, kk * e); }); return; }
+  if (celda) { const q = celda, dx = (sx - q.ax) / q.f, dy = (sy - q.ay) / q.f; encima3D.push(() => { const [X, Y] = aPantalla(cam, q.x, q.y), e = esc3(); dibujarBocadillo(k, X + dx * e, Y + dy * e, (kk / q.f) * e); }); return; }
   const b = bocadillos.get(k);
   if (!b) return;
   const t = (b.hasta - performance.now()) / 4000, a = Math.min(1, t * 6, (1 - t) * 8), w = 14 * kk, y = sy - 26 * kk - (1 - t) * 4 * kk;
@@ -6164,7 +6165,7 @@ function dibujarBandidosColonias() {
  *  (cx, cy) = punto del suelo bajo él: ahí va su sombra; el dirigible flota encima. `eter` = Era del Éter (latón y farol azul). */
 /** v0.99.57: pinta un sprite de vehículo (mira a la derecha; `izq` lo voltea) con la base en (cx, by) y k px de pantalla por píxel. */
 function pintarVeh(img: HTMLCanvasElement, cx: number, by: number, k: number, izq: boolean) {
-  const w = img.width * k, h = img.height * k;
+  const w = anS(img) * k, h = alS(img) * k;
   if (!izq) { ctx.drawImage(img, Math.round(cx - w / 2), Math.round(by - h), Math.round(w), Math.round(h)); return; }
   ctx.save(); ctx.translate(Math.round(cx), 0); ctx.scale(-1, 1); ctx.drawImage(img, Math.round(-w / 2), Math.round(by - h), Math.round(w), Math.round(h)); ctx.restore();
 }
@@ -7729,8 +7730,8 @@ function iconosAcciones() {
   pon('b-elegir', spriteCastillo[0].toDataURL());
   pon('b-ciudad', spriteCastillo[4].toDataURL());
   pon('b-construir', spriteEd.casa.toDataURL());
-  pon('b-orden', spriteU.lancero[0].toDataURL());
-  pon('b-tactico', spriteU.espadachin[0].toDataURL());
+  pon('b-orden', fotoFig(spriteU.lancero[0]));
+  pon('b-tactico', fotoFig(spriteU.espadachin[0]));
   pon('b-mando', IN.insignia('capitan', 2).toDataURL());
   pon('b-rey', spritesRey[0][0].toDataURL());
   pon('b-corona', iconoCorona);
@@ -7813,7 +7814,8 @@ function fotoGuia(clave: string): string {
   if (k === 'bg') return spriteBagaje(id as BG.IdBagaje).toDataURL();
   if (k === 'cg') return VH.spriteCarga[+id][1][0].toDataURL();
   if (k === 've') return (id === 'linea' ? VH.spriteLinea[+era] : id === 'barco' ? VH.spriteBarco[+era] : id === 'loco' ? VH.spriteLoco[+era] : id === 'vagon' ? VH.spriteVagon[era as keyof typeof VH.spriteVagon] : id === 'dirigible' ? VH.spriteDirigible[+era] : id === 'polar' ? (era === 'loco' ? VH.spriteLocoPolar : VH.spriteVagonPolar[era as keyof typeof VH.spriteVagonPolar])[1] : VH.spriteCaravana)[0].toDataURL();
-  return k === 'ed' ? fotoEd(id as TipoEd, 0, +era) : (spriteU as unknown as Record<string, HTMLCanvasElement[]>)[id]?.[0]?.toDataURL() ?? '';
+  const spU = k === 'ed' ? undefined : (spriteU as unknown as Record<string, HTMLCanvasElement[]>)[id]?.[0];
+  return k === 'ed' ? fotoEd(id as TipoEd, 0, +era) : spU ? fotoFig(spU) : '';
 }
 function verAyuda() {
   for (const b of document.querySelectorAll<HTMLElement>('#dlg-ayuda [data-ay]')) b.classList.toggle('on', b.dataset.ay === ayudaTab);
@@ -10582,7 +10584,7 @@ let perfObjs: Record<string, number> | null = null;
 let perfPartes: Record<string, number> | null = null, partesT = 0;
 function marca(n: string) { if (!perfPartes) return; ctx.getImageData(0, 0, 1, 1); const t = performance.now(); perfPartes[n] = (perfPartes[n] ?? 0) + t - partesT; partesT = t; }
 /** algo que se dibuja de pie: y = su base (orden). Para la VISTA 3D: p = pequeño (persona), g = grande, ed = edificio, cas = tu castillo */
-interface Obj { y: number; f: () => void; p?: boolean; rey?: boolean; /** celda a medida [ancho, alto] */ t?: [number, number]; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
+interface Obj { y: number; f: () => void; p?: boolean; /** unidad: celda más ancha (lanzas, colas y monturas) */ fig?: boolean; rey?: boolean; /** celda a medida [ancho, alto] */ t?: [number, number]; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
 /** lo que está pintado en el suelo de la ciudad (territorio, barrios, parcelas y calles) */
 function dibujarSuelo(c: Ciudad | null, s: number) {
   if (c && c.radio * s > 6) {
@@ -10651,8 +10653,8 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
     for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre' && !dentroTr.has(t.id) && enV(t.x, t.y)) objs.push({ y: t.y, p: true, f: () => dibujarTransportista(t) });
   }
   if (zDet() >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], p: true, f: () => dibujarCiudadano(p) }); } }
-  for (const u of estado.mil.unidades) if (enV(u.x, u.y) && (u.zona !== MZV.ZONA || MZV.descubierto(u.x, u.y)) && !(lejos3 && s < 7 && u.bando === 'salvaje') && (u.bando === 'rey' || vigilado(u.x, u.y))) objs.push({ y: u.y, vuela: !!C.DEFU[u.tipo]?.vuela, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) });
-  if (v3) { for (const q of caidos) if (enV(q.u.x, q.u.y)) objs.push({ y: q.u.y - 0.05, g: (ESCALA_BESTIA[q.u.tipo] ?? 1) > 2, f: () => dibujarCaido(q) }); limpiarCaidos(); } // v0.99.438: en su sitio, no pintados encima de todo
+  for (const u of estado.mil.unidades) if (enV(u.x, u.y) && (u.zona !== MZV.ZONA || MZV.descubierto(u.x, u.y)) && !(lejos3 && s < 7 && u.bando === 'salvaje') && (u.bando === 'rey' || vigilado(u.x, u.y))) objs.push({ y: u.y, vuela: !!C.DEFU[u.tipo]?.vuela, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', fig: true, g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2 || !!u.reySaurio, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) });
+  if (v3) { for (const q of caidos) if (enV(q.u.x, q.u.y)) objs.push({ y: q.u.y - 0.05, g: (ESCALA_BESTIA[q.u.tipo] ?? 1) > 2 || !!q.u.reySaurio, f: () => dibujarCaido(q) }); limpiarCaidos(); } // v0.99.438: en su sitio, no pintados encima de todo
   else if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
   for (const { d, p } of poblacionesVisibles()) { letrero(p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), () => dibujarImperio(d, p)); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
   if (!m3) for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, g: true, f: () => dibujarCampamento(k) });
@@ -10832,7 +10834,7 @@ function nombresMapa() {
 
 // ---------------- VISTA 3D: un fotograma ----------------
 /** celda de la lámina donde se está pintando un personaje (x, y = su sitio en el mapa; ax, ay = ese punto en la celda) */
-let celda: { x: number; y: number; ax: number; ay: number } | null = null, enCapa = false, antes3D = false, tCeldas = 0, tCapa3 = 0, sol3 = -1, capaXY: [number, number] = [0, 0];
+let celda: { x: number; y: number; ax: number; ay: number; /** puntos de la celda por cada uno del mundo */ f: number } | null = null, enCapa = false, antes3D = false, tCeldas = 0, tCapa3 = 0, sol3 = -1, capaXY: [number, number] = [0, 0];
 /** letreros, bocadillos y demás que van por encima, nítidos; se rehace con las láminas */
 let encima3D: (() => void)[] = [], cielo3D: (() => void)[] = [];
 let LADO_CAPA = 48, PX_CAPA = 32; // casillas que cubre la capa del suelo (parcelas, planos) y píxeles que gasta en cada una
@@ -11075,23 +11077,25 @@ function dibujar3D(dt: number) {
   if (ahora > tCeldas) {
     tCeldas = ahora + (adapta.paso > 1 ? 30 : estado.modo === 'rey' ? 0 : 12); lam3 ??= lienzo(2048, altoLam) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; if (lam3.c.height !== altoLam) lam3.c.height = altoLam;
     const g = lam3.c.getContext('2d')!, L: Lam3[] = [], sombra: [number, number, number][] = []; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 2048, altoLam); encima3D = []; cielo3D = [];
-    const objs = listaObjetos(ajenas, c, Math.max(32, cam.s)), tarea: { w: number; h: number; o: Obj; s: number; x?: number; y?: number; baja: number; sube: number }[] = [];
+    const objs = listaObjetos(ajenas, c, Math.max(32, cam.s)), tarea: { w: number; h: number; o: Obj; s: number; x?: number; y?: number; baja: number; sube: number; f?: number }[] = [];
+    // gente, tropas y Rey: a 3 puntos por casilla de dibujo (los que tienen sus sprites) si se ven de cerca y no son una multitud; si no, a 2 y suavizados
+    const F = adapta.paso <= 1 && e >= 1.2 && objs.reduce((n, o) => n + (o.p ? 1 : 0), 0) <= 130 ? 1.5 : 1, fina = (w: number, h: number, o: Obj, baja: number) => ({ w: Math.ceil(w * F), h: Math.ceil(h * F), o, s: MP3 * F, baja: baja * F, sube: 0, f: F });
     if (colocando && cr && !v.tieneModelo(colocando, era)) { const q = { id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }; objs.push({ y: cr.y, ed: q, f: () => dibujarEdificio(q, 0.7) }); }
     for (const o of objs) {
       if (Math.abs(o.y) >= 1e8) { cielo3D.push(o.f); continue; } // cosas repartidas por todo el mapa: se dibujan encima
       if (o.cas && c && (v.castillo3D(c) || nucleoCastillo().size)) { if (estado.modo !== 'rey') encima3D.push(() => rotuloCiudad(c)); continue; }
       if (o.cas && c) { const q = rectCastillo(c); tarea.push({ w: q.w * MP3 + 128, h: q.h * MP3 + 260, o, s: MP3, x: q.x + q.w / 2, y: q.y + q.h, baja: 40, sube: q.h * 11 }); continue; }
       if (o.ed) { const b = o.ed as Edificio, [w, h] = HU.tam(b); if (b.id > 0 && v.tieneModelo(b.tipo, era)) { encima3D.push(() => avisosEdificio(b, w, h)); if (b.anexo) tarea.push({ w: 160, h: 176, o: { y: 0, f: () => dibujarAnexo(b) }, s: MP3, baja: 40, sube: 0 }); continue; } tarea.push({ w: w * 48 + 64, h: h * 48 + 112, o, s: 48, x: b.x + w / 2, y: b.y + h, baja: 24, sube: (w + h) * 8 }); continue; }
-      if (o.t) { tarea.push({ w: o.t[0], h: o.t[1], o, s: MP3, baja: 16, sube: 0 }); continue; }
-      tarea.push(o.p ? { w: 72, h: 80, o, s: MP3, baja: 16, sube: 0 } : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
+      if (o.t) { tarea.push(o.p ? fina(o.t[0], o.t[1], o, 16) : { w: o.t[0], h: o.t[1], o, s: MP3, baja: 16, sube: 0 }); continue; }
+      tarea.push(o.p ? fina(o.fig ? 114 : 72, o.fig ? 88 : 80, o, 16) : o.rey ? fina(168, 176, o, 40) : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
     }
     const borde = 420 * e; tarea.sort((a, b) => b.h - a.h); let x = 0, y = 0, fila = 0, falta = false;
     for (const q of tarea) {
       if (x + q.w > 2048) { x = 0; y += fila; fila = 0; } if (y + q.h > altoLam) { falta = true; continue; } const cx = x, cy = y; x += q.w; fila = Math.max(fila, q.h);
-      const k = { x: q.x ?? NaN, y: q.y ?? NaN, ax: cx + q.w / 2, ay: cy + q.h - q.baja }; let fuera = false; // fuera de la pantalla: no gasta celda celda = k; g.save(); g.beginPath(); g.rect(cx, cy, q.w, q.h); g.clip();
+      const kf = q.f ?? 1, k = { x: q.x ?? NaN, y: q.y ?? NaN, ax: cx + Math.round(q.w / 2), ay: cy + q.h - q.baja, f: kf }; let fuera = false; // fuera de la pantalla: no gasta celda celda = k; g.save(); g.beginPath(); g.rect(cx, cy, q.w, q.h); g.clip();
       MP.ponerProyeccion(cam, (a, b) => { if (Number.isNaN(k.x)) { k.x = a; k.y = b; if (!q.o.rey) { const [X, Y] = v.aPantalla(a, b); if (X < -borde || Y < -borde || X > cam.W + borde || Y > cam.H + borde) { fuera = true; k.ax = k.ay = -9e3; } } } return [k.ax + (a - k.x) * q.s, k.ay + (b - k.y) * q.s]; }); // el primer punto que pide es donde pisa
       conCamara(g, { x: cam.x, y: cam.y, s: q.s, W: 2048, H: 2048 }, q.o.f); g.restore(); celda = null; if (fuera || Number.isNaN(k.x)) { x = cx; continue; }
-      const pie = q.o.ed || q.o.cas ? (HU3(q.o, c)) : 0, s3 = q.o.vuela ? v.aire(k.x, k.y) : v.sitio(k.x, k.y - pie); if (salto && q.o.rey) s3[2] = SAL.alturaSalto(Math.min(1, salto.t / salto.dur), v.sitio(salto.x0, salto.y0)[2], v.sitio(salto.x1, salto.y1)[2], 26); L.push({ rey: q.o.rey, x: s3[0], y: s3[1], z: s3[2], r: [cx, cy, q.w, q.h], ax: q.w / 2, ay: q.baja + q.sube, w: q.w, h: q.h }); if (q.o.p) sombra.push(s3);
+      const pie = q.o.ed || q.o.cas ? (HU3(q.o, c)) : 0, s3 = q.o.vuela ? v.aire(k.x, k.y) : v.sitio(k.x, k.y - pie); if (salto && q.o.rey) s3[2] = SAL.alturaSalto(Math.min(1, salto.t / salto.dur), v.sitio(salto.x0, salto.y0)[2], v.sitio(salto.x1, salto.y1)[2], 26); L.push({ rey: q.o.rey, x: s3[0], y: s3[1], z: s3[2], r: [cx, cy, q.w, q.h], ax: Math.round(q.w / 2) / kf, ay: (q.baja + q.sube) / kf, w: q.w / kf, h: q.h / kf }); if (q.o.p) sombra.push(s3);
     }
     // la lámina, solo tan alta como haga falta (se sube a la tarjeta 30 veces por segundo)
     MP.ponerProyeccion(null); altoLam = falta ? Math.min(2048, altoLam * 2) : y + fila < altoLam * 0.4 && altoLam > 256 ? altoLam / 2 : altoLam; v.motor.ponerVivas(L, sombra, L.length ? lam3.c : null, y + fila);
@@ -11346,7 +11350,7 @@ function tropaPintada(spr: HTMLCanvasElement) {
       if (!t || !dest) continue;
       const [r, g, b] = BS.tintar(d[i], d[i + 1], d[i + 2], dest, t); d[i] = r; d[i + 1] = g; d[i + 2] = b;
     }
-    l.ctx.putImageData(img, 0, 0); c = ANM.heredaArma(spr, l.c); m.clear(); m.set(clave, c);
+    l.ctx.putImageData(img, 0, 0); c = ANM.derivar(spr, ANM.heredaArma(spr, l.c), tropaPintada); m.clear(); m.set(clave, c); // las figuras con poses propias se pintan fotograma a fotograma
   }
   return c;
 }
@@ -12025,7 +12029,7 @@ function rotuloCiudad(c: Ciudad) {
 }
 function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
   if (enCapa) return;
-  if (celda) { const q = celda, dx = x - q.ax, dy = y - q.ay; encima3D.push(() => { const [X, Y] = aPantalla(cam, q.x, q.y), e = esc3(); rotulo(t, X + dx * e, Y + dy * e, tam, color, cursiva); }); return; } // VISTA 3D: los letreros, nítidos y por encima
+  if (celda) { const q = celda, dx = (x - q.ax) / q.f, dy = (y - q.ay) / q.f; encima3D.push(() => { const [X, Y] = aPantalla(cam, q.x, q.y), e = esc3(); rotulo(t, X + dx * e, Y + dy * e, tam, color, cursiva); }); return; } // VISTA 3D: los letreros, nítidos y por encima
   const im = letrero(t, tam, color, cursiva), w = im.width; if (x > 0 && x < ctx.canvas.width) { const m = Math.min(ctx.canvas.width / 2, w / 2); x = Math.max(m, Math.min(ctx.canvas.width - m, x)); } // lo que se ve no se corta por el borde
   ctx.drawImage(im, Math.round(x - w / 2), Math.round(y - im.height / 2));
 }
@@ -12445,9 +12449,9 @@ function firmaForja() { return [...tropasPorTipo()].map(([t, l]) => t + l.length
 function panelForja() {
   const filas = [...tropasPorTipo()].sort((a, b) => (C.DEFU[a[0]].era ?? 1) - (C.DEFU[b[0]].era ?? 1)).map(([t, l]) => {
     const s = ASC.ASCENSO[t], d = C.DEFU[t];
-    if (!s) return `<div class="dato"><img src="${spriteU[t][0].toDataURL()}" alt="" style="height:20px;vertical-align:middle"> <b>${d.nombre}</b> ×${l.length} <small>· ya es lo más alto de su línea</small></div>`;
+    if (!s) return `<div class="dato"><img src="${fotoFig(spriteU[t][0])}" alt="" style="height:20px;vertical-align:middle"> <b>${d.nombre}</b> ×${l.length} <small>· ya es lo más alto de su línea</small></div>`;
     const a = C.DEFU[s.a], no = ASC.motivoAscenso(t, tropaAbierta), coste = ASC.costeAscenso(a);
-    return `<div class="dato"><img src="${spriteU[t][0].toDataURL()}" alt="" style="height:20px;vertical-align:middle"> <b>${d.nombre}</b> ×${l.length} → <img src="${spriteU[s.a][0].toDataURL()}" alt="" style="height:20px;vertical-align:middle"> <b>${a.nombre}</b> <small>(${ASC.NOMBRE_NAT[s.nat]} · vida ${d.vida}→${a.vida} · ataque ${d.ataque}→${a.ataque}${a.vuela ? ' · vuela' : ''}${a.polar ? ' · cruza las turbulencias' : ''})</small>
+    return `<div class="dato"><img src="${fotoFig(spriteU[t][0])}" alt="" style="height:20px;vertical-align:middle"> <b>${d.nombre}</b> ×${l.length} → <img src="${fotoFig(spriteU[s.a][0])}" alt="" style="height:20px;vertical-align:middle"> <b>${a.nombre}</b> <small>(${ASC.NOMBRE_NAT[s.nat]} · vida ${d.vida}→${a.vida} · ataque ${d.ataque}→${a.ataque}${a.vuela ? ' · vuela' : ''}${a.polar ? ' · cruza las turbulencias' : ''})</small>
       <br><button class="mini ${no ? '' : 'primario'}" data-acc="ascender" data-u="${t}" ${no || !E.puedePagar(estado.eco, coste as never) ? `disabled title="${esc(no ?? 'Te faltan recursos')}"` : ''}>⚒ Ascender uno (${textoCoste(coste)})</button>${no ? ` <small>🔒 ${esc(no)}</small>` : ''}</div>`;
   });
   return `<h3 class="tec-titulo">⚒ Forja del Ascenso</h3><p class="sub">Reconvierte una tropa que ya tienes en otra de tier más alto <b>de su misma naturaleza</b>: un humano sigue siendo humano, un jinete sigue montado, una bestia sigue siendo bestia y una máquina sigue siendo máquina. Conserva su nombre y su veteranía y sale con la vida llena. Cuesta el 60 % de la tropa nueva.</p>
@@ -15040,10 +15044,11 @@ function dibujarCampamento(k: C.Campamento) {
 /** v0.99.4: dibujo de un enemigo de clan = el saurio base teñido con el color del clan y su pintura de guerra. */
 const cacheClan = new Map<string, HTMLCanvasElement>();
 function spriteClan(tipo: C.TipoU, v: HO.Variante, fr: number): HTMLCanvasElement {
-  const key = `${tipo}:${v.clan.id}:${fr}`;
+  const key = `${tipo}:${v.clan.id}:${v.papel.id}:${fr}`;
   let c = cacheClan.get(key);
   if (c) return c;
   const base = spriteU[tipo][fr];
+  if (ANM.tienePoses(base)) { c = figuraClan(v.clan, v.papel)[fr]; cacheClan.set(key, c); return c; } // cada clan, con su piel, su cresta y su equipo de verdad (no un tinte plano)
   c = document.createElement('canvas'); c.width = base.width; c.height = base.height;
   const g = c.getContext('2d')!;
   g.drawImage(base, 0, 0);
@@ -15141,7 +15146,7 @@ function dibujarCaido(c: { u: Unidad; t: number }) {
     const u = c.u, vh = HO.variante(u.var), esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1), k = (s / TS) * esc;
     const spr = sprUnidad(u, 'muerte', Math.min(3, Math.floor(t / 0.16)));
     ctx.save(); ctx.globalAlpha = t > 1.4 ? Math.max(0, 1 - (t - 1.4) / 0.8) : 1;
-    ctx.translate(Math.round(x), Math.round(y - alS(spr) * k + k)); if (u.flip) ctx.scale(-1, 1);
+    ctx.translate(Math.round(x), Math.round(y - alS(spr) * k + k)); if (u.flip) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = k < densidad(spr) - 0.01;
     ctx.drawImage(spr, Math.round((-anS(spr) / 2) * k), 0, Math.round(anS(spr) * k), Math.round(alS(spr) * k)); ctx.restore();
   }
 }
@@ -15164,7 +15169,7 @@ function dibujarUnidad(u: Unidad) {
   const fl = destelloU.get(u.id) ?? 0; // v0.94: al recibir un golpe destella (v0.99.276: con su animación de herido)
   // v0.99.276: animación según lo que hace: herido, atacando, andando o quieto (respira)
   const gs = golpeAnim(u), ges = d.distancia ? 'disparo' as const : ANM.gesto(u.tipo, u.rareza !== undefined && !!spriteB[u.tipo as Especie]), mueve = !agotada && seMueve(u.id, u.paso);
-  const [an, fi] = vuela ? ['andar' as const, (Math.floor(performance.now() / 160 + u.id) % 2) * 2 + 1] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : gs >= 0 ? [ges, gs] : mueve ? ['andar' as const, Math.floor(u.paso * 4) % 4] : preparaGolpe(u) ? [ges, 0] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)]; // v0.99.280: preparación, golpe rápido con estela, final sostenido y vuelta
+  const [an, fi] = vuela ? ['andar' as const, (Math.floor(performance.now() / 160 + u.id) % 2) * 2 + 1] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : gs >= 0 ? [ges, gs] : mueve ? ['andar' as const, (u.paso * 4) % 4] : preparaGolpe(u) ? [ges, 0] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)]; // v0.99.280: preparación, golpe rápido con estela, final sostenido y vuelta
   const spr = sprUnidad(u, an, fi);
   const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
   const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
@@ -15172,7 +15177,7 @@ function dibujarUnidad(u: Unidad) {
     ctx.fillStyle = '#4a2e18'; ctx.fillRect(Math.round(x - 4 * k), Math.round(y - 22 * k), Math.max(1, Math.round(k)), Math.round(22 * k)); ctx.fillRect(Math.round(x + 3 * k), Math.round(y - 22 * k), Math.max(1, Math.round(k)), Math.round(22 * k));
     ctx.fillStyle = '#b08850'; for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(x - 3 * k), Math.round(y - (2 + i * 3) * k), Math.round(6 * k), Math.max(1, Math.round(k)));
   }
-  const ancho = Math.max(5, anS(spr) / 3);
+  const ancho = Math.max(5, anV(spr) / 3);
   if (tactico && selTropas.has(u.id)) {
     ctx.strokeStyle = '#ffe066'; ctx.lineWidth = Math.max(1.5, k * 0.9);
     ctx.beginPath(); ctx.ellipse(x, y, (ancho + 2) * k, 3 * k, 0, 0, Math.PI * 2); ctx.stroke();
@@ -15182,7 +15187,7 @@ function dibujarUnidad(u: Unidad) {
   ctx.ellipse(x, y, ancho * k, 2 * k, 0, 0, Math.PI * 2);
   ctx.fill();
   if (u.rebelde) { // v0.99.40: antorcha roja de los traidores
-    const ax = Math.round(x + 4 * k), ay = Math.round(y - alS(spr) * k - 2 * k - sube), fl = Math.sin(performance.now() / 90 + u.id) > 0 ? 1 : 0;
+    const ax = Math.round(x + 4 * k), ay = Math.round(y - alV(spr) * k - 2 * k - sube), fl = Math.sin(performance.now() / 90 + u.id) > 0 ? 1 : 0;
     ctx.fillStyle = '#5a3418'; ctx.fillRect(ax, ay, Math.max(1, Math.round(k)), Math.round(6 * k));
     ctx.fillStyle = '#e03020'; ctx.fillRect(Math.round(ax - k), Math.round(ay - (3 + fl) * k), Math.round(3 * k), Math.round((3 + fl) * k));
     ctx.fillStyle = '#ffd040'; ctx.fillRect(ax, Math.round(ay - 2 * k), Math.max(1, Math.round(k)), Math.round(2 * k));
@@ -15191,6 +15196,7 @@ function dibujarUnidad(u: Unidad) {
   ctx.translate(Math.round(x), Math.round(y - alS(spr) * k + 1 * k - sube));
   if (u.flip) ctx.scale(-1, 1);
   if (agotada) ctx.globalAlpha = 0.75 + Math.sin(performance.now() / 200) * 0.2;
+  ctx.imageSmoothingEnabled = k < densidad(spr) - 0.01; // más pequeño que el dibujo: suavizado, para no comerse filas
   ctx.drawImage(spr, Math.round((-anS(spr) / 2) * k), 0, Math.round(anS(spr) * k), Math.round(alS(spr) * k));
   ctx.restore();
   vaporUnidad(u, spr, x, y - alS(spr) * k + 1 * k - sube, k); // v0.99.157: vapor de las calderas y del éter
@@ -15198,10 +15204,10 @@ function dibujarUnidad(u: Unidad) {
     const pz = AR2.PIEZA_REY[u.arma];
     if (pz) { const M = AR2.colorMat(pz.material), cv = RQ.armaEnMano(pz.tipo, { M: M.color, L: M.luz, W: '#4a2e1a' });
       if (cv) { const sc = 0.5 * k / esc * Math.min(1.4, esc), g = u.golpe > 0 ? 1 - u.golpe / 0.15 : 0, ang = -1.1 + g * 1.8;
-        ctx.save(); ctx.translate(Math.round(x + (u.flip ? -4 : 4) * k), Math.round(y - alS(spr) * k * 0.45 - sube)); if (u.flip) ctx.scale(-1, 1); ctx.rotate(ang); ctx.imageSmoothingEnabled = false;
+        ctx.save(); ctx.translate(Math.round(x + (u.flip ? -4 : 4) * k), Math.round(y - alV(spr) * k * 0.45 - sube)); if (u.flip) ctx.scale(-1, 1); ctx.rotate(ang); ctx.imageSmoothingEnabled = false;
         ctx.drawImage(cv, Math.round(-RQ.PUNO_X * sc), Math.round(-RQ.PUNO_Y * sc), Math.round(32 * sc), Math.round(32 * sc)); ctx.restore(); } }
   }
-  const arriba = y - alS(spr) * k - sube;
+  const arriba = y - alV(spr) * k - sube;
   if (u.amago !== undefined && s >= 6) { // va a pegar: aviso rojo encima, que crece hasta el golpe
     const f = 1 - Math.max(0, u.amago) / 0.42, q = Math.max(2, Math.round((s / TS) * (1 + f * 0.5))), ax = Math.round(x - q / 2), ay = Math.round(arriba - q * 7); ctx.fillStyle = '#3a0c08'; ctx.fillRect(ax - q, ay - q, q * 3, q * 7); ctx.fillStyle = f > 0.6 ? '#ffffff' : '#ff4a30'; ctx.fillRect(ax, ay, q, q * 3); ctx.fillRect(ax, ay + q * 4, q, q);
   }
@@ -15376,7 +15382,7 @@ function spriteReyActual(dir: number, fr: number) {
 function entrarCastillo() {
   const c = castilloCercaRey(); if (!c) return;
   const ob = HIS.capituloDe(estado.emerg.his, c.h.id)!.obj as Extract<HIS.Obj, { t: 'decidir' }>;
-  const ej = EJS.ejercitoDe(c.h.imperio), elite = ej ? [...ej.elite, ...ej.inf].find((t) => !['dirigible_guerra', 'cieno_brea'].includes(t) && (spriteU[t]?.[0] ? anS(spriteU[t][0]) : 99) <= 22) : undefined;
+  const ej = EJS.ejercitoDe(c.h.imperio), elite = ej ? [...ej.elite, ...ej.inf].find((t) => !['dirigible_guerra', 'cieno_brea'].includes(t) && (spriteU[t]?.[0] ? anV(spriteU[t][0]) : 99) <= 22) : undefined;
   enCueva = true; minando = null; teclas.clear(); A.musicaEscena(MH.pistaDe(c.h.id));
   iniciarCastillo({
     escena: c.e, faccion: c.e.enCasa ? 'jugador' : c.h.imperio, reino: c.e.enCasa ? c.l.nombre : nombreImpH(c.h.imperio), dama: c.h.dama,
@@ -18056,7 +18062,7 @@ function objsSaga(objs: { y: number; f: () => void }[]) {
     const q = ACTOR_NPC(ps), nom = SGD.NOMBRE_ACTOR[q], cerca = charlaCerca()?.id === id;
     objs.push({ y: s.y, f: () => { const k = cam.s / TS, [x, y] = aPantalla(cam, s.x, s.y);
       if (s.r > 10) { rotulo(`${nom} te espera${cerca ? ' (E)' : ''}`, x, y - 78 * k, 12, '#bfeaff'); return; }
-      if (id === 'topo') { const sp = spriteU.excavador_topo?.[0]; if (sp) ctx.drawImage(sp, Math.round(x - (sp.width * k) / 2), Math.round(y - sp.height * k), Math.round(sp.width * k), Math.round(sp.height * k)); }
+      if (id === 'topo') { const sp = spriteU.excavador_topo?.[0]; if (sp) ctx.drawImage(sp, Math.round(x - (anS(sp) * k) / 2), Math.round(y - alS(sp) * k + k), Math.round(anS(sp) * k), Math.round(alS(sp) * k)); }
       else ctx.drawImage(vecinoF(id === 'mar' ? 7 : 3, 0, -1), Math.round(x - 8 * k), Math.round(y - 15 * k), Math.round(16 * k), Math.round(16 * k));
       rotulo(`${nom}${cerca ? ' (E)' : ''}`, x, y - 20 * k, 12, '#bfeaff'); } }); }
 }

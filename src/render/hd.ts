@@ -1,10 +1,11 @@
 // v0.99.386: dibujos con el doble de píxeles. El lienzo mide el doble, pero en el mundo ocupa lo mismo: quien lo pinta pregunta su
 // medida con `tam`, y quien fabrica un lienzo a partir de otro (animaciones, bardas, tintes) pasa la marca con `hereda`.
-interface Marca { k: number; asiento?: number }
+interface Marca { k: number; asiento?: number; /** [ancho, alto] de la figura sin el aire del lienzo ni el arma levantada: para sombras, letreros y barras */ vis?: [number, number] }
 const marcas = new WeakMap<object, Marca>();
 type Lienzo = { width: number; height: number };
 /** Marca un lienzo con k píxeles por cada uno del juego; `asiento` = altura del lomo (fracción desde el suelo). */
 export function marcar<T extends object>(c: T, k: number, asiento?: number): T { marcas.set(c, { k, asiento }); return c; }
+export function marcarVis<T extends object>(c: T, vis: [number, number]): T { const m = marcas.get(c); marcas.set(c, { ...(m ?? { k: 1 }), vis }); return c; }
 export const densidad = (c: object) => marcas.get(c)?.k ?? 1;
 export const asientoDe = (c: object) => marcas.get(c)?.asiento;
 /** [ancho, alto] en píxeles del juego. */
@@ -25,4 +26,19 @@ export function fino(c: HTMLCanvasElement, veces = 1): HTMLCanvasElement {
     for (let y = 1; y < h * 2 - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (base[i] < 42) continue; const osc = (j: number) => base[j] < base[i] * 0.72, f = (osc(i - W) || osc(i - 1) ? 1.13 : 1) * (osc(i + W) || osc(i + 1) ? 0.84 : 1) * (1 + ((((x * 73 + y * 179 + ((x * y) >> 1)) * 2654435761) >>> 24) % 9 - 4) / 90); for (let k = 0; k < 3; k++) D[i * 4 + k] = Math.min(255, D[i * 4 + k] * f); }
     g.putImageData(o, 0, 0); s = d; }
   return marcar(s, densidad(c) * 2 ** veces);
+}
+/** ancho y alto de lo que se ve de la figura (sin el aire de su lienzo) */
+export const anV = (c: Lienzo) => marcas.get(c)?.vis?.[0] ?? an(c);
+export const alV = (c: Lienzo) => marcas.get(c)?.vis?.[1] ?? al(c);
+/** El dibujo sin el aire de alrededor, para las fichas y los botones (los que ya van justos salen igual). */
+const fotos = new WeakMap<HTMLCanvasElement, string>();
+export function foto(c: HTMLCanvasElement): string {
+  let u = fotos.get(c); if (u) return u;
+  if (!marcas.get(c)?.vis) u = c.toDataURL();
+  else {
+    const w = c.width, h = c.height, d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const o = document.createElement('canvas'); o.width = Math.max(1, x1 - x0 + 1); o.height = Math.max(1, y1 - y0 + 1); o.getContext('2d')!.drawImage(c, -x0, -y0); u = o.toDataURL();
+  }
+  fotos.set(c, u); return u;
 }
