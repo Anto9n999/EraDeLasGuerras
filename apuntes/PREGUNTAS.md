@@ -8,3 +8,4 @@
 - (23-12, v0.99.416) Tras probar en su PC: ¿va fluido?, ¿cuándo da tirones (al acercar, al alejar, en ataques)?
 - (23-12, v0.99.416) ¿Le parece bien el ritmo de vecinos (unos 14 al empezar y +1 cada minuto largo)?
 - (23-12, v0.99.443) ¿Te gustan la música y los sonidos nuevos? Nadie los ha oído, solo están medidos.
+- (24-12) Los ríos se cruzan andando y desde ellos no se zarpa, aunque dejan construir el Puerto; el juego ya avisa de dónde está el lago o mar más cercano. ¿Quieres que con Puerto también se pueda zarpar desde el río? (Sin prisa.)
