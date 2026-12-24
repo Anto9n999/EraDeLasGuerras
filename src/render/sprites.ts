@@ -10,7 +10,7 @@ export const COLOR_TIPO = [
   '#245ca0', '#3a7cc4', '#3e86cc', '#4690d4', '#ecd99a', '#7cc456', '#4e9a40', '#3a8034', '#98bc5e',
   '#a39684', '#eef3f8', '#e8cf86', '#c9c068', '#bccab4', '#6a8a4e', '#5e4a44', '#dcefff', '#58b4c8', '#a8744e', '#c9c2b4', '#bfe6ff',
   '#2f5f45', '#b8b070', '#4a6a3a', '#b8623a', '#1a1210',
-  '#5a5550', '#2e3a5a', '#7a8ab0', '#24201c', '#6a5a48', '#b8863a',
+  '#a8a298', '#2e3a5a', '#7a8ab0', '#4a3a62', '#9a6038', '#b8863a', // I060: ceniza gris clara, brea morada y chatarral de óxido (antes, los tres casi negros)
   '#163e6e',
   '#cfe4ee', // v0.99.149: mar helado (banquisa)
   '#d8e6ee', '#4a4a52', '#8a7a8a', '#a8d0ec', '#d8d0b0', // v0.99.190: escarcha, géiseres, turbera, agujas, estepa del mamut
@@ -84,11 +84,11 @@ const MOTIVOS: Record<number, Motivo> = {
   [T.ABISMO]: (ctx, r) => { motas(['#0a0606', '#2a1410'], 14)(ctx, r, 0); const x = Math.floor(r(41) * 12) + 2; px(ctx, '#c8401e', x, 9, 2, 1); px(ctx, '#ff8a3a', x, 10, 1, 1); },
   [T.ARRECIFE]: (ctx, r) => { motas(['#e98a9a', '#f6f2e0', '#3e9bb0'], 12)(ctx, r, 0); },
   // v0.99.13: Tierras Reinadas
-  [T.CENIZA]: (ctx, r, v) => { motas(['#46423e', '#76706a', '#8a847c'], 12)(ctx, r, 0); if (v === 2) { px(ctx, '#c8401e', 6, 9, 2, 1); px(ctx, '#ff8a3a', 6, 9, 1, 1); } },
+  [T.CENIZA]: (ctx, r, v) => { motas(['#8c867e', '#bab4aa', '#d0cac0'], 12)(ctx, r, 0); if (v === 2) { px(ctx, '#c8401e', 6, 9, 2, 1); px(ctx, '#ff8a3a', 6, 9, 1, 1); } },
   [T.BOSQUE_ARCANO]: (ctx, r, v) => { motas(['#232c48', '#3a4a70', '#2a3456'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 12) + 1, y = Math.floor(r(41) * 12) + 1; px(ctx, '#7fe0ff', x, y, 1, 1); if (v > 1) px(ctx, '#c47aff', (x + 7) % 15, (y + 5) % 15, 1, 1); },
   [T.CRISTALES]: (ctx, r) => { motas(['#6a789c', '#8a98c0', '#9aa8d0'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 11) + 2, y = Math.floor(r(41) * 10) + 3; px(ctx, '#bfe8ff', x, y, 2, 2); px(ctx, '#ffffff', x, y, 1, 1); },
-  [T.BREA]: (ctx, r, v) => { motas(['#14110e', '#2e2620', '#3a3028'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 9) + 2, y = Math.floor(r(41) * 9) + 3; px(ctx, '#4a4038', x, y, 4, 2); if (v === 1) px(ctx, '#6a8a9a', x + 1, y, 1, 1); },
-  [T.CHATARRAL]: (ctx, r) => { motas(['#5a4a3a', '#7a6650', '#8a5a3a'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 10) + 1, y = Math.floor(r(41) * 11) + 2; px(ctx, '#a0582a', x, y, 4, 1); px(ctx, '#5a5e66', x + 1, y + 1, 2, 2); },
+  [T.BREA]: (ctx, r, v) => { motas(['#2e2244', '#5c4a78', '#6e5a8c'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 9) + 2, y = Math.floor(r(41) * 9) + 3; px(ctx, '#1c1428', x, y, 4, 2); if (v === 1) px(ctx, '#6a8a9a', x + 1, y, 1, 1); },
+  [T.CHATARRAL]: (ctx, r) => { motas(['#7a4626', '#b47444', '#8a5a3a'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 10) + 1, y = Math.floor(r(41) * 11) + 2; px(ctx, '#a0582a', x, y, 4, 1); px(ctx, '#5a5e66', x + 1, y + 1, 2, 2); },
   [T.MAR_BRAVO]: (ctx, r) => { for (let i = 0; i < 3; i++) { const x = Math.floor(r(i) * 11), y = Math.floor(r(i + 9) * 14); px(ctx, '#0e2e56', x, y + 1, 5, 1); px(ctx, '#e8f2ff', x + 1, y, 3, 1); } },
   [T.MAR_HELADO]: (ctx, r) => { motas(['#e4f0f6', '#b8d4e2', '#f6fbff'], 12)(ctx, r, 0); const x = Math.floor(r(40) * 10), y = Math.floor(r(41) * 13) + 1; px(ctx, '#8ab4ca', x, y, 5, 1); px(ctx, '#8ab4ca', x + 4, y + 1, 1, 1); },
   [T.CALZADA]: (ctx) => { px(ctx, '#8a5a24', 0, 0, 16, 1); px(ctx, '#8a5a24', 0, 15, 16, 1); for (const x of [0, 8]) px(ctx, '#d8a850', x + 1, 2, 6, 12); px(ctx, '#5a4636', 7, 1, 2, 14); for (const y of [4, 11]) { px(ctx, '#f0c870', 3, y, 1, 1); px(ctx, '#f0c870', 11, y, 1, 1); } },

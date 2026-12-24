@@ -6,6 +6,7 @@
 // Todo es determinista (la semilla del mundo). Lógica pura.
 import { mirarCelda, PC, TERRENO } from './presupuestoCelda';
 import { ANCHO, X_MIN, NORTE, BANQUISA, VELOCIDAD, azar, esAgua, tipoEn } from '../mundo/mundo';
+import { deArticulo } from './imperios';
 import type { TipoU } from './combate';
 import { multTier, type Rango } from './reinos';
 import type { IdMat, Materiales } from './confin';
@@ -190,7 +191,7 @@ export const coloniaEn = (e: EstadoHielo, x: number, y: number, r = RADIO_COLONI
 export function motivoColonia(e: EstadoHielo, x: number, y: number, tierra: boolean): string | null {
   if (y > -BANQUISA) return 'Las colonias del norte se fundan en el continente helado.';
   const id = reinoHieloEn(x), d = DEF_HIELO[id];
-  if (!e.capitales.includes(id)) return `Estas tierras son del ${d.nombre}: primero tiene que rendirse (saquea su capital).`;
+  if (!e.capitales.includes(id)) return `Estas tierras son ${deArticulo(d.nombre)}: primero tiene que rendirse (saquea su capital).`;
   if (e.colonias.some((c) => c.reino === id)) return `Ya tienes la colonia que te concedió el ${d.nombre}.`;
   if (!tierra) return 'Hace falta tierra firme.';
   if (ciudadesHieloEn(x - LEJOS_CIUDAD, y - LEJOS_CIUDAD, x + LEJOS_CIUDAD, y + LEJOS_CIUDAD).length) return 'Demasiado cerca de una ciudad del reino: aléjate un poco.';
