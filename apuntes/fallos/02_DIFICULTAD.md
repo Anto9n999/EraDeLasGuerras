@@ -191,7 +191,7 @@ Causa: impuestos de 0,6 por vecino y minuto (`economia.ts` l. 923) sin gastos fi
 Referencias: Cities: Skylines y Kingdoms and Castles cobran mantenimiento por edificio de servicio; They Are Billions cobra oro continuo por soldado.
 Si el oro llega a 0, que baje el ánimo o se vayan soldados poco a poco; nunca una bancarrota sin salida. Sin medir.
 
-### D005 · A MEDIAS en 0.99.458 (botín por rechazar una horda; falta lo del soldado que cuenta como vecino y los edificios dañados) · grave · Defenderse no compensa: el pacífico crece más que nadie
+### D005 · HECHO en 0.99.460 (el botín, en la 0.99.458) · grave · Defenderse no compensa: el pacífico crece más que nadie
 Medido: sin torres ni soldados pierde **las 31 hordas**, y aun así es el perfil con más vecinos: 104 a los 120 min frente a 77 del normal, y 737 al final frente a 681. El que pone el 45 % en el ejército se queda en 325.
 Causa: una horda solo se lleva hasta el 35 % de lo guardado (`fuerzaHorda.ts` l. 9 `DEJA = 0.65`), eso se recupera en pocos minutos, mueren pocos vecinos antes de la hora 3 (hasta 45 en una partida) y cada soldado cuesta un vecino para siempre.
 

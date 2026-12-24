@@ -196,7 +196,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   },
   almacen: { nombre: 'Almacén', desc: 'Guarda 400 más de cada recurso. El castillo guarda poco: cuando se llena, los transportistas esperan y se deja de producir.', coste: { madera: 60, piedra: 30 }, obra: 15, trabajadores: 2, almacen: 400 },
   mercado: { nombre: 'Mercado', desc: 'Compra y vende recursos a cambio de oro.', coste: { madera: 100, piedra: 60 }, obra: 18, trabajadores: 3 },
-  cuartel: { nombre: 'Cuartel', desc: 'Entrena lanceros, honderos y jinetes de raptor. Cada soldado es un vecino menos y come 0,3 de comida/min.', coste: { madera: 100, piedra: 60 }, obra: 25, trabajadores: 4 },
+  cuartel: { nombre: 'Cuartel', desc: 'Entrena lanceros, honderos y jinetes de raptor. Cada soldado sale de tus vecinos (su casa queda libre para otro) y come 0,3 de comida/min.', coste: { madera: 100, piedra: 60 }, obra: 25, trabajadores: 4 },
   torre: { nombre: 'Torre de vigía', desc: 'Dispara a los enemigos que entran en tu territorio.', coste: { madera: 40, piedra: 70 }, obra: 18, trabajadores: 2 },
   criadero: { nombre: 'Criadero de reptiles', desc: 'Corral para tus bestias: +4 plazas por nivel. Las parejas de la misma especie ponen huevos. Desde aquí se montan y se mandan al ejército.', coste: { madera: 120, piedra: 60, oro: 40 }, obra: 20, trabajadores: 3 },
   incubadora: { nombre: 'Incubadora de vapor', desc: 'Empolla huevos de bestia (90 s). Cada nivel añade un hueco y sube la probabilidad de crías raras y legendarias.', coste: { madera: 80, piedra: 100, hierro: 20 }, obra: 22, trabajadores: 2 },
@@ -424,6 +424,8 @@ export const ritmoLlegada = (pob: number) => Math.min(118, 17 + 101 * Math.exp((
 const segundosPob = [0, 0, 0, 0, 0];
 /** segundos que tarda una ciudad que no se para en llegar a esos vecinos */
 export function segundosHasta(pob: number) { const n = Math.max(4, Math.floor(pob)); for (let p = segundosPob.length; p <= n; p++) segundosPob.push(segundosPob[p - 1] + ritmoLlegada(p - 1)); return segundosPob[n]; }
+/** v0.99.460 (D005): lo que tarda en llegar el siguiente vecino; los soldados cuentan, así que tener ejército no frena la ciudad */
+export const esperaVecino = (e: Economia) => ritmoLlegada(e.poblacion + Math.min(e.poblacion, e.soldados ?? 0));
 export function nuevaEconomia(): Economia {
   return { rec: { comida: 200, madera: 350, piedra: 200, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
 }
@@ -1089,10 +1091,10 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   } else if (e.sinCrecer) { // v0.99.33: epidemia: no llega nadie
     e.crece = 0;
   } else if (e.poblacion < viv - HOG.perdon(e) && e.rec.comida > 5 && felicidad(e) >= 30) {
-    if (e.crece >= ritmoLlegada(e.poblacion) * animoLlegada(felicidad(e))) { e.crece = 0; if (HOG.naceNino(e, viv)) e.ninos!++; e.poblacion++; }
+    if (e.crece >= esperaVecino(e) * animoLlegada(felicidad(e))) { e.crece = 0; if (HOG.naceNino(e, viv)) e.ninos!++; e.poblacion++; }
   } else if (!e.adapta && e.poblacion >= viv && e.poblacion < viv + Math.max(2, Math.ceil(viv * 0.15)) && e.rec.comida > 20 && felicidad(e) >= 50) {
     // v0.99.4: si la ciudad atrae, llega gente aunque no haya casa (duerme a la puerta del castillo: pueblo.ts)
-    if (e.crece >= 1.5 * ritmoLlegada(e.poblacion)) { e.crece = 0; e.poblacion++; avisos.push('🧳 Ha llegado una familia nueva pero no tiene casa: duerme a la puerta del castillo.'); }
+    if (e.crece >= 1.5 * esperaVecino(e)) { e.crece = 0; e.poblacion++; avisos.push('🧳 Ha llegado una familia nueva pero no tiene casa: duerme a la puerta del castillo.'); }
   } else if (e.poblacion > viv + Math.max(2, Math.ceil(viv * 0.15))) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion--; }
   } else e.crece = 0;
