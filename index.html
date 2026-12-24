@@ -469,6 +469,15 @@
     </div>
   </div>
 
+  <div id="dlg-musica" class="dlg" hidden>
+    <div class="caja modos sala">
+      <h2>Música</h2>
+      <div class="sala-rep"><b id="sala-ahora"></b><span id="sala-tiempo"></span><input id="sala-pos" type="range" min="0" max="1000" value="0" aria-label="Por dónde va la pieza" /><label>Volumen <input id="sala-vol" type="range" min="0" max="100" /></label></div>
+      <p id="sala-error" class="error" hidden>Este aparato no puede tocar esa pieza.</p>
+      <div id="sala-lista"></div>
+      <div class="fila"><button id="b-sala-cerrar" data-test="sala-cerrar">Cerrar</button></div>
+    </div>
+  </div>
   <div id="dlg-modos" class="dlg" hidden>
     <div class="caja modos">
       <h2 id="modos-titulo"></h2>
@@ -495,6 +504,7 @@
         </div>
         <div class="ini-mas">
           <button id="b-opciones-inicio" data-test="opciones">Opciones</button>
+          <button id="b-musica-inicio" data-test="musica">Música</button>
           <button id="b-creditos" data-test="creditos">Créditos</button>
           <button id="b-pc" hidden>Descargar para PC</button>
         </div>
