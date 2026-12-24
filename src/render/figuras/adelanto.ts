@@ -7,7 +7,7 @@ export interface Ficha { w: number; h: number; d: Uint8ClampedArray; k: number; 
 /** lo más que se guarda sin estrenar */
 export const MAX_BYTES = 48e6;
 const listas = new Map<string, Ficha>(), pedidas = new Set<string>(), tarde = new Set<string>();
-const cola: { k: string; ps: string[]; prio: number }[] = []; let bytes = 0, ocupado = false, hilo: Worker | null | undefined;
+const cola: { k: string; ps: string[]; prio: number }[] = []; let bytes = 0, vuelo = 0, hilo: Worker | null | undefined;
 export const cuenta = { hechas: 0, usadas: 0, tarde: 0, mal: '' };
 
 export function fichaDe(c: HTMLCanvasElement): Ficha {
@@ -21,20 +21,25 @@ function abre(): Worker | null {
     w.onmessage = (e: MessageEvent<{ q?: string; f?: Ficha; mal?: string; fin?: string }>) => {
       const { q, f, mal, fin } = e.data; if (mal) cuenta.mal = mal;
       if (q && f && !tarde.has(q)) { listas.set(q, f); bytes += f.d.length; cuenta.hechas++; }
-      if (fin !== undefined) { ocupado = false; sigue(); }
+      if (fin !== undefined) { vuelo--; sigue(); }
     };
     w.onerror = () => { w.terminate(); hilo = null; cola.length = 0; }; // el navegador no deja: cada pose, al verse
   } catch { hilo = null; }
   return hilo ?? null;
 }
+/** tandas encargadas a la vez: con una sola, el hilo se quedaba parado hasta el siguiente fotograma del juego */
+const A_LA_VEZ = 2;
 function sigue() {
-  if (ocupado || !cola.length || bytes > MAX_BYTES) return; const w = abre(); if (!w) { cola.length = 0; return; }
+  if (vuelo >= A_LA_VEZ || !cola.length || bytes > MAX_BYTES) return; const w = abre(); if (!w) { cola.length = 0; return; }
   let m = 0; for (let i = 1; i < cola.length; i++) if (cola[i].prio > cola[m].prio) m = i;
   const e = cola[m]; e.ps = e.ps.filter((p) => !tarde.has(e.k + '#' + p)); const ps = e.ps.splice(0, 4); if (!e.ps.length) cola.splice(m, 1); // de cuatro en cuatro, para no repetir las que ya se dibujaron aquí
-  if (!ps.length) { sigue(); return; } ocupado = true; w.postMessage({ k: e.k, ps });
+  if (!ps.length) { sigue(); return; } vuelo++; w.postMessage({ k: e.k, ps }); sigue();
 }
-/** Encarga las poses de una figura (una sola vez). `prio`: primero lo que pelea. */
-export function encarga(k: string, ps: string[], prio: number) { if (pedidas.has(k) || abre() === null) return; pedidas.add(k); cola.push({ k, ps, prio }); sigue(); }
+/** Encarga las poses de una figura (una sola vez; si se vuelve a pedir con más prisa, se adelanta en la cola). `prio`: primero lo que pelea. */
+export function encarga(k: string, ps: string[], prio: number) {
+  if (pedidas.has(k)) { if (prio > 0) { const e = cola.find((q) => q.k === k); if (e && e.prio < prio) e.prio = prio; } return; }
+  if (abre() === null) return; pedidas.add(k); cola.push({ k, ps, prio }); sigue();
+}
 /** La pose si ya ha llegado; si no, null y se dibuja aquí. Cada una se recoge una vez: quien la pide la guarda. */
 export function recoge(k: string, p: string): HTMLCanvasElement | null {
   if (!pedidas.has(k)) return null; const q = k + '#' + p, f = listas.get(q);
