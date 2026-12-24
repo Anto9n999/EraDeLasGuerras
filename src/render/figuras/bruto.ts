@@ -20,7 +20,8 @@ export interface Bruto {
 }
 export function dibujarBruto(b: Bruto, a: Anim, i: number): HTMLCanvasElement {
   return conEscala(b.alto / 16, b.Z ?? zDe(b.alto), () => {
-    const P = pose(a, i, b.manejo ?? MANEJO[b.arma]), caido = P.giro !== 0, l = new Lapiz(b.W ?? 46, b.H ?? 27, P.giro, 0, 0, caido ? 7.6 : 0, caido ? (b.pecho ?? 2.3) + 0.5 : 0);
+    const deshace = b.sinBrazos && a === 'muerte', P0 = pose(a, i, b.manejo ?? MANEJO[b.arma]), P = deshace ? { ...P0, giro: 0, suelta: false, cerrados: i >= 1 } : P0, caido = P.giro !== 0, l = new Lapiz(b.W ?? 46, b.H ?? 27, P.giro, 0, 0, caido ? 7.6 : 0, caido ? (b.pecho ?? 2.3) + 0.5 : 0);
+    if (deshace) l.apl = ([[1, 0.9, 1], [1.08, 0.66, 0.86], [1.15, 0.45, 0.72], [1.2, 0.34, 0.62]] as [number, number, number][])[Math.min(3, Math.floor(i))]; // se deshacen en el suelo
     pintar(l, b, P, a, i); return l.acabar();
   });
 }

@@ -25,6 +25,6 @@ export function sencillo(c: CanvasRenderingContext2D, o: Obra, p: number, V: Vis
     case 'union': for (let k = 0; k <= 24; k++) pt((o[2] * k) / 24, (o[3] * k) / 24 + (k % 2 && o[1] === 'rayo' ? 2 : 0), 2, o[4][3]); return;
     case 'proyectil': { const cx = Math.cos(o[2]), cy = Math.sin(o[2]); pt(0, 0, 4, o[3][0]); for (let k = 0; k < 4; k++) pt(-cx * k * 2, -cy * k * 2, k ? 1 : 2, o[3][3]); return; }
     case 'aura': return;
-    default: { if (p > 0.6) return; const R = o[0] === 'remate' ? RAMPA[o[2]] : o[0] === 'garra' ? RAMPA[o[3]] : RAMPA.fisico, z = o[0] === 'garra' || o[0] === 'boca' || o[0] === 'llegada' ? 0 : 9, d = 3 + p * 6; pt(0, -z, 4, R[0]); pt(0, -z, 2, R[4]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) pt(a * d, b * d - z, 2, R[3]); }
+    default: { if (p > 0.6) return; const R = o[0] === 'remate' ? RAMPA[o[2]] : o[0] === 'garra' ? RAMPA[o[3]] : RAMPA.fisico, z = o[0] === 'garra' || o[0] === 'boca' || o[0] === 'llegada' ? 0 : 9, n = Math.round(3 + p * 5); for (const [g, col] of [[2, R[0]], [0, R[3]]] as const) for (let k = -n; k <= n; k++) { const w = (Math.abs(k) < n / 2 ? 2 : 1) + g; pt(k, -z, w, col); pt(0, k - z, w, col); } pt(0, -z, 3, R[4]); }
   }
 }
