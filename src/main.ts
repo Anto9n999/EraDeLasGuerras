@@ -282,6 +282,7 @@ import * as MZV from './mazmorraViva'; import * as ICA from './juego/interiorCas
 import * as SAL from './juego/salto';
 import * as M3 from './juego/mazmorra3d';
 import type { SitioMapa } from './tres/sitioMapa';
+import { ICONO_HUECO } from './render/objetos/signos';
 import { iconoUI, iconoAyuda, iconoEngranajes, iconoClan } from './render/iconosUI'; // v0.99.202: iconos pixel art (sin emoticonos)
 import { iniciarCastillo as iniciarCastilloBase, luzSalon } from './escenaCastillo';
 /** v0.99.180: toda escena en TU salón del trono (visitas, audiencias, consejo) muestra tus muebles. */
@@ -4821,7 +4822,7 @@ let arbolPest: 'tec' | 'hab' | 'bes' | 'ing' | 'gra' = 'bes', arbolRama: TC.Rama
 // ---------------- v0.99.281: ÁRBOL DEL SABER (un único árbol para aprenderlo todo) ----------------
 const iconoSaberC = new Map<string, CanvasImageSource | null>();
 function imgDe(url: string) { const im = new Image(); im.src = url; return im; }
-const ICO_TEMA: Partial<Record<Tema, string>> = { golpe: 'espadas', vida: 'escudo', andar: 'camino', comida: 'plato', obras: 'martillo', animo: 'aldea', ejercito: 'bandera', recursos: 'hoja', saber: 'libro', bestias: 'cuerno', mar: 'tridente', abre: 'mapa', oro: 'monedas' };
+const ICO_TEMA: Partial<Record<Tema, string>> = { golpe: 'espadas', vida: 'escudo', andar: 'camino', comida: 'plato', obras: 'martillo', animo: 'aldea', ejercito: 'bandera', recursos: 'hoja', saber: 'libro', bestias: 'garra', mar: 'tridente', abre: 'mapa', oro: 'monedas' };
 function iconoSaber(n: SAB.NodoS): CanvasImageSource | null {
   let v = iconoSaberC.get(n.id); if (v !== undefined) return v;
   v = n.tipo === 'ed' ? spriteEd[n.ref as TipoEd] ?? null
@@ -4829,7 +4830,7 @@ function iconoSaber(n: SAB.NodoS): CanvasImageSource | null {
     : n.tipo === 'tropa' ? spriteU[n.ref as TipoU]?.[0] ?? null
     : ICO_TEMA[temaDe(n)] && (n.tipo === 'tec' || n.tipo === 'hab' || n.tipo === 'arb') ? imgDe(iconoUI(ICO_TEMA[temaDe(n)]!)) // v0.99.413: el dibujo dice de qué va
     : imgDe(iconoUI(n.tipo === 'tec' ? 'libro' : n.tipo === 'hab' ? 'linaje' : n.tipo === 'arb' ? 'pergamino' : n.tipo === 'ax' ? (n.ref in AX.ARMAS ? 'espadas' : 'escudo') : n.tipo === 'raiz' ? 'trono'
-      : n.sector === 'armas' ? 'espadas' : n.sector === 'armaduras' ? 'escudo' : n.sector === 'ejercito' ? 'bandera' : n.sector === 'mar' ? 'tridente' : n.sector === 'bestias' ? 'cuerno' : n.sector === 'saber' ? 'libro' : n.sector === 'rey' ? 'linaje' : n.sector === 'oficios' ? 'martillo' : 'aldea'));
+      : n.sector === 'armas' ? 'espadas' : n.sector === 'armaduras' ? 'escudo' : n.sector === 'ejercito' ? 'bandera' : n.sector === 'mar' ? 'tridente' : n.sector === 'bestias' ? 'garra' : n.sector === 'saber' ? 'libro' : n.sector === 'rey' ? 'linaje' : n.sector === 'oficios' ? 'martillo' : 'aldea'));
   if (v instanceof HTMLImageElement) v.onload = () => { /* se ve al volver a pintar */ };
   iconoSaberC.set(n.id, v); return v;
 }
@@ -4983,7 +4984,7 @@ function pintarRey() {
     { id: 'rey', ico: iconoCorona, nombre: 'El Rey', dato: `nivel ${nv}`, ojo: pts > 0, html: () => `<div class="rey-ficha"><div class="rey-izq"><span class="rey-ret"><img src="${RTR.retrato(RTR.REY, 'rey').toDataURL()}" alt=""></span><button data-rey="arbol" class="mini ${pts > 0 ? 'primario' : ''}">⭐ Habilidades${pts > 0 ? ` · ${pts} ${pts > 1 ? 'puntos' : 'punto'}` : ''}</button></div>
       <div class="rey-datos"><b class="rey-nv">Nivel ${nv}</b>${PMN.barra(nv < H.NIVEL_MAX ? (r.xp - ant) / Math.max(1, sig - ant) : 1, 'oro', nv < H.NIVEL_MAX ? `${r.xp} de ${sig} de experiencia` : 'Nivel máximo')}
       ${PMN.medidores([{ ico: I('cura'), nombre: 'Vida', valor: `${vidaR}/${vidaM}`, v: vidaR / vidaM }, { ico: I('espadas'), nombre: 'Ataque', valor: String(Math.round(C.REY.ataque + (estado.mil.reyExtra?.ataque ?? 0))), nota: `+${H.bonoNivel(nv).ataque} por su nivel` }])}
-      <div class="cas-rej">${EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; return PMN.casilla({ img: id ? iconoEquipo(id, x.id, 64) : `<img src="${espada ? iconoHab('atacar') : I({ larga: 'espadas', corta: 'espadas', cuchillo: 'flecha', escudo: 'escudo', armadura: 'muro', amuleto: 'anillo' }[x.id])}" alt="" class="px-obj" width="48" height="48">`, no: !id && !espada, titulo: `${x.nombre}: ${id ? datosItem(id, x.id).nombre : espada ? 'espada de siempre' : 'nada'}`, pie: x.nombre, data: `data-rey="hueco" data-v="${x.id}"` }); }).join('')}</div></div></div>
+      <div class="cas-rej">${EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; return PMN.casilla({ img: id ? iconoEquipo(id, x.id, 64) : `<img src="${espada ? iconoHab('atacar') : I(ICONO_HUECO[x.id])}" alt="" class="px-obj" width="48" height="48">`, no: !id && !espada, titulo: `${x.nombre}: ${id ? datosItem(id, x.id).nombre : espada ? 'espada de siempre' : 'nada'}`, pie: x.nombre, data: `data-rey="hueco" data-v="${x.id}"` }); }).join('')}</div></div></div>
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>` },
@@ -11777,13 +11778,13 @@ function dibujarGuardia(x: number, y: number, k: number, dir: number) {
 const ORDENES_RUEDA: { id: string; ico: string; nombre: string; desc: string; oficial?: boolean }[] = [
   { id: 'seguir', ico: 'bandera', nombre: 'Seguidme', desc: 'Las tropas sin oficial (y la compañía elegida) siguen al Rey.' },
   { id: 'carga', ico: 'espadas', nombre: '¡A la carga!', desc: 'La compañía ataca al enemigo más cercano al cursor.', oficial: true },
-  { id: 'ir', ico: 'flecha', nombre: 'Id allí', desc: 'La compañía marcha al punto del cursor.', oficial: true },
+  { id: 'ir', ico: 'marcha', nombre: 'Id allí', desc: 'La compañía marcha al punto del cursor.', oficial: true },
   { id: 'guardia', ico: 'escudo', nombre: 'Proteged esto', desc: 'La compañía se queda protegiendo el enclave del cursor. Lejos de casa gasta víveres.', oficial: true },
   { id: 'control', ico: 'mapa', nombre: 'Punto de control', desc: 'La compañía monta un puesto de control en el cursor y vigila el paso. Gasta víveres.', oficial: true },
   { id: 'convoy', ico: 'plato', nombre: 'Enviar víveres', desc: 'Manda un convoy con comida a la compañía apostada.', oficial: true },
-  { id: 'ami', ico: 'trono', nombre: '¡A mí!', desc: 'La compañía se reagrupa junto al Rey y lo escolta.', oficial: true },
+  { id: 'ami', ico: 'corona', nombre: '¡A mí!', desc: 'La compañía se reagrupa junto al Rey y lo escolta.', oficial: true },
   { id: 'defender', ico: 'aldea', nombre: 'Al castillo', desc: 'Las tropas sin oficial (y la compañía elegida) vuelven a defender el castillo.' },
-  { id: 'grito', ico: 'cuerno', nombre: 'Grito de guerra', desc: '+30 % de ataque durante 12 s.' },
+  { id: 'grito', ico: 'bocina', nombre: 'Grito de guerra', desc: '+30 % de ataque durante 12 s.' },
   { id: 'mando', ico: 'lista', nombre: 'Oficiales', desc: 'Nombra oficiales, forma compañías y elige formaciones.' },
 ];
 let ruedaComp = 0;
@@ -11958,7 +11959,7 @@ function pintarEquipoRey() {
   const d = document.getElementById('dlg-equipo-rey'); if (!d) return;
   const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r);
   const fr = figuraRey(false, false), pj = fotoEnCaja(PRT.recortada(fotoRey({ ...fr.o, talla: 1, arma: equipoVisto('arma') ?? { tipo: 'espada', col: ACERO }, raton: false }, 'equipo|' + fr.f, 0, 'reposo', 0)), innerHeight <= 520 ? 140 : 230).replace(/width="(\d+)" height="(\d+)"/, 'style="width:$1px;height:$2px"'); // la misma figura que anda por el mapa, con su arma en la mano
-  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''} ${id || espada ? '' : 'nada'}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${id ? esc(datosItem(id, x.id).nombre) : espada ? 'tu espada de siempre' : 'nada'}"><i>${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:48px;height:48px;image-rendering:pixelated">` : id ? iconoEquipo(id, x.id, 64) : `<img src="${IC.urlIcono({ larga: 'espadas', corta: 'espadas', cuchillo: 'daga', escudo: 'escudo', armadura: 'castillo', amuleto: 'gema' }[x.id]) ?? ''}" alt="" style="width:48px;height:48px;image-rendering:pixelated">`}</i><small>${x.nombre}</small></button>`; });
+  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''} ${id || espada ? '' : 'nada'}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${id ? esc(datosItem(id, x.id).nombre) : espada ? 'tu espada de siempre' : 'nada'}"><i>${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:48px;height:48px;image-rendering:pixelated">` : id ? iconoEquipo(id, x.id, 64) : `<img src="${iconoUI(ICONO_HUECO[x.id])}" alt="" style="width:48px;height:48px;image-rendering:pixelated">`}</i><small>${x.nombre}</small></button>`; });
   const st = (ico: string, v: string, n: string) => `<span title="${n}"><img src="${IC.urlIcono(ico) ?? ''}" alt="">${v}<small>${n}</small></span>`;
   const ops = opcionesHueco(eqHueco), puesto = huecoDe(eqHueco), mios = eqHueco === 'escudo' ? new Set(r.escudos ?? []) : null;
   const lista = `<button class="eqr-item quitar" data-eqr-item="-" title="Quitar"><small>Nada</small></button>` + ops.map((id) => {
@@ -11972,7 +11973,7 @@ function pintarEquipoRey() {
       <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><div class="eqr-detalle"></div><div class="eqr-lista">${lista}</div></div>
     </div>
     <p class="eqr-pie con-teclado"><kbd>Tab</kbd> abrir/cerrar · <kbd>Mayús</kbd> toque: esquiva · <kbd>Q</kbd> mantener: guardia · <kbd>T</kbd> mantener: órdenes</p>
-    <div class="fila"><button class="primario" data-eqr-cerrar>Cerrar</button></div></div>`);
+    <div class="fila"><button class="primario" id="b-cerrar-equipo" data-eqr-cerrar>Cerrar</button></div></div>`);
   pintarDetalleEq();
 }
 function pintarDetalleEq() {
@@ -16914,7 +16915,8 @@ function pintarMochila() {
   firmaMochila = firma;
   const inv = (t: FL.TipoItem[]) => FL.IDS_ITEMS.filter((id) => t.includes(FL.ITEMS[id].tipo) && FL.cuantos(estado.mochila, id) > 0);
   /** casillas de un apartado y, arriba, la ficha de la elegida (la primera si no se ha pulsado ninguna) */
-  const conFicha = (k: string, l: (PMN.Casilla & { id: string; ficha: () => string })[], vacio: string) => { const s = l.find((x) => x.id === selMoch[k]) ?? l[0]; return (s ? s.ficha() : PMN.fichaDe('', 'Vacía', '', vacio)) + PMN.rejilla(l.map((x) => ({ ...x, sel: x === s, data: `data-cas="${k}:${x.id}"` })), 18); };
+  const conFicha = (k: string, l: (PMN.Casilla & { id: string; ficha: () => string })[], vacio: string, ico: string, ir = '') => { const s = l.find((x) => x.id === selMoch[k]) ?? l[0]; return s ? s.ficha() + PMN.rejilla(l.map((x) => ({ ...x, sel: x === s, data: `data-cas="${k}:${x.id}"` })), 12) : PMN.fichaDe(`<img src="${iconoUI(ico)}" alt="" style="width:72px;height:72px;image-rendering:pixelated">`, 'Vacía', '', vacio, ir); };
+  const irA = (ap: string, t: string) => `<button class="mini primario" data-apt="moch:${ap}">${t}</button>`;
   const objetos = (l: FL.IdItem[]) => l.map((id) => { const d = FL.ITEMS[id], n = FL.cuantos(estado.mochila, id); return { id, img: imgObjeto(id), n, titulo: d.nombre, ficha: () => PMN.fichaDe(imgObjeto(id, 96), d.nombre, `Tienes ${n}`, d.desc, FL.USO[id] ? `<button class="mini primario" data-uso="${id}">Usar</button>` : '') }; });
   // a la vista, lo que se puede preparar o de lo que ya se tiene algo (si no hay nada, las tres primeras)
   const conAlgo = (r: (typeof FL.RECETAS)[number]) => Object.keys(r.ingredientes).some((k) => FL.cuantos(estado.mochila, k as FL.IdItem) > 0), nada = !FL.RECETAS.some(conAlgo);
@@ -16938,11 +16940,11 @@ function pintarMochila() {
   const ing = inv(['ingrediente']), usables = inv(['comida', 'pocion', 'mejora']);
   const I = iconoUI, hechas = (estado.eco.recetario ?? []).length, listas = FL.RECETAS.filter((r) => !(motivoLugar(r) ?? FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r))).length;
   const L: Apartado[] = [
-    { id: 'objetos', ico: I('mochila'), nombre: 'Objetos', dato: `${usables.reduce((a, id) => a + FL.cuantos(estado.mochila, id), 0)} para usar`, html: () => `${ef.length ? `<p class="nota">Efectos activos: ${ef.join(' · ')}</p>` : ''}${conFicha('obj', objetos(usables), 'Aquí van los platos y las pociones. Prepáralos en «Cocina y pociones».')}` },
-    { id: 'ingredientes', ico: I('hoja'), nombre: 'Ingredientes', dato: `${ing.length} clases`, html: () => conFicha('ing', objetos(ing), 'Recoge plantas con E y caza animales; con eso se cocina.') },
+    { id: 'objetos', ico: I('mochila'), nombre: 'Objetos', dato: `${usables.reduce((a, id) => a + FL.cuantos(estado.mochila, id), 0)} para usar`, html: () => `${ef.length ? `<p class="nota">Efectos activos: ${ef.join(' · ')}</p>` : ''}${conFicha('obj', objetos(usables), 'Aquí van los platos y las pociones. Prepáralos en «Cocina y pociones».', 'mochila', irA('cocina', 'Ir a la cocina'))}` },
+    { id: 'ingredientes', ico: I('hoja'), nombre: 'Ingredientes', dato: `${ing.length} clases`, html: () => conFicha('ing', objetos(ing), 'Recoge plantas con E y caza animales; con eso se cocina.', 'hoja', irA('cocina', 'Ver qué se cocina')) },
     { id: 'cocina', ico: I('frasco'), nombre: 'Cocina y pociones', dato: listas ? `${listas} listas para hacer` : `${FL.RECETAS.length} recetas`, ojo: listas > 0, html: () => rec },
     { id: 'recetario', ico: I('libro'), nombre: 'Recetario del reino', dato: `${hechas}/${RR.NUM_RECETAS}`, html: () => recetarioHtml() },
-    { id: 'minerales', ico: I('monedas'), nombre: 'Minerales', dato: `${mins.length} clases`, html: () => `${conFicha('min', mins, 'Busca yacimientos y cuevas, y pica con E.')}<p class="nota">Conoces ${Object.keys(eq.vistos ?? {}).length} de ${MI.IDS_MINERALES.length} minerales. El número en rojo es el nivel de castillo que lo pide.</p>` },
+    { id: 'minerales', ico: I('monedas'), nombre: 'Minerales', dato: `${mins.length} clases`, html: () => `${conFicha('min', mins, 'Busca yacimientos y cuevas, y pica con E.', 'pico', irA('picos', 'Ver los picos'))}<p class="nota">Conoces ${Object.keys(eq.vistos ?? {}).length} de ${MI.IDS_MINERALES.length} minerales. El número en rojo es el nivel de castillo que lo pide.</p>` },
     { id: 'picos', ico: I('pico'), nombre: 'Herramientas', dato: `${hachaRey().nombre} y ${pico.nombre.toLowerCase()}`, html: () => `${hachasHtml()}<h3>Picos</h3><p class="nota">En uso: <b>${pico.nombre}</b>. Pulsa E junto a un yacimiento para picar.</p>${picosHtml}` },
   ];
   morfo($('mochila-cuerpo'), apartados('moch', L, aptMoch)); aligerar('mochila-cuerpo', aptMoch);
@@ -17559,6 +17561,10 @@ function plegarTextos(caja: HTMLElement) {
 /** Los menús por apartados: textos largos a una frase y lo que no cabe, en su título (al abrir el diálogo aún no hay alturas: se mira después). */
 function aligerar(id: string, ap: string) {
   const s = $(id).querySelector<HTMLElement>('.apartados > section'); if (!s) return;
+  requestAnimationFrame(() => { // la pestaña abierta, a la vista en la tira del móvil
+    const b = $(id).querySelector<HTMLElement>('.apt.sel'), n = b?.parentElement; if (!b || !n || n.scrollWidth <= n.clientWidth || n.dataset.vista === ap) return;
+    n.dataset.vista = ap; n.scrollLeft += b.getBoundingClientRect().left - n.getBoundingClientRect().left - (n.clientWidth - b.offsetWidth) / 2;
+  });
   plegarTextos(s); if (s.clientHeight) plegarSecciones(s, id + ap, seccionesAbiertas); else requestAnimationFrame(() => plegarSecciones(s, id + ap, seccionesAbiertas));
 }
 /** Una lista larga: a la vista lo que se tiene o ya se puede; lo demás, detrás de «+N …». */
@@ -18945,7 +18951,7 @@ function clicBalance(e: Event) {
 }
 /** objetivo con el texto desplegado, y dibujo de los que no van de un edificio */
 let guiaLeida = '';
-const ICO_PASO: Record<string, string> = { fundar: 'bandera', soldados: 'espadas', ofrenda: 'pico', horda: 'escudo', campamento: 'espadas', rey3: 'trono', bestia: 'cuerno', reliquia: 'mapa' };
+const ICO_PASO: Record<string, string> = { fundar: 'bandera', soldados: 'espadas', ofrenda: 'pico', horda: 'escudo', campamento: 'espadas', rey3: 'corona', bestia: 'garra', reliquia: 'mapa' };
 function pintarGuia() {
   const box = $('guia'), g = estado.guia;
   const vis = !enInicio && !G.terminada(g);
@@ -19389,7 +19395,7 @@ function bautizarImperio() {
       <p class="nota">Antes de empezar, pon nombre a tu historia. Podrás leerlo en el árbol genealógico y en las crónicas.</p>
       <label class="bau-campo"><span>Nombre del imperio</span><div><i class="bau-ico"><img src="${iconoUI('bandera')}" alt=""></i><input id="bau-imperio" maxlength="28"><button class="mini" data-bau-azar="imperio" title="Otro al azar">⟳</button></div></label>
       <label class="bau-campo"><span>Nombre de la capital</span><div><i class="bau-ico"><img src="${iconoUI('aldea')}" alt=""></i><input id="bau-capital" maxlength="24"><button class="mini" data-bau-azar="capital" title="Otro al azar">⟳</button></div></label>
-      <label class="bau-campo"><span>Tu primer rey</span><div><i class="bau-ico"><img src="${iconoUI('trono')}" alt=""></i><input id="bau-rey" maxlength="18"><button class="mini" data-bau-azar="rey" title="Otro al azar">⟳</button></div></label>
+      <label class="bau-campo"><span>Tu primer rey</span><div><i class="bau-ico"><img src="${iconoUI('corona')}" alt=""></i><input id="bau-rey" maxlength="18"><button class="mini" data-bau-azar="rey" title="Otro al azar">⟳</button></div></label>
       <label class="bau-campo"><span>Su dinastía (apellido de la casa real)</span><div><i class="bau-ico"><img src="${iconoUI('linaje')}" alt=""></i><input id="bau-dinastia" maxlength="18"><button class="mini" data-bau-azar="dinastia" title="Otro al azar">⟳</button></div></label>
       <div class="bau-proclama" id="bau-proclama"></div>
       <div class="fila"><button class="primario grande" id="bau-ok">Empezar el reinado</button></div></div>`;
@@ -19461,7 +19467,7 @@ function pestanasAjustes() {
   const h2 = caja.querySelector('h2')!; h2.after(nav);
   let ant: Element = nav;
   grupos.forEach(([nombre, els], i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<img src="${iconoUI(['cuerno', 'pantalla', 'engranaje', 'trono'][i] as Parameters<typeof iconoUI>[0])}" alt="">${nombre}`; b.setAttribute('role', 'tab'); b.dataset.aj = String(i);
+    const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<img src="${iconoUI(['altavoz', 'pantalla', 'engranaje', 'llave'][i] as Parameters<typeof iconoUI>[0])}" alt="">${nombre}`; b.setAttribute('role', 'tab'); b.dataset.aj = String(i);
     nav.append(b);
     const sec = document.createElement('div'); sec.className = 'aj-sec'; sec.dataset.aj = String(i);
     for (const e of els) if (e) sec.append(e);
@@ -20764,7 +20770,7 @@ function pintarCiudadania() {
     { id: 'barrios', ico: I('lista'), nombre: 'Barrios y censo', html: () => panelVida(eco) + panelAmbiente() + panelEsperanza(eco) },
     { id: 'estudios', ico: I('libro'), nombre: 'Estudios', html: () => panelEducacion() },
     { id: 'trono', ico: I('trono'), nombre: 'Salón del trono', ojo: !!em.fac.actual, html: () => panelFacciones() + panelCoaccion(eco) },
-    { id: 'fiestas', ico: I('cuerno'), nombre: 'Fiestas y lujos', html: () => panelFestival() + panelLujos() },
+    { id: 'fiestas', ico: I('farolillo'), nombre: 'Fiestas y lujos', html: () => panelFestival() + panelLujos() },
     { id: 'horario', ico: I('reloj'), nombre: 'Horario', dato: `${VD.horasTrabajo(h)} h de trabajo`, html: () => `<h3>Horario de la capital</h3>
     <p class="nota">Elige una actividad y arrastra por las horas para pintarlas.</p>${rejilla}
     ${PMN.medidores([{ ico: IC.urlIcono('martillo') ?? '', nombre: 'Producción de la capital', valor: `×${coma(SO.factorTrabajo(so))}`, nota: `Con ${VD.horasTrabajo(h)} h de trabajo. Cada colonia tiene su propio horario` }])}` },

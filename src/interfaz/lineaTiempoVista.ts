@@ -6,13 +6,13 @@ import { ENTRENABLES, DEFU } from '../juego/combate';
 import { corto, detalle, eraPlegable, esc, imgEd, imgTropa, type CtxGuia, type SeccionGuia } from './guiaPiezas';
 
 /** icono de lo que no es un edificio ni una tropa; lo nuevo que no esté aquí lleva el de su clase */
-const ICONO: Record<string, string> = { construir: 'martillo', caminos: 'camino', vista: 'pantalla', minimapa: 'mapa', capas: 'mapa', saber: 'pergamino', orden: 'bandera', tactico: 'flecha', mando: 'escudo', mochila: 'mochila', libro: 'libro', diario: 'lista', salon: 'trono', rey: 'trono', ciudadanos: 'aldea',
-  genealogia: 'linaje', guia_mina: 'pico', imperios: 'mundo', reinos: 'mundo', harem: 'anillo', panteon: 'tridente', fama: 'bandera', hordas: 'cuerno', asaltadores: 'espadas', ferias: 'monedas', rarezas: 'hoja', augurios: 'e_rayo', incendios: 'e_quemadura', crimen: 'candado', crisis: 'plato', forasteros: 'mochila',
+const ICONO: Record<string, string> = { construir: 'martillo', caminos: 'camino', vista: 'pantalla', minimapa: 'mapa', capas: 'mapa', saber: 'pergamino', orden: 'bandera', tactico: 'marcha', mando: 'escudo', mochila: 'mochila', libro: 'libro', diario: 'lista', salon: 'trono', rey: 'corona', ciudadanos: 'aldea',
+  genealogia: 'linaje', guia_mina: 'pico', imperios: 'mundo', reinos: 'mundo', harem: 'anillo', panteon: 'tridente', fama: 'bandera', hordas: 'saurio', asaltadores: 'espadas', ferias: 'farolillo', rarezas: 'hoja', augurios: 'e_rayo', incendios: 'e_quemadura', crimen: 'candado', crisis: 'plato', forasteros: 'mochila',
   noches: 'e_aturdir', luna: 'e_sangrado', rival: 'espadas', calamidades: 'e_rayo', naturaleza: 'e_quemadura', espias: 'lista', traiciones: 'e_veneno' };
 const nombreFicha = (v: Novedad) => corto(v.tropas ? v.tropas[0] + (v.tropas.length > 1 ? ` y ${v.tropas.length - 1} más` : '') : v.nombre);
 const tropaDe = (v: Novedad) => ENTRENABLES.find((t) => DEFU[t].nombre === v.tropas?.[0]) ?? 'lancero';
 function ficha(v: Novedad, c: CtxGuia, eraFila: number) {
-  const img = v.clase === 'edificio' ? imgEd(v.ed!, Math.min(5, eraFila)) : v.clase === 'tropas' ? imgTropa(tropaDe(v)) : `<img class="ico" alt="" src="${c.icono(ICONO[v.ref] ?? (v.clase === 'menu' ? 'pergamino' : 'cuerno'))}">`;
+  const img = v.clase === 'edificio' ? imgEd(v.ed!, Math.min(5, eraFila)) : v.clase === 'tropas' ? imgTropa(tropaDe(v)) : `<img class="ico" alt="" src="${c.icono(ICONO[v.ref] ?? (v.clase === 'menu' ? 'pergamino' : 'destello'))}">`;
   const ya = c.tramo >= 0 && llegada(v, c);
   return `<button class="lt-f c-${v.clase}${ya ? ' ya' : ''}" title="${esc(v.nombre)}" ${detalle(v.nombre, v.como, v.desc)}>${img}<span>${esc(nombreFicha(v))}</span></button>`;
 }
