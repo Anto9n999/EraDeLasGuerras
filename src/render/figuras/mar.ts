@@ -15,10 +15,10 @@ const figuraMar = (e: string) => { let f = hechas.get(e); if (!f) hechas.set(e, 
 export function pintarFaunaMar(g: CanvasRenderingContext2D, especie: string, x: number, y: number, k: number, dir: number, ms: number, fase: number) {
   const m = MAR[especie]; if (!m) return; const base = figuraMar(especie), uno = (X: number, Y: number, i: number, hundido: number) => {
     const c = ANM.fotograma(base, 'andar', Math.floor(i * 2) / 2 % 4), q = (m[2] * k) / anV(c), w = Math.round(an(c) * q), h = Math.round(al(c) * q), alto = alturaVisible(base[0]) * q, corte = Math.round(alto * hundido), px = Math.round(-w / 2), f = c.height / h, seco = Math.max(1, h - corte);
-    g.save(); g.translate(Math.round(X), Math.round(Y)); if (dir < 0) g.scale(-1, 1); g.drawImage(c, 0, 0, c.width, seco * f, px, -seco, w, seco); if (corte > 0) { g.globalAlpha = 0.34; g.drawImage(c, 0, seco * f, c.width, corte * f, px, 0, w, corte); g.globalAlpha = 1; } g.restore();
+    g.save(); g.translate(Math.round(X), Math.round(Y)); if (dir < 0) g.scale(-1, 1); g.drawImage(c, 0, 0, c.width, seco * f, px, -seco, w, seco); if (corte > 0) { g.globalAlpha = 0.36; g.drawImage(c, 0, seco * f, c.width, corte * f, px, 0, w, corte); g.globalAlpha = 1; } g.restore();
   };
   const espuma = (X: number, Y: number, w: number) => { g.fillStyle = 'rgba(235,248,255,0.55)'; const u = Math.max(1, Math.round(k * 0.6)), z = Math.sin(ms / 400 + fase) * u; g.fillRect(Math.round(X - w / 2 - z), Math.round(Y), Math.round(w * 0.32), u); g.fillRect(Math.round(X + w * 0.2 + z), Math.round(Y), Math.round(w * 0.3), u); g.fillRect(Math.round(X - w * 0.12), Math.round(Y + u * 1.6), Math.round(w * 0.24), u); };
-  if (especie === 'peces') { for (let n = 0; n < 5; n++) uno(x + (((n * 5) % 13) - 6 + Math.sin(ms / 700 + fase) * 2) * k * 1.3, y + (((n * 3) % 7) - 3) * k * 1.2, ms / 160 + n, 1); return; }
+  if (especie === 'peces') { for (const [n, [u, v]] of ([[-6, -3], [0, -5], [5, -1], [-3, 2], [3, 4], [-9, 0]] as const).entries()) uno(x + (u + Math.sin(ms / 700 + fase + n * 0.4)) * k, y + v * k, ms / 160 + n, 0.45); return; }
   const salto = especie === 'delfin' ? Math.max(0, Math.sin(ms / 400 + fase)) * 6 * k : 0; uno(x, y - salto, ms / (especie === 'ballena' ? 420 : 200) + fase, salto > k ? 0 : m[3]); espuma(x, y, m[2] * k * (salto > k ? 0.5 : 0.9));
 }
 const altos = new WeakMap<HTMLCanvasElement, number>();
