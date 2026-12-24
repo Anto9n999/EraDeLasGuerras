@@ -1026,8 +1026,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const sigue = !!previo && !foco && hostiles(u.bando, previo) && dist(u, previo) < aggroU;
     if (sigue) { obj = previo; dObj = dist(u, previo!); pObj = vis!.p; }
     if (!sigue && aggroU > 0) for (let q = desdeX(u.x - aggroU - 1), fin = u.x + aggroU + 1; q < porX.length && xs[q] <= fin; q++) {
-      const e = porX[q];
-      if (!hostiles(u.bando, e)) continue;
+      const e = porX[q], ey = e.y - u.y;
+      if (ey >= aggroU || -ey >= aggroU || !hostiles(u.bando, e)) continue; // primero lo barato: por alto ya no llega
       const de = dist(u, e);
       if (de >= aggroU) continue;
       const de2 = DEFU[e.tipo];

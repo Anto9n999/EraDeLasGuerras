@@ -2393,9 +2393,13 @@ const TEXTO_SEGUNDA: Record<ModoSegunda, string> = {
   rueda2: 'Rueda de ritmo (arma larga, dos trozos): golpea cuando cualquiera pasa por la marca de arriba = ¡CRÍTICO! Si no, golpe pesado. El dibujo del centro es el camino que hará',
 };
 const COL_PASO = ['#ffd860', '#ff8a5a', '#8ad0ff', '#b8f080', '#e0a0ff'];
+const segundaVista = new WeakMap<HTMLCanvasElement, string>();
 function dibujarSegunda(cv: HTMLCanvasElement, el: HTMLElement) {
   const g = cv.getContext('2d')!, m = modoSegunda(), C2 = 32, t = performance.now() / 1000;
   if (el.dataset.m !== m) { el.dataset.m = m; el.title = TEXTO_SEGUNDA[m]; el.className = `hr-orbe hr-segunda m-${m}`; }
+  // el escudo y el cargador no se mueven solos: si nada ha cambiado, el dibujo de antes vale
+  const firma = m === 'escudo' ? `e${escudoVida.v}/${escudoMax()}` : m === 'balas' && municion.v >= 1 ? `b${municion.v}/${cargadorMax()}${nombreMunicion()}` : '', fq = firma && firma + cv.width;
+  if (fq && segundaVista.get(cv) === fq) return; segundaVista.set(cv, fq);
   g.setTransform(cv.width / 64, 0, 0, cv.width / 64, 0, 0); g.clearRect(0, 0, 64, 64); g.imageSmoothingEnabled = false;
   // vidrio
   const fondo = g.createRadialGradient(C2, 26, 4, C2, C2, 31); fondo.addColorStop(0, '#2a2234'); fondo.addColorStop(1, '#07040a');
@@ -6315,7 +6319,7 @@ function atacarRey(hacia?: [number, number] | null) {
   const disparo = !!estado.reino.equipo.arma && AR2.PIEZA_REY[estado.reino.equipo.arma]?.golpe?.forma === 'disparo';
   let blancoD = Infinity; if (!disparo) { const q = apuntar(hacia ?? miraRey, (estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma]?.golpe?.alcance : 0) || C.ESPADA.alcance); if (q.u) { hacia = q.v; blancoD = q.d; } else hacia ??= miraRey; }
   if (hacia) mirarHacia(hacia);
-  const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u));
+  const antesJ = new Map<number, Antes>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u));
   const pz = estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined, g = pz?.golpe; // v0.99.65: cada arma golpea a su manera
   const vara = RPG.esVara(pz?.tipo); // v0.99.225: las varas gastan maná
   if (vara && estado.mil.rey.cd <= 0 && manaRey.v < RPG.MANA.vara) { if (performance.now() - avisoManaT > 1500) { avisoManaT = performance.now(); JG.flotar(r.x, r.y - 2, 'Sin maná', '#8ac8ff'); A.sonar('golpe', 0.3); } return; }
@@ -6413,8 +6417,12 @@ function cadaRato<X>(id: string, f: () => X): X {
   const g = deRato.get(id), ahora = performance.now(); if (g && ahora - g.t < 200) return g.v as X;
   const v = f(); deRato.set(id, { t: ahora, v }); return v;
 }
-function comoEstaba(u: Unidad): Unidad { const a = Object.create(u) as Unidad; a.vida = u.vida; a.x = u.x; a.y = u.y; a.bando = u.bando; a.tipo = u.tipo; return a; }
-function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = false) {
+/** apuntar esto no puede tocar a la unidad: usarla de molde (Object.create) en cada fotograma hacía lento todo lo que luego la leía */
+interface Antes { u: Unidad; vida: number; x: number; y: number; bando: Unidad['bando']; tipo: Unidad['tipo'] }
+const comoEstaba = (u: Unidad): Antes => ({ u, vida: u.vida, x: u.x, y: u.y, bando: u.bando, tipo: u.tipo });
+/** la que ya no está, tal como estaba (lo demás, como quedó) */
+const laQueCayo = (q: Antes): Unidad => { const a = Object.create(q.u) as Unidad; a.vida = q.vida; a.x = q.x; a.y = q.y; a.bando = q.bando; a.tipo = q.tipo; return a; };
+function jugoCombate(antes: Map<number, Antes>, reyAntes: number, delRey = false) {
   const vivos = new Set<number>();
   let golpeado = 0;
   for (const u of estado.mil.unidades) {
@@ -6430,8 +6438,9 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
     if (grande) golpeado++;
   }
   let bajas = 0;
-  for (const [id, a] of antes) {
+  for (const [id, q] of antes) {
     if (vivos.has(id)) continue;
+    const a = laQueCayo(q);
     if (a.fuera || C.salieron.has(id)) continue; // v0.99.8
     if (visto(a.x, a.y) && !C.DEFU[a.tipo]?.vuela && caidos.length < 60) caidos.push({ u: a, t: performance.now() }); // v0.99.276: animación de muerte: no murió: saqueó y huyó, o aterrizó su transporte (v0.99.57: no cuenta para la racha)
     if (a.bando !== 'rey') famaS(a.bando === 'salvaje' ? 'bestias' : 'ejercito', 2 + C.DEFU[a.tipo as TipoU]?.vida / 40 || 2); // v0.99.281: cada enemigo abatido da fama
@@ -13461,7 +13470,7 @@ function actualizarCombate(dt: number) {
   suministrar(dt);
   MU.reparar(estado.eco, dt); // v0.68: los albañiles arreglan los muros que nadie golpea
   aplicarMando(dt);
-  const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u)); // v0.94: para ver golpes y bajas
+  const antesJ = new Map<number, Antes>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u)); // v0.94: para ver golpes y bajas
   const reyAntesJ = estado.mil.rey.vida;
   C.topeRutas.ms = 2;
   const sucesos = C.actualizarCombate(estado.mil, {
