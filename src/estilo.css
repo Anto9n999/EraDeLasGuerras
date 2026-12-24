@@ -1063,6 +1063,7 @@ details.plegable > summary.tec-titulo::before { content: "▸ "; }
 details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
 /* v0.99.64: arsenal del Rey */
 .piezas-rey { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 8px; }
+.dogmas > details > summary { cursor: pointer; list-style: none; padding: 5px 0; } .dogmas > details > summary::before { content: "▸ "; } .dogmas > details[open] > summary::before { content: "▾ "; }
 .pieza-rey { width: 38px; height: 38px; padding: 2px; border: 2px solid; border-radius: 6px; background: #f5f1e7; cursor: pointer; }
 .pieza-rey img { width: 32px; height: 32px; image-rendering: pixelated; }
 .pieza-rey.nomia { opacity: 0.45; }
