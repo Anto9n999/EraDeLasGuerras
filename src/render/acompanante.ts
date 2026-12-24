@@ -2,6 +2,7 @@
  *  Dirección: 0 abajo, 1 arriba, 2 derecha, 3 izquierda (como el Rey). Es la misma persona de los vecinos (personas.ts), en el hueco de 16×16 casillas. */
 import { DAMAS, tono, type Ficha } from './retratos';
 import { conPoses } from './animar';
+import { marcar } from './hd';
 import { persona, type Persona } from './personas';
 
 const cache = new Map<string, HTMLCanvasElement[][]>(), Z = 3;
@@ -28,6 +29,6 @@ export function spriteDama(id: string): HTMLCanvasElement[][] | null {
 /** v0.99.332: cuadros [dir][paso] de cualquier ficha (la princesa arcana en su cita); el primero de cada dirección lleva sus poses de andar y respirar. */
 export function spriteFicha(id: string, f: Ficha): HTMLCanvasElement[][] {
   const ya = cache.get(id); if (ya) return ya; const q = personaFicha(f);
-  const r = [0, 1, 2, 3].map((d) => { const fr = [0, 2, 1, 3, 4].map((n) => persona(q, d, n, Z, undefined, DAMA_H - 16)), pie = fr[0]; conPoses(pie, (a, i) => (a === 'andar' ? [fr[1], fr[2], fr[3], fr[2]][Math.floor(i) & 3] : a === 'reposo' && i >= 2 ? fr[4] : pie)); return [pie, fr[1]]; });
+  const r = [0, 1, 2, 3].map((d) => { const fr = [0, 2, 1, 3, 4].map((n) => marcar(persona(q, d, n, Z, undefined, DAMA_H - 16), Z)), pie = fr[0]; conPoses(pie, (a, i) => (a === 'andar' ? [fr[1], fr[2], fr[3], fr[2]][Math.floor(i) & 3] : a === 'reposo' && i >= 2 ? fr[4] : pie)); return [pie, fr[1]]; });
   cache.set(id, r); return r;
 }

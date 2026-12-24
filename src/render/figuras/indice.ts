@@ -12,6 +12,8 @@ import { MONTADOS } from './montados';
 import { dibujarBruto, zDe, type Bruto } from './bruto';
 import { BRUTOS, BICHOS } from './brutos';
 import { dibujarBicho, type Bicho } from './bicho';
+import { dibujarFiera, type Fiera } from './fiera';
+import { FIERAS } from './fieras';
 import { ZF, sinHundir, conEscala } from './lapiz';
 import type { Clan, Papel } from '../../juego/hordas';
 
@@ -57,6 +59,7 @@ export const figuraMontada = (t: TrajeMontado) => { const j = t.jinete ?? t.saur
 export const figuraBruta = (b: Bruto) => figura((a, i) => dibujarBruto(b, a, i), b.arma, b.vis ?? [b.alto, b.alto], 9, (b.alto / 16) * (b.Z ?? zDe(b.alto)));
 
 export const figuraBicho = (b: Bicho) => figura((a, i) => dibujarBicho(b, a, i), 'ninguna', b.vis ?? [b.ancho, b.ancho * 0.6], 5, (b.ancho / 16) * (b.Z ?? zDe(b.ancho)));
+export const figuraFiera = (b: Fiera) => figura((a, i) => dibujarFiera(b, a, i), 'ninguna', b.vis, 5, b.Z ?? 3);
 /** El REY SAURIO: el doble y pico de grande que nadie, así que lleva ocho píxeles por casilla: escamas, joyas, cráneos y capa de piel. */
 const REY_SAURIO: TrajeSaurio = { piel: '#3e6e4e', vientre: '#d8cc90', ojo: '#ff5a2a', cresta: 'gola', crestaCol: '#c8402c', cuerpo: 1.32, morro: 1.12, equipo: 'placas', metal: '#c8963a', capa: '#8a1e2c', tela: '#8a1e2c', arma: 'alabarda', hoja: '#8af0d8', luz: '#5af0c8', rayas: true,
   extra: (l, P, cad, pec, [x, y]) => {
@@ -115,5 +118,6 @@ export function vestir(sprites: Record<string, HTMLCanvasElement[]>, horda: Reco
   for (const t in horda) if (!SAURIOS[t] && !MONTADOS[t]) perezosa(sprites, t, () => figuraSaurio(trajeHorda(t, horda[t].pal, horda[t].arma)));
   for (const t in BRUTOS) perezosa(sprites, t, () => figuraBruta(BRUTOS[t]));
   for (const t in BICHOS) perezosa(sprites, t, () => figuraBicho(BICHOS[t]));
+  for (const t in FIERAS) perezosa(sprites, t, () => figuraFiera(FIERAS[t]));
   for (const t in MONTADOS) perezosa(sprites, t, () => figuraMontada(MONTADOS[t]));
 }
