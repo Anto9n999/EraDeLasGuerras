@@ -68,4 +68,13 @@ describe('figuras del mapa', () => {
     }
     expect(mal).toEqual([]);
   }, 60000);
+  it('ni carros, ni objetos de la mano, ni cortesanos, ni las protagonistas de las historias tocan los lados o el techo', async () => {
+    const C = await import('./carros'), { trajeCorte } = await import('./cortesanos'), { spriteFicha } = await import('../acompanante'), { DAMAS } = await import('../retratos'), mal: string[] = [], casa = { techo: '#7a2a5a', techoL: '#a84a7a', muro: '#8a8290', adorno: '#e8c84a' };
+    const mira = (n: string, c: HTMLCanvasElement) => { const w = c.width, h = c.height, k = (c as unknown as Falso).d; let t = ''; for (let x = 0; x < w; x++) if (k[x * 4 + 3]) t = 'arriba'; for (let y = 0; y < h; y++) { if (k[y * w * 4 + 3]) t = 'izquierda'; if (k[(y * w + w - 1) * 4 + 3]) t = 'derecha'; } if (t) mal.push(`${n} ${t}`); };
+    for (const t of ['mano', 'buey', 'vapor', 'motor', 'eter', 'camion'] as const) for (let d = 0; d < 4; d++) for (let f = 0; f < 4; f++) for (const c of [null, '#c8506a']) mira(`${t} ${d} ${f}`, C.carro(t, d, f, c));
+    for (const o of ['cubo', 'cubo_vacio', 'cesta', 'jarra', 'farol', 'vela'] as const) mira(o, C.objeto(o));
+    for (const [id, f] of Object.entries(DAMAS)) for (const [d, l] of spriteFicha(id, f).entries()) for (const [i, c] of l.entries()) mira(`${id} ${d} ${i}`, c);
+    mal.push(...await malos((I) => (['dama', 'noble', 'villano', 'consejero', 'guardia', 'criado'] as const).flatMap((a) => ['a', 'bb', 'ccc', 'dddd'].map((n) => [`${a} ${n}`, () => I.figuraHumana(trajeCorte(n, a, casa))] as [string, () => HTMLCanvasElement[]]))));
+    expect(mal).toEqual([]);
+  }, 60000);
 });

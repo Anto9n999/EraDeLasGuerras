@@ -282,7 +282,7 @@ import * as ECO from './juego/escenasConsejo';
 import * as EAU from './juego/escenasAudiencia';
 import * as AC from './juego/acompanante';
 import * as VIL from './juego/villanos';
-import { spriteDama, spriteFicha } from './render/acompanante';
+import { DAMA_H, spriteDama, spriteFicha } from './render/acompanante';
 import * as ANM from './render/animar';
 import * as SAB from './juego/arbolSaber';
 import { abrirTablero } from './render/tableroSaber';
@@ -10542,7 +10542,7 @@ let perfObjs: Record<string, number> | null = null;
 let perfPartes: Record<string, number> | null = null, partesT = 0;
 function marca(n: string) { if (!perfPartes) return; ctx.getImageData(0, 0, 1, 1); const t = performance.now(); perfPartes[n] = (perfPartes[n] ?? 0) + t - partesT; partesT = t; }
 /** algo que se dibuja de pie: y = su base (orden). Para la VISTA 3D: p = pequeño (persona), g = grande, ed = edificio, cas = tu castillo */
-interface Obj { y: number; f: () => void; p?: boolean; rey?: boolean; /** celda a medida [ancho, alto] */ t?: [number, number]; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
+interface Obj { y: number; f: () => void; p?: boolean; rey?: boolean; /** figura con sus 3 puntos por casilla, en celda grande */ fino?: boolean; /** celda a medida [ancho, alto] */ t?: [number, number]; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
 /** celda justa para una tropa: su dibujo entero (lanzas, colas y monturas) y sitio para la barra de vida */
 /** cuánto se agranda el dibujo de una unidad: jefes, bestias, villanos con nombre y el Rey Saurio */
 const escUnidad = (u: Unidad) => (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (HO.variante(u.var)?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1);
@@ -10632,7 +10632,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
   for (const l of puertosVisibles()) letrero(l.y + 3, () => dibujarPuertoLibre(l)); // v0.99.260
   for (const p of pasosVisibles()) letrero(p.y + 1, () => dibujarPaso(p), false);
-  for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, f: () => dibujarCamion(t) }); // v0.99.304
+  for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, t: [80, 72], p: true, f: () => dibujarCamion(t) }); // v0.99.304
   objsSaga(objs); objs.push({ y: infil && !v3 ? Math.floor(infil.s.cy) - infil.s.R - 39 : -1e8, f: dibujarSueloSaga }); // v0.99.376
   for (const m of maravillasVisibles()) letrero(m.y + 3, () => dibujarMaravilla(m));
   if (!m3) for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
@@ -10680,14 +10680,14 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, rey: true, f: dibujarRey });
   if (!m3) for (const h of hogueras) if (visto(h.x, h.y)) { const q = h; objs.push({ y: q.y, f: () => dibujarHoguera(q) }); } // v0.99.301
   for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) { const q = cp; objs.push({ y: q.mision!.y, f: () => dibujarPuestoComp(q) }); } // v0.99.214
-  if (comp && compId) objs.push({ y: comp.y, f: dibujarCompanera });
+  if (comp && compId) objs.push({ y: comp.y, fino: true, f: dibujarCompanera });
   if (mascota && estado.comp.activo) objs.push({ y: mascota.y, f: () => dibujarCria(mascota!, estado.comp.activo!, estado.comp.tengo[estado.comp.activo!]?.nivel ?? 1) });
   if (cria) objs.push({ y: cria.s.y, f: () => dibujarCria(cria!.s, cria!.id) });
   if (estado.clase.actual && estado.modo === 'rey') objs.push({ y: estado.rey.y - 0.05, f: dibujarCargaClase }); // v0.99.365
   if (rareza) objs.push({ y: rareza.y, f: dibujarRareza }); // v0.99.363
   if (!m3) for (const l of lugaresVista()) if (NB.descubierta(niebla, l.x, l.y)) objs.push({ y: l.y, f: () => dibujarLugar(l, false) }); // v0.99.361
-  if (citaComp) objs.push({ y: citaComp.y, f: dibujarCita }); // v0.99.332
-  for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
+  if (citaComp) objs.push({ y: citaComp.y, fino: true, f: dibujarCita }); // v0.99.332
+  for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, fino: true, f: () => dibujarOtroRey(o) });
   return objs;
 }
 /** al colocar farolas y servicios: hasta dónde llegan */
@@ -11057,7 +11057,7 @@ function dibujar3D(dt: number) {
       if (o.cas && c) { const q = rectCastillo(c); tarea.push({ w: q.w * MP3 + 128, h: q.h * MP3 + 260, o, s: MP3, x: q.x + q.w / 2, y: q.y + q.h, baja: 40, sube: q.h * 11 }); continue; }
       if (o.ed) { const b = o.ed as Edificio, [w, h] = HU.tam(b); if (b.id > 0 && v.tieneModelo(b.tipo, era)) { encima3D.push(() => avisosEdificio(b, w, h)); if (b.anexo) tarea.push({ w: 160, h: 176, o: { y: 0, f: () => dibujarAnexo(b) }, s: MP3, baja: 40, sube: 0 }); continue; } tarea.push({ w: w * 48 + 64, h: h * 48 + 112, o, s: 48, x: b.x + w / 2, y: b.y + h, baja: 24, sube: (w + h) * 8 }); continue; }
       if (o.t) { tarea.push(o.p ? fina(o.t[0], o.t[1], o, 16) : { w: o.t[0], h: o.t[1], o, s: MP3, baja: 16, sube: 0 }); continue; }
-      tarea.push(o.p ? fina(72, 80, o, 16) : o.rey ? fina(168, 176, o, 40) : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
+      tarea.push(o.p ? fina(72, 80, o, 16) : o.rey || o.fino ? fina(168, 176, o, 40) : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
     }
     const borde = 420 * e; tarea.sort((a, b) => b.h - a.h); let x = 0, y = 0, fila = 0, falta = false;
     for (const q of tarea) {
@@ -11584,7 +11584,7 @@ function dibujarCompanera() {
   const [sx, sy] = aPantalla(cam, comp.x, comp.y); if (sx < -60 || sy < -60 || sx > cam.W + 60 || sy > cam.H + 60) return;
   const k = Math.max(1, cam.s / TS);
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(ANM.fotograma(spr[comp.dir], comp.moviendo ? 'andar' : 'reposo', comp.moviendo ? Math.floor(comp.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  ctx.drawImage(ANM.fotograma(spr[comp.dir], comp.moviendo ? 'andar' : 'reposo', comp.moviendo ? Math.floor(comp.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - (DAMA_H - 1) * k), Math.round(16 * k), Math.round(DAMA_H * k));
   if (!comp.texto || !JG.ajustes.textos) return;
   // bocadillo con su frase
   const ahora = performance.now() / 1000, a = Math.min(1, (comp.hasta - ahora) * 2, (AC.DURA - (comp.hasta - ahora)) * 4);
@@ -14130,7 +14130,7 @@ function dibujarCita() {
   const [sx, sy] = aPantalla(cam, c.x, c.y); if (sx < -60 || sy < -60 || sx > cam.W + 60 || sy > cam.H + 60) return;
   const k = Math.max(1, cam.s / TS);
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(ANM.fotograma(spr[c.dir], c.moviendo ? 'andar' : 'reposo', c.moviendo ? Math.floor(c.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  ctx.drawImage(ANM.fotograma(spr[c.dir], c.moviendo ? 'andar' : 'reposo', c.moviendo ? Math.floor(c.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - (DAMA_H - 1) * k), Math.round(16 * k), Math.round(DAMA_H * k));
   const e = paEst(); if (e.cita && cam.s >= 2) rotulo(`Aelira · paseo ${Math.floor(e.cita.t)}/${PAR.CITA_T} s`, sx, sy - 20 * k, 11, '#ffd8f0');
   if (c.texto && JG.ajustes.textos && performance.now() / 1000 < c.hasta) rotulo(c.texto, sx, sy - 30 * k, 12, '#fff8e8');
 }
