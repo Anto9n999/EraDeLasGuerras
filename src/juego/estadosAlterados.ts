@@ -30,6 +30,9 @@ export const FUERZA_ZONA = [0, 0.7, 1, 1.35, 1.75];
 export function efectoNatural(tipo: string, desc = ''): IdEstado | null {
   const t = `${tipo} ${desc}`.toLowerCase();
   if (/venen|basilisc|arañ|escorp|serpien|varano|sapo|miasma|pantano|ciénaga/.test(t)) return 'veneno';
+  // el nombre manda sobre «dragón»: el de hielo congela y el de tormenta suelta rayos (antes todos quemaban)
+  if (/hielo|escarcha/.test(tipo)) return 'congelar';
+  if (/dragon_tormenta/.test(tipo)) return 'rayo';
   if (/fuego|brasa|llama|dragon|dragón|volc|lava|ígne|igne|incendi/.test(t)) return 'quemadura';
   if (/hielo|escarcha|polar|nieve|glaci|frío|frio|ventisca/.test(t)) return 'congelar';
   if (/rayo|tesla|éter|eter|tormenta|eléctr|electr/.test(t)) return 'rayo';
