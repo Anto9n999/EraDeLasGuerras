@@ -1,6 +1,6 @@
 // EFECTOS DE COMBATE, la versión sencilla: unos pocos cuadrados en el sitio justo mientras llega el dibujo bueno del otro hilo. Cuesta casi nada.
 import type { Obra } from './obras';
-import { PECHO, type Vista } from './formas';
+import { PECHO, radioFilo, type Vista } from './formas';
 import { RAMPA, type Rampa } from './tablas';
 
 /** x, y: dónde va en la pantalla; px: tamaño de un punto de los efectos */
@@ -9,12 +9,12 @@ export function sencillo(c: CanvasRenderingContext2D, o: Obra, p: number, V: Vis
   const en = (a: number, d: number): [number, number] => [(V.ux * Math.cos(a) + V.vx * Math.sin(a)) * d, (V.uy * Math.cos(a) + V.vy * Math.sin(a)) * d];
   const aro = (r: number, n: number, g: number, col: string) => { for (let k = 0; k < n; k++) { const [X, Y] = en((k / n) * Math.PI * 2, r); pt(X, Y, g, col); } };
   /** media luna de a0 a a1, más gorda por el medio */
-  const luna = (r: number, a0: number, a1: number, R: Rampa) => { for (const [d, g, col] of [[0, 5, R[0]], [0, 3, R[3]]] as const) for (let k = 0; k <= 22; k++) { const u = k / 22, [X, Y] = en(a0 + (a1 - a0) * u, r), w = Math.max(1, Math.round(g * Math.sin(u * Math.PI))); pt(X, Y - PECHO + d, w, col); } };
+  const luna = (r: number | ((u: number) => number), a0: number, a1: number, R: Rampa) => { for (const [d, g, col] of [[0, 5, R[0]], [0, 3, R[3]]] as const) for (let k = 0; k <= 22; k++) { const u = k / 22, [X, Y] = en(a0 + (a1 - a0) * u, typeof r === 'number' ? r : r(u)), w = Math.max(1, Math.round(g * Math.sin(u * Math.PI))); pt(X, Y - PECHO + d, w, col); } };
   const f = Math.min(1, p / 0.45);
   switch (o[0]) {
     case 'tajo': {
       const a = o[1], s = a.espejo ? -1 : 1; if (p > 0.85) return;
-      if (a.forma === 'arco' || a.forma === 'barrido' || a.forma === 'tajo_corto' || a.forma === 'guadana' || a.forma === 'giro') { const h = a.forma === 'giro' ? Math.PI : Math.acos(Math.max(-0.9, Math.min(0.95, a.ancho))); luna(a.alcance * 0.92, a.dir - s * h + s * h * 2 * Math.max(0, p - 0.3), a.dir - s * h + s * h * 2 * f, a.R); }
+      if (a.forma === 'arco' || a.forma === 'barrido' || a.forma === 'tajo_corto' || a.forma === 'guadana' || a.forma === 'giro') { const h = a.forma === 'giro' ? Math.PI : Math.acos(Math.max(-0.9, Math.min(0.95, a.ancho))); const d0 = Math.max(0, p - 0.3); luna((u) => radioFilo(a.alcance * 0.92, a.min, d0 + (f - d0) * u, p), a.dir - s * h + s * h * 2 * d0, a.dir - s * h + s * h * 2 * f, a.R); }
       else if (a.forma === 'aplastar') { const [X, Y] = en(a.dir, a.alcance); pt(X, Y - (1 - f) * 24, 6, a.R[0]); pt(X, Y - (1 - f) * 24, 4, a.R[3]); }
       else { const l = a.forma === 'disparo' ? 0.6 : a.alcance; for (let k = 0; k <= 10; k++) { const [X, Y] = en(a.dir, l * f * (0.35 + 0.065 * k)); pt(X, Y - PECHO, k < 9 ? 2 : 1, a.R[3]); } } return;
     }
