@@ -164,4 +164,9 @@ describe('coloso de la marea y rey de la noche (v0.99.321)', () => {
     expect(NC.incursion(23, 3).coloso_marea ?? 0).toBe(0);
     expect(NC.incursion(30, 3).coloso_marea ?? 0).toBeGreaterThan(0);
   });
+  it('la Sangre de toro sube el ataque aunque el oficial lo recalcule en cada fotograma (C009)', () => {
+    const u: { toro?: boolean; fa?: number } = { toro: true };
+    for (let i = 0; i < 3; i++) { delete u.fa; u.fa = 1.1; NC.conToro(u); } // lo que hace main.ts en cada paso
+    expect(u.fa).toBeCloseTo(1.1 * NC.ATAQUE_TORO); delete u.toro; delete u.fa; NC.conToro(u); expect(u.fa).toBeUndefined();
+  });
 });

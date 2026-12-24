@@ -16,8 +16,8 @@ export const CUARTEL_TIEMPO = [1, 0.9, 0.8, 0.7, 0.6];
 
 const VALORES_FE = [1, 1.3, 1.7, 2.2, 3];
 /** v0.99.97: las 50 mejoras de la fe, generadas (cada edificio: «Nombre rústico … Nombre del éter»). */
-const MEJORAS_FE = Object.fromEntries(FE_IDS.map((id) => [id, { nombres: NOMB_FE.map((n) => `${FE[id].nombre} ${n}`), valores: VALORES_FE,
-  texto: (v: number) => Object.entries(FE[id].ef).map(([k, e]) => `${k === 'animo' ? 'ánimo' : k === 'oro' ? 'oro' : k === 'prod' ? 'producción' : k === 'ataque' ? 'ataque' : k === 'crimen' ? 'crimen −' : 'salud'} ${k === 'animo' || k === 'crimen' ? `${e! >= 0 ? '+' : ''}${coma(e! * v, 1)}` : `+${coma(e! * v * 100, 1)} %`}`).join(' · ') + ' por nivel' }])) as unknown as Record<IdFe, Mejora>;
+const MEJORAS_FE = Object.fromEntries(FE_IDS.map((id) => [id, { nombres: NOMB_FE.map((n) => (n === 'del éter' && / éter$/.test(FE[id].nombre) ? FE[id].nombre : `${FE[id].nombre} ${n}`)), valores: VALORES_FE,
+  texto: (v: number) => Object.entries(FE[id].ef).map(([k, e]) => `${k === 'animo' ? 'ánimo' : k === 'oro' ? 'oro' : k === 'prod' ? 'producción' : k === 'ataque' ? 'ataque' : k === 'crimen' ? 'crimen' : 'salud'} ${k === 'crimen' ? `−${coma(e! * v, 1)}` : k === 'animo' ? `${e! >= 0 ? '+' : '−'}${coma(Math.abs(e! * v), 1)}` : `+${coma(e! * v * 100, 1)} %`}`).join(' · ') + ' por nivel' }])) as unknown as Record<IdFe, Mejora>;
 
 export const MEJORAS = {
   ...MEJORAS_FE,
@@ -25,7 +25,7 @@ export const MEJORAS = {
     valores: [1, 1.1, 1.25, 1.4, 1.6], texto: (v) => `comida ×${x(v)}` },
   aserradero: { nombres: ['Sierra de mano', 'Sierra hidráulica', 'Aserradero de vapor', 'Sierra mecánica', 'Sierra de éter'],
     valores: [1, 1.1, 1.25, 1.4, 1.6], texto: (v) => `madera ×${x(v)}` },
-  cantera: { nombres: ['Pico de piedra', 'Pico de hierro', 'Perforadora de vapor', 'Dinamita', 'Láser de éter'],
+  cantera: { nombres: ['Pico de piedra', 'Pico de hierro', 'Perforadora de vapor', 'Dinamita', 'Taladro de éter'],
     valores: [1, 1.1, 1.25, 1.4, 1.6], texto: (v) => `piedra ×${x(v)}` },
   mina: { nombres: ['Pozo de mano', 'Mina entibada', 'Vagonetas de vapor', 'Minería industrial', 'Taladro de éter'],
     valores: [1, 1.1, 1.3, 1.5, 1.8], texto: (v) => `hierro ×${x(v)}` },
@@ -41,17 +41,17 @@ export const MEJORAS = {
     valores: [1, 1.25, 1.5, 2, 3], texto: (v) => `capacidad ×${x(v)}` },
   mercado: { nombres: ['Trueque', 'Puesto con balanza', 'Lonja de vapor', 'Bolsa', 'Mercado de éter'],
     valores: [0, 0.03, 0.06, 0.1, 0.15], texto: (v) => `vendes a +${Math.round(v * 100)} % del precio base` },
-  criadero: { nombres: ['Corral de paja', 'Corral de piedra', 'Establo de vapor', 'Establo industrial', 'Biodomo de éter'],
+  criadero: { nombres: ['Corral de paja', 'Corral de piedra', 'Establo de vapor', 'Establo industrial', 'Invernadero de éter'],
     valores: [0, 1, 1, 2, 3], texto: (v) => `+${v} ${v === 1 ? 'plaza' : 'plazas'} por nivel` },
-  incubadora: { nombres: ['Nido de brasas', 'Horno de arcilla', 'Incubadora de vapor', 'Incubadora eléctrica', 'Matriz de éter'],
+  incubadora: { nombres: ['Nido de brasas', 'Horno de arcilla', 'Incubadora de vapor', 'Incubadora eléctrica', 'Nido de éter'],
     valores: [1, 1.1, 1.2, 1.35, 1.5], texto: (v) => `los huevos eclosionan ×${x(v)} más rápido` },
   torre: { nombres: ['Arqueros de madera', 'Ballesta de torre', 'Mosquetes', 'Fusiles de repetición', 'Rayo de éter'],
     valores: [1, 1.4, 2, 2.8, 4], texto: (v, i) => `daño ×${x(v)}, alcance +${TORRE_ALCANCE[i]}` },
   cuartel: { nombres: ['Empalizada', 'Cuartel de piedra', 'Cuartel de vapor', 'Cuartel industrial', 'Cuartel de éter'],
     valores: CUARTEL_TIEMPO.map((t) => 1 / t), texto: (v) => `entrena ${Math.round((v - 1) * 100)} % más rápido` },
-  cochera: { nombres: ['Porteadores a pie', 'Carretas de bueyes', 'Carros de vapor', 'Camiones', 'Drones de éter'],
+  cochera: { nombres: ['Porteadores a pie', 'Carretas de bueyes', 'Carros de vapor', 'Camiones', 'Globos de carga de éter'],
     valores: [1.2, 1.8, 2.6, 3.6, 5], texto: (v) => `los almacenes llegan ×${x(v)} más lejos` },
-  teatro: { nombres: ['Anfiteatro de piedra', 'Teatro de ópera', 'Teatro de vapor', 'Cine', 'Holoteatro de éter'],
+  teatro: { nombres: ['Anfiteatro de piedra', 'Teatro de ópera', 'Teatro de vapor', 'Cine', 'Gran ópera de éter'],
     valores: [1, 1.4, 1.9, 2.6, 3.5], texto: (v) => `fiestas ×${x(v)} más generosas y +${Math.round(v * 6)} de ánimo` },
   ganaderia: { nombres: ['Majada de piedra', 'Cortijo con establos', 'Vaquería de vapor', 'Granja modelo con ordeño mecánico', 'Granja de éter'],
     valores: [1, 1.2, 1.45, 1.75, 2.1], texto: (v) => `el ganado da ×${x(v)}` },
@@ -157,14 +157,14 @@ export const MEJORAS = {
     valores: [1, 1.15, 1.3, 1.5, 1.8], texto: (v) => `ánimo ×${x(v)}` },
   banos: { nombres: ['Pozas calientes', 'Termas', 'Baños de vapor', 'Balneario', 'Spa de éter'],
     valores: [1, 1.15, 1.3, 1.5, 1.8], texto: (v) => `ánimo ×${x(v)}` },
-  bomberos: { nombres: ['Cubos y pozo', 'Bomba de mano', 'Bomba de vapor', 'Camión de bomberos', 'Dron extintor de éter'],
+  bomberos: { nombres: ['Cubos y pozo', 'Bomba de mano', 'Bomba de vapor', 'Camión de bomberos', 'Globo cisterna de éter'],
     valores: [1, 1.4, 2, 2.8, 4], texto: (v) => `apaga fuegos ×${x(v)} más rápido, alcance ${14 + Math.round(3 * v)}` },
   comisaria: { nombres: ['Vigilantes', 'Guardia municipal', 'Policía de vapor', 'Policía motorizada', 'Vigilancia de éter'],
     valores: [1, 1.3, 1.8, 2.5, 3.5], texto: (v) => `frena el crimen ×${x(v)} y aporta ${x(v)} detective${v >= 2 ? 's' : ''} por nivel` },
   hospital: { nombres: ['Curandero', 'Casa de sanación', 'Hospital de vapor', 'Hospital moderno', 'Clínica de éter'],
     valores: [1, 1.4, 2, 3, 4.5], texto: (v) => `cura ×${x(v)} más enfermos` },
   // v0.99.79: centrales de emergencias (más agentes y el doble de radio que el servicio normal)
-  central_bomberos: { nombres: ['Gran pozo comunal', 'Cuartel de bombas', 'Central de vapor', 'Central motorizada', 'Central de drones de éter'],
+  central_bomberos: { nombres: ['Gran pozo comunal', 'Cuartel de bombas', 'Central de vapor', 'Central motorizada', 'Central de globos cisterna'],
     valores: [1, 1.4, 2, 2.8, 4], texto: (v) => `apaga fuegos ×${x(v)} y llega el doble de lejos` },
   jefatura: { nombres: ['Casa de la guardia', 'Cuartel de alguaciles', 'Jefatura de vapor', 'Jefatura motorizada', 'Jefatura de éter'],
     valores: [1, 1.3, 1.8, 2.5, 3.5], texto: (v) => `frena el crimen ×${x(v)} y patrulla el doble de lejos` },

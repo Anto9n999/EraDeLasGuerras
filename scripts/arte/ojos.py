@@ -3,7 +3,7 @@ OJ: id -> (color, [x, y, ancho, alto, blanco a la izquierda] por ojo). LIMPIA: i
 import numpy as np
 from PIL import Image
 T={'violeta':('#3a1470','#8a3ae0','#d08aff'),'magenta':('#5a1090','#c02ae0','#ff8aff'),'ambar':('#5a2c0c','#b06a1a','#f2b840'),'brasa':('#6a1c08','#e05212','#ffb040'),
-'azul':('#14286a','#2f66c8','#7ac4ff'),'celeste':('#16407a','#2e8ad8','#7aecff'),'hielo':('#24489a','#5a94e0','#bfe8ff'),'verde':('#0c4a2a','#1e9a4a','#6af08a'),
+'rojo':('#4a0a14','#c8283a','#ff8a7a'),'azul':('#14286a','#2f66c8','#7ac4ff'),'celeste':('#16407a','#2e8ad8','#7aecff'),'hielo':('#24489a','#5a94e0','#bfe8ff'),'verde':('#0c4a2a','#1e9a4a','#6af08a'),
 'jade':('#0e4038','#1f8a5a','#62dc8a'),'turquesa':('#0c3a52','#1a92a4','#5af0e0'),'oro':('#6a4408','#d09a1a','#ffe85a'),'castano':('#3a1810','#7a3c20','#c8804a'),'pizarra':('#22345e','#4a72a8','#a8d4f4'),'gris':('#2c323c','#667080','#b4c0cc')}
 OJ={'arcana':('magenta',[48,48,6,5,2],[69,46,6,5,2]),'dama_ambar':('ambar',[50,47,5,4,3],[70,44,5,5,3]),'dama_brea':('brasa',[51,54,5,4,3],[70,53,5,4,3]),
 'dama_ceniza':('brasa',[47,45,5,4,2],[68,43,5,4,2]),'dama_corona2':('violeta',[46,59,7,6,3],[71,57,6,6,3]),'dama_draconis2':('oro',[46,49,5,4,2],[68,47,5,5,3]),

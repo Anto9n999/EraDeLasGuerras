@@ -132,6 +132,8 @@ export const POCIMAS: Record<IdPocima, DefPocima> = {
 export const ORDEN_POCIMAS = Object.keys(POCIMAS) as IdPocima[];
 export const DOSIS_POCIMA = 3;
 export const ATAQUE_TORO = 1.6;
+/** La Sangre de toro se suma a lo que dé su oficial. Va marcada aparte porque el ataque de cada tropa se recalcula en cada fotograma y se perdía al instante (C009). */
+export const conToro = (u: { toro?: boolean; fa?: number }) => { if (u.toro) u.fa = (u.fa ?? 1) * ATAQUE_TORO; };
 /** Bebe una dosis si esta noche viene el monstruo contra el que sirve (y hay guardias). Devuelve las pócimas bebidas. */
 export function beberPocimas(n: Noche, viene: Partial<Record<TipoNoc, number>>, guardias: number): IdPocima[] {
   const bebidas: IdPocima[] = [];

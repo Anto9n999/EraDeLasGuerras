@@ -233,7 +233,7 @@ export const FACHADAS_INDUSTRIA = {
     pared(ctx, k, 2, 14, 28, 22); zocalo(ctx, k, 2, 34, 28, 2);
     tejado(ctx, k, 0, 6, 32, 9);
     for (const x of [4, 17]) { R(ctx, O, x, 21, 11, 14); R(ctx, '#2a2218', x + 1, 22, 9, 13); }
-    // dentro: carro de mano, carreta, carro de vapor, camión o dron
+    // dentro: carro de mano, carreta, carro de vapor, camión o globo de carga
     if (k.era === 1) { R(ctx, O, 6, 28, 7, 4); R(ctx, k.madera[1], 7, 29, 5, 2); R(ctx, O, 5, 26, 1, 3); circ(ctx, O, 9, 33, 2); }
     else if (k.era === 2) { R(ctx, O, 5, 27, 9, 5); R(ctx, k.madera[1], 6, 28, 7, 3); circ(ctx, O, 7, 33, 2); circ(ctx, O, 12, 33, 2); }
     else if (k.era === 5) { R(ctx, O, 6, 26, 7, 3); R(ctx, k.metal[0], 7, 27, 5, 1); R(ctx, O, 5, 25, 3, 1); R(ctx, O, 11, 25, 3, 1); luzEter(ctx, 9, 30); }

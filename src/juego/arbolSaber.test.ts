@@ -109,9 +109,9 @@ describe('Árbol del Saber', () => {
   it('v0.99.413: las ramas no cuestan y los sectores se abren cuando sirven', () => {
     const s = AS.nuevo(), c = { era: 1 }; s.pd = 50;
     for (const n of AS.NODOS_S) if (n.tipo === 'grupo') expect(n.coste, n.id).toBe(0);
-    expect(AS.motivoNo(s, 'tr:lancero', c)).toMatch(/12 habitantes/); expect(AS.sabido(s, 'sec:ejercito')).toBe(false); expect(AS.sabido(s, 'sec:rey')).toBe(true);
-    AS.alcanzarHitos(s, 12, 1); expect(AS.motivoNo(s, 'tr:lancero', c)).toBeNull(); expect(AS.aprender(s, 'tr:lancero', c)).toBe(true);
-    expect(AS.motivoNo(s, 'tec:doma', c)).toMatch(/42 habitantes/); expect(AS.sabido(s, 'sec:mar')).toBe(false);
+    expect(AS.motivoNo(s, 'tr:lancero', c)).toMatch(/10 habitantes/); expect(AS.sabido(s, 'sec:ejercito')).toBe(false); expect(AS.sabido(s, 'sec:rey')).toBe(true);
+    AS.alcanzarHitos(s, 10, 1); expect(AS.motivoNo(s, 'tr:lancero', c)).toBeNull(); expect(AS.aprender(s, 'tr:lancero', c)).toBe(true);
+    expect(AS.motivoNo(s, 'tec:doma', c)).toMatch(/30 habitantes/); expect(AS.sabido(s, 'sec:mar')).toBe(false);
     for (const k of Object.values(AS.LLAVE_SECTOR)) expect(AS.HITO_DE[k!], k).toBeGreaterThanOrEqual(0);
   });
   it('todas las eras tienen bastante que aprender (sin contar piezas sueltas del Rey)', () => {

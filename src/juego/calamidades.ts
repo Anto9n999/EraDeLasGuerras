@@ -5,6 +5,7 @@ export interface Calamidades {
   basura: number;
   /** momentos (ms) en que acaban las que están en curso (0 = no hay) */
   sequia: number; plaga: number; huelga: number;
+  /** v0.99.459 (D019): cuándo llega la riada anunciada (0 = ninguna) y si ya hay sacos puestos */ riada?: number; sacos?: boolean;
   /** mendigos (personas sin sustento) */
   mendigos: number;
   /** cuántas ha sufrido y cuántas ha evitado la previsión (para el panel) */
@@ -31,11 +32,15 @@ export const beneficencia = (c: Ciudad) => 6 * (n(c, 'posada') + n(c, 'templo') 
 
 const MIN = 60_000;
 /** Probabilidad por minuto de cada calamidad si no hubiera protección. */
-const BASE = { sequia: 0.05, plaga: 0.05, inundacion: 0.04, huelga: 0.18 };
+const BASE = { inundacion: 0.04, huelga: 0.18 };
+/** lo que se tarda en ver llegar la riada (ms) */
+export const AVISO_RIADA = MIN;
+/** lo que cuestan los sacos de arena que la paran */
+export const costeSacos = (era: number) => ({ madera: 50 * era });
 
 export interface Resultado { avisos: string[]; /** pérdidas puntuales (fracción de comida y madera) y vecinos que se van */ perdida?: { comida: number; madera: number; pob: number }; crimen: number }
 /** Hace pasar `dt` segundos. `azar` devuelve 0-1. */
-export function tick(k: Calamidades, c: Ciudad, dt: number, ahora: number, azar: () => number = Math.random): Resultado {
+export function tick(k: Calamidades, c: Ciudad, dt: number, ahora: number, azar: () => number = Math.random, desgracias = 1): Resultado {
   const r: Resultado = { avisos: [], crimen: 0 };
   if (c.casas < 3) return r;
   // basura: crece con la población y se recoge según la limpieza
@@ -50,13 +55,21 @@ export function tick(k: Calamidades, c: Ciudad, dt: number, ahora: number, azar:
   // calamidades al azar (por minuto × protección)
   const m = dt / 60;
   const tira = (clave: keyof typeof BASE, p: number, mult = 1) => {
-    if (azar() >= BASE[clave] * m * mult) return false;
+    if (azar() >= BASE[clave] * m * mult * desgracias) return false;
     if (azar() < p) { k.evitadas++; return false; }
     k.sufridas++; return true;
   };
-  if (ahora >= k.sequia && tira('sequia', prot.sequia(c))) { k.sequia = ahora + 4 * MIN; r.avisos.push('🌵 ¡Sequía! Las cosechas rinden menos unos minutos. Fuentes, parques y despensas la frenan.'); }
-  if (ahora >= k.plaga && tira('plaga', prot.plaga(c))) { k.plaga = ahora + 4 * MIN; r.avisos.push('🐛 ¡Plaga en los cultivos! Despensas y laboratorios las evitan.'); }
-  if (tira('inundacion', prot.inundacion(c))) { r.perdida = { comida: 0.2, madera: 0.15, pob: 0 }; r.avisos.push('🌊 ¡Inundación! Se pierde parte de la comida y la madera. Fosos y murallas la contienen.'); }
+  // v0.99.459 (D019): la sequía y la plaga son solo las de crisis.ts, que tienen remedio; la riada avisa un minuto antes y se para con sacos
+  if (k.riada) {
+    if (ahora >= k.riada) {
+      if (k.sacos) { k.evitadas++; r.avisos.push('Los sacos aguantan: la riada pasa sin llevarse nada.'); }
+      else { k.sufridas++; r.perdida = { comida: 0.2, madera: 0.15, pob: 0 }; r.avisos.push('🌊 ¡Inundación! Se pierde parte de la comida y la madera. Diques, fosos y murallas la contienen.'); }
+      k.riada = 0; k.sacos = false;
+    }
+  } else if (azar() < BASE.inundacion * m * desgracias) {
+    if (azar() < prot.inundacion(c)) k.evitadas++;
+    else { k.riada = ahora + AVISO_RIADA; k.sacos = false; r.avisos.push('🌊 El río crece: en un minuto llega una riada. Pon sacos de arena (en «Tu ciudad pide»).'); }
+  }
   const sinPaz = c.felicidad < 45 ? 1 + (45 - c.felicidad) / 15 : 0;
   if (ahora >= k.huelga && sinPaz > 0 && tira('huelga', prot.huelga(c), sinPaz)) { k.huelga = ahora + 3 * MIN; r.avisos.push('✊ ¡Huelga! Los obreros paran. Más policía, tabernas y teatros la evitan; contentar al pueblo la acaba.'); }
   // se acaban solas, o antes si la ciudad se arregla
@@ -81,9 +94,7 @@ export function filas(k: Calamidades, c: Ciudad, ahora: number): { i: string; no
   const en = (t: number) => (t > ahora ? `en curso (${Math.ceil((t - ahora) / 60000)} min)` : 'sin problema');
   return [
     { i: '🗑', nombre: 'Basura', ico: 'cesta', v: k.basura / 100, mal: true, estado: `${Math.round(k.basura)} %`, prot: `Recogen ${limpieza(c)} personas · lavaderos, baños y vertederos` },
-    { i: '🌵', nombre: 'Sequía', ico: 'sol', v: prot.sequia(c), estado: en(k.sequia), prot: `Protección ${p(prot.sequia(c))} · fuentes, parques, despensas, molinos` },
-    { i: '🐛', nombre: 'Plagas', ico: 'calavera', v: prot.plaga(c), estado: en(k.plaga), prot: `Protección ${p(prot.plaga(c))} · despensas, laboratorios, universidades` },
-    { i: '🌊', nombre: 'Inundación', ico: 'gota', v: prot.inundacion(c), estado: 'riesgo con lluvias', prot: `Protección ${p(prot.inundacion(c))} · diques, fosos, murallas, puertos` },
+    { i: '🌊', nombre: 'Inundación', ico: 'gota', v: prot.inundacion(c), estado: k.riada ? (k.sacos ? 'llega ya: hay sacos' : '¡llega en un minuto!') : 'riesgo con lluvias', prot: `Protección ${p(prot.inundacion(c))} · diques, fosos, murallas, puertos` },
     { i: '✊', nombre: 'Huelga', ico: 'puno', v: prot.huelga(c), estado: en(k.huelga), prot: `Protección ${p(prot.huelga(c))} · policía, taberna, teatro, plaza` },
     { i: '🥣', nombre: 'Mendigos', ico: 'gente', v: k.mendigos / Math.max(1, k.mendigos + beneficencia(c)), mal: true, estado: `${Math.round(k.mendigos)}`, prot: `Ayudan a ${beneficencia(c)} · hospicios, posadas, templos, escuelas, taberna` },
   ];

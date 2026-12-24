@@ -10,7 +10,7 @@ describe('desbloqueos de interfaz', () => {
     const n = DB.nuevas({}, p); for (const i of ['caminos', 'mochila', 'ciudadanos', 'rey']) expect(n).toContain(i);
   });
   it('v0.99.380: los menús llegan poco a poco al crecer, no todos a la vez', () => {
-    const cuantos = [6, 10, 28, 33, 54, 70].map((poblacion) => DB.nuevas({}, { ...base, ciudad: true, edificios: Math.floor(poblacion / 4), poblacion }).length);
+    const cuantos = [6, 8, 24, 28, 38, 48].map((poblacion) => DB.nuevas({}, { ...base, ciudad: true, edificios: Math.floor(poblacion / 4), poblacion }).length);
     for (let i = 1; i < cuantos.length; i++) { expect(cuantos[i]).toBeGreaterThan(cuantos[i - 1]); expect(cuantos[i] - cuantos[i - 1]).toBeLessThanOrEqual(3); }
     for (const p of DB.PIEZAS_380) expect(DB.IDS_PIEZAS).toContain(p);
   });

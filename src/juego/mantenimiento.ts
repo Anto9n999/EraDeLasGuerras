@@ -51,3 +51,10 @@ export function mantener(e: Economia, dt: number): string[] {
   }
   return av;
 }
+/** v0.99.460 (D005): una horda que llega al castillo sin que nadie la pare estropea de 1 a 3 talleres (no los tira): hay que repararlos. Las dos primeras no, que se está aprendiendo */
+export function destrozar(e: Economia, oleada: number, azar: () => number = Math.random): Edificio[] {
+  if (oleada <= 2) return [];
+  const l = e.edificios.filter((b) => activo(b) && seGasta(b) && !b.repara && (b.desgaste ?? 0) < 90), out: Edificio[] = [];
+  for (let n = Math.min(3, 1 + Math.floor(oleada / 6)); n > 0 && l.length; n--) { const [b] = l.splice(Math.floor(azar() * l.length) % l.length, 1); b.desgaste = 90; out.push(b); }
+  return out;
+}

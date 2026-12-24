@@ -7,6 +7,16 @@ const may = (m: string, t: string) => (/^[A-ZÁÉÍÓÚÑ]/.test(m) ? t[0].toUpp
 type Regla = [RegExp, string | ((m: string, ...r: string[]) => string)];
 const REGLAS: Regla[] = [
   [/\bIntro o (?:haz )?clic en/g, 'toca'],
+  // las frases más vistas, escritas a mano: dicen qué botón es
+  [/[Pp]ulsa T para el grito de guerra(?: \(\+30 % de ataque 12 s\))?/g, (m) => may(m, 'toca «Grito de guerra»: tus tropas atacan un 30 % más fuerte 12 segundos')],
+  [/[Pp]ulsa V para volver al Rey/g, (m) => may(m, 'toca el botón de la vista para volver con el Rey')],
+  [/[Pp]ulsa V para la vista aérea y mover la cámara/g, (m) => may(m, 'toca el botón de la vista para ver la ciudad desde arriba y mover la cámara')],
+  [/[Pp]ulsa B, elige la Casa/g, (m) => may(m, 'toca «Construir», elige la Casa')],
+  [/[Pp]ulsa B para construir/g, (m) => may(m, 'toca «Construir» para empezar')],
+  [/[Pp]ulsa C para volver con tu Rey/g, (m) => may(m, 'toca «Ir al Rey» para volver con él')],
+  [/[Pp]ulsa M para montar(la|lo)/g, (m, r) => may(m, `toca «Montar» en tu lista de bestias para subirte a ${r === 'la' ? 'ella' : 'él'}`)],
+  [/[Pp]ulsa G para que el ejército defienda la ciudad/g, (m) => may(m, 'toca «Tropas» para que el ejército defienda la ciudad')],
+  [/[Pp]ulsa Y para verle/g, (m) => may(m, 'toca «Mi Rey» para verle')],
   [/¿Perdido\? Pulsa H o el botón \?/, '¿Perdido? Toca el botón ?'],
   [new RegExp(`\\s*\\((?:o )?(?:con la |tecla )?${TECLA}(?: (?:o|/) ${TECLA})*(?: o clic[^)]*)?\\)`, 'g'), ''],
   [/\s*\(clic (?:izquierdo|derecho)[^)]*\)/g, ''],

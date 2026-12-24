@@ -37,9 +37,3 @@ export function spriteEscudo(id: string, emblema = '#b8322e'): HTMLCanvasElement
   cache.set(k, c);
   return c;
 }
-const urls = new Map<string, string>();
-export function imgEscudo(id: string, emblema?: string, tam = 32): string {
-  const k = id + (emblema ?? ''); let u = urls.get(k);
-  if (!u) { u = spriteEscudo(id, emblema).toDataURL(); urls.set(k, u); }
-  return `<img src="${u}" alt="" style="width:${tam}px;height:${tam}px;image-rendering:pixelated">`;
-}

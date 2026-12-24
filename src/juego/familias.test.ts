@@ -62,4 +62,9 @@ describe('v0.99.438 la Reina no se muere cada año', () => {
     expect(F.famosos(f).length).toBe(3); expect(F.tratables(f).map((p) => p.nombre)).toEqual(['Ana']);
     rey.trato = 'esclavo'; const g = F.normalizarFam(f); expect(g.gente.find((p) => p.esRey)!.trato).toBeUndefined(); expect(g.gente.find((p) => p.id === 900)!.trato).toBe('esclavo');
   });
+  it('el oficio va con la persona, también en las partidas viejas, y las profesiones raras siguen dando su bono (I019)', () => {
+    const p = (sexo: 'm' | 'f', oficio: string) => ({ id: 1, nombre: 'x', familia: 'y', sexo, edad: 30, oficio, vivo: true, fama: 0 });
+    const f = F.normalizarFam({ gente: [p('f', 'relojero'), p('m', 'maestra'), p('f', 'Reina')] });
+    expect(f.gente.map((q) => q.oficio)).toEqual(['relojera', 'maestro', 'Reina']); expect(F.bonoOficios(f).prod).toBeCloseTo(0.012);
+  });
 });

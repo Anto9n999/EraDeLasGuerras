@@ -849,9 +849,10 @@ export const PELAJES_CABALLO: { nombre: string; c1: string; c2: string; c3: stri
 export const spriteCaballo: HTMLCanvasElement[][] = [];
 /** spriteF[id][frame] — animales de granja y salvajes. */
 export const spriteF = {} as Record<IdFauna, HTMLCanvasElement[]>;
-export function crearFauna(figuraAnimal: (id: string, d: Dib) => HTMLCanvasElement[]) {
+/** la ficha del caballo con uno de sus pelajes */
+export const fichaCaballo = (i: number): Dib => { const p = PELAJES_CABALLO[i]; return { ...FICHAS.caballo, c1: p.c1, c2: p.c2, c3: p.c3, r: ['crin', 'cola-crin', 'orejas', ...p.r] }; };
+export function crearFauna(figuraAnimal: (id: string, d: Dib, nombre?: string) => HTMLCanvasElement[]) {
   // v0.99.453: cada animal, con su figura y sus poses (figuras/animales.ts)
-  for (const id of Object.keys(FICHAS) as IdFauna[]) perezosa(spriteF, id, () => figuraAnimal(id, FICHAS[id]));
-  const base = FICHAS.caballo;
-  for (const p of PELAJES_CABALLO) spriteCaballo.push(figuraAnimal('caballo', { ...base, c1: p.c1, c2: p.c2, c3: p.c3, r: ['crin', 'cola-crin', 'orejas', ...p.r] }));
+  for (const id of Object.keys(FICHAS) as IdFauna[]) perezosa(spriteF, id, () => figuraAnimal(id, FICHAS[id], 'a:' + id));
+  PELAJES_CABALLO.forEach((_, i) => perezosa(spriteCaballo as unknown as Record<string, HTMLCanvasElement[]>, String(i), () => figuraAnimal('caballo', fichaCaballo(i), 'a:caballo:' + i)));
 }

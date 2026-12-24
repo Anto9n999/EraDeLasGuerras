@@ -14,7 +14,7 @@ export interface Muro { k: number; vida: number; puerta?: boolean; torreon?: boo
 export const NOMBRE_MURO = ['Empalizada', 'Muro de piedra', 'Muro con contrafuertes', 'Muro de ladrillo y hierro', 'Muro blindado de vapor'];
 /** Vida de un tramo en cada era: lo que cambia de verdad al mejorar. */
 export const VIDA_MURO = [150, 400, 600, 850, 1200];
-export const COSTE_MURO: Coste[] = [{ madera: 6 }, { piedra: 8 }, { piedra: 10, hierro: 1 }, { piedra: 8, hierro: 2 }, { piedra: 8, acero: 2 }];
+export const COSTE_MURO: Coste[] = [{ madera: 5 }, { piedra: 6 }, { piedra: 8, hierro: 1 }, { piedra: 7, hierro: 2 }, { piedra: 7, acero: 2 }];
 /** Una puerta cuesta como 3 tramos y aguanta un 50 % más; un torreón, como 6 y el doble (y dispara). */
 export const PUERTA_X = 3, TORREON_X = 6;
 const MULT_VIDA: Record<Clase, number> = { muro: 1, puerta: 1.5, torreon: 2 }, MULT_COSTE: Record<Clase, number> = { muro: 1, puerta: PUERTA_X, torreon: TORREON_X };

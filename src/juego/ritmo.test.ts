@@ -16,7 +16,7 @@ describe('Ritmo del reino', () => {
   });
   it('avisa antes y al llegar, una sola vez', () => {
     const e = eco(); e.poblacion = 1000;
-    const a = RI.paso(e, 21 * 60); expect(a.some((x) => x.startsWith('Pronto') && x.includes('saurios'))).toBe(true);
+    const a = RI.paso(e, 26 * 60); expect(a.some((x) => x.startsWith('Pronto') && x.includes('saurios'))).toBe(true);
     const b = RI.paso(e, 5 * 60); expect(b.some((x) => x.startsWith('Hordas'))).toBe(true);
     expect(RI.paso(e, 1).length).toBe(0);
   });

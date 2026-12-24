@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as C from './combate';
+import * as HO from './hordas';
+import { FRIO_POR_SEG } from './z4';
 
 const llano = () => true;
 const env = (extra: Partial<C.Entorno> = {}): C.Entorno => ({
@@ -14,6 +16,28 @@ const correr = (c: C.Combate, e: C.Entorno, seg: number) => {
 };
 
 describe('combate', () => {
+  it('la horda rodea un acantilado largo aunque haya que buscar mucho (E061)', () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999;
+    const muro = (x: number, y: number) => (x === 5015 && Math.abs(y - 5000) <= 60) || (Math.abs(y - 5000) === 60 && x >= 5015 && x < 5075); // ensenada: hay que salir hacia atrás
+    poner(c, 'raptor', 'horda', 5030.5, 5000.5, { horda: true });
+    const e = env({ rey: { x: 0, y: 0 }, ciudad: { x: 5000, y: 5000, radio: 4, nivel: 1 }, transitable: (x, y) => !muro(Math.floor(x), Math.floor(y)) }), u = c.unidades[0]; let pasa = false;
+    for (let t = 0; t < 200 && !pasa; t += 0.1) { correr(c, e, 0.05); pasa = u.x < 5014; }
+    expect(pasa).toBe(true);
+  });
+
+  it('los que no tienen salida no dejan sin camino a los demás (E059)', () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999;
+    // ocho encerrados en cajas de 1 casilla y, detrás en la lista, tres con un muro delante que se puede rodear
+    const caja = (x: number, y: number) => y >= 5039 && y <= 5041 && !(y === 5040 && x % 3 === 0);
+    const muro = (x: number, y: number) => x === 5015 && Math.abs(y - 5000) <= 6;
+    const transitable = (x: number, y: number) => !caja(Math.floor(x), Math.floor(y)) && !muro(Math.floor(x), Math.floor(y));
+    for (let i = 0; i < 8; i++) poner(c, 'raptor', 'horda', 4980 - (4980 % 3) + i * 3 + 0.5, 5040.5, { horda: true });
+    for (let i = 0; i < 3; i++) poner(c, 'raptor', 'horda', 5020.5, 4999.5 + i, { horda: true });
+    const e = env({ rey: { x: 0, y: 0 }, ciudad: { x: 5000, y: 5000, radio: 4, nivel: 1 }, transitable }), libres = c.unidades.slice(-3), pasan = new Set<C.Unidad>();
+    for (let t = 0; t < 15; t += 0.1) { correr(c, e, 0.05); for (const u of libres) if (u.x < 5014) pasan.add(u); }
+    expect(pasan.size).toBe(3);
+  });
+
   it('seis lanceros con su Rey vencen a tres saqueadores', () => {
     const c = C.nuevoCombate();
     for (let i = 0; i < 6; i++) poner(c, 'lancero', 'rey', 5000 + i * 0.5, 5000);
@@ -142,5 +166,31 @@ describe('v0.99.438 informes y oleadas de más', () => {
     const tam = (extra?: number) => { const c = C.nuevoCombate(); c.horda.oleada = 6; c.horda.proxima = 0.01; c.horda.extra = extra; C.actualizarCombate(c, env({ ciudad: { x: 5000, y: 5000, radio: 14, nivel: 1 } }), 0.05); return [c.horda.inicial!, c.horda.oleada, c.horda.extra] as const; };
     let con = 0, sin = 0; for (let i = 0; i < 12; i++) { con += tam(4)[0]; sin += tam()[0]; }
     expect(con).toBeGreaterThan(sin); expect(tam(4)[1]).toBe(7); expect(tam(4)[2]).toBeUndefined();
+  });
+  it('con frío mortal el Rey no se cura solo: aguanta lo mismo sea débil o fuerte (C020)', () => {
+    const aguanta = (extra: number) => { const c = C.nuevoCombate(); c.horda.proxima = 9999; c.reyExtra = { vida: extra, ataque: 0 }; c.rey.vida = C.vidaRey(c); const v = C.vidaRey(c); for (let t = 0; t < 600; t++) { c.rey.vida -= v * FRIO_POR_SEG; C.actualizarCombate(c, env({ helado: true }), 1); if (c.rey.muerto > 0) return t; } return 600; };
+    expect(aguanta(0)).toBeLessThan(180); expect(Math.abs(aguanta(0) - aguanta(400))).toBeLessThan(5);
+  });
+  it('una tropa parada al lado de su sitio no busca caminos; si está lejos, sí (C017)', () => {
+    const muro = (x: number, y: number) => !(x >= 5001 && x < 5003 && y > 4990 && y < 5010), n0 = C.rutasBuscadas.n;
+    const c = C.nuevoCombate(); c.horda.proxima = 9999; C.crearUnidad(c, 'mosquetero', 'rey', 5000.5, 5000, { orden: { x: 5002, y: 5000 } });
+    for (let t = 0; t < 300; t++) C.actualizarCombate(c, env({ transitable: muro }), 0.1);
+    expect(C.rutasBuscadas.n - n0).toBe(0);
+    c.unidades[0].orden = { x: 5006, y: 5000 }; for (let t = 0; t < 600; t++) C.actualizarCombate(c, env({ transitable: muro }), 0.1);
+    expect(C.rutasBuscadas.n - n0).toBeGreaterThan(0); expect(Math.hypot(c.unidades[0].x - 5006, c.unidades[0].y - 5000)).toBeLessThan(2.6);
+  });
+  it('los de espada alcanzan al chamán que retrocede: no se escapa para siempre (C024)', () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999; const vi = HO.VARIANTES.findIndex((v) => v.papel.id === 'chaman');
+    for (let i = 0; i < 6; i++) poner(c, 'guardia_real', 'rey', 5000 + i * 0.6, 5001);
+    poner(c, HO.VARIANTES[vi].papel.base, 'horda', 5001, 4996, { zona: 'asalto:x', var: vi });
+    correr(c, env({ rey: { x: 5000, y: 5003 } }), 40);
+    expect(c.unidades.some((u) => u.bando !== 'rey')).toBe(false);
+  });
+  it('los heridos acorralados junto al Rey se defienden (C025)', () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999; const rey = { x: 5000, y: 5000 };
+    for (let i = 0; i < 10; i++) poner(c, 'coracero_acero', 'rey', 4999 + (i % 4) * 0.6, 5000.6 + Math.floor(i / 4) * 0.5, { vida: C.DEFU.coracero_acero.vida * 0.2 });
+    for (let i = 0; i < 4; i++) poner(c, 'saqueador', 'horda', 4999 + i * 0.5, 4998, { zona: 'asalto:x' });
+    correr(c, env({ rey }), 25);
+    expect(c.unidades.filter((u) => u.bando !== 'rey').length).toBe(0);
   });
 });

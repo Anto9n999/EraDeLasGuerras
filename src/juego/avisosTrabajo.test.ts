@@ -14,7 +14,7 @@ describe('segunda ronda', () => {
   });
   it('la horda no pasa de lo que ha crecido la ciudad, y afloja si la ciudad mengua', () => {
     expect(topeOleada(20)).toBeGreaterThanOrEqual(1); // la primera, a su hora y con su tamaño
-    for (const p of [30, 60, 150, 400, 1200]) expect(topeOleada(p)).toBeGreaterThan(1 + Math.floor((E.segundosHasta(p) - C.PRIMERA_HORDA) / C.ENTRE_HORDAS)); // quien va al ritmo previsto no lo nota
+    for (const p of [30, 60, 150, 400, 1200]) { const ritmo = (E.segundosHasta(p) - C.PRIMERA_HORDA) / C.ENTRE_HORDAS; expect(topeOleada(p)).toBeGreaterThan(0.85 * ritmo); expect(topeOleada(p)).toBeLessThan(4 + ritmo); } // quien va al ritmo previsto apenas lo nota
     expect(topeOleada(25)).toBeLessThan(5); expect(topeOleada(78)).toBeLessThan(topeOleada(139)); expect(topeOleada(90)).toBeLessThan(11);
   });
   it('una horda nunca vacía los almacenes', () => { let q = 1, r = 1000; for (let i = 0; i < 60; i++) { const s = saquear(q, 0.06); q = s.queda; r *= s.mult; } expect(r).toBeCloseTo(1000 * DEJA); });
