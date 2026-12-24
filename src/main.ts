@@ -12558,6 +12558,10 @@ function puestoPosible() {
   if (FP.motivoPuesto(z.puestos, r.x, r.y, !M.esAgua(M.tipoEn(r.x, r.y)))) return false;
   return !estado.mil.unidades.some((u) => u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 14);
 }
+/** E077: el puesto cabe casi en cualquier casilla del norte, así que solo se ofrece si no hay otra cosa que hacer aquí
+ *  (antes tapaba las cuevas, las mazmorras, los minerales, los templos y los lugares de todo el continente helado). */
+const puestoLibre = () => puestoPosible() && !esposaCercaRey() && !temploCercaRey() && !tabernaLibreCerca() && !temploLibreCerca() && !salonCercaRey()
+  && !cuevaCercaRey() && !rarezaCerca() && !lugarCercaRey() && !mazmorraCercaRey() && !yacimientoCercaRey();
 function montarPuesto() {
   const r = estado.rey, z = estado.z4, eco = estado.eco;
   if (!IG.tienePara(eco, FP.COSTE_PUESTO.mat)) return avisar(`Hace falta ${IG.textoMat(FP.COSTE_PUESTO.mat)} (caza mamuts y morsas).`, 'mal');
@@ -18302,7 +18306,7 @@ function accion() {
   { const col = coloniaCercaRey(); if (col) return abrirConcejo(col); } // v0.99.178: concejo (recoger, estación polar, horario, enfermería)
   { const tp = trompapalaCercaRey(); if (tp) return domarTrompapala(tp); }
   if (coloniaPosible()) return fundarColoniaHielo();
-  if (puestoPosible()) return montarPuesto(); // v0.99.151
+  if (puestoLibre()) return montarPuesto(); // v0.99.151
   if (temploCercaRey()) return entrarTemplo();
   if (tabernaLibreCerca()) return entrarTabernaLibre();
   if (temploLibreCerca()) return entrarTemploLibre();
@@ -19751,7 +19755,7 @@ function pintarAccion() {
     else if (coloniaCercaRey()) t = '🏘 Concejo de la colonia: recoger, horario, enfermería' + (trenPolarDisponible() ? ', estación polar' : '') + ' (E)';
     else if (trompapalaCercaRey()) t = `🐘 Domar la trompapala (E · ${textoCoste(FP.COSTE_DOMAR_TP)}): abre sendas en la nieve para tus tropas`;
     else if (coloniaPosible()) t = `🏘 Fundar aquí la colonia que te concede el ${RH.DEF_HIELO[RH.reinoHieloEn(estado.rey.x)].nombre} (E · ${IG.textoMat(RH.COSTE_COLONIA.mat)}, ${textoCoste(RH.COSTE_COLONIA.rec)})`;
-    else if (puestoPosible()) t = `🔥 Montar un puesto avanzado con hoguera aquí (E · ${IG.textoMat(FP.COSTE_PUESTO.mat)}, ${textoCoste(FP.COSTE_PUESTO.rec)}): dentro no hace frío ni frena la ventisca`;
+    else if (puestoLibre()) t = `🔥 Montar un puesto avanzado con hoguera aquí (E · ${IG.textoMat(FP.COSTE_PUESTO.mat)}, ${textoCoste(FP.COSTE_PUESTO.rec)}): dentro no hace frío ni frena la ventisca`;
     else if (esposaCercaRey()) t = `💍 Visitar a ${HIS.HISTORIAS[esposaCercaRey()!.id].dama.nombre} en tu salón del trono (E)`;
     else if (temploCercaRey()) t = '🕯 Entrar en el templo y hacer una ofrenda (E)';
     else if (tabernaLibreCerca()) t = `🍺 Entrar en la taberna (E)`;
