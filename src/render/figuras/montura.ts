@@ -13,8 +13,8 @@ export interface Bicho { clase: 'raptor' | 'lagarto' | 'caballo' | 'oso' | 'lobo
 export interface TrajeMontado { bicho: Bicho; jinete?: Traje; saurio?: TrajeSaurio; bruto?: Bruto; /** tamaño (1 = caballo) */ escala?: number }
 export const WM = 50, HM = 29;
 const U = 1 / 3, G = '#efe4c8';
-interface Paso { dy: number; dx: number; cab: V2; boca: boolean; pies: V2[]; cola: number; ko: boolean; cierra: boolean }
-function paso(a: Anim, i: number, bipedo: boolean): Paso {
+export interface Paso { dy: number; dx: number; cab: V2; boca: boolean; pies: V2[]; cola: number; ko: boolean; cierra: boolean }
+export function paso(a: Anim, i: number, bipedo: boolean): Paso {
   const q: Paso = { dy: 0, dx: 0, cab: [0, 0], boca: false, pies: bipedo ? [[-0.9, 0], [1.1, 0]] : [[-4.3, 0], [-3, 0], [3.2, 0], [4.4, 0]], cola: 0, ko: false, cierra: false };
   if (a === 'andar') {
     const f = ((Math.floor(i * 2) % 8) / 8) * Math.PI * 2, pie = (x: number, g: number, z: number): V2 => [x + Math.cos(f + g) * z, Math.max(0, -Math.sin(f + g)) * 1.9];
