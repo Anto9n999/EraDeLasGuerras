@@ -32,6 +32,8 @@ import * as AS2 from './arsenal';
 import * as CD from './caballeriaDino';
 import * as LE2 from './legendarios';
 import * as BE from './barcosEnemigos';
+import * as BR from './barcoRey';
+import { esBarco } from './armada';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import * as HO from './hordas';
@@ -444,6 +446,8 @@ export interface Combate {
   captura: { id: number; t: number } | null;
   /** v0.22: el Rey va en barco y estas tropas van a bordo (fuera del mapa). */
   navegando?: boolean;
+  /** C002: casco del barco del Rey mientras navega (barcoRey.ts) */
+  casco?: BR.Casco;
   /** v0.99.218: víveres de la travesía (viveresMar.ts) */
   travesia?: { viv: number; hambre: number };
   abordo?: Unidad[];
@@ -465,6 +469,8 @@ export interface Informe { inicio: number; fin: number; x: number; y: number; ve
 /** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
 /** v0.99.57: ids de enemigos que desaparecieron sin morir (saquearon y huyeron…): main.ts no los cuenta como bajas ni para la racha. */
 export const salieron = new Set<number>();
+/** C012: jefes de mar que han muerto de verdad (se mira la muerte, no la última vida vista). main.ts los va quitando. */
+export const jefesHundidos = new Set<number>();
 export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...ORDEN_VEH_Z5]);
 export const REPARA_POR_S = 10;
 /** Tropas de bestia que solo se entrenan con un Criadero de reptiles terminado. */
@@ -661,7 +667,7 @@ export interface Entorno {
   };
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'topo-tomado' | 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo' | 'historia';
+export type TipoSuceso = 'naufragio' | 'topo-tomado' | 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo' | 'historia';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -980,6 +986,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // v0.99.382: las unidades ordenadas de oeste a este, para mirar solo las de una franja
   const porX = c.unidades.filter((u) => u.vida > 0).sort((p, q) => p.x - q.x), xs = Float64Array.from(porX, (u) => u.x);
   const desdeX = (x: number) => { let a = 0, b = xs.length; while (a < b) { const m = (a + b) >> 1; if (xs[m] < x) a = m + 1; else b = m; } return a; };
+  const barcosRey = c.navegando && reyVivo ? c.unidades.filter((q) => q.bando === 'rey' && q.vida > 0 && esBarco(q.tipo)) : null;
   for (const u of c.unidades) {
     if (u.vida <= 0) continue;
     u.dormido = enReposo(u);
@@ -1033,12 +1040,13 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // orden táctica de ataque: va a por ese enemigo esté donde esté (si ya no existe, se olvida la orden)
     const foco = u.foco !== undefined ? c.unidades.find((e) => e.id === u.foco && e.vida > 0) : undefined;
     if (u.foco !== undefined && !foco) { delete u.foco; if (u.orden) u.orden = { x: u.x, y: u.y }; }
-    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? (u.tipo === 'pirata_tierra' || u.tipo === 'capitan_pirata' ? 11 : 7) : u.zona?.startsWith('asalto') ? 18 : u.zona === 'maz:dentro' ? 13 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5; // v0.99.348: los asaltadores van a por el Rey desde lejos
+    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' || BE.esBarcoEnemigo(u.tipo) ? 18 : u.campamento ? (u.tipo === 'pirata_tierra' || u.tipo === 'capitan_pirata' ? 11 : 7) : u.zona?.startsWith('asalto') ? 18 : u.zona === 'maz:dentro' ? 13 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5; // v0.99.348: los asaltadores van a por el Rey desde lejos
     // v0.99.246: cada unidad PUNTÚA a sus posibles objetivos y elige el mejor (ia.ts), en vez de ir siempre al más cercano
     const papelU = u.var !== undefined ? HO.variante(u.var)?.papel.id : undefined, mem = c.ia;
     const aggroU = aggro + (u.bando === 'salvaje' && (u.nido || u.zona) && manadaHerida.has(String(u.nido ?? u.zona)) ? IA.ALERTA_MANADA : 0); // v0.99.247: la manada defiende a los suyos
     const yo: IA.InfoAtacante = { bando: u.bando === 'rey' ? 'rey' : 'enemigo', distancia: !!d.distancia, papel: papelU, aggro: aggroU };
     let pObj = -Infinity;
+    const reparto = barcosRey && u.bando !== 'rey' && d.vuela ? BR.blancoDe(u.id, barcosRey.length) : -1; // C002: cada barco enemigo tiene su blanco en la flota
     // v0.99.382 (rendimiento): solo se miran las que caen en su franja del mapa, y quien ya tiene un objetivo que vale no vuelve a elegir hasta 0,1 s después
     const vis = ultimaMirada.get(u), previo = vis && (vis.t += dt) < 0.1 ? vis.e : null;
     const sigue = !!previo && !foco && hostiles(u.bando, previo) && dist(u, previo) < aggroU;
@@ -1050,13 +1058,14 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (de >= aggroU) continue;
       const de2 = DEFU[e.tipo];
       const p = (d.distancia ? IA.bonoFoco((atacantes.get(e.id) ?? 0) - (u.apunta === e.id ? 1 : 0)) : 0) + IA.puntuar(yo, { dist: de, vida: e.vida / vidaMax(e), distancia: !!de2.distancia, montada: NECESITA_CRIADERO.has(e.tipo), maquina: MAQUINAS.has(e.tipo), juntoRey: u.bando === 'rey' && reyVivo && dist(e, rey) < 3, papel: e.var !== undefined ? HO.variante(e.var)?.papel.id : undefined }, mem);
-      if (p > pObj) { obj = e; dObj = de; pObj = p; }
+      const pr = reparto > 0 && barcosRey![reparto - 1] === e ? p + BR.PREFIERE : p;
+      if (pr > pObj) { obj = e; dObj = de; pObj = pr; }
     }
     if (!sigue) { if (obj) ultimaMirada.set(u, { t: 0, e: obj, p: pObj }); else if (vis) ultimaMirada.delete(u); }
     if (foco) { obj = foco; dObj = dist(u, foco); pObj = Infinity; }
     if (u.bando !== 'rey' && reyVivo) {
       const dr = dist(u, rey);
-      if (dr < aggroU && IA.puntuar(yo, { dist: dr, vida: c.rey.vida / vidaRey(c), distancia: false, montada: false, maquina: false, juntoRey: false, esRey: true }, mem) > pObj) { obj = 'rey'; dObj = dr; }
+      if (dr < aggroU && IA.puntuar(yo, { dist: dr, vida: c.rey.vida / vidaRey(c), distancia: false, montada: false, maquina: false, juntoRey: false, esRey: true }, mem) + (reparto === 0 ? BR.PREFIERE : 0) > pObj) { obj = 'rey'; dObj = dr; }
     }
     // v0.99.246: no perseguir a uno que se mete entre muchos más enemigos de los amigos que tienes al lado
     if (u.bando === 'rey' && obj && obj !== 'rey' && !foco && dObj > d.alcance + 3) {
@@ -1408,6 +1417,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // v0.99.8: un transporte derribado en el aire se lleva a todos los que iban dentro
   for (const u of muertos) if (u.pasaje?.length && !u.fuera) sucesos.push({ tipo: 'aviso', texto: `🎯 ¡${DEFU[u.tipo].nombre} derribad${/^Aeronave/.test(DEFU[u.tipo].nombre) ? 'a' : 'o'}! Caen con él ${u.pasaje.length} enemigos.`, desde: { x: u.x, y: u.y } });
   if (muertos.length) {
+    for (const u of muertos) if (!u.fuera && BE.esJefeMar(u.tipo)) jefesHundidos.add(u.id);
     for (const u of muertos) if (u.fuera) salieron.add(u.id); // v0.99.57: saquearon y huyeron (no son bajas)
     c.unidades = c.unidades.filter((u) => u.vida > 0);
     const xp = muertos.filter((u) => u.bando !== 'rey' && !u.fuera).reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);
@@ -1539,6 +1549,12 @@ export const esHembra = (t: TipoU) => /a$/.test(DEFU[t].nombre.split(' ')[0]);
 
 function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo', desde?: { x: number; y: number }, continuo = false) {
   if (c.rey.muerto > 0) return;
+  if (c.navegando && c.casco && !continuo && dmg > 0) { // en el mar pegan al barco
+    if (c.casco.vida <= 0) return;
+    c.casco.vida = Math.max(0, c.casco.vida - dmg);
+    if (c.casco.vida <= 0) sucesos.push({ tipo: 'naufragio', texto: '¡Tu barco se hunde!' });
+    return;
+  }
   if (defensaRey && dmg > 0) { dmg = defensaRey(dmg, desde); if (dmg <= 0) return; }
   c.rey.vida -= dmg * reduccionRey * (1 - (resistRey?.[tipo] ?? 0)); // v0.99.65: la armadura para su tipo de daño
   // los golpes retrasan la captura (no la cortan); el daño continuo (miasma) no es un golpe: en cada fotograma la dejaba parada para siempre

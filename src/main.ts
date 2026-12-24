@@ -130,6 +130,7 @@ import * as AR2 from './juego/arsenalRey';
 import { imgPieza, urlObjeto } from './render/objetos/indice';
 import { iconoHab, iconoRaton } from './render/iconosHab';
 import * as BE from './juego/barcosEnemigos';
+import * as BRY from './juego/barcoRey';
 import * as MUE from './render/muelles';
 import * as RR from './juego/recetario';
 import { textoDedo } from './interfaz/textoDedo';
@@ -8878,6 +8879,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'faro_costa') cuerpo += panelFaro(); // v0.99.263
     if (b.obra <= 0 && b.tipo === 'calabozo') cuerpo += panelCalabozo(); // v0.99.253
     if (b.obra <= 0 && b.tipo === 'molino_coral') cuerpo += panelMolinoCoral(); // v0.99.254
+    if (b.obra <= 0 && b.tipo === 'puerto' && estado.mil.casco) cuerpo += `<div class="dato">Barco del Rey: casco al <b>${Math.round((estado.mil.casco.vida / estado.mil.casco.max) * 20) * 5} %</b> de ${Math.round(estado.mil.casco.max)}. En puerto se repara solo.</div>`; // C002
     if (b.obra <= 0 && b.tipo === 'puerto') cuerpo += (SG.tieneGaviota(estado.sagas) ? `<div class="dato"><b>La Gaviota Negra</b><br>${botonGaviota()}</div>` : '') + (norteSabido() ? pliegue('norte', 'El continente helado', panelZ4()) : panelZ4()); // v0.99.149
     if (b.obra <= 0 && b.tipo === 'forja_ascenso') cuerpo += sinTitulo(panelForja()); // v0.99.150
     if (b.obra <= 0 && b.tipo === 'casa') { // v0.71: categoría y necesidades (Kingdoms Reborn)
@@ -11725,6 +11727,7 @@ function dibujarRey() {
     if (tj > 0 && !en3D() && an !== undefined && enMano() !== 'espada') { const b = Math.atan2(gy, gx), p = 1 - tj / 0.22; ctx.strokeStyle = `rgba(214,170,110,${0.8 * (1 - p * 0.6)})`; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(rx + gx * 4 * k, ry - alto - 7 * k, 11 * k, b - 1.2 + p * 0.3, b + 1.2 - (1 - p) * 0.3); ctx.stroke(); } // en 2D, el arco pardo de las herramientas
     if (nav) { dibujarBarco(rx, ry, k, true); ctx.restore(); }
     const vmax = C.vidaRey(estado.mil);
+    if (nav && estado.mil.casco && (estado.mil.casco.vida < estado.mil.casco.max - 0.5 || estado.mil.unidades.some((u) => u.bando === 'horda'))) barraVida(rx, ry + 5 * k, 26 * k, estado.mil.casco.vida / estado.mil.casco.max, true); // C002: el casco, bajo el barco
     if (estado.modo === 'rey') anilloResistencia(rx + 11 * k, ry - 21 * k * ta - alto, k);
     else if (estado.mil.rey.vida < vmax - 0.5) barraVida(rx, ry - 23 * k * ta - alto, 14 * k, estado.mil.rey.vida / vmax, true);
   } else {
@@ -13112,7 +13115,7 @@ function vigilarJefes() {
   for (const [id, j] of [...jefesVivos]) {
     if (m.unidades.some((u) => u.id === id)) continue;
     jefesVivos.delete(id);
-    if (j.vida > j.max * 0.25 || !m.navegando) continue; // se fue (o desembarcaste): no cuenta como hundido
+    if (!C.jefesHundidos.delete(id)) continue; // se fue (o desembarcaste): no cuenta como hundido (C012: se mira si murió)
     jefeHundido(j.tipo, j.x, j.y);
   }
 }
@@ -13157,13 +13160,45 @@ function canonesCosta(dt: number) {
     const o = blancos[0];
     if (!o) continue;
     const tx = o.u ? o.u.x : r.x, ty = o.u ? o.u.y : r.y;
-    if (o.u) o.u.vida -= b.dano; else if (m.rey.muerto <= 0) m.rey.vida -= b.dano * 0.35; // al barco del Rey le dan menos
+    if (o.u) o.u.vida -= b.dano; else if (m.rey.muerto <= 0 && m.casco) { if (m.casco.vida <= 0) continue; m.casco.vida = Math.max(0, m.casco.vida - b.dano); if (m.casco.vida <= 0) { naufragar(); return; } } // C002: dan al casco, no al Rey
     JG.estallido(b.x, b.y - 0.5, 4, ['#e8e8e8', '#b0b0b0'], 1.5, { g: -0.4, vida: 0.5 });
     JG.estallido(tx, ty - 0.3, 9, ['#ffd060', '#ff8a30', '#5a5048'], 3, { vida: 0.6 });
     if (!avisado && performance.now() - avisoCostaT > 15000) { avisoCostaT = performance.now(); avisado = true; avisar(`💥 ¡Los cañones de costa de ${b.nombre} te disparan! Aléjate o hunde su defensa con barcos de más tier.`, 'mal'); }
   }
 }
 let avisoCostaT = 0;
+/** C002: el casco del barco del Rey: tamaño de la era, golpes a la vista, aviso cuando queda poco y reparación en puerto. */
+let cascoVisto = 1, cascoAvisado = false;
+function cuidarCasco(dt: number, repara: number) {
+  const m = estado.mil, c = (m.casco = BRY.casco(m.casco ? m.casco.vida / m.casco.max : 1, E.eraDe(estado.eco), gaviotaMar()));
+  if (repara && c.vida > 0) c.vida = Math.min(c.max, c.vida + c.max * repara * dt);
+  if (trucos.dios) c.vida = c.max;
+  const f = c.vida / c.max, baja = (cascoVisto - f) * c.max; cascoVisto = f;
+  if (!m.navegando) { cascoAvisado = false; return; }
+  if (baja >= 1) { JG.flotar(estado.rey.x, estado.rey.y - 1.6, `-${Math.round(baja)}`, '#ffb060'); JG.sacudir(Math.min(0.35, 0.08 + baja / c.max * 3)); }
+  if (f > BRY.AVISO_CASCO + 0.1) cascoAvisado = false;
+  else if (f < BRY.AVISO_CASCO && f > 0 && !cascoAvisado) { cascoAvisado = true; avisar('Tu barco hace agua: vuelve a puerto o aléjate de los cañones. Si se hunde, perderás parte de la gente de a bordo.', 'mal'); }
+}
+/** C011: una parte de los de a bordo no vuelve. Devuelve cuántos. */
+function perderAbordo() {
+  const l = estado.mil.abordo ?? [], n = BRY.ahogados(l.filter((u) => !u.bestia).length); let q = n;
+  for (let i = l.length - 1; i >= 0 && q > 0; i--) if (!l[i].bestia) { l.splice(i, 1); q--; }
+  if (estado.mil.travesia) estado.mil.travesia.viv = 0; // la bodega se va al fondo
+  return n;
+}
+/** C002: el barco del Rey se hunde: vuelve vivo a su puerto, con el barco remendado y menos gente. */
+function naufragar() {
+  const m = estado.mil, r = estado.rey, c = estado.ciudad; if (!m.navegando) return;
+  JG.estallido(r.x, r.y, 24, ['#e8f4ff', '#7fb8e0', '#5a3a20'], 3, { vida: 0.9 }); A.sonar('derrota');
+  const n = perderAbordo(), pu = estado.eco.edificios.find((b) => b.tipo === 'puerto' && b.obra <= 0); let sitio: { x: number; y: number } | null = null;
+  if (pu) for (let k = 0; k < 60 && !sitio; k++) { const a = k * 2.4, rr = 1.8 + k * 0.08, x = pu.x + 1 + Math.cos(a) * rr, y = pu.y + 1 + Math.sin(a) * rr; if (transitable(x, y) && !MAR.navegable(M.tipoEn(x, y))) sitio = { x, y }; }
+  if (!sitio && c) sitio = frenteCastillo(c, 2.6);
+  if (sitio) { r.x = sitio.x; r.y = sitio.y; }
+  desembarcar(r.x, r.y, true);
+  m.casco = BRY.casco(BRY.TRAS_NAUFRAGIO, E.eraDe(estado.eco)); cascoVisto = BRY.TRAS_NAUFRAGIO;
+  avisar(`Tu barco se ha hundido. Os recogen y volvéis a ${pu ? 'puerto' : 'casa'}${n ? `, pero ${n === 1 ? 'una tropa se ha perdido' : `${n} tropas se han perdido`} en el mar` : ''}. El barco se repara solo en puerto.`, 'mal');
+  guardar();
+}
 /** Dibujo de las baterías de costa cercanas (un baluarte de piedra con su cañón). */
 function dibujarBaterias() {
   const s = cam.s;
@@ -13216,6 +13251,7 @@ function actualizarArmada(dt: number) {
     }
   } else for (const k of Object.keys(dano)) { const v = dano[+k] - ARD.vidaMuelle(era) * ARD.REPARA_MUELLE * dt; if (v <= 0) delete dano[+k]; else dano[+k] = v; }
   if (!m.navegando) {
+    cuidarCasco(dt, BRY.REPARA_PUERTO);
     // los barcos atracados defienden el puerto desde su amarre
     if (asaltantes.length && muelles.length) (m.flota ?? []).slice(0, ARD.amarres(muelles.length)).forEach((u, i) => {
       const t = (salvaT.get(u.id) ?? 0) - dt;
@@ -13234,7 +13270,7 @@ function actualizarArmada(dt: number) {
   // puerto avanzado: cerca de una isla conquistada, la flota se repara sin volver a casa
   const r = estado.rey, isla = ARD.puertoAvanzado(r.x, r.y, IS.islasCerca(r.x - 400, r.y - 400, r.x + 400, r.y + 400), estado.islas.conquistadas);
   if ((isla?.clave ?? '') !== puertoIsla) { puertoIsla = isla?.clave ?? ''; if (isla && m.unidades.some((u) => u.bando === 'rey' && ARD.esBarco(u.tipo))) avisar(`⚓ Puerto avanzado de ${isla.nombre}: tu flota se repara aquí sin volver a casa.`, 'bien'); }
-  viveresMar(dt, !!isla);
+  viveresMar(dt, !!isla); cuidarCasco(dt, isla ? BRY.REPARA_AVANZADO : 0);
   const enemigos = m.unidades.filter(bombardeable);
   for (const u of m.unidades) {
     if (u.bando !== 'rey' || !ARD.esBarco(u.tipo)) continue;
@@ -13648,6 +13684,8 @@ function actualizarCombate(dt: number) {
       continue;
     }
     if (s.tipo === 'rey-muere' && MZV.dentro()) { estado.mil.rey.muerto = 0; MZV.cerrar(true); continue; } // v0.99.410: dentro no se pierde la corona: te sacan a rastras
+    if (s.tipo === 'naufragio') { naufragar(); continue; } // C002
+    if (s.tipo === 'rey-muere' && estado.mil.navegando) { const n = perderAbordo(); if (n) avisar(`Sin su Rey, ${n === 1 ? 'una tropa de a bordo no vuelve' : `${n} tropas de a bordo no vuelven`}.`, 'mal'); } // C011
     if (s.tipo === 'agotada') { A.sonar('objetivo', 0.6, 800); if (estado.logros.capturas < 2) avisar(s.texto); continue; }
     if (s.tipo === 'escapa') A.sonar('derrota', 0.5, 800);
     if (s.tipo === 'botin') { estado.logros.campamentos++; hazana('campamento'); A.sonar('botin'); encargo('campamento'); if (s.desde) soltarCofre(s.desde.x, s.desde.y, DR.rarezaCofre('campamento', s.rareza ?? 1, Math.random()), 'campamento'); }
