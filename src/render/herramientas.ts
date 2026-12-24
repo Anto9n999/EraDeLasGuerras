@@ -26,3 +26,5 @@ export function iconoHerramienta(q: 'hacha' | 'pico', nivel: number): string {
   const c = document.createElement('canvas'); c.width = c.height = 44; const g = c.getContext('2d')!; g.imageSmoothingEnabled = false; g.translate(22, 22); g.rotate(-Math.PI / 4); g.drawImage(spriteHerramienta(q, nivel), -20, -21, 40, 40);
   u = c.toDataURL(); iconos.set(k, u); return u;
 }
+/** <img> tumbado, tal como se dibujó: a 16, 32, 48 o 64 exactos (para las casillas grandes; girado 45° los píxeles salen torcidos) */
+export const imgHerramienta = (q: 'hacha' | 'pico', nivel: number, tam = 64) => `<img class="px-obj" src="${spriteHerramienta(q, nivel).toDataURL()}" alt="" width="${tam}" height="${tam}">`;

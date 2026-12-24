@@ -60,7 +60,8 @@ import * as AN from './juego/andar';
 import * as RPG from './juego/rpg';
 import * as EQ from './juego/equipoRey';
 import { imgEscudo, spriteEscudo } from './render/escudos';
-import { iconoHerramienta, spriteHerramienta, PUNO } from './render/herramientas';
+import * as PMN from './interfaz/piezas';
+import { iconoHerramienta, imgHerramienta, spriteHerramienta, PUNO } from './render/herramientas';
 import * as HRR from './juego/herramientas';
 import * as BAS from './juego/bosqueAserradero';
 import { arbolVisto } from './tres/arbolSuelto';
@@ -16825,6 +16826,10 @@ function usarObjeto(id: FL.IdItem) {
 const consumibles = () => FL.IDS_ITEMS.filter((id) => FL.USO[id] && FL.ITEMS[id].tipo !== 'mejora' && FL.cuantos(estado.mochila, id) > 0);
 function abrirMochila() { if (bloqueada('mochila')) return; firmaMochila = ''; pintarMochila(); $('dlg-mochila').hidden = false; A.sonar('menu-abrir'); }
 function cerrarMochila() { $('dlg-mochila').hidden = true; }
+/** casilla elegida en cada apartado de la mochila */
+const selMoch: Record<string, string> = {};
+/** el dibujo del objeto a escala entera (32, 64, 96) */
+const imgObjeto = (id: FL.IdItem, tam = 64) => imgItem(id, `<img src="${iconoUI(ICO_TIPO_ITEM[FL.ITEMS[id].tipo])}" alt="">`, tam);
 function pintarMochila() {
   const ahora = RLJ.ahora();
   const ef = (Object.keys(FL.NOMBRE_EFECTO) as FL.IdEfecto[]).filter((k) => FL.activo(estado.efectos, k, ahora)).map((k) => `${FL.NOMBRE_EFECTO[k]} ${Math.ceil(((estado.efectos[k] ?? 0) - ahora) / 1000)} s`);
@@ -16832,26 +16837,37 @@ function pintarMochila() {
   if (firma === firmaMochila) return;
   firmaMochila = firma;
   const inv = (t: FL.TipoItem[]) => FL.IDS_ITEMS.filter((id) => t.includes(FL.ITEMS[id].tipo) && FL.cuantos(estado.mochila, id) > 0);
-  const fila = (id: FL.IdItem) => { const d = FL.ITEMS[id], u = FL.USO[id]; return `<div class="carta"><div class="quien">${d.icono} <b>${d.nombre}</b> ×${FL.cuantos(estado.mochila, id)} ${u ? `<button class="mini primario" data-uso="${id}">Usar</button>` : ''}</div><div class="nota">${d.desc}</div></div>`; };
+  /** casillas de un apartado y, arriba, la ficha de la elegida (la primera si no se ha pulsado ninguna) */
+  const conFicha = (k: string, l: (PMN.Casilla & { id: string; ficha: () => string })[], vacio: string) => { const s = l.find((x) => x.id === selMoch[k]) ?? l[0]; return (s ? s.ficha() : PMN.fichaDe('', 'Vacía', '', vacio)) + PMN.rejilla(l.map((x) => ({ ...x, sel: x === s, data: `data-cas="${k}:${x.id}"` })), 18); };
+  const objetos = (l: FL.IdItem[]) => l.map((id) => { const d = FL.ITEMS[id], n = FL.cuantos(estado.mochila, id); return { id, img: imgObjeto(id), n, titulo: d.nombre, ficha: () => PMN.fichaDe(imgObjeto(id, 96), d.nombre, `Tienes ${n}`, d.desc, FL.USO[id] ? `<button class="mini primario" data-uso="${id}">Usar</button>` : '') }; });
   // a la vista, lo que se puede preparar o de lo que ya se tiene algo (si no hay nada, las tres primeras)
   const conAlgo = (r: (typeof FL.RECETAS)[number]) => Object.keys(r.ingredientes).some((k) => FL.cuantos(estado.mochila, k as FL.IdItem) > 0), nada = !FL.RECETAS.some(conAlgo);
   const rec = conResto('cocina', FL.RECETAS.map((r, i): [boolean, string] => {
     const d = FL.ITEMS[r.id], no = motivoLugar(r) ?? FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r);
-    const ing = Object.entries(r.ingredientes).map(([k, n]) => `${FL.ITEMS[k as FL.IdItem].icono} ${FL.ITEMS[k as FL.IdItem].nombre} ${FL.cuantos(estado.mochila, k as FL.IdItem)}/${n}`.trim()).join(', ');
-    return [nada ? i < 3 : conAlgo(r), `<div class="carta"><div class="quien">${d.icono} <b>${d.nombre}</b> <span class="nota">${FL.NOMBRE_LUGAR[r.lugar]}</span> <button class="mini ${no ? '' : 'primario'}" data-hacer="${r.id}" ${no ? 'disabled' : ''} title="${no ?? ''}">Preparar${r.oro ? ` (${r.oro} oro)` : ''}</button></div><div class="nota">${ing} · ${d.desc}</div></div>`];
+    return [nada ? i < 3 : conAlgo(r), PMN.receta(imgObjeto(r.id), d.nombre, `${d.desc} ${FL.NOMBRE_LUGAR[r.lugar]}`, `<button class="mini ${no ? '' : 'primario'}" data-hacer="${r.id}" ${no ? 'disabled' : ''} title="${no ?? ''}">Preparar${r.oro ? ` (${r.oro} oro)` : ''}</button>`,
+      Object.entries(r.ingredientes).map(([k, n]) => PMN.pide(imgObjeto(k as FL.IdItem, 32), FL.ITEMS[k as FL.IdItem].nombre, FL.cuantos(estado.mochila, k as FL.IdItem), n)).join(''))];
   }), 'recetas de las que aún no tienes nada');
   const eq = estado.equipo, pico = MI.mejorPico(eq), madera = estado.eco.rec.madera;
-  const picosHtml = conResto('picos', MI.PICOS.map((p): [boolean, string] => { const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p); const rec = p.receta.map((r) => `${MI.MINERALES[r.mineral!].nombre} ${MI.tiene(eq, r.mineral!)}/${r.n}`).join(', '); return [dur > 0 || !no || p.nivel <= pico.nivel + 1 || (eq.reserva?.[p.nivel] ?? 0) > 0, `<div class="carta"><div class="quien"><span style="color:${p.color}">⛏</span> <b>${p.nombre}</b> (mina hasta nivel ${p.nivel}: ${MI.NOMBRE_TIER[p.nivel]}) ${dur > 0 ? `<span class="nota">durabilidad ${dur}/${p.durabilidad}</span>` : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`}</div>${dur > 0 ? '' : `<div class="nota">${[p.madera ? p.madera + ' madera' : '', rec].filter(Boolean).join(', ')}</div>`}${true ? `<div class="nota">Picos de minero (uno por minero de tus edificios de mina): <b>${eq.reserva?.[p.nivel] ?? 0}</b> <button class="mini" data-minero="${p.nivel}" data-n="1" ${MI.motivoNoCrearMineros(eq, madera, p, 1) ? 'disabled' : ''}>+1</button> <button class="mini" data-minero="${p.nivel}" data-n="5" ${MI.motivoNoCrearMineros(eq, madera, p, 5) ? 'disabled' : ''}>+5</button></div>` : ''}</div>`]; }), 'picos mejores más adelante');
-  const mins = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).map((k) => { const n = OFR.nivelQuePideMineral(k, estado.ciudad?.nivel ?? 1); return `${imgMineral(k)} ${MI.MINERALES[k].nombre} ×${eq.minerales[k]}${n ? ` <small title="Lo pide la ofrenda del castillo de nivel ${n}">📜${n}</small>` : ''}`; }).join(' · ');
+  const picosHtml = conResto('picos', MI.PICOS.map((p): [boolean, string] => {
+    const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p), res = eq.reserva?.[p.nivel] ?? 0;
+    const mas = (n: number) => `<button class="mini" data-minero="${p.nivel}" data-n="${n}" ${MI.motivoNoCrearMineros(eq, madera, p, n) ? 'disabled' : ''}>+${n}</button>`;
+    return [dur > 0 || !no || p.nivel <= pico.nivel + 1 || res > 0, PMN.receta(imgHerramienta('pico', p.nivel), p.nombre, `Pica minerales hasta el nivel ${p.nivel} (${MI.NOMBRE_TIER[p.nivel].toLowerCase()})${dur > 0 ? PMN.barra(dur / p.durabilidad, PMN.tonoDe(dur / p.durabilidad), `${dur}/${p.durabilidad}`) : ''}`,
+      dur > 0 ? '<span></span>' : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`,
+      (p.madera ? PMN.pide('🪵', 'Madera', Math.floor(madera), p.madera) : '') + p.receta.map((r) => PMN.pide(imgMineral(r.mineral!, 32), MI.MINERALES[r.mineral!].nombre, MI.tiene(eq, r.mineral!), r.n)).join('') + `<span title="Uno por minero de tus edificios de mina">Para tus mineros: <b>${res}</b> ${mas(1)} ${mas(5)}</span>`)];
+  }), 'picos mejores más adelante');
+  const mins = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).sort((a, b) => MI.MINERALES[a].tier - MI.MINERALES[b].tier).map((id) => {
+    const m = MI.MINERALES[id], n = OFR.nivelQuePideMineral(id, estado.ciudad?.nivel ?? 1);
+    return { id, img: imgMineral(id, 64), n: eq.minerales[id], titulo: m.nombre + (n ? `: lo pide la ofrenda del castillo de nivel ${n}` : ''), marca: n ? String(n) : undefined, ficha: () => PMN.fichaDe(imgMineral(id, 96), m.nombre, `${MI.NOMBRE_TIER[m.tier]} · tienes ${eq.minerales[id]}`, `Se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}.${n ? ` Guárdalo: lo pide la ofrenda del castillo de nivel ${n}.` : ''}`) };
+  });
   const ing = inv(['ingrediente']), usables = inv(['comida', 'pocion', 'mejora']);
-  const I = iconoUI, hechas = (estado.eco.recetario ?? []).length, nMin = Object.values(eq.minerales).reduce((a, b) => a + (b > 0 ? 1 : 0), 0), listas = FL.RECETAS.filter((r) => !(motivoLugar(r) ?? FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r))).length;
+  const I = iconoUI, hechas = (estado.eco.recetario ?? []).length, listas = FL.RECETAS.filter((r) => !(motivoLugar(r) ?? FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r))).length;
   const L: Apartado[] = [
-    { id: 'objetos', ico: I('mochila'), nombre: 'Objetos', dato: `${usables.reduce((a, id) => a + FL.cuantos(estado.mochila, id), 0)} para usar`, html: () => `<h3>Platos, pociones y mejoras</h3><p class="nota">${ef.length ? 'Efectos activos: ' + ef.join(' · ') : 'Sin efectos activos.'}</p>${usables.length ? usables.map(fila).join('') : '<p class="vacio">Nada todavía: prepara algo en «Cocina y pociones».</p>'}` },
-    { id: 'ingredientes', ico: I('hoja'), nombre: 'Ingredientes', dato: `${ing.length} clases`, html: () => `<h3>Ingredientes</h3><p class="nota">Recoge plantas con E y caza animales; después cocina y prepara pociones.</p>${ing.length ? `<div class="rejilla-obj">${ing.map((id) => `<div class="obj" title="${esc(FL.ITEMS[id].desc)}"><span>${FL.ITEMS[id].icono}</span><b>${FL.ITEMS[id].nombre}</b><small>×${FL.cuantos(estado.mochila, id)}</small></div>`).join('')}</div>` : '<p class="vacio">Vacía: recoge plantas (E) y caza animales.</p>'}` },
-    { id: 'cocina', ico: I('frasco'), nombre: 'Cocina y pociones', dato: listas ? `${listas} listas para hacer` : `${FL.RECETAS.length} recetas`, ojo: listas > 0, html: () => `<h3>Cocina y pociones</h3><p class="nota">Oro ${Math.floor(estado.eco.rec.oro)}.</p>${rec}` },
+    { id: 'objetos', ico: I('mochila'), nombre: 'Objetos', dato: `${usables.reduce((a, id) => a + FL.cuantos(estado.mochila, id), 0)} para usar`, html: () => `${ef.length ? `<p class="nota">Efectos activos: ${ef.join(' · ')}</p>` : ''}${conFicha('obj', objetos(usables), 'Aquí van los platos y las pociones. Prepáralos en «Cocina y pociones».')}` },
+    { id: 'ingredientes', ico: I('hoja'), nombre: 'Ingredientes', dato: `${ing.length} clases`, html: () => conFicha('ing', objetos(ing), 'Recoge plantas con E y caza animales; con eso se cocina.') },
+    { id: 'cocina', ico: I('frasco'), nombre: 'Cocina y pociones', dato: listas ? `${listas} listas para hacer` : `${FL.RECETAS.length} recetas`, ojo: listas > 0, html: () => rec },
     { id: 'recetario', ico: I('libro'), nombre: 'Recetario del reino', dato: `${hechas}/${RR.NUM_RECETAS}`, html: () => recetarioHtml() },
-    { id: 'minerales', ico: I('monedas'), nombre: 'Minerales', dato: `${nMin} clases`, html: () => `<h3>Minerales</h3><p class="nota">${Object.keys(eq.vistos ?? {}).length}/${MI.IDS_MINERALES.length} minerales conocidos.</p>${mins ? `<p class="nota">${mins}</p>` : '<p class="vacio">Sin minerales: busca yacimientos y cuevas.</p>'}` },
-    { id: 'picos', ico: I('pico'), nombre: 'Herramientas', dato: `${hachaRey().nombre} y ${pico.nombre.toLowerCase()}`, html: () => `${hachasHtml()}<h3>Picos</h3><p class="nota">Pico en uso: <b>${pico.nombre}</b>. Pulsa E junto a un yacimiento descubierto para picar (necesitas un pico de nivel igual o mayor que el mineral).</p>${picosHtml}` },
+    { id: 'minerales', ico: I('monedas'), nombre: 'Minerales', dato: `${mins.length} clases`, html: () => `${conFicha('min', mins, 'Busca yacimientos y cuevas, y pica con E.')}<p class="nota">Conoces ${Object.keys(eq.vistos ?? {}).length} de ${MI.IDS_MINERALES.length} minerales. El número en rojo es el nivel de castillo que lo pide.</p>` },
+    { id: 'picos', ico: I('pico'), nombre: 'Herramientas', dato: `${hachaRey().nombre} y ${pico.nombre.toLowerCase()}`, html: () => `${hachasHtml()}<h3>Picos</h3><p class="nota">En uso: <b>${pico.nombre}</b>. Pulsa E junto a un yacimiento para picar.</p>${picosHtml}` },
   ];
   morfo($('mochila-cuerpo'), apartados('moch', L, aptMoch)); aligerar('mochila-cuerpo', aptMoch);
 }
@@ -16859,7 +16875,7 @@ function pintarMochila() {
 function hachasHtml() {
   const m = manoRey(), t = estado.equipo.hacha ?? 0;
   return `<h3>En la mano</h3><div class="manos">${HRR.MANOS.map((q) => `<button class="${q === m ? 'primario' : ''}" data-mano="${q}"><img src="${iconoMano(q)}" alt="">${HRR.NOMBRE_MANO[q]}</button>`).join('')}</div><p class="nota"><span class="con-teclado">También con la tecla C. </span>Con la herramienta en la mano, el golpe tala o pica; si se acerca un enemigo, el Rey saca el arma solo.</p>
-    <h3>Hachas</h3>${HRR.HACHAS.filter((h) => h.nivel >= t && h.nivel <= t + 2).map((h) => { const no = HRR.motivoNoHacha(t, h, (c) => E.puedePagar(estado.eco, c)); return `<div class="carta"><div class="quien"><img src="${iconoHerramienta('hacha', h.nivel)}" alt="" style="width:30px;height:30px"> <b>${h.nombre}</b> ${h.nivel === t ? '<span class="nota">la tuya</span>' : `<button class="mini ${no ? '' : 'primario'}" data-hacha="${h.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`}</div><div class="nota">${h.golpes} golpes por árbol · ${h.madera} de madera · semilla ${Math.round(h.semilla * 100)} %${h.nivel === t ? '' : ` · cuesta ${textoCoste(h.coste)}`}</div></div>`; }).join('')}`;
+    <h3>Hachas</h3>${HRR.HACHAS.filter((h) => h.nivel >= t && h.nivel <= t + 2).map((h) => { const no = HRR.motivoNoHacha(t, h, (c) => E.puedePagar(estado.eco, c)); return PMN.receta(imgHerramienta('hacha', h.nivel), h.nombre, `${h.golpes} golpes por árbol · ${h.madera} de madera · semilla ${Math.round(h.semilla * 100)} %`, h.nivel === t ? '<small>La tuya</small>' : `<button class="mini ${no ? '' : 'primario'}" data-hacha="${h.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`, h.nivel === t ? '' : `<span>Cuesta ${textoCoste(h.coste)}</span>`); }).join('')}`;
 }
 const iconoMano = (q: HRR.Mano) => { const a = estado.reino.equipo.arma ?? estado.reino.equipo.corta; return q === 'hacha' ? iconoHerramienta('hacha', hachaRey().nivel) : q === 'pico' ? iconoHerramienta('pico', MI.mejorPico(estado.equipo).nivel) : a && AR2.PIEZA_REY[a] ? iconoPieza(a) : iconoHab('atacar'); };
 /** v0.93: recetario del reino: las hechas y las 4 siguientes, con lo que piden. */
@@ -16871,9 +16887,9 @@ function recetarioHtml() {
   const vis = RR.RECETAS_REINO.filter((r) => hechas.has(r.id) || sig++ < 4), hechasH = vis.filter((r) => hechas.has(r.id)).map((r) => `<span class="ok">✔ ${RR.ICONO[r.mejora]} ${r.nombre}: ${r.desc}</span>`).join('');
   const filas = vis.filter((r) => !hechas.has(r.id)).map((r) => {
     const f = RR.falta(r, reg, estado.mochila, estado.eco.rec.oro), puede = RR.completa(f), it = FL.ITEMS[r.extra[0]];
-    const pide = [...Object.entries(r.plantas).map(([p, n]) => `${ok((reg[p] ?? 0) >= n)}${nom(p)}${FL.PLANTAS[p].est ? ' (' + FL.PLANTAS[p].est!.map((e) => CL.NOMBRE_ESTACION[e].toLowerCase()).join('/') + ')' : ''} ${Math.min(n, reg[p] ?? 0)}/${n}</span>`), `${ok(!f.extra)}${it.icono} ${it.nombre} ${Math.min(r.extra[1], FL.cuantos(estado.mochila, r.extra[0]))}/${r.extra[1]}</span>`];
-    const lleva = pide.filter((q) => q.includes('var(--bien)')).length, k = 'rec-' + r.id;
-    return `<div class="carta receta"><div class="quien">${RR.ICONO[r.mejora]} <span><b>${r.nombre}</b><br><small>${r.desc}</small></span> <button class="mini ${puede ? 'primario' : ''}" data-rr="${r.id}" ${puede ? '' : 'disabled'}>Preparar (${r.oro} oro)</button></div><details class="plegable mas" data-k="${k}" ${seccionesAbiertas.has(k) ? 'open' : ''}><summary>Ingredientes: tienes ${lleva} de ${pide.length}</summary><div class="nota">${pide.join('<br>')}</div></details></div>`;
+    const lista = [...Object.entries(r.plantas).map(([p, n]) => `${ok((reg[p] ?? 0) >= n)}${nom(p)}${FL.PLANTAS[p].est ? ' (' + FL.PLANTAS[p].est!.map((e) => CL.NOMBRE_ESTACION[e].toLowerCase()).join('/') + ')' : ''} ${Math.min(n, reg[p] ?? 0)}/${n}</span>`), `${ok(!f.extra)}${imgObjeto(r.extra[0], 32)} ${it.nombre} ${Math.min(r.extra[1], FL.cuantos(estado.mochila, r.extra[0]))}/${r.extra[1]}</span>`];
+    const lleva = lista.filter((q) => q.includes('var(--bien)')).length, k = 'rec-' + r.id;
+    return PMN.receta(imgObjeto(r.extra[0]), r.nombre, r.desc + PMN.barra(lleva / lista.length, 'bien', `${lleva} de ${lista.length}`), `<button class="mini ${puede ? 'primario' : ''}" data-rr="${r.id}" ${puede ? '' : 'disabled'}>Preparar (${r.oro} oro)</button>`, `<details class="plegable mas" data-k="${k}" ${seccionesAbiertas.has(k) ? 'open' : ''}><summary>Ingredientes</summary><div class="nota">${lista.join('<br>')}</div></details>`);
   }).join('');
   return `<h3>📖 Recetario del reino <small>(${hechas.size}/${RR.NUM_RECETAS})</small></h3><p class="nota">Cada receta se prepara una vez y su mejora dura para siempre. Cada planta que recoges deja una muestra.</p><div class="recetas">${filas}</div>${pliegue('rec-hechas', `Preparadas (${hechas.size})`, hechasH && `<div class="req-cast">${hechasH}</div>`)}`;
 }
@@ -16886,6 +16902,7 @@ $('b-fama').addEventListener('click', abrirFama); // v0.99.355
 $('dlg-mochila').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
   { const a = pulsado('moch', t); if (a) { aptMoch = a; firmaMochila = ''; pintarMochila(); $('mochila-cuerpo').querySelector('section')!.scrollTop = 0; A.sonar('clic'); return; } }
+  { const [k, id] = t.closest<HTMLElement>('[data-cas]')?.dataset.cas?.split(':') ?? []; if (k) { selMoch[k] = id; firmaMochila = ''; pintarMochila(); A.sonar('clic'); return; } }
   const mn = t.closest<HTMLElement>('[data-minero]');
   if (mn) { const p = MI.PICOS[+mn.dataset.minero!], n = +mn.dataset.n!; if (!MI.motivoNoCrearMineros(estado.equipo, estado.eco.rec.madera, p, n)) { estado.eco.rec.madera -= p.madera * n; MI.craftearMineros(estado.equipo, p, n); A.sonar('entrenar', 0.6); avisar(`⛏ ${n} × ${p.nombre} para mineros.`, 'bien'); firmaMochila = ''; pintarMochila(); guardar(); } return; }
   const mo = t.closest<HTMLElement>('[data-mano]'); if (mo) { cambiarMano(mo.dataset.mano as HRR.Mano); firmaMochila = ''; pintarMochila(); guardar(); return; }
