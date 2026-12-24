@@ -4,14 +4,15 @@ import { PIEZAS_REY } from '../../juego/arsenalRey';
 import { ESCUDOS } from '../../juego/equipoRey';
 import { IDS_ITEMS, ITEMS } from '../../juego/flora';
 import { HACHAS } from '../../juego/herramientas';
-import { PICOS } from '../../juego/minerales';
+import { RAREZAS } from '../../juego/rarezas';
+import { IDS_MINERALES, PICOS } from '../../juego/minerales';
 import { EQUIPO } from '../../juego/heroes';
 import { medidaExacta, obraDe, vistaPieza } from './indice';
 import { GESTOS_DIB } from './gestos';
 import type { Lado, Obra } from './obra';
 
 /** Las listas reales del juego: lo que se añada a ellas entra solo en la prueba. */
-const TODOS = [...new Set([...PIEZAS_REY.map((p) => p.id), ...Object.keys(EQUIPO), ...ESCUDOS.map((e) => e.id), ...ARMAS_MAZ.map((a) => a.id), ...IDS_ITEMS.filter((id) => ITEMS[id].tipo !== 'ingrediente'), ...GESTOS_DIB.map((g) => 'hab_' + g), ...HACHAS.map((h) => 'hacha_n' + h.nivel), ...PICOS.map((q) => 'pico_n' + q.nivel), ...[0, 1, 2, 3].flatMap((r) => [`cofre_${r}`, `cofre_${r}_abierto`])])];
+const TODOS = [...new Set([...PIEZAS_REY.map((p) => p.id), ...Object.keys(EQUIPO), ...ESCUDOS.map((e) => e.id), ...ARMAS_MAZ.map((a) => a.id), ...IDS_ITEMS.filter((id) => ITEMS[id].tipo !== 'ingrediente'), ...IDS_MINERALES.map((m) => 'min_' + m), ...Object.keys(RAREZAS).map((r) => 'rareza_' + r), ...GESTOS_DIB.map((g) => 'hab_' + g), ...HACHAS.map((h) => 'hacha_n' + h.nivel), ...PICOS.map((q) => 'pico_n' + q.nivel), ...[0, 1, 2, 3].flatMap((r) => [`cofre_${r}`, `cofre_${r}_abierto`])])];
 function pega(o: Obra | null, id: string): string | null {
   if (!o) return `${id}: sin dibujo`;
   if (o.fuera) return `${id}: cortado (${o.fuera} píxeles fuera)`;

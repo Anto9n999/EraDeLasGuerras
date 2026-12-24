@@ -173,7 +173,6 @@ import * as ZN from './juego/zonas';
 import * as SL from './juego/sellosLibro'; // v0.99.356: bestiario vivo
 import * as CLZ from './juego/colecciones'; // v0.99.363: colecciones por zona
 import * as RZ from './juego/rarezas'; // v0.99.363: rarezas del momento
-import { spriteRareza } from './render/rarezas';
 import * as JB from './juego/jefesBioma'; // v0.99.362: jefes únicos por bioma
 import * as CNC from './juego/conciencia';
 import * as RV from './juego/rival'; // v0.99.369: el Rey Rival
@@ -384,7 +383,7 @@ import * as ASLT from './juego/asaltoCiudad'; // v0.99.194
 import * as FED from './juego/fichaEdificio'; // v0.99.195
 import * as EG from './juego/eventosGlobales';
 import { crearCastillos, spriteCastillo, castilloDe } from './render/castillos';
-import { spriteMineral, imgMineral } from './render/minerales';
+import { imgMineral } from './render/minerales';
 import { imgItem, spriteItem } from './render/itemsPixel';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
@@ -10109,8 +10108,8 @@ function tickColecciones() {
   for (const h of CLZ.nuevos(listasColeccion(), (k) => DS.sabe(estado.descubierto, k), estado.colec)) {
     estado.colec[CLZ.claveHito(h.z, h.c, h.u)] = 1; const oro = CLZ.oroHito(h.z, h.u); estado.eco.rec.oro += oro;
     A.sonar('victoria', 0.7);
-    avisar(h.u === 0 ? `Colección: conoces la mitad de la ${CLZ.NOMBRE_CAT[h.c]} de ${LUG.NOMBRE_ZONA[h.z]} (${h.n}/${h.total}). Premio: ${oro} de oro.`
-      : `Colección completa: ${CLZ.NOMBRE_CAT[h.c]} de ${LUG.NOMBRE_ZONA[h.z]}. ${oro} de oro y, para siempre, +${Math.round(CLZ.BONO[h.c] * 100)} % de ${CLZ.TEXTO_BONO[h.c]} en esa zona.`, 'bien');
+    avisar(h.u === 0 ? `Colección de ${CLZ.NOMBRE_CAT[h.c]}: ya conoces ${h.n} de ${h.total} en ${LUG.NOMBRE_ZONA[h.z]}. Premio: ${oro} de oro.`
+      : `Colección completa: ${CLZ.NOMBRE_CAT[h.c]} en ${LUG.NOMBRE_ZONA[h.z]}. ${oro} de oro y, para siempre, +${Math.round(CLZ.BONO[h.c] * 100)} % de ${CLZ.TEXTO_BONO[h.c]} en esa zona.`, 'bien');
   }
 }
 function seccionColecciones() {
@@ -10144,9 +10143,9 @@ function dibujarRareza() {
   ctx.save();
   if (d.brillo) { const g = ctx.createRadialGradient(sx, sy - oy - 5 * k, 0, sx, sy - oy - 5 * k, 16 * k); g.addColorStop(0, d.brillo + 'aa'); g.addColorStop(1, d.brillo + '00'); ctx.fillStyle = g; ctx.fillRect(sx - 16 * k, sy - oy - 21 * k, 32 * k, 32 * k); }
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.5 * k, 0, 0, Math.PI * 2); ctx.fill();
-  const sp = spriteRareza(rareza.id); ctx.imageSmoothingEnabled = false;
+  const md = medidaExacta(24 * k), sp = lienzoObjeto('rareza_' + rareza.id, md.L)!; ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = Math.min(1, (rareza.hasta - performance.now()) / 3000); // se desvanece al irse
-  ctx.drawImage(sp, Math.round(sx - 6 * k), Math.round(sy - oy - 10 * k), Math.round(12 * k), Math.round(10 * k)); ctx.restore();
+  ctx.drawImage(sp, Math.round(sx - md.t / 2), Math.round(sy - oy - md.t * 0.94), md.t, md.t); ctx.restore();
 }
 function panelCartografo() {
   const era = E.eraDe(estado.eco), v = valorCarto(), z = zonasSinVender(), oro = CG.precioMapas(z, era, v);
@@ -20679,15 +20678,16 @@ function yacimientosConocidos(): MN.Yacimiento[] {
   }
   return yacConocidos;
 }
-function yacSprite(kind: MN.KindMina) { return spriteMineral(kind); } // v0.99.23: dibujo propio de cada mineral
 function dibujarYacimiento(y: MN.Yacimiento) {
   const sab = DS.sabe(estado.descubierto, y.clave);
   const [sx, sy] = aPantalla(cam, y.x + 0.5, y.y + 1), s = cam.s;
   if (sx < -s || sy < -s || sx > cam.W + s || sy > cam.H + s) return;
   const agot = MN.quedan(estado.minas, y) <= 0;
   if (!sab) return; // sin descubrir no se ve
+  const m = medidaExacta(s * 1.7), im = lienzoObjeto('min_' + y.kind, m.L); if (!im) return;
+  ctx.imageSmoothingEnabled = false; ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(sx, sy - m.t * 0.04, m.t * 0.42, m.t * 0.1, 0, 0, Math.PI * 2); ctx.fill();
   ctx.globalAlpha = agot ? 0.45 : 1;
-  ctx.drawImage(yacSprite(y.kind), Math.round(sx - s * 0.6), Math.round(sy - s * 1.1), Math.round(s * 1.2), Math.round(s * 1.2));
+  ctx.drawImage(im, Math.round(sx - m.t / 2), Math.round(sy - m.t * 0.94), m.t, m.t);
   ctx.globalAlpha = 1;
 }
 /** Yacimiento descubierto y libre junto a la casilla (x, y); o un motivo de error. */
