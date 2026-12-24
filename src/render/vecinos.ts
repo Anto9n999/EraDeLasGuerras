@@ -5,6 +5,7 @@ import { persona, type Obra, type Persona, type Util } from './personas';
 import { fichaVecino, NUM_HABITANTES } from './sprites';
 import { Modelo } from './cuerpos';
 import { tono } from './criaturas';
+import { encarga, recoge } from './figuras/adelanto';
 import type { Oficio } from '../juego/habitantes';
 
 /** píxeles por casilla de dibujo: los mayores se ven a 0,85 de su tamaño y los niños a 0,66, así que en la vista de cerca (3 por casilla) salen casi 1 a 1 */
@@ -103,8 +104,12 @@ const num = (v: number) => ((v % NUM_HABITANTES) + NUM_HABITANTES) % NUM_HABITAN
 /** De pie o andando (16×VECINO_H casillas). paso 0-3 = andando; -1 = quieto, y respira. */
 export function vecino(v: number, dir: number, paso: number, ropa: Vestir = 'nada', nino = false): HTMLCanvasElement {
   v = num(v); const fr = paso < 0 ? ((performance.now() / 700 + v * 0.37) % 2 < 1 ? 0 : 4) : ORDEN[paso & 3];
-  return guarda(`${v}|${ropa}|${dir}|${fr}|${nino ? 1 : 0}`, () => persona(vestido(fichaVecino(v), ropa), dir, fr, nino ? Z_NINO : Z_MAYOR, undefined, VECINO_H - 16));
+  const p = `${v}|${ropa}|${dir}|${fr}|${nino ? 1 : 0}`; return guarda(p, () => { const q = `v${v}|${ropa}|${nino ? 1 : 0}`, c = recoge(q, p) ?? sacaVecino(p); encarga(q, vistasDe(v, ropa, nino, p), 0); return c; });
 }
+/** dibuja al vecino de esa ficha (también desde el hilo que adelanta las figuras) */
+export function sacaVecino(p: string): HTMLCanvasElement { const [v, ropa, dir, fr, n] = p.split('|'); return persona(vestido(fichaVecino(+v), ropa as Vestir), +dir, +fr, n === '1' ? Z_NINO : Z_MAYOR, undefined, VECINO_H - 16); }
+/** todas sus vistas menos la que ya se tiene: primero las del lado al que mira */
+const vistasDe = (v: number, ropa: Vestir, nino: boolean, ya: string) => { const d0 = +ya.split('|')[2]; return [0, 1, 2, 3].sort((a, b) => +(b === d0) - +(a === d0)).flatMap((d) => [0, 1, 2, 3, 4].map((f) => `${v}|${ropa}|${d}|${f}|${nino ? 1 : 0}`)).filter((k) => k !== ya); };
 /** los cuatro tiempos, con pausa arriba y abajo para que el golpe pese */
 const TIEMPOS = [0, 0, 1, 2, 2, 3];
 /** Trabajando (OBRA_W×OBRA_H casillas, centro en 17 y pies en la fila 25), mirando a la derecha o a la izquierda. `t` = milisegundos. */

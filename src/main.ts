@@ -87,7 +87,7 @@ import { reyHD, type AspectoHD } from './render/reyHD';
 import { calentarRey, fichaRey, fotoRey, PIES as PIES_REY, type AnimRey, type ReyFig } from './render/figuras/rey';
 import { deco, crearTodo, rey as spritesRey, PIELES_REY, TS, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as VEC from './render/vecinos';
-import { figuraReySaurio } from './render/figuras/indice';
+import { figuraReySaurio, anticipa } from './render/figuras/indice';
 import * as CRR from './render/figuras/carros';
 import { flotaEnAgua } from './render/figuras/barcos';
 import { barcoRey, calentarBarco, BR_H, BR_W } from './render/figuras/barcoRey';
@@ -6418,6 +6418,12 @@ const deRato = new Map<string, { t: number; v: unknown }>();
 function cadaRato<X>(id: string, f: () => X): X {
   const g = deRato.get(id), ahora = performance.now(); if (g && ahora - g.t < 200) return g.v as X;
   const v = f(); deRato.set(id, { t: ahora, v }); return v;
+}
+/** quien está en el mapa (o viene en la próxima horda) se dibuja en otro hilo antes de que se le vea; primero, lo más cerca de la vista */
+function anticiparFiguras() {
+  const pide = (u: { tipo: string; var?: number; reySaurio?: boolean }, prio: number) => { const v = HO.variante(u.var); if (u.reySaurio) anticipa('rey', prio); anticipa('u:' + u.tipo, prio); if (v) anticipa(`c:${v.clan.id}:${v.papel.id}`, prio); };
+  for (const u of estado.mil.unidades) { const d = Math.max(Math.abs(u.x - cam.x), Math.abs(u.y - cam.y)); if (d < 90) pide(u, d < 30 ? 3 : 2); }
+  const h = estado.mil.horda; if (estado.ciudad && h.clan && h.proxima < 40) for (const p of HO.PAPELES) pide({ tipo: p.base, var: HO.CLANES.findIndex((c) => c.id === h.clan) * HO.PAPELES.length + HO.PAPELES.indexOf(p) }, 1);
 }
 /** apuntar esto no puede tocar a la unidad: usarla de molde (Object.create) en cada fotograma hacía lento todo lo que luego la leía */
 interface Antes { u: Unidad; vida: number; x: number; y: number; bando: Unidad['bando']; tipo: Unidad['tipo'] }
@@ -13465,6 +13471,7 @@ function actualizarCombate(dt: number) {
   suministrar(dt);
   MU.reparar(estado.eco, dt); // v0.68: los albañiles arreglan los muros que nadie golpea
   aplicarMando(dt);
+  cadaRato('figuras', anticiparFiguras);
   const antesJ = new Map<number, Antes>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u)); // v0.94: para ver golpes y bajas
   const reyAntesJ = estado.mil.rey.vida;
   C.topeRutas.ms = 2;

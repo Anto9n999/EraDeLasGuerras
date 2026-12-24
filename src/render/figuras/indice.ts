@@ -21,6 +21,7 @@ import { CHIMENEAS_U } from '../maquinas';
 import { pintarTier } from '../paletaTier';
 import { tierMaquina } from '../../juego/tiers';
 import { ZF, sinHundir, conEscala } from './lapiz';
+import { encarga, recoge } from './adelanto';
 import type { Clan, Papel } from '../../juego/hordas';
 
 type Dibuja = (a: Anim, i: number) => HTMLCanvasElement;
@@ -39,13 +40,20 @@ function estela(c: HTMLCanvasElement, arma: Arma, alto: number, ZF: number) {
   else return c;
   g.putImageData(im, 0, 0); return c;
 }
+/** todas las poses distintas, en el orden en que suelen hacer falta */
+const POSES = ['reposo,0', 'reposo,2', ...Array.from({ length: 8 }, (_, i) => 'andar,' + i / 2), 'ataque,0', 'ataque,1', 'ataque,2', 'ataque,3', 'herido,0', 'herido,1', 'muerte,0', 'muerte,1', 'muerte,2', 'muerte,3'];
+/** Los que se pueden pedir por su nombre. */
+const CON_NOMBRE = new Set<string>();
+/** Avisa de que alguien va a salir: sus poses se dibujan en otro hilo, para que al verlo no haya tirón. */
+export function anticipa(k: string, prio = 1) { if (k[0] !== 'u' || CON_NOMBRE.has(k)) encarga(k, POSES, prio); }
 const clave = (a: Anim) => (a === 'estocada' || a === 'mazazo' || a === 'embestida' || a === 'disparo' ? 'ataque' : a);
 /** Los dos dibujos base (quieto y respirando) con todas sus poses detrás. */
-export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8, u = ZF): HTMLCanvasElement[] {
+export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8, u = ZF, nombre = ''): HTMLCanvasElement[] {
   const m = new Map<string, HTMLCanvasElement>();
   const de: Dibuja = (a0, i) => {
     const a = clave(a0), f = a === 'andar' ? Math.floor(i * 2) / 2 : Math.floor(i), k = a + f; let c = m.get(k); if (c) return c;
     if (a === 'reposo' && f % 2) c = de(a, f - 1); // respira en dos tiempos
+    else if (nombre && (c = recoge(nombre, a + ',' + f) ?? undefined)) { /* ya la dibujó el otro hilo */ }
     else {
       c = marcarVis(sinHundir(() => dib(a, a === 'muerte' && f === 3 ? 2 : f)), vis);
       if (a === 'ataque' && f === 1) estela(c, arma, alto, u);
@@ -58,16 +66,16 @@ export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8,
   // el primero no puede ser el mismo lienzo que devuelve «reposo»: quien lo recolorea lo guarda por lienzo
   return [conPoses(copia(de('reposo', 0)), de), conPoses(copia(de('reposo', 2)), de)];
 }
-export const figuraHumana = (t: Traje) => figura((a, i) => dibujarHumano(t, a, i), t.arma, [16, 16]);
-export const figuraSaurio = (t: TrajeSaurio) => figura((a, i) => dibujarSaurio(t, a, i), t.arma, [17, 17]);
-export const figuraMontada = (t: TrajeMontado) => { const j = t.jinete ?? t.saurio ?? t.bruto, e = t.escala ?? 1, r = t.bicho.clase === 'raptor'; return figura((a, i) => dibujarMontado(t, a, i), j ? j.arma : 'ninguna', [22 * e, (j ? (r ? 20 : 21) : 15) * e], j ? 13 : 9, ZF * e); };
+export const figuraHumana = (t: Traje, nombre = '') => figura((a, i) => dibujarHumano(t, a, i), t.arma, [16, 16], 8, ZF, nombre);
+export const figuraSaurio = (t: TrajeSaurio, nombre = '') => figura((a, i) => dibujarSaurio(t, a, i), t.arma, [17, 17], 8, ZF, nombre);
+export const figuraMontada = (t: TrajeMontado, nombre = '') => { const j = t.jinete ?? t.saurio ?? t.bruto, e = t.escala ?? 1, r = t.bicho.clase === 'raptor'; return figura((a, i) => dibujarMontado(t, a, i), j ? j.arma : 'ninguna', [22 * e, (j ? (r ? 20 : 21) : 15) * e], j ? 13 : 9, ZF * e, nombre); };
 
-export const figuraBruta = (b: Bruto) => figura((a, i) => dibujarBruto(b, a, i), b.arma, b.vis ?? [b.alto, b.alto], 9, (b.alto / 16) * (b.Z ?? zDe(b.alto)));
+export const figuraBruta = (b: Bruto, nombre = '') => figura((a, i) => dibujarBruto(b, a, i), b.arma, b.vis ?? [b.alto, b.alto], 9, (b.alto / 16) * (b.Z ?? zDe(b.alto)), nombre);
 
-export const figuraBicho = (b: Bicho) => figura((a, i) => dibujarBicho(b, a, i), 'ninguna', b.vis ?? [b.ancho, b.ancho * 0.6], 5, (b.ancho / 16) * (b.Z ?? zDe(b.ancho)));
-export const figuraFiera = (b: Fiera) => figura((a, i) => dibujarFiera(b, a, i), 'ninguna', b.vis, 5, b.Z ?? 3);
+export const figuraBicho = (b: Bicho, nombre = '') => figura((a, i) => dibujarBicho(b, a, i), 'ninguna', b.vis ?? [b.ancho, b.ancho * 0.6], 5, (b.ancho / 16) * (b.Z ?? zDe(b.ancho)), nombre);
+export const figuraFiera = (b: Fiera, nombre = '') => figura((a, i) => dibujarFiera(b, a, i), 'ninguna', b.vis, 5, b.Z ?? 3, nombre);
 /** Las máquinas llevan la paleta de su tier (bronce, cobre, latón o polar) y dicen dónde tienen las chimeneas, para el vapor. */
-export const figuraMaquina = (t: string, b: Maquina) => { const tier = tierMaquina(t); return figura((a, i) => { const c = dibujarMaquina(b, a, i); if (tier) pintarTier(c, tier); return c; }, 'ninguna', b.vis, 5, b.Z ?? 3); };
+export const figuraMaquina = (t: string, b: Maquina, nombre = '') => { const tier = tierMaquina(t); return figura((a, i) => { const c = dibujarMaquina(b, a, i); if (tier) pintarTier(c, tier); return c; }, 'ninguna', b.vis, 5, b.Z ?? 3, nombre); };
 /** El REY SAURIO: el doble y pico de grande que nadie, así que lleva ocho píxeles por casilla: escamas, joyas, cráneos y capa de piel. */
 const REY_SAURIO: TrajeSaurio = { piel: '#3e6e4e', vientre: '#d8cc90', ojo: '#ff5a2a', cresta: 'gola', crestaCol: '#c8402c', cuerpo: 1.32, morro: 1.12, equipo: 'placas', metal: '#c8963a', capa: '#8a1e2c', tela: '#8a1e2c', arma: 'alabarda', hoja: '#8af0d8', luz: '#5af0c8', rayas: true,
   extra: (l, P, cad, pec, [x, y]) => {
@@ -89,7 +97,7 @@ const REY_SAURIO: TrajeSaurio = { piel: '#3e6e4e', vientre: '#d8cc90', ojo: '#ff
     });
   } };
 let reyS: HTMLCanvasElement[] | null = null;
-export const figuraReySaurio = (otra = false) => (reyS = (!otra && reyS) || figura((a, i) => conEscala(1, 8, () => dibujarSaurio(REY_SAURIO, a, i)), 'alabarda', [20, 18], 9, 8));
+export const figuraReySaurio = (otra = false) => (reyS = (!otra && reyS) || figura((a, i) => conEscala(1, 8, () => dibujarSaurio(REY_SAURIO, a, i)), 'alabarda', [20, 18], 9, 8, otra ? '' : 'rey'));
 
 const mezcla = (a: string, b: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 /** lo que distingue a cada clan, además del color de la piel */
@@ -116,17 +124,18 @@ const clanes = new Map<string, HTMLCanvasElement[]>();
 export function figuraClan(clan: Clan, papel: Papel, otra = false): HTMLCanvasElement[] {
   const k = clan.id + ':' + papel.id; let f = clanes.get(k); if (f && !otra) return f;
   const t = trajeClan(clan, papel);
-  f = papel.base === 'raptor' ? figuraMontada({ bicho: { clase: 'raptor', piel: tono(t.piel, papel.id === 'jinete' ? -0.12 : 0.04), vientre: t.vientre, ojo: '#ffd040', cresta: clan.adorno, rayas: true, silla: papel.id === 'jinete' ? t.tela : undefined, borde: clan.adorno }, saurio: papel.id === 'jinete' ? t : undefined }) : figuraSaurio(t);
+  f = papel.base === 'raptor' ? figuraMontada({ bicho: { clase: 'raptor', piel: tono(t.piel, papel.id === 'jinete' ? -0.12 : 0.04), vientre: t.vientre, ojo: '#ffd040', cresta: clan.adorno, rayas: true, silla: papel.id === 'jinete' ? t.tela : undefined, borde: clan.adorno }, saurio: papel.id === 'jinete' ? t : undefined }, otra ? '' : 'c:' + k) : figuraSaurio(t, otra ? '' : 'c:' + k);
   clanes.set(k, f); return f;
 }
 /** Pone en `spriteU` las figuras nuevas (se dibujan la primera vez que alguien las mira). */
 export function vestir(sprites: Record<string, HTMLCanvasElement[]>, horda: Record<string, { pal: { G: string; e: string; L: string }; arma: Parameters<typeof trajeHorda>[2] }>) {
-  for (const t in HUMANOS) perezosa(sprites, t, () => figuraHumana(HUMANOS[t]));
-  for (const t in SAURIOS) perezosa(sprites, t, () => figuraSaurio(SAURIOS[t]));
-  for (const t in horda) if (!SAURIOS[t] && !MONTADOS[t]) perezosa(sprites, t, () => figuraSaurio(trajeHorda(t, horda[t].pal, horda[t].arma)));
-  for (const t in BRUTOS) perezosa(sprites, t, () => figuraBruta(BRUTOS[t]));
-  for (const t in BICHOS) perezosa(sprites, t, () => figuraBicho(BICHOS[t]));
-  for (const L of [MAQUINAS_FIG, BARCOS_FIG]) for (const t in L) { const b = L[t], ch = CHIMENEAS_U as Record<string, [number, number][]>; perezosa(sprites, t, () => figuraMaquina(t, b)); if (b.humo) ch[t] = b.humo.map(([x, y]) => [b.W / 2 + x, b.H - y - 1]); else delete ch[t]; }
-  for (const t in FIERAS) perezosa(sprites, t, () => figuraFiera(FIERAS[t]));
-  for (const t in MONTADOS) perezosa(sprites, t, () => figuraMontada(MONTADOS[t]));
+  const pon = (t: string, f: (n: string) => HTMLCanvasElement[]) => { const n = 'u:' + t; CON_NOMBRE.add(n); perezosa(sprites, t, () => f(n)); };
+  for (const t in HUMANOS) pon(t, (n) => figuraHumana(HUMANOS[t], n));
+  for (const t in SAURIOS) pon(t, (n) => figuraSaurio(SAURIOS[t], n));
+  for (const t in horda) if (!SAURIOS[t] && !MONTADOS[t]) pon(t, (n) => figuraSaurio(trajeHorda(t, horda[t].pal, horda[t].arma), n));
+  for (const t in BRUTOS) pon(t, (n) => figuraBruta(BRUTOS[t], n));
+  for (const t in BICHOS) pon(t, (n) => figuraBicho(BICHOS[t], n));
+  for (const L of [MAQUINAS_FIG, BARCOS_FIG]) for (const t in L) { const b = L[t], ch = CHIMENEAS_U as Record<string, [number, number][]>; pon(t, (n) => figuraMaquina(t, b, n)); if (b.humo) ch[t] = b.humo.map(([x, y]) => [b.W / 2 + x, b.H - y - 1]); else delete ch[t]; }
+  for (const t in FIERAS) pon(t, (n) => figuraFiera(FIERAS[t], n));
+  for (const t in MONTADOS) pon(t, (n) => figuraMontada(MONTADOS[t], n));
 }
