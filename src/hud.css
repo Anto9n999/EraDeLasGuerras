@@ -287,3 +287,4 @@ body #panel-ed .fila-m button { display: flex; align-items: center; justify-cont
 @media (min-width: 721px) and (max-height: 520px) { #panel-ed .pe-cuerpo > .dato.ch { justify-self: start; } #panel-ed .pe-cuerpo > .tropa { grid-column: auto; } }
 #panel-ed .dato.ch { border-radius: 0 !important; } .ascenso .fle { rotate: 90deg; } #panel-ed .plegable > p { margin: 4px 0 6px; font-size: 14px; } .contr .coste { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; } body #panel-ed .tropa .coste { white-space: nowrap; }
 body #panel-ed .contr .tropa > .coste { display: inline-flex; } @media (min-width: 721px) and (min-height: 521px) { .mer-cab { grid-template-columns: 1fr 78px 78px; } #panel-ed .fila-m { grid-template-columns: 32px 1fr 78px 78px; } }
+.eqr-grid { margin-bottom: 14px; } .eqr-huecos { align-content: start; }

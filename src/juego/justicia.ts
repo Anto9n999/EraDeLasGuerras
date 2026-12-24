@@ -41,7 +41,7 @@ export function tick(j: Justicia, c: Ent, dt: number, azar: () => number = Math.
         const t = azar();
         if (t < 0.55) { j.condenados++; o += 12 * c.era; } else if (t < 0.8) { j.desterrados++; r.crimen -= 1; } else { j.absueltos++; }
       }
-      j.presos -= k; r.oro += o; texto = `⚖ Juicio: ${k} acusado(s) juzgados${o ? ` · trabajos forzados: +${o} de oro` : ''}.`;
+      j.presos -= k; r.oro += o; texto = `⚖ Juicio: ${k} acusado${k === 1 ? '' : 's'} juzgado${k === 1 ? '' : 's'}${o ? ` · trabajos forzados: +${o} de oro` : ''}.`;
       r.avisos.push(texto);
     }
   }
