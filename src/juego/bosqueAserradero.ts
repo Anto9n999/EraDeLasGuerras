@@ -103,7 +103,7 @@ export const alCaer: { f: ((b: Aserradero, x: number, y: number, silvestre: bool
 /** Por qué no da madera (null: va bien). Lo dice la ficha. */
 export function porQueNo(b: Aserradero, trabajadores: number): string | null {
   const l = arbolesDe(b), vivos = l.filter((a) => a.t >= 0);
-  if (!l.length) return 'No da madera porque no tiene parcelas de árboles. Pulsa «Elegir parcelas» y marca casillas a su lado.';
+  if (!l.length) return 'No da madera porque no tiene parcelas de árboles. Pulsa «Elegir parcelas de árboles» y marca casillas a su lado.';
   if (!vivos.length) return 'No da madera porque sus parcelas están vacías. Planta brotes o elige casillas que ya tengan árboles.';
   if (!trabajadores) return 'No da madera porque no tiene leñadores. Asígnale trabajadores.';
   if (!l.some((a) => a.m)) { const s = CRECE - Math.max(...vivos.map((a) => a.t)); return `Aún no da madera: los brotes están creciendo. El primero se podrá cortar en ${s > 90 ? Math.ceil(s / 60) + ' minutos' : Math.ceil(s) + ' segundos'}.`; }

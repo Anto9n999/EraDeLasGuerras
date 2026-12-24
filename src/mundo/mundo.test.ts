@@ -33,6 +33,12 @@ describe('mundo procedural', () => {
     expect(niveles.size).toBeGreaterThanOrEqual(6);
   });
 
+  it('el mar está siempre a nivel 0, también el bravo y el helado (I058)', () => {
+    for (const [cx, cy] of [[17730, -3725], [-7425, 7372]]) for (let y = cy - 14; y < cy + 14; y++) for (let x = cx - 18; x < cx + 18; x++) {
+      const t = M.tipoEn(x, y); expect(t, `${x},${y}`).not.toBe(T.CASCADA); if (M.esAgua(t)) expect(M.nivelEn(x, y), `${x},${y}`).toBe(0);
+    }
+  });
+
   it('los acantilados están justo donde la terraza baja y las escaleras unen niveles', () => {
     let escaleras = 0;
     for (let y = IY - 200; y < IY + 200; y++)

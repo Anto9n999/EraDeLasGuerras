@@ -2,7 +2,9 @@
 // de vapor y magia arcana que no negocian. Sus ciudades son fortalezas con guarnición; no se pueden fundar
 // ciudades propias allí, pero se pueden asaltar para saquearlas (y, desde la v0.99.15, sacar sus materiales).
 // Todo es determinista (la misma semilla del mundo): cada celda de CELDA_REINO casillas puede tener una ciudad.
+import { mirarCelda, PC, TERRENO } from './presupuestoCelda';
 import { ANCHO, ANCHO_VIEJO, ALTO, T, VELOCIDAD, azar, esAgua, tipoEn, enReinadas } from '../mundo/mundo';
+import { deArticulo } from './imperios';
 import type { TipoU } from './combate';
 
 export type IdReino = 'laton' | 'eter' | 'brea' | 'ceniza' | 'corona';
@@ -63,7 +65,8 @@ export const tierEn = (x: number) => Math.max(1, Math.min(4, 1 + Math.floor(((x 
 /** Multiplicador de vida y ataque de las guarniciones según la dureza. */
 export const multTier = (tier: number) => 1 + 0.35 * (tier - 1);
 
-const firme = (x: number, y: number) => { const t = tipoEn(x, y); return VELOCIDAD[t] > 0 && !esAgua(t); };
+/** al dibujar, si ese terreno aún no está hecho lo calcula otro hilo y la ciudad sale en cuanto llega (aquí mismo daba tirones de medio segundo) */
+const firme = (x: number, y: number) => { if (PC.enCelda) TERRENO.mira?.(x, y); const t = tipoEn(x, y); return VELOCIDAD[t] > 0 && !esAgua(t); };
 function nombreCiudad(r: ReinoDef, i: number, j: number) {
   const [a, b] = r.silabas;
   return a[Math.floor(azar(i, j, 7711) * a.length)] + b[Math.floor(azar(i, j, 7712) * b.length)];
@@ -99,7 +102,9 @@ export function ciudadesEn(x0: number, y0: number, x1: number, y1: number): Ciud
   if (x1 < ANCHO_VIEJO) return out;
   for (let j = Math.floor(Math.max(0, y0) / CELDA_REINO); j <= Math.floor(Math.min(ALTO - 1, y1) / CELDA_REINO); j++)
     for (let i = Math.floor(Math.max(ANCHO_VIEJO, x0) / CELDA_REINO); i <= Math.floor(Math.min(ANCHO - 1, x1) / CELDA_REINO); i++) {
-      const c = ciudadDeCelda(i, j);
+      const k = `${i},${j}`;
+      if (!cacheCelda.has(k) && !mirarCelda(cacheCelda, k, () => ciudadDeCelda(i, j))) continue;
+      const c = cacheCelda.get(k);
       if (c && c.x >= x0 && c.x <= x1 && c.y >= y0 && c.y <= y1) out.push(c);
     }
   return out;
@@ -139,7 +144,7 @@ export function saquear(e: EstadoReinos, c: CiudadReino, ahora: number): string 
   const def = DEF_REINO[c.reino];
   if (c.rango === 'capital' && !e.capitales.includes(c.reino)) {
     e.capitales.push(c.reino);
-    return `👑 ¡Has saqueado ${c.nombre}, capital de la ${def.nombre}! Su gente hablará de ti durante generaciones.`;
+    return `👑 ¡Has saqueado ${c.nombre}, capital ${deArticulo(def.nombre)}! Su gente hablará de ti durante generaciones.`;
   }
   return `${def.icono} ¡${c.rango === 'puesto' ? 'Puesto' : 'Ciudad'} de ${c.nombre} (${def.nombre}) saqueado!`;
 }

@@ -12,6 +12,8 @@ import { TIPOS_ARMADURA_DIB, obraArmadura } from './armaduras';
 import { obraCofre } from './cofres';
 import { obraConsumible } from './consumibles';
 import { obraGesto } from './gestos';
+import { obraMineral } from './minerales';
+import { obraRareza } from './rarezas';
 import { obraAmuleto, obraEscudo } from './escudos';
 
 /** Piezas únicas cuyo nombre pide otra forma (o material) que la de su tipo. */
@@ -49,7 +51,7 @@ export function obraDe(id: string, L: Lado, emblema = '#b8322e'): Obra | null {
   const e = ESCUDO[id]; if (e) { const m = MATS_ESCUDO[e.material]; return obraEscudo({ forma: e.forma, material: e.material, color: m.color, luz: m.luz, borde: m.borde, calidad: e.rareza, emblema }, L); }
   const a = AM.ARMA_MAZ[id]; if (a) { const c = COLOR_MAZ[a.tipo]; return obraArma({ tipo: `maz_${a.tipo}`, material: 'acero', color: c[0], luz: '#ffffff', madera: c[1], calidad: a.calidad, modelo: a.modelo }, L); }
   const k = /^cofre_(\d)(_abierto)?$/.exec(id); if (k) return obraCofre(+k[1], !!k[2], L);
-  const c = obraConsumible(id, L) ?? obraGesto(id, L); if (c) return c;
+  const c = obraConsumible(id, L) ?? obraGesto(id, L) ?? (id.startsWith('min_') ? obraMineral(id.slice(4), L) : id.startsWith('rareza_') ? obraRareza(id.slice(7), L) : null); if (c) return c;
   return obraAmuleto(id, L);
 }
 /** metal y madera de cada arma de mazmorra */

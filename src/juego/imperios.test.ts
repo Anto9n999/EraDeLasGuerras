@@ -152,6 +152,7 @@ describe('diplomacia en persona (v0.84)', () => {
   it('el aviso de horda lleva el artículo de quien la envía', () => {
     expect(I.planOleada(I.nuevosImperios(), { x: 8000, y: 8000 }, 0, 1, 0.1).texto).toBe('el Imperio Draconiano (Draconia Magna)');
     expect(I.IMPERIOS.map((d) => I.conArticulo(d.nombre).split(' ')[0])).toEqual(['el', 'los', 'el', 'el', 'la', 'la', 'la', 'el', 'las']);
+    expect(['Señorío de la Brea', 'Legión de Ceniza', 'Clanes del Mamut'].map(I.deArticulo)).toEqual(['del Señorío de la Brea', 'de la Legión de Ceniza', 'de los Clanes del Mamut']);
     expect(['Trono de Escarcha', 'Hegemonía de Latón', 'Cónclave del Éter Velado', 'Clanes del Mamut'].map((n) => I.conArticulo(n).split(' ')[0])).toEqual(['el', 'la', 'el', 'los']);
   });
   it('quien ataca, con su artículo y el verbo que toca', () => {
