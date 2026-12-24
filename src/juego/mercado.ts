@@ -40,5 +40,7 @@ export function tendencia(r: Recurso, ahora: number): '▲' | '▼' | '=' {
 /** Minutos que faltan para la siguiente cotización. */
 export const minutosParaCambio = (ahora: number) => Math.ceil((VENTANA - (ahora % VENTANA)) / 60000);
 
+/** Hacia dónde va el precio, con palabras (al lado de «barato» o «caro» una flecha parecía contradecirlo). */
+export const rumbo = (t: ReturnType<typeof tendencia>) => (t === '▲' ? 'subiendo' : t === '▼' ? 'bajando' : '');
 /** Texto corto para el panel: «barato», «normal», «caro». */
 export const etiqueta = (f: number) => (f <= 0.85 ? 'barato' : f >= 1.2 ? 'caro' : 'normal');

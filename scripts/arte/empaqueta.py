@@ -11,6 +11,7 @@ def clave(i):
     return k and k+('#'+e if e else '')
 ids=sorted({os.path.basename(f)[:-4] for f in glob.glob('crudo/*.png') if '.tmp' not in f and '/t_' not in f}); SIN=(*(os.environ.get('SIN') or '-').split(','),'rey_','ico_'); ids=[i for i in ids if not i.startswith(SIN)]; import cadena; ENCOLA={q['id'] for q in cadena.lista()}; ids=[i for i in ids if cadena.est(i)['paso']=='aprobado' or not os.path.exists(f'estado/{i}.json') and i not in ENCOLA]; M={}   # solo lo que el juez ha aprobado (o lo de antes de la cadena)   # SIN=corte_,fig_ deja fuera lo que aún no está repasado
 for i in ids:
+    if '.' in i: continue   # decision del usuario (24-12-2026): sin caras con expresion, el animo va en un globito
     if i.startswith(('lam_','esc_','sala_','fig_')) or i in OTRO.values() or i[-1] in '23' and i[:-1] in ids and not i.startswith('hijo_'): continue
     M[clave(i)]=OTRO.get(i,i) if os.path.exists(f"crudo/{OTRO.get(i,i)}.png") else (i+'2' if os.path.exists(f'crudo/{i}2.png') else i)
 if 'saga_rey' in ids: M['rey']='saga_rey'
@@ -28,6 +29,7 @@ H.save(R+'public/arte/retratos.webp',lossless=True,quality=100,method=6)
 L=[]
 W2,H2=[int(x) for x in (os.environ.get('LAM') or '576x228').split('x')]
 for i in ids:
+    if '.' in i: continue   # decision del usuario (24-12-2026): sin caras con expresion, el animo va en un globito
     if i.startswith(('lam_','esc_','sala_')):
         L.append(i); d=R+f'public/arte/{i}.webp'
         if os.path.exists(d) and os.path.getmtime(d)>max(os.path.getmtime(q) for q in(f'crudo/{OTRO.get(i,i)}.png',f'ojos_d/{i}.json') if os.path.exists(q)) and 'LAM' not in os.environ: continue

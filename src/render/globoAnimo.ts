@@ -7,12 +7,12 @@ export const NOMBRE_ANIMO: Record<Animo, string> = { alegre: 'Contenta', triste:
 export const SIGNOS: Record<Animo, string[]> = {
   alegre: ['..ooo.ooo..', '.occcoccco.', 'occbcccccso', 'ocbbcccccso', 'occcccccsso', 'occccccccso', '.occccccso.', '..occccso..', '...occso...', '....oso....', '.....o.....'],
   triste: ['.....o.....', '....oco....', '....oco....', '...occso...', '...occso...', '..occccso..', '..obcccso..', '.obbccccso.', '.obcccccso.', '..occccso..', '...ooooo...'],
-  enfadada: ['...oo.oo...', '...oc.co...', '...oc.co...', 'ooooc.coooo', 'occcs.sccco', '...........', 'occcs.sccco', 'ooooc.coooo', '...oc.co...', '...oc.co...', '...oo.oo...'],
+  enfadada: ['.....oo....', '....occo...', '....occco..', '.o..occco..', 'occ.occcco.', 'occcocccco.', 'occccbcccso', 'occcbbcccso', '.occbbbcso.', '..osbbcso..', '...ooooo...'], // una llama: nada que parezca una cruz roja
   sorpresa: ['...ooooo...', '...obcso...', '...obcso...', '...obcso...', '...obcso...', '....oco....', '....ooo....', '...........', '...ooooo...', '...obcso...', '...ooooo...'],
 };
 const TONOS: Record<Animo, { o: string; s: string; c: string; b: string }> = {
   alegre: { o: '#6e1626', s: '#b3263a', c: '#e2445a', b: '#ffc2c8' }, triste: { o: '#1c3a6b', s: '#2f6fb5', c: '#59a6e6', b: '#d6f0ff' },
-  enfadada: { o: '#7a1a10', s: '#c2321c', c: '#ee5a34', b: '#ffc9a8' }, sorpresa: { o: '#6b4408', s: '#d18c14', c: '#f7c235', b: '#fff0b0' },
+  enfadada: { o: '#7a1a10', s: '#c2321c', c: '#f0632e', b: '#ffe08a' }, sorpresa: { o: '#6b4408', s: '#d18c14', c: '#f7c235', b: '#fff0b0' },
 };
 const cache = new Map<Animo, HTMLCanvasElement>();
 export function globoAnimo(e: Animo): HTMLCanvasElement {

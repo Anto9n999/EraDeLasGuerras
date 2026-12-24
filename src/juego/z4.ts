@@ -26,7 +26,7 @@ export const COSTE_CONSTRUIR: Record<Saber, Partial<Record<'oro' | 'hierro' | 'm
   climatizada: { oro: 1500, hierro: 300, carbon: 300 },
 };
 /** Frío: fracción de la vida máxima que se pierde por segundo en la Z4 sin armadura climatizada. */
-export const FRIO_POR_SEG = 0.012;
+export const FRIO_POR_SEG = 0.007; // C020: unos 2,4 min para cualquier Rey (mientras pasa frío no se cura solo)
 /** El frío aprieta más en tierra que a bordo (en el barco hay estufa): fracción del daño navegando. */
 export const FRIO_BARCO = 0.5;
 /** Los rompehielos van muy deprisa por la banquisa (está hecha para ellos): multiplicador de velocidad. */

@@ -33,4 +33,7 @@ describe('asaltadores de caminos (v0.99.348)', () => {
     }
     expect(ASL.botin(ASL.BANDA.hueste, 1, 0).oro).toBeGreaterThan(ASL.botin(ASL.BANDA.cabecilla, 1, 0).oro * 4);
   });
+  it('las bandas de la Z3 se pueden vencer: la fuerza no se dispara con la era (C019)', () => {
+    for (const b of ASL.BANDAS.filter((q) => q.zona === 3)) for (const era of [2, 3, 4, 5]) expect(ASL.multEra(b, era), b.id + era).toBeLessThan(1.4);
+  });
 });

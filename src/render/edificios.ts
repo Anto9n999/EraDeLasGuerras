@@ -760,7 +760,7 @@ const COCHERA_DIB: Dib[] = [
   (ctx) => { cobertizo(ctx, '#4a4a52', '#7a7a86'); R(ctx, O, 7, 26, 20, 8); R(ctx, '#d8b040', 8, 27, 18, 6); R(ctx, '#7fb0e0', 9, 28, 5, 3); R(ctx, O, 9, 33, 5, 5); R(ctx, '#2a2a30', 10, 34, 3, 3); R(ctx, O, 20, 33, 5, 5); R(ctx, '#2a2a30', 21, 34, 3, 3); R(ctx, '#f2f2d0', 25, 29, 2, 2); }, // camión
   (ctx) => { cobertizo(ctx, '#5a4636', '#8a7458'); R(ctx, O, 7, 24, 20, 10); R(ctx, '#b0642c', 8, 25, 18, 8); R(ctx, '#e0904a', 8, 25, 18, 1); R(ctx, O, 21, 16, 5, 9); R(ctx, '#d8b040', 22, 17, 3, 8); crist(ctx, 10, 27); R(ctx, O, 8, 33, 6, 5); R(ctx, '#2a2a30', 9, 34, 4, 3); R(ctx, '#d8b040', 10, 35, 2, 1); R(ctx, O, 19, 33, 6, 5); R(ctx, '#2a2a30', 20, 34, 4, 3); R(ctx, '#d8b040', 21, 35, 2, 1); }, // carruaje de vapor con caldera de éter
 ];
-/** v1.4: teatro, uno por era (anfiteatro → teatro de ópera → cine de vapor → cine → holoteatro de éter). */
+/** v1.4: teatro, uno por era (anfiteatro → teatro de ópera → cine de vapor → cine → gran ópera de éter). */
 const escenario = (ctx: Ctx, fachada: string, borde: string, cartel: string) => {
   sombra(ctx, 1, 37, 31);
   muro(ctx, 2, 16, 30, 21, fachada, borde);
@@ -892,7 +892,7 @@ const CENTRAL_BOMBEROS_DIB: Dib[] = BOMBEROS_DIB.map((base, i) => (ctx: Ctx) => 
   else if (i === 2) { R(ctx, O, 26, 1, 3, 4); R(ctx, '#aab2bd', 27, 2, 1, 3); R(ctx, '#eef2f4', 25, 0, 5, 1); }
   else if (i === 3) { R(ctx, O, 25, 1, 5, 4); R(ctx, '#e82e2e', 26, 2, 3, 2); R(ctx, '#ffe080', 27, 2, 1, 1); }
   else { R(ctx, O, 25, 0, 5, 5); R(ctx, '#7fe0ff', 26, 1, 3, 3); }
-  // segunda cochera con su vehículo (carro con cubas → bomba de mano → bomba de vapor → camión → dron)
+  // segunda cochera con su vehículo (carro con cubas → bomba de mano → bomba de vapor → camión → globo cisterna)
   R(ctx, O, 1, 26, 10, 11); R(ctx, '#3a2a22', 2, 27, 8, 10);
   const veh = ['#8a6a3a', '#c8322e', '#d8322e', '#e82e2e', '#7fe0ff'][i];
   R(ctx, O, 2, 31, 8, 5); R(ctx, veh, 3, 32, 6, 3); R(ctx, i >= 2 ? '#aab2bd' : '#6a4a2a', 3, 31, 6, 1); R(ctx, O, 3, 35, 2, 2); R(ctx, O, 7, 35, 2, 2);

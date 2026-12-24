@@ -116,6 +116,8 @@ const EXTRA: Record<string, (e: E) => void> = {
 };
 /** lo que la Era Industrial añade además a algunos */
 const EXTRA4: Record<string, (e: E) => void> = {
+  almacen: (e) => { chimeneon(e, 57, -34, 112, 6); tubo(e, [[42, -30, 40], [57, -30, 40]], 2.4, P.laton); }, aserradero: (e) => { chimeneon(e, 62, -40, 98, 5); tubo(e, [[-4, -36, 34], [62, -36, 34]], 2, P.laton); },
+  cantera: (e) => { e.objeto(); for (const x of [-7, 7]) for (const y of [-7, 7]) palo(e, [57 + x, -4 + y, 0], [57 + x, -4 + y, 24], 1.5, liso(P.metal, 0.2)); e.objeto(); e.cilindro([57, -4, 16], 2, 24, (t) => 4 + t * 9, remaches(P.oxido, 3), (d, R) => (d > R - 2 ? { m: P.metal, t: 1 } : { m: P.piedra, t: azar(d, 2, 1) * 2 - 1 }), 4); e.objeto(); palo(e, [6, 12, 6], [52, 0, 44], 2.6, (u, v) => ({ m: P.metal, t: v % 6 < 1.4 ? 1.4 : -0.8 }), 8); },
   k_vt: (e) => { e.objeto(); palo(e, [-20, 20, 8], [-20, 20, 26], 1.4, liso(P.metal)); e.cilindro([-20, 20, 28], 1, 9, () => 6, liso(P.metal, 0.2), (d) => (d < 4.6 ? { m: P.oro, t: 6, fijo: true } : { m: P.metal, t: 1 })); },
   mura2b: (e) => { e.objeto(); for (const z of [52, 57]) palo(e, [0, 0, z], [0, 24, z], 0.7, liso(P.metal, 0.6)); palo(e, [0, 12, 40], [0, 12, 59], 0.9, liso(P.metal, -0.4)); },
   granja0: (e) => { e.objeto(); for (const x of [-20, 4, 28]) for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI, b = ((i + 1) / 10) * Math.PI; palo(e, [x + Math.cos(a) * 11, 40, 4 + Math.sin(a) * 13], [x + Math.cos(b) * 11, 40, 4 + Math.sin(b) * 13], 1, liso(P.metal, 0.8)); } },
