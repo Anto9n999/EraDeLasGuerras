@@ -1496,14 +1496,24 @@ const PREFIJO: Partial<Record<number, string>> = {
 export interface Nombre { texto: string; x: number; y: number; tipo: 'mar' | 'lugar' }
 let nombresCache: Nombre[] | null = null;
 /** Un nombre por cada región grande del mundo (rejilla de 1280 casillas con un punto al azar dentro). */
+let nombresMedio: Generator<undefined, Nombre[], undefined> | null = null;
 export function nombres(): Nombre[] {
   if (nombresCache) return nombresCache;
+  for (nombresMedio ??= hacerNombres(); ;) { const q = nombresMedio.next(); if (q.done) { nombresMedio = null; return (nombresCache = q.value); } }
+}
+/** va haciendo los nombres del mapa poco a poco: todos de golpe, la primera vez que se aleja la vista, daban un tirón */
+export function adelantarNombres(ms: number) {
+  if (nombresCache) return;
+  for (const t0 = performance.now(); performance.now() - t0 < ms;) { const q = (nombresMedio ??= hacerNombres()).next(); if (q.done) { nombresMedio = null; nombresCache = q.value; return; } }
+}
+function* hacerNombres(): Generator<undefined, Nombre[], undefined> {
   const out: Nombre[] = [];
   const R = 1280;
   for (const l of islas()) out.push({ texto: l.nombre, x: l.x, y: l.y - l.ry - 20, tipo: 'lugar' }); // v0.99.16
   for (let j = 0; j < ALTO / R; j += 6) out.push({ texto: 'Mar del Poniente', x: -OESTE / 2, y: j * R + R * 3, tipo: 'mar' });
   for (let j = 0; j < ALTO / R; j++)
     for (let i = 0; i < ANCHO / R; i++) {
+      yield;
       const x = Math.floor((i + 0.2 + hash(i, j, S + 60) * 0.6) * R), y = Math.floor((j + 0.2 + hash(i, j, S + 61) * 0.6) * R);
       const c = continente(x, y);
       const m = muestra(x, y);
@@ -1514,7 +1524,7 @@ export function nombres(): Nombre[] {
         if (p) out.push({ texto: `${p} ${nombreProcedural(i, j, 1)}`, x, y, tipo: 'lugar' });
       }
     }
-  return (nombresCache = out);
+  return out;
 }
 
 // ---------------- Punto de inicio ----------------

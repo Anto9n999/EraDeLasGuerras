@@ -251,7 +251,9 @@ const LIMITE = [0, 900, 2500, 400, 90];
 const clave = (cx: number, cy: number) => cy * 8192 + cx + 2048;
 const TAM = [0, CONT, M.CHUNK, M.CHUNK, M.CHUNK];
 
-function crearContinente(cx: number, cy: number) {
+/** Un trozo se dibuja por partes: cada `yield` es un sitio donde se puede dejar para el fotograma siguiente (entero de golpe daba tirones al alejar) */
+type Dibujo = Generator<undefined, HTMLCanvasElement, undefined>;
+function* crearContinente(cx: number, cy: number): Dibujo {
   const N = CONT / PASO_CONT;
   const { c, ctx } = lienzo(N, N);
   const img = ctx.createImageData(N, N);
@@ -267,7 +269,7 @@ function crearContinente(cx: number, cy: number) {
       const o = (j * N + i) * 4;
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255;
     }
-    [prev, cur] = [cur, prev];
+    [prev, cur] = [cur, prev]; yield;
   }
   ctx.putImageData(img, 0, 0);
   return c;
@@ -285,7 +287,8 @@ function colorCasilla(t: M.Trozo, k: number): [number, number, number] {
   return colorSuelo(tipo, t.nivel[k]);
 }
 
-function crearRegion(cx: number, cy: number) {
+// eslint-disable-next-line require-yield
+function* crearRegion(cx: number, cy: number): Dibujo {
   const t = M.trozo(cx, cy);
   const { c, ctx } = lienzo(M.CHUNK, M.CHUNK);
   const img = ctx.createImageData(M.CHUNK, M.CHUNK);
@@ -436,8 +439,8 @@ function casillasLlanas(m: Muestras): Uint8Array {
   }
   return out;
 }
-function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco: boolean) {
-  const N = M.CHUNK, mu = muestras(cx, cy, SPT), { t, F, MG, W, lev, levF, agua, til } = mu;
+function* crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco: boolean): Dibujo {
+  const N = M.CHUNK, mu = muestras(cx, cy, SPT), { t, F, MG, W, lev, levF, agua, til } = mu; yield;
   const { c, ctx } = lienzo(N * SPT * PX, N * SPT * PX);
   const img = ctx.createImageData(N * SPT * PX, N * SPT * PX), dat = img.data, IW = N * SPT * PX;
   const d32 = new Uint32Array(dat.buffer), tinta = new Uint8ClampedArray(4), tinta32 = new Uint32Array(tinta.buffer); tinta[3] = 255;
@@ -449,14 +452,14 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
   const ox0 = cx * N * SPT, oy0 = cy * N * SPT, ruido = ruidoSuelo(ox0 * ESC, oy0 * ESC, N * 8); // coordenadas de muestra en el mundo (para el ruido)
   // v0.99.385 (rendimiento): las casillas de suelo llano rodeadas de lo mismo (casi todas) se pintan sin mirar rampas, paredes ni orillas
   const llana = casillasLlanas(mu);
-  for (let tj = 0; tj < N; tj++) for (let ti = 0; ti < N; ti++) {
+  for (let tj = 0; tj < N; tj++) { if (tj % 8 === 0) yield; for (let ti = 0; ti < N; ti++) {
     if (!llana[tj * N + ti]) continue;
     const kt = (tj + M.PAD) * M.NP + ti + M.PAD, su = t.sueP[kt], [br, bg, bb] = estacional(su, t.nivP[kt], RGB[su] as [number, number, number]);
     for (let sy = tj * SPT; sy < (tj + 1) * SPT; sy++) for (let sx = ti * SPT; sx < (ti + 1) * SPT; sx++) {
       const f = grano(ox0 + sx, oy0 + sy, 1, SPT, ESC, ruido); put(sx, sy, Math.min(255, br * f), Math.min(255, bg * f), Math.min(255, bb * f));
     }
-  }
-  for (let sy = 0; sy < N * SPT; sy++)
+  } }
+  for (let sy = 0; sy < N * SPT; sy++) { if (sy % (SPT * 4) === 0) yield;
     for (let sx = 0; sx < N * SPT; sx++) {
       if (sx % SPT === 0 && llana[Math.floor(sy / SPT) * N + sx / SPT]) { sx += SPT - 1; continue; }
       const k = (sy + MG) * W + sx + MG, L = lev[k];
@@ -560,8 +563,8 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
       for (let d = 1; d <= 3; d++) if (lev[k - d * W] > L) { sombra = 0.74 + d * 0.06; break; }
       sombra = grano(wx, wy, sombra, SPT, ESC, ruido);
       put(sx, sy, Math.min(255, base[0] * sombra), Math.min(255, base[1] * sombra), Math.min(255, base[2] * sombra));
-    }
-  ctx.putImageData(img, 0, 0);
+    } }
+  ctx.putImageData(img, 0, 0); yield;
   if (conDeco) decorar(ctx, cx, cy, (SPT * PX) / TS);
   return c;
 }
@@ -722,6 +725,24 @@ function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null 
 }
 
 const CREAR = [null, crearContinente, crearRegion, crearComarca, crearDetalle];
+/** trozos a medio dibujar (por nivel y sitio); si cambia el terreno o la estación, se empiezan otra vez */
+const medios = new Map<string, { g: Dibujo; ver: number }>();
+/** ¿Está ya calculado el terreno de un trozo (y el de sus vecinos, que asoman)? Si no, se lo pide a otro hilo. La pone el juego (main.ts); sin ella, se calcula aquí */
+export const terreno: { listo: ((cx: number, cy: number, vecinos: boolean) => boolean) | null } = { listo: null };
+/** desde cuándo se espera el terreno de cada trozo: si tarda demasiado, se hace aquí como siempre */
+const esperas = new Map<string, number>(), ESPERA_MAX = 2500;
+function esperaTerreno(nivel: number, cx: number, cy: number, id: string): boolean {
+  if (nivel < NIVEL.REGION || !terreno.listo || terreno.listo(cx, cy, nivel === NIVEL.DETALLE)) return false;
+  const t = performance.now(), d = esperas.get(id);
+  if (d === undefined) { if (esperas.size > 3000) esperas.clear(); esperas.set(id, t); return true; }
+  return t - d < ESPERA_MAX;
+}
+/** Sigue dibujando un trozo hasta la hora dada; null si aún no está acabado. */
+function seguirTrozo(nivel: number, cx: number, cy: number, id: string, hasta: number): HTMLCanvasElement | null {
+  let q = medios.get(id);
+  if (!q || q.ver !== verEst) { if (medios.size > 12) medios.delete(medios.keys().next().value!); q = { g: CREAR[nivel]!(cx, cy), ver: verEst }; medios.set(id, q); }
+  for (;;) { const p = q.g.next(); if (p.done) { medios.delete(id); esperas.delete(id); return p.value; } if (performance.now() > hasta) return null; }
+}
 
 function obtener(nivel: number, cx: number, cy: number) {
   const m = caches[nivel], k = clave(cx, cy);
@@ -767,7 +788,7 @@ export const rgbSuelo = (t: number, nivel: number): number[] => estacional(t, ni
 export const colorAgua = (t: number): number[] => AGUA_COL[t] ?? AGUA_COL[T.COSTA];
 export function invalidar(x: number, y: number) {
   alCambiar.f?.(x, y); alCambiar.lejos?.(x, y);
-  cacheMu.clear(); // v0.99.78: las máscaras de los caminos también
+  cacheMu.clear(); medios.clear(); // v0.99.78: las máscaras de los caminos también
   // v0.99.4: una casilla se dibuja también en los trozos vecinos (las copas de los árboles asoman hacia arriba y a
   // los lados: ver decorar). Hay que rehacerlos todos o queda medio árbol «fantasma» en el trozo de al lado.
   const N = M.CHUNK;
@@ -856,7 +877,10 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   const t0 = performance.now();
   for (const [, cx, cy] of falta) {
     if (performance.now() - t0 > presupuestoMs) break;
-    const m = caches[nivel], k = clave(cx, cy), nuevo = CREAR[nivel]!(cx, cy);
+    const m = caches[nivel], k = clave(cx, cy), id = nivel + '|' + k;
+    if (esperaTerreno(nivel, cx, cy, id)) continue; // mientras llega, se ve la capa de debajo
+    const nuevo = seguirTrozo(nivel, cx, cy, id, t0 + presupuestoMs);
+    if (!nuevo) break;
     verDe.set(nuevo, verEst); sucios[nivel].delete(k);
     m.delete(k); m.set(k, nuevo);
     stats.generados++;
