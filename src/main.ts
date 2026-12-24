@@ -7195,7 +7195,7 @@ function ofrendaHtml(c: Ciudad) {
   if (!o) return '';
   const eq = estado.equipo, n = OFR.cuentaFalta(faltaOfrenda(c));
   const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), m = MI.MINERALES[id]; return PMN.casilla({ img: imgMineral(id, 48), n: `<u class="${t >= q ? 'hay' : 'falta'}">${Math.min(t, q)}/${q}</u>`, pie: m.nombre, titulo: `${m.nombre}: ${MI.NOMBRE_TIER[m.tier].toLowerCase()} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}` }); }).join('');
-  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${n ? `<p class="nota">Pícalos con el Rey (E junto a una veta) o sácalos con minas y expediciones. ${OFR.dondeBuscar(faltaOfrenda(c))}</p>${(() => { const q = OFR.compra(faltaOfrenda(c)); return q.ids.length ? `<button class="mini" data-accion="comprar-ofrenda" ${estado.eco.rec.oro >= q.oro ? '' : 'disabled'}>Comprar ${q.ids.length === n ? 'lo que falta' : `${q.ids.length} de los que faltan`} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
+  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${n ? `<p class="nota">Pícalos con el Rey (E junto a una veta) o sácalos con minas y expediciones. ${OFR.dondeBuscar(faltaOfrenda(c))}</p>${(() => { const q = OFR.compra(faltaOfrenda(c)); return q.ids.length ? `<button class="mini" data-acc="comprar-ofrenda" ${estado.eco.rec.oro >= q.oro ? '' : 'disabled'}>Comprar ${q.ids.length === n ? 'lo que falta' : `${q.ids.length} de los que faltan`} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
 }
 /** v0.99.15: los niveles 13-15 del castillo piden materiales de las Tierras Reinadas. */
 function confinCastilloHtml(nivel: number) {
@@ -18659,7 +18659,7 @@ function tickCiudadSola() {
   const tuyos = m.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && !ARD.esBarco(u.tipo)), quedan = tuyos.filter((u) => Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 8).length;
   avisoSola = true; if (!tuyos.length || quedan) return;
   const min = Math.ceil(m.horda.proxima / 60);
-  avisar(`La ciudad se queda sin defensa: tus ${tuyos.length} soldados van contigo${min <= 12 ? ` y la horda llega en ${min} min` : ''}. ${TACTIL ? 'Toca «Tropas»' : 'Pulsa G'} para que vuelvan a defenderla.`, min <= 5 ? 'mal' : '');
+  avisar(`La ciudad se queda sin defensa: ${tuyos.length > 1 ? `tus ${tuyos.length} soldados van` : 'tu único soldado va'} contigo${min <= 12 ? ` y la horda llega en ${min} min` : ''}. ${TACTIL ? 'Toca «Tropas»' : 'Pulsa G'} para que vuelvan a defenderla.`, min <= 5 ? 'mal' : '');
 }
 /** v0.99.460 (D009): recados cortos entre horda y horda (juego/favores.ts) */
 function tickRecados(dt: number) {
