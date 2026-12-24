@@ -57,4 +57,15 @@ describe('figuras del mapa', () => {
     for (let v = 0; v < 96; v += 3) for (const r of RO) for (let d = 0; d < 4; d++) for (let f = -1; f < 4; f++) mira(`${v} ${r} dir${d} paso${f}`, V.vecino(v, d, f, r));
     expect(mal).toEqual([]);
   }, 60000);
+  it('el Rey no se corta por ningún lado, ni en el mapa ni en el hueco cuadrado de las salas', async () => {
+    const { dibujarRey, reyCuadro, fichaRey } = await import('./rey'), { PIELES_REY } = await import('../sprites'), mal: string[] = [];
+    const mira = (n: string, c: HTMLCanvasElement) => { const w = c.width, h = c.height, k = (c as unknown as Falso).d; let t = '', n0 = 0; for (let x = 0; x < w; x++) { if (k[x * 4 + 3]) t = 'arriba'; if (k[((h - 1) * w + x) * 4 + 3]) t = 'abajo'; } for (let y = 0; y < h; y++) { if (k[y * w * 4 + 3]) t = 'izquierda'; if (k[(y * w + w - 1) * 4 + 3]) t = 'derecha'; } for (let j = 3; j < k.length; j += 4) if (k[j]) n0++; if (n0 < 200) t = 'vacío'; if (t) mal.push(`${n} ${t}`); };
+    const CL = [null, 'guerrero', 'cazador', 'arcanista', 'caudillo', 'paladin', 'sombrio', 'embaucador'], AR = [null, 'placas', 'puas', 'armadura_tesla', 'coraza_vapor', 'escafandra', 'sombras', 'cota'], PE = ['corto', 'largo', 'rizado', 'coleta', 'calvo'];
+    for (let sk = 0; sk < 10; sk++) for (const u of [null, 'vacia', 'nadie'] as const) {
+      const ar = AR[(sk + 3) % 8], o = { ...fichaRey(sk, PIELES_REY[sk], { era: 1 + (sk % 5), clase: CL[sk % 8], armadura: ar ? { tipo: ar, M: '#8a9ab0', L: '#d8e4f0' } : null, unico: u, peinado: PE[sk % 5], barba: 'larga', complemento: sk % 2 ? 'cuernos' : 'nada' }), talla: sk % 2 ? 1.16 : 0.84, raton: true };
+      for (const v of ['F', 'E', 'L'] as const) for (const [a, i] of [['reposo', 0], ['andar', 0], ['andar', 1], ['andar', 2], ['ataque', 0], ['ataque', 1], ['guardia', 0]] as const) { mira(`${sk} ${u} ${v} ${a}${i}`, dibujarRey(o, v, a, i)); if (a === 'ataque' && !i) mira(`${sk} ${u} ${v} montado`, dibujarRey({ ...o, sentado: true }, v, a, 1)); }
+      for (let d = 0; d < 4; d++) for (const i of [0, 1, 2]) mira(`sala ${sk} ${u} ${d} ${i}`, reyCuadro(o, d, i ? 'andar' : 'reposo', i));
+    }
+    expect(mal).toEqual([]);
+  }, 60000);
 });

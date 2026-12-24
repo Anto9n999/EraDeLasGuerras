@@ -21,7 +21,7 @@ export interface ReyFig {
   /** lo que lleva en la mano (null = nada) */ arma?: { tipo: string; col: ColArma } | null; sentado?: boolean; /** 1 = un soldado */ talla?: number; /** las dos reliquias que cambian la figura entera */ unico?: 'nadie' | 'vacia' | null; /** el ratón de la armadura vacía, asomado */ raton?: boolean;
 }
 interface P2 { baja: number; incl: number; pA: V2; pB: V2; mano: V2; ang: number; otra: V2; dos: boolean; corto: number; detras: boolean; vuelo: number; grito: boolean; aire: number }
-const G = Math.PI / 180, W = 50, H = 38, SUELO = 6;
+const G = Math.PI / 180, W = 50, H = 38, SUELO = 6, /** montado, sitio de más por debajo para las armas largas */ BAJO = 7;
 
 // ---------------- cómo se agarra cada arma: manera de usarla, punto del eje por donde se coge, tamaño ----------------
 type Agarre = [mj: Manejo, gx: number, gy: number, esc: number, doble?: boolean];
@@ -83,7 +83,7 @@ function posar(v: Vista, a: AnimRey, i: number, mj: Manejo): P2 {
 export function dibujarRey(o: ReyFig, v: Vista, a: AnimRey, i: number): HTMLCanvasElement {
   const e = 1.12 * (o.talla ?? 1);
   return conEscala(e, ZF, () => {
-    const [mj, gx, gy, esc, doble] = agarre(o.arma?.tipo), P = posar(v, a, i, mj), l = new Lapiz(W, H); l.dy = SUELO + (o.sentado ? -4.2 : 0);
+    const [mj, gx, gy, esc, doble] = agarre(o.arma?.tipo), P = posar(v, a, i, mj), l = new Lapiz(W, H + (o.sentado ? BAJO : 0)); l.dy = SUELO + (o.sentado ? BAJO - 4.2 : 0);
     if (o.sentado) { P.baja = Math.min(P.baja, 0.34); P.incl *= 0.5; }
     cuerpo(l, o, P, v); const base = l.acabar(), g = base.getContext('2d')!;
     if (!o.arma || typeof g.rotate !== 'function') return base;
@@ -96,7 +96,7 @@ export function dibujarRey(o: ReyFig, v: Vista, a: AnimRey, i: number): HTMLCanv
     pixelar(h, ar.width, ar.height, '#1a120c');
     if (P.detras) { const c = document.createElement('canvas'); c.width = base.width; c.height = base.height; const k = c.getContext('2d')!; k.drawImage(ar, 0, 0); k.drawImage(base, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(c, 0, 0); return base; }
     g.drawImage(ar, 0, 0);
-    const f = new Lapiz(W, H); f.dy = l.dy; const pu = puno(o), man = (p: V2) => { f.bola(p[0], p[1], 0.86, pu, 0); f.cap(p[0] - 0.42, p[1] - 0.2, 0.42, p[0] + 0.42, p[1] - 0.2, 0.42, tono(pu, -0.1), 0.6); }; man(P.mano); if (P.dos || doble) man(P.otra); g.drawImage(f.acabar(), 0, 0);
+    const f = new Lapiz(W, H + (o.sentado ? BAJO : 0)); f.dy = l.dy; const pu = puno(o), man = (p: V2) => { f.bola(p[0], p[1], 0.86, pu, 0); f.cap(p[0] - 0.42, p[1] - 0.2, 0.42, p[0] + 0.42, p[1] - 0.2, 0.42, tono(pu, -0.1), 0.6); }; man(P.mano); if (P.dos || doble) man(P.otra); g.drawImage(f.acabar(), 0, 0);
     return base;
   });
 }
@@ -280,10 +280,11 @@ export function fichaRey(sk: number, k: PielRey, a: AspectoRey): ReyFig {
     metal: a.corona ?? k.c, metal2: a.corona ? tono(a.corona, -0.3) : k.C, tocado: TOCADOS[sk] ?? 'rey', era: a.era ?? ERA_SK[sk] ?? 2, clase: a.clase, armadura: vacia ? { tipo: 'coraza', M: '#d08e2c', L: '#f4cc70' } : a.armadura, unico: a.unico };
 }
 /** a qué altura del borde de abajo pisa, en píxeles del dibujo */
-export const PIES = (talla = 1) => (SUELO * 1.12 * talla + 0.55) * ZF;
+export const PIES = (talla = 1, sentado = false) => ((SUELO + (sentado ? BAJO : 0)) * 1.12 * talla + 0.55) * ZF;
 /** el Rey sin arma en el hueco cuadrado de 16×16 casillas de siempre (cuevas, salas, retratos del menú) */
 export function reyCuadro(o: ReyFig, dir: number, a: AnimRey, i: number): HTMLCanvasElement {
   const Z = 4, c = document.createElement('canvas'); c.width = c.height = 16 * Z; const g = c.getContext('2d', { willReadFrequently: true })!;
-  const s = conCuadro(o, dir, a, i, Z); const D = densidad(s), px = Math.round((SUELO * 0.86 + 0.55) * D); if (dir === 3) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(s, Math.round((c.width - s.width) / 2), c.height - s.height + px - 1); return marcar(c, Z);
+  const s = conCuadro(o, dir, a, i, Z); const D = densidad(s), px = Math.round((SUELO * SALA + 0.55) * D); if (dir === 3) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(s, Math.round((c.width - s.width) / 2), c.height - s.height + px - 4); return marcar(c, Z);
 }
-function conCuadro(o: ReyFig, dir: number, a: AnimRey, i: number, Z: number) { return conEscala(0.86, Z, () => { const v: Vista = dir === 0 ? 'F' : dir === 1 ? 'E' : 'L', l = new Lapiz(W, H); l.dy = SUELO; cuerpo(l, o, posar(v, a, i, 'punos'), v); return l.acabar(); }); }
+const SALA = 0.82;
+function conCuadro(o: ReyFig, dir: number, a: AnimRey, i: number, Z: number) { return conEscala(SALA, Z, () => { const v: Vista = dir === 0 ? 'F' : dir === 1 ? 'E' : 'L', l = new Lapiz(W, H); l.dy = SUELO; cuerpo(l, o, posar(v, a, i, 'punos'), v); return l.acabar(); }); }

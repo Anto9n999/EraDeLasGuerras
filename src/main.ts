@@ -11435,7 +11435,7 @@ function dibujarOtroRey(o: ReturnType<typeof red.lista>[number]) {
     // la misma figura que el Rey propio, con la ropa del color del trato: verde el aliado, roja el enemigo, azul los demás
     const rel = relacionCon(o.uid), ropa = rel === 'alianza' ? '#2f8a4a' : rel === 'guerra' ? '#a8202a' : '#2f5fb0', monta = alto > 0;
     const fig = { ...fichaRey(5, PIELES_REY[5], { ropa }), arma: { tipo: 'espada', col: ACERO }, sentado: monta }, spr = fotoRey(fig, `otro|${ropa}|${+monta}`, monta ? (o.dir === 3 ? 3 : 2) : o.dir & 3, o.mov && !monta ? 'andar' : 'reposo', o.mov && !monta ? (performance.now() / 180) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 0.5)), fw = anS(spr) * k, fh = alS(spr) * k;
-    ctx.drawImage(spr, Math.round(rx - fw / 2), Math.round(ry - alto - fh + (PIES_REY() / spr.height) * fh), Math.round(fw), Math.round(fh));
+    ctx.drawImage(spr, Math.round(rx - fw / 2), Math.round(ry - alto - fh + (PIES_REY(1, monta) / spr.height) * fh), Math.round(fw), Math.round(fh));
     rotulo(o.nombre + (rel === 'guerra' ? ' ⚔' : rel === 'alianza' ? ' ♥' : ''), rx, ry - 23 * k - alto, 13, rel === 'alianza' ? '#a8f0a0' : rel === 'guerra' ? '#ff9a80' : '#9cd8ff');
   } else {
     ctx.fillStyle = '#6fb4f0';
@@ -11657,7 +11657,7 @@ function dibujarRey() {
     const tj = estado.mil.rey.tajo ?? 0, an = estado.mil.rey.angulo, [gx, gy] = tj > 0 && an !== undefined ? aVista(Math.cos(an), Math.sin(an)) : [0, 0], jinete = !!mont && !nav, guarda = bloqueando() && !nada;
     const D = jinete ? (tj > 0 && Math.abs(gx) > 0.2 ? (gx < 0 ? 3 : 2) : reyMiraIzq ? 3 : 2) : gx || gy ? (Math.abs(gy) > Math.abs(gx) * 1.05 ? (gy > 0 ? 0 : 1) : gx > 0 ? 2 : 3) : dirRey();
     const [anim, ia]: [AnimRey, number] = tj > 0 && !nada ? [(ladoTajo > 0) === (D === 2) ? 'ataque' : 'reves', Math.min(3, Math.floor((1 - tj / 0.22) * 4))] : guarda ? [escudoUsable() ? 'atras' : 'guardia', 0] : r.moviendo && !jinete ? ['andar', (r.paso * 2.4) % 4] : ['reposo', ANM.fotogramaReposo(performance.now() / 1000, 0)];
-    const fig = figuraRey(jinete, nada), spr = fotoRey(fig.o, fig.f, D, anim, ia), ta = fig.o.talla ?? 1, e = 1.12 * ta, fw = anS(spr) * k, fh = alS(spr) * k, pie = (PIES_REY(ta) / spr.height) * fh; calentarRey(fig.o, fig.f);
+    const fig = figuraRey(jinete, nada), spr = fotoRey(fig.o, fig.f, D, anim, ia), ta = fig.o.talla ?? 1, e = 1.12 * ta, fw = anS(spr) * k, fh = alS(spr) * k, pie = (PIES_REY(ta, jinete) / spr.height) * fh; calentarRey(fig.o, fig.f);
     const ponRey = (dx: number, dy: number) => ctx.drawImage(spr, Math.round(rx - fw / 2 + dx), Math.round(ry - alto - fh + pie + dy), Math.round(fw), Math.round(fh));
     if (dashT > 0) { // estela de la esquiva
       ctx.save(); for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.3 / i; ponRey(-dashX * i * 5 * k, -dashY * i * 5 * k); } ctx.restore();
