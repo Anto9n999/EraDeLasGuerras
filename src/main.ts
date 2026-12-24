@@ -60,6 +60,7 @@ import * as AN from './juego/andar';
 import * as RPG from './juego/rpg';
 import * as EQ from './juego/equipoRey';
 import { imgEscudo, spriteEscudo } from './render/escudos';
+import * as PRT from './render/portada';
 import * as PMN from './interfaz/piezas';
 import * as PDE from './interfaz/pide';
 import { iconoHerramienta, imgHerramienta } from './render/herramientas';
@@ -119,6 +120,7 @@ import * as IF from './juego/infiltrados';
 import * as ARD from './juego/armada';
 import * as AR2 from './juego/arsenalRey';
 import { iconoPieza } from './render/arsenalRey';
+import { ARMADURAS_CON_DIBUJO, iconoArmadura32 } from './render/iconosArmaduras';
 import { iconoHab, iconoRaton } from './render/iconosHab';
 import * as BE from './juego/barcosEnemigos';
 import * as MUE from './render/muelles';
@@ -8291,9 +8293,10 @@ function cartaHito(hs: SAB.Hito[]) {
     });
   }
   const u = hs[hs.length - 1], eds = hs.flatMap((h) => h.eds).map((id) => SAB.NODO_S[id].ref as TipoEd), pts = hs.reduce((a, h) => a + SAB.puntosHito(h), 0), ver = eds.slice(-8);
-  el.innerHTML = `<button class="ch-x" title="Cerrar">x</button><small>${u.pob} habitantes</small><h3>${esc(u.nombre)}</h3>
+  el.innerHTML = `<button class="ch-x" title="Cerrar">x</button><div class="ch-cab"><img src="${IC.urlIcono('casas') ?? ''}" alt=""><h3>${esc(u.nombre)}</h3></div>
+    <div class="ch-pts"><span><img src="${IC.urlIcono('gente') ?? ''}" alt="">${u.pob} habitantes</span>${pts ? `<span class="oro"><img src="${IC.urlIcono('libro') ?? ''}" alt="">+${pts} de saber</span>` : ''}</div>
     <div class="ch-eds">${ver.map((t) => `<button data-hito-ed="${t}" title="${esc(E.DEF[t].desc)}"><img src="${fotoEd(t)}" alt=""><b>${esc(E.DEF[t].nombre)}</b></button>`).join('')}</div>
-    <p>${eds.length > ver.length ? `Y ${eds.length - ver.length} más en el menú de construir. ` : ''}${pts ? `Ganas ${pts} ${pts > 1 ? 'puntos' : 'punto'} de saber.` : 'Toca uno para construirlo.'}</p>`;
+    <p>${eds.length > ver.length ? `Y ${eds.length - ver.length} más en el menú de construir. ` : ''}${ver.length ? `Toca ${ver.length > 1 ? 'uno' : 'el dibujo'} para construirlo.` : ''}</p>`;
   el.classList.remove('fuera'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   clearTimeout(cartaHitoT); cartaHitoT = window.setTimeout(() => el!.classList.add('fuera'), 14000);
   A.sonar('victoria'); JG.confeti(estado.ciudad!.x, estado.ciudad!.y - 1.5, 40);
@@ -11846,8 +11849,19 @@ const huecoDe = (h: EQ.HuecoRey): string | null | undefined => { const e = estad
 function iconoEquipo(id: string | null | undefined, h: EQ.HuecoRey, tam = 40): string {
   if (!id) return `<span class="eqr-vacio" style="width:${tam}px;height:${tam}px"></span>`;
   if (h === 'escudo') return imgEscudo(id, estado.reino.aspecto.estandarte, tam);
-  const u = AR2.PIEZA_REY[id] ? iconoPieza(id) : iconoUI(h === 'armadura' ? 'muro' : h === 'amuleto' ? 'anillo' : 'espadas');
-  return `<img src="${u}" alt="" style="width:${tam}px;height:${tam}px;image-rendering:pixelated">`;
+  const pieza = !!AR2.PIEZA_REY[id], coraza = !pieza && h === 'armadura', u = pieza ? iconoPieza(id) : coraza ? (corazaUrl ||= iconoArmadura32(ARMADURAS_CON_DIBUJO[0], { M: '#9aa4b4', L: '#dfe6f0', W: '#6a4424' })!.toDataURL()) : iconoUI(h === 'amuleto' ? 'anillo' : 'espadas');
+  const t = pieza || coraza ? tam : Math.max(1, Math.floor(tam / 24)) * 24; // los iconos de 24, también a escala exacta
+  return `<img src="${u}" alt="" style="width:${t}px;height:${t}px;image-rendering:pixelated">`;
+}
+let corazaUrl = '';
+/** Lo que cambiaría en el Rey al ponerse esa pieza en vez de la que lleva. */
+function cambioEquipo(id: string, h: EQ.HuecoRey) {
+  const r = estado.reino, e = { ...r.equipo };
+  if (h === 'larga') e.arma = id; else if (h === 'armadura') e.armadura = id; else if (h === 'amuleto') e.amuleto = id; else e[h] = id;
+  if (e.escudo && e.arma && EQ.motivoNoEscudoArma(claseDe(e.arma))) { if (h === 'escudo') e.arma = null; else e.escudo = null; }
+  const a = H.bonoEquipo(r), b = H.bonoEquipo({ ...r, equipo: e });
+  return ([['espadas', 'Ataque', b.ataque - a.ataque, 1, ''], ['corazon', 'Vida', b.vida - a.vida, 1, ''], ['rayo', 'Velocidad', b.vel - a.vel, 100, ' %'], ['moneda', 'Oro', b.oro - a.oro, 100, ' %']] as [string, string, number, number, string][])
+    .map(([ico, nombre, v, por, u]) => ({ ico, nombre, v: Math.round(v * por), u })).filter((x) => x.v);
 }
 const claseDe = (id: string) => EQ.claseArma(AR2.PIEZA_REY[id]?.tipo);
 /** Lo que puede ir en un hueco: lo forjado (o, en los escudos, los 30). */
@@ -11901,20 +11915,20 @@ function usarItemEquipo(id: string) {
 }
 function pintarEquipoRey() {
   const d = document.getElementById('dlg-equipo-rey'); if (!d) return;
-  const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r), ex = estado.mil.reyExtra;
+  const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r);
   const pj = spriteReyActual(0, 0).toDataURL(); // el mismo muñeco que anda por el mapa
-  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${x.desc}">${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:40px;height:40px;image-rendering:pixelated">` : iconoEquipo(id, x.id, 40)}<span><small>${x.nombre}</small><b>${id ? esc(datosItem(id, x.id).nombre) : espada ? 'Espada de siempre' : '—'}</b></span></button>`; }).join('');
+  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''} ${id || espada ? '' : 'nada'}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${id ? esc(datosItem(id, x.id).nombre) : espada ? 'tu espada de siempre' : 'nada'}"><i>${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:48px;height:48px;image-rendering:pixelated">` : id ? iconoEquipo(id, x.id, 64) : `<img src="${IC.urlIcono({ larga: 'espadas', corta: 'espadas', cuchillo: 'daga', escudo: 'escudo', armadura: 'castillo', amuleto: 'gema' }[x.id]) ?? ''}" alt="" style="width:48px;height:48px;image-rendering:pixelated">`}</i><small>${x.nombre}</small></button>`; });
+  const st = (ico: string, v: string, n: string) => `<span title="${n}"><img src="${IC.urlIcono(ico) ?? ''}" alt="">${v}<small>${n}</small></span>`;
   const ops = opcionesHueco(eqHueco), puesto = huecoDe(eqHueco), mios = eqHueco === 'escudo' ? new Set(r.escudos ?? []) : null;
-  const lista = `<button class="eqr-item quitar" data-eqr-item="-" title="Quitar">${'<span class="eqr-vacio" style="width:36px;height:36px"></span>'}<small>Nada</small></button>` + ops.map((id) => {
+  const lista = `<button class="eqr-item quitar" data-eqr-item="-" title="Quitar"><small>Nada</small></button>` + ops.map((id) => {
     const x = datosItem(id, eqHueco), mio = !mios || mios.has(id), no = !mio ? EQ.motivoNoEscudo(id, nv, E.tiene(estado.eco, 'herreria'), (c) => E.puedePagar(estado.eco, c), [...(r.escudos ?? [])]) : null;
-    return `<button class="eqr-item r${x.rareza} ${puesto === id ? 'puesto' : ''} ${mio ? '' : 'nomio'}" data-eqr-item="${id}" title="${esc(x.nombre)}${mio ? '' : no ? ' · ' + no : ' · forjar'}">${iconoEquipo(id, eqHueco, 36)}${mio ? '' : `<em><img src="${iconoUI(no ? 'candado' : 'martillo')}" alt=""></em>`}</button>`;
+    return `<button class="eqr-item r${x.rareza} ${puesto === id ? 'puesto' : ''} ${mio ? '' : 'nomio'}" data-eqr-item="${id}" title="${esc(x.nombre)}${mio ? '' : no ? ' · ' + no : ' · forjar'}">${iconoEquipo(id, eqHueco, 64)}${mio ? '' : `<em><img src="${iconoUI(no ? 'candado' : 'martillo')}" alt=""></em>`}</button>`;
   }).join('');
   morfo(d, `<div class="caja eqr"><h2>Equipo del Rey</h2>
     <div class="eqr-grid">
-      <div class="eqr-pj"><div class="eqr-figura"><img src="${pj}" alt=""></div><b>${esc(H.nombreRey(r.linaje))}</b><small>Nivel ${nv} · ${H.tituloDe(nv)}</small><small>${estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : 'Sin clase (Sala de armas)'} · ${esc(CNC.titulo(estado.conciencia))}</small>
-        <dl><dt>Vida</dt><dd>${Math.round(C.vidaRey(estado.mil))}</dd><dt>Ataque del equipo</dt><dd>+${b.ataque}</dd><dt>Guardia</dt><dd>${Math.round(paradaRey() * 100)} %</dd><dt>Velocidad</dt><dd>${b.vel >= 0 ? '+' : ''}${Math.round(b.vel * 100)} %</dd>${ex ? '' : ''}</dl></div>
-      <div class="eqr-huecos">${huecos}</div>
-      <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><p class="eqr-ayuda">${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.desc}</p><div class="eqr-lista">${lista}</div><div class="eqr-detalle"></div></div>
+      <div class="eqr-pj"><div class="eqr-mun"><div>${huecos.slice(0, 3).join('')}</div><div class="eqr-figura"><img src="${pj}" alt=""></div><div>${huecos.slice(3).join('')}</div></div><b>${esc(H.nombreRey(r.linaje))}</b><small>Nivel ${nv} · ${H.tituloDe(nv)}</small><small>${estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : 'Sin clase (Sala de armas)'} · ${esc(CNC.titulo(estado.conciencia))}</small>
+        <div class="eqr-sts">${st('corazon', String(Math.round(C.vidaRey(estado.mil))), 'Vida')}${st('espadas', `+${b.ataque}`, 'Ataque')}${st('escudo', `${Math.round(paradaRey() * 100)} %`, 'Guardia')}${st('rayo', `${b.vel >= 0 ? '+' : ''}${Math.round(b.vel * 100)} %`, 'Velocidad')}</div></div>
+      <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><div class="eqr-detalle"></div><div class="eqr-lista">${lista}</div></div>
     </div>
     <p class="eqr-pie con-teclado"><kbd>Tab</kbd> abrir/cerrar · <kbd>Mayús</kbd> toque: esquiva · <kbd>Q</kbd> mantener: guardia · <kbd>T</kbd> mantener: órdenes</p>
     <div class="fila"><button class="primario" data-eqr-cerrar>Cerrar</button></div></div>`);
@@ -11923,10 +11937,11 @@ function pintarEquipoRey() {
 function pintarDetalleEq() {
   const el = document.querySelector('#dlg-equipo-rey .eqr-detalle'); if (!el) return;
   const id = eqVer ?? huecoDe(eqHueco);
-  if (!id || id === '-') { el.innerHTML = '<p class="eqr-ayuda">Pasa el ratón por una pieza para ver qué hace.</p>'; return; }
+  if (!id || id === '-') { el.innerHTML = `<p class="eqr-ayuda">${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.desc}</p>${opcionesHueco(eqHueco).length ? '' : '<p>Aún no tienes ninguna: se forjan en la Herrería.</p>'}`; return; }
   const x = datosItem(id, eqHueco), col = AR2.COLOR_RAREZA_ARS[x.rareza] ?? '#d8d0c0';
   const extra = eqHueco === 'escudo' && !(estado.reino.escudos ?? []).includes(id) ? `<p class="eqr-coste">${EQ.ESCUDO[id].material === 'madera' ? 'Lo hace el carpintero' : 'Se forja en la Herrería'} · nivel ${x.nivel} · ${Object.entries(EQ.ESCUDO[id].coste).map(([k, n]) => `${n} ${E.NOMBRE_RECURSO[k as E.Recurso]?.toLowerCase() ?? k}`).join(', ')}</p>` : '';
-  el.innerHTML = `<div class="eqr-det-cab">${iconoEquipo(id, eqHueco, 48)}<div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small></div></div><p>${esc(x.desc)}</p>${extra}`;
+  const camb = id === huecoDe(eqHueco) ? '<span>La llevas puesta</span>' : cambioEquipo(id, eqHueco).map((q) => `<span class="${q.v > 0 ? 'si' : 'no'}"><img src="${IC.urlIcono(q.ico) ?? ''}" alt="">${q.nombre} ${q.v > 0 ? '+' : ''}${q.v}${q.u}</span>`).join('') || '<span>Igual que ahora</span>';
+  el.innerHTML = `<div class="eqr-det-cab"><i>${iconoEquipo(id, eqHueco, 64)}</i><div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small><div class="eqr-camb">${camb}</div></div></div><p>${esc(x.desc)}</p>${extra}`;
 }
 /** la x para que un letrero quepa entero en lo que se ve del mapa (sin meterse debajo de la columna izquierda) */
 function aLaVista(t: string, x: number, y: number, tam: number) {
@@ -17882,11 +17897,12 @@ function abrirEscenaSaga(id: SG.IdSaga, titulo: string, lineas: SG.Linea[], fin:
 function pintarEscenaSaga() {
   const d = document.getElementById('dlg-saga'), e = escSaga; if (!d || !e) return;
   const l = e.lineas[Math.min(e.i, e.lineas.length - 1)], ult = e.i >= e.lineas.length - 1, elegir = ult && !!e.opciones && e.op === undefined, img = l && l.q !== 'nar' ? urlSaga(l.q) : '';
-  const cuesta = (o: SG.Opcion) => (o.coste ? ` <small>(${Object.entries(o.coste).map(([k, v]) => `${v} de ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(', ')})</small>` : '');
+  const cuesta = (o: SG.Opcion) => (o.coste ? `<span class="op-c">${costeHtml(o.coste)}</span>` : '');
+  const pasos = e.lineas.length > 1 ? `<span class="cine-pts" aria-hidden="true">${e.lineas.map((_, i) => `<i class="${i < e.i ? 'si' : i === e.i ? 'ya' : ''}"></i>`).join('')}</span>` : '';
   // v0.99.435: a pantalla completa; el lienzo se conserva entre frase y frase (la escena no parpadea) y solo cambia el recuadro de abajo
   if (!d.querySelector('.saga-lam')) d.innerHTML = htmlCine(`<canvas class="saga-lam" width="${LSG.W}" height="${LSG.H}"></canvas>`, '');
-  d.querySelector('.cine-in')!.innerHTML = `${img ? `<img class="retr" src="${img}" alt="">` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
-    ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}>${i + 1}. ${esc(o.texto)}${cuesta(o)}</button>`).join('') : `<div class="bot"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
+  d.querySelector('.cine-in')!.innerHTML = `${img ? `<img class="retr" src="${img}" alt="">` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}${pasos}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
+    ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}><i class="op-n">${i + 1}</i><span>${esc(o.texto)}</span>${cuesta(o)}</button>`).join('') : `<div class="bot"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
   pintarLaminaSaga();
 }
 /** v0.99.377: ilustración animada del capítulo, encima del texto. */
@@ -18917,7 +18933,7 @@ function cambiarModoJuego(c: MJ.ConfigModo) {
 const mismoModo = (a: MJ.ConfigModo, b: MJ.ConfigModo) => MJ.sufijoGuardado(a) === MJ.sufijoGuardado(b);
 function errorModos(t = '') { const e = $('modos-error'); e.textContent = t; e.hidden = !t; }
 /** v0.99.294: partidas de Un jugador (índice + las de antes del índice), con el nombre de su ciudad. */
-function partidasSolo(): (MJ.PartidaSolo & { ciudad: string; t: number })[] {
+function partidasSolo(): (MJ.PartidaSolo & { ciudad: string; era: number; t: number })[] {
   const legado: MJ.PartidaSolo[] = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -18925,7 +18941,7 @@ function partidasSolo(): (MJ.PartidaSolo & { ciudad: string; t: number })[] {
       if (m) legado.push({ id: m[1], nombre: m[2] ? 'Mapa procedural' : 'Mapa del mundo', mapa: m[2] ? 'procedural' : 'actual', semilla: m[2] ? Number(m[2]) : 0, creada: 0 });
     }
   } catch { /* nada */ }
-  return MJ.leerPartidas(globalThis.localStorage, legado).map((p) => { const d = leerLocal(`${CLAVE}.solo.${p.id}`); return { ...p, ciudad: d?.ciudad?.nombre ?? '', t: d?.t ?? 0 }; });
+  return MJ.leerPartidas(globalThis.localStorage, legado).map((p) => { const d = leerLocal(`${CLAVE}.solo.${p.id}`); return { ...p, ciudad: d?.ciudad?.nombre ?? '', era: d?.eco?.era ?? 1, t: d?.t ?? 0 }; });
 }
 function guardarIndicePartidas(l: MJ.PartidaSolo[]) {
   try { localStorage.setItem(MJ.CLAVE_PARTIDAS, JSON.stringify(l.map(({ id, nombre, mapa, semilla, creada }) => ({ id, nombre, mapa, semilla, creada })))); } catch { /* nada */ }
@@ -18941,23 +18957,19 @@ async function abrirModo(modo: MJ.Modo) {
   const ahora = (c: MJ.ConfigModo) => (mismoModo(c, MODO_JUEGO) ? ' (la de ahora)' : '');
   if (modo === 'solo') {
     const l = partidasSolo(), fecha = (t: number) => (t ? new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '');
-    cuerpo.innerHTML = `<h3>Nueva partida</h3>
-      <div class="opcion" style="display:block">
-        <p><input id="mj-nombre-partida" type="text" maxlength="24" placeholder="Nombre de la partida" value="Partida ${l.length + 1}" data-test="nombre-partida"></p>
-        <p>Mapa: <label><input type="radio" name="mj-mapa-solo" value="actual" checked> <span><b>${MJ.NOMBRE_MAPA.actual}</b>: el mundo diseñado para empezar</span></label><br>
-        <label><input type="radio" name="mj-mapa-solo" value="procedural" data-test="solo-mapa-procedural"> <span><b>${MJ.NOMBRE_MAPA.procedural}</b>: otro mundo al azar con las mismas zonas (continente en el centro, Mar del Poniente al oeste, Tierras Reinadas al este y el norte helado)</span></label></p>
-        <div class="botones"><button class="primario" data-mj="solo-nueva" data-test="solo-nueva">Crear partida</button></div>
-      </div>
-      <h3>Tus partidas (${l.length}/${MJ.MAX_PARTIDAS})</h3>
-      ${l.length ? l.map((p) => { const cfg = MJ.configDePartida(p), abierta = mismoModo(cfg, MODO_JUEGO);
-        return `<div class="opcion"><p><b>${esc(p.nombre)}</b>${abierta ? ' (la de ahora)' : ''}<br>${p.mapa === 'procedural' ? `${MJ.NOMBRE_MAPA.procedural} n.º ${p.semilla}` : MJ.NOMBRE_MAPA.actual}${p.ciudad ? ` · ciudad: ${esc(p.ciudad)}` : ' · sin ciudad todavía'}${p.t ? ` · ${fecha(p.t)}` : ''}</p>
-          <div class="botones"><button class="primario" data-mj="solo-seguir" data-id="${p.id}" data-test="solo-seguir">${abierta ? 'Jugar' : 'Seguir'}</button>${abierta ? '' : `<button data-mj="solo-borrar" data-id="${p.id}">Borrar</button>`}</div></div>`; }).join('')
-        : '<p class="vacio">Aún no tienes partidas de Un jugador.</p>'}
-      <p class="vacio">Un jugador no necesita conexión: cada partida se guarda aparte en este navegador.</p>`;
+    const foto = (n: string) => `<span class="par-foto">${htmlEscena(n)}</span>`;
+    cuerpo.innerHTML = `${l.length ? `<h3>Tus partidas (${l.length}/${MJ.MAX_PARTIDAS})</h3>${l.map((p) => { const cfg = MJ.configDePartida(p), abierta = mismoModo(cfg, MODO_JUEGO);
+        return `<div class="par${abierta ? ' ahora' : ''}">${foto(p.ciudad ? `esc_era${Math.max(1, Math.min(6, p.era))}` : 'esc_fundar')}<div><b>${esc(p.nombre)}</b><p>${p.ciudad ? `Ciudad de ${esc(p.ciudad)}, ${E.ERAS[p.era - 1]?.nombre ?? ''}` : 'Sin ciudad todavía'}</p><p>${p.mapa === 'procedural' ? `${MJ.NOMBRE_MAPA.procedural} n.º ${p.semilla}` : MJ.NOMBRE_MAPA.actual}${p.t ? `, ${fecha(p.t)}` : ''}</p></div>
+          <div class="bts"><button class="primario" data-mj="solo-seguir" data-id="${p.id}" data-test="solo-seguir">${abierta ? 'Jugar' : 'Seguir'}</button>${abierta ? '' : `<button data-mj="solo-borrar" data-id="${p.id}">Borrar</button>`}</div></div>`; }).join('')}` : ''}
+      <h3>Nueva partida</h3>
+      <div class="mapas"><label>${foto('esc_inicio')}<input type="radio" name="mj-mapa-solo" value="actual" checked><b>${MJ.NOMBRE_MAPA.actual}</b><small>El mundo diseñado para empezar</small></label>
+        <label>${foto('esc_puerto')}<input type="radio" name="mj-mapa-solo" value="procedural" data-test="solo-mapa-procedural"><b>${MJ.NOMBRE_MAPA.procedural}</b><small>Otro mundo al azar, con las mismas zonas</small></label></div>
+      <div class="nueva-f"><input id="mj-nombre-partida" type="text" maxlength="24" placeholder="Nombre de la partida" value="Partida ${l.length + 1}" data-test="nombre-partida"><button class="primario" data-mj="solo-nueva" data-test="solo-nueva">Crear partida</button></div>
+      <p class="vacio">No necesita conexión: cada partida se guarda aparte en este navegador.</p>`;
     return;
   }
   if (modo === 'mundial') {
-    cuerpo.innerHTML = `<div class="opcion"><p><b>El mundo de todos</b>${ahora(MJ.MUNDIAL)}<br>Un único servidor para todos los jugadores, con el mapa del mundo: asaltos, alianzas, comercio, maravillas y temporadas. Hace falta cuenta.</p><button class="primario" data-mj="mundial" data-test="entrar-mundial">Entrar</button></div>`;
+    cuerpo.innerHTML = `<div class="par"><span class="par-foto">${htmlEscena('esc_rei_legion')}</span><div><b>El mundo de todos</b>${ahora(MJ.MUNDIAL)}<p>Un solo mundo para todos los jugadores: asaltos, alianzas, comercio, maravillas y temporadas. Hace falta cuenta.</p></div><div class="bts"><button class="primario" data-mj="mundial" data-test="entrar-mundial">Entrar</button></div></div>`;
     return;
   }
   // Multijugador privado: amigos y salas
@@ -19077,26 +19089,10 @@ $('b-modos-cerrar').onclick = () => { $('dlg-modos').hidden = true; pintandoModo
 $('modos-cuerpo').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' && (e.target as HTMLElement).id === 'mj-buscar') { e.stopPropagation(); document.querySelector<HTMLElement>('[data-mj="buscar"]')?.click(); } });
 
 // ---------------- Pantalla de inicio y opciones ----------------
-/** Pantalla de título: la ilustración va de fondo (estilo.css) y encima suben brasas. */
+/** Pantalla de título: las escenas grandes van pasando de fondo (render/portada.ts). */
 function animarPortada() {
-  const ini = $('inicio'), cv = document.createElement('canvas');
-  cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:-1';
-  ini.style.zIndex = '10'; ini.prepend(cv);
-  const g = cv.getContext('2d')!;
-  const brasas: { x: number; y: number; v: number; vida: number }[] = [];
-  let ult = performance.now();
-  const paso = (ahora: number) => {
-    if (ini.classList.contains('fuera')) { cv.remove(); return; }
-    const dt = Math.min(0.05, (ahora - ult) / 1000); ult = ahora;
-    if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
-    g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
-    if (brasas.length < 60 && Math.random() < 0.6) brasas.push({ x: Math.random() * cv.width, y: cv.height + 4, v: 20 + Math.random() * 40, vida: 0 });
-    for (const b of brasas) { b.y -= b.v * dt; b.x += Math.sin((b.y + b.v) / 30) * 0.4; b.vida += dt; g.fillStyle = b.vida % 0.6 < 0.3 ? '#ffb040' : '#ff6a20'; g.globalAlpha = Math.max(0, 1 - b.vida / 8); g.fillRect(Math.round(b.x), Math.round(b.y), 3, 3); }
-    g.globalAlpha = 1;
-    for (let i = brasas.length - 1; i >= 0; i--) if (brasas[i].y < -10 || brasas[i].vida > 8) brasas.splice(i, 1);
-    requestAnimationFrame(paso);
-  };
-  requestAnimationFrame(paso);
+  const ini = $('inicio'); for (const i of ini.querySelectorAll<HTMLImageElement>('[data-ini-ico]')) i.src = IC.urlIcono(i.dataset.iniIco!) ?? '';
+  PRT.animarPortada($<HTMLCanvasElement>('ini-esc'), ini.querySelector<HTMLElement>('.portada')!, () => ini.isConnected && !ini.classList.contains('fuera'));
 }
 /** v0.99.243: LOS PADRES DEL REY, entre «Funda tu imperio» y el creador de personaje. 15 padres y 15 madres con retrato
  *  grande (el generador de las princesas, render/retratos.ts; no tienen sprite en el mapa). Al menos uno noble. Cada uno da
@@ -19433,6 +19429,9 @@ function contextoPista(): PI.CtxPista {
     murallas: eco.muros?.length ?? 0, reliquias: eco.reliquias?.length ?? 0, madera: eco.rec.madera,
   };
 }
+/** El dibujo de cada consejo: un icono o, con «ed:», la foto del edificio. */
+const DIBUJO_TUT: Record<string, string> = { mover: 'mapa', elegir: 'alfiler', fundar: 'castillo', recursos: 'moneda', calle: 'mapa', caminos: 'mapa', construir: 'martillo', casa: 'ed:casa', colocar: 'ed:casa', panel: 'ojo', granja: 'ed:granja', trabajadores: 'obrero', aserradero: 'ed:aserradero', fin: 'estrella',
+  vista: 'ojo', mochila: 'mochila', ciudadanos: 'gente', rey: 'corona', imperios: 'bandera', hambre: 'pan', parados: 'obrero', sintecho: 'casa', horda: 'espadas', fuego: 'fuego', animo: 'enfadado', muralla: 'ladrillos', castillo: 'castillo', era: 'engranaje', llama: 'fuego', barda: 'escudo', noble: 'daga', reliquia: 'gema', madera: 'tronco', corona: 'corona' };
 function actualizarTutorial() {
   const caja = $('tut');
   if (enInicio || !$('dlg-cuenta').hidden || !$('dlg-opciones').hidden || !$('dlg-ayuda').hidden) { caja.hidden = true; return; }
@@ -19456,7 +19455,8 @@ function actualizarTutorial() {
   if (p.id !== tutPasoMostrado) {
     tutPasoMostrado = p.id; A.sonar('clic', 0.4);
     const n = TU.nucleoTerminado(tu) ? '' : `Paso ${tu.paso + 1} de ${TU.NUCLEO.length}`;
-    $('tut-titulo').textContent = p.titulo; $('tut-n').textContent = n;
+    $('tut-titulo').textContent = IC.quitarEmojis(p.titulo).trim(); $('tut-n').innerHTML = n && `<span class="tut-pts" title="${n}">${TU.NUCLEO.map((_, i) => `<i class="${i < tu.paso ? 'si' : i === tu.paso ? 'ya' : ''}"></i>`).join('')}</span>`;
+    const d = DIBUJO_TUT[p.id.replace('p:', '')] ?? 'libro'; $<HTMLImageElement>('tut-ico').src = d.startsWith('ed:') ? fotoEd(d.slice(3) as TipoEd) : IC.urlIcono(d) ?? ''; $('tut-ico').classList.toggle('foto', d.startsWith('ed:'));
     $('tut-ok').textContent = p.id === 'fin' ? '¡A jugar!' : 'Entendido';
     $('tut-saltar').textContent = TU.nucleoTerminado(tu) ? 'Ocultar consejos' : 'Saltar tutorial';
   }
