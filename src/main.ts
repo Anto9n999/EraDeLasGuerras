@@ -16345,7 +16345,7 @@ function dibujarGrupoIsla(g: IS.GrupoIsla, tipo: M.TipoIsla | M.PuebloIsla) {
   if (libre) rotulo('Vencido · se rearma', cx, base + 20 * dpr, 11, '#aaa');
 }
 /** v0.99.460 (D016): cuántas tropas de tu era harían falta */
-const fuerzaTxt = (guardia: C.TipoU[], mult: number) => `fuerza: unas ${FZC.recomendada(guardia, mult, E.eraDe(estado.eco))} tropas`;
+const fuerzaTxt = (guardia: C.TipoU[], mult: number) => `Para tomarla: unas ${FZC.recomendada(guardia, mult, E.eraDe(estado.eco))} tropas`;
 /** v0.99.14: ciudades de los Reinos del Confín en la vista (las ya vistas en la niebla). */
 function reinosVisibles() {
   if (cam.x + cam.W / 2 / cam.s < M.ANCHO_VIEJO) return [];
@@ -16371,7 +16371,8 @@ function dibujarCiudadHielo(q: RH.CiudadHielo) {
     } else humo(cx + 6 * k, base - 10 * k, k, 9, '#3a3a3a');
     rotulo(`${d.icono} ${q.nombre}`, cx, base + 6 * dpr, q.rango === 'capital' ? 15 : 12, d.color);
     if (rendido) { const fx = cx + 14 * k, fy = top - 4 * k; ctx.fillStyle = '#3a2a1a'; ctx.fillRect(fx, fy - 18 * k, 1.5 * k, 22 * k); ctx.fillStyle = '#f4f4f0'; ctx.fillRect(fx + 1.5 * k, fy - 18 * k, 10 * k, 6 * k); }
-    rotulo(rendido ? `🏳 ${q.rango === 'capital' ? 'Capital' : 'Ciudad'} del ${d.nombre} · se ha rendido: te respeta` : saqueada ? 'Saqueada · se rearma' : `${q.rango === 'capital' ? 'Capital' : q.rango === 'ciudad' ? 'Ciudad' : 'Puesto'} del ${d.nombre} · ${'☠'.repeat(q.tier)} · ${fuerzaTxt(RH.guarnicionHielo(q), RN.multTier(q.tier))}`, cx, base + (q.rango === 'capital' ? 22 : 20) * dpr, 11, rendido ? '#9fdc7a' : saqueada ? '#aaa' : '#ff9a80');
+    if (!rendido && !saqueada) rotulo(fuerzaTxt(RH.guarnicionHielo(q), RN.multTier(q.tier)), cx, base + (q.rango === 'capital' ? 37 : 34) * dpr, 11, '#ffd890');
+    rotulo(rendido ? `🏳 ${q.rango === 'capital' ? 'Capital' : 'Ciudad'} del ${d.nombre} · se ha rendido: te respeta` : saqueada ? 'Saqueada · se rearma' : `${q.rango === 'capital' ? 'Capital' : q.rango === 'ciudad' ? 'Ciudad' : 'Puesto'} del ${d.nombre} · ${'☠'.repeat(q.tier)}`, cx, base + (q.rango === 'capital' ? 22 : 20) * dpr, 11, rendido ? '#9fdc7a' : saqueada ? '#aaa' : '#ff9a80');
   } else {
     const t = (q.rango === 'capital' ? 7 : q.rango === 'ciudad' ? 5 : 3) * dpr;
     ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr);
@@ -16761,7 +16762,8 @@ function dibujarCiudadReino(q: RN.CiudadReino) {
       if (q.reino === 'eter') { const t = performance.now() / 400; ctx.fillStyle = `rgba(191,168,255,${0.35 + 0.25 * Math.sin(t)})`; ctx.beginPath(); ctx.arc(cx, top - 16 * k, 4 * k, 0, Math.PI * 2); ctx.fill(); }
     } else humo(cx + 6 * k, base - 10 * k, k, 9, '#3a3a3a');
     rotulo(`${d.icono} ${q.nombre}`, cx, base + 6 * dpr, q.rango === 'capital' ? 15 : 12, d.color);
-    rotulo(saqueada ? 'Saqueada · se rearma' : `${q.rango === 'capital' ? 'Capital' : q.rango === 'ciudad' ? 'Ciudad' : 'Puesto'} de la ${d.nombre} · ${'☠'.repeat(q.tier)} · ${fuerzaTxt(RN.guarnicion(q), RN.multTier(q.tier) * (q.rango === 'capital' && !GA.sellosRotos(estado.eco) ? 1.8 : 1))}`, cx, base + (q.rango === 'capital' ? 22 : 20) * dpr, 11, saqueada ? '#aaa' : '#ff9a80');
+    if (!saqueada) rotulo(fuerzaTxt(RN.guarnicion(q), RN.multTier(q.tier) * (q.rango === 'capital' && !GA.sellosRotos(estado.eco) ? 1.8 : 1)), cx, base + (q.rango === 'capital' ? 37 : 34) * dpr, 11, '#ffd890');
+    rotulo(saqueada ? 'Saqueada · se rearma' : `${q.rango === 'capital' ? 'Capital' : q.rango === 'ciudad' ? 'Ciudad' : 'Puesto'} de la ${d.nombre} · ${'☠'.repeat(q.tier)}`, cx, base + (q.rango === 'capital' ? 22 : 20) * dpr, 11, saqueada ? '#aaa' : '#ff9a80');
   } else {
     const t = (q.rango === 'capital' ? 7 : q.rango === 'ciudad' ? 5 : 3) * dpr;
     ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr);
