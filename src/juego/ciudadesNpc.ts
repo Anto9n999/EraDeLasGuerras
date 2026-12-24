@@ -37,12 +37,12 @@ export const ESTILOS: Record<string, Estilo> = {
   'reino:ceniza': { muro: '#5a524a', muroL: '#7a7068', techo: '#6a2a1e', techoL: '#b8452e', madera: '#3a2a22', adorno: '#b8452e', tejado: 'plano', firma: 'aguila', nombreFirma: 'Estandarte de la Legión', empalizada: true, propio: 'ceniza' },
   'reino:corona': { muro: '#e8e0d0', muroL: '#ffffff', techo: '#6a4a8a', techoL: '#e8d080', madera: '#4a3a5a', adorno: '#e8d080', tejado: 'cupula', firma: 'reloj', nombreFirma: 'El Gran Reloj', propio: 'corona', techo3: '#7a52a6', adorno3: '#d0a040' },
   // v0.99.150: reinos del hielo (Z4)
-  'hielo:escarcha': { muro: '#d8e8f4', muroL: '#ffffff', techo: '#5a8ab0', techoL: '#9ad8ff', madera: '#3a4a5a', adorno: '#9ad8ff', tejado: 'cristal', firma: 'trono_hielo', nombreFirma: 'Trono de Hielo' },
-  'hielo:mamut': { muro: '#6a4a2a', muroL: '#8a6a4a', techo: '#e8dcc0', techoL: '#ffffff', madera: '#4a3220', adorno: '#c8a878', tejado: 'tienda', firma: 'colmillos', nombreFirma: 'Arco de Colmillos', empalizada: true },
-  'hielo:aurora': { muro: '#e8f0f0', muroL: '#ffffff', techo: '#2a6a5a', techoL: '#7affc8', madera: '#1a3a4a', adorno: '#7affc8', tejado: 'cupula', firma: 'circulo_aurora', nombreFirma: 'Círculo de la Aurora' },
+  'hielo:escarcha': { muro: '#d8e8f4', muroL: '#ffffff', techo: '#5a8ab0', techoL: '#9ad8ff', madera: '#3a4a5a', adorno: '#9ad8ff', tejado: 'cristal', firma: 'trono_hielo', nombreFirma: 'Trono de Hielo', propio: 'escarcha' },
+  'hielo:mamut': { muro: '#6a4a2a', muroL: '#8a6a4a', techo: '#e8dcc0', techoL: '#ffffff', madera: '#4a3220', adorno: '#c8a878', tejado: 'tienda', firma: 'colmillos', nombreFirma: 'Arco de Colmillos', empalizada: true, propio: 'mamut' },
+  'hielo:aurora': { muro: '#e8f0f0', muroL: '#ffffff', techo: '#2a6a5a', techoL: '#7affc8', madera: '#1a3a4a', adorno: '#7affc8', tejado: 'cupula', firma: 'circulo_aurora', nombreFirma: 'Círculo de la Aurora', propio: 'aurora' },
   // v0.99.327: Gran Imperio Topo: muros de tierra apisonada, cúpulas de hormiguero y adornos de ámbar
   topo: { muro: '#6a4a32', muroL: '#8a6446', techo: '#4a3022', techoL: '#a8743e', madera: '#2a1c14', adorno: '#e8a23a', tejado: 'cupula', firma: 'hormiguero', nombreFirma: 'Gran Hormiguero del Emperador' },
-  'hielo:colmillo': { muro: '#5a626a', muroL: '#7a828a', techo: '#c8d0d8', techoL: '#ffffff', madera: '#3a3a3a', adorno: '#c8d0d8', tejado: 'espinas', firma: 'totem_lobo', nombreFirma: 'Tótem del Lobo', empalizada: true }
+  'hielo:colmillo': { muro: '#5a626a', muroL: '#7a828a', techo: '#c8d0d8', techoL: '#ffffff', madera: '#3a3a3a', adorno: '#c8d0d8', tejado: 'espinas', firma: 'totem_lobo', nombreFirma: 'Tótem del Lobo', empalizada: true, propio: 'colmillo' }
 };
 export const estiloDe = (f: string): Estilo => ESTILOS[f] ?? ESTILOS.escudo;
 
