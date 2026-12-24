@@ -4983,7 +4983,7 @@ function pintarRey() {
       <div class="rey-datos"><b class="rey-nv">Nivel ${nv}</b>${PMN.barra(nv < H.NIVEL_MAX ? (r.xp - ant) / Math.max(1, sig - ant) : 1, 'oro', nv < H.NIVEL_MAX ? `${r.xp} de ${sig} de experiencia` : 'Nivel máximo')}
       ${PMN.medidores([{ ico: I('cura'), nombre: 'Vida', valor: `${vidaR}/${vidaM}`, v: vidaR / vidaM }, { ico: I('espadas'), nombre: 'Ataque', valor: String(Math.round(C.REY.ataque + (estado.mil.reyExtra?.ataque ?? 0))), nota: `+${H.bonoNivel(nv).ataque} por su nivel` }])}
       <div class="cas-rej">${EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; return PMN.casilla({ img: id ? iconoEquipo(id, x.id, 64) : `<img src="${espada ? iconoHab('atacar') : I({ larga: 'espadas', corta: 'espadas', cuchillo: 'flecha', escudo: 'escudo', armadura: 'muro', amuleto: 'anillo' }[x.id])}" alt="" class="px-obj" width="48" height="48">`, no: !id && !espada, titulo: `${x.nombre}: ${id ? datosItem(id, x.id).nombre : espada ? 'espada de siempre' : 'nada'}`, pie: x.nombre, data: `data-rey="hueco" data-v="${x.id}"` }); }).join('')}</div></div></div>
-    <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
+    <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? TACTIL ? 'Ya sabes dar el grito de guerra: tus tropas atacan un 30 % más fuerte durante 12 segundos.' : 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>` },
     { id: 'equipo', ico: I('espadas'), nombre: 'Equipo', dato: r.equipo.arma ? H.EQUIPO[r.equipo.arma]?.nombre : 'sin arma', html: () => `<h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>${arsenalReyHtml(nv)}` },
@@ -6707,7 +6707,7 @@ function cambiarModo(m?: 'rey' | 'aerea') {
   if (!estado.ciudad) { estado.modo = 'aerea'; return; }
   if ((m ?? (estado.modo === 'rey' ? 'aerea' : 'rey')) === 'aerea' && bloqueada('vista')) return;
   estado.modo = m ?? (estado.modo === 'rey' ? 'aerea' : 'rey');
-  if (estado.modo === 'rey') { irAlRey(); if (seleccion !== null) seleccionar(null); colocando = null; if (pintandoCamino) alternarCaminos(false); if (campoDe !== null) elegirCampos(null); /* con las calles abiertas el Rey se quedaba sin palanca */ /* v0.99.211: en la vista RPG no se construye */ zoomObjetivo = ZOOM_RPG; /* v0.99.215: cámara de RPG, cerca del Rey */ } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
+  if (estado.modo === 'rey') { if (capaInfo) ponerCapaInfo(null); irAlRey(); if (seleccion !== null) seleccionar(null); colocando = null; if (pintandoCamino) alternarCaminos(false); if (campoDe !== null) elegirCampos(null); /* con las calles abiertas el Rey se quedaba sin palanca */ /* v0.99.211: en la vista RPG no se construye */ zoomObjetivo = ZOOM_RPG; /* v0.99.215: cámara de RPG, cerca del Rey */ } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
   actualizarBotones();
 }
 /** C / Inicio: lleva la cámara al Rey. La vista solo cambia con la V (v0.18). */
@@ -8828,9 +8828,9 @@ function pintarPanel() {
         cuerpo += (() => {
           const ahora = RLJ.ahora();
           return `<div class="mercado"><div class="mer-cab"><span>Precios nuevos en <b>${MG.minutosParaCambio(ahora)} min</b></span><b>Comprar 50</b><b>Vender 50</b></div>${E.RECURSOS.filter((r) => r !== 'oro').map((r) => {
-            const f = factorMercado(r), tend = MG.tendencia(r, ahora), et = MG.etiqueta(f), loc = OD.texto(OD.factor(estado.oferta, r));
+            const f = factorMercado(r), tend = MG.rumbo(MG.tendencia(r, ahora)), et = MG.etiqueta(f), loc = OD.texto(OD.factor(estado.oferta, r));
             const pc = E.precioMercado(eco, r, 50, true, f), pv = E.precioMercado(eco, r, 50, false, f), mon = iconoRecurso.oro;
-            return `<div class="fila-m"><img src="${iconoRecurso[r]}" alt=""><span>${E.NOMBRE_RECURSO[r]} <small title="Lo que tienes">${Math.floor(eco.rec[r])}</small><b class="cot ${et === 'barato' ? 'si' : et === 'caro' ? 'no' : ''}" title="×${coma(f)}${loc ? ' · ' + loc : ''}">${tend} ${et}${loc ? `, ${loc.split(':')[0]}` : ''}</b></span>
+            return `<div class="fila-m"><img src="${iconoRecurso[r]}" alt=""><span>${E.NOMBRE_RECURSO[r]} <small title="Lo que tienes">${Math.floor(eco.rec[r])}</small><b class="cot ${et === 'barato' ? 'si' : et === 'caro' ? 'no' : ''}" title="×${coma(f)}${loc ? ' · ' + loc : ''}">${et}${tend ? `, ${tend}` : ''}${loc ? `, ${loc.split(':')[0]}` : ''}</b></span>
           <button data-acc="comprar" data-r="${r}" class="${eco.rec.oro >= pc ? '' : 'caro'}" title="Pagas ${pc} oro por 50">−${pc}<img src="${mon}" alt=" oro"></button><button data-acc="vender" data-r="${r}" class="${eco.rec[r] >= 50 ? '' : 'caro'}" title="Te dan ${pv} oro por 50">+${pv}<img src="${mon}" alt=" oro"></button></div>`;
           }).join('')}<p class="sub">Compra en verde (barato) y vende en rojo (caro). Vender da la mitad. Los precios son los mismos para todos los reinos y cambian cada 10 min. Si vendes mucho de algo te pagan menos, y si compras mucho sube; se recupera solo con el tiempo.</p>${(() => { const pm = puebloMercader(); if (!pm || !estado.ciudad) return ''; const d = Math.hypot(pm.x - estado.ciudad.x, pm.y - estado.ciudad.y); return `<p class="nota">🐪 Nada llega por arte de magia: lo que compras (o el oro de lo que vendes) lo trae una caravana desde <b>${pm.nombre}</b>, a unos <b>${tiempoTexto(Math.max(TR.DUR_MIN, d / velCaravanas()))}</b> de viaje.</p>`; })()}</div>`;
         })();
@@ -11793,8 +11793,7 @@ function elegirCompRueda(i: number) {
 function pintarCompsRueda() {
   const el = document.querySelector('#rueda .rd-comps'); if (!el) return;
   const cs = compsRueda();
-  el.innerHTML = cs.length ? `<small>Compañía (1-9 o rueda del ratón)</small>` + cs.map((c, i) => `<button class="rd-comp ${i === ruedaComp ? 'sel' : ''} ${DST.enApuros(c) ? 'hambre' : ''}" data-rd-comp="${i}"><kbd>${i + 1}</kbd><b>${esc(c.nombre)}</b><span>${MD.rango(c.rango).nombre} ${esc(c.oficial)} · ${miembrosDe(c).length} soldados${c.escolta ? ' · escolta' : c.mision ? (c.mision.tipo === 'guardia' ? ' · protege un enclave' : ' · punto de control') : ''}</span>${c.escolta ? '' : `<em>${DST.estadoViveres(c)}</em>`}</button>`).join('')
-    : '<small>Sin oficiales: las tropas solo te siguen o defienden el castillo. Nombra oficiales para dividir el ejército.</small>';
+  el.innerHTML = cs.length ? `<small>Compañía (1-9 o rueda del ratón)</small>` + cs.map((c, i) => `<button class="rd-comp ${i === ruedaComp ? 'sel' : ''} ${DST.enApuros(c) ? 'hambre' : ''}" data-rd-comp="${i}"><kbd>${i + 1}</kbd><b>${esc(c.nombre)}</b><span>${MD.rango(c.rango).nombre} ${esc(c.oficial)} · ${miembrosDe(c).length} soldados${c.escolta ? ' · escolta' : c.mision ? (c.mision.tipo === 'guardia' ? ' · protege un enclave' : ' · punto de control') : ''}</span>${c.escolta ? '' : `<em>${DST.estadoViveres(c)}</em>`}</button>`).join('') : ''; // sin oficiales, el aviso va en el centro de la rueda (marcarRueda): aquí arriba tapaba los avisos
 }
 let ruedaSel = -1, ruedaPunto: { x: number; y: number } | null = null, ruedaCx = 0, ruedaCy = 0, ruedaConT = false;
 /** conT: abierta manteniendo la tecla (se elige al soltarla); si no, con un clic en la barra */
@@ -11811,7 +11810,7 @@ function abrirRueda(conT = false) {
   }
   ruedaPunto = raton ? { ...raton } : null; ruedaSel = -1; ruedaCx = innerWidth / 2; ruedaCy = innerHeight / 2;
   if (ruedaComp >= compsRueda().length) ruedaComp = 0;
-  w.hidden = false; botonRey = -1; marcarRueda(-1, -1); pintarCompsRueda(); A.sonar('menu-abrir', 0.6);
+  w.hidden = false; document.body.classList.add('con-rueda'); botonRey = -1; marcarRueda(-1, -1); pintarCompsRueda(); A.sonar('menu-abrir', 0.6);
 }
 function marcarRueda(x: number, y: number) {
   const w = document.getElementById('rueda'); if (!w) return;
@@ -11819,11 +11818,11 @@ function marcarRueda(x: number, y: number) {
   if (x >= 0 && Math.hypot(dx, dy) > 40) { const n = ORDENES_RUEDA.length; ruedaSel = Math.round(((Math.atan2(dy, dx) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / n)) % n; }
   w.querySelectorAll<HTMLElement>('.rd-op').forEach((b, i) => b.classList.toggle('sel', i === ruedaSel));
   const o = ORDENES_RUEDA[ruedaSel], c = w.querySelector('.rd-centro')!;
-  c.innerHTML = o ? `<b>${o.nombre}</b><small>${o.desc}</small>` : `<b>Órdenes</b><small>${TACTIL ? 'Toca una' : ruedaConT ? 'Suelta T sobre una' : 'Elige una · Esc para cerrar'}</small>`;
+  c.innerHTML = o ? `<b>${o.nombre}</b><small>${o.desc}</small>` : `<b>Órdenes</b><small>${TACTIL ? 'Toca una' : ruedaConT ? 'Suelta T sobre una' : 'Elige una · Esc para cerrar'}</small>${compsRueda().length ? '' : '<small>Sin oficiales, las tropas solo te siguen o defienden el castillo</small>'}`;
 }
 function cerrarRueda(ejecutar: boolean) {
   const w = document.getElementById('rueda'); if (!w || w.hidden) return;
-  w.hidden = true;
+  w.hidden = true; document.body.classList.remove('con-rueda');
   if (ejecutar && ruedaSel >= 0) ordenRueda(ORDENES_RUEDA[ruedaSel].id);
 }
 function ordenRueda(id: string) {
@@ -19764,6 +19763,7 @@ function bucle(ahora: number) {
   RD.registrar(monitor, ahora - ultimo); numFot++;
   const seg = Math.max(0, ahora - ultimo) / 1000, dt = Math.min(0.05, seg);
   ultimo = ahora;
+  if (capaInfo && (enCueva || MZV.dentro())) ponerCapaInfo(null); // en un interior (castillo, cueva, mazmorra) no hay mapa que pintar
   if (enCueva) { requestAnimationFrame(bucle); return; }
   const dtJ = dt * JG.escalaTiempo(); // v0.94: parón de impacto (el mundo casi se detiene un instante)
   JG.actualizar(dt); JG.actualizarRacha(dtJ);
@@ -20734,7 +20734,7 @@ function pintarCiudadania() {
       { ico: IC.urlIcono('espia') ?? '', nombre: 'Delincuencia', valor: pct(em.crimen), v: em.crimen / 100, tono: em.crimen > 40 ? 'mal' : em.crimen > 15 ? 'aviso' : 'bien', nota: `${EM.delincuentes(em, eco.poblacion)} delincuentes, robado ${Math.round(em.robado)} de oro, detenidos ${em.detenidos}` },
       { ico: I('cura'), nombre: 'Enfermos', valor: pctV(em.enfermos), v: em.enfermos, tono: em.enfermos > 0.25 ? 'mal' : em.enfermos > 0.08 ? 'aviso' : 'bien' },
     ])}<h3>Tus servicios</h3>${(['bomberos', 'comisaria', 'hospital'] as const).map((sv) => { const at = EM.atendidas(eco, sv), t = EM.tiempoMedio(eco, sv), hay = EM.edificiosDe(eco, sv).length; return `<div class="gente-fila"><span class="cas-h"><img class="px-obj sv" src="${fotoEd(sv)}" alt=""></span><div><b>${E.DEF[sv].nombre}</b> <small>${hay ? `potencia ${coma(EM.potencia(eco, sv), 1)}${isFinite(t) ? `, llega en ${Math.round(t)} s` : ''}` : 'sin construir'}</small>${PMN.barra(at, PMN.tonoDe(at), `${pctV(at)} de las casas atendidas`)}</div></div>`; }).join('')}
-    <p class="nota">Construye Parque de bomberos, Comisaría y Hospital (menú «Emergencias»): cada uno mejora con la era. Cada servicio tiene un RADIO DE EFICACIA: con toda su fuerza hasta la mitad, cada vez menos hasta el borde y casi nada más allá; las casas lejanas necesitan otro servicio cerca. Las CENTRALES (Central de bomberos, Jefatura de policía, Hospital general) llegan el doble de lejos y tienen muchos más agentes.</p>` },
+    <p class="nota">${(() => { const f = (['bomberos', 'comisaria', 'hospital'] as const).filter((sv) => !EM.edificiosDe(eco, sv).length).map((sv) => E.DEF[sv].nombre); return f.length ? `Te falta: <b>${f.length > 1 ? `${f.slice(0, -1).join(', ')} y ${f[f.length - 1]}` : f[0]}</b> (menú «Servicios»). ` : ''; })()}Cada uno mejora con la era. Cada servicio tiene un RADIO DE EFICACIA: con toda su fuerza hasta la mitad, cada vez menos hasta el borde y casi nada más allá; las casas lejanas necesitan otro servicio cerca. Las CENTRALES (Central de bomberos, Jefatura de policía, Hospital general) llegan el doble de lejos y tienen muchos más agentes.</p>` },
     { id: 'justicia', ico: I('candado'), nombre: 'Justicia', dato: `${em.jus.presos} presos`, html: () => paneldetectives(eco) + panelJusticia(eco) },
     { id: 'peligros', ico: I('muro'), nombre: 'Peligros', html: () => panelCalamidades(eco) + panelSitio() + panelEscombros() },
     { id: 'familias', ico: I('linaje'), nombre: 'Familias', html: () => panelFamilias() },

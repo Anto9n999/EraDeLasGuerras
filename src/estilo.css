@@ -2070,7 +2070,7 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 222px !important; /* v0.99.2
 .bau-campo .mini { font-size: 16px; padding: 0 10px; }
 .gen-p.real.muerto .gen-cinta { background: linear-gradient(180deg, #8a7a70, #5a4e48) !important; }
 .gen-p.real.muerto .gen-cinta b, .gen-p.real.muerto .gen-cinta small { color: #f0e8dc !important; }
-.gen-gens small { letter-spacing: 0; font-size: 7px; }
+.gen-gens small { letter-spacing: 0; font-size: 11px; text-transform: none; } .gen-gens { left: -68px; width: 62px; } .gen-gens span { width: 60px; }
 /* v0.99.235: creador de personaje */
 .cp-caja { max-width: min(920px, 96vw) !important; }
 .cp-cuerpo { display: flex; gap: 16px; flex-wrap: wrap; }
@@ -2589,3 +2589,9 @@ body.sin-anim #carta-hito { animation: none; }
 @media (max-width: 640px) { .cine > .cine-txt { padding: 10px 14px 12px; max-height: none; overflow-y: auto; } .cine-in { gap: 12px; } .cine .retr { width: 64px; height: 64px; image-rendering: auto; } .cine-cuerpo p { font-size: 16px; } .cine-cuerpo h2 { font-size: 20px; } }
 .cine > .cine-txt.fin-partida { overflow-y: auto; } .cine > .fin-partida > * { max-width: 1000px; margin-left: auto; margin-right: auto; }
 @media (pointer: coarse) { .solo-raton { display: none; } }
+
+/* con la rueda de órdenes abierta, los avisos esperan: se pisaban con ella */
+body.con-rueda #aviso { visibility: hidden; }
+#rueda .rd-centro small + small { font-size: 11px; line-height: 1.2; }
+/* ofrenda del castillo: casillas más anchas para que los nombres largos (Aguamarina) no se partan */
+.cas-rej.ofr { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)) !important; justify-items: center; } .cas-rej.ofr .cas > small { font-size: 11.5px; overflow-wrap: normal; }
