@@ -4261,7 +4261,7 @@ function pintarPuerto() {
     const no = o.id === 'patente' ? PL.motivoNoPatente(r) : o.id === 'capitan' && yaCap ? 'Ya no queda capitán que venda su trozo aquí.' : oro < coste ? 'No tienes oro suficiente.' : null;
     return `<div class="dato pto-fila"><div><b>${o.nombre}</b> · ${coste} oro<br><small>${o.texto}</small></div><button class="mini${no ? '' : ' primario'}" data-pto="${o.id}" ${no ? `disabled title="${esc(no)}"` : ''}>${no ? esc(no) : 'Comprar'}</button></div>`;
   }).join('');
-  d.innerHTML = `<div class="caja pad-caja"><h3>${esc(PL.nombrePuerto(l))}</h3><p class="sub">Ciudad libre: aquí no manda ningún reino. Mercaderes, contrabandistas y piratas comercian en paz.</p>${htmlFamaPirata()}<div class="pto-filas">${filas}</div><div class="fila"><button data-pto="cerrar">Zarpar</button></div></div>`;
+  d.innerHTML = `<div class="caja pad-caja"><h2>${esc(PL.nombrePuerto(l))}</h2><p class="sub">Ciudad libre: aquí no manda ningún reino. Mercaderes, contrabandistas y piratas comercian en paz.</p>${htmlFamaPirata()}<div class="pto-filas">${filas}</div><div class="fila"><button data-pto="cerrar">Zarpar</button></div></div>`; ponerFranjas();
 }
 function accPuerto(id: string) {
   const l = puertoAbierto, r = estado.piratas;
@@ -6991,7 +6991,7 @@ function pinsMapaRey(x0: number, y0: number, dentro: (x: number, y: number) => b
   for (const v of todasVecinas()) if (dentro(v.x, v.y)) pins.push([v.x, v.y, '#3f6ea8', v.nombre]);
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (dentro(cp.x, cp.y) && visto(cp.x, cp.y)) pins.push([cp.x, cp.y, '#8a4aa0', d.nombre]); }
   for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0 && dentro(b.x, b.y)) pins.push([b.x + 1, b.y + 1, '#d8903a', 'Colonia']);
-  { const l = lugarFlecha(); if (l && dentro(l.x, l.y)) pins.push([l.x, l.y, '#f2c230', l.nombre]); const sl = lugarSaga(); if (sl && dentro(sl.x, sl.y)) pins.push([sl.x, sl.y, '#7fd8ff', sl.nombre]); }
+  { const l = lugarFlecha(); if (l && dentro(l.x, l.y)) pins.push([l.x, l.y, '#f2c230', l.nombre]); const sl = lugarSaga(); if (sl && dentro(sl.x, sl.y)) pins.push([sl.x, sl.y, '#7fd8ff', sl.nombre]); const ll = lugarLlama(); if (ll && dentro(ll.x, ll.y)) pins.push([ll.x, ll.y, '#ff7ac0', ll.nombre]); }
   if (estado.ciudad && dentro(estado.ciudad.x, estado.ciudad.y)) pins.push([estado.ciudad.x, estado.ciudad.y, '#b8322e', estado.ciudad.nombre]);
   return pins.sort((a, b) => (a[3] ? 1 : 0) - (b[3] ? 1 : 0));
 }
@@ -7035,6 +7035,7 @@ function dibujarMinimapa() {
   for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (visto(cp.x, cp.y) && cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
   { const l = lugarSaga(); if (l && l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#7fd8ff'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } // v0.99.376
+  { const l = lugarLlama(); if (l && l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#ff7ac0'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } // E051
   { const l = lugarFlecha(); if (l) { if (l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#ffd24a'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } } // v0.99.117
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) if (visto(o.vx, o.vy)) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
@@ -7554,6 +7555,7 @@ function montarDock() {
 const avataresGen = new Map<string, string>();
 function avatarGen(p: FAM.Persona): string {
   const k = `${p.id}|${p.vivo}|${p.edad >= 60 ? 'v' : p.edad < 14 ? 'n' : 'a'}|${p.realeza ? 1 : 0}`;
+  if (p.esRey) return retratoRey({ ...estado.reino.aspecto }).toDataURL(); // el que reina, con su retrato de verdad
   let u = avataresGen.get(k); if (u) return u;
   const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d')!;
   const h = (t: string) => { let x = 7; for (const ch of t) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
@@ -9655,8 +9657,8 @@ function abrirFama() {
   const fila = (k: string) => {
     const p = RNM.puntos(rn, k), sg = RNM.siguiente(p), e = rn.enc[k], nv = RNM.nivelDe(p);
     return `<div class="fama-fila${k === aqui ? ' aqui' : ''}"><div class="fama-cab"><b>${nombreComarca(k)}</b>${k === aqui ? '<small>estás aquí</small>' : ''}<span class="fama-nv n${nv}">${RNM.nombreNivel(p)}</span></div>
-      <div class="barra"><i style="width:${Math.round((sg?.avance ?? 1) * 100)}%"></i></div>
-      <small>${sg ? `Faltan ${sg.falta} de fama para ${sg.nombre.toLowerCase()}.` : 'Fama máxima.'} Descuento de sus mercaderes: ${Math.round(RNM.descuento(p) * 100)} % · premios de sus eventos +${Math.round((RNM.multPremio(p) - 1) * 100)} %.</small>
+      <div class="fama-pts">${RNM.NIVELES.slice(1).map((_, i) => `<i><u style="width:${i < nv ? 100 : i === nv ? Math.round((sg?.avance ?? 1) * 100) : 0}%"></u></i>`).join('')}</div>
+      <div class="fama-ch"><span title="Lo que te rebajan sus mercaderes"><img src="${IC.urlIcono('moneda') ?? ''}" alt="">−${Math.round(RNM.descuento(p) * 100)} % en tiendas</span><span title="Lo que te dan de más sus sucesos"><img src="${IC.urlIcono('cofre') ?? ''}" alt="">+${Math.round((RNM.multPremio(p) - 1) * 100)} % en premios</span><small>${sg ? `Faltan ${sg.falta} para ${sg.nombre.toLowerCase()}` : 'Fama máxima'}</small></div>
       ${e ? `<div class="fama-enc">Encargo: ${RNM.textoEncargo(e)} · ${e.oro} de oro</div>` : nv < RNM.NIVEL_ENCARGOS ? `<small class="nota">Con fama «${RNM.NIVELES[RNM.NIVEL_ENCARGOS].nombre}» su gente te pedirá encargos.</small>` : ''}</div>`;
   };
   const ll = (Object.keys(LL.LLAVES).map(Number) as LL.ZonaLl[]).filter((z) => LL.cuantas(estado.llaves, z) > 0).map((z) => `${LL.LLAVES[z].nombre} ×${LL.cuantas(estado.llaves, z)}`);
@@ -10766,7 +10768,7 @@ function dibujar() {
   dibujarTactica();
   dibujarMira();
   flechasHorda();
-  hudInfiltracion(); flechaHistoria(); flechaSaga();
+  hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama();
   dibujarConvoy(); // v0.99.162
   marca('efectos'); dibujarClima(); marca('clima');
   // fantasma del edificio a colocar
@@ -11097,7 +11099,7 @@ function dibujar3D(dt: number) {
   dibujarNumerosInfo(); dibujarCaenArboles(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
+  dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd();
   marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
   if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
   cam.s = sReal;
@@ -11147,7 +11149,7 @@ function dibujarLejos3D() {
   if (s >= 5) for (const q of lugs) if (q.rot && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -50 && x < cam.W + 200 && y < cam.H + 200) q.rot(x, y - (q.alto / 48) * 0.62 * v.cam.agr * v.cam.k - 8 * dpr); }
   for (const q of ajenas) rotuloCapital(q);
   dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarClima(); barraEd();
+  dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd();
   if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
   nombresMapa(); marcoSitio(46 * dpr); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
 }
@@ -11922,7 +11924,7 @@ function usarItemEquipo(id: string) {
 function pintarEquipoRey() {
   const d = document.getElementById('dlg-equipo-rey'); if (!d) return;
   const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r);
-  const fr = figuraRey(false, false), pj = fotoEnCaja(fotoRey({ ...fr.o, arma: equipoVisto('arma') ?? { tipo: 'espada', col: ACERO }, raton: false }, 'equipo|' + fr.f, 0, 'reposo', 0), innerHeight <= 520 ? 130 : 200); // la misma figura que anda por el mapa, con su arma en la mano
+  const fr = figuraRey(false, false), pj = fotoEnCaja(PRT.recortada(fotoRey({ ...fr.o, talla: 1, arma: equipoVisto('arma') ?? { tipo: 'espada', col: ACERO }, raton: false }, 'equipo|' + fr.f, 0, 'reposo', 0)), innerHeight <= 520 ? 140 : 230).replace(/width="(\d+)" height="(\d+)"/, 'style="width:$1px;height:$2px"'); // la misma figura que anda por el mapa, con su arma en la mano
   const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''} ${id || espada ? '' : 'nada'}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${id ? esc(datosItem(id, x.id).nombre) : espada ? 'tu espada de siempre' : 'nada'}"><i>${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:48px;height:48px;image-rendering:pixelated">` : id ? iconoEquipo(id, x.id, 64) : `<img src="${IC.urlIcono({ larga: 'espadas', corta: 'espadas', cuchillo: 'daga', escudo: 'escudo', armadura: 'castillo', amuleto: 'gema' }[x.id]) ?? ''}" alt="" style="width:48px;height:48px;image-rendering:pixelated">`}</i><small>${x.nombre}</small></button>`; });
   const st = (ico: string, v: string, n: string) => `<span title="${n}"><img src="${IC.urlIcono(ico) ?? ''}" alt="">${v}<small>${n}</small></span>`;
   const ops = opcionesHueco(eqHueco), puesto = huecoDe(eqHueco), mios = eqHueco === 'escudo' ? new Set(r.escudos ?? []) : null;
@@ -18360,6 +18362,20 @@ function efectosCombate(dt: number) {
 /** Flecha en el borde de la pantalla hacia la horda cuando no se ve. */
 /** v0.99.117: flecha dorada hacia la batalla o guarnición de la historia activa. */
 /** v0.99.376: flecha azul hacia la aventura que sigues (la dorada es la historia principal). */
+/** E051: si ya solo falta la Llama de llamas, hacia dónde queda su claro (marca aproximada: el sitio exacto hay que buscarlo). */
+let llamaT = -1e9, llamaMarca: { x: number; y: number; nombre: string } | null = null;
+function lugarLlama() {
+  const t = performance.now(); if (t - llamaT < 1000) return llamaMarca;
+  llamaT = t; llamaMarca = null;
+  if (!estado.ciudad || E.eraDe(estado.eco) !== 4 || !E.motivoNoEra(estado.eco, estado.ciudad)?.includes('Llama')) return null;
+  const g = B.guaridaLlama(tipoP, 4); if (!g) { llamaT = t - 1000; return null; } // aún buscando: sigue en el próximo fotograma
+  return (llamaMarca = { ...B.marcaGuarida(g), nombre: 'Claro de las Llamas (por aquí)' });
+}
+function flechaLlama() {
+  const l = lugarLlama(); if (!l) return;
+  const [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr;
+  if (x > m && y > m && x < cam.W - m && y < cam.H - m) rotulo(l.nombre, x, y, 13, '#ffb8e0'); else flechaBorde(l, x, y, m, '#ff7ac0', '#ffb8e0');
+}
 function flechaSaga() {
   const l = lugarSaga(); if (!l || !estado.ciudad) return;
   const [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr; if (x > m && y > m && x < cam.W - m && y < cam.H - m) return;
@@ -18471,7 +18487,7 @@ function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   { const df = $('dlg-fin'), z = document.createElement('div'); df.querySelector('.cine-esc')?.remove(); df.classList.add('cine'); z.className = 'cine-esc'; z.innerHTML = htmlEscena(tipo === 'dinastia' ? 'esc_funeral' : 'esc_derrota'); df.prepend(z); z.nextElementSibling!.className = 'cine-txt fin-partida'; } // v0.99.435: a pantalla completa
   $('fin-cuerpo').innerHTML = `<p class="fin-motivo">${motivo}</p>
     <p>${tipo === 'dinastia' ? `Sin nadie que herede la corona, <b>${esc(estado.reino.linaje.imperio ?? c?.nombre ?? 'tu reino')}</b> se deshace en luchas por el trono.` : `El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.`}</p>
-    <p class="dato">Récord de vecinos: <b>${pb.popMax}</b> · Castillo nivel <b>${c?.nivel ?? 1}</b> · Reinado: <b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b></p>
+    <div class="fin-dat"><div><img src="${IC.urlIcono('gente') ?? ''}" alt=""><b>${pb.popMax}</b>vecinos, tu récord</div><div><img src="${IC.urlIcono('corona') ?? ''}" alt=""><b>${c?.nivel ?? 1}</b>nivel del castillo</div><div><img src="${iconoUI('reloj')}" alt=""><b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b>de reinado</div></div>
     <p class="nota">${tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Harén / corte, o en las historias de los reinos). Con esposa, si el Rey muere, su hijo toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
   $('dlg-fin').hidden = false;
 }
@@ -18576,10 +18592,10 @@ function mostrarVictoria() {
     ['🏴 Clanes caídos', String(estado.clanesCaidos.length)], ['🏅 Medallas ganadas', String(estado.medallas.ganadas.length)], ['📖 Hechos en la crónica', String(estado.anales.hechos.length)], ['🔁 Intentos del asedio', String(fi.intentos)],
   ];
   const d = document.createElement('div'); d.id = 'dlg-victoria'; d.dataset.test = 'victoria';
-  d.className = 'dlg victoria';
-  d.innerHTML = `<div class="caja"><h2>¡VICTORIA!</h2>
+  d.className = 'dlg victoria cine';
+  d.innerHTML = `<div class="cine-esc">${htmlEscena('esc_victoria')}</div><div class="cine-txt"><h2>¡Victoria!</h2>
     <p>El Rey Saurio ha caído ante los muros de <b>${esc(estado.ciudad?.nombre ?? 'tu reino')}</b>. Las tribus se dispersan y la Era de las Guerras termina. Tu nombre quedará en las crónicas.</p>
-    <div class="vic-datos">${datos.map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('')}</div>
+    <div class="vic-dat">${datos.map(([k, v]) => `<div><b>${v}</b>${k.replace(/^\S+ /, '')}</div>`).join('')}</div>
     <p><b>${CNC.finalDe(estado.conciencia.valor).titulo}.</b> ${CNC.finalDe(estado.conciencia.valor).texto}</p>
     <p class="sub">Premio: ${FN.PREMIO_VICTORIA.oro} de oro y ${FN.PREMIO_VICTORIA.esquirlas} esquirlas de luna. Puedes seguir jugando: tu reino sigue vivo.</p>
     <div class="fila"><button class="primario" data-test="victoria-seguir">Seguir jugando</button></div></div>`;
@@ -18707,7 +18723,8 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const pet = PDE.tarjetas([pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo()].filter((t) => !!t), petAbierta);
+  const icoPide: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
+  const pet = PDE.tarjetas([pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(icoPide[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; }), petAbierta);
   if (!avisoEsposa && pet.includes('data-esposa')) { avisoEsposa = true; if (balanceEnVecinos()) avisar('El Rey no tiene esposa: si muere, se acaba la partida. Mira Vecinos, «Tu ciudad pide».', 'mal'); }
   const prox = htmlProximo();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + edObjetivo() + pet + prox;
@@ -19121,7 +19138,7 @@ function pintarPadres() {
       <div class="pad-proclama"><small>Así lo cuentan los cronistas:</small>${esc(o.contexto)}</div>
       <div class="pad-hereda"><small>Lo que heredas de tus padres</small><b>${PD.textoBonos(PD.bonosDe(o.padre, o.madre))}</b></div>
       <div class="fila"><button data-pad="volver">Elegir otros</button><button class="primario grande" data-pad="seguir" data-test="padres-seguir">Crear a tu personaje</button></div></div>`);
-    return;
+    (d.firstElementChild as HTMLElement).scrollTop = 0; return;
   }
   const lista = padLado === 'padre' ? PD.PADRES_H : PD.MADRES, elegido = padSel[padLado];
   const no = PD.motivoNo(padSel.padre, padSel.madre), b = PD.bonosDe(padSel.padre, padSel.madre);
@@ -19160,15 +19177,14 @@ function crearPersonaje() {
   pintarCreador(); d.hidden = false; A.sonar('menu-abrir');
 }
 function pintarCreador() {
-  const d = $('dlg-creador'), a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa, null, false);
+  const d = $('dlg-creador'), a = estado.reino.aspecto, al = RPG.alturaDe(a.altura);
   const pct = (x: number) => `${x >= 1 ? '+' : ''}${Math.round((x - 1) * 100)} %`;
   const colores = (campo: string, lista: string[]) => { const act = (a as unknown as Record<string, string>)[campo], libre = !!act && !lista.includes(act);
     return lista.map((c) => `<button class="cp-col${act === c ? ' sel' : ''}" data-cp="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('') + `<label class="cp-libre${libre ? ' sel' : ''}" title="Cualquier color"><input type="color" data-cp-libre="${campo}" value="${act && /^#[0-9a-f]{6}$/i.test(act) ? act : '#888888'}"><span>Otro…</span></label>`; };
   const opciones = (campo: string, mapa: Record<string, string>) => Object.entries(mapa).map(([k, n]) => `<button class="cp-op${(a as unknown as Record<string, string>)[campo] === k ? ' sel' : ''}" data-cp="${campo}" data-v="${k}">${n}</button>`).join('');
-  const vista = (dir: number) => { const c = sp[dir][0]; return `<img src="${c.toDataURL()}" alt="" style="width:${Math.round(96 * al.escala)}px;height:${Math.round(96 * al.escala)}px">`; };
   morfo(d, `<div class="caja cp-caja"><h2>Crea a ${esc(estado.reino.linaje.nombre)}</h2>
     <div class="cp-cuerpo">
-      <div class="cp-vista"><div class="cp-retrato"><img id="cp-ret" alt="" src="${retratoRey({ ...a }).toDataURL()}"></div><div class="cp-escenario"><i class="cp-regla"></i><span id="cp-vistas">${vista(0)}${vista(2)}${vista(1)}</span></div>
+      <div class="cp-vista"><div class="cp-retrato"><img id="cp-ret" alt="" src="${retratoRey({ ...a }).toDataURL()}"></div><div class="cp-escenario"><i class="cp-regla"></i><span id="cp-vistas"><img alt=""><img alt=""><img alt=""></span></div>
         <div class="cp-stats"><b>${al.nombre}</b><span>Vida <em class="${al.vida >= 1 ? 'mas' : 'menos'}">${pct(al.vida)}</em></span><span>Fuerza <em class="${al.fuerza >= 1 ? 'mas' : 'menos'}">${pct(al.fuerza)}</em></span><span>Velocidad <em class="${al.vel >= 1 ? 'mas' : 'menos'}">${pct(al.vel)}</em></span><span>Espera entre esquivas <em class="${al.esquiva <= 1 ? 'mas' : 'menos'}">${pct(al.esquiva)}</em></span></div>
         <div class="cp-ficha"><div><small>Imperio</small><b>${esc(estado.reino.linaje.imperio ?? '—')}</b></div><div><small>Capital</small><b>${esc(estado.reino.linaje.capital ?? '—')}</b></div><div><small>Dinastía</small><b>${esc(estado.reino.linaje.dinastia)}</b></div><div><small>Generación</small><b>I</b></div></div>
         <button class="cp-op cp-azar" data-cp="azar">Todo al azar</button></div>
@@ -19186,9 +19202,9 @@ function pintarCreador() {
   refrescarVistaCreador();
 }
 function refrescarVistaCreador() {
-  const a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa, null, false), im = document.getElementById('cp-ret') as HTMLImageElement | null;
+  const a = estado.reino.aspecto, fig = figuraRey(false, true), im = document.getElementById('cp-ret') as HTMLImageElement | null;
   if (im) im.src = retratoRey({ ...a }).toDataURL();
-  const vs = document.getElementById('cp-vistas'); if (vs) for (const [i, dir] of [0, 2, 1].entries()) { const g = vs.children[i] as HTMLImageElement; g.src = sp[dir][0].toDataURL(); g.style.width = g.style.height = Math.round(96 * al.escala) + 'px'; }
+  const vs = document.getElementById('cp-vistas'); if (vs) for (const [i, dir] of [0, 2, 1].entries()) { const g = vs.children[i] as HTMLImageElement; const c = PRT.recortada(fotoRey(fig.o, fig.f, dir, 'reposo', 0)), n = Math.max(1, Math.floor(134 / c.height)); g.src = c.toDataURL(); g.style.width = c.width * n + 'px'; g.style.height = c.height * n + 'px'; } // la misma figura que anda por el mapa, a escala exacta
 }
 /** v0.99.234: al empezar una partida nueva: nombre del IMPERIO, de la CAPITAL y del PRIMER REY (y su dinastía). */
 const SUG_IMPERIO = ['Imperio de Escama', 'Reino del Vapor', 'Corona de Basalto', 'Dominio del Dragón', 'Imperio Ferrolumbre', 'Reino de las Calderas'];

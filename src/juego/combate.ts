@@ -836,7 +836,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   }
   // --- v0.99.64: la Llama de llamas, solo en su claro, de una en una y de vez en cuando (siempre legendaria) ---
   if (env.tipoEn && rey.x > 32768) {
-    const gl = B.guaridaLlama(env.tipoEn);
+    const gl = B.guaridaLlama(env.tipoEn, 4); // a ratos: buscarlo de una vez paraba el juego
     if (gl && dist(gl, rey) < 70) {
       if (!c.arrasados.llama_pista && dist(gl, rey) < 70) { c.arrasados.llama_pista = 1; sucesos.push({ tipo: 'aviso', texto: '✨ Huele a éter quemado y el aire brilla en rosa, azul y morado… ¿Será este el Claro de las Llamas Rosas?' }); }
       if ((c.arrasados.zllama ?? 0) <= env.ahora && !c.unidades.some((u) => u.zona === 'llama')) {
