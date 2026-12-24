@@ -32,13 +32,19 @@ export const anV = (c: Lienzo) => marcas.get(c)?.vis?.[0] ?? an(c);
 export const alV = (c: Lienzo) => marcas.get(c)?.vis?.[1] ?? al(c);
 /** El dibujo sin el aire de alrededor, para las fichas y los botones (los que ya van justos salen igual). */
 const fotos = new WeakMap<HTMLCanvasElement, string>();
+const tamFoto = new WeakMap<HTMLCanvasElement, [number, number]>();
+/** <img> de una figura para una casilla de `caja` puntos: ampliada un número entero de veces (1×, 2×…); solo si no cabe se reduce. */
+export function fotoEnCaja(c: HTMLCanvasElement, caja: number): string {
+  const u = foto(c), [w, h] = tamFoto.get(c) ?? [c.width, c.height], m = Math.max(w, h), n = m > caja ? caja / m : Math.floor(caja / m);
+  return `<img src="${u}" alt="" width="${Math.round(w * n)}" height="${Math.round(h * n)}"${n < 1 ? ' style="image-rendering:auto"' : ''}>`;
+}
 export function foto(c: HTMLCanvasElement): string {
   let u = fotos.get(c); if (u) return u;
   if (!marcas.get(c)?.vis) u = c.toDataURL();
   else {
     const w = c.width, h = c.height, d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const o = document.createElement('canvas'); o.width = Math.max(1, x1 - x0 + 1); o.height = Math.max(1, y1 - y0 + 1); o.getContext('2d')!.drawImage(c, -x0, -y0); u = o.toDataURL();
+    const o = document.createElement('canvas'); o.width = Math.max(1, x1 - x0 + 1); o.height = Math.max(1, y1 - y0 + 1); o.getContext('2d')!.drawImage(c, -x0, -y0); u = o.toDataURL(); tamFoto.set(c, [o.width, o.height]);
   }
   fotos.set(c, u); return u;
 }

@@ -283,7 +283,7 @@ import { spriteDama, spriteFicha } from './render/acompanante';
 import * as ANM from './render/animar';
 import * as SAB from './juego/arbolSaber';
 import { abrirTablero } from './render/tableroSaber';
-import { an as anS, al as alS, anV, alV, foto as fotoFig, hereda, asientoDe, densidad, fino as finoHD } from './render/hd';
+import { an as anS, al as alS, anV, alV, foto as fotoFig, fotoEnCaja, hereda, asientoDe, densidad, fino as finoHD } from './render/hd';
 import { figuraClan } from './render/figuras/indice';
 import { dosHD } from './render/cuerpos';
 import * as EL from './juego/escenasLugares';
@@ -14875,12 +14875,16 @@ function resumenInforme(i: C.Informe) {
   const t = i.resultado === 'victoria' ? '¡Victoria!' : i.resultado === 'derrota' ? 'Derrota' : 'Escaramuza';
   return `${t} ${nv} enemigo${nv === 1 ? '' : 's'} vencido${nv === 1 ? '' : 's'}, ${nc} baja${nc === 1 ? '' : 's'} propia${nc === 1 ? '' : 's'}${i.ascensos ? `, ${i.ascensos} ascenso${i.ascensos === 1 ? '' : 's'}` : ''}`;
 }
+/** <img> de una tropa o bestia para una casilla, siempre a escala exacta */
+const figuraU = (t: TipoU, caja = 64): string => { const c = spriteU[t]?.[0] ?? spriteB[t as Especie]?.[0]?.[0]; return c ? fotoEnCaja(c, caja) : `<img src="${iconoUI('espadas')}" alt="">`; };
 function abrirInformes() {
   const l = estado.mil.informes ?? [];
   const hace = (ms: number) => { const m = Math.round((RLJ.ahora() - ms) / 60000); return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : `hace ${Math.round(m / 60)} h`; };
-  $('informes-cuerpo').innerHTML = l.length ? l.map((i) => `<div class="dato"><b>${i.resultado === 'victoria' ? '🏆' : i.resultado === 'derrota' ? '💀' : '⚔'} ${resumenInforme(i)}</b><br>
-    <small>${hace(i.fin)} · duró ${Math.max(1, Math.round((i.fin - i.inicio) / 1000))} s · cerca de (${Math.round(i.x)}, ${Math.round(i.y)}) · moral más baja: ${Math.round(i.moralMin * 100)} %</small>
-    ${Object.keys(i.vencidos).length ? `<br>⚔ Vencidos: ${esc(listaBajas(i.vencidos))}` : ''}${Object.keys(i.caidos).length ? `<br>✝ Caídos: ${esc(listaBajas(i.caidos))}` : ''}</div>`).join('')
+  const suma = (r: Record<string, number>) => Object.values(r).reduce((a, k) => a + k, 0);
+  const tropas = (r: Record<string, number>, nada: string) => { const l = Object.entries(r); return l.length ? `<div class="inf-tr">${l.map(([t, k]) => PMN.casilla({ img: figuraU(t as TipoU, 48), n: String(k), titulo: esc(listaBajas({ [t]: k })) })).join('')}</div>` : `<em>${nada}</em>`; };
+  $('informes-cuerpo').innerHTML = l.length ? l.map((i) => `<div class="inf ${i.resultado}"><div class="inf-cab"><img src="${i.resultado === 'derrota' ? IC.urlIcono('calavera') ?? '' : iconoUI(i.resultado === 'victoria' ? 'bandera' : 'espadas')}" alt=""><b>${i.resultado === 'victoria' ? '¡Victoria!' : i.resultado === 'derrota' ? 'Derrota' : 'Escaramuza'}</b><small>${hace(i.fin)}</small></div>
+    <div class="inf-bandos"><div class="ven"><b>Vencidos: ${suma(i.vencidos)}</b>${tropas(i.vencidos, 'A ninguno')}</div><div class="cai"><b>Caídos: ${suma(i.caidos)}</b>${tropas(i.caidos, 'Ninguno de los tuyos')}</div></div>
+    <div class="inf-pie"><span title="Lo que duró"><img src="${IC.urlIcono('reloj') ?? ''}" alt=""> ${Math.max(1, Math.round((i.fin - i.inicio) / 1000))} s</span><span title="Lo más baja que estuvo la moral de tus tropas">Moral ${PMN.barra(i.moralMin)} ${Math.round(i.moralMin * 100)} %</span>${i.ascensos ? `<span><img src="${IC.urlIcono('estrella') ?? ''}" alt=""> ${i.ascensos} ascenso${i.ascensos === 1 ? '' : 's'}</span>` : ''}<span><img src="${IC.urlIcono('mapa') ?? ''}" alt=""> ${rumboA(i.x, i.y)}</span></div></div>`).join('')
     : '<p class="sub">Todavía no has librado ninguna batalla. Cuando tus tropas peleen, aquí quedará lo que pasó.</p>';
   $('dlg-informes').hidden = false;
   A.sonar('menu-abrir');
