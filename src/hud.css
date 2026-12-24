@@ -373,3 +373,9 @@ body #panel-ed .contr .tropa > .coste { display: inline-flex; } @media (min-widt
 #dlg-ayuda .ay-cab button { border: 6px solid transparent; border-image: url(./hud/boton_mad.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: none; color: #f4e2b8; } #dlg-ayuda .ay-cab button.on { border-image-source: url(./hud/boton_rojo.png); color: #fff3d2; } #dlg-ayuda .ay-cab #b-cerrar-ayuda { border-image-source: url(./hud/boton.png); color: #3a2416; }
 .ctl section > div { grid-template-columns: 92px 1fr; }
 .encargo > .brr { display: block; min-height: 0; } .enc-cofre { padding: 8px 14px; } #dlg-opciones .aj-sec { grid-auto-rows: max-content; } #dlg-opciones label.casilla { height: auto; } #dlg-opciones .op-pantalla, #b-repetir-tut, #dlg-opciones .op-cuenta button, #b-abrir-trucos { border: 6px solid transparent; border-image: url(./hud/boton.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: none; image-rendering: pixelated; }
+
+/* sala de música de la portada */
+.sala-rep { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 10px; background: #f6e8c6; color: #3a2416; border: 2px solid #8a6236; }
+.sala-rep #sala-pos { grid-column: 1 / -1; width: 100%; } .caja.modos .sala-rep label { grid-column: 1 / -1; margin: 0; } .sala-rep input { accent-color: #8a5a20; }
+.sala-p { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; padding: 4px 6px; border-bottom: 1px solid #c9ad7c; } .sala-p.suena { background: #f3dc9c; }
+.sala-p small { display: block; opacity: 0.8; } .sala-n { text-align: right; font-weight: 700; } .sala-p button { min-width: 84px; min-height: 40px; }

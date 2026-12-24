@@ -294,6 +294,7 @@ import { dosHD } from './render/cuerpos';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
 import * as MH from './juego/musicaHistoria';
+import { prepararSala } from './salaMusica';
 import * as Z4 from './juego/z4';
 import * as Z5 from './juego/z5';
 import * as SB from './mundo/subterraneo';
@@ -2549,6 +2550,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (escSaga) { teclaSaga(e); return; } // v0.99.376
+  if (!$('dlg-musica').hidden) { if (e.code === 'Escape') $('b-sala-cerrar').click(); return; }
   if (!$('dlg-ciudadania').hidden) { if (e.code === 'Escape' || (e.code === 'KeyN' && !escribiendo())) cerrarCiudadania(); return; }
   if (!$('dlg-fin').hidden) return; // fin de la partida: solo vale el botón
   if (!$('dlg-mando').hidden) { if (e.code === 'Escape') $('dlg-mando').hidden = true; return; }
@@ -19088,6 +19090,7 @@ document.addEventListener('click', (e) => {
   const b = t.closest<HTMLElement>('#modos-cuerpo [data-mj]');
   if (b && !(b as HTMLButtonElement).disabled) void accionModo(b);
 });
+prepararSala();
 $('b-modos-cerrar').onclick = () => { $('dlg-modos').hidden = true; pintandoModos++; };
 $('modos-cuerpo').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' && (e.target as HTMLElement).id === 'mj-buscar') { e.stopPropagation(); document.querySelector<HTMLElement>('[data-mj="buscar"]')?.click(); } });
 
@@ -19253,7 +19256,7 @@ function bautizarImperio() {
   proclamaBautizo(); d.hidden = false; A.sonar('menu-abrir'); if (!TACTIL) $<HTMLInputElement>('bau-imperio').focus();
 }
 function jugar() {
-  if (!enInicio || $('inicio-menu').hidden || !$('dlg-modos').hidden) return;
+  if (!enInicio || $('inicio-menu').hidden || !$('dlg-modos').hidden || !$('dlg-musica').hidden) return;
   const pruebas = new URLSearchParams(location.search);
   // ?sinred y ?sala= solo saltan la cuenta en el ordenador de desarrollo (pruebas); en la web publicada, cuenta sí o sí
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);

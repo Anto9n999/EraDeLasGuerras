@@ -57,6 +57,7 @@ export function desbloquear() {
 /** Una nota de cuerda pulsada (el sol4 de una grabación, afinado a la que toque) con una campanilla muy suave detrás. */
 function nota(midi: number, t0: number, vol: number) {
   if (!ac || !salida) return;
+  midi += musica.tono(); // en el tono de la pieza que suena
   const b = buffers.get('cuerda.ogg'), k = 2 ** ((midi - 67) / 12);
   if (b instanceof AudioBuffer) {
     const s = ac.createBufferSource(), g = ac.createGain(), fin = 0.23 / k;
@@ -217,6 +218,9 @@ const musica = new (class {
   saliendo: HTMLAudioElement | null = null; vSale = 0;
   activa = false; fallos = 0;
 
+  /** con la sala de música abierta, la del juego calla */
+  enSala = false;
+  sala(si: boolean) { this.enSala = si; if (si) { this.el?.pause(); this.saliendo?.pause(); this.el = this.saliendo = null; } else this.silencio = Math.max(3, this.silencio); }
   arrancar() {
     if (this.activa) return;
     this.activa = true;
@@ -231,7 +235,7 @@ const musica = new (class {
   }
   soltar() { if (!this.el) return; this.saliendo?.pause(); this.saliendo = this.el; this.vSale = this.el.volume / SALE; this.el = null; }
   tocar() {
-    if (!this.activa || opciones.musica <= 0) return;
+    if (!this.activa || this.enSala || opciones.musica <= 0) return;
     const nombre = MU.elegir(MU.legibles(this.lista(), leeOgg()), this.ultimas); this.silencio = 0; this.nombre = nombre; this.ultimas = [...this.ultimas.slice(-5), nombre];
     this.soltar();
     const el = new Audio(`${BASE}musica/${nombre}`);
@@ -274,8 +278,23 @@ const musica = new (class {
       if (v <= 0) { this.saliendo.pause(); this.saliendo = null; } else this.saliendo.volume = v;
     }
   }
+  /** semitonos que hay que mover las notas de los efectos para que vayan con la pieza que suena */
+  tono() { if (this.enSala) return pieza && !pieza.paused ? MU.TONO[nomPieza] ?? 0 : 0; return this.el && !this.el.paused && opciones.musica > 0 ? MU.TONO[this.nombre] ?? 0 : 0; }
   estado() { return { nombre: this.nombre, suena: !!this.el && !this.el.paused, t: this.el?.currentTime ?? 0, volumen: this.el?.volume ?? 0, saliendo: this.saliendo?.volume ?? 0, silencio: this.silencio, modo: this.modo }; }
 })();
+// ---------------- sala de música de la portada: se elige qué pieza oír ----------------
+let pieza: HTMLAudioElement | null = null, nomPieza = '';
+export function abrirSala(si: boolean) { if (!si) { pieza?.pause(); pieza = null; nomPieza = ''; } musica.sala(si); }
+export const volumenPieza = () => { if (pieza) pieza.volume = Math.max(0, Math.min(1, opciones.musica * 0.7 * MU.ganancia(nomPieza))); };
+/** toca una pieza desde el principio (o sigue, si estaba en pausa) */
+export function tocarPieza(n: string, alAcabar: () => void, alFallar: () => void): HTMLAudioElement {
+  if (pieza && nomPieza === n) { void pieza.play().catch(alFallar); return pieza; }
+  pieza?.pause();
+  const el = new Audio(`${BASE}musica/${n}`); pieza = el; nomPieza = n; volumenPieza();
+  el.addEventListener('ended', () => { if (pieza === el) alAcabar(); });
+  void el.play().catch(() => { if (pieza === el) alFallar(); });
+  return el;
+}
 /** para las pruebas: qué suena ahora */
 export const estadoMusica = () => musica.estado();
 
