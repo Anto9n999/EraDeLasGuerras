@@ -3,7 +3,7 @@ import * as M from '../mundo/mundo';
 import * as MP from '../render/mapa';
 import { crearDeco } from '../render/sprites';
 import { golpesDe, PIEDRAS } from '../juego/piedras';
-import { arbolVisto, piedraVista } from './arbolSuelto';
+import { arbolVisto, mataVista, piedraVista } from './arbolSuelto';
 
 /** lienzo que no pinta nada: aquí solo importa qué dibujo toca en cada casilla */
 const nada: unknown = new Proxy(function () { /* nada */ }, { get: (_o, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4) : nada), apply: () => nada, set: () => true });
@@ -33,3 +33,11 @@ it('hay piedras repartidas por casi todas las tierras, se pican, dejan el sitio 
   expect(M.repiedra(1001 + M.REPIEDRA).length).toBe(quitadas.length); for (const [x, y] of quitadas) expect(piedraVista(x, y)).not.toBeNull();
 }, 60000);
 it('un pico mejor rompe la piedra en menos golpes', () => { for (const p of Object.values(PIEDRAS)) { expect(golpesDe(p, 0)).toBe(p.golpes); expect(golpesDe(p, 9)).toBe(1); expect(golpesDe(p, 5)).toBeLessThan(p.golpes); } });
+it('P003: matas, cactus y troncos quemados se cortan de un golpe y desaparecen; nunca son árbol ni piedra a la vez', () => {
+  M.cargarPicadas(undefined); const vistas = new Set<string>(); let n = 0;
+  for (const [cx, cy] of [[8000, 8080], [28176, 11875], [11016, 8470]]) for (let x = cx - 40; x < cx + 40; x++) for (let y = cy - 40; y < cy + 40; y++) {
+    const q = mataVista(x, y); if (!q) continue; n++; vistas.add(q.nombre); expect(arbolVisto(x, y)).toBeNull(); expect(piedraVista(x, y)).toBeNull();
+    if (n % 50 === 0) { M.picar(x, y, 1000); expect(mataVista(x, y)).toBeNull(); expect(MP.decoEn(x, y)).toBeNull(); }
+  }
+  expect(n).toBeGreaterThan(200); expect(vistas.has('Matorral')).toBe(true); M.cargarPicadas(undefined);
+}, 60000);

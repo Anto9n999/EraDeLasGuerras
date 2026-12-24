@@ -662,7 +662,7 @@ export function esArbol(x: number, y: number): boolean {
   const i = especieEn(t, x, y); return (i >= 0 ? especie3D(i, EST).m : decoEn(x, y)?.m ?? '').startsWith('a_');
 }
 function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null {
-  const q = spriteEntero(tipo, x, y); return q && M.esPicada(x, y) && (q === deco.roca || q === deco.piedras || q === deco.canchal || q === deco.monte) ? null : q;
+  const q = spriteEntero(tipo, x, y); return q && M.esPicada(x, y) && (q === deco.roca || q === deco.piedras || q === deco.canchal || q === deco.monte || q === deco.mata || q === deco.hierbaSeca || q === deco.hierbaNieve || q === deco.cactus || q === deco.tocoCeniza) ? null : q; // lo picado y las matas cortadas (arbolSuelto.ts)
 }
 function spriteEntero(tipo: number, x: number, y: number): HTMLCanvasElement | null {
   const antes = antesDelBioma(tipo, x, y), h = M.azar(x, y, 77); if (antes !== undefined) return antes;

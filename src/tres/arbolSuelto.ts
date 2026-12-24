@@ -23,3 +23,9 @@ export function arbolVisto(x: number, y: number): { m: string; t?: Colores; suel
 export function piedraVista(x: number, y: number): Piedra | null {
   if (y >= M.Y_SUP || M.esPicada(x, y)) return null; const c = MP.decoEn(x, y); return (c && PIEDRAS[c.m]) || null;
 }
+/** v0.99.459 (P003): lo que no es un árbol pero también se corta con el hacha, de un golpe: matas, plantas secas, cactus y troncos quemados */
+export const MATAS: Record<string, { nombre: string; madera: number }> = { mata: { nombre: 'Matorral', madera: 1 }, p_seca: { nombre: 'Matojo seco', madera: 1 }, p_cactus: { nombre: 'Cactus', madera: 1 }, p_chumbera: { nombre: 'Chumbera', madera: 1 }, f_quemado: { nombre: 'Árbol quemado', madera: 4 } };
+export function mataVista(x: number, y: number): { nombre: string; madera: number } | null {
+  if (y >= M.Y_SUP || M.esPicada(x, y)) return null; const c = MP.decoEn(x, y); if (c) return MATAS[c.m] ?? null;
+  if (M.esAgua(M.tipoEn(x, y)) || M.estaDespejado(x, y) || M.esUrbano(x, y) || M.esTocon(x, y)) return null; return arbolSuelto(x, y)?.startsWith('mata') ? MATAS.mata : null;
+}

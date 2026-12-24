@@ -188,13 +188,13 @@ export const DEF: Record<TipoEd, DefEd> = {
   },
   cantera: {
     nombre: 'Cantera', desc: 'Extrae piedra. Necesita colinas o montañas cerca.', coste: { madera: 60 }, obra: 16, trabajadores: 5,
-    produce: { r: 'piedra', porMin: 28, terreno: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE], radio: 4, modo: 'cerca' },
+    produce: { r: 'piedra', porMin: 32, terreno: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE], radio: 4, modo: 'cerca' },
   },
   mina: {
     nombre: 'Mina de hierro', desc: 'Extrae hierro. Necesita montañas o tierra volcánica cerca.', coste: { madera: 80, piedra: 40 }, obra: 22, trabajadores: 6,
     produce: { r: 'hierro', porMin: 16, terreno: [T.MONTANA, T.ALTA_MONTANA, T.CUMBRE, T.VOLCAN, T.COLINA], radio: 4, modo: 'cerca' },
   },
-  almacen: { nombre: 'Almacén', desc: 'Guarda 400 más de cada recurso. El castillo guarda poco: cuando se llena, los transportistas esperan y se deja de producir.', coste: { madera: 80, piedra: 40 }, obra: 15, trabajadores: 2, almacen: 400 },
+  almacen: { nombre: 'Almacén', desc: 'Guarda 400 más de cada recurso. El castillo guarda poco: cuando se llena, los transportistas esperan y se deja de producir.', coste: { madera: 60, piedra: 30 }, obra: 15, trabajadores: 2, almacen: 400 },
   mercado: { nombre: 'Mercado', desc: 'Compra y vende recursos a cambio de oro.', coste: { madera: 100, piedra: 60 }, obra: 18, trabajadores: 3 },
   cuartel: { nombre: 'Cuartel', desc: 'Entrena lanceros, honderos y jinetes de raptor. Cada soldado es un vecino menos y come 0,3 de comida/min.', coste: { madera: 100, piedra: 60 }, obra: 25, trabajadores: 4 },
   torre: { nombre: 'Torre de vigía', desc: 'Dispara a los enemigos que entran en tu territorio.', coste: { madera: 40, piedra: 70 }, obra: 18, trabajadores: 2 },
@@ -425,14 +425,14 @@ const segundosPob = [0, 0, 0, 0, 0];
 /** segundos que tarda una ciudad que no se para en llegar a esos vecinos */
 export function segundosHasta(pob: number) { const n = Math.max(4, Math.floor(pob)); for (let p = segundosPob.length; p <= n; p++) segundosPob.push(segundosPob[p - 1] + ritmoLlegada(p - 1)); return segundosPob[n]; }
 export function nuevaEconomia(): Economia {
-  return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
+  return { rec: { comida: 200, madera: 350, piedra: 200, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
 }
 
 // ---------------- Cálculos ----------------
 export const multNivel = (n: number) => 1 + 0.6 * (n - 1);
 export function costeMejora(tipo: TipoEd, nivel: number): Coste {
   const c: Coste = {};
-  for (const r of RECURSOS) if (DEF[tipo].coste[r]) c[r] = Math.round(DEF[tipo].coste[r]! * Math.pow(1.8, nivel));
+  for (const r of RECURSOS) if (DEF[tipo].coste[r]) c[r] = Math.round(DEF[tipo].coste[r]! * Math.pow(1.6, nivel));
   return c;
 }
 /** Segundos de obra para mejorar a `nivel`. */

@@ -15,15 +15,15 @@ export const RITMO: DefRitmo[] = [
   { id: 'noches', nombre: 'Monstruos de la noche', min: 67, pob: 32, antes: ['farola', 'torre'], aviso: 'De noche se oyen cosas raras fuera de la muralla: pronto llegarán los monstruos nocturnos y los impostores. Un cuerpo de guardia ayuda.', llega: 'desde hoy salen al oscurecer. Pon farolas y un cuerpo de guardia.' },
   { id: 'rarezas', nombre: 'Rarezas del mundo', min: 71, pob: 0, aviso: '', llega: 'fíjate al pasear: hay plantas y animales que salen muy pocas veces.' },
   { id: 'forasteros', nombre: 'Forasteros', min: 94, pob: 48, aviso: '', llega: 'llegan viajeros, refugiados y predicadores. Decide en Vecinos si los acoges.' },
-  { id: 'augurios', nombre: 'Augurios', min: 99, pob: 56, era: 2, antes: ['oratorio'], aviso: '', llega: 'la gente mira al cielo y se asusta con lo que no entiende. Un oratorio ayuda a explicarlo.' },
-  { id: 'incendios', nombre: 'Incendios', min: 106, pob: 50, era: 2, antes: ['bomberos', 'fuente'], aviso: 'Con tanta gente y tanta leña, pronto habrá incendios: piensa en un parque de bomberos y en pozos.', llega: 'Ya puede haber: un parque de bomberos los apaga.' },
-  { id: 'crisis', nombre: 'Crisis de temporada', min: 122, pob: 74, era: 2, antes: ['despensa', 'hospital', 'biblioteca', 'fuente'], aviso: 'Los viejos del pueblo temen un mal año: guarda comida en el almacén.', llega: 'ya puede haber sequías, heladas y plagas.' },
-  { id: 'crimen', nombre: 'Delincuencia y bandas', min: 130, pob: 74, era: 2, antes: ['comisaria'], aviso: 'Con la riqueza llegan los ladrones: pronto hará falta policía.', llega: 'Ya hay delincuencia: si el pueblo está pobre y sin policía, crecerán las bandas.' },
-  { id: 'rival', nombre: 'El Rey Rival', min: 138, pob: 72, aviso: 'Otro rey ha oído hablar de ti y no le gusta lo que oye.', llega: 'te ha elegido como enemigo y aprende de cada pelea contigo.' },
-  { id: 'luna', nombre: 'Lunas rojas', min: 146, pob: 86, era: 2, antes: ['cuerpo_guardia', 'muralla'], aviso: 'Los sabios ven la luna teñirse de rojo: pronto habrá noches de luna roja, mucho más peligrosas.', llega: 'Ya puede salir la luna roja.' },
-  { id: 'calamidades', nombre: 'Calamidades', min: 158, pob: 96, era: 2, antes: ['dique', 'hospital', 'refugio', 'molino'], aviso: 'Tus consejeros temen inundaciones, epidemias y derrumbes: prepara la ciudad.', llega: 'ya puede haber inundaciones, epidemias y derrumbes.' },
-  { id: 'naturaleza', nombre: 'Volcanes y migraciones', min: 170, pob: 96, era: 2, antes: ['refugio'], aviso: 'La tierra tiembla y las manadas se mueven: pronto llegarán erupciones y migraciones de bestias.', llega: 'ya puede haber erupciones y manadas de paso.' },
-  { id: 'espias', nombre: 'Justicia y espionaje', min: 186, pob: 118, era: 2, antes: ['comisaria', 'calabozo'], aviso: 'Otros reinos empiezan a mandar espías: pronto harán falta juzgados y cárcel.', llega: 'Ya hay espías, contrabando y presos que juzgar.' },
+  { id: 'augurios', nombre: 'Augurios', min: 106, pob: 56, era: 2, antes: ['oratorio'], aviso: '', llega: 'la gente mira al cielo y se asusta con lo que no entiende. Un oratorio ayuda a explicarlo.' },
+  { id: 'incendios', nombre: 'Incendios', min: 117, pob: 50, era: 2, antes: ['bomberos', 'fuente'], aviso: 'Con tanta gente y tanta leña, pronto habrá incendios: piensa en un parque de bomberos y en pozos.', llega: 'Ya puede haber: un parque de bomberos los apaga.' },
+  { id: 'crisis', nombre: 'Crisis de temporada', min: 129, pob: 74, era: 2, antes: ['despensa', 'hospital', 'biblioteca', 'fuente'], aviso: 'Los viejos del pueblo temen un mal año: guarda comida en el almacén.', llega: 'ya puede haber sequías, heladas y plagas.' },
+  { id: 'crimen', nombre: 'Delincuencia y bandas', min: 140, pob: 74, era: 2, antes: ['comisaria'], aviso: 'Con la riqueza llegan los ladrones: pronto hará falta policía.', llega: 'Ya hay delincuencia: si el pueblo está pobre y sin policía, crecerán las bandas.' },
+  { id: 'luna', nombre: 'Lunas rojas', min: 151, pob: 86, era: 2, antes: ['cuerpo_guardia', 'muralla'], aviso: 'Los sabios ven la luna teñirse de rojo: pronto habrá noches de luna roja, mucho más peligrosas.', llega: 'Ya puede salir la luna roja.' },
+  { id: 'calamidades', nombre: 'Calamidades', min: 163, pob: 96, era: 2, antes: ['dique', 'hospital', 'refugio', 'molino'], aviso: 'Tus consejeros temen inundaciones, epidemias y derrumbes: prepara la ciudad.', llega: 'ya puede haber inundaciones, epidemias y derrumbes.' },
+  { id: 'rival', nombre: 'El Rey Rival', min: 174, pob: 72, aviso: 'Otro rey ha oído hablar de ti y no le gusta lo que oye.', llega: 'te ha elegido como enemigo y aprende de cada pelea contigo.' },
+  { id: 'naturaleza', nombre: 'Volcanes y migraciones', min: 186, pob: 96, era: 2, antes: ['refugio'], aviso: 'La tierra tiembla y las manadas se mueven: pronto llegarán erupciones y migraciones de bestias.', llega: 'ya puede haber erupciones y manadas de paso.' },
+  { id: 'espias', nombre: 'Justicia y espionaje', min: 200, pob: 118, era: 2, antes: ['comisaria', 'calabozo'], aviso: 'Otros reinos empiezan a mandar espías: pronto harán falta juzgados y cárcel.', llega: 'Ya hay espías, contrabando y presos que juzgar.' },
   { id: 'traiciones', nombre: 'Traiciones', min: 250, pob: 116, aviso: 'Hay murmullos en la corte: alguien podría traicionarte pronto.', llega: 'alguien de la corte ya puede conspirar contra ti.' },
 ];
 export const RIT: Record<IdRitmo, DefRitmo> = Object.fromEntries(RITMO.map((r) => [r.id, r])) as never;
@@ -52,7 +52,7 @@ export function paso(e: Economia, dt: number): string[] {
   return av;
 }
 /** Al cambiar los minutos o los habitantes de RITMO, subir en uno: las partidas guardadas conservan los sucesos que ya tenían. 2: principio alargado. */
-export const VERSION_RITMO = 3;
+export const VERSION_RITMO = 4;
 /** Partidas de antes del ritmo: si ya tenían algo de ciudad, todo sigue como estaba (activo y sin avisos). */
 export function iniciar(e: Economia, nueva: boolean) {
   if (e.tActivo !== undefined) { if (e.ritmoV !== VERSION_RITMO) { e.ritmoV = VERSION_RITMO; const ya = (e.ritmoVisto ?? []).filter((x) => x.startsWith('l:')).map((x) => x.slice(2)); if (ya.length) e.ritmoFijo = ya; } return; }

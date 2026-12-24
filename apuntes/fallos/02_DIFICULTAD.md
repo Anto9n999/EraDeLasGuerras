@@ -212,12 +212,12 @@ Medido: desde el minuto 210-240 el normal y el experto tienen comida, madera, pi
 Medido: era 2 a los 65-86 min frente a 65-78; vecinos a 449 min, 692 frente a 681. Decidir cuatro veces más rápido no se nota, porque el único límite es la llegada de vecinos.
 - PROPUESTO: que el ánimo mueva la llegada. `ritmoLlegada × (1,25 − 0,5·ánimo/100)`: con ánimo 50 queda igual, con 100 llega un 25 % antes y con 30 un 10 % más tarde. Es lo que hacen Kingdoms and Castles y Cities: Skylines.
 
-### D008 · media · Piedra y madera son el tapón de las dos primeras horas; el latón, el de la Era 3
+### D008 · HECHO en 0.99.459 · media · Piedra y madera son el tapón de las dos primeras horas; el latón, el de la Era 3
 Medido, normal: de las veces que espera por algo, 76 son piedra, 71 madera, 57 hierro y 51 latón. Entre los minutos 60 y 150 tiene a menudo menos de 150 de madera mientras le sobra comida (1.300, al tope).
 - ACTUAL → PROPUESTO: cantera 28 → 32 por minuto; empezar con 300 → 350 de madera y 150 → 200 de piedra (l. 423); almacén 80 madera + 40 piedra → 60 + 30.
 - Latón: revisar `latoneria` cuando se cambien los costes de la Era 3; sin propuesta medida.
 
-### D009 · media · Ratos sin nada que decidir
+### D009 · A MEDIAS en 0.99.459 (mejoras más baratas; faltan los encargos cortos) · media · Ratos sin nada que decidir
 Medido: en el normal, entre 122 y 130 decisiones acaban en «no hay nada útil que hacer» y unas 190 en «esperar material», de unas 880. Con vecinos más lentos sube.
 - PROPUESTO: encargos cortos del pueblo (entregar 100 de madera, limpiar un nido, una ruta de comercio) cada 6-8 min si no hay horda cerca; mejoras de nivel 2 y 3 más baratas (`costeMejora`: 1,8^nivel → 1,6^nivel).
 
@@ -316,7 +316,7 @@ Medido: mismo gasto (precios del mercado; comida y oro a 1), con un máximo de 6
 - El caso del obús (0 % con 11 unidades) puede ser un fallo de comportamiento y no de números: mirarlo.
 - PROPUESTO: cuerpo a cuerpo de Era 2 en adelante, +35 % de vida y 30 % menos de daño recibido a distancia; tiradores, −25 % de daño si tienen un enemigo a menos de 1,5 casillas. Coracero de acero 180 → 300 de vida; caballero de éter 220 → 420; guardia del rayo 260 → 480; ornitóptero 90 → 170.
 
-### D018 · leve · Torres
+### D018 · HECHO en 0.99.459 (cañón 40; la trampa se queda como está: rearmarla a mano sería un trabajo pesado) · leve · Torres
 Leído, por cada 100 de material: a nivel 1 y sin mejoras de era: torre 6,1 de daño/s, trampa 9,2 (en área y sin trabajadores), cañón 2,2 y tesla 5,8 si toca a 3. El cañón compensa algo con más alcance (13 + nivel frente a 9 + nivel). En las partidas medidas las torres más unos pocos soldados bastan.
 - PROPUESTO: cañón 26 → 40 de daño. Trampa: que se gaste a los 15 usos y haya que rearmarla.
 
@@ -378,7 +378,7 @@ Leído: `modos.ts` no tiene dificultad. `retos.ts` tiene 6 reglas, y **todas la 
 | 200-330 | Era 3: una horda grande anunciada cada hora | 1 de cada 6 |
 | 330 en adelante | salir a conquistar la Z3 y la Z4; en casa manda la gestión del oro | 1 de cada 8 |
 
-### D021 · leve · Se juntan muchas novedades entre los minutos 94 y 170
+### D021 · HECHO en 0.99.459 · leve · Se juntan muchas novedades entre los minutos 94 y 170
 Leído (`ritmo.ts` l. 13-32): 9 mecánicas nuevas en 76 minutos, una cada 8. PROPUESTO: con el ×1,15 de D001, dejar al menos 12 minutos entre dos seguidas y pasar el Rey Rival de 138 a 175.
 
 ---
