@@ -48,7 +48,9 @@ const POSES = ['reposo,0', 'reposo,2', ...Array.from({ length: 8 }, (_, i) => 'a
 /** Los que se pueden pedir por su nombre. */
 const CON_NOMBRE = new Set<string>();
 /** Avisa de que alguien va a salir: sus poses se dibujan en otro hilo, para que al verlo no haya tirón. */
-export function anticipa(k: string, prio = 1) { if (k[0] !== 'u' || CON_NOMBRE.has(k)) encarga(k, POSES, prio); }
+export function anticipa(k: string, prio = 1) { if (k[0] !== 'u' || CON_NOMBRE.has(k)) encarga(k, k[0] === 'a' ? POSES.slice(0, TRANQUILAS) : k[0] === 'b' ? POSES.slice(TRANQUILAS) : POSES, prio); }
+/** Los animales van en dos tandas: «a:vaca», quieta y andando, y «b:vaca», atacar, herida y caer, que casi nunca hacen falta. */
+const TRANQUILAS = 10, tanda = (nombre: string, a: Anim) => (nombre[0] === 'a' && a !== 'reposo' && a !== 'andar' ? 'b' + nombre.slice(1) : nombre);
 const clave = (a: Anim) => (a === 'estocada' || a === 'mazazo' || a === 'embestida' || a === 'disparo' ? 'ataque' : a);
 /** Los dos dibujos base (quieto y respirando) con todas sus poses detrás. */
 export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8, u = ZF, nombre = ''): HTMLCanvasElement[] {
@@ -56,7 +58,7 @@ export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8,
   const de: Dibuja = (a0, i) => {
     const a = clave(a0), f = a === 'andar' ? Math.floor(i * 2) / 2 : Math.floor(i), k = a + f; let c = m.get(k); if (c) return c;
     if (a === 'reposo' && f % 2) c = de(a, f - 1); // respira en dos tiempos
-    else if (nombre && (c = recoge(nombre, a + ',' + f) ?? undefined)) { /* ya la dibujó el otro hilo */ }
+    else if (nombre && (c = recoge(tanda(nombre, a), a + ',' + f) ?? undefined)) { /* ya la dibujó el otro hilo */ }
     else {
       c = marcarVis(sinHundir(() => dib(a, a === 'muerte' && f === 3 ? 2 : f)), vis);
       if (a === 'ataque' && f === 1) estela(c, arma, alto, u);
@@ -78,7 +80,7 @@ export const figuraBruta = (b: Bruto, nombre = '') => figura((a, i) => dibujarBr
 export const figuraBicho = (b: Bicho, nombre = '') => figura((a, i) => dibujarBicho(b, a, i), 'ninguna', b.vis ?? [b.ancho, b.ancho * 0.6], 5, (b.ancho / 16) * (b.Z ?? zDe(b.ancho)), nombre);
 export const figuraFiera = (b: Fiera, nombre = '') => figura((a, i) => dibujarFiera(b, a, i), 'ninguna', b.vis, 5, b.Z ?? 3, nombre);
 /** Un animal del mapa, a partir de su ficha. */
-export const figuraAnimal = (id: string, d: Dib) => { const m = medida(id, d); return figura((a, i) => dibujarAnimalito(id, d, a, i), 'ninguna', m.vis, 5, m.Z); };
+export const figuraAnimal = (id: string, d: Dib, nombre = '') => { const m = medida(id, d); return figura((a, i) => dibujarAnimalito(id, d, a, i), 'ninguna', m.vis, 5, m.Z, nombre); };
 /** Las máquinas llevan la paleta de su tier (bronce, cobre, latón o polar) y dicen dónde tienen las chimeneas, para el vapor. */
 export const figuraMaquina = (t: string, b: Maquina, nombre = '') => { const tier = tierMaquina(t); return figura((a, i) => { const c = dibujarMaquina(b, a, i); if (tier) pintarTier(c, tier); return c; }, 'ninguna', b.vis, 5, b.Z ?? 3, nombre); };
 /** El REY SAURIO: el doble y pico de grande que nadie, así que lleva ocho píxeles por casilla: escamas, joyas, cráneos y capa de piel. */

@@ -6414,7 +6414,13 @@ function anticiparFiguras() {
   const pide = (u: { tipo: string; var?: number; reySaurio?: boolean }, prio: number) => { const v = HO.variante(u.var); if (u.reySaurio) anticipa('rey', prio); anticipa('u:' + u.tipo, prio); if (v) anticipa(`c:${v.clan.id}:${v.papel.id}`, prio); };
   for (const u of estado.mil.unidades) { const d = Math.max(Math.abs(u.x - cam.x), Math.abs(u.y - cam.y)); if (d < 90) pide(u, d < 30 ? 3 : 2); }
   const h = estado.mil.horda; if (estado.ciudad && h.clan && h.proxima < 40) for (const p of HO.PAPELES) pide({ tipo: p.base, var: HO.CLANES.findIndex((c) => c.id === h.clan) * HO.PAPELES.length + HO.PAPELES.indexOf(p) }, 1);
+  // los animales de alrededor, antes de que entren en la vista; atacar, herirse y caer, solo si el Rey anda cerca
+  if (zDet() < 6 || M.enMaz(cam.x, cam.y)) return; const R = 45, r = estado.rey, bicho = (id: FA.IdFauna, x: number, y: number, semilla: number) => { const k = id + (id === 'caballo' || id === 'caballo_salvaje' ? ':' + pelajeDe(semilla) : ''), n = k.replace('caballo_salvaje', 'caballo'); anticipa('a:' + n, Math.max(Math.abs(x - cam.x), Math.abs(y - cam.y)) < 25 ? 2 : 0); if (Math.hypot(x - r.x, y - r.y) < 16) anticipa('b:' + n, 1); };
+  for (const a of FA.salvajesEn(cam.x - R, cam.y - R, cam.x + R, cam.y + R, M.tipoEn, { get: (k: string) => estado.mil.arrasados[k] }, RLJ.ahora())) bicho(a.id, a.x, a.y, a.semilla);
+  for (const b of estado.eco.edificios) if (b.corral?.length && Math.abs(b.x - cam.x) < 70 && Math.abs(b.y - cam.y) < 70) b.corral.slice(0, 5).forEach(({ id, n }, c) => { for (let i = 0; i < (id === 'caballo' ? Math.min(7, n) : 1); i++) anticipa('a:' + id + (id === 'caballo' ? ':' + pelajeDe(b.id * 53 + c * 7 + i) : ''), 1); });
 }
+/** qué pelaje le toca a cada caballo */
+const pelajeDe = (semilla: number) => Math.abs(Math.floor(semilla * 7.3)) % spriteCaballo.length;
 /** apuntar esto no puede tocar a la unidad: usarla de molde (Object.create) en cada fotograma hacía lento todo lo que luego la leía */
 interface Antes { u: Unidad; vida: number; x: number; y: number; bando: Unidad['bando']; tipo: Unidad['tipo'] }
 const comoEstaba = (u: Unidad): Antes => ({ u, vida: u.vida, x: u.x, y: u.y, bando: u.bando, tipo: u.tipo });
@@ -17186,7 +17192,7 @@ function dibujarAnimal(a: AnimalVivo) {
   if (x < -60 || y < -60 || x > cam.W + 60 || y > cam.H + 60) return;
   const d = FA.FAUNA[a.id];
   const t = performance.now() / 1000;
-  const baseF = (a.id === 'caballo' || a.id === 'caballo_salvaje') && spriteCaballo.length ? spriteCaballo[Math.abs(Math.floor(a.semilla * 7.3)) % spriteCaballo.length] : spriteF[a.id]; // v0.99.45: 5 pelajes
+  const baseF = (a.id === 'caballo' || a.id === 'caballo_salvaje') && spriteCaballo.length ? spriteCaballo[pelajeDe(a.semilla)] : spriteF[a.id]; // v0.99.45: 5 pelajes
   if (!baseF) return;
   const vuelaA = FA.FAUNA[a.id].hab === 'aire'; // v0.99.276: anda con 4 fotogramas y, quieto, respira; los que vuelan siguen aleteando
   const spr = vuelaA ? ANM.fotograma(baseF, 'andar', (Math.floor(t * 10 + a.semilla) / 2) % 4) : a.mueve ? ANM.fotograma(baseF, 'andar', Math.floor(t * 10 + a.semilla) % 4) : ANM.fotograma(baseF, 'reposo', ANM.fotogramaReposo(t, a.semilla));
