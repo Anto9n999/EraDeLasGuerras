@@ -25,9 +25,9 @@ export interface Tropa { tipo: TipoU; n: number; mult: number; papel?: number; r
 export interface Fase { nombre: string; texto: string; tropas: Tropa[] }
 export const FASES: Fase[] = [
   { nombre: 'La vanguardia de las tribus', texto: 'Guerreros de todos los clanes a la vez, con sus escaladores.',
-    tropas: [{ tipo: 'saqueador', n: 10, mult: 2.2, papel: 0 }, { tipo: 'lanzador', n: 6, mult: 2.2, papel: 1 }, { tipo: 'raptor', n: 5, mult: 2.2, papel: 2 }, { tipo: 'saqueador', n: 4, mult: 2.2, papel: 3 }, { tipo: 'bruto', n: 4, mult: 2.2, papel: 4 }, { tipo: 'chaman', n: 3, mult: 2.2, papel: 5 }] },
+    tropas: [{ tipo: 'saqueador', n: 10, mult: 3, papel: 0 }, { tipo: 'lanzador', n: 6, mult: 3, papel: 1 }, { tipo: 'raptor', n: 5, mult: 3, papel: 2 }, { tipo: 'saqueador', n: 4, mult: 3, papel: 3 }, { tipo: 'bruto', n: 4, mult: 3, papel: 4 }, { tipo: 'chaman', n: 3, mult: 3, papel: 5 }] },
   { nombre: 'Los colosos', texto: 'Bestias de guerra y colosos que derriban murallas.',
-    tropas: [{ tipo: 'bruto', n: 5, mult: 2.6, papel: 8 }, { tipo: 'triceratops', n: 3, mult: 3 }, { tipo: 'trex', n: 2, mult: 2.5 }, { tipo: 'wyvern', n: 3, mult: 2.5 }, { tipo: 'pterodactilo', n: 4, mult: 2.5 }] },
+    tropas: [{ tipo: 'bruto', n: 5, mult: 2.6, papel: 8 }, { tipo: 'triceratops', n: 3, mult: 2.4 }, { tipo: 'trex', n: 2, mult: 2.2 }, { tipo: 'wyvern', n: 3, mult: 2.5 }, { tipo: 'pterodactilo', n: 4, mult: 2.5 }] },
   { nombre: 'El Rey Saurio', texto: 'El propio Rey Saurio, con su guardia de caudillos y un dragón ancestral.',
     tropas: [{ tipo: 'jefe', n: 1, mult: 45, rey: true }, { tipo: 'jefe', n: 4, mult: 3, papel: 9 }, { tipo: 'dragon_ancestral', n: 1, mult: 2 }, { tipo: 'chaman', n: 4, mult: 2.5, papel: 5 }] },
 ];

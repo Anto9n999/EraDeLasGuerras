@@ -109,6 +109,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Dónde:** `combate.ts` 1504. **Arreglo:** no contar los que tengan `nocturno`.
 
 ### C015 · media · Una muralla sin torres solo retrasa unos segundos
+- **HECHO (0.99.457, rama combate-mundo):** a medias: al llegar una horda, si hay muralla pero ninguna torre, sale un aviso que lo explica. No he tocado la vida de los muros (medido aquí: da igual, basta un tramo) ni a la horda (repartirla en más brechas es una decisión de dificultad, ver D005).
 - **Medido** (anillo cerrado, sin torres, tropas ni Rey; 3 semillas): basta con **un tramo roto** y entran todos por ahí. El saqueo medio pasa de unos 20 s a unos 20-60 s, y el primer saqueo casi no cambia (10-11 s sin muro, 11-13 s con él) por los escaladores y voladores. Es igual en Era 5, con muros de 1200.
 - **Descartado:** temía que se cansaran pegando al muro y se marcharan solos; no pasa.
 - **Propuesta:** que parte de la horda busque otra brecha, muros más duros en Eras 4-5, y avisar al jugador de que el muro necesita torres detrás. Tener en cuenta D005.
@@ -146,6 +147,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - Al otro lado, bumeranes y trabucos rinden la mitad que la mediana.
 
 ### C017 · media · Las tropas cuestan mucho cálculo aunque estén quietas en casa
+- **HECHO (0.99.457, rama combate-mundo):** una tropa sin enemigos a menos de 2,5 casillas de su sitio ya no busca camino si no tiene paso recto. Con prueba; no he vuelto a medir los milisegundos en el juego.
 - **En el juego, con medidor:** cada paso de la partida tarda 0,9 ms sin tropas y 3,5 ms con 12 mosqueteros parados junto al Rey. Alrededor de un tercio se va en buscar rutas (`ruta.ts`: `ok`, `seguir`, `pop`). Una parte puede ser dibujar sus retratos por primera vez. No medí 50 o 100 tropas, que es donde más importaría.
 - **Arreglo:** no buscar ruta si la tropa ya está a menos de 2-3 casillas de su sitio.
 
@@ -159,10 +161,12 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Arreglo:** contar los que se van con `fuera`; si saquean más del 30 % de una fase, el asedio fracasa o hay que repetirla.
 
 ### C018 · media · Fases 2 y 3 del asedio final: el ejército no las cierra
+- **HECHO (0.99.457, rama combate-mundo):** fase 1 de ×2,2 a ×3; en la 2, tricerátops ×2,4 y tiranosaurios ×2,2. La fase 3 no se ha tocado: en campo abierto sigue saliendo 0 %, pero en la partida (murallas, torres y 120 tropas) se ganó a la primera.
 - **Medido, orientativo** (ejército en campo abierto, sin torres ni murallas y con el Rey detrás). Fase 1: 100 % en 10 s. Fase 2 (colosos): Era 4 con 30 fusileros + 4 tanques, 0 %, queda vivo el 32 % del ejército; Era 5 con 10 tanques + 20 fusileros + 4 mechas, 0 %, y con el doble, 83 %. Fase 3: 0 % en todos los casos, también con el doble.
 - La fase 1 es un paseo y la 2 un muro. **Propuesta:** subir la 1 (×2,2 a ×3) y bajar un poco la 2 (tricerátops y tiranosaurios a ×2). Repetir la medida con torres y murallas antes de tocar la 3.
 
 ### C019 · media · Bandas de la Z3: los valores de D015 mejoran, pero no bastan en las Eras 2 y 3
+- **HECHO (0.99.457, rama combate-mundo):** bandas de la Z3 con fuerza medida por era (5-6 duelos por caso con la escolta de la tabla): gana la escolta en las eras 2 a 5. La Hueste, solo desde la era 5. El tiempo entre bandas no se ha tocado: eso es de D015.
 - **Medido** con la escolta de D015 y el Rey detrás:
 
 | Era y escolta | Hoy | Valores de D015 | La mitad de D015 |
@@ -175,15 +179,18 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Recomendado:** la mitad de D015 en Eras 2, 3 y 5, D015 tal cual en Era 4, y la Hueste del señor caído solo desde la Era 5 y con la mitad. Con los rompemuros (llegan más lejos que tus tropas) muchos duelos quedan en tablas a 240 s: acortar su alcance.
 
 ### C020 · media · Frío «mortal» que no mata a un Rey débil
+- **HECHO (0.99.457, rama combate-mundo):** el frío quita un 0,7 % por segundo y mientras tanto el Rey no se cura solo: unos 2,4 minutos para todos.
 - **En el juego:** Z4 sin equipo. Con 120 de vida pierde 0,25 por segundo: tardaría unos 8 minutos. Con 234, 1,6 por segundo: unos 2,5 minutos. Cuanto **más fuerte** es el Rey, **antes** muere.
 - **Por qué:** el frío quita un 1,2 % de la vida máxima por segundo (`z4.ts` 29) y el Rey se cura 1,2 fijos por segundo siempre (`combate.ts` 1263).
 - **Arreglo:** sin curación natural mientras pase frío, y bajar el frío a 0,7 % por segundo (unos 2,4 minutos para todos).
 
 ### C021 · leve · El dragón ancestral y las fortalezas de los clanes
+- **HECHO (0.99.457, rama combate-mundo):** la fuerza por era pasa a 0,7 / 1,7 / 2,9 / 4 / 5 (la fórmula propuesta hacía más duras las eras 2 y 3). Simulado con 24-30 tropas de su era: 100 / 83 / 100 / 83 / 92 %.
 - **Medido, orientativo.** Dragón: Era 5, 100 % en 44 s; Eras 3 y 4, 0 % (en la 3 mueren todas las tropas). Correcto si se avisa de que es de Era 5.
 - Fortalezas con un ejército de unas 12-30 tropas de su era: Eras 1, 2 y 3, 0 %; Eras 4 y 5, 100 % en 12 s. Está al revés de lo esperable. **Propuesta:** `mult` de `fortalezas.ts` ~33 de `1,6 + 0,5·era` a `1,0 + 0,9·era`.
 
 ### C022 · idea · Mientras estás en una mazmorra, la ciudad se saquea sola
+- **HECHO (0.99.457, rama combate-mundo):** dentro de una mazmorra, aviso fijo con los enemigos que quedan y botón «Salir a defender», que te deja en la entrada y te dice hacia dónde está la ciudad.
 - **En el juego:** dentro de la cripta llegó una horda de 6 y a los 60 s ya se habían ido. Hay contador de enemigos dentro, pero no comprobé si se ve bien.
 - **Propuesta:** aviso grande con botón «Volver a defender».
 
