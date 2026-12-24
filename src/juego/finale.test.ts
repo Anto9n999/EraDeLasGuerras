@@ -43,4 +43,20 @@ describe('final de la partida', () => {
     expect(F.FASES[2].tropas.filter((t) => t.rey).length).toBe(1);
     expect(F.duracion(3 * 3600000 + 25 * 60000)).toBe('3 h 25 min');
   });
+  it('E059: dice cuántos quedan y hacia dónde', () => {
+    const ci = { x: 100, y: 100 };
+    expect(F.quedan([{ x: 60, y: 101 }, { x: 61, y: 99 }, { x: 100, y: 140 }], ci)).toBe('Quedan 3 enemigos, al oeste');
+    expect(F.quedan([{ x: 100, y: 60 }], ci)).toBe('Queda 1 enemigo, al norte');
+    expect(F.quedan([{ x: 103, y: 101 }, { x: 98, y: 99 }], ci)).toBe('Quedan 2 enemigos, junto al castillo');
+  });
+  it('E060: al perder se guarda por qué y se dan consejos', () => {
+    const e = F.nuevo(); F.coronar(e, lista, 1); F.empezar(e, 40);
+    for (const c of [false, true, true, false, true]) F.anotarCaida(e, c); // cae dos veces
+    F.fracasar(e, 0.62, 12);
+    expect(e.ultimo).toEqual({ fase: 0, jefe: 0.62, caidas: 2, tropas: 40, quedan: 12 });
+    const x = F.explicar(F.normalizar(JSON.parse(JSON.stringify(e))).ultimo!);
+    expect(x.causa).toContain('62 %');
+    expect(x.consejos.join(' ')).toMatch(/cayó 2 veces.*28 de 40 tropas.*más de la mitad/);
+    expect(F.explicar({ fase: 2, jefe: 0.1, caidas: 0, tropas: 5, quedan: 5 }).consejos.join(' ')).toMatch(/solo 5 tropas.*cerca/);
+  });
 });

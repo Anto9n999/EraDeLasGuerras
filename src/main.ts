@@ -60,7 +60,7 @@ import * as OB from './juego/obras';
 import * as AN from './juego/andar';
 import * as RPG from './juego/rpg';
 import * as EQ from './juego/equipoRey';
-import { imgEscudo, spriteEscudo } from './render/escudos';
+import { spriteEscudo } from './render/escudos';
 import * as PRT from './render/portada';
 import * as PMN from './interfaz/piezas';
 import * as PDE from './interfaz/pide';
@@ -122,8 +122,7 @@ import * as FU from './juego/fusiones';
 import * as IF from './juego/infiltrados';
 import * as ARD from './juego/armada';
 import * as AR2 from './juego/arsenalRey';
-import { iconoPieza } from './render/arsenalRey';
-import { ARMADURAS_CON_DIBUJO, iconoArmadura32 } from './render/iconosArmaduras';
+import { imgPieza, urlObjeto } from './render/objetos/indice';
 import { iconoHab, iconoRaton } from './render/iconosHab';
 import * as BE from './juego/barcosEnemigos';
 import * as MUE from './render/muelles';
@@ -314,7 +313,6 @@ import * as BND from './juego/bandas'; // v0.99.187
 import * as PZ from './juego/plazaMayor'; // v0.99.188
 import * as PH from './juego/puentesHab'; // v0.99.189
 import * as RHR from './render/harem';
-import { iconoArmaMaz } from './render/iconosArmasMaz';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
 import * as RTR from './render/retratos';
@@ -362,6 +360,7 @@ import * as CR from './juego/crisis';
 import * as CJ from './juego/consejeros';
 import * as TRC from './juego/traiciones';
 import * as FN from './juego/finale';
+import * as SGA from './juego/seguroAsedio';
 import * as BD from './juego/bardas';
 import { conBarda } from './render/bardas';
 import * as ANL from './juego/anales';
@@ -2508,8 +2507,8 @@ function actualizarHudRpg(dt: number) {
     { // v0.99.224: Atacar enseña tu arma y Bloquear tu escudo (o el arma con la que paras)
       const arma = estado.reino.equipo.arma ?? estado.reino.equipo.corta ?? null, esc = escudoUsable(), ba = q('atacar'), bg = q('guardia'), mo = manoRey(), nm = `${mo}${hachaRey().nivel},${MI.mejorPico(estado.equipo).nivel},${arma}`, bm = q('mano');
       if (bm.dataset.v !== nm) { bm.dataset.v = nm; const u = iconoMano(mo), s = iconoMano(HRR.siguienteMano(mo)); bm.querySelector('img')!.src = u; bm.querySelector('em')!.textContent = HRR.NOMBRE_MANO[mo]; $('b-espada').innerHTML = `<img src="${u}" alt="Golpear">`; $('b-hacha').innerHTML = `<img src="${s}" alt=""><small>${HRR.NOMBRE_MANO[HRR.siguienteMano(mo)]}</small>`; $('b-hacha').title = 'Cambiar lo que lleva en la mano (C)'; }
-      if (ba.dataset.v !== String(arma)) { ba.dataset.v = String(arma); ba.querySelector('img')!.src = arma && AR2.PIEZA_REY[arma] ? iconoPieza(arma) : iconoHab('atacar'); }
-      if (bg.dataset.v !== String(esc)) { bg.dataset.v = String(esc); bg.querySelector('img')!.src = esc ? spriteEscudo(esc, estado.reino.aspecto.estandarte).toDataURL() : iconoHab('guardia'); bg.title = esc ? `Bloquear con ${EQ.ESCUDO[esc].nombre} (clic derecho o Q)` : 'Bloquear con el arma (para menos; el escudo solo va con arma corta o cuchillo)'; }
+      if (ba.dataset.v !== String(arma)) { ba.dataset.v = String(arma); ba.querySelector('img')!.src = (arma && urlObjeto(arma)) || iconoHab('atacar'); }
+      if (bg.dataset.v !== String(esc)) { bg.dataset.v = String(esc); bg.querySelector('img')!.src = (esc && urlObjeto(esc, 48, estado.reino.aspecto.estandarte)) || iconoHab('guardia'); bg.title = esc ? `Bloquear con ${EQ.ESCUDO[esc].nombre} (clic derecho o Q)` : 'Bloquear con el arma (para menos; el escudo solo va con arma corta o cuchillo)'; }
     }
     for (const que of ['cura', 'vigor'] as const) { // v0.99.221: lo que se usará y cuántos quedan
       const id = FL.mejorPara(estado.mochila, que), n = FL.cuantosPara(estado.mochila, que), b = q(que);
@@ -4542,7 +4541,7 @@ const puedeArmarse = (h: HJ.Hijo) => !HJ.esBebe(h) && (h.destino === 'heroe' || 
 function botonArmar(h: HJ.Hijo): string {
   if (!puedeArmarse(h)) return '';
   const id = estado.armasMaz.hijo[String(h.id)], a = id ? AM.ARMA_MAZ[id] : null;
-  return `<div class="armar">${a ? `<img src="${iconoArmaMaz(a, 32)}" width="32" height="32" alt="" title="${esc(a.nombre)}: ${AM.textoArma(a)}">` : ''}<button class="mini primario" data-armar="${h.id}">${a ? 'Cambiar arma' : 'Armar'}</button></div>`;
+  return `<div class="armar">${a ? `<span class="obj-marco" style="--rar:${AM.COLOR_CALIDAD[a.calidad]}" title="${esc(a.nombre)}: ${AM.textoArma(a)}">${imgPieza(a.id)}</span>` : ''}<button class="mini primario" data-armar="${h.id}">${a ? 'Cambiar arma' : 'Armar'}</button></div>`;
 }
 let armarA: number | 'rey' | null = null;
 function abrirArmar(quien: number | 'rey') {
@@ -4567,7 +4566,7 @@ function abrirArmar(quien: number | 'rey') {
   const ids = [...new Set(am.tengo)].sort((a, b) => AM.ARMA_MAZ[b].grado - AM.ARMA_MAZ[a].grado);
   const efecto = (a: AM.ArmaMaz) => { if (!h) return AM.textoArma(a); const b = AM.bonoHijo(a.id, h.destino); return h.destino === 'heroe' ? `al Rey: +${b.ataqueRey} ataque, +${b.vidaRey} vida` : `tropas +${Math.round(b.tropas * 100)} %`; };
   const cartas = ids.map((id) => { const a = AM.ARMA_MAZ[id], lib = AM.libres(am, id), es = id === actual;
-    return `<button class="arma-inv${es ? ' puesta' : ''}" data-arma="${id}" ${lib < 1 && !es ? 'disabled' : ''} style="border-color:${AM.COLOR_CALIDAD[a.calidad]}"><img src="${iconoArmaMaz(a, 48)}" width="48" height="48" alt=""><b>${esc(a.nombre)}</b><small>${AM.TIPOS_MAZ[a.tipo].nombre} · ${AM.CALIDADES[a.calidad]}</small><small>${efecto(a)}</small><em>${es ? 'La lleva' : lib > 0 ? `${lib} libre${lib > 1 ? 's' : ''}` : 'La lleva otro'}</em></button>`; }).join('');
+    return `<button class="arma-inv${es ? ' puesta' : ''}" data-arma="${id}" ${lib < 1 && !es ? 'disabled' : ''} style="border-color:${AM.COLOR_CALIDAD[a.calidad]}"><span class="obj-marco" style="--rar:${AM.COLOR_CALIDAD[a.calidad]}">${imgPieza(id, 96)}</span><b>${esc(a.nombre)}</b><small>${AM.TIPOS_MAZ[a.tipo].nombre} · ${AM.CALIDADES[a.calidad]}</small><small>${efecto(a)}</small><em>${es ? 'La lleva' : lib > 0 ? `${lib} libre${lib > 1 ? 's' : ''}` : 'La lleva otro'}</em></button>`; }).join('');
   d.innerHTML = `<div class="caja inv-armas"><h2>Armas de mazmorra · ${h ? esc(h.nombre) : 'el Rey'}</h2><p>Solo salen de las grietas del mapa (el jefe siempre suelta una; los cofres, a veces). ${h ? (h.destino === 'heroe' ? 'Un hijo héroe armado da al Rey el 60 % del ataque y la vida del arma.' : 'Un hijo oficial reparte la fuerza del arma entre las tropas.') : 'El Rey recibe todo lo que da el arma.'}</p>
     <div class="inv-armas-lista">${cartas || '<div class="harem-vacio">Aún no tienes ninguna. Busca grietas brillantes lejos de tu ciudad.</div>'}</div>
     <div class="fila">${actual ? '<button data-arma="">Quitar el arma</button>' : ''}<button class="primario" data-cerrar-armar>Cerrar</button></div></div>`;
@@ -4586,7 +4585,7 @@ function htmlComedor(): string {
       <div class="tit" title="valía según la madre">${estrellas}${HJ.esNoble(h) ? '' : h.mujer ? ' · plebeya' : ' · plebeyo'}</div>${des}${botonArmar(h)}</div></div>`;
   };
   const ar = estado.armasMaz.rey ? AM.ARMA_MAZ[estado.armasMaz.rey] : null;
-  const filaRey = `<div class="armar armar-rey">${ar ? `<img src="${iconoArmaMaz(ar, 32)}" width="32" height="32" alt=""> El Rey lleva <b>${esc(ar.nombre)}</b>` : `Armas de mazmorra: ${estado.armasMaz.tengo.length}`} <button class="mini primario" data-armar="rey">${ar ? 'Cambiar arma del Rey' : 'Armar al Rey'}</button></div>`;
+  const filaRey = `<div class="armar armar-rey">${ar ? `<span class="obj-marco" style="--rar:${AM.COLOR_CALIDAD[ar.calidad]}">${imgPieza(ar.id)}</span> El Rey lleva <b>${esc(ar.nombre)}</b>` : `Armas de mazmorra: ${estado.armasMaz.tengo.length}`} <button class="mini primario" data-armar="rey">${ar ? 'Cambiar arma del Rey' : 'Armar al Rey'}</button></div>`;
   return salaConGente('sala_familia', L.map((h) => ({ id: 'n' + h.id, clave: SF.claveHijo(h), pelo: fichaMadre(h).pelo }))) + filaRey + `<p class="nota">Toda la familia a la mesa. Los hijos de madre noble valen para todo; los chicos pueden ser oficiales o héroes (un héroe por esposa). Los de madre plebeya solo sirven para bodas, con la mitad de efecto. Las bodas sirven para la diplomacia.</p>
     <div class="harem-sala harem-salita${claseSala('sala_familia')}" style="background-image:url(${RHR.fondoComedor()})"><div class="harem-fila">${L.length ? L.map(carta).join('') : '<div class="harem-vacio">La mesa está vacía. Pasa la noche con una esposa en el Dormitorio.</div>'}</div></div>`;
 }
@@ -4816,7 +4815,7 @@ const ICO_TEMA: Partial<Record<Tema, string>> = { golpe: 'espadas', vida: 'escud
 function iconoSaber(n: SAB.NodoS): CanvasImageSource | null {
   let v = iconoSaberC.get(n.id); if (v !== undefined) return v;
   v = n.tipo === 'ed' ? spriteEd[n.ref as TipoEd] ?? null
-    : n.tipo === 'pieza' ? (AR2.PIEZA_REY[n.ref] ? imgDe(iconoPieza(n.ref)) : imgDe(iconoUI(n.sector === 'rey' ? 'anillo' : n.sector === 'armaduras' ? 'escudo' : 'espadas')))
+    : n.tipo === 'pieza' ? (urlObjeto(n.ref) ? imgDe(urlObjeto(n.ref)!) : imgDe(iconoUI(n.sector === 'rey' ? 'anillo' : n.sector === 'armaduras' ? 'escudo' : 'espadas')))
     : n.tipo === 'tropa' ? spriteU[n.ref as TipoU]?.[0] ?? null
     : ICO_TEMA[temaDe(n)] && (n.tipo === 'tec' || n.tipo === 'hab' || n.tipo === 'arb') ? imgDe(iconoUI(ICO_TEMA[temaDe(n)]!)) // v0.99.413: el dibujo dice de qué va
     : imgDe(iconoUI(n.tipo === 'tec' ? 'libro' : n.tipo === 'hab' ? 'linaje' : n.tipo === 'arb' ? 'pergamino' : n.tipo === 'ax' ? (n.ref in AX.ARMAS ? 'espadas' : 'escudo') : n.tipo === 'raiz' ? 'trono'
@@ -4962,7 +4961,7 @@ function pintarRey() {
   const visibles = (hu: string) => { let sig = 0; return H.ORDEN_EQUIPO.filter((id) => H.EQUIPO[id].hueco === hu && !AR2.esPiezaRey(id) && (!ARM.PIEZA[id] || forj.has(id) || r.equipo[hu as 'arma'] === id || sig++ < 3)); };
   const huecos = (['arma', 'armadura', 'amuleto'] as const).map((hu) => `<div class="rama"><div class="rama-t">${hu === 'arma' ? '⚔ Arma' : hu === 'armadura' ? '🛡 Armadura' : '✦ Amuleto'}</div>${conResto('eq-' + hu, visibles(hu).map((id): [boolean, string] => {
     const d = H.EQUIPO[id], puesto = r.equipo[hu] === id, hecha = forj.has(id), no = hecha ? '' : nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : !tieneTrofeos(id) ? 'Faltan trofeos' : '';
-    return [puesto || hecha || !no, `<button class="tec ${puesto ? 'hecha' : no ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no ? 'disabled' : ''}><b>${puesto ? '✓ ' : ''}${ARM.PIEZA[id] ? '🗡 ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : hecha ? 'Forjada: póntela gratis' : no || costeHtml(d.coste)}</small>${!puesto && !hecha && (d.trofeos || ARM.PIEZA[id]) ? `<small>${textoTrofeos(id)}</small>` : ''}</button>`];
+    return [puesto || hecha || !no, `<button class="tec ${puesto ? 'hecha' : no ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no ? 'disabled' : ''}>${imgPieza(id)}<b>${puesto ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : hecha ? 'Forjada: póntela gratis' : no || costeHtml(d.coste)}</small>${!puesto && !hecha && (d.trofeos || ARM.PIEZA[id]) ? `<small>${textoTrofeos(id)}</small>` : ''}</button>`];
   }))}</div>`).join('');
   const heroes = H.ORDEN_HEROES.map((id) => {
     const d = H.HEROE[id], tiene = r.heroes.find((h) => h.tipo === id), no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
@@ -5058,7 +5057,7 @@ $('dlg-rey').addEventListener('click', (e) => {
   if (que === 'asedio-final') {
     const no = FN.motivoNoAsedio(estado.final); if (no) return avisar(no, 'mal');
     if (!confirm('¿Desafiar al Rey Saurio? Llegará en 3 oleadas (vanguardia, colosos y él mismo con su guardia). Prepara murallas, torres y tropas. Si el Rey Saurio llega a tu ciudad, el asedio fracasa y podrás volver a intentarlo.')) return;
-    FN.empezar(estado.final); estado.final.asedio!.espera = 8;
+    FN.empezar(estado.final, tropasAsedio()); estado.final.asedio!.espera = 8;
     avisar('🏰 ¡Has desafiado al Rey Saurio! Sus tribus llegan en unos segundos. Las hordas normales se detienen mientras dure el asedio.', 'mal'); A.sonar('horda');
     cerrarRey(); guardar(); return;
   }
@@ -8122,7 +8121,7 @@ function darPiezaRey(id: string) {
   const pz = AR2.PIEZA_REY[id], f = (estado.reino.forjadas ??= []);
   if (!f.includes(id)) f.push(id);
   firmaRey = '';
-  return `<b style="color:${AR2.COLOR_RAREZA_ARS[pz.rareza]}">${pz.hueco === 'arma' ? '⚔' : '🛡'} ${pz.nombre}</b> (${AR2.RAREZAS_ARS[pz.rareza].toLowerCase()}) · ${pz.desc} — póntela en el panel del Rey (Y)`;
+  return `${imgPieza(id, 96)}<span><b style="color:${AR2.COLOR_RAREZA_ARS[pz.rareza]}">${pz.nombre}</b> (${AR2.RAREZAS_ARS[pz.rareza].toLowerCase()}) · ${pz.desc} — póntela en el panel del Rey (Y)</span>`;
 }
 /** v0.99.64: el arsenal del Rey: más de 100 armas y armaduras por rareza y material. */
 function arsenalReyHtml(nv: number) {
@@ -8133,16 +8132,16 @@ function arsenalReyHtml(nv: number) {
     const no = mia ? '' : p.soloBotin ? 'sale en cofres' : p.era && E.eraDe(eco) < p.era ? `desde la ${E.ERAS[p.era - 1].nombre}` : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) || (p.mat && !IG.tienePara(eco, p.mat)) || (p.receta && FU.faltaReceta(p.receta, alm).length) || (p.z5 && AZ5.faltaMin(estado.z5, p.z5).length) || (p.mins && AZN.faltaMins(estado.equipo, p.mins).length) ? 'faltan materiales' : '';
     const coste = [Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', '), p.mat ? IG.textoMat(p.mat) : '', p.receta ? FU.textoReceta(p.receta) : '', p.z5 ? AZ5.textoMin(p.z5) + ' (cuevas)' : '', p.mins ? AZN.textoMins(p.mins) : ''].filter(Boolean).join(', ') + (p.receta && !mia ? ((f) => f.length ? ` · FALTA: ${f.join(', ')}` : ' · ¡lo tienes todo para fundirla!')(FU.faltaReceta(p.receta, alm)) : '');
     const t = `${p.nombre} (${AR2.RAREZAS_ARS[p.rareza]}) · ${p.desc}${puesto ? ' · PUESTA' : mia ? ' · tuya: pulsa para ponértela' : p.soloBotin ? ' · sale en cofres o de los jefes' : ` · forjar: ${coste}${no ? ` (${no})` : ''}`}`;
-    return `<button class="pieza-rey${puesto ? ' puesta' : ''}${mia ? '' : ' nomia'}" data-rey="equipo" data-v="${p.id}" title="${esc(t)}" style="border-color:${AR2.COLOR_RAREZA_ARS[p.rareza]}" ${puesto || (!mia && no) ? 'disabled' : ''}><img src="${iconoPieza(p.id)}" alt=""></button>`;
+    return `<button class="pieza-rey${puesto ? ' puesta' : ''}${mia ? '' : ' nomia'}" data-rey="equipo" data-v="${p.id}" title="${esc(t)}" style="border-color:${AR2.COLOR_RAREZA_ARS[p.rareza]}" ${puesto || (!mia && no) ? 'disabled' : ''}>${imgPieza(p.id)}</button>`;
   };
   // v0.99.65: 508 piezas: agrupadas por tipo (cada grupo se despliega), con la mecánica del tipo en el título
   const grupos = (hu: 'arma' | 'armadura', fusion = false) => {
     const por = new Map<string, AR2.PiezaRey[]>();
     for (const p of AR2.PIEZAS_REY) if (p.hueco === hu && !!p.receta === fusion && (!p.unica || tiene.has(p.id))) { const l = por.get(p.tipo) ?? []; l.push(p); por.set(p.tipo, l); }
     return conResto('ars-' + hu + fusion, [...por].map(([t, l]): [boolean, string] => {
-      const n = l.filter((p) => tiene.has(p.id)).length, abierto = l.some((p) => r.equipo[hu] === p.id);
+      const n = l.filter((p) => tiene.has(p.id)).length, k = `ars-g-${t}${fusion}`, abierto = l.some((p) => r.equipo[hu] === p.id) || seccionesAbiertas.has(k); // las piezas de cada tipo, solo al abrirlo
       if (!n && !seccionesAbiertas.has('ars-' + hu + fusion)) return [false, '']; // cientos de iconos: solo si se abre
-      return [n > 0, `<details class="grupo-rey"${abierto ? ' open' : ''}><summary><img src="${iconoPieza(l[l.length - 1].id)}" alt=""> <b>${AR2.nombreTipo(t)}</b> ${n}/${l.length} <span class="tenue">· ${esc(AR2.descTipo(t))}</span></summary><div class="piezas-rey">${l.sort((a, b) => a.rareza - b.rareza || a.nivel - b.nivel).map(boton).join('')}</div></details>`];
+      return [n > 0, `<details class="grupo-rey" data-k="${k}"${abierto ? ' open' : ''}><summary>${imgPieza(l[l.length - 1].id, 32)} <b>${AR2.nombreTipo(t)}</b> ${n}/${l.length} <span class="tenue">· ${esc(AR2.descTipo(t))}</span></summary>${abierto ? `<div class="piezas-rey">${l.sort((a, b) => a.rareza - b.rareza || a.nivel - b.nivel).map(boton).join('')}</div>` : ''}</details>`];
     }), 'tipos por conseguir');
   };
   return `<h3 class="tec-titulo">⚔ Arsenal del Rey · ${mias} ${mias === 1 ? 'pieza' : 'piezas'}</h3><p class="sub">Cada TIPO de arma golpea a su manera (estocada, abanico, guadaña, aplastar, disparo…) y cada armadura para un tipo de daño. Se forjan con recursos de la ciudad y materiales del Confín; las míticas, solo de los jefes de mar. Colores: ${AR2.RAREZAS_ARS.map((n, i) => `<b style="color:${AR2.COLOR_RAREZA_ARS[i]}">${n}</b>`).join(' · ')}.</p>
@@ -11864,14 +11863,9 @@ function aplicarDestacamentos(dt: number) {
 // ---------------- v0.99.212: EQUIPO DEL REY ESTILO SOULS (Tab o clic en el retrato) ----------------
 let eqHueco: EQ.HuecoRey = 'larga', eqVer: string | null = null;
 const huecoDe = (h: EQ.HuecoRey): string | null | undefined => { const e = estado.reino.equipo; return h === 'larga' ? e.arma : h === 'armadura' ? e.armadura : h === 'amuleto' ? e.amuleto : e[h]; };
-function iconoEquipo(id: string | null | undefined, h: EQ.HuecoRey, tam = 40): string {
-  if (!id) return `<span class="eqr-vacio" style="width:${tam}px;height:${tam}px"></span>`;
-  if (h === 'escudo') return imgEscudo(id, estado.reino.aspecto.estandarte, tam);
-  const pieza = !!AR2.PIEZA_REY[id], coraza = !pieza && h === 'armadura', u = pieza ? iconoPieza(id) : coraza ? (corazaUrl ||= iconoArmadura32(ARMADURAS_CON_DIBUJO[0], { M: '#9aa4b4', L: '#dfe6f0', W: '#6a4424' })!.toDataURL()) : iconoUI(h === 'amuleto' ? 'anillo' : 'espadas');
-  const t = pieza || coraza ? tam : Math.max(1, Math.floor(tam / 24)) * 24; // los iconos de 24, también a escala exacta
-  return `<img src="${u}" alt="" style="width:${t}px;height:${t}px;image-rendering:pixelated">`;
+function iconoEquipo(id: string | null | undefined, h: EQ.HuecoRey, tam: 48 | 64 | 96 = 48): string {
+  return id ? imgPieza(id, tam, h === 'escudo' ? estado.reino.aspecto.estandarte : undefined) : `<span class="eqr-vacio" style="width:${tam}px;height:${tam}px"></span>`;
 }
-let corazaUrl = '';
 /** Lo que cambiaría en el Rey al ponerse esa pieza en vez de la que lleva. */
 function cambioEquipo(id: string, h: EQ.HuecoRey) {
   const r = estado.reino, e = { ...r.equipo };
@@ -11959,7 +11953,7 @@ function pintarDetalleEq() {
   const x = datosItem(id, eqHueco), col = AR2.COLOR_RAREZA_ARS[x.rareza] ?? '#d8d0c0';
   const extra = eqHueco === 'escudo' && !(estado.reino.escudos ?? []).includes(id) ? `<p class="eqr-coste">${EQ.ESCUDO[id].material === 'madera' ? 'Lo hace el carpintero' : 'Se forja en la Herrería'} · nivel ${x.nivel} · ${Object.entries(EQ.ESCUDO[id].coste).map(([k, n]) => `${n} ${E.NOMBRE_RECURSO[k as E.Recurso]?.toLowerCase() ?? k}`).join(', ')}</p>` : '';
   const camb = id === huecoDe(eqHueco) ? '<span>La llevas puesta</span>' : cambioEquipo(id, eqHueco).map((q) => `<span class="${q.v > 0 ? 'si' : 'no'}"><img src="${IC.urlIcono(q.ico) ?? ''}" alt="">${q.nombre} ${q.v > 0 ? '+' : ''}${q.v}${q.u}</span>`).join('') || '<span>Igual que ahora</span>';
-  el.innerHTML = `<div class="eqr-det-cab"><i>${iconoEquipo(id, eqHueco, 64)}</i><div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small><div class="eqr-camb">${camb}</div></div></div><p>${esc(x.desc)}</p>${extra}`;
+  el.innerHTML = `<div class="eqr-det-cab"><i>${iconoEquipo(id, eqHueco, 96)}</i><div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small><div class="eqr-camb">${camb}</div></div></div><p>${esc(x.desc)}</p>${extra}`;
 }
 /** la x para que un letrero quepa entero en lo que se ve del mapa (sin meterse debajo de la columna izquierda) */
 function aLaVista(t: string, x: number, y: number, tam: number) {
@@ -16866,7 +16860,7 @@ function hachasHtml() {
   return `<h3>En la mano</h3><div class="manos">${HRR.MANOS.map((q) => `<button class="${q === m ? 'primario' : ''}" data-mano="${q}"><img src="${iconoMano(q)}" alt="">${HRR.NOMBRE_MANO[q]}</button>`).join('')}</div><p class="nota"><span class="con-teclado">También con la tecla C. </span>Con la herramienta en la mano, el golpe tala o pica; si se acerca un enemigo, el Rey saca el arma solo.</p>
     <h3>Hachas</h3>${HRR.HACHAS.filter((h) => h.nivel >= t && h.nivel <= t + 2).map((h) => { const no = HRR.motivoNoHacha(t, h, (c) => E.puedePagar(estado.eco, c)); return PMN.receta(imgHerramienta('hacha', h.nivel), h.nombre, `${h.golpes} golpes por árbol · ${h.madera} de madera · semilla ${Math.round(h.semilla * 100)} %`, h.nivel === t ? '<small>La tuya</small>' : `<button class="mini ${no ? '' : 'primario'}" data-hacha="${h.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`, h.nivel === t ? '' : `<span>Cuesta ${textoCoste(h.coste)}</span>`); }).join('')}`;
 }
-const iconoMano = (q: HRR.Mano) => { const a = estado.reino.equipo.arma ?? estado.reino.equipo.corta; return q === 'hacha' ? iconoHerramienta('hacha', hachaRey().nivel) : q === 'pico' ? iconoHerramienta('pico', MI.mejorPico(estado.equipo).nivel) : a && AR2.PIEZA_REY[a] ? iconoPieza(a) : iconoHab('atacar'); };
+const iconoMano = (q: HRR.Mano) => { const a = estado.reino.equipo.arma ?? estado.reino.equipo.corta; return q === 'hacha' ? iconoHerramienta('hacha', hachaRey().nivel) : q === 'pico' ? iconoHerramienta('pico', MI.mejorPico(estado.equipo).nivel) : (a && urlObjeto(a)) || iconoHab('atacar'); };
 /** v0.93: recetario del reino: las hechas y las 4 siguientes, con lo que piden. */
 function recetarioHtml() {
   const hechas = new Set(estado.eco.recetario ?? []), reg = estado.registro.plantas;
@@ -17477,7 +17471,7 @@ function conResto(k: string, l: [ver: boolean, html: string][], que = 'por descu
   const c = (h: string) => (caja && h ? `<div class="${caja}">${h}</div>` : h);
   return c(v) + (r.length ? `<details class="plegable mas" data-k="${k}" ${seccionesAbiertas.has(k) ? 'open' : ''}><summary>+${r.length} ${que}</summary>${c(r.map((x) => x[1]).join(''))}</details>` : '');
 }
-document.addEventListener('toggle', (e) => { const d = e.target as HTMLDetailsElement; if (!d.dataset?.k) return; if (d.open) seccionesAbiertas.add(d.dataset.k); else seccionesAbiertas.delete(d.dataset.k); if (d.open && d.dataset.k.startsWith('ars-') && !d.querySelector('.grupo-rey')) { firmaRey = ''; pintarRey(); } }, true);
+document.addEventListener('toggle', (e) => { const d = e.target as HTMLDetailsElement; if (!d.dataset?.k) return; if (d.open) seccionesAbiertas.add(d.dataset.k); else seccionesAbiertas.delete(d.dataset.k); if (d.open && d.dataset.k.startsWith('ars-') && !d.querySelector('.grupo-rey, .pieza-rey')) { firmaRey = ''; pintarRey(); } }, true);
 // ---------------- v0.99.39: preparativos de defensa entre hordas ----------------
 const estacasHechas = new Set<number>();
 let canonT = 0;
@@ -18567,15 +18561,16 @@ function tickAsedioFinal(dt: number) {
   if (fi.asedio) estado.mil.horda.proxima = Math.max(estado.mil.horda.proxima, 120); // sin hordas normales durante el asedio
   if (!reySaurio) reySaurio = estado.mil.unidades.find((u) => u.reySaurio) ?? null; // tras cargar la partida
   if (reySaurio && !estado.mil.unidades.includes(reySaurio)) {
-    const llego = !!reySaurio.fuera; reySaurio = null;
+    const llego = !!reySaurio.fuera, vidaJefe = reySaurio.vida / C.vidaMax(reySaurio); reySaurio = null;
     if (llego && fi.asedio) {
-      FN.fracasar(fi); A.sonar('derrota');
+      FN.fracasar(fi, vidaJefe, tropasAsedio()); A.sonar('derrota');
       for (const u of estado.mil.unidades) if (u.asedioFinal) { u.vida = 0; u.fuera = true; }
-      avisar('💀 El Rey Saurio saquea tu ciudad y se retira. Refuerza tus defensas y desafíale otra vez desde el panel del Rey.', 'mal');
-      anotarCronica('asedio', `Fue el intento número ${fi.intentos}.`); guardar(); return;
+      anotarCronica('asedio', `Fue el intento número ${fi.intentos}.`); guardar(); setTimeout(mostrarAsedioPerdido, 1200); return;
     }
   }
-  const vivos = estado.mil.unidades.filter((u) => u.asedioFinal).length;
+  FN.anotarCaida(fi, estado.mil.rey.muerto > 0);
+  const deAsedio = estado.mil.unidades.filter((u) => u.asedioFinal), vivos = deAsedio.length;
+  if (fi.asedio && estado.ciudad) SGA.vigilar(deAsedio, dt, estado.ciudad, { pisable: transitable, muro: (x, y) => !!MU.muroEn(estado.eco, x, y) }); // nadie atascado puede parar la fase
   const r = FN.tick(fi, vivos, dt, RLJ.ahora());
   if (r?.t === 'fase') lanzarFaseFinal(r.fase);
   else if (r?.t === 'victoria') {
@@ -18584,14 +18579,30 @@ function tickAsedioFinal(dt: number) {
     guardar(); setTimeout(mostrarVictoria, 1500);
   }
 }
-function barraJefeFinal(u: Unidad) {
-  const w = Math.min(520 * dpr, cam.W * 0.5), h = 12 * dpr, x = (cam.W - w) / 2, y = cam.H - 120 * dpr, f = Math.max(0, u.vida / C.vidaMax(u));
-  ctx.save(); ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0);
-  ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 3 * dpr, y - 18 * dpr, w + 6 * dpr, h + 22 * dpr);
-  ctx.fillStyle = '#3a0c0c'; ctx.fillRect(x, y, w, h); ctx.fillStyle = f > 0.5 ? '#c83a2a' : '#e8682a'; ctx.fillRect(x, y, w * f, h);
-  ctx.strokeStyle = '#e8c050'; ctx.lineWidth = dpr; ctx.strokeRect(x, y, w, h);
-  ctx.fillStyle = '#ffd860'; ctx.font = `bold ${12 * dpr}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`👑 EL REY SAURIO · ${Math.ceil(u.vida)} / ${Math.round(C.vidaMax(u))}`, cam.W / 2, y - 5 * dpr);
-  ctx.restore();
+const tropasAsedio = () => estado.mil.unidades.filter((u) => u.bando === 'rey').length;
+/** Arriba, mientras dura el asedio: la fase, cuántos enemigos quedan y por dónde, y la vida del Rey Saurio (E057, E059). */
+let asedioHud: HTMLElement | null = null, asedioHudT = 0;
+function pintarAsedio(dt: number) {
+  const a = estado.final.asedio;
+  if (!a) { if (asedioHud && !asedioHud.hidden) asedioHud.hidden = true; return; }
+  if ((asedioHudT -= dt) > 0) return; asedioHudT = 0.3;
+  const el = (asedioHud ??= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'asedio-hud' }))), l = estado.mil.unidades.filter((u) => u.asedioFinal), u = reySaurio && l.includes(reySaurio) ? reySaurio : null;
+  const f = u ? Math.max(0, u.vida / C.vidaMax(u)) : 0;
+  el.hidden = false;
+  ponerHTML(el, `<small>Asedio final · fase ${a.fase + 1} de ${FN.FASES.length}</small><b>${FN.FASES[a.fase].nombre}</b>${u ? PMN.barra(f, 'rojo', `${Math.ceil(u.vida)} de ${Math.round(C.vidaMax(u))}`) : ''}<span>${a.lanzada ? FN.quedan(l, estado.ciudad ?? estado.rey) : `Llegan en ${Math.ceil(Math.max(0, a.espera))} s`}</span>`);
+  const h = `${el.offsetHeight}px`; if (document.body.style.getPropertyValue('--as-h') !== h) document.body.style.setProperty('--as-h', h);
+}
+/** Al perder el asedio: por qué ha sido y qué mejorar (E060). */
+function mostrarAsedioPerdido() {
+  const u = estado.final.ultimo; if (!u) return;
+  document.getElementById('dlg-asedio')?.remove();
+  const x = FN.explicar(u), I = iconoUI, d = document.createElement('div'); d.id = 'dlg-asedio'; d.className = 'dlg';
+  d.innerHTML = `<div class="caja"><h2>El asedio se ha perdido</h2><p>${x.causa} Saquea la ciudad y se retira: puedes desafiarle otra vez desde el panel del Rey.</p>
+    ${PMN.medidores([{ ico: IC.urlIcono('corazon') ?? '', nombre: 'Vida del Rey Saurio', valor: `${Math.round(u.jefe * 100)} %`, v: u.jefe, tono: 'rojo' }, { ico: I('espadas'), nombre: 'Fase', valor: `${u.fase + 1} de ${FN.FASES.length}` }, { ico: I('bandera'), nombre: 'Tropas en pie', valor: `${u.quedan} de ${u.tropas}`, v: u.quedan / Math.max(1, u.tropas) }, { ico: I('cura'), nombre: 'Caídas del Rey', valor: String(u.caidas) }])}
+    <h3>Para la próxima</h3><ul class="as-consejos">${x.consejos.map((t) => `<li>${t}</li>`).join('')}</ul>
+    <div class="fila"><button class="primario">Entendido</button></div></div>`;
+  d.addEventListener('click', (e) => { if (e.target === d || (e.target as HTMLElement).closest('button')) d.remove(); });
+  document.body.appendChild(d);
 }
 function mostrarVictoria() {
   document.getElementById('dlg-victoria')?.remove();
@@ -18618,7 +18629,7 @@ function finalHtml(): string {
   let cuerpo: string;
   if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString()}. La guerra ha terminado.</p><div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
   else if (fi.asedio) cuerpo = `<p>🏰 <b>Asedio en marcha</b> · fase ${fi.asedio.fase + 1} de 3: ${FN.FASES[fi.asedio.fase].nombre}.${fi.asedio.lanzada ? '' : ` Llegan en ${Math.ceil(fi.asedio.espera)} s.`}</p>`;
-  else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p><div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
+  else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p>${fi.ultimo ? ((x) => `<p><b>El último asedio se perdió.</b> ${x.causa}</p><ul class="as-consejos">${x.consejos.map((t) => `<li>${t}</li>`).join('')}</ul>`)(FN.explicar(fi.ultimo)) : ''}<div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
   else cuerpo = req.map((r) => `<div class="dato">${r.hecho ? '✅' : '⬜'} ${r.texto} <small>(${r.prog})</small></div>`).join('') +
     `<div class="fila"><button class="primario" data-rey="coronar" data-test="coronar" ${FN.puedeCoronarse(fotoFinal()) ? '' : 'disabled'}>👑 Coronarte Emperador</button></div>`;
   return `<h3 class="tec-titulo">👑 El final: coronación y asedio final</h3><p class="sub">La meta de la partida: coronarte y vencer al Rey Saurio en el asedio final.</p>${cuerpo}`;
@@ -19651,7 +19662,7 @@ function bucle(ahora: number) {
   revisarEscala(dt);
   ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); // v0.99.341
   if (en3D()) { ajustarCam3D(dt); const l = lejos3 ? 'l' : 'c'; if (l !== lienzo3) { lienzo3 = l; cambiarLienzo(lejos3); tCeldas = tCapa3 = tVia3 = 0; } if (lejos3) dibujarLejos3D(); else dibujar3D(dt); } else if (v3dPide) { if (enInicio) { ctx.fillStyle = '#2a1810'; ctx.fillRect(0, 0, cam.W, cam.H); } else PRT.pintarEspera(ctx, cam.W, cam.H, dpr, performance.now() / 1000, 'Preparando el mundo'); } else { if (antes3D) salir3D(); dibujar(); }
-  if (reySaurio && estado.mil.unidades.includes(reySaurio)) barraJefeFinal(reySaurio); // v0.99.41
+  pintarAsedio(dt); // v0.99.41
   JG.dibujar(ctx, cam, aPantalla, dpr, en3D() && lejos3);
   if (reyHerido > 0) { // v0.94: bordes rojos al recibir un golpe
     const g = ctx.createRadialGradient(cam.W / 2, cam.H / 2, Math.min(cam.W, cam.H) * 0.35, cam.W / 2, cam.H / 2, Math.max(cam.W, cam.H) * 0.7);
