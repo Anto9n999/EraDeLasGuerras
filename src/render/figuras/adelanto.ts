@@ -49,3 +49,10 @@ export function recoge(k: string, p: string): HTMLCanvasElement | null {
   c.getContext('2d', { willReadFrequently: true })!.putImageData(new ImageData(f.d as Uint8ClampedArray<ArrayBuffer>, f.w, f.h), 0, 0);
   marcar(c, f.k, f.asiento); if (f.vis) marcarVis(c, f.vis); sigue(); return c;
 }
+/** desde cuándo se espera cada pose encargada */
+const desde = new Map<string, number>(), ESPERA = 400;
+/** ¿Está la pose encargada y a punto de llegar? Mientras, quien la pide sigue con la que tenía. Pasado un rato, no: se dibuja aquí. */
+export function espera(k: string, p: string): boolean {
+  if (!hilo || !pedidas.has(k)) return false; const q = k + '#' + p; if (listas.has(q) || tarde.has(q)) { desde.delete(q); return false; }
+  const t = performance.now(), d = desde.get(q); if (d === undefined) { desde.set(q, t); return true; } if (t - d < ESPERA) return true; desde.delete(q); return false;
+}

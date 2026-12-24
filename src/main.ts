@@ -93,7 +93,7 @@ import { reyHD, type AspectoHD } from './render/reyHD';
 import { calentarRey, fichaRey, fotoRey, PIES as PIES_REY, type AnimRey, type ReyFig } from './render/figuras/rey';
 import { deco, crearTodo, rey as spritesRey, PIELES_REY, TS, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as VEC from './render/vecinos';
-import { figuraAnimal, figuraReySaurio, anticipa } from './render/figuras/indice';
+import { figuraAnimal, figuraReySaurio, anticipa, baseLista } from './render/figuras/indice';
 import { busto } from './render/figuras/busto';
 import { pintarFaunaMar } from './render/figuras/mar';
 import * as CRR from './render/figuras/carros';
@@ -10885,6 +10885,7 @@ let celda: { x: number; y: number; ax: number; ay: number; /** puntos de la celd
 let multitud = false;
 /** letreros, bocadillos y demás que van por encima, nítidos; se rehace con las láminas */
 let encima3D: (() => void)[] = [], cielo3D: (() => void)[] = [];
+const FRANJAS = 4; /** la franja de la capa del suelo que toca hacer (-1: ninguna) */ let franja = -1;
 let LADO_CAPA = 48, PX_CAPA = 32; // casillas que cubre la capa del suelo (parcelas, planos) y píxeles que gasta en cada una
 let capa3: { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null = null, lam3: { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null = null, altoLam = 1024;
 function salir3D() { antes3D = false; lienzo3 = ''; lejos3 = false; $('juegolejos').hidden = true; MP.ponerProyeccion(null); $('juego3d').hidden = true; document.body.classList.remove('en3d'); }
@@ -11110,20 +11111,25 @@ function dibujar3D(dt: number) {
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null;
   const ajenas = vecinasEnVista().filter((q) => visto(q.x, q.y));
   const fc = firmaCapa3(c, ajenas.length, !!cr); if (fc !== capaF) { capaF = fc; tCapa3 = 0; }
-  const conCapa = ahora > tCapa3 || LADO_CAPA < VE3 * 1.7 || Math.hypot(cam.x - capaXY[0], cam.y - capaXY[1]) > LADO_CAPA * 0.12;
-  if (conCapa) {
+  const deGolpe = !!colocando || pintandoCamino || campoDe !== null || !!eligiendoSitio, nueva = (franja < 0 || deGolpe || !tCeldas) && (ahora > tCapa3 || LADO_CAPA < VE3 * 1.7 || Math.hypot(cam.x - capaXY[0], cam.y - capaXY[1]) > LADO_CAPA * 0.12);
+  if (nueva) {
     { const l = [48, 64, 96, 144, 208].find((q) => q >= VE3 * 2) ?? 208; if (l !== LADO_CAPA) { LADO_CAPA = l; PX_CAPA = Math.min(32, Math.floor(2048 / l)); capa3 = null; } }
-    tCapa3 = ahora + (colocando || pintandoCamino || campoDe !== null ? 90 : 4000); capaXY = [Math.floor(cam.x), Math.floor(cam.y)]; capa3 ??= lienzo(LADO_CAPA * PX_CAPA, LADO_CAPA * PX_CAPA) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; const g = capa3.c.getContext('2d')!, L = LADO_CAPA * PX_CAPA;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L); enCapa = true;
-    conCamara(g, { x: capaXY[0], y: capaXY[1], s: PX_CAPA, W: L, H: L }, () => {
+    tCapa3 = ahora + (colocando || pintandoCamino || campoDe !== null ? 90 : 4000); capaXY = [Math.floor(cam.x), Math.floor(cam.y)]; capa3 ??= lienzo(LADO_CAPA * PX_CAPA, LADO_CAPA * PX_CAPA / FRANJAS) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; franja = 0;
+  }
+  // se dibuja y se sube a franjas, una por fotograma (entera, un tirón de 50-100 ms); de golpe solo al colocar algo o recién llegado a esta vista
+  while (franja >= 0) {
+    const g = capa3!.c.getContext('2d')!, L = LADO_CAPA * PX_CAPA;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L / FRANJAS); enCapa = true;
+    conCamara(g, { x: capaXY[0], y: capaXY[1] + ((franja + 0.5) / FRANJAS - 0.5) * LADO_CAPA, s: PX_CAPA, W: L, H: L / FRANJAS }, () => {
       dibujarSuelo(c, PX_CAPA); for (const q of ciudadesCerca) if (q.suelo) { const [x, y] = aPantalla(cam, q.x + q.suelo.x0, q.y + q.suelo.y0), im = q.suelo.img; g.imageSmoothingEnabled = false; if (q.saq) g.globalAlpha = 0.6; g.drawImage(im, x, y, im.width * PX_CAPA / TS, im.height * PX_CAPA / TS); g.globalAlpha = 1; } if (estelaHielo.size) dibujarEstelaHielo(); if (sendas.size) dibujarSendas(); if (estado.z4.trenPolar?.loco && estado.hielo.colonias.length && cam.y < 0) dibujarViaPolar(); dibujarPlan(); dibujarEligeCampos(); dibujarCallesColocar(); dibujarVias(); dibujarConvoyes(); dibujarCarrosHermanas();
       for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista();
       for (const b of eds) if (b.tipo === 'estacion' && b.obra <= 0) dibujarVia(b);
       dibujarCapaInfo(); if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y); dibujarRadios(colocando, cr, x, y, PX_CAPA); }
-    }); enCapa = false; v.ponerCapa(capa3.c, capaXY[0] - LADO_CAPA / 2, capaXY[1] - LADO_CAPA / 2, LADO_CAPA, LADO_CAPA);
-  } else v.ponerCapa(null, capaXY[0] - LADO_CAPA / 2, capaXY[1] - LADO_CAPA / 2, LADO_CAPA, LADO_CAPA);
+    }); enCapa = false; v.ponerCapa(capa3!.c, franja, FRANJAS, [capaXY[0] - LADO_CAPA / 2, capaXY[1] - LADO_CAPA / 2, LADO_CAPA, LADO_CAPA]); if (++franja === FRANJAS) franja = -1; if (!deGolpe && tCeldas) break;
+  }
+  v.ponerCapa(null);
   // 2) personajes, animales y edificios sin modelo: cada uno en su celda, con su dibujo de siempre
-  if (ahora > tCeldas && (!conCapa || !tCeldas)) { // si en este fotograma ya se ha rehecho el suelo, la gente espera al siguiente: los dos juntos eran un tirón
+  if (ahora > tCeldas) {
     tCeldas = ahora + (adapta.paso > 1 ? 30 : estado.modo === 'rey' ? 0 : 12); lam3 ??= lienzo(2048, altoLam) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; if (lam3.c.height !== altoLam) lam3.c.height = altoLam;
     const g = lam3.c.getContext('2d')!, L: Lam3[] = [], sombra: [number, number, number][] = []; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 2048, altoLam); encima3D = []; cielo3D = [];
     const objs = listaObjetos(ajenas, c, Math.max(32, cam.s)), tarea: { w: number; h: number; o: Obj; s: number; x?: number; y?: number; baja: number; sube: number; f?: number }[] = [];
@@ -11197,7 +11203,7 @@ function dibujarLejos3D(solo = 0): boolean | void {
       if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y), [w, h] = HU.tam({ tipo: colocando }, rotNuevo); g.fillStyle = no ? 'rgba(220,60,40,0.7)' : 'rgba(120,220,90,0.7)'; g.fillRect(x, y, w * cam.s, h * cam.s); dibujarRadios(colocando, cr, x, y, cam.s); }
     }); enCapa = false; v.ponerVia(via3.c, viaXY[0] - L / 2, viaXY[1] - L / 2, L); if (solo) viaLista = true;
   }
-  if (solo === 3) return; if (solo === 2) return v.adelantar(3);
+  if (solo === 3) return; if (solo === 2) return v.adelantar(3, niebla.size);
   if (!solo) CT.lejos.primero = s <= zoomMaqueta(); if (solo) { /* la cámara de cerca no cambia */ } else if (s <= zoomMaqueta() * 0.6) faltan3 = 1; else if (ahora > mueve3 || s > zoomMaqueta()) preparar3D(0.016, 4); // la vista de cerca se va haciendo con la cámara quieta
   // 2) las ciudades en miniatura, con los mismos modelos de cerca
   if (chica && (!solo || solo === 4)) {
@@ -17324,6 +17330,7 @@ function dibujarAnimal(a: AnimalVivo) {
   if (x < -60 || y < -60 || x > cam.W + 60 || y > cam.H + 60) return;
   const d = FA.FAUNA[a.id];
   const t = performance.now() / 1000;
+  if (!baseLista('a:' + (a.id === 'caballo' || a.id === 'caballo_salvaje' ? 'caballo:' + pelajeDe(a.semilla) : a.id))) return;
   const baseF = (a.id === 'caballo' || a.id === 'caballo_salvaje') && spriteCaballo.length ? spriteCaballo[pelajeDe(a.semilla)] : spriteF[a.id]; // v0.99.45: 5 pelajes
   if (!baseF) return;
   const vuelaA = FA.FAUNA[a.id].hab === 'aire'; // v0.99.276: anda con 4 fotogramas y, quieto, respira; los que vuelan siguen aleteando

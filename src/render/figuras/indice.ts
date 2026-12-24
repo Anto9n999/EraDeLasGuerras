@@ -21,7 +21,7 @@ import { CHIMENEAS_U } from '../maquinas';
 import { pintarTier } from '../paletaTier';
 import { tierMaquina } from '../../juego/tiers';
 import { ZF, sinHundir, conEscala } from './lapiz';
-import { encarga, recoge } from './adelanto';
+import { encarga, recoge, espera } from './adelanto';
 import type { Clan, Papel } from '../../juego/hordas';
 
 import { dibujarAnimalito, medida } from './animales';
@@ -51,6 +51,9 @@ const POSES = ['reposo,0', 'reposo,2', ...Array.from({ length: 8 }, (_, i) => 'a
 const CON_NOMBRE = new Set<string>();
 /** Avisa de que alguien va a salir: sus poses se dibujan en otro hilo, para que al verlo no haya tirón. */
 export function anticipa(k: string, prio = 1) { if (k[0] !== 'u' || CON_NOMBRE.has(k)) encarga(k, k[0] === 'a' ? POSES.slice(0, TRANQUILAS) : k[0] === 'b' ? POSES.slice(TRANQUILAS) : POSES, prio); }
+const conBase = new Set<string>();
+/** ¿Están ya las dos poses de base de un animal («a:vaca»)? Si no, se encargan y sale en cuanto llegan (menos de medio segundo) */
+export function baseLista(k: string): boolean { if (conBase.has(k)) return true; anticipa(k, 3); if ([espera(k, 'reposo,0'), espera(k, 'reposo,2')].some((q) => q)) return false; conBase.add(k); return true; }
 /** Los animales van en dos tandas: «a:vaca», quieta y andando, y «b:vaca», atacar, herida y caer, que casi nunca hacen falta. */
 const TRANQUILAS = 10, tanda = (nombre: string, a: Anim) => (nombre[0] === 'a' && a !== 'reposo' && a !== 'andar' ? 'b' + nombre.slice(1) : nombre);
 const clave = (a: Anim) => (a === 'estocada' || a === 'mazazo' || a === 'embestida' || a === 'disparo' ? 'ataque' : a);
@@ -60,6 +63,7 @@ export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8,
   const de: Dibuja = (a0, i) => {
     const a = clave(a0), f = a === 'andar' ? Math.floor(i * 2) / 2 : Math.floor(i), k = a + f; let c = m.get(k); if (c) return c;
     if (a === 'reposo' && f % 2) c = de(a, f - 1); // respira en dos tiempos
+    else if (nombre[0] === 'a' && a === 'andar' && m.size && espera(nombre, a + ',' + f)) return m.get('andar' + (f ? f - 0.5 : 3.5)) ?? m.values().next().value!; // un animal que echa a andar: la pose llega enseguida del otro hilo; hacerla aquí era un tirón
     else if (nombre && (c = recoge(tanda(nombre, a), a + ',' + f) ?? undefined)) { /* ya la dibujó el otro hilo */ }
     else {
       c = marcarVis(sinHundir(() => dib(a, a === 'muerte' && f === 3 ? 2 : f)), vis);
