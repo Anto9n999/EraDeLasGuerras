@@ -739,7 +739,7 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
       u.vida = min;
       u.agotada = AGOTADA_S;
       u.rumbo = undefined;
-      sucesos.push({ tipo: 'agotada', texto: `¡${DEFU[u.tipo].nombre} agotado! Acércate con el Rey y pulsa E para capturarlo`, desde: { x: u.x, y: u.y }, especie: u.tipo as Especie });
+      sucesos.push({ tipo: 'agotada', texto: esHembra(u.tipo) ? `¡${DEFU[u.tipo].nombre} agotada! Acércate con el Rey y pulsa E para capturarla` : `¡${DEFU[u.tipo].nombre} agotado! Acércate con el Rey y pulsa E para capturarlo`, desde: { x: u.x, y: u.y }, especie: u.tipo as Especie });
       return;
     }
   }
@@ -771,7 +771,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   c.nidos ??= {};
   c.reyExtra ??= { vida: 0, ataque: 0 };
   const reyVivo = c.rey.muerto <= 0;
-  if (env.miasma && reyVivo) herirRey(c, (env.miasma * dt) / reduccionRey, sucesos, 'veneno'); // v0.99.18 (el miasma no lo para la piel de piedra)
+  if (env.miasma && reyVivo) herirRey(c, (env.miasma * dt) / reduccionRey, sucesos, 'veneno', undefined, true); // v0.99.18 (el miasma no lo para la piel de piedra)
   const moral0 = c.moral ?? MORAL_INICIAL;
   let moral = moral0, enCombate = false;
 
@@ -1282,7 +1282,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           sucesos.push({ tipo: 'captura', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0 });
         } else {
           u.agotada = 0; u.calma = 0; u.vida = vidaMax(u) * 0.5;
-          sucesos.push({ tipo: 'escapa', texto: `¡El ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarlo.` });
+          sucesos.push({ tipo: 'escapa', texto: esHembra(u.tipo) ? `¡La ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarla.` : `¡El ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarlo.` });
         }
       }
     }
@@ -1516,12 +1516,15 @@ function campAncla(u: Unidad, camps: Campamento[]) {
   return camps.find((k) => k.clave === u.campamento) ?? null;
 }
 
-function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo', desde?: { x: number; y: number }) {
+/** Para los avisos: «la hidra», «la llama de llamas», «el raptor». */
+export const esHembra = (t: TipoU) => /a$/.test(DEFU[t].nombre.split(' ')[0]);
+
+function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo', desde?: { x: number; y: number }, continuo = false) {
   if (c.rey.muerto > 0) return;
   if (defensaRey && dmg > 0) { dmg = defensaRey(dmg, desde); if (dmg <= 0) return; }
   c.rey.vida -= dmg * reduccionRey * (1 - (resistRey?.[tipo] ?? 0)); // v0.99.65: la armadura para su tipo de daño
-  // los golpes retrasan la captura (no la cortan)
-  if (c.captura) c.captura.t = Math.min(CAPTURA_S, c.captura.t + 0.25);
+  // los golpes retrasan la captura (no la cortan); el daño continuo (miasma) no es un golpe: en cada fotograma la dejaba parada para siempre
+  if (c.captura && !continuo) c.captura.t = Math.min(CAPTURA_S, c.captura.t + 0.25);
   if (c.rey.vida <= 0) {
     c.rey.vida = vidaRey(c);
     c.rey.muerto = 8;

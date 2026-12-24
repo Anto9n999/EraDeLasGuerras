@@ -106,6 +106,19 @@ describe('bestias salvajes', () => {
     expect(c.unidades).toHaveLength(0);
     expect(c.arrasados['n1,1']).toBeGreaterThan(0);
   });
+  it('el miasma quita vida pero no frena la captura', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const c = C.nuevoCombate(), rey = { x: 100, y: 100 };
+    poner(c, 'basilisco', 'salvaje', 101, 100, { agotada: 10, nido: 'n1,1' });
+    C.empezarCaptura(c, rey); const vida = c.rey.vida;
+    const s = correr(c, env({ rey, miasma: 6 }), C.CAPTURA_S + 0.3);
+    expect(s.some((x) => x.tipo === 'captura')).toBe(true);
+    expect(c.rey.vida).toBeLessThan(vida);
+  });
+  it('los avisos hablan de ella o de él', () => {
+    expect((['llama_llamas', 'hidra', 'iguana', 'quimera'] as C.TipoU[]).filter((t) => C.DEFU[t]).every(C.esHembra)).toBe(true);
+    expect((['raptor', 'fenix', 'triceratops'] as C.TipoU[]).some(C.esHembra)).toBe(false);
+  });
   it('la captura se interrumpe si el Rey se aleja', () => {
     const c = C.nuevoCombate();
     const rey = { x: 100, y: 100 };
