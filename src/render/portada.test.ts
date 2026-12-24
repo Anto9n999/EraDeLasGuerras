@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aumento, camara, trama } from './portada';
+import { aumento, camara, encuadre, trama } from './portada';
 
 describe('portada', () => {
   it('la escena tapa siempre su hueco, a escala entera', () => {
@@ -10,4 +10,8 @@ describe('portada', () => {
     expect(camara(0, 200, false)).toBe(0); expect(camara(1, 200, false)).toBe(200);
   });
   it('la trama empieza vacía y acaba llena', () => { expect(trama(0).some(Boolean)).toBe(false); expect(trama(1).every(Boolean)).toBe(true); expect(trama(0.5).filter(Boolean).length).toBe(8); });
+  it('apaisada, la portada se ve de lado a lado y sin deformar', () => {
+    for (const [W, H, d] of [[1366, 640, 1], [1920, 950, 1], [2560, 1300, 1], [844, 240, 3], [844, 240, 1], [1440, 780, 2]]) { const { k, poste } = encuadre(W, H, d); expect(Math.abs(k * d - Math.round(k * d))).toBeLessThan(1e-6); expect((W - 2 * poste) / k).toBeGreaterThanOrEqual(628 - 1); expect(poste).toBeLessThan(W * 0.16); }
+  });
+  it('de pie llena el hueco', () => { const { k, poste } = encuadre(390, 420, 3); expect(poste).toBe(0); expect(360 * k).toBeGreaterThanOrEqual(420); });
 });

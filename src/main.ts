@@ -832,7 +832,7 @@ $('op-fidelidad').addEventListener('change', (e) => ponerAltaFidelidad((e.target
 // v0.96: efectos visuales que se pueden quitar uno a uno
 function pintarAjustesVisuales() {
   const caja = $('op-visuales');
-  caja.innerHTML = (Object.keys(JG.NOMBRE_AJUSTE) as JG.Ajuste[]).map((a) => `<label class="casilla"><input type="checkbox" data-aj="${a}"${JG.ajustes[a] ? ' checked' : ''} /> ${JG.NOMBRE_AJUSTE[a]}</label>`).join('') +
+  caja.innerHTML = (Object.keys(JG.NOMBRE_AJUSTE) as JG.Ajuste[]).map((a) => `<label class="casilla"><input type="checkbox" data-aj="${a}"${JG.ajustes[a] ? ' checked' : ''} /> <span>${JG.NOMBRE_AJUSTE[a].replace(/^([^(]+?) \((.+)\)$/, '<b>$1</b><small>$2</small>')}</span></label>`).join('') +
     '<div class="fila"><button class="mini" data-aj-todo="1">Activar todo</button><button class="mini" data-aj-todo="0">Quitar todo</button></div>';
   document.body.classList.toggle('sin-anim', !JG.ajustes.interfaz);
 }
@@ -8257,9 +8257,11 @@ function pintarDiario() {
   const f = `${d.dia}|${d.encargos.map((e) => e.hecho).join(',')}|${d.bono}|${JSON.stringify(estado.sagas)}`;
   if (f === firmaDiario) return;
   firmaDiario = f;
-  $('diario-cuerpo').innerHTML = `${d.encargos.map((e) => `<div class="encargo ${e.hecho >= e.meta ? 'hecho' : ''}"><span>${DR.ENCARGOS[e.tipo].icono} ${DR.ENCARGOS[e.tipo].texto(e.meta)}</span><b>${e.hecho}/${e.meta}</b><div class="barra"><i style="width:${(e.hecho / e.meta) * 100}%"></i></div></div>`).join('')}
-    <p class="dato">${d.bono ? '🏆 ¡Los 3 hechos! Ya tienes el cofre épico de hoy.' : `Cada encargo da +${DR.premioEncargo(tier).rec.oro} oro y experiencia. Si haces los 3: <b>cofre épico</b>. Mañana habrá otros.`}</p>${seccionSagas()}`;
+  const ya = d.encargos.filter((e) => e.hecho >= e.meta).length;
+  $('diario-cuerpo').innerHTML = `<h3>Encargos de hoy</h3><div class="enc-rej">${d.encargos.map((e) => { const h = e.hecho >= e.meta; return `<div class="encargo ${h ? 'hecho' : ''}"><i><img src="${IC.urlIcono(ICONO_ENC[e.tipo] ?? 'pergamino') ?? ''}" alt=""></i><span>${DR.ENCARGOS[e.tipo].texto(e.meta)}</span>${PMN.barra(e.hecho / e.meta, h ? 'bien' : 'oro', h ? 'Hecho' : `${e.hecho} de ${e.meta}`)}</div>`; }).join('')}</div>
+    <div class="enc-cofre"><img src="${IC.urlIcono('cofre') ?? ''}" alt=""><span>${d.bono ? '<b>Cofre épico conseguido.</b> Mañana habrá otros encargos.' : `<b>Cofre épico</b> si haces los ${d.encargos.length} hoy. Cada uno da +${DR.premioEncargo(tier).rec.oro} de oro y experiencia.`}</span><span class="cine-pts">${d.encargos.map((_, i) => `<i class="${i < ya ? 'si' : ''}"></i>`).join('')}</span></div>${seccionSagas()}`;
 }
+const ICONO_ENC: Partial<Record<DR.TipoEncargo, string>> = { cazar: 'arco', recoger: 'hoja', picar: 'pico', talar: 'hacha', construir: 'martillo', abatir: 'espadas', campamento: 'fuego', acampar: 'carpa' };
 function abrirDiario() { if (!estado.ciudad) return avisar('Funda tu ciudad para recibir encargos.'); firmaDiario = ''; pintarDiario(); $('dlg-diario').hidden = false; A.sonar('menu-abrir'); }
 const monitor = RD.nuevoMonitor();
 let simAcum = 0;
@@ -11916,7 +11918,7 @@ function usarItemEquipo(id: string) {
 function pintarEquipoRey() {
   const d = document.getElementById('dlg-equipo-rey'); if (!d) return;
   const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r);
-  const pj = spriteReyActual(0, 0).toDataURL(); // el mismo muñeco que anda por el mapa
+  const fr = figuraRey(false, false), pj = fotoEnCaja(fotoRey({ ...fr.o, arma: equipoVisto('arma') ?? { tipo: 'espada', col: ACERO }, raton: false }, 'equipo|' + fr.f, 0, 'reposo', 0), innerHeight <= 520 ? 130 : 200); // la misma figura que anda por el mapa, con su arma en la mano
   const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''} ${id || espada ? '' : 'nada'}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${id ? esc(datosItem(id, x.id).nombre) : espada ? 'tu espada de siempre' : 'nada'}"><i>${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:48px;height:48px;image-rendering:pixelated">` : id ? iconoEquipo(id, x.id, 64) : `<img src="${IC.urlIcono({ larga: 'espadas', corta: 'espadas', cuchillo: 'daga', escudo: 'escudo', armadura: 'castillo', amuleto: 'gema' }[x.id]) ?? ''}" alt="" style="width:48px;height:48px;image-rendering:pixelated">`}</i><small>${x.nombre}</small></button>`; });
   const st = (ico: string, v: string, n: string) => `<span title="${n}"><img src="${IC.urlIcono(ico) ?? ''}" alt="">${v}<small>${n}</small></span>`;
   const ops = opcionesHueco(eqHueco), puesto = huecoDe(eqHueco), mios = eqHueco === 'escudo' ? new Set(r.escudos ?? []) : null;
@@ -11926,7 +11928,7 @@ function pintarEquipoRey() {
   }).join('');
   morfo(d, `<div class="caja eqr"><h2>Equipo del Rey</h2>
     <div class="eqr-grid">
-      <div class="eqr-pj"><div class="eqr-mun"><div>${huecos.slice(0, 3).join('')}</div><div class="eqr-figura"><img src="${pj}" alt=""></div><div>${huecos.slice(3).join('')}</div></div><b>${esc(H.nombreRey(r.linaje))}</b><small>Nivel ${nv} · ${H.tituloDe(nv)}</small><small>${estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : 'Sin clase (Sala de armas)'} · ${esc(CNC.titulo(estado.conciencia))}</small>
+      <div class="eqr-pj"><div class="eqr-mun"><div>${huecos.slice(0, 3).join('')}</div><div class="eqr-figura">${pj}</div><div>${huecos.slice(3).join('')}</div></div><b>${esc(H.nombreRey(r.linaje))}</b><small>Nivel ${nv} · ${H.tituloDe(nv)}</small><small>${estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : 'Sin clase (Sala de armas)'} · ${esc(CNC.titulo(estado.conciencia))}</small>
         <div class="eqr-sts">${st('corazon', String(Math.round(C.vidaRey(estado.mil))), 'Vida')}${st('espadas', `+${b.ataque}`, 'Ataque')}${st('escudo', `${Math.round(paradaRey() * 100)} %`, 'Guardia')}${st('rayo', `${b.vel >= 0 ? '+' : ''}${Math.round(b.vel * 100)} %`, 'Velocidad')}</div></div>
       <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><div class="eqr-detalle"></div><div class="eqr-lista">${lista}</div></div>
     </div>
@@ -18098,14 +18100,15 @@ function seccionSagas(): string {
   const e = estado.sagas; let h = '<h3>Aventuras</h3>';
   for (const id of SG.IDS_SAGA) {
     const s = SGD.SAGAS[id], p = e.prog[id], ps = SG.pasoDe(e, id);
-    if (!p) { h += `<div class="carta saga-carta"><b>${esc(s.zona)}</b><div class="nota">Aquí hay una historia por descubrir. ${esc(s.comoEmpieza)}</div></div>`; continue; }
+    const foto = `<span class="sg-foto"><span class="par-foto">${htmlEscena('esc_premio_' + id)}</span>${p ? '' : `<img src="${IC.urlIcono('candado') ?? ''}" alt="">`}</span>`;
+    if (!p) { h += `<div class="sg oculta">${foto}<div><b>${esc(s.zona)}</b><p>${esc(s.comoEmpieza)}</p></div></div>`; continue; }
     const hechos = SG.recorrido(e, id), d = p.sitio ? Math.round(Math.hypot(p.sitio.x - estado.rey.x, p.sitio.y - estado.rey.y)) : 0;
-    h += `<div class="carta saga-carta"><b>${esc(s.titulo)}</b> <span class="nota">${esc(s.zona)} · capítulo ${Math.min(p.paso + 1, s.pasos.length)} de ${s.pasos.length}</span>`;
+    h += `<div class="sg ${e.seguida === id ? 'seguida' : ''}">${foto}<div><b>${esc(s.titulo)}</b><span class="cine-pts" title="Capítulo ${Math.min(p.paso + 1, s.pasos.length)} de ${s.pasos.length}">${s.pasos.map((_, i) => `<i class="${i < p.paso || p.fin ? 'si' : i === p.paso ? 'ya' : ''}"></i>`).join('')}</span>`;
     if (ps) h += `<p><b>${esc(ps.titulo)}.</b> ${esc(ps.diario)}</p><p class="nota">${esc(sagaCumplida(id) ? 'Hecho: la historia sigue en cuanto haya calma.' : SG.queHacer(id, ps, p))}${p.sitio ? ` Está ${rumboA(p.sitio.x, p.sitio.y)}.` : ''}</p>
       <button class="mini ${e.seguida === id ? '' : 'primario'}" data-saga="seguir:${id}">${e.seguida === id ? 'Dejar de seguir' : 'Seguir (flecha azul)'}</button>${id === 'hielo' && p.paso > 0 && p.sitio && d > 300 && trineoPuede() ? ' <button class="mini primario" data-saga="trineo">Ir en el trineo de Ilse (tú solo)</button>' : ''}`;
     else h += `<p>${esc(SG.epilogo(e, id))}</p><p class="nota">${esc(s.recompensa)}</p>${id === 'mar' ? botonGaviota() : ''}`;
     if (hechos.length) h += `<details><summary class="nota">Capítulos vividos (${hechos.length})</summary><div class="nota">${hechos.map(esc).join(' · ')}</div></details>`;
-    h += '</div>';
+    h += '</div></div>';
   }
   return h;
 }
@@ -19091,7 +19094,7 @@ $('modos-cuerpo').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).
 // ---------------- Pantalla de inicio y opciones ----------------
 /** Pantalla de título: las escenas grandes van pasando de fondo (render/portada.ts). */
 function animarPortada() {
-  const ini = $('inicio'); for (const i of ini.querySelectorAll<HTMLImageElement>('[data-ini-ico]')) i.src = IC.urlIcono(i.dataset.iniIco!) ?? '';
+  const ini = $('inicio'); for (const i of document.querySelectorAll<HTMLImageElement>('[data-ini-ico]')) i.src = IC.urlIcono(i.dataset.iniIco!) ?? '';
   PRT.animarPortada($<HTMLCanvasElement>('ini-esc'), ini.querySelector<HTMLElement>('.portada')!, () => ini.isConnected && !ini.classList.contains('fuera'));
 }
 /** v0.99.243: LOS PADRES DEL REY, entre «Funda tu imperio» y el creador de personaje. 15 padres y 15 madres con retrato
@@ -19296,7 +19299,7 @@ function pestanasAjustes() {
   const h2 = caja.querySelector('h2')!; h2.after(nav);
   let ant: Element = nav;
   grupos.forEach(([nombre, els], i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = nombre; b.setAttribute('role', 'tab'); b.dataset.aj = String(i);
+    const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<img src="${iconoUI(['cuerno', 'pantalla', 'engranaje', 'trono'][i] as Parameters<typeof iconoUI>[0])}" alt="">${nombre}`; b.setAttribute('role', 'tab'); b.dataset.aj = String(i);
     nav.append(b);
     const sec = document.createElement('div'); sec.className = 'aj-sec'; sec.dataset.aj = String(i);
     for (const e of els) if (e) sec.append(e);
@@ -19306,7 +19309,7 @@ function pestanasAjustes() {
   nav.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-aj]'); if (b) elegir(b.dataset.aj!); });
   for (const r of caja.querySelectorAll<HTMLInputElement>('input[type="range"]')) { // el número al lado de cada deslizador
     const o = document.createElement('output'); o.className = 'aj-num'; r.after(o);
-    const pon = () => { o.textContent = `${r.value} %`; }; r.addEventListener('input', pon); pon(); (r as HTMLInputElement & { pon?: () => void }).pon = pon;
+    const pon = () => { o.textContent = `${r.value} %`; r.style.setProperty('--v', `${r.value}%`); }; r.addEventListener('input', pon); pon(); (r as HTMLInputElement & { pon?: () => void }).pon = pon;
   }
   elegir('0');
 }
@@ -19639,7 +19642,7 @@ function bucle(ahora: number) {
   cam.x += shx / cam.s; cam.y += shy / cam.s;
   revisarEscala(dt);
   ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); // v0.99.341
-  if (en3D()) { ajustarCam3D(dt); const l = lejos3 ? 'l' : 'c'; if (l !== lienzo3) { lienzo3 = l; cambiarLienzo(lejos3); tCeldas = tCapa3 = tVia3 = 0; } if (lejos3) dibujarLejos3D(); else dibujar3D(dt); } else if (v3dPide) { ctx.fillStyle = '#f6f1e4'; ctx.fillRect(0, 0, cam.W, cam.H); if (!enInicio) { ctx.fillStyle = '#8a3a1e'; ctx.font = `600 ${20 * dpr}px 'Pixelify Sans', ui-monospace, monospace`; ctx.textAlign = 'center'; ctx.fillText('Preparando el mundo…', cam.W / 2, cam.H / 2); } } else { if (antes3D) salir3D(); dibujar(); }
+  if (en3D()) { ajustarCam3D(dt); const l = lejos3 ? 'l' : 'c'; if (l !== lienzo3) { lienzo3 = l; cambiarLienzo(lejos3); tCeldas = tCapa3 = tVia3 = 0; } if (lejos3) dibujarLejos3D(); else dibujar3D(dt); } else if (v3dPide) { if (enInicio) { ctx.fillStyle = '#2a1810'; ctx.fillRect(0, 0, cam.W, cam.H); } else PRT.pintarEspera(ctx, cam.W, cam.H, dpr, performance.now() / 1000, 'Preparando el mundo'); } else { if (antes3D) salir3D(); dibujar(); }
   if (reySaurio && estado.mil.unidades.includes(reySaurio)) barraJefeFinal(reySaurio); // v0.99.41
   JG.dibujar(ctx, cam, aPantalla, dpr, en3D() && lejos3);
   if (reyHerido > 0) { // v0.94: bordes rojos al recibir un golpe
