@@ -65,7 +65,6 @@ import { spriteEscudo } from './render/escudos';
 import * as PRT from './render/portada';
 import * as PMN from './interfaz/piezas';
 import * as PDE from './interfaz/pide';
-import { iconoHerramienta, imgHerramienta } from './render/herramientas';
 import * as HRR from './juego/herramientas';
 import * as BAS from './juego/bosqueAserradero';
 import { arbolVisto, mataVista, piedraVista } from './tres/arbolSuelto';
@@ -127,7 +126,7 @@ import * as FU from './juego/fusiones';
 import * as IF from './juego/infiltrados';
 import * as ARD from './juego/armada';
 import * as AR2 from './juego/arsenalRey';
-import { imgPieza, urlObjeto } from './render/objetos/indice';
+import { imgPieza, lienzoObjeto, medidaExacta, urlObjeto, vistaPieza } from './render/objetos/indice';
 import { iconoHab, iconoRaton } from './render/iconosHab';
 import * as BE from './juego/barcosEnemigos';
 import * as BRY from './juego/barcoRey';
@@ -2522,17 +2521,18 @@ function actualizarHudRpg(dt: number) {
     pon('esquiva', dashCd / RPG.DASH.cd, dashT > 0, resRey.v < RPG.RES.dash);
     pon('guardia', guardiaRotaT / 1.2, bloqueando(), guardiaRotaT > 0 || resRey.v < 1);
     { // v0.99.224: Atacar enseña tu arma y Bloquear tu escudo (o el arma con la que paras)
-      const arma = estado.reino.equipo.arma ?? estado.reino.equipo.corta ?? null, esc = escudoUsable(), ba = q('atacar'), bg = q('guardia'), mo = manoRey(), nm = `${mo}${hachaRey().nivel},${MI.mejorPico(estado.equipo).nivel},${arma}`, bm = q('mano');
-      if (bm.dataset.v !== nm) { bm.dataset.v = nm; const u = iconoMano(mo), s = iconoMano(HRR.siguienteMano(mo)); bm.querySelector('img')!.src = u; bm.querySelector('em')!.textContent = HRR.NOMBRE_MANO[mo]; $('b-espada').innerHTML = `<img src="${u}" alt="Golpear">`; $('b-hacha').innerHTML = `<img src="${s}" alt=""><small>${HRR.NOMBRE_MANO[HRR.siguienteMano(mo)]}</small>`; $('b-hacha').title = 'Cambiar lo que lleva en la mano (C)'; }
-      if (ba.dataset.v !== String(arma)) { ba.dataset.v = String(arma); ba.querySelector('img')!.src = (arma && urlObjeto(arma)) || iconoHab('atacar'); }
-      if (bg.dataset.v !== String(esc)) { bg.dataset.v = String(esc); bg.querySelector('img')!.src = (esc && urlObjeto(esc, 48, estado.reino.aspecto.estandarte)) || iconoHab('guardia'); bg.title = esc ? `Bloquear con ${EQ.ESCUDO[esc].nombre} (clic derecho o Q)` : 'Bloquear con el arma (para menos; el escudo solo va con arma corta o cuchillo)'; }
+      const LB = ladoBarra(), arma = estado.reino.equipo.arma ?? estado.reino.equipo.corta ?? null, esc = escudoUsable(), ba = q('atacar'), bg = q('guardia'), mo = manoRey(), nm = `${mo}${hachaRey().nivel},${MI.mejorPico(estado.equipo).nivel},${arma},${LB}`, bm = q('mano');
+      if (bm.dataset.v !== nm) { bm.dataset.v = nm; const u = iconoMano(mo, LB), s = iconoMano(HRR.siguienteMano(mo)); bm.querySelector('img')!.src = u; bm.querySelector('em')!.textContent = HRR.NOMBRE_MANO[mo]; $('b-espada').innerHTML = `<img src="${u}" alt="Golpear">`; $('b-hacha').innerHTML = `<img src="${s}" alt=""><small>${HRR.NOMBRE_MANO[HRR.siguienteMano(mo)]}</small>`; $('b-hacha').title = 'Cambiar lo que lleva en la mano (C)'; }
+      if (ba.dataset.v !== `${arma}${LB}`) { ba.dataset.v = `${arma}${LB}`; ba.querySelector('img')!.src = (arma && urlObjeto(arma, LB)) || iconoHab('atacar', LB); }
+      if (h.dataset.lb !== String(LB)) { h.dataset.lb = String(LB); for (const id of ['esquiva', 'ordenes', 'equipo']) { const im = q(id)?.querySelector('img'); if (im) im.src = iconoHab(id, LB); } }
+      if (bg.dataset.v !== `${esc}${LB}`) { bg.dataset.v = `${esc}${LB}`; bg.querySelector('img')!.src = (esc && urlObjeto(esc, LB,estado.reino.aspecto.estandarte)) || iconoHab('guardia', LB); bg.title = esc ? `Bloquear con ${EQ.ESCUDO[esc].nombre} (clic derecho o Q)` : 'Bloquear con el arma (para menos; el escudo solo va con arma corta o cuchillo)'; }
     }
     for (const que of ['cura', 'vigor'] as const) { // v0.99.221: lo que se usará y cuántos quedan
       const id = FL.mejorPara(estado.mochila, que), n = FL.cuantosPara(estado.mochila, que), b = q(que);
       pon(que, usoCd / 0.5, que === 'cura' && bebiendoT > 0, !id);
       b.querySelector('.hr-cargas')!.textContent = String(n);
-      const im = b.querySelector('img')!, src = id ? (spriteItem(id)?.toDataURL() ?? '') : '';
-      const clave = id ?? '-'; if (b.dataset.usa !== clave) { b.dataset.usa = clave; im.src = src || iconoHab(que); b.title = (que === 'cura' ? 'Curarse (R): ' : 'Resistencia (F): ') + (id ? `usará ${FL.ITEMS[id].nombre} — ${FL.ITEMS[id].desc}` : 'no llevas nada; haz remedios desde la mochila o en la Taberna y el Laboratorio'); }
+      const im = b.querySelector('img')!, src = id ? (urlObjeto(id, ladoBarra()) ?? spriteItem(id)?.toDataURL() ?? '') : '';
+      const clave = `${id ?? '-'}${ladoBarra()}`; if (b.dataset.usa !== clave) { b.dataset.usa = clave; im.src = src || iconoHab(que, ladoBarra()); b.title = (que === 'cura' ? 'Curarse (R): ' : 'Resistencia (F): ') + (id ? `usará ${FL.ITEMS[id].nombre} — ${FL.ITEMS[id].desc}` : 'no llevas nada; haz remedios desde la mochila o en la Taberna y el Laboratorio'); }
     }
   }
   const sk = skinRey();
@@ -8184,7 +8184,7 @@ function arsenalReyHtml(nv: number) {
 function darPremio(p: DR.Premio): string[] {
   const eco = estado.eco, c = estado.ciudad, cap = c ? E.capacidad(eco, c) : 1e9, out: string[] = [];
   for (const k of E.RECURSOS) { const v = p.rec[k]; if (!v) continue; eco.rec[k] = k === 'oro' ? eco.rec[k] + v : Math.min(Math.max(cap, eco.rec[k]), eco.rec[k] + v); out.push(`<img src="${iconoRecurso[k]}" alt=""> +${v} ${E.NOMBRE_RECURSO[k].toLowerCase()}`); }
-  for (const [id, n] of p.items) if (id in FL.ITEMS) { FL.dar(estado.mochila, id as FL.IdItem, n); out.push(`${FL.ITEMS[id as FL.IdItem].icono} +${FL.conCantidad(id as FL.IdItem, n)}`); }
+  for (const [id, n] of p.items) if (id in FL.ITEMS) { FL.dar(estado.mochila, id as FL.IdItem, n); out.push(`${imgObjeto(id as FL.IdItem, 48)} +${FL.conCantidad(id as FL.IdItem, n)}`); }
   if (p.xp) { ganarXp(p.xp); out.push(`⭐ +${p.xp} de experiencia`); }
   const pz = AR2.piezaDeCofre(p.rareza, estado.reino.forjadas ?? []); // v0.99.64: armas y armaduras del Rey en los cofres
   if (pz) out.push(darPiezaRey(pz.id));
@@ -8230,29 +8230,13 @@ function recogerCofres() {
   cofresMapa = cofresMapa.filter((q) => q !== c);
   abrirCofreAnim(DR.premioCofre(c.rareza, tierAhora(), Math.random), `Cofre ${DR.NOMBRE_RAREZA[c.rareza]}`);
 }
-/** Dibujo de un cofre de píxeles (16×13) del color de su rareza. */
-const spritesCofre = new Map<string, HTMLCanvasElement>();
-function spriteCofre(rareza: DR.Rareza, abierto = false) {
-  const k = rareza + (abierto ? 'a' : 'c');
-  let cv = spritesCofre.get(k);
-  if (cv) return cv;
-  cv = document.createElement('canvas'); cv.width = 16; cv.height = 14;
-  const g = cv.getContext('2d')!, f = (c: string, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const madera = ['#7a4a22', '#8a5a2e', '#5a6a8a', '#6a3a8a'][rareza], metal = DR.COLOR_RAREZA[rareza];
-  f('#2a1608', 1, 5, 14, 9); f(madera, 2, 6, 12, 7); f('#00000033', 2, 11, 12, 2);
-  if (abierto) { f('#2a1608', 1, 1, 14, 4); f(madera, 2, 2, 12, 2); f('#fff3c4', 3, 5, 10, 2); f('#ffe680', 4, 4, 8, 1); }
-  else { f('#2a1608', 1, 2, 14, 4); f(madera, 2, 3, 12, 3); f('#ffffff33', 2, 3, 12, 1); }
-  f(metal, 1, abierto ? 5 : 5, 14, 1); f(metal, 3, 6, 2, 7); f(metal, 11, 6, 2, 7); f('#2a1608', 7, 6, 2, 3); f(metal, 7, 7, 2, 1);
-  spritesCofre.set(k, cv);
-  return cv;
-}
 function dibujarCofres() {
   if (!cofresMapa.length) return;
   const s = cam.s, t = performance.now() / 1000;
   for (const c of cofresMapa) {
     if (Math.abs(c.x - cam.x) > cam.W / s + 4 || Math.abs(c.y - cam.y) > cam.H / s + 4) continue;
     dePie(c.x, c.y, (x, y) => { // v0.99.438: de pie en su sitio, que lo tapen los edificios
-    const s = cam.s, k = Math.max(1.5, s / TS) * 1.2, spr = spriteCofre(c.rareza), bote = Math.abs(Math.sin(t * 3 + c.id)) * 3 * k;
+    const s = cam.s, k = Math.max(1.5, s / TS) * 1.2, md = medidaExacta(30 * k), spr = lienzoObjeto(`cofre_${c.rareza}`, md.L)!, bote = Math.abs(Math.sin(t * 3 + c.id)) * 3 * k;
     const col = DR.COLOR_RAREZA[c.rareza];
     ctx.save();
     const gr = ctx.createRadialGradient(x, y - 6 * k, 1, x, y - 6 * k, 18 * k);
@@ -8260,13 +8244,13 @@ function dibujarCofres() {
     ctx.globalAlpha = 0.6 + 0.3 * Math.sin(t * 4 + c.id); ctx.fillStyle = gr; ctx.fillRect(x - 18 * k, y - 24 * k, 36 * k, 36 * k);
     if (c.rareza >= 2) { ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 2); ctx.fillStyle = col; ctx.fillRect(x - 2 * k, y - 60 * k, 4 * k, 54 * k); } // haz de luz
     ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, y, 8 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, y, md.t * 0.46, md.t * 0.1, 0, 0, Math.PI * 2); ctx.fill();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(spr, Math.round(x - 8 * k), Math.round(y - 13 * k - bote), Math.round(16 * k), Math.round(14 * k));
+    ctx.drawImage(spr, Math.round(x - md.t / 2), Math.round(y - md.t * 0.93 - bote), md.t, md.t);
     ctx.restore();
     if (Math.random() < 0.08) JG.estallido(c.x + (Math.random() - 0.5) * 0.6, c.y - 0.6, 1, [col, '#fff3c4'], 0.6, { g: -1.5, vida: 0.8, t: 0.1 });
     if ((c.hasta - RLJ.ahora()) < 60_000 && Math.floor(t * 4) % 2) return;
-    if (s >= 10) rotulo(`Cofre ${DR.NOMBRE_RAREZA[c.rareza]}`, x, y - 20 * k - bote, 11, col);
+    if (s >= 10) rotulo(`Cofre ${DR.NOMBRE_RAREZA[c.rareza]}`, x, y - md.t - 4 * k - bote, 11, col);
     }, { g: c.rareza >= 2 });
   }
 }
@@ -8279,7 +8263,7 @@ function abrirCofreAnim(p: DR.Premio, titulo: string, alCerrar?: () => void) {
   guardar();
   let el = document.getElementById('cofre-abrir');
   if (!el) { el = document.createElement('div'); el.id = 'cofre-abrir'; document.body.appendChild(el); }
-  const cerrado = spriteCofre(p.rareza).toDataURL(), abierto = spriteCofre(p.rareza, true).toDataURL();
+  const cerrado = urlObjeto(`cofre_${p.rareza}`)!, abierto = urlObjeto(`cofre_${p.rareza}_abierto`)!;
   el.className = 'r' + p.rareza;
   el.innerHTML = `<div class="caja-cofre"><h3>${p.texto ?? titulo}</h3><div class="cofre-zona"><div class="rayos"></div><img class="cofre" src="${cerrado}" alt=""></div><ul>${lista.map((t, i) => `<li style="animation-delay:${1.05 + i * 0.18}s">${t}</li>`).join('')}</ul><small>${DR.NOMBRE_RAREZA[p.rareza].toUpperCase()}</small><button class="primario">¡Genial!</button></div>`;
   el.hidden = false;
@@ -11499,10 +11483,8 @@ function dibujarOtroRey(o: ReturnType<typeof red.lista>[number]) {
 /** El arma del Rey (espada o hacha) en la mano y, al golpear, un tajo en arco hacia donde apunta (el ratón en modo Rey). */
 /** v0.99.75: la pieza del arsenal que lleva puesta el Rey (tipo y colores del material y de la madera). */
 function equipoVisto(hu: 'arma' | 'armadura'): { tipo: string; col: import('./render/iconosArmas').ColArma } | null {
-  const id = estado.reino.equipo[hu], p = id ? AR2.PIEZA_REY[id] : undefined;
-  if (!p) return null;
-  const M = AR2.colorMat(p.material);
-  return { tipo: p.tipo, col: { M: M.color, L: M.luz, W: p.madera != null ? AR.ESPECIES[p.madera].tronco : '#6a4424' } };
+  const id = estado.reino.equipo[hu], p = id ? vistaPieza(id) : null; // también las de la Herrería y los trofeos, no solo las del arsenal
+  return p && p.hueco === hu ? { tipo: p.tipo, col: { M: p.color, L: p.luz, W: p.madera ?? '#6a4424' } } : null;
 }
 /** la figura del Rey tal como va ahora: ropa, armadura, clase y el arma o la herramienta en la mano (figuras/rey.ts); solo se rehace cuando cambia algo */
 let figRey: { f: string; o: ReyFig } | null = null;
@@ -16922,7 +16904,7 @@ function pintarMochila() {
   const picosHtml = conResto('picos', MI.PICOS.map((p): [boolean, string] => {
     const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p), res = eq.reserva?.[p.nivel] ?? 0;
     const mas = (n: number) => `<button class="mini" data-minero="${p.nivel}" data-n="${n}" ${MI.motivoNoCrearMineros(eq, madera, p, n) ? 'disabled' : ''}>+${n}</button>`;
-    return [dur > 0 || !no || p.nivel <= pico.nivel + 1 || res > 0, PMN.receta(imgHerramienta('pico', p.nivel), p.nombre, `Pica minerales hasta el nivel ${p.nivel} (${MI.NOMBRE_TIER[p.nivel].toLowerCase()})${dur > 0 ? PMN.barra(dur / p.durabilidad, PMN.tonoDe(dur / p.durabilidad), `${dur}/${p.durabilidad}`) : ''}`,
+    return [dur > 0 || !no || p.nivel <= pico.nivel + 1 || res > 0, PMN.receta(imgPieza('pico_n' + p.nivel, 64), p.nombre, `Pica minerales hasta el nivel ${p.nivel} (${MI.NOMBRE_TIER[p.nivel].toLowerCase()})${dur > 0 ? PMN.barra(dur / p.durabilidad, PMN.tonoDe(dur / p.durabilidad), `${dur}/${p.durabilidad}`) : ''}`,
       dur > 0 ? '<span></span>' : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`,
       (p.madera ? PMN.pide('🪵', 'Madera', Math.floor(madera), p.madera) : '') + p.receta.map((r) => PMN.pide(imgMineral(r.mineral!, 32), MI.MINERALES[r.mineral!].nombre, MI.tiene(eq, r.mineral!), r.n)).join('') + `<span title="Uno por minero de tus edificios de mina">Para tus mineros: <b>${res}</b> ${mas(1)} ${mas(5)}</span>`)];
   }), 'picos mejores más adelante');
@@ -16946,9 +16928,11 @@ function pintarMochila() {
 function hachasHtml() {
   const m = manoRey(), t = estado.equipo.hacha ?? 0;
   return `<h3>En la mano</h3><div class="manos">${HRR.MANOS.map((q) => `<button class="${q === m ? 'primario' : ''}" data-mano="${q}"><img src="${iconoMano(q)}" alt="">${HRR.NOMBRE_MANO[q]}</button>`).join('')}</div><p class="nota"><span class="con-teclado">También con la tecla C. </span>Con la herramienta en la mano, el golpe tala o pica; si se acerca un enemigo, el Rey saca el arma solo.</p>
-    <h3>Hachas</h3>${HRR.HACHAS.filter((h) => h.nivel >= t && h.nivel <= t + 2).map((h) => { const no = HRR.motivoNoHacha(t, h, (c) => E.puedePagar(estado.eco, c)); return PMN.receta(imgHerramienta('hacha', h.nivel), h.nombre, `${h.golpes} golpes por árbol · ${h.madera} de madera · semilla ${Math.round(h.semilla * 100)} %`, h.nivel === t ? '<small>La tuya</small>' : `<button class="mini ${no ? '' : 'primario'}" data-hacha="${h.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`, h.nivel === t ? '' : `<span>Cuesta ${textoCoste(h.coste)}</span>`); }).join('')}`;
+    <h3>Hachas</h3>${HRR.HACHAS.filter((h) => h.nivel >= t && h.nivel <= t + 2).map((h) => { const no = HRR.motivoNoHacha(t, h, (c) => E.puedePagar(estado.eco, c)); return PMN.receta(imgPieza('hacha_n' + h.nivel, 64), h.nombre, `${h.golpes} golpes por árbol · ${h.madera} de madera · semilla ${Math.round(h.semilla * 100)} %`, h.nivel === t ? '<small>La tuya</small>' : `<button class="mini ${no ? '' : 'primario'}" data-hacha="${h.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`, h.nivel === t ? '' : `<span>Cuesta ${textoCoste(h.coste)}</span>`); }).join('')}`;
 }
-const iconoMano = (q: HRR.Mano) => { const a = estado.reino.equipo.arma ?? estado.reino.equipo.corta; return q === 'hacha' ? iconoHerramienta('hacha', hachaRey().nivel) : q === 'pico' ? iconoHerramienta('pico', MI.mejorPico(estado.equipo).nivel) : (a && urlObjeto(a)) || iconoHab('atacar'); };
+/** qué dibujo lleva la barra del Rey: el de 48 en pantallas anchas y el de 32 en las demás (hud.css, --hrt), nunca estirado */
+function ladoBarra(): 32 | 48 { return innerWidth >= 1300 ? 48 : 32; }
+const iconoMano = (q: HRR.Mano, L: 32 | 48 = 48) => { const a = estado.reino.equipo.arma ?? estado.reino.equipo.corta; return (q === 'hacha' ? urlObjeto('hacha_n' + hachaRey().nivel, L) : q === 'pico' ? urlObjeto('pico_n' + MI.mejorPico(estado.equipo).nivel, L) : a && urlObjeto(a, L)) || iconoHab('atacar', L); };
 /** v0.93: recetario del reino: las hechas y las 4 siguientes, con lo que piden. */
 function recetarioHtml() {
   const hechas = new Set(estado.eco.recetario ?? []), reg = estado.registro.plantas;

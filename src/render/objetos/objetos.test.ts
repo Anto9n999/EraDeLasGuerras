@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { ARMAS_MAZ } from '../../juego/armasMazmorra';
 import { PIEZAS_REY } from '../../juego/arsenalRey';
 import { ESCUDOS } from '../../juego/equipoRey';
+import { IDS_ITEMS, ITEMS } from '../../juego/flora';
+import { HACHAS } from '../../juego/herramientas';
+import { PICOS } from '../../juego/minerales';
 import { EQUIPO } from '../../juego/heroes';
-import { obraDe } from './indice';
+import { medidaExacta, obraDe, vistaPieza } from './indice';
+import { GESTOS_DIB } from './gestos';
 import type { Lado, Obra } from './obra';
 
 /** Las listas reales del juego: lo que se añada a ellas entra solo en la prueba. */
-const TODOS = [...new Set([...PIEZAS_REY.map((p) => p.id), ...Object.keys(EQUIPO), ...ESCUDOS.map((e) => e.id), ...ARMAS_MAZ.map((a) => a.id)])];
+const TODOS = [...new Set([...PIEZAS_REY.map((p) => p.id), ...Object.keys(EQUIPO), ...ESCUDOS.map((e) => e.id), ...ARMAS_MAZ.map((a) => a.id), ...IDS_ITEMS.filter((id) => ITEMS[id].tipo !== 'ingrediente'), ...GESTOS_DIB.map((g) => 'hab_' + g), ...HACHAS.map((h) => 'hacha_n' + h.nivel), ...PICOS.map((q) => 'pico_n' + q.nivel), ...[0, 1, 2, 3].flatMap((r) => [`cofre_${r}`, `cofre_${r}_abierto`])])];
 function pega(o: Obra | null, id: string): string | null {
   if (!o) return `${id}: sin dibujo`;
   if (o.fuera) return `${id}: cortado (${o.fuera} píxeles fuera)`;
@@ -20,7 +24,7 @@ function pega(o: Obra | null, id: string): string | null {
   return null;
 }
 describe('dibujos de los objetos', () => {
-  for (const L of [48, 32] as Lado[]) it(`cada arma, armadura, escudo y amuleto del juego tiene su dibujo entero a ${L}×${L}`, () => {
+  for (const L of [48, 32] as Lado[]) it(`cada arma, armadura, escudo, amuleto, poción, plato y cofre del juego tiene su dibujo entero a ${L}×${L}`, () => {
     expect(TODOS.length).toBeGreaterThan(800);
     expect(TODOS.map((id) => pega(obraDe(id, L), id)).filter(Boolean)).toEqual([]);
   }, 600000);
@@ -34,4 +38,8 @@ describe('dibujos de los objetos', () => {
   it('el color del estandarte se ve en los escudos con blasón', () => {
     for (const f of ['cometa', 'heraldico', 'paves', 'torre', 'rodela']) { const id = ESCUDOS.find((e) => e.forma === f)!.id; expect(JSON.stringify(obraDe(id, 48, '#b8322e')!.fin())).not.toBe(JSON.stringify(obraDe(id, 48, '#2a6ab8')!.fin())); }
   });
+  it('la figura del Rey sabe vestir todas las armas y armaduras', () => {
+    expect(Object.entries(EQUIPO).filter(([id, e]) => e.hueco !== 'amuleto' && vistaPieza(id)?.hueco !== e.hueco).map(([id]) => id)).toEqual([]);
+  });
+  it('en el mapa, siempre a un múltiplo exacto', () => { for (let t = 10; t < 300; t += 7) { const m = medidaExacta(t); expect(m.t % m.L).toBe(0); expect(Math.abs(m.t - t)).toBeLessThanOrEqual(t < 32 ? 22 : 16); } });
 });
