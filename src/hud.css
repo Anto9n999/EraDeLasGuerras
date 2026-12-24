@@ -128,3 +128,17 @@ body .dlg button.cas { min-height: 0; padding: 0; } body button.cas:hover { back
 /* tarjetas que se pulsan (edictos, equipo, campañas…) */
 body .dlg button.tec { border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; background: none; border-radius: 0; box-shadow: none; padding: 1px 5px 3px; image-rendering: pixelated; } body .dlg button.tec:hover:not(:disabled) { background: none; filter: brightness(1.06); }
 body .dlg button.tec.hecha { border-image: url(./hud/casilla_sel.png) 5 fill / 10px; }
+
+/* ---- panel del edificio elegido ---- */
+@media (min-width: 761px) and (min-height: 521px) { body.ci #panel-ed { border: 12px solid transparent; border-image: url(./hud/marco_chico.png) 9 fill / 18px; background: none; border-radius: 0; box-shadow: 0 4px 8px #0006; image-rendering: pixelated; width: 364px; } }
+.pe-cab { background: none; border-bottom: 2px solid #b99c6c; } .pe-pie { background: none; border-top: 2px solid #b99c6c; } body #panel-ed .pe-cab h3 { background: none; padding: 0; border: 0; box-shadow: none; }
+body.ci #panel-ed .pe-cab .cerrar { border: 6px solid transparent; border-image: url(./hud/boton_rojo.png) 5 fill / 10px; background: none; color: #fff3d2; line-height: .8; image-rendering: pixelated; }
+body.ci #panel-ed .pe-pie button, body.ci #panel-ed .pe-cuerpo .acciones > button { border: 6px solid transparent; border-image: url(./hud/boton.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: none; padding: 2px 6px 5px; image-rendering: pixelated; }
+body.ci #panel-ed .pe-pie .pe-mejora { border-image-source: url(./hud/boton_rojo.png); background: none; color: #fff3d2; padding: 4px 6px 7px; } body.ci #panel-ed .pe-pie .pe-mejora:disabled { border-image-source: url(./hud/boton.png); background: none; color: #5a4a30; filter: none; }
+body.ci #panel-ed .pe-pie .peligro { color: #7c2416; }
+#panel-ed .meds { grid-template-columns: 1fr 1fr; } #panel-ed .med { grid-template-columns: 24px 1fr; } #panel-ed .med > span > b { font-size: 16px; }
+/* lo que falta para subir el castillo */
+.sig-cast { border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; padding: 0 4px 2px; margin: 0 0 8px; image-rendering: pixelated; } .sig-cast > b { display: block; font-size: 16px; line-height: 1.2; color: #7c2416; } .sig-cast > small { display: block; font-size: 13px; color: #7a5a30; } .sig-cast .nota { margin: 4px 0 0; font-size: 13px; }
+.sig-cast .ofr-t { margin: 4px 0 2px; } .cas-rej.ofr { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); } .cas-rej.ofr .cas-h { width: 64px; } .cas-rej.ofr .cas { cursor: default; }
+.cas-h > b > u { text-decoration: none; } .cas-h .hay { color: #c8f090; } .cas-h .falta { color: #ffb098; } .cas-rej.ofr .cas-h > b { font-size: 14px; }
+body.ci #panel-ed .pe-cuerpo .dato > button:not(.color):not(.primario), body.ci #panel-ed .pe-cuerpo .seccion > button:not(.primario) { border: 6px solid transparent; border-image: url(./hud/boton.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: none; padding: 1px 6px 4px; image-rendering: pixelated; }
