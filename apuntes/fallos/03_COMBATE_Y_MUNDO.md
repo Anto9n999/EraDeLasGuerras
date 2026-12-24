@@ -162,7 +162,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Medido, orientativo** (ejército en campo abierto, sin torres ni murallas y con el Rey detrás). Fase 1: 100 % en 10 s. Fase 2 (colosos): Era 4 con 30 fusileros + 4 tanques, 0 %, queda vivo el 32 % del ejército; Era 5 con 10 tanques + 20 fusileros + 4 mechas, 0 %, y con el doble, 83 %. Fase 3: 0 % en todos los casos, también con el doble.
 - La fase 1 es un paseo y la 2 un muro. **Propuesta:** subir la 1 (×2,2 a ×3) y bajar un poco la 2 (tricerátops y tiranosaurios a ×2). Repetir la medida con torres y murallas antes de tocar la 3.
 
-### C019 · media · Bandas de la Z3: los valores de D015 mejoran, pero no bastan en las Eras 2 y 3
+### C019 · HECHO en 0.99.460 (valores intermedios; volver a medir) · media · Bandas de la Z3: los valores de D015 mejoran, pero no bastan en las Eras 2 y 3
 - **Medido** con la escolta de D015 y el Rey detrás:
 
 | Era y escolta | Hoy | Valores de D015 | La mitad de D015 |
