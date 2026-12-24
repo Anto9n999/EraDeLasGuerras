@@ -10,13 +10,16 @@ import { spriteU, spriteB } from './render/unidades';
 import { spriteEd } from './render/edificios';
 import { spriteCriatura } from './render/criaturasCueva';
 import * as MI from './juego/minerales';
+import { spriteMineral } from './render/minerales';
+import { iconoArmaRey } from './render/arsenalRey';
+import { iconoUI } from './render/iconosUI';
 import * as IM from './juego/imperios';
 import { spritePez } from './render/peces'; // v0.99.358
 
 type Fig = { img?: string; glyph?: string; color?: string };
 const cacheImg = new Map<string, string>();
 const url = (k: string, c?: HTMLCanvasElement) => { if (!c) return undefined; let u = cacheImg.get(k); if (!u) { u = c.toDataURL(); cacheImg.set(k, u); } return u; };
-const EQ_ICONO: Record<string, string> = { arma: '🗡', armadura: '🛡', amuleto: '📿' };
+const EQ_ICONO: Record<string, string> = { arma: '🗡', armadura: '🛡' };
 
 function figura(e: IX.Entrada): Fig {
   const a = (): any => ({});
@@ -29,8 +32,8 @@ function figura(e: IX.Entrada): Fig {
     case 'enemigos': case 'tropas': return { img: url('u' + e.id, (spriteU as any)[e.id]?.[0]) };
     case 'cuevas': return { img: url('c' + e.id, spriteCriatura(e.id)) };
     case 'edificios': return { img: url('e' + e.id, (spriteEd as any)[e.id]) };
-    case 'minerales': return { glyph: MI.MINERALES[e.id]?.icono ?? '💎', color: e.color };
-    case 'armas': { const pico = MI.PICOS.find((p) => p.id === e.id); return pico ? { glyph: '⛏', color: pico.color } : { glyph: EQ_ICONO[(e.subtitulo ?? '').split(' ')[0]] ?? '⚔' }; }
+    case 'minerales': return MI.MINERALES[e.id] ? { img: url('m' + e.id, spriteMineral(e.id)) } : { glyph: MI.MINERALES[e.id]?.icono ?? '💎', color: e.color };
+    case 'armas': { const pico = MI.PICOS.find((p) => p.id === e.id); const im = pico ? null : iconoArmaRey(e.id) ?? ((e.subtitulo ?? '').startsWith('amuleto') ? iconoUI('anillo') : null); return pico ? { glyph: '⛏', color: pico.color } : im ? { img: im } : { glyph: EQ_ICONO[(e.subtitulo ?? '').split(' ')[0]] ?? '⚔' }; }
     case 'imperios': return { glyph: '🏰', color: IM.IMPERIOS.find((i) => i.id === e.id)?.color };
   }
   return a();

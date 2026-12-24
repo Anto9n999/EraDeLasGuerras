@@ -6,6 +6,7 @@ export interface Mineral { id: string; nombre: string; tier: number; color: stri
   /** v0.99.345: zona donde es EXCLUSIVO (1 Continente, 2 Poniente, 3 Reinadas, 4 Norte); sin zona = compartido por todas */ zona?: number;
   /** terrenos propios (los exclusivos no usan los ambientes genéricos) */ terr?: number[] }
 export type Ambiente = 'roca' | 'arido' | 'humedo' | 'volcan' | 'frio' | 'llano' | 'cueva';
+export const NOMBRE_AMB: Record<Ambiente, string> = { roca: 'roca', arido: 'árido', humedo: 'húmedo', volcan: 'volcán', frio: 'frío', llano: 'llano', cueva: 'cueva' };
 export const TERRENO_AMB: Record<Exclude<Ambiente, 'cueva'>, number[]> = {
   roca: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE, T.TAIGA, T.ESTEPA, T.PILAR, T.ISLA_ACANTILADO, T.CANON, T.MONTANA_HIELO, T.BOSQUE_PILARES],
   arido: [T.DESIERTO, T.TIERRAS_ROJAS, T.SABANA],

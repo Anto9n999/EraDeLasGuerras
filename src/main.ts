@@ -19467,6 +19467,7 @@ function actualizarTutorial() {
       pistasE.espera = Math.max(0, pistasE.espera - dtP);
       if (pistasE.espera <= 0 && ahoraP - pistaMira > 2) { pistaMira = ahoraP; const cx = contextoPista(); pistaActual = PI.elegir(pistasE, cx, 0); pistaTexto = pistaActual?.texto(cx) ?? ''; }
     }
+    else if (pistaActual.sigue && ahoraP - pistaMira > 1) { pistaMira = ahoraP; const cx = contextoPista(); if (pistaActual.sigue(cx)) pistaTexto = pistaActual.texto(cx); else { pistaActual = null; tutPasoMostrado = ''; } } // la cuenta atrás de la horda corre, y al llegar se quita
     if (pistaActual) { const pa = pistaActual, tx = pistaTexto; p = { id: 'p:' + pa.id, titulo: '💡 ' + pa.titulo, texto: () => tx, manual: true, hecho: () => false }; }
   }
   document.body.classList.toggle('tut-nucleo', !tu.saltado && !TU.nucleoTerminado(tu));
@@ -19475,7 +19476,6 @@ function actualizarTutorial() {
   if (p.id !== tutPasoMostrado) {
     tutPasoMostrado = p.id; A.sonar('clic', 0.4);
     const n = TU.nucleoTerminado(tu) ? '' : `Paso ${tu.paso + 1} de ${TU.NUCLEO.length}`;
-    else if (pistaActual.sigue && ahoraP - pistaMira > 1) { pistaMira = ahoraP; const cx = contextoPista(); if (pistaActual.sigue(cx)) pistaTexto = pistaActual.texto(cx); else { pistaActual = null; tutPasoMostrado = ''; } } // la cuenta atrás de la horda corre, y al llegar se quita
     $('tut-titulo').textContent = p.titulo; $('tut-n').textContent = n;
     $('tut-ok').textContent = p.id === 'fin' ? '¡A jugar!' : 'Entendido';
     $('tut-saltar').textContent = TU.nucleoTerminado(tu) ? 'Ocultar consejos' : 'Saltar tutorial';

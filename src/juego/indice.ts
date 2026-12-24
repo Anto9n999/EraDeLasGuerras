@@ -50,7 +50,8 @@ export const esTropa = (t: string) => !!C.DEFU[t as C.TipoU]?.coste;
 const rarezaPorTier = (tier: number): DS.Rareza => (['Común', 'Común', 'Poco común', 'Poco común', 'Raro', 'Raro', 'Muy raro', 'Muy raro', 'Legendario', 'Legendario'] as DS.Rareza[])[Math.max(0, Math.min(9, tier))];
 const rarezaPorNivel = (n: number): DS.Rareza => (n <= 1 ? 'Común' : n <= 4 ? 'Poco común' : n <= 8 ? 'Raro' : n <= 12 ? 'Muy raro' : 'Legendario');
 const rarezaPorPoder = (v: number): DS.Rareza => (v < 40 ? 'Común' : v < 90 ? 'Poco común' : v < 200 ? 'Raro' : v < 500 ? 'Muy raro' : 'Legendario');
-const num = (n: number) => String(Math.round(n * 10) / 10);
+const num = (n: number) => coma(n, 1);
+const recurso = (k: string) => (E.NOMBRE_RECURSO[k as E.Recurso] ?? k).toLowerCase();
 
 function datosU(d: C.DefU): string[] {
   const o = [`❤ Vida ${d.vida}`, `⚔ Ataque ${d.ataque}`, `📏 Alcance ${num(d.alcance)}`, `👟 Velocidad ${num(d.vel)}`];
@@ -79,17 +80,17 @@ export function todas(): Entrada[] {
   for (const [id, c] of Object.entries(CU.CRIATURAS)) L.push({ id, cap: 'cuevas', nombre: c.nombre, desc: c.desc, clave: claveCriatura(id), rareza: rarezaPorTier(c.minProf - 1), subtitulo: `${c.clase} · desde profundidad ${c.minProf}`, color: c.color, datos: [`❤ Vida ${c.vida}`, `⚔ Daño ${c.dano}`, `👟 Velocidad ${num(c.vel)}`, `🧠 Conducta: ${c.conducta}`] });
   for (const [id, u] of Object.entries(C.DEFU)) {
     if (!u.coste || id.startsWith('heroe')) continue;
-    const coste = Object.entries(u.coste).map(([k, v]) => `${v} ${k}`).join(', ');
+    const coste = Object.entries(u.coste).map(([k, v]) => `${v} ${recurso(k)}`).join(', ');
     L.push({ id, cap: 'tropas', nombre: u.nombre, desc: u.desc, clave: claveTropa(id), rareza: rarezaPorNivel((u.era ?? 0) * 3 + 1), subtitulo: u.en ? `Se entrena en: ${u.en}` : 'Se entrena en: cuartel', datos: [...datosU(u), `💰 Coste: ${coste}`] });
   }
   for (const [id, q] of Object.entries(H.EQUIPO)) {
-    const b = [q.ataque ? `⚔ +${q.ataque} ataque` : '', q.vida ? `❤ +${q.vida} vida` : '', q.vel ? `👟 +${coma(q.vel)} velocidad` : '', q.oro ? `🪙 +${q.oro} oro` : ''].filter(Boolean);
-    L.push({ id, cap: 'armas', nombre: q.nombre, desc: q.desc, clave: claveEquipo(id), rareza: rarezaPorNivel(q.nivel), subtitulo: `${q.hueco} · nivel ${q.nivel}`, datos: [...b, `🔨 Se forja con: ${Object.entries(q.coste).map(([k, v]) => `${v} ${k}`).join(', ')}`] });
+    const b = [q.ataque ? `⚔ +${q.ataque} ataque` : '', q.vida ? `❤ +${q.vida} vida` : '', q.vel ? `👟 +${coma(q.vel * 100, 1)} % de velocidad` : '', q.oro ? `🪙 +${coma(q.oro * 100, 1)} % de impuestos` : ''].filter(Boolean);
+    L.push({ id, cap: 'armas', nombre: q.nombre, desc: q.desc, clave: claveEquipo(id), rareza: rarezaPorNivel(q.nivel), subtitulo: `${q.hueco} · nivel ${q.nivel}`, datos: [...b, `🔨 Se forja con: ${Object.entries(q.coste).map(([k, v]) => `${v} ${recurso(k)}`).join(', ')}`] });
   }
   for (const p of MI.PICOS) L.push({ id: p.id, cap: 'armas', nombre: p.nombre, desc: `Abre los minerales de dureza ${p.nivel}.`, clave: clavePico(p.id), rareza: rarezaPorTier(p.nivel), subtitulo: `pico · nivel ${p.nivel}`, color: p.color, datos: [`⛏ Dureza que rompe: ${p.nivel}`, `🛠 Aguanta ${p.durabilidad} golpes`, `⚡ Velocidad ×${coma(p.velocidad)}`] });
   for (const m of Z5.MINERALES) { const b = Z5.biomaZ5(m.bioma)!; L.push({ id: 'z5_' + m.id, cap: 'minerales', nombre: m.nombre, desc: `Mineral exclusivo del bioma «${b.nombre}» (cuevas del sur, Z5). Con él se talla un amuleto o se levanta una estatua.`, clave: claveMineralZ5(m.id), rareza: rarezaPorTier(m.rareza * 2), subtitulo: `cueva · rareza ${m.rareza}`, color: b.color, datos: [`Bioma: ${b.nombre}`, `Amuleto: sube ${m.stat} un ${Z5.BONO_AMULETO[m.rareza]} %`, 'Se pica en los filones de las cuevas (E)'] }); }
-  for (const m of Object.values(MI.MINERALES)) L.push({ id: m.id, cap: 'minerales', nombre: m.nombre, desc: `Mineral de dureza ${m.tier}. Da ${m.rec}.`, clave: claveMineral(m.id), rareza: rarezaPorTier(m.tier), subtitulo: `${m.icono} nivel ${m.tier}`, color: m.color, datos: [`⛏ Pico mínimo: nivel ${m.tier}`, `📦 Se convierte en: ${m.rec} (×${coma(m.mult)})`, `🌍 Aparece en: ${m.amb.join(', ')}`] });
-  for (const [id, d] of Object.entries(E.DEF)) L.push({ id, cap: 'edificios', nombre: d.nombre, desc: d.desc, clave: claveEdificio(id), rareza: rarezaPorPoder(Object.values(d.coste).reduce((a, n) => a + (n ?? 0), 0) / 4), datos: [`🔨 Coste: ${Object.entries(d.coste).map(([k, v]) => `${v} ${k}`).join(', ') || 'gratis'}`, `👷 Trabajadores: ${d.trabajadores}`, `⏱ Obra: ${d.obra} s`] });
+  for (const m of Object.values(MI.MINERALES)) L.push({ id: m.id, cap: 'minerales', nombre: m.nombre, desc: `Mineral de dureza ${m.tier}. Da ${recurso(m.rec)}.`, clave: claveMineral(m.id), rareza: rarezaPorTier(m.tier), subtitulo: `nivel ${m.tier}`, color: m.color, datos: [`⛏ Pico mínimo: nivel ${m.tier}`, `📦 Se convierte en: ${recurso(m.rec)} (×${coma(m.mult)})`, `🌍 Aparece en: ${m.amb.map((a) => MI.NOMBRE_AMB[a]).join(', ')}`] });
+  for (const [id, d] of Object.entries(E.DEF)) L.push({ id, cap: 'edificios', nombre: d.nombre, desc: d.desc, clave: claveEdificio(id), rareza: rarezaPorPoder(Object.values(d.coste).reduce((a, n) => a + (n ?? 0), 0) / 4), datos: [`🔨 Coste: ${Object.entries(d.coste).map(([k, v]) => `${v} ${recurso(k)}`).join(', ') || 'gratis'}`, `👷 Trabajadores: ${d.trabajadores}`, `⏱ Obra: ${d.obra} s`] });
   for (const i of IM.IMPERIOS) L.push({ id: i.id, cap: 'imperios', nombre: i.nombre, desc: i.lema, clave: DS.claveImperio(i.id), rareza: i.actitud === 'hostil' ? 'Raro' : i.actitud === 'neutral' ? 'Poco común' : 'Común', subtitulo: `${i.vocacion} · ${i.actitud}`, color: i.color, datos: [`🏛 Capital: ${i.capital}`, `🏘 Aldeas: ${i.aldeas.join(', ')}`] });
   for (const id of RZ.IDS_RAREZA) { const r = RZ.def(id); L.push({ id, cap: 'rarezas', nombre: r.nombre, desc: r.desc, clave: RZ.claveRareza(id), rareza: DS.RAREZAS[Math.min(4, r.rareza)], color: r.c1, subtitulo: `${r.forma === 'flor' ? 'flor' : 'criatura'} · sale ${RZ.NOMBRE_COND[r.cond]}`, datos: [`Solo sale ${RZ.NOMBRE_COND[r.cond]}`] }); } // v0.99.363
   cache = L;
