@@ -31,4 +31,9 @@ describe('consejos contextuales', () => {
   it('todos los ids son distintos', () => {
     expect(new Set(PI.PISTAS.map((p) => p.id)).size).toBe(PI.PISTAS.length);
   });
+  it('el aviso de la horda cuenta los segundos y se quita al llegar', () => {
+    const p = PI.PISTAS.find((x) => x.id === 'horda')!;
+    expect(p.sigue!({ ...base, hordaEn: 12, soldados: 0 })).toBe(true); expect(p.sigue!({ ...base, hordaEn: 0, soldados: 0 })).toBe(false); expect(p.sigue!({ ...base, hordaEn: 400, soldados: 0 })).toBe(false);
+    expect(p.cuando({ ...base, hordaEn: 0, soldados: 0 })).toBe(false);
+  });
 });

@@ -19467,6 +19467,7 @@ function actualizarTutorial() {
   if (p.id !== tutPasoMostrado) {
     tutPasoMostrado = p.id; A.sonar('clic', 0.4);
     const n = TU.nucleoTerminado(tu) ? '' : `Paso ${tu.paso + 1} de ${TU.NUCLEO.length}`;
+    else if (pistaActual.sigue && ahoraP - pistaMira > 1) { pistaMira = ahoraP; const cx = contextoPista(); if (pistaActual.sigue(cx)) pistaTexto = pistaActual.texto(cx); else { pistaActual = null; tutPasoMostrado = ''; } } // la cuenta atrás de la horda corre, y al llegar se quita
     $('tut-titulo').textContent = p.titulo; $('tut-n').textContent = n;
     $('tut-ok').textContent = p.id === 'fin' ? '¡A jugar!' : 'Entendido';
     $('tut-saltar').textContent = TU.nucleoTerminado(tu) ? 'Ocultar consejos' : 'Saltar tutorial';
