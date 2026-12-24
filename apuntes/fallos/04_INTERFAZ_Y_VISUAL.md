@@ -49,14 +49,14 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 - **Dónde:** `src/hud.css` 363 y 373 (`#dlg-ayuda .ay-cab button.on`): el color claro se aplica, pero el botón de fondo (`boton_rojo.png`) no se pinta.
 - **Arreglo:** que mande un solo estilo; lo más corto, usar en esas dos pestañas la misma clase que «Línea del tiempo / Ejército / Transporte», que sí se ven.
 
-### I009 · media · Los números del mapa de información se quedan puestos dentro del castillo
+### I009 · HECHO en 0.99.460 · media · Los números del mapa de información se quedan puestos dentro del castillo
 - Con «Temperatura» activo, al entrar en el castillo el salón sale cubierto de «12°» sobre negro, y también detrás de los menús. **[captura]**
 - **Dónde:** `ponerCapaInfo` / `capaInfo` en `src/main.ts` 2955 y 3005. **Arreglo:** `ponerCapaInfo(null)` al entrar en cualquier interior (castillo, mazmorra, cueva) y al pasar a manejar al Rey.
 
-### I010 · media · Árbol genealógico: el Rey no es el Rey
+### I010 · HECHO en 0.99.460 · media · Árbol genealógico: el Rey no es el Rey
 - En «La familia real» sale una cabeza cuadrada marrón antigua, y en la ventana del Rey, el retrato nuevo de 128. **[captura]** `nodoGen` en `src/main.ts`, cerca de 7585. **Arreglo:** usar `retratoRey` y los retratos nuevos de esposas e hijos (ya están hechos). De paso, «GENERACIÓN» mide 7 px: subir a 11 o quitarlo.
 
-### I011 · media · Rueda de órdenes: los textos se pisan
+### I011 · HECHO en 0.99.460 · media · Rueda de órdenes: los textos se pisan
 - La ayuda de arriba («Sin oficiales: las tropas solo te siguen…») se pinta encima de los avisos y no se lee ninguno. **[captura]** **Arreglo:** poner la ayuda en el centro de la rueda, donde ya dice «Elige una», y ocultar los avisos mientras está abierta.
 
 ### I012 · media · «Tus padres» tiene una lista dentro de otra lista
@@ -86,7 +86,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 - Donde duele de verdad: cuando el signo era la unidad. En las gracias del Rey el coste se escribe «N 🏅» y queda un número suelto. **[código, sin ver en pantalla]** `src/main.ts` 4073.
 - **Dónde:** `DE_EMOJI` en `src/render/iconos.ts`. **Arreglo:** un test que recorra los campos `icono:` de `src/juego` y falle si uno no tiene dibujo; dibujar primero: campana, medalla, máscara, poción, termómetro, tienda, ola.
 
-### I019 · media · Familias: el oficio no concuerda con la persona
+### I019 · HECHO en 0.99.460 · media · Familias: el oficio no concuerda con la persona
 - «Nora, relojero», «Kira, pescador», y «Orin» sale con retrato de hombre y de oficio «maestra». **[captura]**
 - **Por qué:** `OFICIOS` y `RARAS` (`src/juego/familias.ts` 13-15) son una lista fija con unos en masculino y otros en femenino, y la línea 20 elige sin mirar el sexo.
 - **Arreglo:** pares (herrero/herrera, panadero/panadera…) y elegir por `sexo`. Buscar también dónde se enseña el oficio en charlas y avisos.
@@ -99,7 +99,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 - Es la ventana con más apartados del juego; un novato la abre a los 32 vecinos y las ve casi todas de golpe. **[captura]**
 - **Arreglo:** agruparlas en cuatro (Gente · Seguridad · Leyes y trono · Fiestas y fe) o enseñar cada una cuando exista lo que cuenta (Estudios con escuela, Justicia con comisaría, Religión con oratorio).
 
-### I022 · leve · «Construye Parque de bomberos, Comisaría y Hospital (menú «Emergencias»)» cuando ya están los tres
+### I022 · HECHO en 0.99.460 · leve · «Construye Parque de bomberos, Comisaría y Hospital (menú «Emergencias»)» cuando ya están los tres
 - Sale debajo de los tres servicios al 100 %. Y no hay menú «Emergencias» en la barra: está dentro de «Servicios». **[captura]** `src/main.ts` 20596. **Arreglo:** decir solo lo que falta y «menú Servicios».
 
 ### I023 · leve · Ajustes › Cuenta
@@ -107,7 +107,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 - «Código de administrador (solo para el creador del juego)» lo ve cualquiera. `index.html` 448. **Arreglo:** enseñarlo solo con una combinación de teclas o al tocar cinco veces la versión.
 - El dibujo de la pestaña es una silla.
 
-### I024 · leve · Nombres partidos por la mitad en la ofrenda del castillo
+### I024 · HECHO en 0.99.460 · leve · Nombres partidos por la mitad en la ofrenda del castillo
 - «Aguamarin / a». **[captura, panel del castillo nivel 7]** **Arreglo:** letra de 11 px en esa rejilla o tres por fila.
 
 ### I025 · media · La tira de construir corta la columna de la izquierda
@@ -150,17 +150,17 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 ### I035 · leve · Botones pequeños para el dedo
 - Pausa y velocidades: 30×30 px, cuatro juntos. Barritas de la Guía del Jugador: 18 px de ancho. Cerrar la tarjeta del hito: 34×34. **[medido]** **Arreglo:** 40 px como mínimo; en el móvil basta un botón de velocidad que vaya pasando.
 
-### I036 · leve · Textos traducidos a dedo que quedan raros
+### I036 · HECHO en 0.99.460 · leve · Textos traducidos a dedo que quedan raros
 - «Usa su botón para el grito de guerra (+30 % de ataque 12 s)». **[captura]** `src/interfaz/textoDedo.ts`, última regla. **Arreglo:** escribir a mano las frases más vistas con su versión para dedo, como ya hace el tutorial.
 
 ## D. Paneles de los edificios (abiertos 126 en PC, era 5)
 
-### I037 · media · Nombres de futuro en la Era del Éter
+### I037 · HECHO en 0.99.460 · media · Nombres de futuro en la Era del Éter
 - «Láser de éter» (cantera), «Biodomo de éter» (criadero), «Matriz de éter» (incubadora), «Drones de éter» (cochera), «Holoteatro de éter» (teatro), «Dron extintor de éter» (bomberos), «Central de drones de éter» (central de bomberos). La regla del usuario es que el Éter es steampunk, nunca futurista. **[texto leído de los paneles abiertos]**
 - **Dónde:** `src/juego/mejorasEra.ts` 28, 44, 46, 52, 54, 160, 167; `economia.ts` 257 («drones de éter»).
 - **Arreglo:** «Taladro de éter», «Invernadero de éter», «Nido de éter», «Globos de carga de éter», «Gran ópera de éter», «Globo cisterna de éter», «Central de globos cisterna». Mirar también si el dibujo es de dron.
 
-### I038 · leve · Textos fabricados a trozos que quedan mal en los edificios de fe
+### I038 · HECHO en 0.99.460 · leve · Textos fabricados a trozos que quedan mal en los edificios de fe
 - «crimen − +0,3» (signo menos y más juntos) en ermita, templo de la Luna, basílica, orfanato, oráculo y otros. «Altar del éter del éter». «ánimo -6» con guion corto, cuando el resto usa «−». **[texto leído de los paneles]**
 - **Arreglo:** «crimen −0,3»; no añadir «del éter» si el nombre ya lo lleva.
 
@@ -171,7 +171,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 ### I040 · media · Paneles demasiado largos
 - Miden más de dos pantallas de su caja: academia 2,4, universidad 2,3, Casa de Ultramar 2,3, colonia 2,2 y sala de armas 2. **[medido]** **Arreglo:** pestañas dentro del panel (Resumen · Mejoras · Módulos).
 
-### I041 · leve · El mercado mezcla dos ideas en la misma línea
+### I041 · HECHO en 0.99.460 · leve · El mercado mezcla dos ideas en la misma línea
 - La flecha dice si sube o baja y la palabra si es caro o barato: sale «▲ barato» en verde y «= caro» en rojo. Parece una contradicción. **[captura]** **Arreglo:** «barato, subiendo» o quitar la flecha.
 
 ### I042 · media · Con el cartel de un hito abierto, el centro de la pantalla se queda en nada
@@ -197,7 +197,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 
 ## F. El mundo en 3D
 
-### I047 · media · Edificios de la era 3 y la 4 casi iguales
+### I047 · HECHO en 0.99.460 · media · Edificios de la era 3 y la 4 casi iguales
 - Granja, almacén, pozo, aserradero, cantera y casas: mismas paredes y tejado gris azulado; en la 4 solo se oscurece y aparecen claraboyas. El cuartel y su torre, igual, en naranja. Las eras 1, 2 y 5 sí se distinguen de un vistazo. **[capturas de la misma ciudad en las cinco eras]**
 - **Dónde:** `ERA_DIB` en `src/render/edificios.ts`. **Arreglo:** cambiar la silueta en la era 4: chimeneas altas, tejado en diente de sierra, tubos de latón, depósitos; y tejado de cobre verde o ladrillo rojo.
 
