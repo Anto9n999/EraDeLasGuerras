@@ -20404,13 +20404,16 @@ function entAco(eco: Economia): ACO.Ent {
 function panelAcogida(eco: Economia) {
   const a = estado.emerg.aco, en = entAco(eco), m = ACO.marca(en), ahora = RLJ.ahora(), cer = a.ceremoniaFin > ahora;
   const pc = (v: number) => (v >= 0 ? '+' : '') + Math.round(v * 100) + ' %';
-  return `<h3>Acogida, marca y ceremonias</h3>
-    <div class="dato">${m.icono} Marca: <b>${m.nombre}</b>${m.id === 'ninguna' ? ' <small>· construye más de un tipo de edificio para ganar fama</small>' : ` <small>· oro ${pc(m.oro)} · producción ×${coma(m.prod)} · ataque ${pc(m.ataque)} · ánimo +${m.animo}</small>`}</div>
-    <div class="dato">🧳 Ley: ${(Object.keys(ACO.NOMBRE_LEY) as ACO.Ley[]).map((l) => `<button class="mini${a.ley === l ? ' primario' : ''}" data-ley="${l}">${ACO.NOMBRE_LEY[l]}</button>`).join(' ')}</div>
-    <div class="dato">🌍 Orígenes: ${Object.entries(a.origenes).map(([o, v]) => `${o} ${v}`).join(' · ') || 'nadie aún'} · diversidad ${pc(ACO.bonoDiversidad(a))} producción · refugiados acogidos <b>${a.refugiados}</b> (rechazados ${a.rechazados}) · el castillo acoge hasta <b>${ACO.refugioCastillo(en)}</b> sin casas</div>
-    <div class="dato">😠 Tensión entre vecinos <b>${Math.round(a.tension)} %</b> <small>· policía, plazas, templos y tabernas la calman</small></div>
-    <div class="dato">👑 Ceremonia real: ${cer ? `<b>en curso</b> (${Math.ceil((a.ceremoniaFin - ahora) / 60000)} min): ánimo +12, oro +5 %` : `<button class="mini primario" data-ceremonia="1">Celebrar (${ACO.COSTE_CEREMONIA(en.era)} oro)</button>`} · celebradas ${a.ceremonias}</div>`;
+  const i = (n: string) => IC.urlIcono(n) ?? '', deLey: Record<ACO.Ley, string> = { abierta: i('manos'), selectiva: i('ojo'), cerrada: i('candado') }, or = Object.entries(a.origenes).filter(([, v]) => v > 0);
+  const chapas = (l: [string, boolean][]) => `<div class="causas">${l.map(([t, si]) => `<span class="${si ? 'si' : 'gris'}">${t}</span>`).join('')}</div>`;
+  return `<h3>Quién puede entrar</h3><div class="leyes">${(Object.keys(ACO.NOMBRE_LEY) as ACO.Ley[]).map((l) => `<button class="opc${a.ley === l ? ' sel' : ''}" data-ley="${l}" aria-pressed="${a.ley === l}"><img src="${deLey[l]}" alt="">${ACO.NOMBRE_LEY[l]}</button>`).join('')}</div>
+    ${PMN.medidores([{ ico: i('casa'), nombre: 'Refugiados acogidos', valor: String(a.refugiados), nota: `Rechazados ${a.rechazados}` }, { ico: i('castillo'), nombre: 'Sin casa, en el castillo', valor: `Hasta ${ACO.refugioCastillo(en)}` }, { ico: i('enfadado'), nombre: 'Tensión entre vecinos', valor: `${Math.round(a.tension)} %`, v: a.tension / 100, tono: a.tension > 60 ? 'mal' : a.tension > 30 ? 'aviso' : 'bien', nota: 'La calman la policía, plazas, templos y tabernas' }, { ico: I0('mundo'), nombre: 'Diversidad', valor: pc(ACO.bonoDiversidad(a)), nota: or.length ? `Producción. ${or.map(([o, v]) => `${esc(o)} ${v}`).join(', ')}` : 'Aún no ha venido nadie de fuera' }])}
+    <h3>Fama de la ciudad</h3>${filaG(`<span class="ico-g">${m.icono}</span>`, m.nombre, m.id === 'ninguna' ? 'Construye varios edificios del mismo tipo para ganar fama' : '', m.id === 'ninguna' ? '' : chapas([[`Oro ${pc(m.oro)}`, m.oro > 0], [`Producción ×${coma(m.prod)}`, m.prod > 1], [`Ataque ${pc(m.ataque)}`, m.ataque > 0], [`Ánimo +${m.animo}`, m.animo > 0]]))}
+    ${filaG(`<span class="ico-g"><img src="${i('corona')}" alt=""></span>`, 'Ceremonia real', cer ? `En curso: quedan ${Math.ceil((a.ceremoniaFin - ahora) / 60000)} min` : a.ceremonias ? `Celebradas: ${a.ceremonias}` : 'Dura 5 minutos', chapas([['Ánimo +12', true], ['Oro +5 %', true]]), cer ? '' : `<button class="mini primario" data-ceremonia="1">Celebrar ${costeHtml({ oro: ACO.COSTE_CEREMONIA(en.era) })}</button>`)}`;
 }
+const I0 = (n: string) => iconoUI(n as Parameters<typeof iconoUI>[0]);
+/** una fila de Vecinos: dibujo en su casilla, nombre, una línea, lo que haga falta debajo y el botón a la derecha */
+const filaG = (img: string, nombre: string, sub: string, cuerpo = '', boton = '') => `<div class="gente-fila boda"><span class="cas-h">${img}</span><div><b>${nombre}</b>${sub ? ` <small>${sub}</small>` : ''}${cuerpo}</div>${boton ? `<div class="gf-bot">${boton}</div>` : ''}</div>`;
 function entEsp(eco: Economia): ESP.Ent {
   const niv = nivEra(eco);
   const viv = estado.ciudad ? E.vivienda(eco, estado.ciudad) : 0;
@@ -20431,12 +20434,13 @@ function entCoa(eco: Economia): COA.Ent {
 function panelNeutrales() {
   const k = estado.emerg.neu; if (!k.visibles) return '';
   const filas = k.aldeas.slice(0, k.visibles).map((a) => {
-    if (a.abandonada > 0) return `<div class="dato">🏚 <b>${a.nombre}</b> · aldea abandonada · vuelven colonos en ${Math.ceil(a.abandonada / 60)} min</div>`;
-    const t = NEU.tributo(a);
-    return `<div class="dato">${a.anexada ? '🏘' : '🛖'} <b>${a.nombre}</b> · ${a.pob} vecinos · lealtad <b>${Math.round(a.lealtad)}</b>/100${a.guardia > 0 ? ` · 🛡 guardia ${Math.ceil(a.guardia / 60)} min` : ''}${a.anexada ? ` · tributo +${coma(t.oro, 1)} oro/min` : ''}
-      <button class="mini" data-neu="ayudar:${a.id}">🎁 Ayudar</button> <button class="mini" data-neu="proteger:${a.id}">🛡 Proteger</button>${a.anexada ? '' : ` <button class="mini" data-neu="anexar:${a.id}">🏴 Anexionar</button>`}</div>`;
+    const foto = `<img class="px-obj sv" src="${fotoEd('casa', 0, 1)}" alt="">`;
+    if (a.abandonada > 0) return filaG(foto, a.nombre, `Abandonada: vuelven colonos en ${Math.ceil(a.abandonada / 60)} min`);
+    const t = NEU.tributo(a), leal = a.lealtad / 100, faltaL = a.lealtad < NEU.ANEXION.lealtad;
+    return filaG(foto, a.nombre, `${a.pob} vecinos${a.anexada ? `, tributo +${coma(t.oro, 1)} oro/min` : ''}${a.guardia > 0 ? `, guardia ${Math.ceil(a.guardia / 60)} min` : ''}`, PMN.barra(leal, PMN.tonoDe(leal), `Lealtad ${Math.round(a.lealtad)}`) +
+      `<div class="pie nb"><button class="mini" data-neu="ayudar:${a.id}" title="Sube su lealtad">Ayudar ${costeHtml({ comida: NEU.AYUDA.comida, madera: NEU.AYUDA.madera })}</button><button class="mini" data-neu="proteger:${a.id}" title="${NEU.GUARDIA.seg / 60} min sin que los bandidos les hagan daño">Proteger ${costeHtml({ oro: NEU.GUARDIA.oro })}</button>${a.anexada ? '' : `<button class="mini" data-neu="anexar:${a.id}" title="Pasa a ser tuya y paga tributo">Anexionar ${faltaL ? `<small>lealtad ${NEU.ANEXION.lealtad}</small>` : costeHtml({ oro: NEU.ANEXION.oro, piedra: NEU.ANEXION.piedra, comida: NEU.ANEXION.comida })}</button>`}</div>`);
   }).join('');
-  return `<h3>Pueblos libres</h3>${filas}<p class="nota">Ayudar: ${NEU.AYUDA.comida} comida + ${NEU.AYUDA.madera} madera. Proteger: ${NEU.GUARDIA.oro} oro (${NEU.GUARDIA.seg / 60} min sin que los bandidos les hagan daño). Anexionar: lealtad ${NEU.ANEXION.lealtad}+ y ${NEU.ANEXION.oro} oro, ${NEU.ANEXION.piedra} piedra, ${NEU.ANEXION.comida} comida; luego pagan tributo.</p>`;
+  return `<h3>Pueblos libres</h3>${filas}`;
 }
 /** v0.99.288: ficha de la Universidad (facultades y especialistas) o de la Academia (escuelas e instrucción de tropas). */
 function panelEstudios(ed: 'universidad' | 'academia') {
@@ -20477,10 +20481,12 @@ function panelFacciones() {
   return `<h3>Salón del trono: facciones</h3>${aud}${PMN.medidores(FAC.FACS.map(barra))}<p class="nota">Atender a una facción sube su favor (y baja un poco el de su rival). Con mucho favor dan bonos; con poco, problemas. Si no atiendes una audiencia a tiempo, se enfadan. Audiencias atendidas ${k.atendidas} · ignoradas ${k.ignoradas}.</p>`;
 }
 function panelFestival() {
-  const f = estado.emerg.fes, est = estAhora() as FES.EstFes, info = FES.FESTIVALES[est], c = FES.coste(estado.eco.poblacion), ahora = RLJ.ahora(), ya = f.ultimaIdx === CL.indiceEstacion(ahora);
+  const f = estado.emerg.fes, est = estAhora() as FES.EstFes, c = FES.coste(estado.eco.poblacion), ahora = RLJ.ahora(), ya = f.ultimaIdx === CL.indiceEstacion(ahora);
   const enc = FES.enCurso(f, ahora);
-  return `<h3>Festivales</h3><div class="dato">${enc ? `${FES.FESTIVALES[f.tipo!].icono} <b>${FES.FESTIVALES[f.tipo!].nombre}</b> en marcha (${Math.ceil((f.fin - ahora) / 1000)} s): ánimo +${FES.FESTIVALES[f.tipo!].animo}, oro +${Math.round(FES.FESTIVALES[f.tipo!].oro * 100)} %` : `${info.icono} <b>${info.nombre}</b> · cuesta ${c.comida} comida y ${c.oro} oro`} · celebrados ${f.celebrados} <button class="mini" data-fes="1" ${enc || ya ? 'disabled' : ''}>🎉 ${ya && !enc ? 'Ya celebrado esta estación' : 'Celebrar'}</button></div>
-    <p class="nota">${info.desc} Uno por estación; por la noche la ciudad se llena de confeti y luces de colores.</p>`;
+  const icoF: Record<FES.EstFes, string> = { primavera: 'planta', verano: 'sol', otono: 'trigo', invierno: 'fuego' }, nomE: Record<FES.EstFes, string> = { primavera: 'Primavera', verano: 'Verano', otono: 'Otoño', invierno: 'Invierno' }, hoy = enc ? f.tipo! : est, d = FES.FESTIVALES[hoy];
+  return `<h3>Fiestas del año</h3><div class="fests">${(Object.keys(FES.FESTIVALES) as FES.EstFes[]).map((k) => `<div class="fest${k === hoy ? ' hoy' : ''}" style="--c1:${FES.FESTIVALES[k].colores[0]};--c2:${FES.FESTIVALES[k].colores[1]};--c3:${FES.FESTIVALES[k].colores[2]}" title="${esc(FES.FESTIVALES[k].desc)}"><i class="band"></i><img src="${IC.urlIcono(icoF[k]) ?? ''}" alt=""><b>${FES.FESTIVALES[k].nombre.replace(/^(Fiesta|Festival) (de las?|del) /, '')}</b><small>${k === est ? 'Ahora' : nomE[k]}</small></div>`).join('')}</div>
+    <div class="fic-fes"><div><b>${d.nombre}</b><p>${enc ? `¡En marcha! Quedan ${Math.ceil((f.fin - ahora) / 1000)} s.` : d.desc}</p><div class="causas"><span class="si">Ánimo +${d.animo}</span><span class="si">Oro +${Math.round(d.oro * 100)} %</span><span class="gris">Celebradas ${f.celebrados}</span></div></div>
+    <button class="mini primario" data-fes="1" ${enc || ya ? 'disabled' : ''}>${ya && !enc ? 'Ya celebrada esta estación' : enc ? 'En marcha' : `Celebrar ${costeHtml({ comida: c.comida, oro: c.oro })}`}</button></div>`;
 }
 function panelEscombros() {
   const l = estado.emerg.esc;
@@ -20493,8 +20499,8 @@ function panelLujos() {
   const k = estado.emerg.luj, eco = estado.eco, casasR = eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)), ricas = casasR.filter((b) => CF.categoria(b) >= 3).length;
   const niv = nivEra(eco), nv: Record<LUJ.Lujo, number> = { vino: niv.bodega ?? 0, seda: niv.telar ?? 0, joyas: niv.joyeria ?? 0 };
   return `<h3>Lujos de la nobleza</h3>
-    <div class="dato">${LUJ.LUJOS.map((l) => `${LUJ.INFO[l].icono} ${LUJ.INFO[l].nombre} <b>${Math.floor(k.stock[l])}</b>${k.falta[l] > 30 ? ' <b class="mal">¡faltan!</b>' : ''} <small>(${nv[l] > 0 ? 'taller ✓' : 'sin taller'})</small>`).join(' · ')}</div>
-    <p class="nota">${ricas ? `Tienes ${ricas} casa${ricas > 1 ? 's' : ''} acomodada${ricas > 1 ? 's' : ''} o mansion${ricas > 1 ? 'es' : ''}: piden vino, seda y joyas (Bodega, Telar y Joyería, en Ocio). Contentos: más ánimo y oro; sin ellos, descontento.` : 'Aún no tienes casas acomodadas ni mansiones: los lujos no hacen falta. Cuando mejores tus casas, la nobleza pedirá vino, seda y joyas.'}</p>`;
+    <p class="nota">${ricas ? `${ricas} casa${ricas > 1 ? 's' : ''} de gente rica pide${ricas > 1 ? 'n' : ''} lujos: con ellos, más ánimo y oro.` : 'Aún no hay casas de gente rica: no hacen falta todavía.'}</p>
+    <div class="lujos">${LUJ.LUJOS.map((l) => { const x = LUJ.INFO[l], n = k.stock[l], v = n / x.stockMax; return `<div class="lujo${nv[l] > 0 ? '' : ' no'}"><span class="cas-h"><img class="px-obj sv" src="${fotoEd(x.ed)}" alt=""><b>${Math.floor(n)}</b>${k.falta[l] > 30 ? '<i>!</i>' : ''}</span><b>${x.nombre}</b>${PMN.barra(v, k.falta[l] > 30 ? 'mal' : 'oro')}<small>${nv[l] > 0 ? (k.falta[l] > 30 ? 'Faltan' : `Hasta ${x.stockMax}`) : `Falta ${E.DEF[x.ed].nombre}`}</small></div>`; }).join('')}</div>`;
 }
 function panelSitio() {
   const k = estado.emerg.sit;
@@ -20569,13 +20575,13 @@ function pintarCiudadania() {
   const prob = SO.probRevuelta(fel, eco.edificios.filter((b) => (b.tipo === 'cuartel' || b.tipo === 'torre') && b.obra <= 0).length);
   const hs = VD.horasDe(h), ahora = Math.floor(CL.horaDe(RLJ.ahora()));
   const rejilla = `<div class="horario">${hs.map((f, i) => `<button class="hora${i === ahora ? ' ahora' : ''}" data-hora="${i}" style="background:${VD.COLOR_FASE[f]}" title="${i} h · ${VD.NOMBRE_FASE[f]}">${i}</button>`).join('')}</div>
-    <div class="pinceles">${VD.FASES.map((f) => `<button class="mini${f === pincelHora ? ' primario' : ''}" data-pincel="${f}"><i style="background:${VD.COLOR_FASE[f]}"></i>${VD.NOMBRE_FASE[f]} <b>${VD.cuenta(h, f)} h</b></button>`).join('')}</div>
-    <div class="pinceles">Plantillas: ${Object.entries(VD.PLANTILLAS).map(([k, p]) => `<button class="mini" data-plantilla="${k}">${p.nombre}</button>`).join('')}</div>`;
-  const rels = SO.religiones(so).filter((r) => SO.fe(so, r.id) > 0.005).map((r) => `<div class="carta"><div class="quien"><b>${esc(r.nombre)}</b> ${r.propia ? '(tuya)' : ''} · <b>${Math.round(SO.fe(so, r.id) * 100)} %</b> de los vecinos${so.ira[r.id] ? ` · <span class="neg">enfado ${Math.round(so.ira[r.id])}</span>` : ''}</div><p class="nota">${r.dogmas.map((d) => `<span title="${esc(SO.DOGMAS[d].desc)}">${SO.DOGMAS[d].nombre}</span>`).join(' · ')}</p></div>`).join('');
-  const fundar = so.propia ? '' : `<h3>Fundar tu religión</h3><p class="nota">Necesitas un Templo. Elige de 0 a ${SO.MAX_DOGMAS} dogmas: según la combinación vendrán unos dioses u otros (sin dogmas, Áxion, el dios del Cientifismo). Tus vecinos la irán siguiendo con tus templos y puede enfrentarse a otros credos.</p>
-    <input id="rel-nombre" maxlength="28" placeholder="Nombre de tu religión" value="${esc(aviso)}">
-    <div class="dogmas">${(Object.keys(NOMBRE_CAT) as DG.Cat[]).map((cat) => `<details><summary class="nota"><b>${NOMBRE_CAT[cat]}</b></summary>${SO.IDS_DOGMAS.filter((d) => SO.DOGMAS[d].cat === cat).map((d) => `<label class="nota" style="display:block"><input type="checkbox" data-dogma="${d}"> <b>${SO.DOGMAS[d].nombre}</b> — ${esc(SO.DOGMAS[d].desc)}</label>`).join('')}</details>`).join('')}</div>
-    <div id="prev-dioses" class="nota"></div><button class="mini primario" data-fundar="1">Fundar religión</button>`;
+    <div class="fases">${VD.FASES.map((f) => { const n = VD.cuenta(h, f), mal = f === 'trabajo' ? n > 14 : f === 'comida' ? n < 1 : f === 'fiesta' ? n < 2 : n < 7; return `<button class="fase${f === pincelHora ? ' sel' : ''}" data-pincel="${f}" aria-pressed="${f === pincelHora}" style="--cf:${VD.COLOR_FASE[f]}"><img src="${IC.urlIcono({ trabajo: 'martillo', comida: 'pan', fiesta: 'copa', sueno: 'cama' }[f]) ?? ''}" alt=""><span><b>${VD.NOMBRE_FASE[f]}</b><em class="${mal ? 'mal' : 'bien'}">${n} h</em></span><small>${{ trabajo: n > 14 ? 'Se agotan' : 'Más horas, más producción', comida: mal ? 'Se enfadan sin comer' : 'Comen en casa', fiesta: mal ? 'Al menos 2 h' : 'Da oro', sueno: mal ? 'Al menos 7 h' : 'Mejor de un tirón' }[f]}</small></button>`; }).join('')}</div>
+    <div class="pinceles">Copiar uno hecho: ${Object.entries(VD.PLANTILLAS).map(([k, p]) => `<button class="mini planti" data-plantilla="${k}">${p.nombre}<i class="tira">${p.horas.map((f) => `<u style="background:${VD.COLOR_FASE[f]}"></u>`).join('')}</i></button>`).join('')}</div>`;
+  const rels = SO.religiones(so).filter((r) => SO.fe(so, r.id) > 0.005).map((r) => { const v = SO.fe(so, r.id), ira = so.ira[r.id] ?? 0; return filaG(`<img class="px-obj sv" src="${imgDios(DIO.panteonDe(r.dogmas)[0].id)}" alt="">`, esc(r.nombre), `${r.propia ? 'La tuya' : ''}${ira ? `${r.propia ? ', ' : ''}<b class="mal">enfado ${Math.round(ira)}</b>` : ''}`, PMN.barra(v, 'oro', `${Math.round(v * 100)} % de los vecinos`) + `<div class="causas">${r.dogmas.map((d) => `<span class="gris" title="${esc(SO.DOGMAS[d].desc)}">${SO.DOGMAS[d].nombre}</span>`).join('')}</div>`); }).join('');
+  const hayTemplo = eco.edificios.some((b) => b.tipo === 'templo' && E.activo(b)), icoCat: Record<DG.Cat, string> = { comida: 'pan', animales: 'huella', atuendo: 'gema', ideologia: 'balanza', economia: 'moneda', guerra: 'espadas', culto: 'oracion' };
+  const fundar = so.propia ? '' : `<h3>Funda tu religión</h3><div class="fund"><span class="cas-h${hayTemplo ? '' : ' falta'}" title="${hayTemplo ? 'Tienes templo' : 'Necesitas un templo'}"><img class="px-obj sv" src="${fotoEd('templo')}" alt=""></span><div><input id="rel-nombre" maxlength="28" placeholder="Nombre de tu religión" value="${esc(aviso)}"><p>${hayTemplo ? '' : '<b class="mal">Necesitas un templo.</b> '}Elige hasta ${SO.MAX_DOGMAS} dogmas: según cuáles, vendrán unos dioses u otros.</p></div><button class="mini primario" data-fundar="1">Fundar</button></div>
+    <div id="prev-dioses" class="nota"></div>
+    <div class="dogmas dgs">${(Object.keys(NOMBRE_CAT) as DG.Cat[]).map((cat) => { const l = SO.IDS_DOGMAS.filter((d) => SO.DOGMAS[d].cat === cat); return `<details name="dogmas"><summary><img src="${IC.urlIcono(icoCat[cat]) ?? ''}" alt=""><b>${IC.quitarEmojis(NOMBRE_CAT[cat]).trim()}</b><small>${l.length}</small></summary><div>${l.map((d) => `<label class="dog"><input type="checkbox" data-dogma="${d}"><b>${SO.DOGMAS[d].nombre}</b><small>${esc(SO.DOGMAS[d].desc)}</small></label>`).join('')}</div></details>`; }).join('')}</div>`;
   const I = iconoUI, em = estado.emerg, pct = (v: number) => `${Math.round(v)} %`;
   const L: Apartado[] = [
     ...(balanceEnVecinos() ? [{ id: 'pide', ico: I('lista'), nombre: 'Tu ciudad pide', ojo: !!$('balance').querySelector('.peticion, .bq.mal'), html: () => `<div class="balance-v">${$('balance').innerHTML}</div>` }] : []),
@@ -20604,11 +20610,10 @@ function pintarCiudadania() {
     { id: 'trono', ico: I('trono'), nombre: 'Salón del trono', ojo: !!em.fac.actual, html: () => panelFacciones() + panelCoaccion(eco) },
     { id: 'fiestas', ico: I('cuerno'), nombre: 'Fiestas y lujos', html: () => panelFestival() + panelLujos() },
     { id: 'horario', ico: I('reloj'), nombre: 'Horario', dato: `${VD.horasTrabajo(h)} h de trabajo`, html: () => `<h3>Horario de la capital</h3>
-    ${rejilla}
-    <div class="dato">⚒ Trabajo <b>${VD.horasTrabajo(h)} h</b> → producción de la capital <b>×${coma(SO.factorTrabajo(so))}</b> <small>(cada colonia tiene su propio horario: en el núcleo de la colonia minera o en el Concejo de la colonia del norte)</small></div>
-    <p class="nota">Elige una actividad y toca (o arrastra por) las horas para pintarlas. <b>Dormir</b>: en casa, mejor de un tirón y al menos 7 h. <b>Comida</b>: comen en casa; sin ninguna hora de comida se enfadan. <b>Ocio</b>: fiesta en la plaza, taberna o templo (da oro; al menos 2 h). <b>Trabajo</b>: más horas = más producción, pero más de 14 h los agota.</p>` },
-    { id: 'religion', ico: I('pergamino'), nombre: 'Religión', html: () => `<h3>Religiones</h3>${rels || '<p class="nota">Tus vecinos aún no siguen ninguna religión. Trata con otros imperios (regalos, comercio, alianzas) o funda la tuya.</p>'}
-    <p class="nota">Sin religión: ${Math.round(SO.sinReligion(so) * 100)} %</p>${fundar}` },
+    <p class="nota">Elige una actividad y arrastra por las horas para pintarlas.</p>${rejilla}
+    ${PMN.medidores([{ ico: IC.urlIcono('martillo') ?? '', nombre: 'Producción de la capital', valor: `×${coma(SO.factorTrabajo(so))}`, nota: `Con ${VD.horasTrabajo(h)} h de trabajo. Cada colonia tiene su propio horario` }])}` },
+    { id: 'religion', ico: I('pergamino'), nombre: 'Religión', html: () => `<h3>En qué creen</h3>${rels || '<p class="nota">En nada todavía. Las religiones llegan al tratar con otros imperios, o puedes fundar la tuya.</p>'}
+    ${PMN.barra(SO.sinReligion(so), 'agua', `Sin religión: ${Math.round(SO.sinReligion(so) * 100)} %`)}${fundar}` },
   ];
   morfo($('ciudadania-cuerpo'), apartados('ciu', L, aptCiu)); aligerar('ciudadania-cuerpo', aptCiu);
 }
