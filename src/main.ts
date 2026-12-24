@@ -6394,7 +6394,7 @@ function atacarRey(hacia?: [number, number] | null) {
   }
   const ang = estado.mil.rey.angulo ?? 0, n = n0 + (!g || g.forma !== 'disparo' ? espadazoFauna(Math.cos(ang), Math.sin(ang)) : 0); // v0.97: también caza
   armaRey = 'espada'; armaReyT = performance.now();
-  FX.golpeRey({ rey: r, ang, pieza: pz, golpe: gg ?? GOLPE_BASE, efectos: esp ? esp.efectos : pz?.efectos, espejo: ladoTajo < 0, fuerte: estado.modo === 'rey' && golpeN === 2 && !disparo && !vara, clase: esp ? estado.clase.actual! : undefined, reliquia: reliquiaFX() });
+  FX.golpeRey({ rey: r, ang, pieza: pz, golpe: gg ?? GOLPE_BASE, efectos: esp ? esp.efectos : pz?.efectos, espejo: ladoTajo < 0, fuerte: estado.modo === 'rey' && golpeN === 2 && !disparo && !vara, clase: esp ? estado.clase.actual! : undefined, reliquia: reliquiaFX(), silla: !esp && B.montura(estado.establo) && !estado.mil.navegando && performance.now() - sillaFX.t < 1500 ? sillaFX.z : 0 });
   if (C.criticos) FX.criticos(C.criticos, estado.mil.unidades.map((u) => (antesJ.get(u.id)?.vida ?? u.vida) - u.vida).filter((d) => d > 0));
   if (pz) { A.armaFamilia(SA.familia(pz.tipo), SA.timbre(pz.material), n > 0, C.criticos > 0); if (C.criticos) JG.flotar(r.x, r.y - 2, '¡CRÍTICO!', '#ffd040'); } // v0.99.77: cada arma y material suena a lo suyo
   else A.sonar(n ? 'golpe' : 'clic', n ? 0.9 : 0.5);
@@ -11660,6 +11660,8 @@ function dibujarCompanera() {
   lin.forEach((x, i) => ctx.fillText(x, sx, by + 5 * dpr + i * fs * 1.25));
   ctx.restore();
 }
+/** a qué altura va sentado el Rey (píxeles del dibujo): sus golpes salen de ahí y no de las patas de la montura */
+let sillaFX = { t: -1e9, z: 0 };
 function dibujarRey() {
   const r = estado.rey, s = cam.s;
   const [rx, ry] = aPantalla(cam, r.x, r.y);
@@ -11695,7 +11697,7 @@ function dibujarRey() {
         for (let i = 0; i < 2; i++) { const f = (t * 0.7 + i * 0.5) % 1; ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.ellipse(rx, ry, an + f * 7 * k, (2.5 + f * 2.5) * k, 0, 0, Math.PI * 2); ctx.stroke(); }
         ctx.restore();
       }
-      alto = Math.round((alS(bs) * (asientoDe(bs) ?? ASIENTO[mont.especie] ?? 0.5) + sube - hundido) * km);
+      alto = Math.round((alS(bs) * (asientoDe(bs) ?? ASIENTO[mont.especie] ?? 0.5) + sube - hundido) * km); sillaFX = { t: performance.now(), z: alto / k };
     }
     // la figura: hacia donde pega si está pegando; montado, siempre de lado, como la bestia
     const tj = estado.mil.rey.tajo ?? 0, an = estado.mil.rey.angulo, [gx, gy] = tj > 0 && an !== undefined ? aVista(Math.cos(an), Math.sin(an)) : [0, 0], jinete = !!mont && !nav, guarda = bloqueando() && !nada;
