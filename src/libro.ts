@@ -12,12 +12,11 @@ import { spriteEd } from './render/edificios';
 import { spriteCriatura } from './render/criaturasCueva';
 import * as MI from './juego/minerales';
 import { spriteMineral } from './render/minerales';
-import { iconoArmaRey } from './render/arsenalRey';
-import { iconoUI } from './render/iconosUI';
+import { urlObjeto } from './render/objetos/indice';
 import * as IM from './juego/imperios';
 import { spritePez } from './render/peces'; // v0.99.358
 
-type Fig = { img?: string; glyph?: string; color?: string };
+type Fig = { img?: string; obj?: boolean; glyph?: string; color?: string };
 const cacheImg = new Map<string, string>();
 const url = (k: string, c?: HTMLCanvasElement) => { if (!c) return undefined; let u = cacheImg.get(k); if (!u) { u = foto(c); cacheImg.set(k, u); } return u; };
 const EQ_ICONO: Record<string, string> = { arma: '🗡', armadura: '🛡' };
@@ -34,7 +33,7 @@ function figura(e: IX.Entrada): Fig {
     case 'cuevas': return { img: url('c' + e.id, spriteCriatura(e.id)) };
     case 'edificios': return { img: url('e' + e.id, (spriteEd as any)[e.id]) };
     case 'minerales': return MI.MINERALES[e.id] ? { img: url('m' + e.id, spriteMineral(e.id)) } : { glyph: MI.MINERALES[e.id]?.icono ?? '💎', color: e.color };
-    case 'armas': { const pico = MI.PICOS.find((p) => p.id === e.id); const im = pico ? null : iconoArmaRey(e.id) ?? ((e.subtitulo ?? '').startsWith('amuleto') ? iconoUI('anillo') : null); return pico ? { glyph: '⛏', color: pico.color } : im ? { img: im } : { glyph: EQ_ICONO[(e.subtitulo ?? '').split(' ')[0]] ?? '⚔' }; }
+    case 'armas': { const pico = MI.PICOS.find((p) => p.id === e.id); const im = pico ? null : urlObjeto(e.id); return pico ? { glyph: '⛏', color: pico.color } : im ? { img: im, obj: true } : { glyph: EQ_ICONO[(e.subtitulo ?? '').split(' ')[0]] ?? '⚔' }; }
     case 'imperios': return { glyph: '🏰', color: IM.IMPERIOS.find((i) => i.id === e.id)?.color };
   }
   return a();
@@ -42,7 +41,7 @@ function figura(e: IX.Entrada): Fig {
 function figHtml(e: IX.Entrada, conocida: boolean, grande = false) {
   const f = figura(e);
   const cls = `ix-fig ${conocida ? '' : 'sil'} ${grande ? 'grande' : ''}`;
-  const dentro = f.img ? `<img src="${f.img}" alt="" draggable="false">` : `<span class="gl" ${conocida && f.color ? `style="color:${f.color}"` : ''}>${f.glyph ?? '❓'}</span>`;
+  const dentro = f.img ? `<img${f.obj ? ' class="px-obj"' : ''} src="${f.img}" alt="" draggable="false">` : `<span class="gl" ${conocida && f.color ? `style="color:${f.color}"` : ''}>${f.glyph ?? '❓'}</span>`;
   return `<div class="${cls}">${dentro}${conocida ? '' : '<i class="int">?</i>'}</div>`;
 }
 
