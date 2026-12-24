@@ -12,13 +12,13 @@ import type { Op } from '../cuerpos';
 export type Tex = Op['textura'];
 /** el instante: cuánto se mueve el cuerpo, la cabeza y la cola; `ala` de 0 (abajo) a 1 (arriba); `f` = fase de 0 a 2π */
 export interface S { a: Anim; i: number; dx: number; dy: number; cab: V2; boca: boolean; pies: V2[]; cola: number; ko: boolean; cierra: boolean; ala: number; f: number; r: number }
-export interface Fiera { W: number; H: number; Z?: number; vis: [number, number]; pinta: (l: Lapiz, s: S) => void }
+export interface Fiera { W: number; H: number; Z?: number; vis: [number, number]; /** va siempre por el aire: al andar recoge las patas en vez de correr */ vuela?: boolean; pinta: (l: Lapiz, s: S) => void }
 export const d = 1 / 3, NEGRO = '#160e12', HUESO = '#efe4c8';
 export function dibujarFiera(b: Fiera, a: Anim, i: number): HTMLCanvasElement {
   return conEscala(1, b.Z ?? 3, () => {
     const q = paso(a, i, false), e = Math.floor(i), f = a === 'andar' ? (i / 4) * Math.PI * 2 : a === 'reposo' ? (e % 4 < 2 ? 0 : 1.1) : 0;
     const ala = a === 'andar' ? 0.5 + 0.5 * Math.cos(f) : a === 'reposo' ? (e % 4 < 2 ? 0.8 : 0.66) : a === 'herido' ? 0.95 : a === 'muerte' ? (i < 1 ? 0.6 : 0.12) : [1, 0.22, 0.3, 0.7][Math.min(3, e)], l = new Lapiz(b.W, b.H);
-    b.pinta(l, { a, i, dx: q.dx, dy: q.dy, cab: q.cab, boca: q.boca, pies: q.pies, cola: q.cola, ko: q.ko || (a === 'muerte' && i >= 1), cierra: q.cierra, ala, f, r: a === 'reposo' ? (e % 4 < 2 ? 0 : 1) : 0 }); return l.acabar();
+    b.pinta(l, { a, i, dx: q.dx, dy: q.dy, cab: q.cab, boca: q.boca, pies: b.vuela && a === 'andar' ? [[-5.4, 1.5], [-4.3, 1.1], [2.4, 1.9], [3.5, 2.4]] : q.pies, cola: q.cola, ko: q.ko || (a === 'muerte' && i >= 1), cierra: q.cierra, ala, f, r: a === 'reposo' ? (e % 4 < 2 ? 0 : 1) : 0 }); return l.acabar();
   });
 }
 type Pie = 'garra' | 'pezuna' | 'columna';
