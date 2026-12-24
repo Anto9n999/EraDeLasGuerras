@@ -15082,7 +15082,8 @@ function dibujarUnidad(u: Unidad) {
   const fl = destelloU.get(u.id) ?? 0; // v0.94: al recibir un golpe destella (v0.99.276: con su animación de herido)
   // v0.99.276: animación según lo que hace: herido, atacando, andando o quieto (respira)
   const gs = golpeAnim(u), ges = d.distancia ? 'disparo' as const : ANM.gesto(u.tipo, u.rareza !== undefined && !!spriteB[u.tipo as Especie]), mueve = !agotada && seMueve(u.id, u.paso);
-  const [an, fi] = vuela ? ['andar' as const, (Math.floor(performance.now() / 160 + u.id) % 2) * 2 + 1] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : gs >= 0 ? [ges, gs] : mueve ? ['andar' as const, (u.paso * 4) % 4] : preparaGolpe(u) ? [ges, 0] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)]; // v0.99.280: preparación, golpe rápido con estela, final sostenido y vuelta
+  const conFig = vuela && ANM.tienePoses(spriteU[u.tipo][0]); // las figuras con poses baten las alas de verdad, y también atacan y acusan el golpe en el aire
+  const [an, fi] = vuela && !(conFig && (fl > 0 || gs >= 0)) ? ['andar' as const, conFig ? Math.floor(performance.now() / 95 + u.id * 3) % 8 / 2 : (Math.floor(performance.now() / 160 + u.id) % 2) * 2 + 1] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : gs >= 0 ? [ges, gs] : mueve ? ['andar' as const, (u.paso * 4) % 4] : preparaGolpe(u) ? [ges, 0] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)]; // v0.99.280: preparación, golpe rápido con estela, final sostenido y vuelta
   const spr = sprUnidad(u, an, fi);
   const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
   const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
