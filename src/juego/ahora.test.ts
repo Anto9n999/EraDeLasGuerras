@@ -1,0 +1,30 @@
+import { describe, it, expect } from 'vitest';
+import * as AH from './ahora';
+import * as G from './guia';
+import * as E from './economia';
+
+const c = (id: string, peso: number) => ({ id, peso });
+describe('qué hago ahora', () => {
+  it('ordena por urgencia: hambre, prisa, grave, objetivo, avisos, peticiones e hito', () => {
+    const l = [c('hito', AH.PESO.hito), c('obj', AH.PESO.objetivo), c('aviso', AH.pesoDe({ id: 'almacen', nivel: 'aviso' })), c('casas', AH.pesoDe({ id: 'vivienda', nivel: 'mal' })), c('conjura', AH.PESO.prisa), c('comida', AH.pesoDe({ id: 'comida', nivel: 'mal' })), c('recado', AH.PESO.peticion)];
+    expect(AH.ordenar(l).map((x) => x.id)).toEqual(['comida', 'conjura', 'casas', 'obj', 'aviso', 'recado', 'hito']);
+    expect(AH.cual(l, null)!.id).toBe('comida'); expect(AH.cual([], null)).toBeNull();
+  });
+  it('se respeta lo que elige el jugador hasta que se resuelve o llega algo nuevo con más prisa', () => {
+    const obj = c('obj', 3), hito = c('hito', 6), casas = c('casas', 2), sel = { id: 'hito', habia: ['obj', 'casas', 'hito'] };
+    expect(AH.cual([obj, casas, hito], sel)!.id).toBe('hito'); // ya estaba cuando eligió
+    expect(AH.cual([obj, casas, hito, c('comida', 0)], sel)!.id).toBe('comida');
+    expect(AH.cual([obj, c('nuevo', 5), hito], sel)!.id).toBe('hito'); // lo nuevo sin prisa no le quita la tarjeta
+    expect(AH.cual([obj, casas], sel)!.id).toBe('casas');
+  });
+  it('cada problema lleva a un edificio que lo tiene, y si no hay ninguno al castillo', () => {
+    const e = E.nuevaEconomia(); expect(AH.edificioDe('comida', e)).toBe('castillo');
+    const ed = (id: number, tipo: E.TipoEd, asig: number) => ({ id, tipo, x: id * 5, y: 0, nivel: 1, obra: 0, obraTotal: 1, factor: 1, asig }) as E.Edificio;
+    e.edificios.push(ed(1, 'casa', 0), ed(2, 'granja', E.puestos(ed(2, 'granja', 0))), ed(3, 'granja', 0), ed(4, 'aserradero', 1));
+    expect(AH.edificioDe('comida', e)).toBe(3); // la que tiene puestos vacíos
+    expect(AH.edificioDe('vivienda', e)).toBe(1); expect(AH.edificioDe('lena', e)).toBe(4); expect(AH.edificioDe('servicios', e)).toBe(1); expect(AH.edificioDe('almacen', e)).toBe('castillo');
+  });
+  it('todo objetivo de la guía tiene sitio, menos fundar y el campamento (que lo busca el mapa)', () => {
+    expect(G.PASOS.map((p) => p.id).filter((id) => !AH.LUGAR_OBJETIVO[id])).toEqual(['fundar', 'campamento']);
+  });
+});

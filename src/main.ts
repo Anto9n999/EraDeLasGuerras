@@ -386,6 +386,7 @@ import { coma } from './juego/numeros';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
+import * as AH from './juego/ahora';
 import * as RC from './juego/recados';
 import * as VC from './juego/vecindario';
 import * as KS from './juego/castillo';
@@ -18628,7 +18629,7 @@ function revisarGuia() {
 }
 let firmaGuia = '';
 // ---------------- v0.98 «Tu ciudad pide»: el equilibrio de la ciudad, a la vista ----------------
-let avisoEsposa = false, firmaBalance = '', balanceT = 0, balanceAbierto: string | null = null;
+let firmaBalance = '', balanceT = 0, balanceAbierto: string | null = null;
 const nivelPrevio = new Map<string, BL.Nivel>(), arregladoEn = new Map<string, number>(); // «arreglado» como mucho cada 5 min por cosa: si va y viene, no lo repite
 /** El primer edificio sugerido que ya se puede construir (desbloqueado). */
 function sugerenciaPosible(d: BL.Diagnostico): TipoEd | null {
@@ -18689,7 +18690,7 @@ function tickCiudadSola() {
 function tickRecados(dt: number) {
   const st = estado.favores, c = estado.ciudad; if (!c || enInicio || !(TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) return;
   const r = RCD.tick(st, { era: E.eraDe(estado.eco), pob: estado.eco.poblacion, horda: hordaActiva || estado.final.asedio ? 0 : estado.mil.horda.proxima, ocupado: !!estado.peticiones.actual || !!estado.crisis.activa }, dt);
-  if (r) firmaBalance = ''; if (r === 'nuevo') { A.sonar('menu-abrir', 0.6); const a = st.actual!; if (balanceEnVecinos()) avisar(`${a.quien}, te pide un recado en Vecinos: «${RCD.DEF[a.tipo].texto(a.meta)}»`, ''); }
+  if (r) firmaBalance = ''; if (r === 'nuevo') { A.sonar('menu-abrir', 0.6); const a = st.actual!; if (tarjetaCerrada()) avisar(`${a.quien}, te pide un recado en Vecinos: «${RCD.DEF[a.tipo].texto(a.meta)}»`, ''); }
 }
 function recadoHecho(q: RCD.Recado) {
   darPremio({ rec: { oro: q.oro }, items: [], xp: 12 * E.eraDe(estado.eco), rareza: 0 }); A.tintineo('mision'); JG.flotar(estado.rey.x, estado.rey.y - 2.4, `Recado hecho: +${q.oro} oro`, '#9bd25a', true);
@@ -18723,7 +18724,7 @@ function tickPeticiones(dt: number) {
     if (!p) { st.espera = 120; return; } // la ciudad va bien: nadie se queja… de momento
     st.actual = p;
     A.sonar('menu-abrir', 0.7); JG.flotar(estado.rey.x, estado.rey.y - 2.4, '📜 ¡Una petición del pueblo!', '#ffd479', true);
-    if (balanceEnVecinos()) avisar(`📜 ${p.quien} pide en Vecinos: «${p.texto}» Tienes ${Math.round(p.plazo / 60)} min.`, 'bien'); // en el ordenador ya sale su tarjeta
+    if (tarjetaCerrada()) avisar(`📜 ${p.quien} pide en Vecinos: «${p.texto}» Tienes ${Math.round(p.plazo / 60)} min.`, 'bien'); // en el ordenador ya sale su tarjeta
     firmaBalance = ''; balanceT = 0; guardar();
   }
 }
@@ -18942,13 +18943,18 @@ function edObjetivo(): TipoEd | null { const g = estado.guia; return g.oculta ||
 let petAbierta: string | null = null, balancePend = false;
 /** dónde estaba la cámara y cuándo se movió por última vez */
 let marcha = { x: 0, y: 0, s: 1, t: -1e9 };
+const ICO_PIDE: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', recado: 'pergamino', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
+const peticiones = (): PDE.Tarjeta[] => [pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo(), pideRecado()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(ICO_PIDE[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; });
+/** el último repaso de la ciudad, para la tarjeta «Qué hago ahora» */
+let diagUlt: BL.Diagnostico[] = [];
 function pintarBalance() {
+  firmaGuia = firmaBalance ? firmaGuia : '';
   const box = $('balance'), c = estado.ciudad;
-  if (!c || enInicio || enTutorial() || !estado.desbloqueado['construir' as DB.IdPieza]) { box.hidden = true; return; } // en el tutorial manda el tutorial
+  if (!c || enInicio || enTutorial() || !estado.desbloqueado['construir' as DB.IdPieza]) { box.hidden = true; diagUlt = []; return; } // en el tutorial manda el tutorial
   const ahora = performance.now();
   if (firmaBalance && ahora - balanceT < (ahora - marcha.t < 200 ? 3000 : 900)) return; // con el mapa en marcha, más de tarde en tarde
   balanceT = ahora;
-  const ds = BL.diagnostico(estado.eco, c);
+  const ds = diagUlt = BL.diagnostico(estado.eco, c);
   // cuando un problema se arregla, se celebra: así se entiende qué ha hecho cada edificio
   for (const d of ds) {
     const antes = nivelPrevio.get(d.id);
@@ -18957,9 +18963,7 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const icoPide: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', recado: 'pergamino', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
-  const pet = PDE.tarjetas([pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo(), pideRecado()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(icoPide[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; }), petAbierta);
-  if (!avisoEsposa && pet.includes('data-esposa')) { avisoEsposa = true; if (balanceEnVecinos()) avisar('El Rey no tiene esposa: si muere, se acaba la partida. Mira Vecinos, «Tu ciudad pide».', 'mal'); }
+  const pet = PDE.tarjetas(peticiones(), petAbierta);
   const prox = htmlProximo();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + edObjetivo() + pet + prox;
   if (f === firmaBalance) return;
@@ -18977,8 +18981,10 @@ function pintarBalance() {
   };
   box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? '' : '<b class="bien">✔ Todo bien</b> '}<button class="bal-av" data-avisos title="Los últimos avisos (entre paréntesis, los que no llegaron a salir)">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)})` : ''}</button></span></div><div class="bal-cas">${[...orden, ...buenos].map((d) => PDE.casillaBal(d, d === abierta)).join('')}</div>` + (abierta ? ficha(abierta) : '') + pet + prox;
 }
-/** En pantallas pequeñas la tarjeta no cabe: «Tu ciudad pide» es el primer apartado de Vecinos. */
-const balanceEnVecinos = () => getComputedStyle($('balance')).display === 'none' && !$('balance').hidden;
+/** I062: la lista entera de lo que pide la ciudad es el primer apartado de Vecinos; en el mapa, solo la tarjeta «Qué hago ahora». */
+const balanceEnVecinos = () => !$('balance').hidden;
+/** la tarjeta no se ve abierta: lo que se pide hay que decirlo con un aviso */
+const tarjetaCerrada = () => !$('guia').offsetWidth || $('guia').classList.contains('plegada');
 $('balance').addEventListener('click', clicBalance);
 function clicBalance(e: Event) {
   const t = e.target as HTMLElement;
@@ -19027,32 +19033,68 @@ function clicBalance(e: Event) {
 /** objetivo con el texto desplegado, y dibujo de los que no van de un edificio */
 let guiaLeida = '';
 const ICO_PASO: Record<string, string> = { fundar: 'bandera', soldados: 'espadas', ofrenda: 'pico', horda: 'escudo', campamento: 'espadas', rey3: 'corona', bestia: 'garra', reliquia: 'mapa' };
+/** I062: lo que hay que hacer, de lo más urgente a lo menos: problemas, peticiones, el objetivo y el próximo hito, todo en una tarjeta. */
+interface CosaAhora extends AH.Cosa { /** dibujo de la casilla */ ico: string; /** foto grande, si la tiene */ foto?: string; titulo: string; aviso?: string; reloj?: string; f?: number; nivel?: BL.Nivel; cuerpo: string; pie: string; lleva: boolean }
+function cosasAhora(): CosaAhora[] {
+  const l: CosaAhora[] = [], g = estado.guia, imgUI = (n: string) => `<img src="${iconoUI(n)}" alt="">`, botonEd = (t: TipoEd) => `<button class="mini primario" data-bal-ed="${t}"><img src="${fotoEd(t)}" alt="">Construir ${E.DEF[t].nombre.toLowerCase()}</button>`;
+  const pide = !!estado.ciudad && !enTutorial() && !$('balance').hidden, obj = G.terminada(g) ? null : G.PASOS[g.paso], edObj = obj ? PDI.EDIFICIO_DE[obj.id] as TipoEd | undefined : undefined, pt = estado.peticiones.actual;
+  if (pide) for (const d of diagUlt) if (d.nivel !== 'bien') {
+    const s = sugerenciaPosible(d); if (d.nivel !== 'mal' && (pt?.diag === d.id || (s && (s === edObj || pt?.tipos.includes(s))))) continue; // lo que ya piden el objetivo o una petición no se repite
+    l.push({ id: 'd:' + d.id, peso: AH.pesoDe(d), ico: d.icono, foto: s ? fotoEd(s) : undefined, titulo: d.texto, nivel: d.nivel, f: d.barra, cuerpo: `<p>${d.consejo}</p>`, pie: (s ? botonEd(s) : '') + (d.arregla === 'limites' ? '<button class="mini primario" data-bal-limites data-test="quitar-limites">Quitar los límites</button>' : ''), lleva: true });
+  }
+  if (pide) for (const t of peticiones()) l.push({ id: 't:' + t.id, peso: t.prisa ? AH.PESO.prisa : AH.PESO.peticion, ico: t.ico, titulo: t.nombre, reloj: t.reloj, f: t.f, nivel: t.prisa ? 'mal' : undefined, cuerpo: t.cuerpo, pie: t.pie, lleva: true });
+  if (obj) {
+    const faltan = PDI.vecinosQueFaltan(estado.eco.saber, obj.id, estado.eco.poblacion), camp = tocaCampamento() ? campamentoGuia() : null, ico = edObj ? `<img src="${fotoEd(edObj)}" alt="">` : imgUI(ICO_PASO[obj.id] ?? 'bandera');
+    l.push({ id: 'obj', peso: AH.PESO.objetivo, ico, foto: edObj ? fotoEd(edObj) : undefined, titulo: obj.titulo, aviso: `Objetivo ${g.paso + 1} de ${G.PASOS.length}`, lleva: !!estado.ciudad,
+      cuerpo: `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>${faltan ? `<small>${E.DEF[edObj!].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
+      pie: (edObj && estado.ciudad && !faltan && !estado.eco.edificios.some((b) => b.tipo === edObj) && !E.motivoNoEdificio(estado.eco, edObj, estado.ciudad.nivel) ? botonEd(edObj) : '') + (G.sePuedeDejar(g) ? '<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button>' : '') });
+  }
+  if (pide) { const h = htmlProximo(); if (h) l.push({ id: 'hito', peso: AH.PESO.hito, ico: `<img src="${IC.urlIcono('estrella') ?? ''}" alt="">`, titulo: 'Lo próximo que se abre', cuerpo: h, pie: '', lleva: false }); }
+  return AH.ordenar(l);
+}
+let ahoraSel: AH.Elegida | null = null, ahoraAbierta = false, guiaT = 0;
+const pantallaChica = () => innerWidth <= 760 || innerHeight <= 520;
 function pintarGuia() {
-  const box = $('guia'), g = estado.guia;
-  const vis = !enInicio && !G.terminada(g);
-  box.hidden = !vis;
-  $('mini-obj').hidden = !vis;
-  if (!vis) return;
-  const p = G.PASOS[g.paso], faltan = PDI.vecinosQueFaltan(estado.eco.saber, p.id, estado.eco.poblacion);
-  const camp = tocaCampamento() ? campamentoGuia() : null, donde = camp ? rumboA(camp.x, camp.y) : '';
-  const firma = `${g.paso}${g.oculta}${faltan}${donde}`;
-  if (firma === firmaGuia) return;
-  firmaGuia = firma;
-  box.classList.toggle('plegada', g.oculta);
-  { const mo = $('mini-obj'); mo.textContent = `🎯 ${g.paso + 1}/${G.PASOS.length} · ${p.titulo}`; }
-  box.innerHTML = g.oculta
-    ? `<button data-guia="mostrar" data-test="guia-mostrar">Guía ${g.paso + 1}/${G.PASOS.length}: ${p.titulo}</button>`
-    : `<div class="cab"><b>Objetivo ${g.paso + 1} de ${G.PASOS.length}</b><button data-guia="ocultar" title="Plegar">–</button></div>
-       <div class="pasos">${G.PASOS.map((_, i) => `<i class="${i < g.paso ? 'ya' : i === g.paso ? 'hoy' : ''}"></i>`).join('')}</div>
-       <div class="obj"><img src="${PDI.EDIFICIO_DE[p.id] ? fotoEd(PDI.EDIFICIO_DE[p.id] as TipoEd) : iconoUI(ICO_PASO[p.id] ?? 'bandera')}" alt=""><span>${p.titulo}</span></div><p class="g-txt${guiaLeida === p.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${p.texto}</p>${faltan ? `<small>${E.DEF[PDI.EDIFICIO_DE[p.id] as TipoEd].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${donde}.</p>` : ''}${G.sePuedeDejar(g) ? `<div class="acciones" style="display:flex;gap:6px;margin-top:4px">${camp ? '<button class="mini primario" data-guia="ver">Ver dónde está</button>' : ''}<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button></div>` : ''}`;
+  const box = $('guia'), t = performance.now(); $('mini-obj').hidden = true;
+  if (enInicio || enTutorial()) { box.hidden = true; firmaGuia = ''; return; }
+  if (firmaGuia && t - guiaT < (t - marcha.t < 200 ? 3000 : 800)) return;
+  guiaT = t;
+  const l = cosasAhora(), c = AH.cual(l, ahoraSel); box.hidden = !c; if (!c) return;
+  if (ahoraSel && c.id !== ahoraSel.id) ahoraSel = null;
+  const abierta = pantallaChica() ? ahoraAbierta : !estado.guia.oculta, otras = l.filter((x) => x !== c), malas = otras.filter((x) => x.peso <= AH.PESO.grave).length;
+  const cab = `<button class="ah-ir${c.nivel ? ' ' + c.nivel : ''}" ${c.lleva ? 'data-ahora="ir" title="Llévame allí"' : 'disabled'} data-test="ahora"><span class="ah-ico">${c.foto ? `<img src="${c.foto}" alt="">` : c.ico}</span><span class="ah-tit">${c.aviso ? `<small>${c.aviso}</small>` : ''}<b>${c.titulo}</b></span>${c.reloj ? `<em class="pt-reloj">${c.reloj}</em>` : ''}${c.lleva ? `<img class="ah-pin" src="${IC.urlIcono('alfiler') ?? ''}" alt="">` : ''}</button>`;
+  const html = !abierta
+    ? `${cab}<button class="ah-mas-b${malas ? ' mal' : ''}" data-guia="mostrar" data-test="guia-mostrar" title="Ver más">${otras.length ? `+${otras.length}` : '…'}</button>`
+    : `<div class="cab"><b>Qué hago ahora</b><button class="bal-av" data-avisos title="Los últimos avisos (entre paréntesis, los que no llegaron a salir)">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)})` : ''}</button><button data-guia="ocultar" title="Plegar">–</button></div>${cab}
+       ${c.f === undefined ? '' : PMN.barra(Math.max(0, Math.min(1, c.f)), c.nivel === 'mal' ? 'mal' : 'aviso')}<div class="ah-cuerpo">${c.cuerpo}</div>${c.pie ? `<div class="pt-pie">${c.pie}</div>` : ''}
+       ${otras.length ? `<div class="ah-otras"><small>Después</small><div class="bal-cas">${otras.map((x) => `<button type="button" class="bq ${x.nivel ?? 'normal'}" data-ahora-ver="${x.id}" title="${esc(x.titulo)}"><span>${x.ico}</span>${x.id.startsWith('d:') && PDE.cifra(x.titulo) ? `<b>${PDE.cifra(x.titulo)}</b>` : ''}</button>`).join('')}</div></div>` : ''}`;
+  if (html === firmaGuia) return;
+  firmaGuia = html; box.classList.toggle('plegada', !abierta); morfo(box, html);
+}
+/** Lleva la cámara a donde se hace lo que dice la tarjeta (y abre ese edificio); si aún no está levantado, se elige para colocarlo. */
+function irAhora(id: string) {
+  const c = estado.ciudad; if (!c) return;
+  const mira = (x: number, y: number, s: typeof seleccion = null) => { if (estado.modo === 'rey') cambiarModo('aerea'); cam.x = x; cam.y = y; seleccionar(s); A.sonar('clic', 0.6); };
+  const al = (k: number | 'castillo' | undefined) => { const b = typeof k === 'number' ? estado.eco.edificios.find((q) => q.id === k) : null; if (b) mira(b.x, b.y, b.id); else mira(c.x, c.y, 'castillo'); };
+  if (id.startsWith('d:')) { al(AH.edificioDe(id.slice(2) as BL.Diagnostico['id'], estado.eco)); return; }
+  if (id === 't:rebelion') { const u = estado.mil.unidades.find((q) => q.rebelde); if (u) { mira(u.x, u.y); return; } }
+  if (id === 't:madera') { al(estado.eco.edificios.find((b) => b.tipo === 'aserradero')?.id); return; }
+  if (id !== 'obj') { mira(c.x, c.y); return; } // lo que se contesta en la propia tarjeta: solo se enseña el castillo
+  const paso = G.PASOS[estado.guia.paso]?.id; if (!paso) return;
+  if (paso === 'campamento') { const k = campamentoGuia(); if (k) { revelar(k.x, k.y, 12); mira(k.x, k.y); } return; }
+  const q = AH.LUGAR_OBJETIVO[paso]; if (q === 'rey') { mira(estado.rey.x, estado.rey.y); return; }
+  const b = q === 'castillo' ? undefined : estado.eco.edificios.find((x) => x.tipo === q);
+  if (q === 'castillo' || b) al(b?.id); else if (q) { abrirMenu(); elegirEdificio(q); }
 }
 $('guia').addEventListener('click', (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-guia]');
-  if (!b) return;
-  if (b.dataset.guia === 'ver') { const k = campamentoGuia(); if (k) { revelar(k.x, k.y, 12); if (estado.modo === 'rey') cambiarModo('aerea'); cam.x = k.x; cam.y = k.y; } return; }
+  const t = e.target as HTMLElement, ir = t.closest('[data-ahora]'), ver = t.closest<HTMLElement>('[data-ahora-ver]');
+  if (ir) { const c = AH.cual(cosasAhora(), ahoraSel); if (c) irAhora(c.id); ahoraAbierta = false; firmaGuia = ''; return; } // en el móvil se pliega: hay que ver el sitio
+  if (ver) { ahoraSel = { id: ver.dataset.ahoraVer!, habia: cosasAhora().map((c) => c.id) }; A.sonar('clic', 0.5); firmaGuia = ''; pintarGuia(); return; }
+  const b = t.closest<HTMLElement>('[data-guia]');
+  if (!b) { clicBalance(e); firmaGuia = ''; return; }
   if (b.dataset.guia === 'leer') { const id = G.PASOS[estado.guia.paso].id; guiaLeida = guiaLeida === id ? '' : id; firmaGuia = ''; pintarGuia(); return; }
   if (b.dataset.guia === 'dejar') { estado.guia.paso++; firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
-  estado.guia.oculta = b.dataset.guia === 'ocultar';
+  if (pantallaChica()) ahoraAbierta = b.dataset.guia === 'mostrar'; else estado.guia.oculta = b.dataset.guia === 'ocultar';
   firmaGuia = '';
   pintarGuia();
   guardar();
@@ -20534,7 +20576,7 @@ function vidaSocial(dt: number) {
       const k = estado.emerg.fac;
       if (estado.ciudad && !enInicio) {
         const r = FAC.tick(k, eco.poblacion, E.eraDe(eco), paso);
-        if (r.nueva) { if (balanceEnVecinos()) avisar(`Audiencia ${r.nueva.fac === 'clero' ? 'del clero' : `de los ${FAC.DEF[r.nueva.fac].nombre.toLowerCase()}`}: contesta en Vecinos.`); A.sonar('objetivo', 0.4); firmaCiu = ''; } // sale en «Tu ciudad pide», con sus botones
+        if (r.nueva) { if (tarjetaCerrada()) avisar(`Audiencia ${r.nueva.fac === 'clero' ? 'del clero' : `de los ${FAC.DEF[r.nueva.fac].nombre.toLowerCase()}`}: contesta en Vecinos.`); A.sonar('objetivo', 0.4); firmaCiu = ''; } // sale en «Tu ciudad pide», con sus botones
         if (r.caduca) { avisar(`📜 Dejaste esperar ${r.caduca.fac === 'clero' ? 'al clero: se enfada' : `a los ${FAC.DEF[r.caduca.fac].nombre.toLowerCase()}: se enfadan`}.`, 'mal'); firmaCiu = ''; }
         const fx = FAC.efectos(k); eco.prodMult = (eco.prodMult ?? 1) * (1 + fx.prod); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fx.animo; eco.ataqueMult = (eco.ataqueMult ?? 0) + fx.ataque; eco.comidaMult = (eco.comidaMult ?? 0) + fx.comida;
       }
