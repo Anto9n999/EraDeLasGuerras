@@ -5,6 +5,9 @@ describe('estados alterados del Rey', () => {
     expect(EA.zonaEn(10, 10, 1000)).toBe(1); expect(EA.zonaEn(-5, 10, 1000)).toBe(2); expect(EA.zonaEn(2000, 10, 1000)).toBe(3); expect(EA.zonaEn(10, -5, 1000)).toBe(4);
     expect(EA.efectoDeEnemigo('basilisco')).toBe('veneno');
     expect(EA.efectoDeEnemigo('dragon_rojo')).toBe('quemadura');
+    // el nombre manda sobre «dragón»: los de hielo congelan, el de tormenta da descargas y los demás siguen quemando
+    for (const t of ['dragon_hielo', 'sierpe_escarcha', 'fenix_escarcha', 'wyrm_escarcha']) expect(EA.efectoNatural(t, 'Un dragón que arde con llamas azules'), t).toBe('congelar');
+    expect(EA.efectoNatural('dragon_tormenta', 'Lanza rayos.')).toBe('rayo'); expect(EA.efectoNatural('dragon_fuego', 'Aliento de fuego.')).toBe('quemadura'); expect(EA.efectoNatural('dragon_albo', 'El dragón blanco del norte')).toBe('quemadura');
     expect(EA.ORDEN_ESTADOS).toContain(EA.efectoDeEnemigo('xyz'));
     expect(EA.PROB_ZONA[4]).toBeGreaterThan(EA.PROB_ZONA[2]);
   });

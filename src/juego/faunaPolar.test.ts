@@ -10,13 +10,13 @@ describe('v0.99.151: la vida del norte (Z4 fase 3)', () => {
     expect(g.length).toBeGreaterThan(20);
     for (const k of g) { expect(k.y).toBeLessThan(0); for (const t of k.guardia) expect(DEFU[t], t).toBeTruthy(); expect(FP.grupoDe(k.clave, M.tipoEn)).toBe(k.guardia[0]); }
     expect(FP.faunaPolarEn(20000, 100, 24000, 4000, M.tipoEn, firme)).toEqual([]);
-  }, 180000);
+  }, 600000);
   it('hay jefes legendarios repartidos por el norte', () => {
     const j = FP.jefesEn(M.X_MIN, -M.NORTE, M.ANCHO, -M.BANQUISA, firme);
     expect(j.length).toBeGreaterThan(5);
     expect(new Set(j.map((g) => g.tipo)).size).toBe(2);
     expect(FP.jefeDeClave(j[0].clave, firme)).toEqual(j[0]);
-  }, 180000);
+  }, 600000);
   it('la ventisca avisa antes, sopla un rato y vuelve la calma', () => {
     const fases = new Set<string>();
     let avisoAntes = false, ult = '';

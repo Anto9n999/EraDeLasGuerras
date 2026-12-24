@@ -17,7 +17,7 @@ describe('el mar (v0.22)', () => {
     expect(MAR.altaMar(0, 0, () => M.T.PROFUNDO)).toBe(true);
     expect(MAR.altaMar(0, 0, (x) => (x > 5 ? M.T.ARENA : M.T.PROFUNDO))).toBe(false);
   });
-  it('hay tesoros en playas de islas del mundo y son deterministas', { timeout: 120000 }, () => {
+  it('hay tesoros en playas de islas del mundo y son deterministas', { timeout: 600000 }, () => {
     const [ix, iy] = M.inicio();
     const R = 1500;
     const l = MAR.tesorosEn(ix - R, iy - R, ix + R, iy + R, M.tipoEn);

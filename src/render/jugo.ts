@@ -5,7 +5,7 @@ import type { Camara } from './mapa';
 import * as IC from './iconos';
 
 export interface Particula { x: number; y: number; vx: number; vy: number; g: number; vida: number; max: number; color: string; t: number; giro?: boolean }
-export interface Texto { x: number; y: number; vy: number; vida: number; max: number; texto: string; color: string; t: number; grande?: boolean }
+export interface Texto { x: number; y: number; vy: number; vida: number; max: number; texto: string; color: string; t: number; grande?: boolean; /** suma de oro del cartel «por descubrir» */ oro?: number; /** letra pequeña */ peque?: boolean }
 export interface Anillo { x: number; y: number; r: number; v: number; vida: number; max: number; color: string }
 
 export const estado = {
@@ -103,6 +103,12 @@ export function flotar(x: number, y: number, texto: string, color = '#fff3c4', g
   const max = grande ? 2.2 : 1.1;
   estado.textos.push({ x: x + (Math.random() - 0.5) * 0.3, y: yy, vy: grande ? -0.6 : -1.6, vida: max, max, texto, color, t: 0, grande });
 }
+/** «+12 oro por descubrir»: uno solo a la vez (si ya hay uno, se suma a él) y, en plena pelea, pequeño y bien por encima de los golpes */
+export function flotarOro(x: number, y: number, oro: number, pelea: boolean) {
+  if (!ajustes.textos) return; const o = estado.textos.find((q) => q.oro !== undefined);
+  if (o) { o.oro! += oro; o.texto = `+${o.oro} oro por descubrir`; o.vida = o.max; o.vy = 0; if (pelea && !o.peque) { o.peque = true; o.y = Math.min(o.y, y - 2.8); } return; }
+  estado.textos.push({ x, y: pelea ? y - 2.8 : y, vy: -0.8, vida: 1.4, max: 1.4, texto: `+${oro} oro por descubrir`, color: '#f0d890', t: 0, grande: false, oro, peque: pelea });
+}
 export function anillo(x: number, y: number, color = '#f2c230', radio = 3, dur = 0.5) {
   if (!ajustes.particulas) return;
   estado.anillos.push({ x, y, r: 0.2, v: radio / dur, vida: dur, max: dur, color });
@@ -174,7 +180,7 @@ export function dibujar(ctx: CanvasRenderingContext2D, cam: Camara, aPantalla: (
   for (const t of E.textos) {
     if (lejos && !t.grande) continue;
     const [x, y] = aPantalla(cam, t.x, t.y);
-    const base = (t.grande ? 26 : Math.max(11, Math.min(18, 8 + s * 0.35))) * dpr, k = rebote(t.t);
+    const base = (t.grande ? 26 : t.peque ? 11 : Math.max(11, Math.min(18, 8 + s * 0.35))) * dpr, k = rebote(t.t);
     ctx.globalAlpha = Math.min(1, t.vida / 0.35);
     ctx.font = `bold ${Math.round(base * k)}px monospace`;
     ctx.lineWidth = (t.grande ? 5 : 3) * dpr; ctx.strokeStyle = '#1a1208';

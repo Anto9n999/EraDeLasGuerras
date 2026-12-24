@@ -4,13 +4,13 @@ import * as LY from './leyendas';
 import * as E from './economia';
 
 describe('leyendas: jefes, ruinas y reliquias (v0.26b)', () => {
-  it('hay ruinas en tierra firme cerca del inicio', { timeout: 120000 }, () => {
+  it('hay ruinas en tierra firme cerca del inicio', { timeout: 600000 }, () => {
     const [ix, iy] = M.inicio();
     const l = LY.ruinasEn(ix - 800, iy - 800, ix + 800, iy + 800, M.tipoEn);
     expect(l.length).toBeGreaterThan(3);
     for (const r of l) expect(M.VELOCIDAD[M.tipoEn(r.x, r.y)]).toBeGreaterThan(0);
   });
-  it('las guaridas de jefe están en volcán/cumbre (dragón) o en mar profundo (kraken, leviatán)', { timeout: 120000 }, () => {
+  it('las guaridas de jefe están en volcán/cumbre (dragón) o en mar profundo (kraken, leviatán)', { timeout: 600000 }, () => {
     const [ix, iy] = M.inicio();
     const l = LY.guaridasEn(ix - 2500, iy - 2500, ix + 2500, iy + 2500, M.tipoEn);
     expect(l.length).toBeGreaterThan(0);

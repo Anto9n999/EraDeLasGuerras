@@ -1,14 +1,16 @@
 // FIGURAS: monturas y sus jinetes (raptores, lagartos, caballos, osos y lobos), con la zancada de verdad.
 import { tono } from '../criaturas';
-import { Lapiz, codo, type V2 } from './lapiz';
+import { Lapiz, ZF, codo, type V2 } from './lapiz';
 import { pose, type Pose } from './poses';
 import { MANEJO } from './armas';
 import { cuerpo as persona, type Traje } from './humano';
+import { pintar as bruto, type Bruto } from './bruto';
+import { conEscala } from './lapiz';
 import { cuerpo as saurio, type TrajeSaurio } from './saurio';
 import type { Anim } from '../animar';
 
-export interface Bicho { clase: 'raptor' | 'lagarto' | 'caballo' | 'oso' | 'lobo' | 'tricornio'; piel: string; vientre: string; ojo?: string; cresta?: string; rayas?: boolean; /** gualdrapa o silla */ silla?: string; borde?: string; /** testera de metal */ testera?: string }
-export interface TrajeMontado { bicho: Bicho; jinete?: Traje; saurio?: TrajeSaurio }
+export interface Bicho { clase: 'raptor' | 'lagarto' | 'caballo' | 'oso' | 'lobo' | 'tricornio'; piel: string; vientre: string; ojo?: string; cresta?: string; rayas?: boolean; /** gualdrapa o silla */ silla?: string; borde?: string; /** testera de metal */ testera?: string; /** cuernos curvos (cabras y carneros), en las monturas de casco */ cuernos?: string; lana?: boolean }
+export interface TrajeMontado { bicho: Bicho; jinete?: Traje; saurio?: TrajeSaurio; bruto?: Bruto; /** tamaño (1 = caballo) */ escala?: number }
 export const WM = 50, HM = 29;
 const U = 1 / 3, G = '#efe4c8';
 interface Paso { dy: number; dx: number; cab: V2; boca: boolean; pies: V2[]; cola: number; ko: boolean; cierra: boolean }
@@ -24,11 +26,12 @@ function paso(a: Anim, i: number, bipedo: boolean): Paso {
   else { const e = Math.floor(i); if (e === 0) { q.dx = -1; q.dy = -0.7; q.cab = [-1, 0.6]; } else if (e < 3) { q.dx = 1.6; q.cab = [1.3, -0.9]; q.boca = true; q.pies = bipedo ? [[-3, 0], [2.6, 0]] : [[-5, 0], [-4.2, 0], [4.4, 0.4], [5.6, 0]]; } else q.dx = 0.6; }
   return q;
 }
-export function dibujarMontado(t: TrajeMontado, a: Anim, i: number): HTMLCanvasElement {
+export const dibujarMontado = (t: TrajeMontado, a: Anim, i: number) => conEscala(t.escala ?? 1, ZF, () => montar(t, a, i));
+function montar(t: TrajeMontado, a: Anim, i: number): HTMLCanvasElement {
   const l = new Lapiz(WM, HM), b = t.bicho, bip = b.clase === 'raptor', S = paso(a, i, bip); (bip ? raptor : cuadrupedo)(l, b, S);
-  if ((t.jinete || t.saurio) && !S.ko) {
-    const mj = MANEJO[(t.jinete ?? t.saurio!).arma], P0 = pose(a === 'andar' ? 'reposo' : a, a === 'andar' ? 0 : a === 'muerte' ? 0 : i, mj), P: Pose = { ...P0, baja: 0, incl: P0.incl * 0.55 + (a === 'andar' ? 0.35 : 0), vuelo: a === 'andar' ? 1.1 : P0.vuelo };
-    l.dx = (bip ? -1.1 : -0.6) + S.dx; l.dy = (bip ? 4.6 : b.clase === 'caballo' ? 5.1 : 4.9) + S.dy; l.capa = 8; if (t.jinete) persona(l, t.jinete, P, true); else saurio(l, t.saurio!, P, a, i, true); l.capa = 0;
+  if ((t.jinete || t.saurio || t.bruto) && !S.ko) {
+    const mj = MANEJO[(t.jinete ?? t.saurio ?? t.bruto!).arma], P0 = pose(a === 'andar' ? 'reposo' : a, a === 'andar' ? 0 : a === 'muerte' ? 0 : i, mj), P: Pose = { ...P0, baja: 0, incl: P0.incl * 0.55 + (a === 'andar' ? 0.35 : 0), vuelo: a === 'andar' ? 1.1 : P0.vuelo };
+    l.dx = (bip ? -1.1 : -0.6) + S.dx; l.dy = (bip ? 4.6 : b.clase === 'caballo' ? 5.1 : 4.9) + S.dy; l.capa = 8; if (t.jinete) persona(l, t.jinete, P, true); else if (t.bruto) bruto(l, t.bruto, P, a, i); else saurio(l, t.saurio!, P, a, i, true); l.capa = 0;
   }
   return l.acabar();
 }
@@ -58,7 +61,7 @@ function silla(l: Lapiz, b: Bicho, X: number, y: number, r: number, x0: number) 
   if (!b.silla) return; for (const k of [-1, 0, 1]) l.cap(x0 + k * 1.1 + X, y + 0.1, r * 0.62, x0 + k * 1.25 + X, y - 3, 0.95, k ? b.silla : tono(b.silla, 0.05), 2.3); l.cap(x0 - 1.7 + X, y - 3.6, 0.42, x0 + 1.7 + X, y - 3.6, 0.42, b.borde ?? '#e0b040', 3.2);
 }
 function cuadrupedo(l: Lapiz, b: Bicho, S: Paso) {
-  const C = b.piel, o = tono(C, -0.24), V = b.vientre, K = b.clase, pelo = K === 'oso' || K === 'lobo', liso = K === 'caballo', tex = { textura: pelo ? 'pelo' as const : liso ? 'liso' as const : 'escama' as const, suave: 1.4 }, X = S.dx, Y = S.dy, g = !liso, r = K === 'oso' ? 3 : K === 'tricornio' ? 3 : 2.45, cr = b.cresta ?? tono(C, -0.4);
+  const C = b.piel, o = tono(C, -0.24), V = b.vientre, K = b.clase, pelo = K === 'oso' || K === 'lobo', liso = K === 'caballo', tex = { textura: b.lana ? 'lana' as const : pelo ? 'pelo' as const : liso ? 'liso' as const : 'escama' as const, suave: 1.4 }, X = S.dx, Y = S.dy, g = !liso, r = K === 'oso' ? 3 : K === 'tricornio' ? 3 : 2.45, cr = b.cresta ?? tono(C, -0.4);
   const gr: V2 = [-3.4 + X, 7.4 + Y], ho: V2 = [3 + X, (K === 'oso' ? 7.6 : 7.7) + Y], z = 1.2, p1 = K === 'oso' ? 1.75 : liso ? 1.45 : 1.55;
   if (liso) l.curva([[gr[0] - 1.8, gr[1] + 1.2], [-7.4 + X, 7.4 + Y], [-7.6 + X + S.cola, 2.8 + Y]], 0.8, 0.9, cr, -0.4, { textura: 'pelo' }, 9); else if (K === 'lobo') l.curva([[gr[0] - 1.6, gr[1] + 0.8], [-7.6 + X, 7.6 + Y], [-10 + X, 9 + Y + S.cola]], 0.9, 1.1, C, -0.4, tex, 9); else if (K !== 'oso') l.curva([[gr[0] - 1, gr[1] + 0.2], [-7.6 + X, 6 + Y], [-12.4 + X, 4.4 + Y + S.cola]], 1.7, 0.3, C, -0.4, tex, 12);
   patas(l, [gr[0] + 0.9, gr[1] - 0.8], S.pies[1], o, -1.7, p1, 1, g); patas(l, [ho[0] + 0.7, ho[1] - 1], S.pies[3], o, -1.7, p1 * 0.92, -0.35, g);
@@ -69,6 +72,8 @@ function cuadrupedo(l: Lapiz, b: Bicho, S: Paso) {
   if (liso) { // caballo: cabeza larga, crin y orejas
     for (let k = 0; k < 7; k++) { const f = k / 6; l.bola(x - 1 - f * 2.7, y + 1.5 - f * 3.4, 0.85, k % 2 ? cr : tono(cr, 0.12), 0.9, { textura: 'pelo' }); }
     l.cap(x, y, 1.5, x + 2.9, y - 2, 0.95, C, z); l.cap(x + 2.7, y - 1.9, 1, x + 3.3, y - 2.5, 0.85, tono(C, -0.14), z + 0.2); for (const q of [-0.3, 0.6]) l.tri([x + q - 0.5, y + 1.1], [x + q + 0.5, y + 1.1], [x + q + 0.1, y + 2.9], q > 0 ? o : C, z + (q > 0 ? -0.3 : 0.6), 0.3);
+    if (b.cuernos) for (const s of [0, 1]) l.curva([[x + 0.2 - s * 0.5, y + 1.1], [x - 0.4, y + 3.8], [x - 2.8, y + 4], [x - 3.2, y + 1.8]], 0.72, 0.15, s ? tono(b.cuernos, -0.2) : b.cuernos, z + (s ? -0.7 : 1.4), {}, 12);
+    if (b.cuernos) l.curva([[x + 2.4, y - 2.8], [x + 2.2, y - 4], [x + 1.6, y - 4.8]], 0.5, 0.12, cr, z + 0.3, { textura: 'pelo' }, 6);
     if (b.testera) { l.cap(x + 0.5, y + 0.7, 0.85, x + 2.9, y - 1, 0.65, b.testera, z + 1.1); l.tri([x + 0.6, y + 1.3], [x + 1.4, y + 1], [x + 1.7, y + 3], b.testera, z + 1.2, 0.5); }
     ojo(l, x + 0.6, y + 0.2, b.ojo ?? '#4a2c18', S.cierra, C); l.px((p) => { p(x + 3.5, y - 2, '#1a120c', U, U); p(x + 2.4, y - 2.7, '#1a120c', 1.34, U); p(x + 1.5, y + 0.2, '#6a3a20', U, 2); p(x - 1, y - 1.2, '#6a3a20', 2.6, U); });
   } else if (pelo) { const os = K === 'oso';

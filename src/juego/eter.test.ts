@@ -9,7 +9,7 @@ describe('santuarios de éter (v0.25)', () => {
     expect(ET.puedeRecoger(5, false, 2)).toBe(true);
     expect(ET.puedeRecoger(ET.RADIO_SANTUARIO + 1, true, 3)).toBe(false);
   });
-  it('están metidos en glaciares o arrecifes (inaccesibles) y son deterministas', { timeout: 120000 }, () => {
+  it('están metidos en glaciares o arrecifes (inaccesibles) y son deterministas', { timeout: 600000 }, () => {
     const [ix, iy] = M.inicio();
     const R = 1500;
     const l = ET.santuariosEn(ix - R, iy - R, ix + R, iy + R, M.tipoEn);

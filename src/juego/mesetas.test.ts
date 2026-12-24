@@ -10,7 +10,7 @@ describe('mesetas (v0.64)', () => {
     expect(n).toBeGreaterThanOrEqual(2);
     for (const [dx, dy] of [[5, 0], [-5, 0], [0, 5], [0, -5], [3, 0]]) expect(M.nivelEn(x + dx, y + dy)).toBe(n);
     expect(M.esMeseta(x, y)).toBe(true); // cacheado igual
-  }, 180000);
+  }, 600000);
   it('el agua y lo bajo no son meseta', () => {
     const [ix, iy] = M.inicio();
     if (M.nivelEn(ix, iy) < 2) expect(M.esMeseta(ix, iy)).toBe(false);

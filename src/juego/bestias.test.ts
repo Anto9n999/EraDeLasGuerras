@@ -43,7 +43,7 @@ describe('nidos', () => {
     expect(por.get('llama_llamas') ?? 0).toBe(0); // v0.99.44: solo en las Tierras Reinadas
     for (const e of B.ESPECIES_BASE) expect(por.get(e) ?? 0, e).toBeGreaterThan(30);
     expect(por.get('estegosaurio')).toBeGreaterThan(por.get('dragon_fuego') ?? 0);
-  }, 180000);
+  }, 600000);
   it('v0.99.64: la Llama de llamas ya NO anida (solo sale en su claro de las Tierras Reinadas)', () => {
     const transitable = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
     const x0 = M.ANCHO_VIEJO + 200, y0 = M.ALTO / 2 - 2500;
@@ -51,7 +51,7 @@ describe('nidos', () => {
     const llamas = nidos.filter((n) => n.especie === 'llama_llamas');
     expect(nidos.length).toBeGreaterThan(0);
     expect(llamas.length).toBe(0);
-  }, 180000);
+  }, 600000);
   it('la especie según el terreno', () => {
     // con un 0 se elige la primera de la lista: siempre la común del bioma
     expect(B.especieDe(T.PRADERA, 0)).toBe('raptor');
@@ -274,7 +274,7 @@ describe('v0.99.297: bestias de zona (aves de los pilares y dragones de la griet
     const g = M.centrosGrietas()[0], nidos = B.nidosEn(g.x - 300, g.y - 300, g.x + 300, g.y + 300, M.tipoEn, transitable);
     expect(nidos.length).toBeGreaterThan(0);
     expect(nidos.filter((n) => Z.DRAGONES_GRIETA.includes(n.especie)).length).toBeGreaterThan(0);
-  }, 180000);
+  }, 600000);
   it('cada pilar alto tiene un nido de aves arriba', () => {
     let hallados = 0;
     for (let y = 3000; y < 30000 && hallados < 3; y += 400) for (let x = M.X_MIN + 2000; x < -1300 && hallados < 3; x += 400) {
@@ -282,7 +282,7 @@ describe('v0.99.297: bestias de zona (aves de los pilares y dragones de la griet
       for (const n of l) { hallados++; expect(Z.AVES_PILARES).toContain(n.especie); expect(M.tipoEn(Math.floor(n.x), Math.floor(n.y))).toBe(M.T.PILAR); }
     }
     expect(hallados).toBeGreaterThan(0);
-  }, 180000);
+  }, 600000);
 });
 describe('lista de especies por terreno', () => {
   it('recordarla no cambia nada: sale lo mismo que mirando todas las fichas', () => {

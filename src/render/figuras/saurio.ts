@@ -11,6 +11,7 @@ export interface TrajeSaurio {
   piel: string; vientre: string; ojo: string; cresta: Cresta; crestaCol?: string; /** corpulencia (1 = normal) */ cuerpo?: number; /** hocico: corto 0,8 … largo 1,3 */ morro?: number;
   equipo: Equipo; tela: string; metal?: string; casco?: 'craneo' | 'hierro' | 'venda' | 'corona' | 'gafas' | 'capucha'; pintura?: string; collar?: string; hombrera?: string; capa?: string; rayas?: boolean;
   arma: Arma; hoja?: string; luz?: string; escudo?: Escudo; escudoCol?: string; escudoBorde?: string; espalda?: 'escala' | 'tanque' | 'carcaj' | 'estandarte'; espaldaCol?: string; alas?: string;
+  /** piezas propias (el Rey Saurio) */ extra?: (l: Lapiz, P: Pose, cad: V2, pec: V2, cab: V2) => void;
 }
 export const W = 42, H = 22;
 const U = 1 / 3, HUESO = '#efe4c8';
@@ -64,7 +65,7 @@ export function cuerpo(l: Lapiz, t: TrajeSaurio, P: Pose, a: Anim, i: number, se
   const otra: V2 = t.escudo && !dos ? [P.otra[0] + 0.2, P.otra[1] + 0.4] : [P.otra[0] + (dos ? 0.8 : 0), P.otra[1]]; br([pec[0] - 1.35, pec[1] - 0.2], otra, 1.7, false); garra(otra);
   if (t.hombrera) { l.bola(pec[0] - 1.5, pec[1] + 0.2, 1.5, t.hombrera, 2.1); for (const [x, y] of [[-2.4, 1.2], [-1.4, 1.6]]) l.tri([pec[0] + x - 0.5, pec[1] + y - 0.4], [pec[0] + x + 0.5, pec[1] + y - 0.2], [pec[0] + x * 1.25, pec[1] + y + 1.3], HUESO, 3.6, 0.4); }
   if (t.escudo) escudo(l, t.escudo, dos ? [pec[0] - 2.6, pec[1] - 2.6] : [otra[0] - 0.2, otra[1]], t.escudoCol ?? '#8a5e34', t.escudoBorde ?? '#5a3a20');
-  cabeza(l, t, cab, P, cr, met, osc);
+  cabeza(l, t, cab, P, cr, met, osc); t.extra?.(l, P, cad, pec, cab);
 }
 function cabeza(l: Lapiz, t: TrajeSaurio, [x, y]: V2, P: Pose, cr: string, met: string, osc: string) {
   const C = t.piel, L = 3 * (t.morro ?? 1), z = 1.4, abre = P.grito ? 0.95 : 0.15, esc = { textura: 'escama' as const, suave: 0.8 };

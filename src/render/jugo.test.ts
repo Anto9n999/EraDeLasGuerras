@@ -17,6 +17,10 @@ describe('v0.94 jugo', () => {
     expect(JG.estado.particulas.length).toBe(0);
     expect(JG.estado.textos.length).toBe(0);
   });
+  it('el oro por descubrir sale una sola vez, sumado, y en pelea más arriba y pequeño', () => {
+    JG.estado.textos.length = 0; for (let i = 0; i < 4; i++) JG.flotarOro(5, 5, 6, false); expect(JG.estado.textos.map((t) => t.texto)).toEqual(['+24 oro por descubrir']);
+    JG.flotarOro(5, 5, 6, true); expect(JG.estado.textos.length).toBe(1); expect(JG.estado.textos[0].y).toBeLessThan(3); expect(JG.estado.textos[0].peque).toBe(true); JG.estado.textos.length = 0;
+  });
   it('los carteles grandes del mismo sitio salen de uno en uno y sin repetirse', () => {
     JG.estado.textos.length = 0; for (const t of ['A', 'B', 'B', 'C']) JG.flotar(5, 5, t, '#fff', true); JG.flotar(60, 5, 'LEJOS', '#fff', true); JG.flotar(5, 5, '-7');
     const vistos = new Set<string>(); let max = 0;
