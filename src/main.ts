@@ -8305,9 +8305,10 @@ function cartaHito(hs: SAB.Hito[]) {
     });
   }
   const u = hs[hs.length - 1], eds = hs.flatMap((h) => h.eds).map((id) => SAB.NODO_S[id].ref as TipoEd), pts = hs.reduce((a, h) => a + SAB.puntosHito(h), 0), ver = eds.slice(-8);
-  el.innerHTML = `<button class="ch-x" title="Cerrar">x</button><small>${u.pob} habitantes</small><h3>${esc(u.nombre)}</h3>
+  el.innerHTML = `<button class="ch-x" title="Cerrar">x</button><div class="ch-cab"><img src="${IC.urlIcono('casas') ?? ''}" alt=""><h3>${esc(u.nombre)}</h3></div>
+    <div class="ch-pts"><span><img src="${IC.urlIcono('gente') ?? ''}" alt="">${u.pob} habitantes</span>${pts ? `<span class="oro"><img src="${IC.urlIcono('libro') ?? ''}" alt="">+${pts} de saber</span>` : ''}</div>
     <div class="ch-eds">${ver.map((t) => `<button data-hito-ed="${t}" title="${esc(E.DEF[t].desc)}"><img src="${fotoEd(t)}" alt=""><b>${esc(E.DEF[t].nombre)}</b></button>`).join('')}</div>
-    <p>${eds.length > ver.length ? `Y ${eds.length - ver.length} más en el menú de construir. ` : ''}${pts ? `Ganas ${pts} ${pts > 1 ? 'puntos' : 'punto'} de saber.` : 'Toca uno para construirlo.'}</p>`;
+    <p>${eds.length > ver.length ? `Y ${eds.length - ver.length} más en el menú de construir. ` : ''}${ver.length ? `Toca ${ver.length > 1 ? 'uno' : 'el dibujo'} para construirlo.` : ''}</p>`;
   el.classList.remove('fuera'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   clearTimeout(cartaHitoT); cartaHitoT = window.setTimeout(() => el!.classList.add('fuera'), 14000);
   A.sonar('victoria'); JG.confeti(estado.ciudad!.x, estado.ciudad!.y - 1.5, 40);
@@ -17935,11 +17936,12 @@ function abrirEscenaSaga(id: SG.IdSaga, titulo: string, lineas: SG.Linea[], fin:
 function pintarEscenaSaga() {
   const d = document.getElementById('dlg-saga'), e = escSaga; if (!d || !e) return;
   const l = e.lineas[Math.min(e.i, e.lineas.length - 1)], ult = e.i >= e.lineas.length - 1, elegir = ult && !!e.opciones && e.op === undefined, img = l && l.q !== 'nar' ? urlSaga(l.q) : '';
-  const cuesta = (o: SG.Opcion) => (o.coste ? ` <small>(${Object.entries(o.coste).map(([k, v]) => `${v} de ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(', ')})</small>` : '');
+  const cuesta = (o: SG.Opcion) => (o.coste ? `<span class="op-c">${costeHtml(o.coste)}</span>` : '');
+  const pasos = e.lineas.length > 1 ? `<span class="cine-pts" aria-hidden="true">${e.lineas.map((_, i) => `<i class="${i < e.i ? 'si' : i === e.i ? 'ya' : ''}"></i>`).join('')}</span>` : '';
   // v0.99.435: a pantalla completa; el lienzo se conserva entre frase y frase (la escena no parpadea) y solo cambia el recuadro de abajo
   if (!d.querySelector('.saga-lam')) d.innerHTML = htmlCine(`<canvas class="saga-lam" width="${LSG.W}" height="${LSG.H}"></canvas>`, '');
-  d.querySelector('.cine-in')!.innerHTML = `${img ? `<img class="retr" src="${img}" alt="">` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
-    ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}>${i + 1}. ${esc(o.texto)}${cuesta(o)}</button>`).join('') : `<div class="bot"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
+  d.querySelector('.cine-in')!.innerHTML = `${img ? `<img class="retr" src="${img}" alt="">` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}${pasos}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
+    ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}><i class="op-n">${i + 1}</i><span>${esc(o.texto)}</span>${cuesta(o)}</button>`).join('') : `<div class="bot"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
   pintarLaminaSaga();
 }
 /** v0.99.377: ilustración animada del capítulo, encima del texto. */
@@ -19466,6 +19468,9 @@ function contextoPista(): PI.CtxPista {
     murallas: eco.muros?.length ?? 0, reliquias: eco.reliquias?.length ?? 0, madera: eco.rec.madera,
   };
 }
+/** El dibujo de cada consejo: un icono o, con «ed:», la foto del edificio. */
+const DIBUJO_TUT: Record<string, string> = { mover: 'mapa', elegir: 'alfiler', fundar: 'castillo', recursos: 'moneda', calle: 'mapa', caminos: 'mapa', construir: 'martillo', casa: 'ed:casa', colocar: 'ed:casa', panel: 'ojo', granja: 'ed:granja', trabajadores: 'obrero', aserradero: 'ed:aserradero', fin: 'estrella',
+  vista: 'ojo', mochila: 'mochila', ciudadanos: 'gente', rey: 'corona', imperios: 'bandera', hambre: 'pan', parados: 'obrero', sintecho: 'casa', horda: 'espadas', fuego: 'fuego', animo: 'enfadado', muralla: 'ladrillos', castillo: 'castillo', era: 'engranaje', llama: 'fuego', barda: 'escudo', noble: 'daga', reliquia: 'gema', madera: 'tronco', corona: 'corona' };
 function actualizarTutorial() {
   const caja = $('tut');
   if (enInicio || !$('dlg-cuenta').hidden || !$('dlg-opciones').hidden || !$('dlg-ayuda').hidden) { caja.hidden = true; return; }
@@ -19489,7 +19494,8 @@ function actualizarTutorial() {
   if (p.id !== tutPasoMostrado) {
     tutPasoMostrado = p.id; A.sonar('clic', 0.4);
     const n = TU.nucleoTerminado(tu) ? '' : `Paso ${tu.paso + 1} de ${TU.NUCLEO.length}`;
-    $('tut-titulo').textContent = p.titulo; $('tut-n').textContent = n;
+    $('tut-titulo').textContent = IC.quitarEmojis(p.titulo).trim(); $('tut-n').innerHTML = n && `<span class="tut-pts" title="${n}">${TU.NUCLEO.map((_, i) => `<i class="${i < tu.paso ? 'si' : i === tu.paso ? 'ya' : ''}"></i>`).join('')}</span>`;
+    const d = DIBUJO_TUT[p.id.replace('p:', '')] ?? 'libro'; $<HTMLImageElement>('tut-ico').src = d.startsWith('ed:') ? fotoEd(d.slice(3) as TipoEd) : IC.urlIcono(d) ?? ''; $('tut-ico').classList.toggle('foto', d.startsWith('ed:'));
     $('tut-ok').textContent = p.id === 'fin' ? '¡A jugar!' : 'Entendido';
     $('tut-saltar').textContent = TU.nucleoTerminado(tu) ? 'Ocultar consejos' : 'Saltar tutorial';
   }

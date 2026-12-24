@@ -2,7 +2,7 @@
    Idea: lo importante arriba (reino, recursos, amenaza), las acciones abajo en una barra con su tecla,
    paneles a los lados, avisos apilados en el centro. Latón y madera oscura, letras grandes y legibles. */
 /* v0.99.437: en Pixelify Sans el 2 y el 6 se leen como un 8: las cifras van en una letra clara también en los títulos */
-@font-face { font-family: 'Cifras claras'; src: local('Segoe UI Semibold'), local('SegoeUI-SemiBold'), local('Roboto Medium'), local('Roboto'), local('Helvetica Neue'), local('Arial'); unicode-range: U+30-39; }
+@font-face { font-family: 'Cifras claras'; src: local('Segoe UI Semibold'), local('SegoeUI-SemiBold'), local('Roboto Medium'), local('Roboto'), local('Helvetica Neue'), local('Arial'), local('Liberation Sans'), local('DejaVu Sans Bold'), local('DejaVu Sans'); unicode-range: U+30-39; }
 :root {
   --latón: #e8b84e;
   --latón-osc: #8a6420;
