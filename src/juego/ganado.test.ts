@@ -53,4 +53,11 @@ describe('v0.99.64 Llama de llamas: sin nidos y en un solo claro', () => {
     expect(g.x).toBeGreaterThan(32768);
     expect(tipoEn(Math.floor(g.x), Math.floor(g.y))).toBe(T.CRISTALES);
   });
+  it('E052: buscada a ratos sale la misma, sin pararse en cada llamada', () => {
+    const g = B.guaridaLlama(tipoEn)!; B.olvidarGuarida();
+    let h: typeof g | null = null, n = 0, peor = 0;
+    while (!h && n < 20000) { let q = 0; h = B.guaridaLlama((x, y) => { q++; return tipoEn(x, y); }, 0); peor = Math.max(peor, q); n++; }
+    expect(h).toEqual(g); expect(n).toBeGreaterThan(1); expect(peor).toBeLessThanOrEqual(52);
+    const m = B.marcaGuarida(g); expect(Math.hypot(m.x - g.x, m.y - g.y)).toBeLessThan(180);
+  });
 });

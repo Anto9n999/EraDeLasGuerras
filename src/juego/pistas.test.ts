@@ -26,6 +26,7 @@ describe('consejos contextuales', () => {
   });
   it('avisa de la Llama de llamas y de la horda sin tropas', () => {
     expect(PI.elegir(PI.nuevo(), { ...base, faltaLlama: true }, 100)!.id).toBe('llama');
+    expect(PI.PISTAS.find((p) => p.id === 'llama')!.texto(base)).toContain('Claro de las Llamas Rosas'); // E051: el mismo sitio que dice la Biblioteca
     expect(PI.elegir(PI.nuevo(), { ...base, hordaEn: 40, soldados: 0 }, 100)!.texto({ ...base, hordaEn: 40, soldados: 0 })).toContain('no tienes soldados');
   });
   it('todos los ids son distintos', () => {

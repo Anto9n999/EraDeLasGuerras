@@ -197,12 +197,17 @@ export const INTENTO_LLAMA = 75;
 export const PROB_LLAMA = 0.3;
 const SEMILLA_GUARIDA = { x: 32768 + 14000, y: 13500 };
 let guaridaCache: { x: number; y: number } | null | undefined;
+/** por dónde va la búsqueda (vuelta r, paso k): se hace a ratos para no parar el juego */
+let guaridaR = 0, guaridaK = 0;
 /** El único sitio del mundo donde vive la Llama de llamas: el primer campo de cristales (rodeado de cristales o bosque
- *  arcano) que sale al buscar en espiral desde un punto fijo del corazón de las Tierras Reinadas. Igual para todos. */
-export function guaridaLlama(tipoEn: (x: number, y: number) => number): { x: number; y: number } | null {
+ *  arcano) que sale al buscar en espiral desde un punto fijo del corazón de las Tierras Reinadas. Igual para todos.
+ *  Con `ms`, busca como mucho ese rato (al menos un punto) y sigue en la próxima llamada: mientras tanto devuelve null. */
+export function guaridaLlama(tipoEn: (x: number, y: number) => number, ms = Infinity): { x: number; y: number } | null {
   if (guaridaCache !== undefined) return guaridaCache;
   const ok = (t: number) => t === T.CRISTALES || t === T.BOSQUE_ARCANO;
-  for (let r = 0; r < 120; r++) for (let k = 0; k < Math.max(1, r * 6); k++) {
+  const fin = ms === Infinity ? Infinity : performance.now() + ms; let hechos = 0;
+  for (let r = guaridaR; r < 120; r++) for (let k = r === guaridaR ? guaridaK : 0; k < Math.max(1, r * 6); k++) {
+    if (hechos++ && fin !== Infinity && performance.now() > fin) { guaridaR = r; guaridaK = k; return null; }
     const a = (k / Math.max(1, r * 6)) * Math.PI * 2, x = Math.round(SEMILLA_GUARIDA.x + Math.cos(a) * r * 48), y = Math.round(SEMILLA_GUARIDA.y + Math.sin(a) * r * 48);
     if (tipoEn(x, y) !== T.CRISTALES) continue;
     let n = 0;
@@ -211,6 +216,10 @@ export function guaridaLlama(tipoEn: (x: number, y: number) => number): { x: num
   }
   return (guaridaCache = null);
 }
+/** Dónde se marca en el mapa: cerca, pero no en el sitio exacto (hay que buscarlo por allí). */
+export const marcaGuarida = (g: { x: number; y: number }) => ({ x: Math.round(g.x / 240) * 240, y: Math.round(g.y / 240) * 240 });
+/** Para las pruebas: empezar la búsqueda de cero. */
+export function olvidarGuarida() { guaridaCache = undefined; guaridaR = guaridaK = 0; }
 /** Peso total de un terreno: con poco peso (solo dragones, por ejemplo) hay muy pocos nidos. */
 export const pesoTerreno = (tipo: number) => { let p = pesoDe.get(tipo); if (p === undefined) pesoDe.set(tipo, (p = especiesDe(tipo).reduce((a, e) => a + DEFE[e].peso, 0))); return p; };
 /** Especie que anida en una casilla de cierto tipo según un número al azar en [0,1) (o null). */

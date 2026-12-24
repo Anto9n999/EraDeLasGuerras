@@ -6989,7 +6989,7 @@ function pinsMapaRey(x0: number, y0: number, dentro: (x: number, y: number) => b
   for (const v of todasVecinas()) if (dentro(v.x, v.y)) pins.push([v.x, v.y, '#3f6ea8', v.nombre]);
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (dentro(cp.x, cp.y) && visto(cp.x, cp.y)) pins.push([cp.x, cp.y, '#8a4aa0', d.nombre]); }
   for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0 && dentro(b.x, b.y)) pins.push([b.x + 1, b.y + 1, '#d8903a', 'Colonia']);
-  { const l = lugarFlecha(); if (l && dentro(l.x, l.y)) pins.push([l.x, l.y, '#f2c230', l.nombre]); const sl = lugarSaga(); if (sl && dentro(sl.x, sl.y)) pins.push([sl.x, sl.y, '#7fd8ff', sl.nombre]); }
+  { const l = lugarFlecha(); if (l && dentro(l.x, l.y)) pins.push([l.x, l.y, '#f2c230', l.nombre]); const sl = lugarSaga(); if (sl && dentro(sl.x, sl.y)) pins.push([sl.x, sl.y, '#7fd8ff', sl.nombre]); const ll = lugarLlama(); if (ll && dentro(ll.x, ll.y)) pins.push([ll.x, ll.y, '#ff7ac0', ll.nombre]); }
   if (estado.ciudad && dentro(estado.ciudad.x, estado.ciudad.y)) pins.push([estado.ciudad.x, estado.ciudad.y, '#b8322e', estado.ciudad.nombre]);
   return pins.sort((a, b) => (a[3] ? 1 : 0) - (b[3] ? 1 : 0));
 }
@@ -7033,6 +7033,7 @@ function dibujarMinimapa() {
   for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (visto(cp.x, cp.y) && cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
   { const l = lugarSaga(); if (l && l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#7fd8ff'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } // v0.99.376
+  { const l = lugarLlama(); if (l && l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#ff7ac0'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } // E051
   { const l = lugarFlecha(); if (l) { if (l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#ffd24a'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } } // v0.99.117
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) if (visto(o.vx, o.vy)) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
@@ -10764,7 +10765,7 @@ function dibujar() {
   dibujarTactica();
   dibujarMira();
   flechasHorda();
-  hudInfiltracion(); flechaHistoria(); flechaSaga();
+  hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama();
   dibujarConvoy(); // v0.99.162
   marca('efectos'); dibujarClima(); marca('clima');
   // fantasma del edificio a colocar
@@ -11095,7 +11096,7 @@ function dibujar3D(dt: number) {
   dibujarNumerosInfo(); dibujarCaenArboles(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
+  dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd();
   marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
   if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
   cam.s = sReal;
@@ -11145,7 +11146,7 @@ function dibujarLejos3D() {
   if (s >= 5) for (const q of lugs) if (q.rot && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -50 && x < cam.W + 200 && y < cam.H + 200) q.rot(x, y - (q.alto / 48) * 0.62 * v.cam.agr * v.cam.k - 8 * dpr); }
   for (const q of ajenas) rotuloCapital(q);
   dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarClima(); barraEd();
+  dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd();
   if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
   nombresMapa(); marcoSitio(46 * dpr); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
 }
@@ -18383,6 +18384,20 @@ function efectosCombate(dt: number) {
 /** Flecha en el borde de la pantalla hacia la horda cuando no se ve. */
 /** v0.99.117: flecha dorada hacia la batalla o guarnición de la historia activa. */
 /** v0.99.376: flecha azul hacia la aventura que sigues (la dorada es la historia principal). */
+/** E051: si ya solo falta la Llama de llamas, hacia dónde queda su claro (marca aproximada: el sitio exacto hay que buscarlo). */
+let llamaT = -1e9, llamaMarca: { x: number; y: number; nombre: string } | null = null;
+function lugarLlama() {
+  const t = performance.now(); if (t - llamaT < 1000) return llamaMarca;
+  llamaT = t; llamaMarca = null;
+  if (!estado.ciudad || E.eraDe(estado.eco) !== 4 || !E.motivoNoEra(estado.eco, estado.ciudad)?.includes('Llama')) return null;
+  const g = B.guaridaLlama(tipoP, 4); if (!g) { llamaT = t - 1000; return null; } // aún buscando: sigue en el próximo fotograma
+  return (llamaMarca = { ...B.marcaGuarida(g), nombre: 'Claro de las Llamas (por aquí)' });
+}
+function flechaLlama() {
+  const l = lugarLlama(); if (!l) return;
+  const [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr;
+  if (x > m && y > m && x < cam.W - m && y < cam.H - m) rotulo(l.nombre, x, y, 13, '#ffb8e0'); else flechaBorde(l, x, y, m, '#ff7ac0', '#ffb8e0');
+}
 function flechaSaga() {
   const l = lugarSaga(); if (!l || !estado.ciudad) return;
   const [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr; if (x > m && y > m && x < cam.W - m && y < cam.H - m) return;
