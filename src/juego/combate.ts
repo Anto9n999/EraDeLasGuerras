@@ -4,6 +4,7 @@ import * as INS from './instruccion';
 import { FICHAS_ZONA } from './bestiasZona';
 import * as AE from './armasEnemigas';
 import { buscarRuta, lineaLibre } from './ruta';
+import { topeDe } from './andar';
 // Ejército, campamentos de saurios, hordas y bestias salvajes. Combate automático: cada unidad busca al enemigo más
 // cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
@@ -396,7 +397,7 @@ export interface Unidad {
   /** Bestias: nido de origen (salvajes), rareza y multiplicador de vida/ataque, id en el establo (domadas). */
   imperio?: string; nido?: string; zona?: string; casa?: { x: number; y: number }; rareza?: number; mult?: number; bestia?: number;
   /** Camino que sigue para rodear acantilados (solo tropas a pie). */
-  ruta?: { tx: number; ty: number; pts: [number, number][]; i: number; t: number };
+  ruta?: { tx: number; ty: number; pts: [number, number][]; i: number; t: number; fallos?: number };
   /** Segundos que le quedan agotada (capturable) y de calma tras recuperarse. */
   agotada?: number; calma?: number;
   rumbo?: { x: number; y: number; t: number };
@@ -687,9 +688,9 @@ function moverConRuta(u: Unidad, tx: number, ty: number, vel: number, dt: number
   if (!r || r.t <= 0 || Math.hypot(r.tx - tx, r.ty - ty) > 3 || (r.pts.length > 0 && r.i >= r.pts.length)) { // v0.99.457: sin camino (pts vacío) también espera sus 2 s; antes lo buscaba en cada fotograma y dejaba sin turno a los demás
     if (presupuestoRutas <= 0) return mover(u, tx, ty, vel, dt, pisable);
     presupuestoRutas--;
-    const t0 = performance.now(); const pts = buscarRuta(u.x, u.y, tx, ty, pisable, 5000);
+    const t0 = performance.now(); const pts = buscarRuta(u.x, u.y, tx, ty, pisable, topeDe(u.x, u.y, tx, ty)); // v0.99.457 (E061): tope según la distancia; con 5000 fijo no rodeaban un acantilado largo
     if ((topeRutas.gastado += performance.now() - t0) >= topeRutas.ms) presupuestoRutas = 0;
-    u.ruta = pts ? { tx, ty, pts, i: 0, t: 3 + Math.random() } : { tx, ty, pts: [], i: 0, t: 2 + Math.random() };
+    u.ruta = pts ? { tx, ty, pts, i: 0, t: 3 + Math.random() } : { tx, ty, pts: [], i: 0, t: Math.min(10, 2 * 2 ** (r?.fallos ?? 0)) + Math.random(), fallos: (r?.fallos ?? 0) + 1 }; // cada vez espera más: buscar sin éxito es lo más caro
   }
   const ru = u.ruta!;
   if (!ru.pts.length) return mover(u, tx, ty, vel, dt, pisable);

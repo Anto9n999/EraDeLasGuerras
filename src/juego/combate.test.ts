@@ -14,6 +14,15 @@ const correr = (c: C.Combate, e: C.Entorno, seg: number) => {
 };
 
 describe('combate', () => {
+  it('la horda rodea un acantilado largo aunque haya que buscar mucho (E061)', () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999;
+    const muro = (x: number, y: number) => (x === 5015 && Math.abs(y - 5000) <= 60) || (Math.abs(y - 5000) === 60 && x >= 5015 && x < 5075); // ensenada: hay que salir hacia atrás
+    poner(c, 'raptor', 'horda', 5030.5, 5000.5, { horda: true });
+    const e = env({ rey: { x: 0, y: 0 }, ciudad: { x: 5000, y: 5000, radio: 4, nivel: 1 }, transitable: (x, y) => !muro(Math.floor(x), Math.floor(y)) }), u = c.unidades[0]; let pasa = false;
+    for (let t = 0; t < 200 && !pasa; t += 0.1) { correr(c, e, 0.05); pasa = u.x < 5014; }
+    expect(pasa).toBe(true);
+  });
+
   it('los que no tienen salida no dejan sin camino a los demás (E059)', () => {
     const c = C.nuevoCombate(); c.horda.proxima = 9999;
     // ocho encerrados en cajas de 1 casilla y, detrás en la lista, tres con un muro delante que se puede rodear
