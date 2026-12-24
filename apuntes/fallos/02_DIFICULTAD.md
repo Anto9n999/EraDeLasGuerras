@@ -52,7 +52,7 @@ Hambre: 0 casos en las 15 partidas.
 
 ## 3. Lo que ha pedido el usuario
 
-### D001 · grave · Los vecinos llegan demasiado rápido (U003)
+### D001 · HECHO en 0.99.458 (los hitos se han puesto a la MISMA hora de reloj que antes, no con la tabla de abajo, para no perder el triángulo suave) · grave · Los vecinos llegan demasiado rápido (U003)
 
 **Qué lo gobierna** (`src/juego/economia.ts`):
 - l. 418 `ritmoLlegada` = min(84, 12 + 72·exp((20 − vecinos)/130)): segundos entre un vecino y el siguiente.
@@ -132,7 +132,7 @@ Efecto del paquete entero, medido junto con el arreglo de D003 (3 semillas, 7,5 
 - **Economía:** hay menos manos, pero también menos bocas: no aparece hambre. Lo que se alarga es la espera de piedra y madera (ver D008).
 - **Riesgo:** más ratos vacíos. El jugador normal pasa de 0-3 a 4-11 esperas de más de 5 minutos por partida. Hay que rellenarlos con cosas que hacer, no con más peligros (ver D009).
 
-### D002 · grave · Poco terreno para construir (U001)
+### D002 · HECHO en 0.99.458 · grave · Poco terreno para construir (U001)
 
 **Qué lo gobierna:** `economia.ts` l. 396 `CASTILLO[].radio`; se comprueba en `main.ts` l. 7828 `dentroTerritorio`.
 

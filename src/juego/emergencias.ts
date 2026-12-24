@@ -103,7 +103,7 @@ export const agentes = (b: E.Edificio) => (esCentral(b.tipo) ? 6 + 2 * b.nivel :
 /** Radio de eficacia (casillas): crece con la era y el nivel; el de una central es el doble. */
 export function radio(b: E.Edificio, e: E.Economia): number {
   const sv = (esCentral(b.tipo) ? (Object.keys(CENTRAL) as Servicio[]).find((k) => CENTRAL[k] === b.tipo)! : b.tipo) as Servicio;
-  const r = 10 + 2 * valorEra(sv, E.eraDe(e)) + 1.5 * b.nivel;
+  const r = 13 + 2 * valorEra(sv, E.eraDe(e)) + 1.5 * b.nivel;
   return esCentral(b.tipo) ? r * 2 : r;
 }
 /** Eficacia 0-1 a una distancia `d` de un servicio de radio `r` (como en los city builders: dentro del radio llegan a

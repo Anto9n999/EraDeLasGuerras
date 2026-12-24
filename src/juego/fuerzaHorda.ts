@@ -2,9 +2,9 @@
 import { segundosHasta } from './economia';
 import { ENTRE_HORDAS, PRIMERA_HORDA } from './combate';
 
-/** Hasta qué oleada cuenta la fuerza de la horda: la que le tocaría a una ciudad con esos vecinos que hubiera crecido sin parar, y un poco más.
+/** Hasta qué oleada cuenta la fuerza de la horda: la que le tocaría a una ciudad con esos vecinos que hubiera crecido sin parar, y un poco menos.
  *  Así quien va al ritmo previsto no lo nota, y si la ciudad se queda atrás o mengua, la horda también. */
-export const topeOleada = (vecinos: number) => 2 + Math.round(1.15 * Math.max(0, 1 + (segundosHasta(vecinos) - PRIMERA_HORDA) / ENTRE_HORDAS));
+export const topeOleada = (vecinos: number) => 2 + Math.round(0.9 * Math.max(0, 1 + (segundosHasta(vecinos) - PRIMERA_HORDA) / ENTRE_HORDAS));
 /** Lo menos que deja una horda en los almacenes, por muchos que lleguen al castillo (antes cada uno se llevaba un 6 % y una horda grande lo vaciaba todo). */
 export const DEJA = 0.65;
 /** `queda`: fracción que quedaba tras los saqueos anteriores de esta horda. Devuelve por cuánto se multiplica ahora lo guardado y lo que queda. */

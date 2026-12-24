@@ -394,28 +394,28 @@ export interface Economia extends HOG.ConHogares { /** semillas de árbol que ll
 export interface NivelCastillo { radio: number; vivienda: number; coste: Coste; era: number; req?: Requisito }
 export const NIVELES_CASTILLO = 15;
 export const CASTILLO: NivelCastillo[] = [
-  { radio: 14, vivienda: 8, coste: {}, era: 1 },
-  { radio: 16, vivienda: 14, coste: { madera: 250, piedra: 150, comida: 100 }, era: 1, req: { casas: 3 } },
-  { radio: 18, vivienda: 20, coste: { madera: 450, piedra: 350, comida: 200, oro: 150 }, era: 1, req: { casas: 5, ed: ['aserradero', 'cantera'] } },
-  { radio: 20, vivienda: 26, coste: { madera: 600, piedra: 600, hierro: 120, oro: 300 }, era: 2, req: { casas: 7, ed: ['mercado', 'almacen', 'biblioteca'] } },
-  { radio: 22, vivienda: 32, coste: { piedra: 900, hierro: 280, comida: 300, oro: 500 }, era: 2, req: { casas: 9, ed: ['cuartel', 'torre', 'herreria'] } },
-  { radio: 24, vivienda: 40, coste: { piedra: 1300, hierro: 500, madera: 800, oro: 900 }, era: 2, req: { casas: 11, ed: ['fundicion', 'muralla', 'embajada'] } },
-  { radio: 26, vivienda: 48, coste: { hierro: 700, carbon: 300, cobre: 200, oro: 1400 }, era: 3, req: { casas: 13, ed: ['mina_carbon', 'mina_cobre', 'forja'] } },
-  { radio: 28, vivienda: 56, coste: { hierro: 800, carbon: 500, cobre: 400, laton: 100, oro: 1800 }, era: 3, req: { casas: 15, ed: ['latoneria', 'taller', 'banos'] } },
-  { radio: 30, vivienda: 66, coste: { piedra: 1500, carbon: 700, cobre: 600, laton: 300, oro: 2400 }, era: 3, req: { casas: 17, ed: ['tesla', 'universidad', 'canon'] } },
-  { radio: 32, vivienda: 76, coste: { hierro: 1500, carbon: 1000, laton: 500, oro: 3200 }, era: 4, req: { casas: 19, ed: ['fabrica', 'banco', 'estacion'] } },
-  { radio: 34, vivienda: 88, coste: { hierro: 2000, cobre: 1000, laton: 900, oro: 4200 }, era: 4, req: { casas: 21, ed: ['observatorio', 'hospital', 'teatro'] } },
-  { radio: 36, vivienda: 100, coste: { piedra: 3000, carbon: 1800, laton: 1400, oro: 5500 }, era: 4, req: { casas: 23, ed: ['comisaria', 'bomberos', 'plaza'] } },
-  { radio: 38, vivienda: 114, coste: { hierro: 2000, acero: 300, laton: 1600, eter: 200, oro: 5000 }, era: 5, req: { casas: 25, ed: ['pozo_eter', 'garaje', 'hangar'] } },
-  { radio: 40, vivienda: 128, coste: { piedra: 3500, acero: 500, laton: 2000, eter: 500, oro: 6500 }, era: 5, req: { casas: 27, ed: ['faro', 'observatorio', 'pozo_eter'] } },
-  { radio: 42, vivienda: 144, coste: { hierro: 3000, acero: 800, laton: 2500, eter: 900, oro: 8000 }, era: 5, req: { casas: 30, ed: ['hangar', 'faro', 'universidad', 'parque'] } },
+  { radio: 18, vivienda: 8, coste: {}, era: 1 },
+  { radio: 21, vivienda: 14, coste: { madera: 250, piedra: 150, comida: 100 }, era: 1, req: { casas: 3 } },
+  { radio: 24, vivienda: 20, coste: { madera: 450, piedra: 350, comida: 200, oro: 150 }, era: 1, req: { casas: 5, ed: ['aserradero', 'cantera'] } },
+  { radio: 26, vivienda: 26, coste: { madera: 600, piedra: 600, hierro: 120, oro: 300 }, era: 2, req: { casas: 7, ed: ['mercado', 'almacen', 'biblioteca'] } },
+  { radio: 29, vivienda: 32, coste: { piedra: 900, hierro: 280, comida: 300, oro: 500 }, era: 2, req: { casas: 9, ed: ['cuartel', 'torre', 'herreria'] } },
+  { radio: 32, vivienda: 40, coste: { piedra: 1300, hierro: 500, madera: 800, oro: 900 }, era: 2, req: { casas: 11, ed: ['fundicion', 'muralla', 'embajada'] } },
+  { radio: 34, vivienda: 48, coste: { hierro: 700, carbon: 300, cobre: 200, oro: 1400 }, era: 3, req: { casas: 13, ed: ['mina_carbon', 'mina_cobre', 'forja'] } },
+  { radio: 37, vivienda: 56, coste: { hierro: 800, carbon: 500, cobre: 400, laton: 100, oro: 1800 }, era: 3, req: { casas: 15, ed: ['latoneria', 'taller', 'banos'] } },
+  { radio: 39, vivienda: 66, coste: { piedra: 1500, carbon: 700, cobre: 600, laton: 300, oro: 2400 }, era: 3, req: { casas: 17, ed: ['tesla', 'universidad', 'canon'] } },
+  { radio: 42, vivienda: 76, coste: { hierro: 1500, carbon: 1000, laton: 500, oro: 3200 }, era: 4, req: { casas: 19, ed: ['fabrica', 'banco', 'estacion'] } },
+  { radio: 44, vivienda: 88, coste: { hierro: 2000, cobre: 1000, laton: 900, oro: 4200 }, era: 4, req: { casas: 21, ed: ['observatorio', 'hospital', 'teatro'] } },
+  { radio: 47, vivienda: 100, coste: { piedra: 3000, carbon: 1800, laton: 1400, oro: 5500 }, era: 4, req: { casas: 23, ed: ['comisaria', 'bomberos', 'plaza'] } },
+  { radio: 50, vivienda: 114, coste: { hierro: 2000, acero: 300, laton: 1600, eter: 200, oro: 5000 }, era: 5, req: { casas: 25, ed: ['pozo_eter', 'garaje', 'hangar'] } },
+  { radio: 52, vivienda: 128, coste: { piedra: 3500, acero: 500, laton: 2000, eter: 500, oro: 6500 }, era: 5, req: { casas: 27, ed: ['faro', 'observatorio', 'pozo_eter'] } },
+  { radio: 55, vivienda: 144, coste: { hierro: 3000, acero: 800, laton: 2500, eter: 900, oro: 8000 }, era: 5, req: { casas: 30, ed: ['hangar', 'faro', 'universidad', 'parque'] } },
 ];
 /** Escala antigua de 1 a 3 (para lo que se calibró con tres niveles: oleadas, defensa, comercio…). */
 export const tierCastillo = (nivel: number) => Math.min(3, 1 + Math.floor((nivel - 1) / 5));
 
-/** segundos entre un vecino nuevo y el siguiente: la aldea crece despacio (84 s) y, cuanta más gente, más atrae, sin saltos (mínimo 12 s).
+/** segundos entre un vecino nuevo y el siguiente: la aldea crece despacio (118 s) y, cuanta más gente, más atrae, sin saltos (mínimo 17 s). v0.99.458: un 40 % más lento (pedido del usuario); va junto con las hordas, los hitos y ritmo.ts: no tocar uno solo.
  *  Baja en curva para que la Era del Hierro no pase volando: los hitos de arbolSaber.ts están calculados con esto. */
-export const ritmoLlegada = (pob: number) => Math.min(84, 12 + 72 * Math.exp((20 - pob) / 130));
+export const ritmoLlegada = (pob: number) => Math.min(118, 17 + 101 * Math.exp((20 - pob) / 130));
 const segundosPob = [0, 0, 0, 0, 0];
 /** segundos que tarda una ciudad que no se para en llegar a esos vecinos */
 export function segundosHasta(pob: number) { const n = Math.max(4, Math.floor(pob)); for (let p = segundosPob.length; p <= n; p++) segundosPob.push(segundosPob[p - 1] + ritmoLlegada(p - 1)); return segundosPob[n]; }
@@ -1084,7 +1084,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
     if (e.crece >= ritmoLlegada(e.poblacion)) { e.crece = 0; if (HOG.naceNino(e, viv)) e.ninos!++; e.poblacion++; }
   } else if (!e.adapta && e.poblacion >= viv && e.poblacion < viv + Math.max(2, Math.ceil(viv * 0.15)) && e.rec.comida > 20 && felicidad(e) >= 50) {
     // v0.99.4: si la ciudad atrae, llega gente aunque no haya casa (duerme a la puerta del castillo: pueblo.ts)
-    if (e.crece >= 90) { e.crece = 0; e.poblacion++; avisos.push('🧳 Ha llegado una familia nueva pero no tiene casa: duerme a la puerta del castillo.'); }
+    if (e.crece >= 1.5 * ritmoLlegada(e.poblacion)) { e.crece = 0; e.poblacion++; avisos.push('🧳 Ha llegado una familia nueva pero no tiene casa: duerme a la puerta del castillo.'); }
   } else if (e.poblacion > viv + Math.max(2, Math.ceil(viv * 0.15))) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion--; }
   } else e.crece = 0;

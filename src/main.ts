@@ -607,7 +607,7 @@ function cargar(d: Datos | null) {
     if (!d) return;
     if (d.mundo !== MUNDO) mudanza(d);
     if (d.rey) Object.assign(estado.rey, { x: d.rey.x, y: d.rey.y });
-    if (d.ciudad) estado.ciudad = { nivel: 1, ...d.ciudad };
+    if (d.ciudad) { const c = estado.ciudad = { nivel: 1, ...d.ciudad } as E.Ciudad; c.radio = Math.max(c.radio, E.CASTILLO[Math.max(0, Math.min(E.NIVELES_CASTILLO, c.nivel) - 1)].radio); } // v0.99.458 (U001): los reinos ya fundados ganan el terreno nuevo
     if (estado.ciudad && estado.ciudad.tam === undefined) tamPendiente = true; // v0.99.22: se calcula cuando estén los edificios
     if (d.eco) estado.eco = d.eco;
     if (d.eco && E.adoptarHogares(estado.eco) && d.ciudad) setTimeout(() => { const e = estado.eco, llenas = !!estado.ciudad && Math.floor(e.poblacion) > E.vivienda(e, estado.ciudad) - HOG.perdon(e); avisar(`Desde ahora en cada casa caben 2 adultos y 2 niños por planta.${llenas ? ' Tus casas llenas tienen dos horas de juego para adaptarse: construye más o súbelas de nivel.' : ' A tus vecinos les sobra sitio.'}`); }, 6000);
@@ -713,7 +713,8 @@ function cargar(d: Datos | null) {
         const antes = { ...estado.eco.rec };
         // mientras no estabas los transportistas siguieron trabajando: lo producido va directo al almacén
         const porteo = estado.eco.porteo; estado.eco.porteo = false;
-        for (let t = 0; t < ausente; t += 30) { OB.actualizarObreros(estado.eco, estado.ciudad, Math.min(30, ausente - t)); avanzarCastillo(Math.min(30, ausente - t)); E.simular(estado.eco, estado.ciudad, Math.min(30, ausente - t)); }
+        const topeGente = Math.max(estado.eco.poblacion + 1, Math.ceil(estado.eco.poblacion * 1.1)); // v0.99.458 (U003): con el juego cerrado llega como mucho un 10 % más de gente
+        for (let t = 0; t < ausente; t += 30) { if (estado.eco.poblacion >= topeGente) estado.eco.crece = 0; OB.actualizarObreros(estado.eco, estado.ciudad, Math.min(30, ausente - t)); avanzarCastillo(Math.min(30, ausente - t)); E.simular(estado.eco, estado.ciudad, Math.min(30, ausente - t)); }
         estado.eco.porteo = porteo;
         const gan = E.RECURSOS.map((r) => [r, Math.floor(estado.eco.rec[r] - antes[r])] as const).filter(([, v]) => v > 0);
         if (gan.length) resumenAusencia = 'Mientras no estabas: ' + gan.map(([r, v]) => `+${v} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
@@ -8859,8 +8860,8 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'oficina_colonial') cuerpo += panelLeyes(); // v0.99.177
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'forja') cuerpo += `<div class="dato">Producción de la ciudad <b>+${Math.round((E.bonoProduccion(eco) - 1) * 100)} %</b></div>`;
-    if (b.obra <= 0 && b.tipo === 'torre') cuerpo += `<div class="dato">Alcance <b>${9 + b.nivel + ME.alcanceTorre(E.eraDe(eco))} casillas</b> · daño <b>${(8 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco) * ME.danoTorre(E.eraDe(eco))).toFixed(0)}</b> cada 1,2 s</div>`;
-    if (b.obra <= 0 && b.tipo === 'canon') cuerpo += `<div class="dato">Alcance <b>${13 + b.nivel} casillas</b> · daño <b>${(26 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco) * ME.valorEra('canon', E.eraDe(eco))).toFixed(0)}</b> cada 2,6 s</div>`;
+    if (b.obra <= 0 && b.tipo === 'torre') cuerpo += `<div class="dato">Alcance <b>${C.ALCANCE_TORRE + b.nivel + ME.alcanceTorre(E.eraDe(eco))} casillas</b> · daño <b>${(8 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco) * ME.danoTorre(E.eraDe(eco))).toFixed(0)}</b> cada 1,2 s</div>`;
+    if (b.obra <= 0 && b.tipo === 'canon') cuerpo += `<div class="dato">Alcance <b>${14 + b.nivel} casillas</b> · daño <b>${(26 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco) * ME.valorEra('canon', E.eraDe(eco))).toFixed(0)}</b> cada 2,6 s</div>`;
     if (b.obra <= 0 && b.tipo === 'criadero') cuerpo += panelBestias();
     if (b.obra <= 0 && b.tipo === 'incubadora') cuerpo += panelIncubadora();
     cuerpo += `<div class="acciones"><button data-acc="derribar" class="peligro">Derribar (devuelve la mitad)</button></div>`;
