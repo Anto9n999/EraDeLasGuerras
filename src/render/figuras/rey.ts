@@ -5,6 +5,8 @@ import { tono } from '../criaturas';
 import { armaEjeEn, picoEn, pixelar, type ColArma } from '../iconosArmas';
 import { claseArmadura } from '../reyEquipo';
 import type { Op } from '../cuerpos';
+import { hereda, marcar, densidad } from '../hd';
+import type { PielRey } from '../sprites';
 import { Lapiz, ZF, codo, conEscala, type Px, type V2 } from './lapiz';
 import { pose, type Manejo } from './poses';
 
@@ -16,7 +18,7 @@ export interface ReyFig {
   ropa: string; ropa2: string; cuello: string; hebilla: string; capa: string; metal: string; metal2: string;
   /** qué lleva en la cabeza según su rango */ tocado: string; era: number; clase?: string | null;
   armadura?: { tipo: string; M: string; L: string } | null;
-  /** lo que lleva en la mano (null = nada) */ arma?: { tipo: string; col: ColArma } | null; sentado?: boolean; /** 1 = un soldado */ talla?: number;
+  /** lo que lleva en la mano (null = nada) */ arma?: { tipo: string; col: ColArma } | null; sentado?: boolean; /** 1 = un soldado */ talla?: number; /** las dos reliquias que cambian la figura entera */ unico?: 'nadie' | 'vacia' | null; /** el ratón de la armadura vacía, asomado */ raton?: boolean;
 }
 interface P2 { baja: number; incl: number; pA: V2; pB: V2; mano: V2; ang: number; otra: V2; dos: boolean; corto: number; detras: boolean; vuelo: number; grito: boolean; aire: number }
 const G = Math.PI / 180, W = 50, H = 38, SUELO = 6;
@@ -175,7 +177,15 @@ function cuerpo(l: Lapiz, o: ReyFig, P: P2, v: Vista) {
   cabeza(l, o, cab, P, v);
 }
 
+function yelmoVacio(l: Lapiz, o: ReyFig, [x, y]: V2, v: Vista) {
+  const L = v === 'L', B = '#d08e2c', u = 1 / (ZF * 1.12), z = 2.2;
+  l.cap(x - 0.5, y + 0.5, 2.5, x + 0.5, y + 0.5, 2.5, B, z); l.cap(x - 0.6, y - 1.1, 2, x + 0.6, y - 1.1, 2, tono(B, -0.06), z); l.cap(x - 2.4, y - 2.5, 0.6, x + 2.4, y - 2.5, 0.6, '#f0cc70', z + 1.2);
+  for (const s of L ? [-1] : [-1, 1]) l.curva([[x + s * 2, y + 1.9], [x + s * 3.8, y + 2.3], [x + s * 3.7, y + 4.4]], 0.75, 0.22, '#f0dcb0', z + 1.2, {}, 9);
+  l.cap(x, y + 2.7, 0.4, x, y + 3.4, 0.4, '#f4cc70', z + 1); if (o.raton) { l.cap(x - 0.7, y + 4, 0.8, x + 0.5, y + 4, 0.65, '#9a9aa2', z + 1.6); l.bola(x + 0.1, y + 4.8, 0.38, '#c89a9a', z + 1.8); }
+  l.px((p) => { if (v !== 'E') { const a = L ? x - 0.3 : x - 1.9, w = L ? 3 : 3.8; p(a, y + 0.9, '#120c0a', w, 1.1); p(L ? x + 1.1 : x - u, y + 0.1, '#120c0a', 2 * u, 1.9); for (const q of L ? [0.3, 1.8] : [-1.2, 0.8]) { p(x + q, y + 0.6, '#ffe9a0', 2 * u, 2 * u); p(x + q, y + 0.6, '#ffffff', u, u); } } if (o.raton) p(x + 0.7, y + 4.2, '#101010', u, u); });
+}
 function cabeza(l: Lapiz, o: ReyFig, [x, y]: V2, P: P2, v: Vista) {
+  if (o.unico === 'vacia') return yelmoVacio(l, o, [x, y], v);
   const L = v === 'L', F = v === 'F', E = v === 'E', piel = o.piel, pelo = o.pelo, z = 2.2, u = 1 / (ZF * 1.12), T: Op = { textura: 'pelo' }, vu = P.vuelo, esca = o.armadura?.tipo === 'escafandra';
   const pe = (x0: number, y0: number, r0: number, x1: number, y1: number, r1: number, zz: number, c = pelo) => l.cap(x + x0, y + y0, r0, x + x1, y + y1, r1, c, zz, T);
   l.cap(x - (L ? 0.45 : 0), y - 2.2, 0.98, x - (L ? 0.35 : 0), y - 2.9, 1, tono(piel, -0.18), 1.2);
@@ -219,7 +229,7 @@ function cabeza(l: Lapiz, o: ReyFig, [x, y]: V2, P: P2, v: Vista) {
     if (o.clase === 'sombrio') for (const a of L ? [-0.35, 1.35] : [-1.55, 0.7]) p(x + a, ey - 3 * u, '#7a4a9a', 2.4 * u, u);
   });
   if (esca) { l.cap(x - 0.35, y + 0.2, 2.95, x + 0.35, y + 0.2, 2.9, o.armadura!.M, E ? z + 1.4 : z - 0.8); if (!E) { for (let k = 0; k < 14; k++) { const h = (k / 14) * Math.PI * 2; l.bola(x + (L ? 0.9 : 0) + Math.cos(h) * 2.15, y + 0.1 + Math.sin(h) * 2.05, 0.45, '#d8a040', z + 2.2); } l.px((p) => { p(x - 0.6, y + 1.6, '#e8fbff', u, 2 * u); p(x - 0.3, y + 1.8, '#e8fbff', 2 * u, u); }); } return; }
-  if (o.armadura?.tipo === 'sombras') { const c = '#2a2238'; if (E) { l.cap(x - 0.3, y + 0.4, 2.75, x + 0.3, y + 0.4, 2.75, c, z + 1.6); l.cap(x, y - 1.4, 2.2, x, y - 2.6, 1.9, c, z + 1.6); } else if (L) l.curva([[x + 1.3, y + 2.3], [x - 1.2, y + 2.8], [x - 2.5, y + 0.2], [x - 1.6, y - 2.6]], 0.95, 1.35, c, z + 1.1, {}, 12); else { l.curva([[x - 2.2, y - 2.2], [x - 3, y + 1.6], [x, y + 3.6], [x + 3, y + 1.6], [x + 2.2, y - 2.2]], 1.05, 1.05, c, z + 1.2, {}, 16); } }
+  if (o.armadura?.tipo === 'sombras' || o.unico === 'nadie') { const c = o.unico === 'nadie' ? '#8a9ab0' : '#2a2238'; if (E) { l.cap(x - 0.3, y + 0.4, 2.75, x + 0.3, y + 0.4, 2.75, c, z + 1.6); l.cap(x, y - 1.4, 2.2, x, y - 2.6, 1.9, c, z + 1.6); } else if (L) l.curva([[x + 1.3, y + 2.3], [x - 1.2, y + 2.8], [x - 2.5, y + 0.2], [x - 1.6, y - 2.6]], 0.95, 1.35, c, z + 1.1, {}, 12); else { l.curva([[x - 2.2, y - 2.2], [x - 3, y + 1.6], [x, y + 3.6], [x + 3, y + 1.6], [x + 2.2, y - 2.2]], 1.05, 1.05, c, z + 1.2, {}, 16); } }
   tocado(l, o, [x, y], v, z);
 }
 
@@ -253,8 +263,22 @@ export function fotoRey(o: ReyFig, clave: string, dir: number, a: AnimRey, i: nu
   if (dir === 3) { const s = fotoRey(o, clave, 2, a, i); c = espejo(s); } else c = dibujarRey(o, dir === 0 ? 'F' : dir === 1 ? 'E' : 'L', a, f);
   if (cache.size > 420) cache.clear(); cache.set(k, c); return c;
 }
-import { hereda, marcar, densidad } from '../hd';
 function espejo(s: HTMLCanvasElement) { const c = document.createElement('canvas'); c.width = s.width; c.height = s.height; const g = c.getContext('2d')!; g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(s, 0, 0); return hereda(s, c); }
+/** se dibujan de antemano, de uno en uno y en los ratos libres, los gestos que hará con lo que lleva puesto: así el primer golpe no da un tirón */
+let caliente = '', cola: [number, AnimRey, number][] = [], reloj = 0;
+export function calentarRey(o: ReyFig, clave: string) {
+  if (clave === caliente) return; caliente = clave; cola = [];
+  for (const [a, n, paso] of [['andar', 4, 0.5], ['ataque', 4, 1], ['reves', 4, 1], ['reposo', 4, 2]] as const) for (const d of [2, 3, 0, 1]) for (let i = 0; i < n; i += paso) cola.push([d, a, i]);
+  clearTimeout(reloj); const uno = () => { const q = cola.shift(); if (!q) return; fotoRey(o, clave, q[0], q[1], q[2]); reloj = window.setTimeout(uno, 30); }; reloj = window.setTimeout(uno, 60);
+}
+const TOCADOS = ['gorro', 'yelmo', 'boina', 'coronilla', 'ducal', 'rey', 'gafas', 'copa', 'eter', 'emperador'], ERA_SK = [1, 1, 2, 3, 4, 2, 3, 4, 5, 5];
+export interface AspectoRey { ropa?: string; piel?: string; pelo?: string; ojos?: string; peinado?: string; barba?: string; marca?: string; complemento?: string; capa?: string; corona?: string; era?: number; clase?: string | null; armadura?: ReyFig['armadura']; unico?: ReyFig['unico'] }
+/** la ficha del Rey a partir de su rango (piel `sk`) y de lo que ha elegido el jugador */
+export function fichaRey(sk: number, k: PielRey, a: AspectoRey): ReyFig {
+  const ropa = a.ropa ?? k.r, ropa2 = a.ropa ? tono(a.ropa, -0.28) : k.R, vacia = a.unico === 'vacia';
+  return { piel: a.piel ?? '#f0c8a0', pelo: a.pelo ?? '#5a3a22', ojos: a.ojos ?? '#3a6ab8', peinado: a.peinado ?? 'corto', barba: a.barba ?? 'ninguna', marca: a.marca, complemento: a.complemento, ropa, ropa2, cuello: k.w, hebilla: k.hebilla, capa: a.unico === 'nadie' ? '#a8b8cc' : a.capa ?? ropa2,
+    metal: a.corona ?? k.c, metal2: a.corona ? tono(a.corona, -0.3) : k.C, tocado: TOCADOS[sk] ?? 'rey', era: a.era ?? ERA_SK[sk] ?? 2, clase: a.clase, armadura: vacia ? { tipo: 'coraza', M: '#d08e2c', L: '#f4cc70' } : a.armadura, unico: a.unico };
+}
 /** a qué altura del borde de abajo pisa, en píxeles del dibujo */
 export const PIES = (talla = 1) => (SUELO * 1.12 * talla + 0.55) * ZF;
 /** el Rey sin arma en el hueco cuadrado de 16×16 casillas de siempre (cuevas, salas, retratos del menú) */
