@@ -21,7 +21,7 @@
 "marca:escamas"
 ],
 "vr": "c683a32e",
-"v": "3ec9992a",
+"v": "e4edc12f",
 "vf": "5ebdb78a",
 "cols": 8,
 "figCols": 8,
@@ -300,6 +300,7 @@
 "dama:sal",
 "dama:tormenta",
 "dama:vapor",
+"escudo:senescal",
 "hijo:bebe",
 "hijo:dama1",
 "hijo:dama2",
@@ -311,6 +312,9 @@
 "hijo:nina2",
 "hijo:nino1",
 "hijo:nino2",
+"jade:abad",
+"marfil:corvan",
+"marfil:viejo",
 "norte:aurora",
 "norte:colmillo",
 "norte:escarcha",
@@ -351,11 +355,14 @@
 "saga:ilse",
 "saga:isaura",
 "saga:lastre",
+"saga:madre",
+"saga:obrero",
 "saga:preso",
 "saga:rezongo",
 "saga:tadeo",
 "saga:vidente",
-"saga:viuda"
+"saga:viuda",
+"saga:voz"
 ],
 "laminas": [
 "esc_ataque",
