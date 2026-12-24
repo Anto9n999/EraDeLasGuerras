@@ -381,6 +381,7 @@ export interface Unidad {
   /** v0.99.320: esqueleto levantado por la hechicera (no se vuelve a levantar) */ revivido?: boolean; /** v0.99.247 (ia.ts): a quién apunta (fuego concentrado), huida de bestia (s), horda en desbandada, punto de flanqueo */ apunta?: number; huida?: number; huye?: boolean; flanco?: { x: number; y: number } | null;
   /** v0.99.69: cuándo pegó por última vez (para la carga de la caballería de dinosaurios) */
   cargaT?: number;
+  /** C004: muy lejos de su sitio y sin avanzar (rezagadas.ts) */ lejos?: { d: number; t: number; llega?: number };
   /** v0.99.49: en reposo (nadie la ve ni hay nadie cerca) */
   dormido?: boolean;
   /** v0.99.410: criatura de mazmorra que ya ha visto al Rey */
