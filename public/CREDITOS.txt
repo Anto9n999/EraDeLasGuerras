@@ -52,3 +52,8 @@ Dibujos
   después a pixel art (rejilla y paleta reducidas) con un programa propio.
   https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
 - El resto de dibujos y modelos del juego están hechos por código para este juego.
+
+Letras
+- Títulos: Jersey 20, © 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey). SIL Open Font License 1.1.
+- Textos: Atkinson Hyperlegible, © 2020 Braille Institute of America, Inc. SIL Open Font License 1.1.
+  Licencia: https://openfontlicense.org
