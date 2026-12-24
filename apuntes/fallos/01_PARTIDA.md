@@ -49,3 +49,13 @@ Solo son apuntes: no se ha tocado `src/`.
 
 ### P008 · leve · Tutorial «Tus trabajadores»: dibujo que no corresponde
 - El texto dice «buscan trabajo solos (campana +1)»: el dibujo del casco/obrero se ha cambiado por una campana amarilla, que en el juego es la alarma. **[jugado, captura 055]** `src/juego/tutorial.ts`, paso `trabajadores`; el cambio lo hace el filtro de `render/iconos.ts`.
+
+### P009 · media · Tutorial del aserradero: «los árboles que ya están en pie cuentan», pero la mayoría de los que se ven no cuentan
+- La parcela solo da por buenos los árboles de especie (`MP.esArbol`, modelos `a_`) y no los de adorno (`arbol`, `pino`), que son la mayoría alrededor de la ciudad (235 de 290 en pradera a 60 casillas). Es justo lo contrario que el hacha del Rey (P002): él solo tala los de adorno. **[código + censo medido]**
+- Y al revés: cuando el leñador corta uno de especie en pradera, `M.talar(x, y)` devuelve falso (no está en `FRAC_ARBOL`), así que el árbol del mapa no se quita. **[código, sin ver en pantalla]**
+- **Dónde:** `src/main.ts` 6590 (`silvestreEn`) y 6592 (`BA.alCaer.f`).
+- **Arreglo:** misma función única de P002 para Rey, leñadores, plataforma y tutorial.
+
+### P010 · media · Fácil quedarse sin nada de madera al empezar y sin entender por qué
+- Si se cierra la barra de parcelas (Esc) al poner el aserradero, o se eligen casillas sin pulsar «Plantar», el aserradero queda con 3 trabajadores y **0 madera para siempre**. En una prueba así, la ciudad estuvo 15 minutos con 0 de madera, 878 de oro y sin poder construir nada: ni «Próximo» ni el objetivo («Entrena 3 soldados», que también pide madera) lo decían; solo la tarjeta del tutorial, que ya se puede haber saltado. **[jugado con bot, minutos 5-20]**
+- **Arreglo:** al cerrar la barra con huecos, plantar solos los brotes si hay oro (o preguntar); y cuando la madera es 0 y ningún aserradero da, cambiar el objetivo a «Tu aserradero no tiene árboles» con botón que lo abra. Marcar el edificio con su icono de aviso encima.
