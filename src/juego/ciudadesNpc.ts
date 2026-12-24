@@ -14,8 +14,8 @@ export interface Estilo {
   tejado: Tejado; firma: Firma; nombreFirma: string;
   /** muralla de piedra o empalizada de troncos */
   empalizada?: boolean;
-  /** clave de su ciudad propia en 3D (src/tres/ciudades.ts): casas, torres, castillo y firma con forma suya, no solo el tejado */
-  propio?: string;
+  /** clave de su ciudad propia en 3D (src/tres/ciudades.ts): casas, torres, castillo, muralla y firma, todo con forma suya (`tejado` y `empalizada` son ya solo del dibujo en 2D) */
+  propio: string;
   /** color del tejado en 3D, si la mezcla de `techo` y `techoL` no da un color limpio */
   techo3?: string;
   /** igual con el adorno (el oro claro sale limón en superficies grandes) */

@@ -11034,27 +11034,27 @@ interface Ciudad3 { f: string; l: SitioMapa[]; suelo: ReturnType<typeof ciudadNp
 const ciudades3 = new Map<string, Ciudad3>(); let ciudadesCerca: Ciudad3[] = [];
 const mezcla3 = (a: string, b: string, f = 0.5) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - f) + parseInt(b.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
 const ARBOL3: Record<string, [string, string, string]> = { jade: ['a_frutal', '#f0a0c8', '#ffe0f0'], ambar: ['a_redondo', '#e8903a', '#f8c060'], 'reino:eter': ['a_cristal', '#a088f0', '#e0d0ff'], 'reino:corona': ['a_redondo', '#8a68aa', '#c0a0d8'], draconis: ['a_seco', '#5a4a3a', '#5a4a3a'], ceniza: ['a_seco', '#5a4a3a', '#5a4a3a'], 'reino:brea': ['a_seco', '#4a4238', '#4a4238'], 'reino:ceniza': ['a_seco', '#6a5a4a', '#6a5a4a'], 'reino:laton': ['a_engranaje', '#c8963a', '#e8b850'] };
-const ALTO_CASA = [32, 34, 30, 62, 62], ANTORCHAS3: SitioMapa['l'] = [['antorcha', -100, 76], ['antorcha', 100, 76]];
+const ALTO_CASA = [32, 34, 30], ANTORCHAS3: SitioMapa['l'] = [['antorcha', -100, 76], ['antorcha', 100, 76]];
 function ciudad3D(f: string, x: number, y: number, rango: CN.Rango, saq = false, radio?: number) {
   const { c, suelo } = ciudadNpc(x, y, rango, f, radio), fx = Math.floor(x), fy = Math.floor(y), asl = asaltoPorPos.get(`${fx},${fy}`), modo = saq ? null : estadoCiudadNpc(f, fx, fy), k = `${f}|${fx},${fy}`, caida = (i: number) => { const a = asl ? asl.dePieza[i] : -1; return a >= 0 && asl!.vida[a] <= 0; };
   const firma = `${saq}|${modo}|${asl ? c.piezas.map((_, i) => (caida(i) ? i : '')).join('') : ''}`; let q = ciudades3.get(k);
   if (!q || q.f !== firma) {
-    if (ciudades3.size > 12) ciudades3.clear(); const E3 = CN.estiloDe(f), l: SitioMapa[] = [], ap = (h: string) => (saq ? mezcla3(h, '#2a2420', 0.45) : h), t: Sitio3['t'] = [ap(E3.muro), ap(E3.techo3 ?? mezcla3(E3.techo, E3.techoL)), ap(E3.adorno3 ?? E3.adorno), saq], tm: Sitio3['t'] = [ap(mezcla3(E3.madera, '#b08a54')), t[1], t[2], saq], emp = !!E3.empalizada, te = (n: string, h: number, dx = 0, dy = 0): SitioMapa['l'][0] => [`r_te_${E3.tejado}_${n}`, dx, dy, h];
+    if (ciudades3.size > 12) ciudades3.clear(); const E3 = CN.estiloDe(f), l: SitioMapa[] = [], ap = (h: string) => (saq ? mezcla3(h, '#2a2420', 0.45) : h), t: Sitio3['t'] = [ap(E3.muro), ap(E3.techo3 ?? mezcla3(E3.techo, E3.techoL)), ap(E3.adorno3 ?? E3.adorno), saq], suya = (n: string): SitioMapa['l'][0] => [`r_${E3.propio}_${n}`, 0, 0]; // cada reino trae sus piezas enteras (src/tres/ciudades.ts)
     c.piezas.forEach((pz, i) => {
-      const pon = (m: SitioMapa['l'], dy: number, tt = t, rad = 0) => l.push({ k: `${k}:${i}`, l: m, x: fx + pz.x, y: fy + pz.y - dy, t: tt, rad, alto: 0 }), azar = M.azar(fx + pz.x * 3, fy + pz.y * 5, 77), suya = (n: string): SitioMapa['l'] | null => (E3.propio ? [[`r_${E3.propio}_${n}`, 0, 0]] : null); // el reino con ciudad propia (src/tres/ciudades.ts) pone una pieza entera, no cuerpo + tejado
+      const pon = (m: SitioMapa['l'], dy: number, tt = t, rad = 0) => l.push({ k: `${k}:${i}`, l: m, x: fx + pz.x, y: fy + pz.y - dy, t: tt, rad, alto: 0 }), azar = M.azar(fx + pz.x * 3, fy + pz.y * 5, 77);
       if (caida(i) || (saq && (pz.t === 'casa' || pz.t === 'mercado') && azar < 0.45)) { pon([[pz.t === 'muralla' || pz.t === 'puerta' || pz.t === 'torre' ? 'r_escombro' : 'r_ruina', 0, 0], ...(pz.t === 'castillo' ? ([[-104, -70], [96, -84], [-90, 78], [104, 66], [6, -96]] as const).map(([a, b]): SitioMapa['l'][0] => ['r_ruina', a, b]) : [])], pz.t === 'muralla' ? 0.5 : pz.t === 'castillo' ? 3 : 1); return; }
       switch (pz.t) {
-        case 'casa': pon(suya('c' + pz.v) ?? [[`r_casa${pz.v}`, 0, 0], te('c' + pz.v, ALTO_CASA[pz.v])], 1); break;
-        case 'castillo': pon(suya('castillo') ?? [['r_castillo', 0, 0], te('g', 130, 0, -34), ...[-134, 134].flatMap((a) => [-106, 106].map((b) => te('t', 100, a, b)))], 3, t, 1); break;
-        case 'torreon': pon(suya('torreon') ?? [['r_torreon', 0, 0], te('g', 130)], 2, t, 1); break;
-        case 'torre': pon(suya('torre') ?? [[emp ? 'r_torremad' : 'r_torre', 0, 0], te('t', 100)], 0.5, emp && !E3.propio ? tm : t); break;
-        case 'muralla': { const n = emp ? 'r_pali' : 'r_muro', m: SitioMapa['l'] = [[n + 'c', 0, 0]]; [4, 8, 1, 2].forEach((b, r) => { if (pz.v & b) m.push([n + 'b', 0, 0, 0, r]); }); [512, 1024, 2048, 256].forEach((b, r) => { if (pz.v & b) m.push([n + 'd', 0, 0, 0, r]); }); pon(m, 0.5, emp ? tm : t); break; }
-        case 'puerta': pon([['r_puerta', 0, 0], ...(modo === 'alerta' ? [['r_rastrillo', 0, 0] as [string, number, number]] : [])], 0.5, emp ? tm : t); break;
-        case 'taberna': pon(suya('taberna') ?? [['r_taberna', 0, 0], te('n', 38)], 1); break;
-        case 'mercado': pon([['r_mercado', 0, 0]], 1); break;
-        case 'templo': pon(suya('templo') ?? [['r_templo', 0, 0]], 1.5); break;
-        case 'firma': pon(suya('firma') ?? [['r_f_' + E3.firma, 0, 0]], 1.5); break;
-        case 'plaza': pon([['r_plaza', 0, 0], ...(modo === 'fiesta' ? [['r_fiesta', 0, 0] as [string, number, number]] : [])], 0.9); break;
+        case 'casa': pon([suya('c' + pz.v)], 1); break;
+        case 'castillo': pon([suya('castillo')], 3, t, 1); break;
+        case 'torreon': pon([suya('torreon')], 2, t, 1); break;
+        case 'torre': pon([suya('torre')], 0.5); break;
+        case 'muralla': { const m: SitioMapa['l'] = [suya('muroc')]; [4, 8, 1, 2].forEach((b, r) => { if (pz.v & b) m.push([`r_${E3.propio}_murob`, 0, 0, 0, r]); }); [512, 1024, 2048, 256].forEach((b, r) => { if (pz.v & b) m.push([`r_${E3.propio}_murod`, 0, 0, 0, r]); }); pon(m, 0.5); break; }
+        case 'puerta': pon([suya('puerta'), ...(modo === 'alerta' ? [['r_rastrillo', 0, 0] as [string, number, number]] : [])], 0.5); break;
+        case 'taberna': pon([suya('taberna')], 1); break;
+        case 'mercado': pon([suya('mercado')], 1); break;
+        case 'templo': pon([suya('templo')], 1.5); break;
+        case 'firma': pon([suya('firma')], 1.5); break;
+        case 'plaza': pon([suya('plaza'), ...(modo === 'fiesta' ? [['r_fiesta', 0, 0] as [string, number, number]] : [])], 0.9); break;
         case 'puerto': pon([['r_puerto', 0, 0]], 1); break;
         case 'barco': pon([['r_barco', 0, 0, 1]], 0.5); break;
         case 'pozo': case 'almiar': pon([['r_' + pz.t, 0, 0]], 0.5); break;
