@@ -112,9 +112,9 @@ body .dlg button.cas { min-height: 0; padding: 0; } body button.cas:hover { back
   body .dlg > .caja > h2 { max-width: calc(100% - 100px); padding: 1px 24px 3px !important; font-size: 17px; line-height: 24px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   body .dlg > .caja > .lam-franja + h2 { margin-top: 0; }
   body .apartados .apt { border-width: 4px; border-image-width: 5px; padding: 2px 4px; }
-  .fic { grid-template-columns: 80px 1fr auto; min-height: 80px; gap: 2px 8px; } .fic-h { width: 80px; height: 80px; } .fic-h > img { width: 64px; height: 64px; } .fic p { font-size: 13.5px; } .fic > div > b { font-size: 16px; }
+  .fic { grid-template-columns: 104px 1fr auto; min-height: 104px; gap: 2px 8px; } .fic-h { width: 104px; height: 104px; } .fic p { font-size: 13.5px; } .fic > div > b { font-size: 16px; }
 }
-@media (max-width: 720px) { .cas-rej { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cas.vacia:nth-child(n+17):nth-child(-n+18):nth-last-child(-n+2) { display: none; } .rct { grid-template-columns: 80px 1fr; } .rct > button { grid-column: 2; justify-self: start; } .rct > .cas-h { grid-row: 1 / 4; } .fic { grid-template-columns: 80px 1fr; } .fic-pie { grid-column: 1 / -1; grid-auto-flow: column; justify-content: end; } .meds { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+@media (max-width: 720px) { .cas-rej { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cas.vacia:nth-child(n+17):nth-child(-n+18):nth-last-child(-n+2) { display: none; } .rct { grid-template-columns: 104px 1fr; } .rct > button { grid-column: 2; justify-self: start; } .rct > .cas-h { grid-row: 1 / 4; } .fic { grid-template-columns: 80px 1fr; } .fic-pie { grid-column: 1 / -1; grid-auto-flow: column; justify-content: end; } .meds { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 
 /* ---- la ficha del Rey ---- */
 .rey-ficha { display: grid; grid-template-columns: 276px 1fr; gap: 12px; align-items: start; }
@@ -454,3 +454,17 @@ body.ci:has(#asedio-hud:not([hidden])) #carta-hito { top: calc(var(--ci-alto) + 
 @media (max-height: 520px) and (min-width: 721px) { #dlg-asedio p { font-size: 13px; line-height: 1.3; } #dlg-asedio > .caja > h2 { margin-bottom: 4px; } #dlg-asedio .fila { margin-top: 4px; }
   .caja-cofre { width: min(760px, 94vw); grid-template-columns: 170px 1fr; } .caja-cofre li:has(> .px-obj) { grid-template-columns: 48px minmax(0, 1fr); font-size: 13px; line-height: 1.25; } .caja-cofre li img.px-obj { width: 48px !important; height: 48px !important; } .caja-cofre li:has(> .px-obj) b { font-size: 14px; } }
 @media (max-height: 520px) and (min-width: 721px) { .caja-cofre > ul { grid-column: 2; grid-row: 2; margin: 4px 0; } .caja-cofre > .cofre-zona { grid-column: 1; grid-row: 2; } .caja-cofre > small { grid-column: 1 !important; grid-row: 2; align-self: start; justify-self: center; } .caja-cofre > button { grid-column: 1 !important; grid-row: 2; align-self: end; position: relative !important; z-index: 2; margin: 0; } .caja-cofre li { padding-block: 2px; } }
+/* v0.99.458: barra del Rey a escala exacta. --hre es cuánto se encoge la barra en cada pantalla; el dibujo se agranda al revés y queda a 48 (o 32) justos */
+body.m-rey #hud-rpg.dia { --hre: 1.2; --hrt: 48px; }
+@media (max-width: 1599px) { body.m-rey #hud-rpg.dia { --hre: .9; } }
+@media (max-width: 1299px) { body.m-rey #hud-rpg.dia { --hre: .66; --hrt: 32px; } }
+@media (max-width: 999px) { body.m-rey #hud-rpg.dia { --hre: .72; } }
+@media (max-width: 720px) { body.m-rey #hud-rpg.dia { --hre: .66; } }
+@media (max-width: 480px) { body.m-rey #hud-rpg.dia { --hre: .56; } }
+#hud-rpg.dia .hr-acc[data-acc-rpg] > img { width: calc(var(--hrt) / var(--hre)) !important; height: calc(var(--hrt) / var(--hre)) !important; max-width: none; image-rendering: pixelated; }
+@media (min-width: 1300px) { #hud-rpg.dia .hr-acc[data-acc-rpg]:not([data-acc-rpg="cura"]):not([data-acc-rpg="vigor"]) { width: calc(56px / var(--hre)) !important; height: calc(56px / var(--hre)) !important; } #hud-rpg.dia .hr-acc:is([data-acc-rpg="cura"], [data-acc-rpg="vigor"]) { width: calc(62px / var(--hre)) !important; height: calc(62px / var(--hre)) !important; } }
+#hud-rpg.dia #rpg-rapido button > img { width: calc(32px / var(--hre)) !important; height: calc(32px / var(--hre)) !important; max-width: none; } #hud-rpg.dia #rpg-rapido button { width: calc(38px / var(--hre)) !important; height: calc(38px / var(--hre)) !important; min-width: 0; }
+.cofre-zona img.cofre { width: 144px; height: 144px; } .caja-cofre li:has(> .px-obj):not(:has(> span)) { display: flex; justify-content: center; gap: 8px; font-size: 17px; padding: 0 8px; } .caja-cofre li:not(:has(> span)) > img.px-obj { width: 48px; height: 48px; }
+@media (max-height: 520px) { .cofre-zona img.cofre { width: 96px; height: 96px; } }
+.manos button img, .manos img { width: 48px; height: 48px; image-rendering: pixelated; }
+@media (max-width: 999px) { #hud-rpg.dia #rpg-rapido { max-width: calc(126px / var(--hre)); overflow-x: auto; justify-content: flex-start !important; scrollbar-width: none; } } /* el cinturón enseña tres y se desliza: antes echaba fuera los botones de curarse y atacar */

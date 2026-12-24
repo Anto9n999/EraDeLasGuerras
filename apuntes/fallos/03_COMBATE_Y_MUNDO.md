@@ -23,6 +23,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 ## A. Barcos
 
 ### C001 · grave · Las armadas de la Z2 y la Z3 y los jefes de mar no atacan
+- **HECHO (0.99.457, rama combate-mundo):** los barcos de las armadas, los jefes de mar y los de las sagas van a por ti desde 18 casillas. Comprobado en el juego y con prueba.
 - **Qué pasa:** aparecen a 10-11 casillas y se quedan en el sitio. Solo reaccionan a 7.
 - **Comprobado en el juego:** Z3, Rey parado en el mar. Salieron el jefe del Latón y una escolta a 8,6 y 12,4 casillas; 60 s después seguían exactamente a 8,6 y 12,4 y el Rey no perdió vida. Los piratas normales de la Z1, el kraken y el leviatán sí van a por ti.
 - **Consecuencia:** sin moverse, los cañones del Rey y la flota los hunden gratis. Medido con el Rey quieto: gana el 100 % contra los 10 jefes de mar en Era 4 y 5 (flota de 4 barcos).
@@ -31,6 +32,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Comprobar:** Rey parado 60 s en la Z3; deben llegar a tiro.
 
 ### C002 · grave · En el mar, el Rey muere en segundos aunque su flota esté entera
+- **HECHO (0.99.457, rama combate-mundo):** el barco del Rey tiene casco (800/1500/3000/5000/8000 por era) con su barra; si se hunde, el Rey naufraga y vuelve vivo a puerto. Los cañones enemigos se reparten entre toda la flota. Simulado otra vez (12 peleas por caso): peligro 1-4 de la Z2 y Latón tier 1, 75-100 % con la flota normal desde la era 3; kraken 100 %; leviatán 0 % en era 3 y 100 % desde la 4; armadas de tier 2 y 3 y sus jefes piden 4 barcos; la Corona (tier 4) pide barcos polares (con ellos, 100 %). Más fácil de lo que pedía el objetivo (60-80 %) en lo de nivel bajo.
 - **Qué pasa:** el barco del Rey no tiene vida: los cañonazos van a la vida del Rey (180-570), y es siempre el blanco más cercano.
 - **Medido** (Rey que se acerca a 5 casillas; flota normal = 2 barcos en Era 3-4 y 3 en Era 5):
 
@@ -51,10 +53,12 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Archivos:** `combate.ts` 1518 (`herirRey`), `src/main.ts` 13078 (`canonesCosta`, que ya hiere menos al barco del Rey) y 12944.
 
 ### C011 · leve · Morir en el mar es un viaje gratis a casa
+- **HECHO (0.99.457, rama combate-mundo):** al naufragar o morir el Rey en el mar se pierde 1 de cada 4 tropas de a bordo y los víveres de la bodega.
 - **Leído.** `src/main.ts`, suceso `rey-muere` (~13620-13652): llama a `desembarcar` ya en el castillo, así que las tropas de a bordo y la flota vuelven enteras y al instante.
 - **Arreglo:** perder una parte de la carga o de las tropas, o que la flota tarde en volver.
 
 ### C012 · leve · Un jefe de mar hundido de un golpe muy grande podría no contar
+- **HECHO (0.99.457, rama combate-mundo):** se mira si el jefe murió, no su última vida.
 - **Leído, y difícil que ocurra hoy.** `vigilarJefes` (`src/main.ts` ~13056) solo da el premio si la última vida vista era menor del 25 %. En la Z2 ese 25 % es 1087-1852; la salva más fuerte es 748 (destructor), así que harían falta varias a la vez.
 - **Arreglo:** marcar si murió (`vida <= 0`) en vez de adivinarlo por la última vida vista.
 
@@ -62,38 +66,45 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 ## B. Hordas y Rey Rival
 
 ### C003 · grave · Recargar la página borra la horda
+- **HECHO (0.99.457, rama combate-mundo):** la horda, el asalto de una historia y el Rival se guardan con lo robado hasta entonces; al volver sale «La horda que atacaba tu ciudad sigue aquí». Comprobado en el juego (20 enemigos, recarga, siguen 20 y al vencerlos sube la racha). Los monstruos de la noche también se guardan mientras sea de noche; el asedio final sigue repitiendo su fase, como antes.
 - **En el juego:** horda de 13 en marcha → recargar → 0 enemigos y la siguiente a 830 s. Sin saqueo ni castigo. Vale para evitar cualquier horda, y al revés: quien cierra sin querer se queda sin su victoria.
 - **Dónde:** `datosPartida`, `src/main.ts` 722: guarda solo `u.bando === 'rey'`; `hordaActiva`, `hordaImperio` y `hordaSaqueada` tampoco se guardan.
 - **Arreglo:** guardar también las unidades con `u.horda` y esas variables. Más sencillo: guardar `hordaPendiente: true` y, al cargar, volver a poner `horda.proxima = 20` con la misma oleada.
 - **Ojo:** lo mismo por lectura con los monstruos de la noche y la luna roja (no comprobado).
 
 ### C005 · grave · Desde el segundo asalto, el Rey Rival no roba nada
+- **HECHO (0.99.457, rama combate-mundo):** todo ataque empieza en `empezarAtaque` con el tope de robo entero. Comprobado: 5000 de madera a 3244 en los tres asaltos seguidos.
 - **En el juego:** primer asalto, madera de 5000 a 3246. Segundo y tercero seguidos: 5000 a 5000, aunque llegó al castillo y «ganó» las dos veces.
 - **Por qué:** `quedaSaqueo` (tope de robo por horda) solo vuelve a 1 dentro de `if (hordaImperio)`, `src/main.ts` 13516, y el Rival no pone `hordaImperio`. También afecta a la **siguiente horda normal** (robó 300 en vez de unos 1750; esos 300 son del último saqueador, ver C008) y al asedio final (la fase 2 y la 3 no roban).
 - **Arreglo:** poner `quedaSaqueo = 1; hordaSaqueada = false; hordaSaqueadaAviso = false; muertosHorda = 0` al **empezar** cada ataque: suceso `horda` (13608), `lanzarRival` (9822) y `lanzarFaseFinal`.
 
 ### C006 · grave · Matar al Rival no cuenta si sus hombres ya habían saqueado
+- **HECHO (0.99.457, rama combate-mundo):** se mira si el Rival murió o se fue, no su última vida. Comprobado en los dos sentidos.
 - **En el juego:** 12 enemigos; los guerreros saquean, luego el Rival (973 de vida) muere de un golpe. Resultado: «vencido» sigue en 0, «ganadas» sube a 1 y se marcha «riéndose». Nunca se le captura así.
 - **Por qué:** `tickRival`, `src/main.ts` 9811, adivina el final con la última vida vista (`rivalVida > 0.2 && hordaSaqueada`). Por lectura también falla al revés: si llega al castillo con menos del 20 % de vida, cuenta como vencido.
 - **Arreglo:** usar si murió o se fue: `C.salieron.has(rivalId)` o `u.fuera`.
 
 ### C008 · grave · Si el último enemigo te saquea, cuenta como «defensa perfecta»
+- **HECHO (0.99.457, rama combate-mundo):** se mira el saqueo antes de cerrar la horda y el tope ya no se reinicia antes del último ladrón. Comprobado: racha de 2 a 0, sin premio.
 - **En el juego:** 1 solo atacante llega al castillo sin que nadie lo pare: se lleva el 6 % de todo y a la vez la racha sube de 0 a 1 y el pueblo paga el premio (unos 206 de oro).
 - **De paso:** ese último saqueador roba con el tope ya reiniciado, así que la horda puede pasar del 35 % (visto: de 5000 a 3051, un 39 %).
 - **Por qué:** el bloque «fin de la horda» (`src/main.ts` 13508) va antes que el bucle que lee los sucesos (13536), así que `hordaSaqueada` aún es falso. Solo pasa si nadie había saqueado antes; las hordas pequeñas del principio son las más expuestas.
 - **Arreglo:** mover el bloque detrás del bucle, o empezar con `if (sucesos.some((s) => s.tipo === 'saqueo')) hordaSaqueada = true;`.
 
 ### C009 · media · La pócima «Sangre de toro» de los guardias se pierde al instante
+- **HECHO (0.99.457, rama combate-mundo):** la pócima va marcada aparte y se suma después de calcular lo del oficial.
 - **En el juego:** guardia con `u.fa` puesto; tras un paso de 0,05 s ya no lo tiene. Se paga la pócima y no da el +60 % de ataque.
 - **Por qué:** se pone en `src/main.ts` 3786, pero `aplicarMando` (13672) hace `delete u.fa` a toda la tropa en cada paso.
 - **Arreglo:** guardarla aparte (`u.toro = true`) y sumarla en `aplicarMando` después de borrar.
 
 ### C013 · media · Quien muere por la explosión del clan del Humo desaparece sin avisar
+- **HECHO (0.99.457, rama combate-mundo):** las explosiones van antes de contar las bajas (y encadenan).
 - **Medido:** 3 arqueros y un raptor domado mueren por la explosión: no sale «ha caído un soldado», no cuentan en el informe de batalla y no hay `bestia-muere`, así que la bestia seguiría apuntada como viva en el establo (esto último, leído).
 - **Dónde:** `src/juego/combate.ts` ~1385: la explosión resta vida después de haber hecho la lista de muertos.
 - **Arreglo:** calcular las explosiones antes de la lista, o volver a hacerla después.
 
 ### C014 · leve · Un monstruo nocturno muerto dice «¡La horda ha sido rechazada!»
+- **HECHO (0.99.457, rama combate-mundo):** los monstruos nocturnos ya no cuentan como horda.
 - **Medido:** un `rey_noche` solo, sin horda, da el suceso `rechazada`, que toca la música de victoria. No llegué a ver el aviso en pantalla.
 - **Dónde:** `combate.ts` 1504. **Arreglo:** no contar los que tengan `nocturno`.
 
@@ -106,11 +117,13 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 ## C. El Rey y sus tropas
 
 ### C004 · grave · Las tropas lejanas se quedan perdidas para siempre
+- **HECHO (0.99.457, rama combate-mundo):** una tropa a más de 150 casillas de su sitio que lleva 30 s sin acercarse vuelve al cuartel (tarda de 20 s a 4 min según la distancia), con aviso al salir y al llegar. No cuenta a las que están en su orden, en casa, ni mientras el Rey está en una cueva o bajo tierra.
 - **En el juego:** 4 espadachines con el Rey en la Z3 (x 35924); el Rey vuelve al castillo. A los 2 minutos se atascan en (35982, 11686) y a los 10 minutos siguen ahí. Pasa también cuando el Rey muere lejos: él reaparece en casa y ellos no.
 - **Dónde:** suceso `rey-muere` (`src/main.ts` ~13620); ruta con tope de 5000 casillas en `combate.ts` 690.
 - **Arreglo:** si una tropa en «seguir» está a más de unas 150 casillas del Rey, ponerla «de regreso» y hacerla aparecer en el cuartel tras un tiempo según la distancia, con un aviso.
 
 ### C010 · grave · Según la familia del arma, el Rey solo gana siempre o muere siempre
+- **HECHO (0.99.457, rama combate-mundo):** el barrido y el giro solo cortan el ataque a los 4 más cercanos, y mandoble, hacha y bisarma pegan y empujan algo menos; florete, ropera y estoque llegan más anchos y pegan y empujan más; mazas y martillos, círculo un 25 % mayor. Simulado (Rey solo, 5-6 peleas por era): el mandoble pasa de 80-100 % a 50-100 %, el florete de 0-80 % a 17-100 %, la maza de 0-60 % a 40-100 %. Pocas peleas: vale para comparar, no como número exacto.
 - **Medido:** Rey solo, sin muros ni tropas, 50 % de golpes esquivados, arma del 60 % mejor que permite su era. «Muere» = veces de 6.
 
 | Era y horda | Arco (espadas) | Barrido (mandoble) | Estocada (florete, estoque) | Aplastar (mazas, martillos) |
@@ -127,6 +140,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Dónde:** `src/juego/armasGuerra.ts` 53 y siguientes; la interrupción, en `jugoCombate`, `src/main.ts` ~6416.
 
 ### C016 · media · El cañón de vapor rotativo deja viejas a las demás armas
+- **HECHO (0.99.457, rama combate-mundo):** el rotativo baja de 0,75 a 0,42 y el bumerán y el trabuco suben; hay prueba de que ninguna se dispara.
 - **Medido (daño por segundo sobre el papel, 1612 armas):** es la más fuerte en **los 9 niveles de material**, entre 2 y 3 veces la mediana (por ejemplo 441 frente a 139 en el nivel 5), **y además dispara a 8 casillas**, sin gastar maná. La segunda es la katana (338).
 - **Dónde:** `armasGuerra.ts` 105 (`mult 0.75`, `cd 0.12`). **Propuesta:** `mult 0.42`, o que se recaliente tras 3 s de ráfaga.
 - Al otro lado, bumeranes y trabucos rinden la mitad que la mediana.
@@ -139,6 +153,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 ## D. Final del juego y zonas lejanas
 
 ### C007 · grave · El asedio final se puede pasar dejándose saquear
+- **HECHO (0.99.457, rama combate-mundo):** si más del 30 % de una fase saquea y se va, la fase se repite una vez; si vuelve a pasar, el asedio fracasa. Probado con pruebas, falta verlo en una partida.
 - **En el juego:** sin defender nada, la fase 1 (32 enemigos) termina en 24 s y la fase 2 (17) en 29 s porque saquean y se van, y el juego las da por superadas. Solo la fase 3 comprueba si el Rey Saurio llegó. Además, por C005, solo roba la primera.
 - **Dónde:** `FN.tick`, `src/juego/finale.ts` ~66 (`if (vivos > 0) return null`) y `tickAsedioFinal`, `src/main.ts` 18558.
 - **Arreglo:** contar los que se van con `fuera`; si saquean más del 30 % de una fase, el asedio fracasa o hay que repetirla.
@@ -147,7 +162,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Medido, orientativo** (ejército en campo abierto, sin torres ni murallas y con el Rey detrás). Fase 1: 100 % en 10 s. Fase 2 (colosos): Era 4 con 30 fusileros + 4 tanques, 0 %, queda vivo el 32 % del ejército; Era 5 con 10 tanques + 20 fusileros + 4 mechas, 0 %, y con el doble, 83 %. Fase 3: 0 % en todos los casos, también con el doble.
 - La fase 1 es un paseo y la 2 un muro. **Propuesta:** subir la 1 (×2,2 a ×3) y bajar un poco la 2 (tricerátops y tiranosaurios a ×2). Repetir la medida con torres y murallas antes de tocar la 3.
 
-### C019 · media · Bandas de la Z3: los valores de D015 mejoran, pero no bastan en las Eras 2 y 3
+### C019 · HECHO en 0.99.460 (valores intermedios; volver a medir) · media · Bandas de la Z3: los valores de D015 mejoran, pero no bastan en las Eras 2 y 3
 - **Medido** con la escolta de D015 y el Rey detrás:
 
 | Era y escolta | Hoy | Valores de D015 | La mitad de D015 |

@@ -70,7 +70,7 @@ describe('economía de la ciudad', () => {
   });
 
   it('mejorar cuesta más y produce más', () => {
-    expect(E.costeMejora('granja', 1).madera).toBe(72);
+    expect(E.costeMejora('granja', 1).madera).toBe(64);
     expect(E.multNivel(3)).toBeCloseTo(2.2);
   });
 });

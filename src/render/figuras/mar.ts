@@ -6,7 +6,7 @@ import { figuraAnimal } from './indice';
 
 /** [ficha, ancho en puntos del mapa, parte del cuerpo que queda bajo el agua] */
 const MAR: Record<string, [string, () => Dib, number, number]> = {
-  delfin: ['delfin', () => FICHAS.delfin, 15, 0.3], tortuga: ['tortuga', () => ({ ...FICHAS.tortuga, c1: '#3f7a4a', c2: '#9ab87a', c3: '#2a5236' }), 11, 0.35], foca: ['foca', () => FICHAS.foca, 13, 0.35], ballena: ['ballena', () => FICHAS.ballena, 36, 0.42], tiburon: ['tiburon', () => FICHAS.tiburon, 17, 0.55],
+  delfin: ['delfin', () => FICHAS.delfin, 15, 0.3], tortuga: ['tortuga', () => ({ ...FICHAS.tortuga, c1: '#3f7a4a', c2: '#9ab87a', c3: '#2a5236' }), 11, 0.35], foca: ['foca', () => FICHAS.foca, 13, 0.35], ballena: ['ballena', () => FICHAS.ballena, 36, 0.32], tiburon: ['tiburon', () => FICHAS.tiburon, 17, 0.55],
   serpiente: ['serpiente_mar', () => ({ ...FICHAS.serpiente, c1: '#2a8a6a', c2: '#a8dcae', c3: '#14523f', alto: 5, r: ['aleta-alta', 'cobra'] }), 26, 0.3], kraken: ['kraken', () => ({ ...FICHAS.pulpo, c1: '#9a2e54', c2: '#d87a8a', c3: '#ffe04a' }), 15, 0.38], peces: ['pez', () => FICHAS.salmon, 5, 0.2],
 };
 const hechas = new Map<string, HTMLCanvasElement[]>();

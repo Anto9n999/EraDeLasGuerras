@@ -1,0 +1,22 @@
+// TROPAS REZAGADAS (C004): las que se quedan muy lejos de su sitio (el Rey, o el punto de su orden) y no avanzan no se pierden:
+// tras un rato emprenden el regreso y aparecen en el cuartel, más tarde cuanto más lejos estaban.
+export const LEJOS = 150;
+/** Segundos sin acercarse antes de darse la vuelta, y cuánto hay que acercarse para que cuente como avanzar. */
+export const PACIENCIA = 30, AVANCE = 8;
+export const viaje = (d: number) => Math.max(20, Math.min(240, d / 10));
+interface Punto { x: number; y: number }
+export interface Rezagada extends Punto { id: number; bando: string; vida: number; orden?: Punto; nocturno?: boolean; /** mejor distancia vista, segundos sin mejorar y, ya de regreso, los que faltan */ lejos?: { d: number; t: number; llega?: number } }
+const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
+/** Adelanta el reloj de las rezagadas. Devuelve las que se dan la vuelta ahora y las que ya han llegado a casa. */
+export function tick<U extends Rezagada>(unidades: U[], rey: Punto, casa: Punto & { radio: number }, dt: number): { salen: U[]; llegan: U[] } {
+  const salen: U[] = [], llegan: U[] = [];
+  for (const u of unidades) {
+    if (u.bando !== 'rey' || u.vida <= 0) continue;
+    const d = dist(u, u.orden ?? rey);
+    if (d <= LEJOS || dist(u, casa) <= casa.radio + 25) { if (u.lejos) delete u.lejos; continue; }
+    const l = (u.lejos ??= { d, t: 0 });
+    if (l.llega !== undefined) { if ((l.llega -= dt) <= 0) { delete u.lejos; llegan.push(u); } continue; }
+    if (d < l.d - AVANCE) { l.d = d; l.t = 0; } else if ((l.t += dt) >= PACIENCIA) { l.llega = viaje(dist(u, casa)); salen.push(u); }
+  }
+  return { salen, llegan };
+}

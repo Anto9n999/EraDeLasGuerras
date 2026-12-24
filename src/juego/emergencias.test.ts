@@ -62,7 +62,10 @@ describe('salud', () => {
     expect(em.enfermos).toBeLessThan(0.05);
   });
   it('la peste puede estallar en ciudades grandes', () => {
-    const e = eco(), em = EM.nuevasEmergencias();
+    const e = eco(), em = EM.nuevasEmergencias(), antes = eco();
+    expect(EM.tick(EM.nuevasEmergencias(), antes, 80, true, 60, siempre).join()).not.toContain('peste'); // v0.99.458 (D019): no antes de poder hacer un herbolario
+    for (let i = 0; i < 12; i++) ed(e, 'casa', 40 + i, 40); for (const t of ['fuente', 'plaza', 'mercado', 'biblioteca'] as E.TipoEd[]) ed(e, t, 40, 44);
+    expect(E.desbloqueado(e, 'herbolario', 99)).toBe(true);
     expect(EM.tick(em, e, 80, true, 60, siempre).join()).toContain('peste');
   });
 });

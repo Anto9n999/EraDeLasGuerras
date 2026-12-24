@@ -85,4 +85,16 @@ describe('v0.99.65 armería de guerra', () => {
     }
     expect(AG.conEfectos('barrido', ['sangrado', 'robo'])).toBe('barrido · hace sangrar, roba vida');
   });
+  it('el barrido y el giro solo cortan el ataque a los 4 más cercanos (C010)', () => {
+    const l = [5, 1, 4, 2, 3, 6].map((x) => ({ x, y: 0 })), rey = { x: 0, y: 0 };
+    expect(AG.cortados('barrido', rey, l).map((u) => u.x)).toEqual([1, 2, 3, 4]);
+    expect(AG.cortados('aplastar', rey, l)).toHaveLength(6);
+  });
+  it('ningún arma pega el doble que la segunda, y las flojas no se quedan en nada (C010, C016)', () => {
+    const v = Object.entries(AG.TIPOS_GUERRA).map(([id, t]) => ({ id, s: (((20 + t.base * 4) * t.g.mult) / t.g.cd) })).sort((a, b) => b.s - a.s);
+    const med = v[Math.floor(v.length / 2)].s, de = (id: string) => v.find((q) => q.id === id)!.s;
+    expect(de('canon_vapor_rotativo') / med).toBeLessThan(1.6);
+    expect(de('boomerang') / med).toBeGreaterThan(0.7); expect(de('trabuco') / med).toBeGreaterThan(0.7);
+    expect(de('florete')).toBeGreaterThan(de('mandoble'));
+  });
 });
