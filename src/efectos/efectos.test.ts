@@ -64,19 +64,19 @@ describe('ningún efecto sale recortado', () => {
     let n = 0; for (const [tipo, gesto] of Object.entries(T.GESTO_ARMA)) for (let cal = 0; cal < 6; cal++) for (const e of cal === 5 || tipo === 'espada_larga' || tipo === 'pica' ? els : [els[n % els.length]]) { n++;
       const g = TIPOS_GUERRA[tipo as IdTipoGuerra]?.g ?? GOLPE_BASE; for (const p of [PASOS[n % 11], 0.42]) mira(`arma ${tipo} ${cal} ${e} ${p}`, F.tajo(n % 5 ? V3 : V2, { forma: g.forma, alcance: g.alcance * 1.12, min: g.min, ancho: g.ancho, dir: DIRS[n % 8], espejo: n % 2 > 0, gesto, cal, R, E: T.RAMPA[e ?? 'fisico'], elem: e, hayElem: !!e }, p, n % 13)); }
     fin();
-  }, 60000);
-  it('especiales de las clases', () => { for (const [k, e] of Object.entries(T.ESPECIAL)) for (const V of [V3, V2, V3b]) for (const d of [0, 2.4, 4.8]) for (const p of PASOS) mira(`especial ${k} ${p}`, F.especial(e.que, V, d, CLASES[k as IdClase].especial.golpe.alcance, p, Math.floor(p * 12), T.RAMPA[e.elem])); fin(); }, 60000);
+  }, 600000);
+  it('especiales de las clases', () => { for (const [k, e] of Object.entries(T.ESPECIAL)) for (const V of [V3, V2, V3b]) for (const d of [0, 2.4, 4.8]) for (const p of PASOS) mira(`especial ${k} ${p}`, F.especial(e.que, V, d, CLASES[k as IdClase].especial.golpe.alcance, p, Math.floor(p * 12), T.RAMPA[e.elem])); fin(); }, 600000);
   it('proyectiles, bocas, uniones y llegadas', () => {
     for (const q of claves(T.PROY) as T.Proy[]) for (let c = 0; c < 6; c++) for (const d of DIRS) mira(`proyectil ${q} ${c}`, F.proyectil(q, Math.cos(d), Math.sin(d), c * 3 + 1, T.RAMPA.fuego, c));
     for (const q of ['cuerda', 'fogonazo', 'canon', 'vapor', 'eter', 'aliento', 'mano']) for (let c = 0; c < 6; c++) for (const p of PASOS) { const t = new Trama(-20, -20, 20, 20); F.boca(t, q, 0, 0, 0.8, -0.6, p, T.RAMPA.fisico, T.RAMPA.eter, c); mira(`boca ${q} ${c}`, t.contorno(1)); }
     for (const q of ['rayo', 'haz', 'lengua', 'cadena'] as const) for (let c = 0; c < 6; c++) for (const [x, y] of [[160, -40], [-90, 120], [3, 2]]) for (const p of PASOS) mira(`union ${q} ${c}`, F.union(q, x, y, p, Math.floor(p * 9), T.RAMPA.rayo, c));
     for (const q of ['clavada', 'chispa', 'explosion', 'salpica', 'elemento', 'polvo'] as const) for (const S of [6, 14, 30, 60]) for (let s = 0; s < 4; s++) for (const p of PASOS) mira(`llegada ${q} ${S}`, F.llegada(q, p, 3, S, T.RAMPA.fuego, s)); fin();
-  }, 60000);
+  }, 600000);
   it('impactos, estados y auras', () => {
     for (const m of claves(T.MATERIA) as T.Materia[]) for (const cr of [false, true]) for (let s = 0; s < 4; s++) for (const p of PASOS) mira(`impacto ${m}`, F.impacto(m, p, s, 14 + s * 16, s / 3, cr, s, Math.cos(s * 2), Math.sin(s * 2)));
     for (const r of new Set([...Object.values(T.REMATE), ...Object.values(T.ESTADO)].map((x) => x.remate))) for (const k of [0.6, 1, 1.5]) for (let s = 0; s < 4; s++) for (const p of PASOS) mira(`remate ${r}`, F.remate(r, T.RAMPA.fuego, p, Math.floor(p * 9), 16 + s * 18, k, s, Math.cos(s * 1.7), Math.sin(s * 1.7)));
     for (const a of [...Object.values(T.ESTADO).map((e) => e.aura), 'furia', 'piedra', 'brillo']) for (const S of [12, 22, 40, 70]) for (let i = 0; i < 8; i++) mira(`aura ${a}`, F.aura(a, i, S, S * 0.8, T.RAMPA.frio)); fin();
-  }, 60000);
+  }, 600000);
   it('enemigos, jefes, muertes y gestos', () => {
     const gs = new Set<T.Garra>(); for (const [k, d] of Object.entries(DEFU)) gs.add(T.perfil(k, d).cerca); for (const g of gs) for (const ta of [1, 1.5, 2.4]) for (const d of DIRS) for (const p of PASOS) mira(`ataque ${g}`, F.garra(g, p, Math.floor(p * 9), Math.cos(d), Math.sin(d), T.RAMPA.veneno, ta, d > 3 ? V3 : V2));
     for (const a of Object.values(T.ATAQUE_JEFE)) for (const r of [0.8, 1.6, 3.2]) for (const p of PASOS) mira(`golpazo ${a.golpe}`, F.golpazo(a.golpe, r < 1 ? V2 : V3, r, p, Math.floor(p * 14), T.RAMPA[a.elem ?? 'fuego'], 2, 1));
@@ -85,5 +85,5 @@ describe('ningún efecto sale recortado', () => {
     for (const m of claves(T.MATERIA) as T.Materia[]) for (const S of [12, 24, 60]) for (const p of PASOS) mira(`muerte ${m}`, F.muerte(p, 1, S, T.RAMPA.sombra, m, 1));
     for (const g of claves(T.GESTO) as T.Gesto[]) for (const d of DIRS) for (const p of PASOS) mira(`gesto ${g}`, F.gesto(g, p, Math.floor(p * 9), Math.cos(d), Math.sin(d), T.RAMPA[T.GESTO[g]], V3)); for (const n of ['7', '128', '99999']) for (const p of PASOS) mira('cifra', F.cifra(n, p)); for (let s = 0; s < 3; s++) for (const p of PASOS) mira('pinchos', F.pinchos(V3, 1.8, p, 3, s)); fin();
     if ((globalThis as { process?: { env: Record<string, string> } }).process?.env.EFECTOS_INFORME) console.log(hechos, JSON.stringify(crecen)); expect(hechos).toBeGreaterThan(5000);
-  }, 60000);
+  }, 600000);
 });

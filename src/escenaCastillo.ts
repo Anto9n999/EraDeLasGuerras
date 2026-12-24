@@ -471,7 +471,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
         if (a.gesto === 'cae' && ANM.tienePoses(sp)) { const q = ANM.fotograma([sp], 'muerte', 3); if (a.dir === 3) { g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(q, 0, 0, w, h); } else g.drawImage(q, X, Y, w, h); }
         else if (a.gesto === 'cae') { g.translate(sx(a.x), sy(a.y)); g.rotate(Math.PI / 2); g.globalAlpha = 0.85; g.drawImage(sp, -h / 2, -w / 2 - 2 * Z, w, h); }
         else if (a.gesto === 'rodilla') g.drawImage(sp, 0, 0, sp.width, sp.height * 0.75, X, Y + h * 0.3, w, h * 0.7);
-        else { if (a.dir === 3) { g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(sp, 0, 0, w, h); } else g.drawImage(sp, X, Y, w, h); }
+        else { if (a.dir === 3 && a.id !== 'dama') { g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(sp, 0, 0, w, h); } else g.drawImage(sp, X, Y, w, h); }
         g.restore();
       } });
     }

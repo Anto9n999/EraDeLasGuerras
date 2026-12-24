@@ -43,7 +43,7 @@ export function tick(s: Estado, ahora: number, azar: () => number, pos: (d: numb
     if (p) {
       const tipo = elegir(azar), min = DURA[tipo] ?? DURACION_MS / 60_000, e: EventoMapa = { id: s.sig++, tipo, x: p[0], y: p[1], fin: ahora + min * 60_000 };
       if (tipo === 'manada') { const a = azar() * Math.PI * 2; e.vx = Math.cos(a) * VEL_MANADA; e.vy = Math.sin(a) * VEL_MANADA; }
-      s.lista.push(e); av.push(`${INFO[e.tipo].icono} ${TEXTO_SALE[tipo] ?? `¡${INFO[tipo].nombre} cerca! Búscalo en el mapa`} (dura ${min} min).`);
+      s.lista.push(e); av.push(`${INFO[e.tipo].icono} ${TEXTO_SALE[tipo] ?? `¡${INFO[tipo].nombre} cerca! ${/^(Caravana|Feria|Manada)/.test(INFO[tipo].nombre) ? 'Búscala' : 'Búscalo'} en el mapa`} (dura ${min} min).`);
     }
   }
   return av;

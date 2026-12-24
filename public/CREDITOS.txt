@@ -30,16 +30,13 @@ Música
   cynicmusic — "A New Town" (calma-arpa-sola). https://opengameart.org/content/a-new-town-rpg-theme
   Destin715 — "Calming RPG Town Theme" (calma-flauta). https://opengameart.org/content/calming-rpg-town-theme
   Écrivain — "Yellow Flowers and Tall Mossy Trees" (calma-flores). https://opengameart.org/content/yellow-flowers-and-tall-mossy-trees
-  Tozan — "BGM Music" (calma-cuerdas). https://opengameart.org/content/bgm-music
   Kistol — "Aria" (calma-aria). https://opengameart.org/content/aria
   Kistol — "Daisy" (calma-margarita). https://opengameart.org/content/daisy
   Kistol — "Juni" (calma-junio). https://opengameart.org/content/juni
-  Kistol — "Catmint" (calma-hierbagatera). https://opengameart.org/content/catmint
-  Kistol — "Prelude in F# Minor" (calma-preludio). https://opengameart.org/content/prelude-in-f-minor
-  Kistol — "Waiting II" (calma-espera). https://opengameart.org/content/waiting-ii
-  Yoiyami — "Sunset Plains". https://opengameart.org/content/sunset-plains
-  Kistol — "Bluebonnet" y "Forget Me Not". https://opengameart.org/content/bluebonnet https://opengameart.org/content/forget-me-not
+  Kistol — "Forget Me Not". https://opengameart.org/content/forget-me-not
   Zane Little Music — "Hush Hamlet". https://opengameart.org/content/hush-hamlet
+- Piezas propias del juego (era-*.mp3), compuestas con scripts/musica/componer.py y tocadas con grabaciones de Versilian Studios — "VSCO 2 Community Edition", CC0.
+  https://github.com/sgossner/VSCO-2-CE
 
 Efectos (v0.99.128)
 - pwl — "Bell dings/chimes". CC0. https://opengameart.org/content/bell-dingschimes

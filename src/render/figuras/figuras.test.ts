@@ -8,7 +8,7 @@ class Falso {
   private w = 0; private h = 0; d = new Uint8ClampedArray(0);
   get width() { return this.w; } set width(v: number) { this.w = v; this.d = new Uint8ClampedArray(v * this.h * 4); }
   get height() { return this.h; } set height(v: number) { this.h = v; this.d = new Uint8ClampedArray(this.w * v * 4); }
-  fillStyle = '#000000'; globalAlpha = 1; imageSmoothingEnabled = false;
+  globalCompositeOperation = 'source-over'; fillStyle = '#000000'; globalAlpha = 1; imageSmoothingEnabled = false;
   getContext() { return this; }
   get canvas() { return this; }
   createImageData(w: number, h: number) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; }
@@ -16,16 +16,17 @@ class Falso {
   putImageData(i: { data: Uint8ClampedArray }) { this.d.set(i.data); }
   private tx = 0; private f = 1; translate(x: number) { this.tx = x; } scale(x: number) { this.f = x; }
   drawImage(o: Falso, dx = 0, dy = 0) { for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) { const X = this.f < 0 ? this.tx - 1 - (x + dx) : x + dx, Y = y + dy, k = (y * o.w + x) * 4; if (X >= 0 && Y >= 0 && X < this.w && Y < this.h && o.d[k + 3]) this.d.set(o.d.subarray(k, k + 4), (Y * this.w + X) * 4); } }
-  fillRect(x: number, y: number, w: number, h: number) { for (let j = Math.max(0, y); j < Math.min(this.h, y + h); j++) for (let i = Math.max(0, x); i < Math.min(this.w, x + w); i++) { const k = (j * this.w + i) * 4, c = parseInt(this.fillStyle.slice(1, 7), 16); this.d.set([c >> 16, (c >> 8) & 255, c & 255, 255], k); } }
+  fillRect(x: number, y: number, w: number, h: number) { for (let j = Math.max(0, y); j < Math.min(this.h, y + h); j++) for (let i = Math.max(0, x); i < Math.min(this.w, x + w); i++) { const k = (j * this.w + i) * 4; if (this.globalCompositeOperation === 'source-atop' && !this.d[k + 3]) continue; const c = parseInt(this.fillStyle.slice(1, 7), 16); this.d.set([c >> 16, (c >> 8) & 255, c & 255, 255], k); } }
 }
 const g = globalThis as unknown as { document?: unknown }; let antes: unknown;
 beforeAll(() => { antes = g.document; g.document = { createElement: () => new Falso() }; });
 afterAll(() => { g.document = antes; });
 
 const FR: [Anim, number[]][] = [['reposo', [0, 2]], ['andar', [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]], ['ataque', [0, 1, 2, 3]], ['herido', [0]], ['muerte', [0, 1, 2]]];
-/** qué fotogramas se salen o cambian de medida */
+const MARGEN = 14;
+/** qué fotogramas se salen o cambian de medida; además se vuelven a dibujar con MARGEN casillas de más por los lados y por arriba, y se cuentan los píxeles que caen fuera del lienzo de verdad */
 async function malos(de: (I: typeof import('./indice')) => [string, () => HTMLCanvasElement[]][], anims = FR) {
-  const I = await import('./indice'), { fotograma } = await import('../animar'), mal: string[] = [];
+  const I = await import('./indice'), { fotograma } = await import('../animar'), { conMargen } = await import('./lapiz'), { densidad } = await import('../hd'), mal: string[] = [];
   for (const [n, f] of de(I)) {
     const b = f(), w = b[0].width, h = b[0].height;
     for (const [a, l] of anims) for (const i of l) {
@@ -35,6 +36,11 @@ async function malos(de: (I: typeof import('./indice')) => [string, () => HTMLCa
       for (let y = 0; y < h; y++) { if (k[y * w * 4 + 3]) toca = 'izquierda'; if (k[(y * w + w - 1) * 4 + 3]) toca = 'derecha'; }
       if (toca) mal.push(`${n} ${a}${i} ${toca}`);
     }
+    conMargen(MARGEN, () => { const B = f(), m = MARGEN * densidad(B[0]); for (const [a, l] of anims) for (const i of l) {
+      const c = fotograma(B, a, i) as unknown as Falso; let fuera = 0; if (c.width !== w + 2 * m || c.height !== h + m) mal.push(`${n} ${a}${i} el margen no ha hecho efecto`);
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if ((y < m || x < m || x >= m + w) && c.d[(y * c.width + x) * 4 + 3] > 250) fuera++; /* menos de 250: la estela del golpe, que es transparente */
+      if (fuera) mal.push(`${n} ${a}${i} pierde ${fuera} píxeles`);
+    } });
   }
   return mal;
 }
@@ -42,10 +48,14 @@ describe('figuras del mapa', () => {
   it('ningún soldado toca el borde', async () => { const { HUMANOS } = await import('./tropas'); expect(await malos((I) => Object.entries(HUMANOS).map(([n, t]) => [n, () => I.figuraHumana(t)]))).toEqual([]); }, 60000);
   it('ningún saurio ni asaltador toca el borde', async () => { const { SAURIOS } = await import('./tropas'); expect(await malos((I) => Object.entries(SAURIOS).map(([n, t]) => [n, () => I.figuraSaurio(t)]))).toEqual([]); }, 60000);
   it('ningún jinete ni montura toca el borde', async () => { const { MONTADOS } = await import('./montados'); expect(await malos((I) => Object.entries(MONTADOS).map(([n, t]) => [n, () => I.figuraMontada(t)]))).toEqual([]); }, 60000);
+  const TODO: [Anim, number[]][] = [...FR.slice(0, 4), ['muerte', [0, 1, 2, 3]]];
+  it('a ninguna fiera, montura grande ni bicho largo se le pierde un píxel en ningún fotograma', async () => { const { FIERAS } = await import('./fieras'); expect(await malos((I) => Object.entries(FIERAS).map(([n, t]) => [n, () => I.figuraFiera(t)]), TODO)).toEqual([]); }, 240000);
+  it('a ninguna máquina de tierra ni del aire se le pierde un píxel', async () => { const { MAQUINAS_FIG } = await import('./maquinas'); expect(await malos((I) => Object.entries(MAQUINAS_FIG).map(([n, t]) => [n, () => I.figuraMaquina(n, t)]), TODO)).toEqual([]); }, 240000);
+  it('a ningún barco se le pierde un píxel', async () => { const { BARCOS_FIG } = await import('./barcos'); expect(await malos((I) => Object.entries(BARCOS_FIG).map(([n, t]) => [n, () => I.figuraMaquina(n, t)]), [['reposo', [0]], ['andar', [0, 1.5, 3]], ['ataque', [1]], ['muerte', [0, 2]]])).toEqual([]); }, 240000);
   const CORTO: [Anim, number[]][] = [['reposo', [0]], ['andar', [0, 1.5]], ['ataque', [0, 1]], ['herido', [0]], ['muerte', [1, 3]]];
   for (let k = 0; k < 4; k++) it(`ningún monstruo ni jefe toca el borde (${k + 1} de 4)`, async () => { const { BRUTOS } = await import('./brutos'); expect(await malos((I) => Object.entries(BRUTOS).filter((_, j) => j % 4 === k).map(([n, b]) => [n, () => I.figuraBruta(b)]), CORTO)).toEqual([]); }, 120000);
-  it('ninguna araña, ningún cangrejo ni el Rey Saurio tocan el borde', async () => { const { BICHOS } = await import('./brutos'); expect(await malos((I) => [...Object.entries(BICHOS).map(([n, b]) => [n, () => I.figuraBicho(b)] as [string, () => HTMLCanvasElement[]]), ['rey saurio', () => I.figuraReySaurio()]], CORTO)).toEqual([]); }, 120000);
-  it('los 100 enemigos de clan tampoco', async () => { const { VARIANTES } = await import('../../juego/hordas'); expect(await malos((I) => VARIANTES.map((v) => [v.nombre, () => I.figuraClan(v.clan, v.papel)]), [['reposo', [0]], ['andar', [0, 1]], ['ataque', [0, 1, 2]], ['muerte', [2]]])).toEqual([]); }, 60000);
+  it('ninguna araña, ningún cangrejo ni el Rey Saurio tocan el borde', async () => { const { BICHOS } = await import('./brutos'); expect(await malos((I) => [...Object.entries(BICHOS).map(([n, b]) => [n, () => I.figuraBicho(b)] as [string, () => HTMLCanvasElement[]]), ['rey saurio', () => I.figuraReySaurio(true)]], CORTO)).toEqual([]); }, 120000);
+  it('los 100 enemigos de clan tampoco', async () => { const { VARIANTES } = await import('../../juego/hordas'); expect(await malos((I) => VARIANTES.map((v) => [v.nombre, () => I.figuraClan(v.clan, v.papel, true)]), [['reposo', [0]], ['andar', [0, 1]], ['ataque', [0, 1, 2]], ['muerte', [2]]])).toEqual([]); }, 60000);
   it('cada tropa de los reinos y de las hordas nuevas tiene su traje propio', async () => {
     const { HUMANOS, SAURIOS } = await import('./tropas'), { MONTADOS } = await import('./montados'), { ORDEN_EJ } = await import('../../juego/ejercitos'), { ORDEN_HORDA_NUEVA } = await import('../../juego/hordaNueva'), { ORDEN_ASALTADORES } = await import('../../juego/asaltadores');
     expect([...ORDEN_EJ, ...ORDEN_HORDA_NUEVA, ...ORDEN_ASALTADORES].filter((t) => !HUMANOS[t] && !SAURIOS[t] && !MONTADOS[t])).toEqual([]);
