@@ -780,7 +780,7 @@ function alCambioRed(e: EstadoRed, texto?: string) {
 function alMensajeRed(m: Mensaje) {
   if (!m.tipo || m.tipo === 'chat') { avisar(`💬 ${m.nombre}: ${m.texto}`, ''); A.sonar('clic', 0.7); return; }
   if (m.tipo === 'dip') recibirDip(m.de, m.nombre, m.datos as AccionDip);
-  if (m.tipo === 'tala' && Array.isArray(m.datos)) { const [x, y] = m.datos as number[]; if (M.talar(x, y) || (en3D() && arbolVisto(x, y)?.suelto && M.talar(x, y, RLJ.ahora(), true))) invalidar(x, y); }
+  if (m.tipo === 'tala' && Array.isArray(m.datos)) { const [x, y] = m.datos as number[]; if (M.talar(x, y) || ((MP.esArbol(x, y) || arbolVisto(x, y)?.suelto) && M.talar(x, y, RLJ.ahora(), true))) invalidar(x, y); }
   if (m.tipo === 'jefe-vida' && Array.isArray(m.datos)) {
     const [clave, frac] = m.datos as [string, number];
     if (typeof clave === 'string' && LY.aplicarVidaJefe(estado.mil.unidades, clave, frac, C.vidaMax) && !jefeCompartido.has(clave)) {
@@ -6518,7 +6518,7 @@ function hachazo(hacia?: [number, number] | null) {
       golpesArbol.delete(k); const av = en3D() ? arbolVisto(x, y) : null;
       if (av && visto(x, y)) { const q = recortada(v3d!.fotoModelo(av.m, av.t)), lado = aVista(x + 0.5 - r.x, y + 0.5 - r.y)[0] < 0 ? -1 : 1; caenArboles.push({ x, y, img: q.img, alto: q.alto, lado, t: performance.now() }); }
       maderaEspecie(x, y, 2); // v0.99.67: madera de la especie (armas de fusión)
-      M.talar(x, y, RLJ.ahora(), !!av?.suelto);
+      M.talar(x, y, RLJ.ahora(), !M.hayArbol(M.tipoEn(x, y), x, y)); // v0.99.458 (U007): también los árboles sueltos de pradera, tundra, sabana…
       { const m = hechoSoc({ t: 'talar' }); if (m && Math.random() < 0.25) avisar(m, 'mal'); }
       invalidar(x, y);
       avisarTala(x, y);
@@ -16722,7 +16722,7 @@ function arbolCerca(px: number, py: number): [number, number] | null {
   return null;
 }
 /** ¿hay un árbol en pie que se pueda talar? En la vista 3D cuentan también los de las arboledas de adorno: se talan todos los que se ven */
-const talable = (x: number, y: number) => !solido(x, y) && !caminosSet().has(K.clave(x, y)) && (M.hayArbol(M.tipoEn(x, y), x, y) || (en3D() && !!arbolVisto(x, y)?.suelto));
+const talable = (x: number, y: number) => !solido(x, y) && !caminosSet().has(K.clave(x, y)) && (M.hayArbol(M.tipoEn(x, y), x, y) || MP.esArbol(x, y) || (en3D() && !!arbolVisto(x, y)?.suelto));
 function floraViva(): PlantaViva[] {
   const ahora = performance.now();
   if (ahora - floraT < 250) return floraCache;
@@ -17004,6 +17004,7 @@ const camposFauna = new Set<number>(), troncos = new Map<number, [number, number
 function troncoEn(x: number, y: number): boolean { const q = arbolEn(Math.floor(x), Math.floor(y)); return q !== 0 && (x - q[0]) ** 2 + (y - q[1]) ** 2 < 0.12; }
 /** dónde está el tronco del árbol de esa casilla (0 = no hay árbol en pie) */
 function arbolEn(i: number, j: number): [number, number] | 0 {
+  if (M.esTocon(i, j)) return 0; // v0.99.458: el talado ya no deja un tronco invisible que estorba
   const k = K.clave(i, j); let q = troncos.get(k);
   if (q === undefined) { if (troncos.size > 20000) troncos.clear(); q = MP.esArbol(i, j) ? [i + 0.5 + (M.azar(i, j, 78) - 0.5) * 0.46, j + 0.5 + (M.azar(i, j, 83) - 0.5) * 0.46] : 0; troncos.set(k, q); }
   return q !== 0 && !M.estaDespejado(i, j) ? q : 0;

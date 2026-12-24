@@ -6,5 +6,5 @@
 - **U004 · media · Zarpar desde los ríos con Puerto: SÍ.** Hoy los ríos se cruzan andando y no se zarpa desde ellos.
 - **U005 · HECHO en 0.99.454 · Música** disonante: 12 piezas propias, fuera las 6 peores, las notas de menús siguen el tono y sala de música en la portada. Falta su opinión (ver `scripts/musica/LEEME.md`).
 - **U006 · media · Piedras que el Rey pueda picar.** Debe haber piedras repartidas por el mapa y que el Rey las pique igual que tala los árboles (y que den piedra: lo recogido, con su origen visible, según la regla «nada sale de la nada»).
-- **U007 · grave · Hay árboles que no se pueden talar.** Buscar cuáles (¿especies, decorado lejano, árboles de borde, de otra zona, pegados a rampas o edificios?) y que todo árbol que se vea se pueda talar, o que se explique por qué no.
+- **U007 · HECHO en 0.99.458 (los sueltos de pradera, tundra, sabana, islas…; y el tronco invisible que estorbaba tras talar) · Hay árboles que no se pueden talar.** Buscar cuáles (¿especies, decorado lejano, árboles de borde, de otra zona, pegados a rampas o edificios?) y que todo árbol que se vea se pueda talar, o que se explique por qué no.
 - **V001 · leve ·** En la portada, el texto «Reinos en el mundo: N» sale azul oscuro sobre madera y casi no se lee (visto en captura, 1366×768).

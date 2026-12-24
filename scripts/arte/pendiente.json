@@ -1,5 +1,25 @@
 [
 {
+"id": "dios_aviquel",
+"seed": 23,
+"prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Bird of paradise woman goddess, face framed by bright feathers, teal and orange wings, long sleeved high collar robe made of teal feathers covering chest and shoulders up to the neck. Background: sky. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
+},
+{
+"id": "dios_vharzul",
+"seed": 23,
+"prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Ruby red scaled dragon head with long snout, two golden horns, golden crown, golden regal armor collar, mouth closed. Background: dark red. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
+},
+{
+"id": "dios_gorr",
+"seed": 23,
+"prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Ancient wise tortoise god with a snowy mountain on its shell. Clean brown face with two clear bright eyes. Background: green valley. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
+},
+{
+"id": "dios_ruka",
+"seed": 23,
+"prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Giant queen bee goddess, big dark eyes, golden fur, crown, translucent wings. Wearing a closed royal honey yellow cloak with fur collar covering the body. Background: honeycomb. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
+},
+{
 "id": "ico_mat_laton",
 "seed": 5,
 "w": 256,
@@ -2217,16 +2237,6 @@
 "prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Huge fat pink toad demon king with crown and wide mouth, orange robe. Background: banquet. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
 },
 {
-"id": "dios_aviquel",
-"seed": 11,
-"prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Bird of paradise woman goddess, face framed by bright feathers, teal and orange wings. Background: sky. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
-},
-{
-"id": "dios_vharzul",
-"seed": 11,
-"prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Ruby scaled dragon father, golden horns and golden breath, crown. Background: dark red. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
-},
-{
 "id": "dios_ulkhan",
 "seed": 11,
 "prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Giant grey wolf god with deer antlers and glowing blue tattoos. Background: dark pine forest. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
@@ -2277,19 +2287,9 @@
 "prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Ancient stone king statue, grey stone beard and crown, red cloak. Background: mountains. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
 },
 {
-"id": "dios_ruka",
-"seed": 11,
-"prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Giant queen bee goddess, big dark eyes, golden fur, crown, translucent wings. Background: honeycomb. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
-},
-{
 "id": "dios_engranel",
 "seed": 11,
 "prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Brass automaton god with cyan glowing eyes, steam pipes, glowing furnace heart on the chest. Background: green gears. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
-},
-{
-"id": "dios_gorr",
-"seed": 11,
-"prompt": "High quality clean pixel art portrait, 16-bit JRPG dialogue bust, limited palette, tidy pixel clusters, large flat colour areas, clean cel shading with three tones per colour, smooth continuous dark outline, no noise, no dithering. Ancient wise tortoise god with a snowy mountain on its shell. Background: green valley. Deity portrait, upper body, large and centered, imposing, glowing divine halo, dramatic light from upper left. No text."
 },
 {
 "id": "dios_elune",

@@ -14,6 +14,6 @@ export function arbolSuelto(x: number, y: number): string | null {
 }
 /** el árbol que se ve en esa casilla: su modelo y colores (null si no hay ninguno que se pueda talar) */
 export function arbolVisto(x: number, y: number): { m: string; t?: Colores; suelto: boolean } | null {
-  const c = MP.decoEn(x, y); if (c) { const a = M.hayArbol(M.tipoEn(x, y), x, y) && c.m !== 'p_tocon', dado = M.azar(x, y, 84); return a && c.m ? { m: c.t ? c.m + (dado < 0.5 ? 0 : 1) : c.m + Math.floor(dado * (c.m === 'secuoya' ? 3 : 4)), t: c.t ?? undefined, suelto: false } : null; }
+  const c = MP.decoEn(x, y); if (c) { const mapa = M.hayArbol(M.tipoEn(x, y), x, y), a = (mapa || c.m.startsWith('a_')) && c.m !== 'p_tocon', dado = M.azar(x, y, 84); return a && c.m ? { m: c.t ? c.m + (dado < 0.5 ? 0 : 1) : c.m + Math.floor(dado * (c.m === 'secuoya' ? 3 : 4)), t: c.t ?? undefined, suelto: !mapa } : null; }
   if (M.esAgua(M.tipoEn(x, y)) || M.estaDespejado(x, y) || M.esUrbano(x, y) || M.esTocon(x, y)) return null; const m = arbolSuelto(x, y); return m && !m.startsWith('mata') ? { m, suelto: true } : null;
 }
