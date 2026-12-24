@@ -9651,8 +9651,8 @@ function abrirFama() {
   const fila = (k: string) => {
     const p = RNM.puntos(rn, k), sg = RNM.siguiente(p), e = rn.enc[k], nv = RNM.nivelDe(p);
     return `<div class="fama-fila${k === aqui ? ' aqui' : ''}"><div class="fama-cab"><b>${nombreComarca(k)}</b>${k === aqui ? '<small>estás aquí</small>' : ''}<span class="fama-nv n${nv}">${RNM.nombreNivel(p)}</span></div>
-      <div class="barra"><i style="width:${Math.round((sg?.avance ?? 1) * 100)}%"></i></div>
-      <small>${sg ? `Faltan ${sg.falta} de fama para ${sg.nombre.toLowerCase()}.` : 'Fama máxima.'} Descuento de sus mercaderes: ${Math.round(RNM.descuento(p) * 100)} % · premios de sus eventos +${Math.round((RNM.multPremio(p) - 1) * 100)} %.</small>
+      <div class="fama-pts">${RNM.NIVELES.slice(1).map((_, i) => `<i><u style="width:${i < nv ? 100 : i === nv ? Math.round((sg?.avance ?? 1) * 100) : 0}%"></u></i>`).join('')}</div>
+      <div class="fama-ch"><span title="Lo que te rebajan sus mercaderes"><img src="${IC.urlIcono('moneda') ?? ''}" alt="">−${Math.round(RNM.descuento(p) * 100)} % en tiendas</span><span title="Lo que te dan de más sus sucesos"><img src="${IC.urlIcono('cofre') ?? ''}" alt="">+${Math.round((RNM.multPremio(p) - 1) * 100)} % en premios</span><small>${sg ? `Faltan ${sg.falta} para ${sg.nombre.toLowerCase()}` : 'Fama máxima'}</small></div>
       ${e ? `<div class="fama-enc">Encargo: ${RNM.textoEncargo(e)} · ${e.oro} de oro</div>` : nv < RNM.NIVEL_ENCARGOS ? `<small class="nota">Con fama «${RNM.NIVELES[RNM.NIVEL_ENCARGOS].nombre}» su gente te pedirá encargos.</small>` : ''}</div>`;
   };
   const ll = (Object.keys(LL.LLAVES).map(Number) as LL.ZonaLl[]).filter((z) => LL.cuantas(estado.llaves, z) > 0).map((z) => `${LL.LLAVES[z].nombre} ×${LL.cuantas(estado.llaves, z)}`);
@@ -11918,7 +11918,7 @@ function usarItemEquipo(id: string) {
 function pintarEquipoRey() {
   const d = document.getElementById('dlg-equipo-rey'); if (!d) return;
   const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r);
-  const fr = figuraRey(false, false), pj = fotoEnCaja(fotoRey({ ...fr.o, arma: equipoVisto('arma') ?? { tipo: 'espada', col: ACERO }, raton: false }, 'equipo|' + fr.f, 0, 'reposo', 0), innerHeight <= 520 ? 130 : 200); // la misma figura que anda por el mapa, con su arma en la mano
+  const fr = figuraRey(false, false), pj = fotoEnCaja(PRT.recortada(fotoRey({ ...fr.o, talla: 1, arma: equipoVisto('arma') ?? { tipo: 'espada', col: ACERO }, raton: false }, 'equipo|' + fr.f, 0, 'reposo', 0)), innerHeight <= 520 ? 140 : 230).replace(/width="(\d+)" height="(\d+)"/, 'style="width:$1px;height:$2px"'); // la misma figura que anda por el mapa, con su arma en la mano
   const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; /* sin nada forjado, lleva su espada */ return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''} ${id || espada ? '' : 'nada'}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${id ? esc(datosItem(id, x.id).nombre) : espada ? 'tu espada de siempre' : 'nada'}"><i>${espada ? `<img src="${iconoHab('atacar')}" alt="" style="width:48px;height:48px;image-rendering:pixelated">` : id ? iconoEquipo(id, x.id, 64) : `<img src="${IC.urlIcono({ larga: 'espadas', corta: 'espadas', cuchillo: 'daga', escudo: 'escudo', armadura: 'castillo', amuleto: 'gema' }[x.id]) ?? ''}" alt="" style="width:48px;height:48px;image-rendering:pixelated">`}</i><small>${x.nombre}</small></button>`; });
   const st = (ico: string, v: string, n: string) => `<span title="${n}"><img src="${IC.urlIcono(ico) ?? ''}" alt="">${v}<small>${n}</small></span>`;
   const ops = opcionesHueco(eqHueco), puesto = huecoDe(eqHueco), mios = eqHueco === 'escudo' ? new Set(r.escudos ?? []) : null;
@@ -18491,7 +18491,7 @@ function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   { const df = $('dlg-fin'), z = document.createElement('div'); df.querySelector('.cine-esc')?.remove(); df.classList.add('cine'); z.className = 'cine-esc'; z.innerHTML = htmlEscena(tipo === 'dinastia' ? 'esc_funeral' : 'esc_derrota'); df.prepend(z); z.nextElementSibling!.className = 'cine-txt fin-partida'; } // v0.99.435: a pantalla completa
   $('fin-cuerpo').innerHTML = `<p class="fin-motivo">${motivo}</p>
     <p>${tipo === 'dinastia' ? `Sin nadie que herede la corona, <b>${esc(estado.reino.linaje.imperio ?? c?.nombre ?? 'tu reino')}</b> se deshace en luchas por el trono.` : `El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.`}</p>
-    <p class="dato">Récord de vecinos: <b>${pb.popMax}</b> · Castillo nivel <b>${c?.nivel ?? 1}</b> · Reinado: <b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b></p>
+    <div class="fin-dat"><div><img src="${IC.urlIcono('gente') ?? ''}" alt=""><b>${pb.popMax}</b>vecinos, tu récord</div><div><img src="${IC.urlIcono('corona') ?? ''}" alt=""><b>${c?.nivel ?? 1}</b>nivel del castillo</div><div><img src="${iconoUI('reloj')}" alt=""><b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b>de reinado</div></div>
     <p class="nota">${tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Harén / corte, o en las historias de los reinos). Con esposa, si el Rey muere, su hijo toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
   $('dlg-fin').hidden = false;
 }
@@ -18596,10 +18596,10 @@ function mostrarVictoria() {
     ['🏴 Clanes caídos', String(estado.clanesCaidos.length)], ['🏅 Medallas ganadas', String(estado.medallas.ganadas.length)], ['📖 Hechos en la crónica', String(estado.anales.hechos.length)], ['🔁 Intentos del asedio', String(fi.intentos)],
   ];
   const d = document.createElement('div'); d.id = 'dlg-victoria'; d.dataset.test = 'victoria';
-  d.className = 'dlg victoria';
-  d.innerHTML = `<div class="caja"><h2>¡VICTORIA!</h2>
+  d.className = 'dlg victoria cine';
+  d.innerHTML = `<div class="cine-esc">${htmlEscena('esc_victoria')}</div><div class="cine-txt"><h2>¡Victoria!</h2>
     <p>El Rey Saurio ha caído ante los muros de <b>${esc(estado.ciudad?.nombre ?? 'tu reino')}</b>. Las tribus se dispersan y la Era de las Guerras termina. Tu nombre quedará en las crónicas.</p>
-    <div class="vic-datos">${datos.map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('')}</div>
+    <div class="vic-dat">${datos.map(([k, v]) => `<div><b>${v}</b>${k.replace(/^\S+ /, '')}</div>`).join('')}</div>
     <p><b>${CNC.finalDe(estado.conciencia.valor).titulo}.</b> ${CNC.finalDe(estado.conciencia.valor).texto}</p>
     <p class="sub">Premio: ${FN.PREMIO_VICTORIA.oro} de oro y ${FN.PREMIO_VICTORIA.esquirlas} esquirlas de luna. Puedes seguir jugando: tu reino sigue vivo.</p>
     <div class="fila"><button class="primario" data-test="victoria-seguir">Seguir jugando</button></div></div>`;
@@ -19140,7 +19140,7 @@ function pintarPadres() {
       <div class="pad-proclama"><small>Así lo cuentan los cronistas:</small>${esc(o.contexto)}</div>
       <div class="pad-hereda"><small>Lo que heredas de tus padres</small><b>${PD.textoBonos(PD.bonosDe(o.padre, o.madre))}</b></div>
       <div class="fila"><button data-pad="volver">Elegir otros</button><button class="primario grande" data-pad="seguir" data-test="padres-seguir">Crear a tu personaje</button></div></div>`);
-    return;
+    (d.firstElementChild as HTMLElement).scrollTop = 0; return;
   }
   const lista = padLado === 'padre' ? PD.PADRES_H : PD.MADRES, elegido = padSel[padLado];
   const no = PD.motivoNo(padSel.padre, padSel.madre), b = PD.bonosDe(padSel.padre, padSel.madre);
@@ -19179,15 +19179,14 @@ function crearPersonaje() {
   pintarCreador(); d.hidden = false; A.sonar('menu-abrir');
 }
 function pintarCreador() {
-  const d = $('dlg-creador'), a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa, null, false);
+  const d = $('dlg-creador'), a = estado.reino.aspecto, al = RPG.alturaDe(a.altura);
   const pct = (x: number) => `${x >= 1 ? '+' : ''}${Math.round((x - 1) * 100)} %`;
   const colores = (campo: string, lista: string[]) => { const act = (a as unknown as Record<string, string>)[campo], libre = !!act && !lista.includes(act);
     return lista.map((c) => `<button class="cp-col${act === c ? ' sel' : ''}" data-cp="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('') + `<label class="cp-libre${libre ? ' sel' : ''}" title="Cualquier color"><input type="color" data-cp-libre="${campo}" value="${act && /^#[0-9a-f]{6}$/i.test(act) ? act : '#888888'}"><span>Otro…</span></label>`; };
   const opciones = (campo: string, mapa: Record<string, string>) => Object.entries(mapa).map(([k, n]) => `<button class="cp-op${(a as unknown as Record<string, string>)[campo] === k ? ' sel' : ''}" data-cp="${campo}" data-v="${k}">${n}</button>`).join('');
-  const vista = (dir: number) => { const c = sp[dir][0]; return `<img src="${c.toDataURL()}" alt="" style="width:${Math.round(96 * al.escala)}px;height:${Math.round(96 * al.escala)}px">`; };
   morfo(d, `<div class="caja cp-caja"><h2>Crea a ${esc(estado.reino.linaje.nombre)}</h2>
     <div class="cp-cuerpo">
-      <div class="cp-vista"><div class="cp-retrato"><img id="cp-ret" alt="" src="${retratoRey({ ...a }).toDataURL()}"></div><div class="cp-escenario"><i class="cp-regla"></i><span id="cp-vistas">${vista(0)}${vista(2)}${vista(1)}</span></div>
+      <div class="cp-vista"><div class="cp-retrato"><img id="cp-ret" alt="" src="${retratoRey({ ...a }).toDataURL()}"></div><div class="cp-escenario"><i class="cp-regla"></i><span id="cp-vistas"><img alt=""><img alt=""><img alt=""></span></div>
         <div class="cp-stats"><b>${al.nombre}</b><span>Vida <em class="${al.vida >= 1 ? 'mas' : 'menos'}">${pct(al.vida)}</em></span><span>Fuerza <em class="${al.fuerza >= 1 ? 'mas' : 'menos'}">${pct(al.fuerza)}</em></span><span>Velocidad <em class="${al.vel >= 1 ? 'mas' : 'menos'}">${pct(al.vel)}</em></span><span>Espera entre esquivas <em class="${al.esquiva <= 1 ? 'mas' : 'menos'}">${pct(al.esquiva)}</em></span></div>
         <div class="cp-ficha"><div><small>Imperio</small><b>${esc(estado.reino.linaje.imperio ?? '—')}</b></div><div><small>Capital</small><b>${esc(estado.reino.linaje.capital ?? '—')}</b></div><div><small>Dinastía</small><b>${esc(estado.reino.linaje.dinastia)}</b></div><div><small>Generación</small><b>I</b></div></div>
         <button class="cp-op cp-azar" data-cp="azar">Todo al azar</button></div>
@@ -19205,9 +19204,9 @@ function pintarCreador() {
   refrescarVistaCreador();
 }
 function refrescarVistaCreador() {
-  const a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa, null, false), im = document.getElementById('cp-ret') as HTMLImageElement | null;
+  const a = estado.reino.aspecto, fig = figuraRey(false, true), im = document.getElementById('cp-ret') as HTMLImageElement | null;
   if (im) im.src = retratoRey({ ...a }).toDataURL();
-  const vs = document.getElementById('cp-vistas'); if (vs) for (const [i, dir] of [0, 2, 1].entries()) { const g = vs.children[i] as HTMLImageElement; g.src = sp[dir][0].toDataURL(); g.style.width = g.style.height = Math.round(96 * al.escala) + 'px'; }
+  const vs = document.getElementById('cp-vistas'); if (vs) for (const [i, dir] of [0, 2, 1].entries()) { const g = vs.children[i] as HTMLImageElement; const c = PRT.recortada(fotoRey(fig.o, fig.f, dir, 'reposo', 0)), n = Math.max(1, Math.floor(134 / c.height)); g.src = c.toDataURL(); g.style.width = c.width * n + 'px'; g.style.height = c.height * n + 'px'; } // la misma figura que anda por el mapa, a escala exacta
 }
 /** v0.99.234: al empezar una partida nueva: nombre del IMPERIO, de la CAPITAL y del PRIMER REY (y su dinastía). */
 const SUG_IMPERIO = ['Imperio de Escama', 'Reino del Vapor', 'Corona de Basalto', 'Dominio del Dragón', 'Imperio Ferrolumbre', 'Reino de las Calderas'];
