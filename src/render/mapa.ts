@@ -853,7 +853,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   const x1 = Math.min(M.ANCHO / tam - 1, Math.floor((cam.x + cam.W / 2 / cam.s) / tam));
   const y0 = Math.max(Math.floor(M.Y_MIN / tam), Math.floor((cam.y - cam.H / 2 / cam.s) / tam));
   const y1 = Math.min(M.Y_MAX / tam - 1, Math.floor((cam.y + cam.H / 2 / cam.s) / tam));
-  const falta: [number, number, number][] = [];
+  const falta: [number, number, number][] = [], huecos = new Set<number>(); // huecos: sin nada debajo (recién abierto el juego); esos se hacen aquí y enteros, como siempre
   const pintar = (l: HTMLCanvasElement, ax: number, ay: number, t: number, sx0 = 0, sy0 = 0, sw = l.width, sh = l.height, wx = ax * t, wy = ay * t, ww = t, wh = t) => {
     const [sx, sy] = aPantalla(cam, wx, wy);
     const [ex, ey] = aPantalla(cam, wx + ww, wy + wh);
@@ -869,6 +869,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
       const d = Math.hypot((cx + 0.5) * tam - cam.x, (cy + 0.5) * tam - cam.y);
       falta.push([d, cx, cy]);
       const r = respaldo(nivel, cx, cy);
+      if (!r && !vista) huecos.add(clave(cx, cy));
       if (r) {
         // recortar del trozo grande solo la parte de este trozo
         const [l, ax, ay, T2] = r, k = l.width / T2;
@@ -884,8 +885,8 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   for (const [, cx, cy] of falta) {
     if (performance.now() - t0 > presupuestoMs) break;
     const m = caches[nivel], k = clave(cx, cy), id = nivel + '|' + k;
-    if (esperaTerreno(nivel, cx, cy, id)) continue; // mientras llega, se ve la capa de debajo
-    const nuevo = seguirTrozo(nivel, cx, cy, id, t0 + presupuestoMs);
+    if (!huecos.has(k) && esperaTerreno(nivel, cx, cy, id)) continue; // mientras llega, se ve la capa de debajo
+    const nuevo = seguirTrozo(nivel, cx, cy, id, huecos.has(k) ? Infinity : t0 + presupuestoMs);
     if (!nuevo) break;
     verDe.set(nuevo, verEst); sucios[nivel].delete(k);
     m.delete(k); m.set(k, nuevo);
