@@ -71,6 +71,8 @@ import { arbolVisto, mataVista, piedraVista } from './tres/arbolSuelto';
 import * as PIE from './juego/piedras';
 import * as DIF from './juego/dificultad';
 import * as RCD from './juego/favores';
+import { emocionDe } from './juego/emociones';
+import { globoHtml } from './render/globoAnimo';
 import * as HB from './juego/habitantes';
 import * as TP from './juego/transportistas';
 import * as FDO from './juego/fardo';
@@ -18015,7 +18017,7 @@ function pintarEscenaSaga() {
   const pasos = e.lineas.length > 1 ? `<span class="cine-pts" aria-hidden="true">${e.lineas.map((_, i) => `<i class="${i < e.i ? 'si' : i === e.i ? 'ya' : ''}"></i>`).join('')}</span>` : '';
   // v0.99.435: a pantalla completa; el lienzo se conserva entre frase y frase (la escena no parpadea) y solo cambia el recuadro de abajo
   if (!d.querySelector('.saga-lam')) d.innerHTML = htmlCine(`<canvas class="saga-lam" width="${LSG.W}" height="${LSG.H}"></canvas>`, '');
-  d.querySelector('.cine-in')!.innerHTML = `${img ? `<img class="retr" src="${img}" alt="">` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}${pasos}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
+  d.querySelector('.cine-in')!.innerHTML = `${img ? `<div class="retr-c"><img class="retr" src="${img}" alt="">${globoHtml(emocionDe(l.t))}</div>` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}${pasos}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
     ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}><i class="op-n">${i + 1}</i><span>${esc(o.texto)}</span>${cuesta(o)}</button>`).join('') : `<div class="bot"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
   pintarLaminaSaga();
 }

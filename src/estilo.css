@@ -2589,3 +2589,11 @@ body.sin-anim #carta-hito { animation: none; }
 @media (max-width: 640px) { .cine > .cine-txt { padding: 10px 14px 12px; max-height: none; overflow-y: auto; } .cine-in { gap: 12px; } .cine .retr { width: 64px; height: 64px; image-rendering: auto; } .cine-cuerpo p { font-size: 16px; } .cine-cuerpo h2 { font-size: 20px; } }
 .cine > .cine-txt.fin-partida { overflow-y: auto; } .cine > .fin-partida > * { max-width: 1000px; margin-left: auto; margin-right: auto; }
 @media (pointer: coarse) { .solo-raton { display: none; } }
+
+/* v0.99.460: globito con el estado de animo junto al retrato */
+.retr-c { position: relative; flex: none; }
+.globo-animo { position: absolute; right: -16px; top: -14px; width: 42px; height: 42px; image-rendering: pixelated; animation: globo-flota 2.2s steps(4) infinite; pointer-events: none; }
+@media (min-width: 1000px) and (min-height: 700px) { .cine .globo-animo { width: 63px; height: 63px; right: -26px; top: calc(var(--cine-t) - 326px); } }
+@media (max-width: 640px) { .cine .retr-c { float: left; } }
+@keyframes globo-flota { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .globo-animo { animation: none; } }
