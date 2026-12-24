@@ -469,3 +469,33 @@ body.m-rey #hud-rpg.dia { --hre: 1.2; --hrt: 48px; }
 .manos button img, .manos img { width: 48px; height: 48px; image-rendering: pixelated; }
 @media (max-width: 999px) { #hud-rpg.dia #rpg-rapido { max-width: calc(126px / var(--hre)); overflow-x: auto; justify-content: flex-start !important; scrollbar-width: none; } } /* el cinturón enseña tres y se desliza: antes echaba fuera los botones de curarse y atacar */
 .caja-cofre li > img:not(.px-obj) { width: 32px; height: 32px; }
+
+/* ==== 0.99.460: repaso de la lista 04 (interfaz) ==== */
+/* I005: pestañas, avisos y panel del asedio en crema; la madera, solo de marco fino */
+body .apartados .apt:not(.sel), #dlg-opciones .aj-pest button:not(.on, .sel, .activa, .activo), .caja.ayuda .gj-secs button:not(.on), #dlg-ayuda .ay-cab button[data-ay]:not(.on) { border-image-source: url(./hud/boton.png) !important; color: #4a2a16 !important; text-shadow: none !important; }
+#dlg-padres .pad-pestanas button:not(.on, .sel, .activa, .activo), #dlg-reinos .pestanas button:not(.on, .sel, .activa, .activo), .inv-pest:not(.activo) { border-image-source: url(./hud/boton.png) !important; color: #4a2a16 !important; text-shadow: none !important; }
+body .apartados .apt:not(.sel) small { color: #7a5230; } body .apartados .apt:not(.sel):hover { filter: brightness(1.05) saturate(1.15); }
+body .toast, body .toast.bien, body .toast.mal { border-image-source: url(./hud/placa_clara.png); color: #3a2416; } body .toast.bien { box-shadow: inset 5px 0 0 #5e9a3a, 0 3px 6px #0006; } body .toast.mal { box-shadow: inset 5px 0 0 #b0412e, 0 3px 6px #0006; } #aviso .toast { padding-left: 14px; } #aviso .toast:not(:last-child):not(:hover) { opacity: 1; } .toast :is(a, .av-ver) { color: #8a2a18; }
+#asedio-hud { border-image-source: url(./hud/marco_chico.png); color: #3a2416; } #asedio-hud > small { color: #6a4422; } #asedio-hud > b { color: #7c2416; }
+/* I003: el aspa roja, siempre arriba a la derecha y siempre a la vista (en el ordenador; en el móvil ya estaba) */
+@media (min-width: 761px) and (min-height: 521px) {
+  .dlg > .caja:has(> .fila:last-child > :is([id^="b-cerrar"], #b-modos-cerrar, [data-eqr-cerrar]):only-child):not(:has(> [id$="-cuerpo"] > .apartados)) { display: flex; flex-direction: column;
+    > * { flex: none; }
+    > .fila:last-child { order: -1; position: sticky; top: 0; align-self: flex-end; height: 0; margin: 0 -2px 0 0; padding: 0; background: none; border: 0; z-index: 5; overflow: visible; display: block; }
+    > .fila:last-child > button { display: block; }
+  }
+}
+.dlg > .caja > .fila:last-child > :is([id^="b-cerrar"], #b-modos-cerrar, [data-eqr-cerrar]):only-child, #dlg-ayuda #b-cerrar-ayuda, body .ix-cerrar { width: 40px !important; min-width: 0 !important; height: 38px !important; min-height: 0 !important; padding: 0 0 3px !important; font-size: 0 !important; border: 6px solid transparent !important; border-image: url(./hud/boton_rojo.png) 5 fill / 10px !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; color: #fff3d2 !important; image-rendering: pixelated; }
+.dlg > .caja > .fila:last-child > :is([id^="b-cerrar"], #b-modos-cerrar, [data-eqr-cerrar]):only-child::after, #dlg-ayuda #b-cerrar-ayuda::after, body .ix-cerrar::after { content: '✕'; font: 700 17px/1 var(--f-texto); }
+#dlg-ayuda .ay-cab #b-cerrar-ayuda { flex: 0 0 42px !important; margin-left: auto; }
+/* I006: barras con cifra, altas para que la letra quepa dentro */
+.brr:has(> b) { height: 28px; } .brr:has(> b) > i { height: 16px; } .brr > b { font-size: 13px; text-shadow: 1px 0 #1c110b, -1px 0 #1c110b, 0 1px #1c110b, 0 -1px #1c110b, 1px 1px #1c110b, -1px -1px #1c110b; } #asedio-hud .brr { height: 28px; }
+/* I029: en el móvil de pie, la barra entera a la vista en dos filas y «Rey» grande a la derecha */
+@media (max-width: 560px) and (orientation: portrait) {
+  body:has(#ci-barra:not(.rey) > :nth-child(8)) { --ci-barra: 110px; }
+  #ci-barra:not(.rey):has(> :nth-child(8)) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 46px; gap: 2px; overflow: visible; padding: 0 0 var(--sab); border-width: 7px 5px;
+    > hr { display: none; } > .ci-g { display: grid; min-width: 0; } .ci-b { min-width: 0; width: 100%; height: 46px; padding: 0; border-width: 4px; } .ci-b span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; } .ci-b img { width: 24px; height: 24px; } .ci-b { grid-template-rows: 24px auto; gap: 0; }
+    > .ci-b.cambia { grid-column: 6; grid-row: 1 / span 2; height: 100%; align-content: center; } > .ci-b.cambia img { width: 32px; height: 32px; } > .ci-b.cambia { grid-template-rows: 34px auto; }
+  }
+  #ci-barra:not(.rey):has(> :nth-child(15)) { grid-template-columns: repeat(7, minmax(0, 1fr)); > .ci-b.cambia { grid-column: 7; } }
+}
