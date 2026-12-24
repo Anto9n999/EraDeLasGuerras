@@ -117,11 +117,13 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 ## C. El Rey y sus tropas
 
 ### C004 · grave · Las tropas lejanas se quedan perdidas para siempre
+- **HECHO (0.99.457, rama combate-mundo):** una tropa a más de 150 casillas de su sitio que lleva 30 s sin acercarse vuelve al cuartel (tarda de 20 s a 4 min según la distancia), con aviso al salir y al llegar. No cuenta a las que están en su orden, en casa, ni mientras el Rey está en una cueva o bajo tierra.
 - **En el juego:** 4 espadachines con el Rey en la Z3 (x 35924); el Rey vuelve al castillo. A los 2 minutos se atascan en (35982, 11686) y a los 10 minutos siguen ahí. Pasa también cuando el Rey muere lejos: él reaparece en casa y ellos no.
 - **Dónde:** suceso `rey-muere` (`src/main.ts` ~13620); ruta con tope de 5000 casillas en `combate.ts` 690.
 - **Arreglo:** si una tropa en «seguir» está a más de unas 150 casillas del Rey, ponerla «de regreso» y hacerla aparecer en el cuartel tras un tiempo según la distancia, con un aviso.
 
 ### C010 · grave · Según la familia del arma, el Rey solo gana siempre o muere siempre
+- **HECHO (0.99.457, rama combate-mundo):** el barrido y el giro solo cortan el ataque a los 4 más cercanos, y mandoble, hacha y bisarma pegan y empujan algo menos; florete, ropera y estoque llegan más anchos y pegan y empujan más; mazas y martillos, círculo un 25 % mayor. Simulado (Rey solo, 5-6 peleas por era): el mandoble pasa de 80-100 % a 50-100 %, el florete de 0-80 % a 17-100 %, la maza de 0-60 % a 40-100 %. Pocas peleas: vale para comparar, no como número exacto.
 - **Medido:** Rey solo, sin muros ni tropas, 50 % de golpes esquivados, arma del 60 % mejor que permite su era. «Muere» = veces de 6.
 
 | Era y horda | Arco (espadas) | Barrido (mandoble) | Estocada (florete, estoque) | Aplastar (mazas, martillos) |
@@ -138,6 +140,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - **Dónde:** `src/juego/armasGuerra.ts` 53 y siguientes; la interrupción, en `jugoCombate`, `src/main.ts` ~6416.
 
 ### C016 · media · El cañón de vapor rotativo deja viejas a las demás armas
+- **HECHO (0.99.457, rama combate-mundo):** el rotativo baja de 0,75 a 0,42 y el bumerán y el trabuco suben; hay prueba de que ninguna se dispara.
 - **Medido (daño por segundo sobre el papel, 1612 armas):** es la más fuerte en **los 9 niveles de material**, entre 2 y 3 veces la mediana (por ejemplo 441 frente a 139 en el nivel 5), **y además dispara a 8 casillas**, sin gastar maná. La segunda es la katana (338).
 - **Dónde:** `armasGuerra.ts` 105 (`mult 0.75`, `cd 0.12`). **Propuesta:** `mult 0.42`, o que se recaliente tras 3 s de ráfaga.
 - Al otro lado, bumeranes y trabucos rinden la mitad que la mediana.

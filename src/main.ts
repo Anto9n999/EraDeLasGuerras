@@ -130,6 +130,7 @@ import { imgPieza, lienzoObjeto, medidaExacta, urlObjeto, vistaPieza } from './r
 import { iconoHab, iconoRaton } from './render/iconosHab';
 import * as BE from './juego/barcosEnemigos';
 import * as BRY from './juego/barcoRey';
+import * as RZG from './juego/rezagadas';
 import * as MUE from './render/muelles';
 import * as RR from './juego/recetario';
 import { textoDedo } from './interfaz/textoDedo';
@@ -339,7 +340,7 @@ import * as RIT from './juego/ritmoArma';
 import * as RTM from './juego/ritmo';
 import * as AND from './juego/andarAnimal';
 import { temaDe, type Situacion, type Tema } from './juego/consejoSaber';
-import { GOLPE_BASE } from './juego/armasGuerra';
+import { GOLPE_BASE, cortados } from './juego/armasGuerra';
 import * as VM from './juego/viveresMar';
 import { imgBagaje, spriteBagaje } from './render/bagajes';
 import * as IN from './render/insignias';
@@ -6371,7 +6372,8 @@ function atacarRey(hacia?: [number, number] | null) {
   if (n0 < 0) return; // recargando
   if (estado.modo === 'rey') { // embestida, combo y retroceso
     comboN = golpeN; comboT = estado.mil.rey.cd + 0.55; ladoTajo = -ladoTajo; const a0 = estado.mil.rey.angulo ?? 0, paso = disparo || vara || estado.mil.navegando || B.montura(estado.establo) ? 0 : blancoD < 99 ? Math.max(0, Math.min(1.1, blancoD - 0.95)) : 0.35; embiste.t = paso ? 0.13 : 0; embiste.vx = (Math.cos(a0) * paso) / 0.13; embiste.vy = (Math.sin(a0) * paso) / 0.13;
-    for (const u of estado.mil.unidades) { const a = antesJ.get(u.id); if (!a || a.vida - u.vida < 0.5 || u.bando === 'rey') continue; const dx = a.x - u.x, dy = a.y - u.y; if (dx || dy) desliz.set(u.id, { dx, dy, t: DESLIZ_S }); const duro = C.vidaMax(u) > 450; u.amago = undefined; u.aturde = Math.max(u.aturde ?? 0, duro ? 0.06 : golpeN === 2 ? 0.45 : 0.22); u.cd = Math.max(u.cd, duro ? 0.15 : 0.3); }
+    const dados = estado.mil.unidades.filter((u) => { const a = antesJ.get(u.id); return !!a && a.vida - u.vida >= 0.5 && u.bando !== 'rey'; }), corta = new Set(cortados((gg ?? GOLPE_BASE).forma, r, dados)); // C010
+    for (const u of dados) { const a = antesJ.get(u.id)!; const dx = a.x - u.x, dy = a.y - u.y; if (dx || dy) desliz.set(u.id, { dx, dy, t: DESLIZ_S }); if (!corta.has(u)) continue; const duro = C.vidaMax(u) > 450; u.amago = undefined; u.aturde = Math.max(u.aturde ?? 0, duro ? 0.06 : golpeN === 2 ? 0.45 : 0.22); u.cd = Math.max(u.cd, duro ? 0.15 : 0.3); }
     if (golpeN === 2 && n0 > 0) JG.sacudir(0.2);
   }
   if (esp) { // v0.99.365
@@ -13511,6 +13513,22 @@ function dibujarMaravilla(m: MV.Sitio) {
   rotulo(em.dueno ? (em.dueno === miBando() ? `Tuya · ${ti.desc}` : `de ${em.duenoNombre}`) : `En obras · tu bando ${em.mio}/${MV.META}${em.lider > em.mio ? ` · el que va primero ${em.lider}` : ''} · E aportar`, x, yL + 15 * dpr, 11, col);
 }
 
+/** C004: las tropas que se quedan perdidas a cientos de casillas vuelven solas al cuartel. */
+let rezagadasT = 0;
+function volverRezagadas(dt: number, cuartel: { x: number; y: number } | null) {
+  const c = estado.ciudad; if (!c || enCueva || MZV.dentro() || M.enSubt(estado.rey.x, estado.rey.y) || (rezagadasT += dt) < 1) return;
+  const paso = rezagadasT; rezagadasT = 0;
+  const r = RZG.tick(estado.mil.unidades, estado.rey, c, paso);
+  if (r.salen.length) avisar(`${r.salen.length === 1 ? 'Una tropa se ha quedado' : `${r.salen.length} tropas se han quedado`} muy lejos y sin camino: ${r.salen.length === 1 ? 'vuelve' : 'vuelven'} al cuartel (unos ${Math.ceil(Math.max(...r.salen.map((u) => u.lejos?.llega ?? 0)) / 60)} min).`, 'mal');
+  if (!r.llegan.length) return;
+  const base = cuartel ?? frenteCastillo(c, 2.6);
+  r.llegan.forEach((u, i) => {
+    let p = { x: base.x, y: base.y };
+    for (let k = 0; k < 16; k++) { const a = (i + k) * 2.4, rr = 0.4 + 0.25 * ((i + k) % 8), x = base.x + Math.cos(a) * rr, y = base.y + Math.sin(a) * rr; if (transitable(x, y)) { p = { x, y }; break; } }
+    u.x = p.x; u.y = p.y; delete u.ruta; delete u.orden; delete u.foco; u.atasco = 0;
+  });
+  avisar(`${r.llegan.length === 1 ? 'Una tropa que estaba perdida ha llegado' : `${r.llegan.length} tropas que estaban perdidas han llegado`} a casa.`, 'bien'); firmaEj = '';
+}
 function actualizarCombate(dt: number) {
   const eco = estado.eco, c = estado.ciudad;
   // las tropas salen del cuartel (o del hangar las que vuelan)
@@ -13519,6 +13537,7 @@ function actualizarCombate(dt: number) {
   const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje') && E.activo(b));
   recogerAtaque();
   if (!hordaActiva && quedaSaqueo < 1 && !estado.mil.unidades.some((u) => u.horda)) quedaSaqueo = 1;
+  volverRezagadas(dt, cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.6 } : null);
   suministrar(dt);
   MU.reparar(estado.eco, dt); // v0.68: los albañiles arreglan los muros que nadie golpea
   aplicarMando(dt);
