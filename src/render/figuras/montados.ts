@@ -1,6 +1,7 @@
 // FIGURAS: quién monta qué.
 import { HUMANOS, SAURIOS } from './tropas';
 import type { TrajeMontado } from './montura';
+import { NORTE_FIG as N } from './norte';
 
 const H = HUMANOS;
 export const MONTADOS: Record<string, TrajeMontado> = {
@@ -16,4 +17,6 @@ export const MONTADOS: Record<string, TrajeMontado> = {
   caballero_orden: { bicho: { clase: 'caballo', piel: '#7a5a3e', vientre: '#a88460', cresta: '#2e2018', silla: '#3f64b8', borde: '#f0ecdf', testera: '#b0bccc' }, jinete: { ...H.escudero_orden, torso: 'latas', arma: 'espada', escudo: 'cometa', cresta: '#4a74d0', capa: '#2e4a94' } },
   jinete_oso: { bicho: { clase: 'oso', piel: '#eeeee6', vientre: '#d4d4cc', ojo: '#5a3a1c', silla: '#8a4a30', borde: '#f0e4c8', testera: '#b8a888' }, jinete: { ...H.hachero_mamut } },
   jinete_lobo: { bicho: { clase: 'lobo', piel: '#ccd4dc', vientre: '#f0f4f8', ojo: '#7ad0ff', silla: '#4a5662', borde: '#c8d0d8' }, jinete: { ...H.saqueador_colmillo, capa: undefined, arma: 'alfanje' } },
+  yeti_jinete: { escala: 1.4, bicho: { clase: 'caballo', piel: '#d8d0c0', vientre: '#b8ac98', cresta: '#a89878', ojo: '#5a3a1c', cuernos: '#a88c64', lana: true, silla: '#6a4a8a', borde: '#e8d8b0' }, bruto: { ...N.yeti_guerrero, arma: 'lanza', hoja: '#c8ecff', abajo: 'sentado', hombros: 2.7, pecho: 2.2, tripa: 1.9, brazo: 1.05, puno: 1, pierna: 1.15, talle: 8.6 } },
+  cabrero_trasgo: { escala: 1.05, bicho: { clase: 'caballo', piel: '#eef2f6', vientre: '#ccd6e0', cresta: '#c4ced8', ojo: '#e8b030', cuernos: '#4a4a58', lana: true, silla: '#7a5236', borde: '#8ad4f8' }, bruto: { ...N.trasgo_nieve, arma: 'lanza', hoja: '#c8ecff', abajo: 'sentado' } },
 };
