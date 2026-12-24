@@ -310,7 +310,7 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
     blancos = blancos.slice(0, g.max ?? 1);
     const lejos = blancos[blancos.length - 1];
     const tx = lejos ? lejos.e.x : rey.x + vx * g.alcance, ty = lejos ? lejos.e.y - 0.5 : rey.y + vy * g.alcance;
-    c.proyectiles.push({ x: rey.x, y: rey.y - 0.6, tx, ty, t: 0, dur: Math.max(0.08, Math.hypot(tx - rey.x, ty - rey.y) / 22), lanza: g.sonido === 'cuerda' });
+    c.proyectiles.push({ x: rey.x, y: rey.y - 0.6, tx, ty, t: 0, dur: Math.max(0.08, Math.hypot(tx - rey.x, ty - rey.y) / 22), lanza: g.sonido === 'cuerda', de: 'rey', h: 0.6 });
   }
   const base = (REY.ataque + c.reyExtra.ataque) * bonoRey * g.mult * golpeRey.mult;
   let n = 0; criticos = 0;
@@ -332,7 +332,7 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
       const sig = c.unidades.filter((o) => !ya.has(o.id) && hostiles('rey', o) && dist(o, desde) < 3.5).sort((a, b) => dist(a, desde) - dist(b, desde))[0];
       if (!sig) break;
       ya.add(sig.id); herir(sig, base * 0.5, pendientes, true); n++;
-      c.proyectiles.push({ x: desde.x, y: desde.y - 0.5, tx: sig.x, ty: sig.y - 0.5, t: 0, dur: 0.18, rayo: true });
+      c.proyectiles.push({ x: desde.x, y: desde.y - 0.5, tx: sig.x, ty: sig.y - 0.5, t: 0, dur: 0.18, rayo: true, de: 'rey' });
       desde = sig;
     }
   }
@@ -425,7 +425,7 @@ export interface Unidad {
   /** v0.99.76 (armasEnemigas.ts): pieza del arsenal que empuña (caudillos y jefes); '' = ya mirado, sin arma */
   arma?: string;
 }
-export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean }
+export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean; /** solo para pintarlo (src/efectos): quién dispara y a qué altura sale */ de?: string; h?: number }
 export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
@@ -1142,7 +1142,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           if (env.nivelEn) dmg *= factorTerreno(env.nivelEn(u.x, u.y), env.nivelEn(o.x, o.y), !!d.distancia, env.tipoEn?.(Math.floor(o.x), Math.floor(o.y)));
           if (u.bando === 'rey') dmg *= factorMoral(moral) * factorSuministro(c.suministro) * (reyVivo && dist(u, rey) < DIST_MANDO ? 1.08 : 1);
           if (u.bando === 'rey' || obj === 'rey' || obj.bando === 'rey') enCombate = true;
-          if (d.distancia) { c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: o.x, ty: o.y - 0.5, t: 0, dur: dObj / 12, lanza: u.tipo === 'lanzador', veneno: u.tipo === 'basilisco' }); if (u.tipo in DEF_VEH_Z5) sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y }, quien: u.tipo }); }
+          if (d.distancia) { c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: o.x, ty: o.y - 0.5, t: 0, dur: dObj / 12, lanza: u.tipo === 'lanzador', veneno: u.tipo === 'basilisco', de: u.tipo }); if (u.tipo in DEF_VEH_Z5) sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y }, quien: u.tipo }); }
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y }, arma: u.arma || undefined, quien: u.tipo });
           if (obj === 'rey') { const v0 = c.rey.vida; herirRey(c, dmg, sucesos, u.arma ? AE.danoArma(u.arma) : AG.tipoDanoDe(u.tipo, !!d.distancia), u); if (golpeAlRey && c.rey.vida < v0 && c.rey.muerto <= 0) golpeAlRey(u, v0 - c.rey.vida); if (espinasRey && !d.distancia) herir(u, dmg * espinasRey, sucesos); } // v0.99.65: resistencias y púas
           else {
@@ -1170,7 +1170,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         if (u.cd <= 0) {
           u.cd = d.cd; u.golpe = 0.15; enCombate = true;
           estr.golpear(pz.x, pz.y, d.ataque * (u.mult ?? 1) * bonoRey * (d.asedio ?? 1) ** 2 * (u.bando === 'rey' ? factorMoral(moral) : 1));
-          if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: pz.x, ty: pz.y - 0.8, t: 0, dur: de / 12, lanza: u.tipo === 'lanzador' });
+          if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: pz.x, ty: pz.y - 0.8, t: 0, dur: de / 12, lanza: u.tipo === 'lanzador', de: u.tipo });
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });
         }
       } else { tx = pz.x; ty = pz.y; }
@@ -1295,8 +1295,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     let mejor: Unidad | null = null, dm = t.alcance;
     for (const e of c.unidades) { if (e.bando !== 'rey' || e.vida <= 0) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
     const alRey = reyVivo && dist(rey, t) < Math.min(dm, t.alcance);
-    if (alRey) { herirRey(c, t.dano, sucesos, 'perforante', t); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: rey.x, ty: rey.y - 0.5, t: 0, dur: dist(rey, t) / 14, lanza: true }); }
-    else if (mejor) { herir(mejor, t.dano, sucesos, true); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: true }); }
+    if (alRey) { herirRey(c, t.dano, sucesos, 'perforante', t); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: rey.x, ty: rey.y - 0.5, t: 0, dur: dist(rey, t) / 14, lanza: true, de: 'torre', h: 2.4 }); }
+    else if (mejor) { herir(mejor, t.dano, sucesos, true); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: true, de: 'torre', h: 2.4 }); }
     torreCd.set(k, alRey || mejor ? t.cd : 0.3);
   }
   // --- torres ---
@@ -1308,7 +1308,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       // v1.0.0-rc.7: pinchos ocultos: hieren a todos los enemigos a ≤1,8 casillas y tardan 7 s en rearmarse
       const pisan = c.unidades.filter((e) => hostiles('rey', e) && !DEFU[e.tipo].vuela && dist(e, t) < 1.8);
       if (pisan.length) {
-        for (const o of pisan) herir(o, 45 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('trampa', t.era ?? 1), sucesos);
+        sucesos.push({ tipo: 'golpe', texto: 'trampa', desde: { x: t.x, y: t.y } }); for (const o of pisan) herir(o, 45 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('trampa', t.era ?? 1), sucesos);
         torreCd.set(k, 7);
       } else torreCd.set(k, 0);
       continue;
@@ -1320,7 +1320,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       for (const e of c.unidades) if (hostiles('rey', e) && dist(e, t) < 16 + t.nivel && (!obj || vidaMax(e) > vidaMax(obj))) obj = e;
       if (obj) {
         herir(obj, 40 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('ballesta', t.era ?? 1) * (DEFU[obj.tipo].vuela ? antiaereo : 1) * aOscuras(obj), sucesos, true);
-        c.proyectiles.push({ x: t.x, y: t.y - 1.6, tx: obj.x, ty: obj.y - 0.5, t: 0, dur: dist(obj, t) / 20, lanza: true });
+        c.proyectiles.push({ x: t.x, y: t.y - 1.6, tx: obj.x, ty: obj.y - 0.5, t: 0, dur: dist(obj, t) / 20, lanza: true, de: 'ballesta', h: 1.6 });
         torreCd.set(k, 3.5);
       } else torreCd.set(k, 0);
       continue;
@@ -1334,13 +1334,13 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       let px = t.x, py = t.y - 2.6;
       for (const o of objetivos) {
         herir(o, 18 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('tesla', t.era ?? 1), sucesos, true);
-        c.proyectiles.push({ x: px, y: py, tx: o.x, ty: o.y - 0.5, t: 0, dur: 0.18, rayo: true });
+        c.proyectiles.push({ x: px, y: py, tx: o.x, ty: o.y - 0.5, t: 0, dur: 0.18, rayo: true, de: 'tesla', h: o === objetivos[0] ? 2.6 : 0.5 });
         px = o.x; py = o.y - 0.5;
       }
       torreCd.set(k, 1.8);
     } else if (mejor) {
       herir(mejor, (t.canon ? 26 * (t.id ? 1 : valorEra('canon', t.era ?? 1)) : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT) * (DEFU[mejor.tipo].vuela ? antiaereo : 1) * aOscuras(mejor), sucesos, true);
-      c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon });
+      c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon, de: t.id === 'barco' ? 'barco' : t.canon ? 'canon' : 'torre', h: 2.2 });
       torreCd.set(k, t.canon ? 2.6 : 1.2);
     } else torreCd.set(k, 0);
   }
