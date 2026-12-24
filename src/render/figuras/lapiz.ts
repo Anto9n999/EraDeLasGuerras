@@ -24,15 +24,15 @@ export function sinHundir(f: () => HTMLCanvasElement): HTMLCanvasElement {
 function hundido(c: HTMLCanvasElement) { const d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, c.height - 1, c.width, 1).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i] + d[i + 1] + d[i + 2] > 190) return true; return false; }
 
 export class Lapiz {
-  m: Modelo; /** se suma a la profundidad: lo del jinete va por delante de la montura */ capa = 0; det: ((p: Px) => void)[] = []; private sen: number; private cos: number; private e = e; private Z = Zp;
+  m: Modelo; /** se suma a la profundidad: lo del jinete va por delante de la montura */ capa = 0; /** los que se deshacen al morir: ancho, alto y grosor */ apl: [number, number, number] = [1, 1, 1]; det: ((p: Px) => void)[] = []; private sen: number; private cos: number; private e = e; private Z = Zp;
   /** w×h unidades; `giro` (radianes, hacia atrás) alrededor de (gx, gy); `dx`, `dy` mueven todo */
   constructor(public w: number, public h: number, giro = 0, private gx = 0, private gy = 0, public dx = 0, public dy = 0) { this.m = new Modelo(Math.ceil(w * e) - 2, Math.ceil(h * e) - 2, Zp); this.sen = Math.sin(giro); this.cos = Math.cos(giro); }
   /** de unidades de la figura a casillas del modelo */
-  a(x: number, y: number): P2 { const X = x - this.gx, Y = y - this.gy, k = this.e; return [Math.ceil(this.w * k) / 2 - 1 + (this.gx + X * this.cos - Y * this.sen + this.dx) * k, Math.ceil(this.h * k) - 1.55 - (this.gy + X * this.sen + Y * this.cos + this.dy) * k - alza]; }
+  a(x: number, y: number): P2 { const X = x * this.apl[0] - this.gx, Y = y * this.apl[1] - this.gy, k = this.e; return [Math.ceil(this.w * k) / 2 - 1 + (this.gx + X * this.cos - Y * this.sen + this.dx) * k, Math.ceil(this.h * k) - 1.55 - (this.gy + X * this.sen + Y * this.cos + this.dy) * k - alza]; }
   private op(o: Op, s: number, z: number): Op { return { textura: 'liso', ...o, suave: (o.suave ?? s) * this.e, z: (z + this.capa) * this.e }; }
-  cap(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number, c: string, z = 0, o: Op = {}) { const [a, b] = this.a(x0, y0), [d, f] = this.a(x1, y1), k = this.e; this.m.cap(a, b, r0 * k, d, f, r1 * k, c, this.op(o, 0.5, z)); }
+  cap(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number, c: string, z = 0, o: Op = {}) { const [a, b] = this.a(x0, y0), [d, f] = this.a(x1, y1), k = this.e * this.apl[2]; this.m.cap(a, b, r0 * k, d, f, r1 * k, c, this.op(o, 0.5, z)); }
   bola(x: number, y: number, r: number, c: string, z = 0, o: Op = {}) { this.cap(x, y, r, x + 0.01, y, r, c, z, o); }
-  curva(p: V2[], r0: number, r1: number, c: string, z = 0, o: Op = {}, n = 8) { this.m.curva(p.map(([x, y]) => this.a(x, y)), r0 * this.e, r1 * this.e, c, this.op(o, 0.4, z), n); }
+  curva(p: V2[], r0: number, r1: number, c: string, z = 0, o: Op = {}, n = 8) { this.m.curva(p.map(([x, y]) => this.a(x, y)), r0 * this.e * this.apl[2], r1 * this.e * this.apl[2], c, this.op(o, 0.4, z), n); }
   tri(a: V2, b: V2, c: V2, col: string, z = 0, luz = 0) { this.m.tri(this.a(...a), this.a(...b), this.a(...c), col, (z + this.capa) * this.e, luz); }
   cuad(a: V2, b: V2, c: V2, d: V2, col: string, z = 0, luz = 0) { this.tri(a, b, c, col, z, luz); this.tri(a, c, d, col, z, luz); }
   /** detalles a píxel (ojos, costuras, hebillas), encima de todo; x, y = esquina de arriba a la izquierda */
