@@ -70,6 +70,9 @@ import * as BAS from './juego/bosqueAserradero';
 import { arbolVisto, mataVista, piedraVista } from './tres/arbolSuelto';
 import * as PIE from './juego/piedras';
 import * as DIF from './juego/dificultad';
+import * as RCD from './juego/favores';
+import { emocionDe } from './juego/emociones';
+import { globoHtml } from './render/globoAnimo';
 import * as HB from './juego/habitantes';
 import * as TP from './juego/transportistas';
 import * as FDO from './juego/fardo';
@@ -470,6 +473,7 @@ const estado = {
   registro: RG.nuevo(),
   diario: DR.nuevo(),
   peticiones: PT.nuevo(),
+  favores: RCD.nuevo(),
   pueblo: PB.nuevo(),
   cronica: HO.nuevaCronica(),
   /** v0.99.12: noches, impostores y elixir */
@@ -680,7 +684,7 @@ function cargar(d: Datos | null) {
     estado.equipo = MI.normalizarEquipo(d.equipo);
     estado.registro = RG.normalizar(d.registro);
     estado.diario = DR.normalizar(d.diario);
-    estado.peticiones = PT.normalizar(d.peticiones);
+    estado.peticiones = PT.normalizar(d.peticiones); estado.favores = RCD.normalizar(d.favores);
     estado.pueblo = PB.normalizar(d.pueblo);
     estado.cronica = HO.normalizarCronica(d.cronica);
     estado.noche = NC.normalizar(d.noche);
@@ -733,7 +737,7 @@ function cargar(d: Datos | null) {
 }
 function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
-  return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey' || ATQ.seGuarda(u)).map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), picadas: M.picadasLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey' || ATQ.seGuarda(u)).map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, favores: estado.favores, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), picadas: M.picadasLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     avisos: colaAv.historia, sagas: estado.sagas, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado, ataque: ataqueActual() }; // v0.99.355: los territorios no se guardaban
 }
@@ -8208,6 +8212,7 @@ function darPremio(p: DR.Premio): string[] {
 }
 /** Suma progreso a los encargos del día y celebra los que se completan. */
 function encargo(tipo: DR.TipoEncargo, n = 1) {
+  { const q = RCD.alHacer(estado.favores, tipo, n); if (q) recadoHecho(q); }
   const d = estado.diario;
   if (!estado.ciudad) return;
   DR.alDia(d, RLJ.ahora(), tierAhora());
@@ -18013,7 +18018,7 @@ function pintarEscenaSaga() {
   const pasos = e.lineas.length > 1 ? `<span class="cine-pts" aria-hidden="true">${e.lineas.map((_, i) => `<i class="${i < e.i ? 'si' : i === e.i ? 'ya' : ''}"></i>`).join('')}</span>` : '';
   // v0.99.435: a pantalla completa; el lienzo se conserva entre frase y frase (la escena no parpadea) y solo cambia el recuadro de abajo
   if (!d.querySelector('.saga-lam')) d.innerHTML = htmlCine(`<canvas class="saga-lam" width="${LSG.W}" height="${LSG.H}"></canvas>`, '');
-  d.querySelector('.cine-in')!.innerHTML = `${img ? `<img class="retr" src="${img}" alt="">` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}${pasos}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
+  d.querySelector('.cine-in')!.innerHTML = `${img ? `<div class="retr-c"><img class="retr" src="${img}" alt="">${globoHtml(emocionDe(l.t))}</div>` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}${pasos}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
     ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}><i class="op-n">${i + 1}</i><span>${esc(o.texto)}</span>${cuesta(o)}</button>`).join('') : `<div class="bot"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
   pintarLaminaSaga();
 }
@@ -18615,8 +18620,24 @@ async function empezarDeCero() {
   return true;
 }
 $('b-fin-nueva').addEventListener('click', () => { ($('b-fin-nueva') as HTMLButtonElement).disabled = true; void empezarDeCero().then((ok) => { if (!ok) ($('b-fin-nueva') as HTMLButtonElement).disabled = false; }); });
+/** v0.99.460 (D009): recados cortos entre horda y horda (juego/favores.ts) */
+function tickRecados(dt: number) {
+  const st = estado.favores, c = estado.ciudad; if (!c || enInicio || !(TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) return;
+  const r = RCD.tick(st, { era: E.eraDe(estado.eco), pob: estado.eco.poblacion, horda: hordaActiva || estado.final.asedio ? 0 : estado.mil.horda.proxima, ocupado: !!estado.peticiones.actual || !!estado.crisis.activa }, dt);
+  if (r) firmaBalance = ''; if (r === 'nuevo') { A.sonar('menu-abrir', 0.6); const a = st.actual!; if (balanceEnVecinos()) avisar(`${a.quien}, te pide un recado en Vecinos: «${RCD.DEF[a.tipo].texto(a.meta)}»`, ''); }
+}
+function recadoHecho(q: RCD.Recado) {
+  darPremio({ rec: { oro: q.oro }, items: [], xp: 12 * E.eraDe(estado.eco), rareza: 0 }); A.tintineo('mision'); JG.flotar(estado.rey.x, estado.rey.y - 2.4, `Recado hecho: +${q.oro} oro`, '#9bd25a', true);
+  avisar(`${q.quien}: «${RCD.DEF[q.tipo].gracias} ¡Gracias, Majestad!» +${q.oro} de oro.`, 'bien'); firmaBalance = ''; guardar();
+}
+function pideRecado(): PDE.Tarjeta | null {
+  const a = estado.favores.actual; if (!a) return null; const d = RCD.DEF[a.tipo], cs = { [a.tipo]: a.meta } as Coste;
+  return { id: 'recado', ico: '📜', nombre: a.quien, reloj: PT.reloj(a.t), f: a.t / RCD.PLAZO, nueva: a.t >= RCD.PLAZO - 0.5, cuerpo: `<p>«${d.texto(a.meta)}»</p>${d.entrega ? '' : `<div class="pt-dato">Llevas <b>${a.hecho} de ${a.meta}</b></div>`}`,
+    pie: `<span class="coste"><img src="${iconoRecurso.oro}" alt="oro">+${a.oro}</span>${d.entrega ? `<button class="mini primario" data-recado="1" ${E.puedePagar(estado.eco, cs) ? '' : 'disabled'}>Entregar ${costeHtml(cs)}</button>` : ''}` };
+}
 // v0.99.3 «Peticiones del pueblo»: un vecino viene a pedir algo concreto que la ciudad necesita, con plazo y premio
 function tickPeticiones(dt: number) {
+  tickRecados(dt);
   const st = estado.peticiones, c = estado.ciudad;
   if (!c || enInicio || !estado.desbloqueado['construir' as DB.IdPieza]) return;
   const r = PT.tick(st, estado.eco, dt);
@@ -18871,8 +18892,8 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const icoPide: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
-  const pet = PDE.tarjetas([pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(icoPide[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; }), petAbierta);
+  const icoPide: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', recado: 'pergamino', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
+  const pet = PDE.tarjetas([pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo(), pideRecado()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(icoPide[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; }), petAbierta);
   if (!avisoEsposa && pet.includes('data-esposa')) { avisoEsposa = true; if (balanceEnVecinos()) avisar('El Rey no tiene esposa: si muere, se acaba la partida. Mira Vecinos, «Tu ciudad pide».', 'mal'); }
   const prox = htmlProximo();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + edObjetivo() + pet + prox;
@@ -18919,6 +18940,10 @@ function clicBalance(e: Event) {
     return;
   }
   { const v = t.closest<HTMLElement>('[data-ver-ed]'), b = v && estado.eco.edificios.find((q) => q.id === Number(v.dataset.verEd)); if (b) { if (estado.modo === 'rey') cambiarModo('aerea'); cam.x = b.x; cam.y = b.y; seleccionar(b.id); return; } }
+  if (t.closest('[data-recado]') && estado.favores.actual) {
+    const a = estado.favores.actual, cs = { [a.tipo]: a.meta } as Coste; if (E.puedePagar(estado.eco, cs)) { E.pagar(estado.eco, cs); const q = RCD.cumplir(estado.favores); if (q) recadoHecho(q); balanceT = 0; pintarBalance(); }
+    return;
+  }
   if (t.closest('[data-sacos]') && estado.emerg.cal.riada) { // v0.99.459: la riada se para con sacos
     const coste = CAL.costeSacos(E.eraDe(estado.eco));
     if (E.puedePagar(estado.eco, coste)) { E.pagar(estado.eco, coste); estado.emerg.cal.sacos = true; avisar('Sacos puestos: la riada no se llevará nada.', 'bien'); A.sonar('construir'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); }

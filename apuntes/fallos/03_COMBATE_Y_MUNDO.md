@@ -166,7 +166,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 - La fase 1 es un paseo y la 2 un muro. **Propuesta:** subir la 1 (×2,2 a ×3) y bajar un poco la 2 (tricerátops y tiranosaurios a ×2). Repetir la medida con torres y murallas antes de tocar la 3.
 
 ### C019 · media · Bandas de la Z3: los valores de D015 mejoran, pero no bastan en las Eras 2 y 3
-- **HECHO (0.99.460):** vuelto a medir sobre los valores de D015 (6 duelos por caso, con la escolta de la tabla y con otra igual de cara de cuerpo a cuerpo). Con ellos, grieta y chatarrera seguían en 0 % en la era 2 y la Hueste en 0 % en las eras 4 y 5. Ahora la fuerza por era es 0,7 / 0,75 / 1,3 / 1,8 / 2,3 y la Hueste ×0,33: ganan todas las escoltas, y quedan vivas entre el 17 y el 100 % de las tropas. La espera entre bandas, la de D015.
+- **HECHO (0.99.460):** vuelto a medir sobre los valores de D015 (6 duelos por caso, con la escolta de la tabla y con otra igual de cara de cuerpo a cuerpo). Con ellos, grieta y chatarrera seguían en 0 % en la era 2 y la Hueste en 0 %. Ahora la fuerza por era es 0,7 / 0,75 / 1,3 / 1,8 / 2,3 y la Hueste ×0,33 y solo desde la era 5: ganan todas las escoltas, y quedan vivas entre el 17 y el 100 % de las tropas. La espera entre bandas, la de D015.
 - **Medido** con la escolta de D015 y el Rey detrás:
 
 | Era y escolta | Hoy | Valores de D015 | La mitad de D015 |
