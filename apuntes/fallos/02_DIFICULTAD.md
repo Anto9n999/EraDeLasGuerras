@@ -52,7 +52,7 @@ Hambre: 0 casos en las 15 partidas.
 
 ## 3. Lo que ha pedido el usuario
 
-### D001 · grave · Los vecinos llegan demasiado rápido (U003)
+### D001 · HECHO en 0.99.458 (los hitos se han puesto a la MISMA hora de reloj que antes, no con la tabla de abajo, para no perder el triángulo suave) · grave · Los vecinos llegan demasiado rápido (U003)
 
 **Qué lo gobierna** (`src/juego/economia.ts`):
 - l. 418 `ritmoLlegada` = min(84, 12 + 72·exp((20 − vecinos)/130)): segundos entre un vecino y el siguiente.
@@ -132,7 +132,7 @@ Efecto del paquete entero, medido junto con el arreglo de D003 (3 semillas, 7,5 
 - **Economía:** hay menos manos, pero también menos bocas: no aparece hambre. Lo que se alarga es la espera de piedra y madera (ver D008).
 - **Riesgo:** más ratos vacíos. El jugador normal pasa de 0-3 a 4-11 esperas de más de 5 minutos por partida. Hay que rellenarlos con cosas que hacer, no con más peligros (ver D009).
 
-### D002 · grave · Poco terreno para construir (U001)
+### D002 · HECHO en 0.99.458 · grave · Poco terreno para construir (U001)
 
 **Qué lo gobierna:** `economia.ts` l. 396 `CASTILLO[].radio`; se comprueba en `main.ts` l. 7828 `dentroTerritorio`.
 
@@ -165,7 +165,7 @@ Lo que arrastra (leído, sin medir):
 
 ## 4. Economía
 
-### D003 · grave · Los ladrones se llevan más oro que las hordas, y la policía casi no se nota
+### D003 · HECHO en 0.99.458 · grave · Los ladrones se llevan más oro que las hordas, y la policía casi no se nota
 Medido: con ánimo 100 y comisarías a razón de una por cada 150 vecinos, la delincuencia sube a 78-100 entre las horas 4 y 5 en los perfiles normal, experto y novato (después baja si se siguen construyendo comisarías) y se llevan entre 22.000 y 109.000 de oro por partida. A los 300 min el normal cobra 340 de oro/min y los ladrones le quitan unos 250 al minuto (delincuencia 89, 279 vecinos).
 Causa (leído): `emergencias.ts` l. 188 suma **0,8 por cada vecino**, sin tope, y cada punto de policía solo resta 18. Con ánimo 100 y sin policía la delincuencia pasa de 20 desde los 90 vecinos; con 300 vecinos harían falta entre 5 y 7 comisarías que cubrieran bien **todas** las casas (sin contar farolas).
 
@@ -177,7 +177,7 @@ Causa (leído): `emergencias.ts` l. 188 suma **0,8 por cada vecino**, sin tope, 
 
 Medido con el cambio: la delincuencia se queda entre 0 y 23 en el jugador normal. Va **junto con D004**, porque al normal (1 semilla) le quedan 90.900 de oro al final en vez de 52.200.
 
-### D004 · grave · Desde la Era 2 sobra oro y no hay en qué gastarlo
+### D004 · HECHO en 0.99.458 (sueldos, servicios y precio de las eras; sin volver a medir) · grave · Desde la Era 2 sobra oro y no hay en qué gastarlo
 Medido, jugador normal, oro guardado (3 semillas): 4.500-4.800 a los 180 min, 6.800-9.400 a los 240, 24.000-43.000 a los 420 y 38.000-52.000 a los 449, **a pesar** de los robos. Lo más caro que se puede pagar en esas eras: 2.500 (Era 4) o 2.400 (castillo 9).
 Causa: impuestos de 0,6 por vecino y minuto (`economia.ts` l. 923) sin gastos fijos, y el oro no tiene tope de almacén.
 
@@ -191,7 +191,7 @@ Causa: impuestos de 0,6 por vecino y minuto (`economia.ts` l. 923) sin gastos fi
 Referencias: Cities: Skylines y Kingdoms and Castles cobran mantenimiento por edificio de servicio; They Are Billions cobra oro continuo por soldado.
 Si el oro llega a 0, que baje el ánimo o se vayan soldados poco a poco; nunca una bancarrota sin salida. Sin medir.
 
-### D005 · grave · Defenderse no compensa: el pacífico crece más que nadie
+### D005 · HECHO en 0.99.460 (el botín, en la 0.99.458) · grave · Defenderse no compensa: el pacífico crece más que nadie
 Medido: sin torres ni soldados pierde **las 31 hordas**, y aun así es el perfil con más vecinos: 104 a los 120 min frente a 77 del normal, y 737 al final frente a 681. El que pone el 45 % en el ejército se queda en 325.
 Causa: una horda solo se lleva hasta el 35 % de lo guardado (`fuerzaHorda.ts` l. 9 `DEJA = 0.65`), eso se recupera en pocos minutos, mueren pocos vecinos antes de la hora 3 (hasta 45 en una partida) y cada soldado cuesta un vecino para siempre.
 
@@ -203,25 +203,25 @@ Causa: una horda solo se lleva hasta el 35 % de lo guardado (`fuerzaHorda.ts` l.
 
 No subir el robo: castigaría al novato, que ya pierde 24-27 de 31.
 
-### D006 · media · Con los almacenes llenos no pasa nada
+### D006 · HECHO en 0.99.458 · media · Con los almacenes llenos no pasa nada
 Medido: desde el minuto 210-240 el normal y el experto tienen comida, madera, piedra e hierro al tope muchas veces, esperando a tener los 200 vecinos de la embajada. La subida a la Era 3 (medida entre 241 y 269 min) **no depende de jugar bien**: normal y experto llegan con pocos minutos de diferencia.
 - ACTUAL: castillo 6 pide `fundicion, muralla, embajada` (`economia.ts` l. 396); la embajada llega con 200 vecinos.
 - PROPUESTO: quitar la embajada de ese requisito y pedirla en el castillo 7. Así manda la fundición (175 vecinos; 130 con el paquete).
 
-### D007 · media · El experto casi no saca ventaja al normal
+### D007 · HECHO en 0.99.458 · media · El experto casi no saca ventaja al normal
 Medido: era 2 a los 65-86 min frente a 65-78; vecinos a 449 min, 692 frente a 681. Decidir cuatro veces más rápido no se nota, porque el único límite es la llegada de vecinos.
 - PROPUESTO: que el ánimo mueva la llegada. `ritmoLlegada × (1,25 − 0,5·ánimo/100)`: con ánimo 50 queda igual, con 100 llega un 25 % antes y con 30 un 10 % más tarde. Es lo que hacen Kingdoms and Castles y Cities: Skylines.
 
-### D008 · media · Piedra y madera son el tapón de las dos primeras horas; el latón, el de la Era 3
+### D008 · HECHO en 0.99.459 · media · Piedra y madera son el tapón de las dos primeras horas; el latón, el de la Era 3
 Medido, normal: de las veces que espera por algo, 76 son piedra, 71 madera, 57 hierro y 51 latón. Entre los minutos 60 y 150 tiene a menudo menos de 150 de madera mientras le sobra comida (1.300, al tope).
 - ACTUAL → PROPUESTO: cantera 28 → 32 por minuto; empezar con 300 → 350 de madera y 150 → 200 de piedra (l. 423); almacén 80 madera + 40 piedra → 60 + 30.
 - Latón: revisar `latoneria` cuando se cambien los costes de la Era 3; sin propuesta medida.
 
-### D009 · media · Ratos sin nada que decidir
+### D009 · A MEDIAS en 0.99.459 (mejoras más baratas; faltan los encargos cortos) · media · Ratos sin nada que decidir
 Medido: en el normal, entre 122 y 130 decisiones acaban en «no hay nada útil que hacer» y unas 190 en «esperar material», de unas 880. Con vecinos más lentos sube.
 - PROPUESTO: encargos cortos del pueblo (entregar 100 de madera, limpiar un nido, una ruta de comercio) cada 6-8 min si no hay horda cerca; mejoras de nivel 2 y 3 más baratas (`costeMejora`: 1,8^nivel → 1,6^nivel).
 
-### D010 · media · Posible oro infinito en el mercado
+### D010 · HECHO en 0.99.458 · media · Posible oro infinito en el mercado
 Leído, sin medir: `ventaMercado` (`tecnologia.ts` l. 163) suma sin tope 0,65 (gremios) + 0,10 (mercaderes) + 0,05 (Torre de los Vientos) + 0,08 (habilidad mercader) + bonos de padres + rama Mercados, y `precioMercado` (`economia.ts` l. 1098) añade 0,15 en la Era 5. Ya son 1,03 sin contar padres ni rama: se vendería **más caro de lo que se compra**.
 - PROPUESTO: tope de 0,85 a la suma en `precioMercado`. La oferta y demanda (`ofertaDemanda.ts`) lo frena un poco, pero no se ha comprobado cuánto.
 
@@ -229,7 +229,7 @@ Leído, sin medir: `ventaMercado` (`tecnologia.ts` l. 163) suma sin tope 0,65 (g
 
 ## 5. Hordas
 
-### D011 · grave · Dificultad al revés: al que pierde le mandan más y al que gana le mandan menos
+### D011 · HECHO en 0.99.458 · grave · Dificultad al revés: al que pierde le mandan más y al que gana le mandan menos
 Leído y visto en las medidas: `imperios.ts` l. 258: rechazar una horda baja el poder 4 puntos y al llegar a 55 el enemigo pide tregua; l. 270: saquearte lo sube 3, hasta 140. El normal juega contra hordas de poder 97 → 55 y el novato contra poder 140.
 
 | | ACTUAL | PROPUESTO |
@@ -240,18 +240,18 @@ Leído y visto en las medidas: `imperios.ts` l. 258: rechazar una horda baja el 
 
 Medido sobre el paquete, novato en 3 semillas: de 33 hordas perdidas a 28, de 72. Ayuda **poco por sí solo**; lo que le falta al novato es tener soldados. Hay que cambiar también el texto «pierde fuerza».
 
-### D012 · grave · Desde la hora 2 las hordas son un paseo para quien se defiende
+### D012 · HECHO en 0.99.459 · grave · Desde la hora 2 las hordas son un paseo para quien se defiende
 Medido, normal: desde la hora 5 llegan entre 26 y 64 enemigos (4.100-9.100 de vida en la semilla 1) y caen en 19-37 s, casi siempre con 0-3 bajas (la peor, 16). No pierde ninguna de las 31 hordas en ninguna de las 3 semillas.
 Causa: el tamaño lo limita `topeOleada` y la vida solo sube con `1 + 0,04·(fuerza − 5)` y el poder, mientras que las tropas cambian de era.
 - PROPUESTO: no más cantidad, sino hordas distintas. A partir de la Era 3, una de cada 4 hordas «grande» (×1,6 de vida, un jefe con nombre y 5 min de aviso) y el resto como hoy. Subir la vida +12 % por era.
 - They Are Billions y Rimworld funcionan así: oleadas normales asumibles y una grande anunciada.
 
-### D013 · media · Salto brusco cuando aparecen los globos y las torres de asedio
+### D013 · HECHO en 0.99.459 · media · Salto brusco cuando aparecen los globos y las torres de asedio
 Medido: el normal ve de 19 a 26 enemigos hasta el minuto 263 y **62 en el 277**, al cambiar de era. Más adelante alternan 26 y 64. Al novato le pasa antes: de 7 enemigos en el minuto 53-67 a **18 en el 81**, y justo ahí empieza a perder.
 Causa (leído): `asedio.ts planAsedio` da un globo por cada 9 atacantes, con 3-6 dentro.
 - PROPUESTO: contar a los que van dentro en el tamaño total, con un aumento máximo del 35 % entre una horda y la siguiente.
 
-### D014 · media · Los primeros robos son desproporcionados
+### D014 · HECHO en 0.99.458 (menos la empalizada como media muralla) · media · Los primeros robos son desproporcionados
 Medido: sin defensa, la primera horda quita el 12 %, la segunda del 17 al 31 % y **desde la tercera (minuto 53) siempre el máximo, 35 %**. El robo es del 6 % por enemigo que llega: con 8 ya se alcanza el tope, y la muralla que lo reduce a la mitad no llega hasta los 135 vecinos.
 - PROPUESTO: `DEJA` según la oleada: 0,85 en las dos primeras, 0,75 hasta la quinta y 0,65 después. Que la empalizada cerrada cuente como media muralla para el robo.
 
@@ -259,7 +259,7 @@ Medido: sin defensa, la primera horda quita el 12 %, la segunda del 17 al 31 % y
 
 ## 6. Enemigos fuera de casa
 
-### D015 · grave · Las bandas de la Z3 son imposibles
+### D015 · HECHO en 0.99.459 (valores puestos; falta volver a medir los duelos) · grave · Las bandas de la Z3 son imposibles
 Medido en duelos (6 por casilla, con equipo del Rey **supuesto** por mí para cada era):
 
 | Era | El Rey solo contra las 5 bandas de la Z3 | Con tropas y el Rey detrás |
@@ -280,7 +280,7 @@ Parando el 60 % de los golpes aguanta de 3 a 9 s. Además salen **cada 3-6 minut
 
 Volver a pasar los duelos con estos valores: no están medidos. Objetivo: 60-80 % de victorias con una escolta normal de la era.
 
-### D016 · media · Ciudades enemigas: las normales, bien; las capitales del este, imposibles
+### D016 · HECHO en 0.99.459 (falta el aviso de fuerza recomendada en el mapa) · media · Ciudades enemigas: las normales, bien; las capitales del este, imposibles
 Medido solo contra la guarnición (sin murallas ni torres enemigas, que lo ponen más difícil), con el Rey detrás:
 
 | Objetivo | Era 3 (20 mosq. + 10 espad.) | Era 4 (30 fusil. + 4 tanq.) | Era 5 (10 tanq. + 20 fusil. + 4 mechas) |
@@ -301,7 +301,7 @@ Medido solo contra la guarnición (sin murallas ni torres enemigas, que lo ponen
 
 ## 7. Tropas y torres
 
-### D017 · grave · Los que disparan ganan a todos los demás por el mismo precio
+### D017 · HECHO en 0.99.459 (falta volver a medir y mirar el obús) · grave · Los que disparan ganan a todos los demás por el mismo precio
 Medido: mismo gasto (precios del mercado; comida y oro a 1), con un máximo de 60 soldados, contra el mismo grupo enemigo de cada era, sin el Rey. Con ese máximo las tropas baratas salen perjudicadas en las Eras 3 y 4 (el espadachín no llega a gastar su presupuesto); el coracero, sí. Victorias / tropas vivas:
 
 | Presupuesto | Dispara | Cuerpo a cuerpo |
@@ -316,7 +316,7 @@ Medido: mismo gasto (precios del mercado; comida y oro a 1), con un máximo de 6
 - El caso del obús (0 % con 11 unidades) puede ser un fallo de comportamiento y no de números: mirarlo.
 - PROPUESTO: cuerpo a cuerpo de Era 2 en adelante, +35 % de vida y 30 % menos de daño recibido a distancia; tiradores, −25 % de daño si tienen un enemigo a menos de 1,5 casillas. Coracero de acero 180 → 300 de vida; caballero de éter 220 → 420; guardia del rayo 260 → 480; ornitóptero 90 → 170.
 
-### D018 · leve · Torres
+### D018 · HECHO en 0.99.459 (cañón 40; la trampa se queda como está: rearmarla a mano sería un trabajo pesado) · leve · Torres
 Leído, por cada 100 de material: a nivel 1 y sin mejoras de era: torre 6,1 de daño/s, trampa 9,2 (en área y sin trabajadores), cañón 2,2 y tesla 5,8 si toca a 3. El cañón compensa algo con más alcance (13 + nivel frente a 9 + nivel). En las partidas medidas las torres más unos pocos soldados bastan.
 - PROPUESTO: cañón 26 → 40 de daño. Trampa: que se gaste a los 15 usos y haya que rearmarla.
 
@@ -340,7 +340,7 @@ Regla del usuario: todas, las dos cosas.
 | **Inundación** | hasta el 90 % | **nada: se pierde al instante** | **No** |
 | **Peste** | **nada baja la probabilidad del brote** | hospital, herbolario | **No** |
 
-### D019 · grave · Cuatro desgracias incumplen la regla y el fuego llega demasiado fuerte
+### D019 · HECHO en 0.99.459 (peste y fuego, en la 0.99.458) · grave · Cuatro desgracias incumplen la regla y el fuego llega demasiado fuerte
 1. **Peste** (`emergencias.ts` l. 239): sale con más de 25 vecinos, un brote cada 67 min de media, pero el primer remedio (herbolario) llega con 82 y el hospital con 114. PROPUESTO: no antes de tener el herbolario; probabilidad 0,015 × (1 − 0,8·cobertura sanitaria).
 2. **Sequía y plaga repetidas**: están en `crisis.ts` y en `calamidades.ts`, y si coinciden se multiplican. PROPUESTO: dejar solo las de `crisis.ts`, que tienen remedio.
 3. **Inundación** (`calamidades.ts` l. 34 y siguientes): quita de golpe el 20 % de comida y el 15 % de madera. PROPUESTO: aviso 60 s antes con un botón para poner sacos (50 de madera × era) que la evita.
@@ -351,7 +351,7 @@ Regla del usuario: todas, las dos cosas.
 
 ## 9. Niveles de dificultad y curva propuesta
 
-### D020 · media · Falta un nivel fácil
+### D020 · HECHO en 0.99.459 · media · Falta un nivel fácil
 Leído: `modos.ts` no tiene dificultad. `retos.ts` tiene 6 reglas, y **todas la hacen más difícil**. El novato medido pierde 24-27 de 31 hordas y no tiene a dónde ir.
 
 | Qué toca | Tranquilo | Normal | Difícil |
@@ -378,7 +378,7 @@ Leído: `modos.ts` no tiene dificultad. `retos.ts` tiene 6 reglas, y **todas la 
 | 200-330 | Era 3: una horda grande anunciada cada hora | 1 de cada 6 |
 | 330 en adelante | salir a conquistar la Z3 y la Z4; en casa manda la gestión del oro | 1 de cada 8 |
 
-### D021 · leve · Se juntan muchas novedades entre los minutos 94 y 170
+### D021 · HECHO en 0.99.459 · leve · Se juntan muchas novedades entre los minutos 94 y 170
 Leído (`ritmo.ts` l. 13-32): 9 mecánicas nuevas en 76 minutos, una cada 8. PROPUESTO: con el ×1,15 de D001, dejar al menos 12 minutos entre dos seguidas y pasar el Rey Rival de 138 a 175.
 
 ---

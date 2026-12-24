@@ -12,15 +12,15 @@ describe('muros a tramos (v0.68)', () => {
   it('se paga, bloquea a todos salvo las puertas a los tuyos, y se quita devolviendo la mitad', () => {
     const e = eco();
     expect(MU.poner(e, 10, 10)).toBeNull();
-    expect(e.rec.madera).toBe(994);
+    expect(e.rec.madera).toBe(1000 - MU.COSTE_MURO[0].madera!);
     expect(MU.poner(e, 10, 10)).not.toBeNull();
     expect(MU.bloquea(e, 10.4, 10.7, false)).toBe(true);
     expect(MU.poner(e, 11, 10, 'puerta')).toBeNull();
-    expect(e.rec.madera).toBe(994 - 18);
+    expect(e.rec.madera).toBe(1000 - 4 * MU.COSTE_MURO[0].madera!);
     expect(MU.bloquea(e, 11.5, 10.5, false)).toBe(false);
     expect(MU.bloquea(e, 11.5, 10.5, true)).toBe(true);
     expect(MU.quitar(e, 10, 10)).toBe(true);
-    expect(e.rec.madera).toBe(994 - 18 + 3);
+    expect(e.rec.madera).toBe(1000 - 4 * MU.COSTE_MURO[0].madera! + Math.floor(MU.COSTE_MURO[0].madera! / 2));
     expect(MU.muroEn(e, 10, 10)).toBeUndefined();
   });
   it('sin material no se pone', () => {
@@ -46,7 +46,7 @@ describe('muros a tramos (v0.68)', () => {
   it('torreón: cuesta como 6 tramos, aguanta el doble y cierra el paso a todos (v0.69)', () => {
     const e = eco();
     expect(MU.poner(e, 3, 3, 'torreon')).toBeNull();
-    expect(e.rec.madera).toBe(1000 - 36);
+    expect(e.rec.madera).toBe(1000 - 6 * MU.COSTE_MURO[0].madera!);
     expect(MU.bloquea(e, 3.5, 3.5, false)).toBe(true);
     expect(MU.torreones(e).length).toBe(1);
     expect(MU.muroEn(e, 3, 3)!.vida).toBe(MU.VIDA_MURO[0] * 2);

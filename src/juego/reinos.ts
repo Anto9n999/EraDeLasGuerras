@@ -61,7 +61,7 @@ export function reinoEn(x: number, y: number): IdReino {
 /** Dureza 1-4: cuanto más al este, más fuertes (la frontera del Estrecho es la parte "fácil"). */
 export const tierEn = (x: number) => Math.max(1, Math.min(4, 1 + Math.floor(((x - ANCHO_VIEJO) / (ANCHO - ANCHO_VIEJO)) * 4)));
 /** Multiplicador de vida y ataque de las guarniciones según la dureza. */
-export const multTier = (tier: number) => 1 + 0.45 * (tier - 1);
+export const multTier = (tier: number) => 1 + 0.35 * (tier - 1);
 
 const firme = (x: number, y: number) => { const t = tipoEn(x, y); return VELOCIDAD[t] > 0 && !esAgua(t); };
 function nombreCiudad(r: ReinoDef, i: number, j: number) {
@@ -149,7 +149,7 @@ export function hostilesCerca(e: EstadoReinos, cerca: { x: number; y: number }, 
   if (!enReinadas(cerca.x + radio)) return [];
   return ciudadesEn(cerca.x - radio, cerca.y - radio, cerca.x + radio, cerca.y + radio)
     .filter((c) => !arrasada(e, c.clave, ahora) && Math.hypot(c.x - cerca.x, c.y - cerca.y) <= radio)
-    .map((c) => ({ clave: c.clave, x: c.x, y: c.y, nivel: 4, guardia: guarnicion(c), mult: multTier(c.tier) * (c.rango === 'capital' && !sellosRotos ? 3 : 1) })); // v0.99.18: sello arcano de las capitales
+    .map((c) => ({ clave: c.clave, x: c.x, y: c.y, nivel: 4, guardia: guarnicion(c), mult: multTier(c.tier) * (c.rango === 'capital' && !sellosRotos ? 1.8 : 1) })); // v0.99.18: sello arcano de las capitales
 }
 
 // ---------------- Fauna de las Tierras Reinadas ----------------

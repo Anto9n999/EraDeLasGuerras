@@ -147,7 +147,7 @@ export const DEFU: Record<TipoU, DefU> = {
   fusilero: { nombre: 'Fusilero', desc: 'Fusil de repetición: dispara rápido a mucha distancia.', vida: 60, ataque: 15, alcance: 8, vel: 4.4, cd: 1.1, coste: { comida: 60, hierro: 60, oro: 60 }, entreno: 14, era: 4, tec: 'fusiles', distancia: true, fuerte: ['varano', 'chaman', 'jinete'] },
   tanque: { nombre: 'Tanque de vapor', desc: 'Una caldera con orugas y un cañón. Lento pero casi indestructible.', vida: 520, ataque: 30, alcance: 5, vel: 2.8, cd: 2.4, coste: { hierro: 150, acero: 100, oro: 250 }, entreno: 30, era: 4, distancia: true, fuerte: ['jefe', 'bruto', 'triceratops'] },
   // --- Era 5 · Éter ---
-  ornitoptero: { nombre: 'Ornitóptero', desc: 'Máquina de alas batientes movida por éter: rápida y barata. Vuela.', vida: 90, ataque: 12, alcance: 1.4, vel: 8.5, cd: 0.9, coste: { hierro: 80, eter: 15, oro: 60 }, entreno: 14, era: 5, en: 'hangar', vuela: true, fuerte: ['chaman', 'fusilero', 'lanzador'] },
+  ornitoptero: { nombre: 'Ornitóptero', desc: 'Máquina de alas batientes movida por éter: rápida y barata. Vuela.', vida: 170, ataque: 12, alcance: 1.4, vel: 8.5, cd: 0.9, coste: { hierro: 80, eter: 15, oro: 60 }, entreno: 14, era: 5, en: 'hangar', vuela: true, fuerte: ['chaman', 'fusilero', 'lanzador'] },
   coche_blindado: { nombre: 'Coche blindado', desc: 'Coraza de acero y ametralladora: muy rápido por tierra. Se construye en el Garaje de blindados.', vida: 320, ataque: 16, alcance: 4.5, vel: 6.5, cd: 0.8, coste: { hierro: 100, acero: 80, carbon: 40, eter: 10, oro: 120 }, entreno: 20, era: 5, en: 'garaje', distancia: true, fuerte: ['varano', 'jinete', 'raptor'] },
   // v0.99.54: más modelos de máquinas de guerra, cada uno con sus prestaciones
   obus: { nombre: 'Obús de asedio', desc: 'Cañón corto que dispara por encima de las murallas: el que más lejos llega, pero frágil y lento. Cuenta el triple al asaltar. Se construye en el Taller mecánico.', vida: 90, ataque: 42, alcance: 13, vel: 2.2, cd: 4.2, coste: { hierro: 180, carbon: 60, laton: 80, oro: 120 }, entreno: 26, era: 4, tec: 'fusiles', en: 'taller', distancia: true, asedio: 3 },
@@ -435,7 +435,7 @@ export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
   /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
-  horda: { proxima: number; oleada: number; clan?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
+  horda: { proxima: number; oleada: number; clan?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
   /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
   ia?: IA.Memoria;
   /** v0.99.249: avisos en el suelo de los ataques de los jefes (se dibujan en main.ts) */
@@ -508,8 +508,17 @@ function cerrarBatalla(c: Combate, ahora: number, reyMuerto: boolean, sucesos: S
 }
 export const REY = { vida: 120, ataque: 10, alcance: 1.3, cd: 0.8 };
 export const vidaRey = (c: Combate) => REY.vida + (c.reyExtra?.vida ?? 0);
-/** primera oleada a los 25 minutos de juego y luego una cada 14 (pedido del usuario: antes 8 y 6, no daba tiempo a nada) */
-export const PRIMERA_HORDA = 1500, ENTRE_HORDAS = 840;
+/** alcance base de una torre (v0.99.458: 11 en vez de 9, porque el territorio es un 30 % más ancho) */
+export const ALCANCE_TORRE = 11;
+/** primera oleada a los 30 minutos de juego y luego una cada 18 (v0.99.458: van con el ritmo de llegada de vecinos) */
+export const PRIMERA_HORDA = 1800, ENTRE_HORDAS = 1080;
+/** v0.99.459 (D012): desde la Era del Vapor una de cada cuatro hordas es grande: más dura y anunciada cinco minutos antes */
+export const hordaGrande = (oleada: number, era: number) => era >= 3 && oleada % 4 === 0;
+export const AVISO_GRANDE = 300, VIDA_GRANDE = 1.6;
+/** vida de los enemigos de una horda (×): sube con la fuerza y un 12 % por era */
+export const vidaHorda = (fuerza: number, era: number, grande = false) => (1 + 0.04 * Math.max(0, fuerza - 5)) * (1 + 0.12 * (era - 1)) * (grande ? VIDA_GRANDE : 1);
+/** v0.99.459 (D013): lo más que crece una horda respecto a la anterior, contando a los que van dentro de los globos */
+export const topeTam = (ultima: number | undefined) => (ultima ? Math.max(ultima + 3, Math.floor(ultima * 1.35)) : Infinity);
 /** paso general de tropas y bestias: las velocidades de las fichas se multiplican por esto (todo iba demasiado deprisa) */
 export const RITMO = 0.48;
 /** ¿ese movimiento va hacia la izquierda de la pantalla? main.ts lo cambia al girar la cámara 3D */
@@ -532,7 +541,10 @@ export function nuevoCombate(): Combate {
   return { unidades: [], proyectiles: [], sigId: 1, orden: 'seguir', cola: [], horda: { proxima: PRIMERA_HORDA, oleada: 0 }, arrasados: {}, rey: { vida: REY.vida, cd: 0, muerto: 0 }, nidos: {}, captura: null, reyExtra: { vida: 0, ataque: 0 } };
 }
 
-export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1) * (u.bando === 'rey' ? bonoRango(u).vida * (u.ins ? INS.bono(u, !!DEFU[u.tipo].distancia, escuelasG).vida : 1) : 1);
+/** v0.99.459 (D017): las tropas de espada y escudo, desde la segunda era: aguantan más y las flechas y balas les hacen menos (antes, por el mismo precio, siempre ganaban los que disparan) */
+export const deChoque = (t: TipoU) => { const d = DEFU[t]; return !d.distancia && !d.vuela && !d.flota && !d.montura && (d.era ?? 1) >= 2 && !!d.coste; };
+export const CHOQUE = { vida: 1.35, disparos: 0.7 }, CUERPO_A_CUERPO = 1.5, TIRO_CERCA = 0.75;
+export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1) * (u.bando === 'rey' && deChoque(u.tipo) ? CHOQUE.vida : 1) * (u.bando === 'rey' ? bonoRango(u).vida * (u.ins ? INS.bono(u, !!DEFU[u.tipo].distancia, escuelasG).vida : 1) : 1);
 export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
 
 // ---------------- Campamentos (deterministas, repartidos por el mundo) ----------------
@@ -646,7 +658,7 @@ export interface Entorno {
   /** v0.41: nivel de altura de una casilla (terrazas): desde arriba se pega más fuerte. */
   nivelEn?: (x: number, y: number) => number;
   /** v0.99.30: modo reto «Hordas dobles» (multiplica el tamaño de la horda). */
-  retoHorda?: number;
+  retoHorda?: number; /** v0.99.459 (D020): cada cuánto vienen las hordas (×), según la dificultad */ entreHordas?: number;
   /** v0.99.49: ¿se ve en pantalla esta casilla? (para dejar en reposo a las bestias y guardias que nadie ve) */
   visto?: (x: number, y: number) => boolean;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
@@ -746,6 +758,7 @@ export function hostiles(a: Bando, b: Unidad) {
 function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
   if (u.var !== undefined) dmg *= HO.factorDanoRecibido(HO.variante(u.var), distancia);
   if (u.fd) dmg /= u.fd;
+  if (distancia && u.bando === 'rey' && deChoque(u.tipo)) dmg *= CHOQUE.disparos;
   if (u.bando === 'salvaje') {
     if (u.agotada! > 0) return;
     const min = vidaMax(u) * 0.25;
@@ -871,15 +884,22 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // --- hordas contra la ciudad ---
   if (ciudad) {
     c.horda.proxima -= dt;
+    if (c.horda.proxima > 0 && c.horda.proxima <= AVISO_GRANDE && c.horda.avisada !== c.horda.oleada + 1 && hordaGrande(c.horda.oleada + 1, env.era ?? 1)) { // v0.99.459 (D012)
+      c.horda.avisada = c.horda.oleada + 1;
+      sucesos.push({ tipo: 'aviso', texto: `Los vigías ven una gran horda: llega en ${Math.ceil(c.horda.proxima / 60)} min y es más dura que las demás. Prepara murallas, torres y tropas.` });
+    }
     const plan = c.horda.proxima <= 0 ? env.planOleada?.(c.horda.oleada + 1) : undefined;
     if (plan?.pospone) c.horda.proxima = plan.pospone;
     else if (c.horda.proxima <= 0) {
-      c.horda.proxima = ENTRE_HORDAS;
+      c.horda.proxima = ENTRE_HORDAS * (env.entreHordas ?? 1);
       c.horda.oleada++;
       const fuerza = Math.min(c.horda.oleada, env.topeOleada ?? Infinity);
       const era = env.era ?? 1;
-      const n = Math.max(2, Math.round(tamHorda(fuerza + (c.horda.extra ?? 0), Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
-      c.horda.extra = undefined;
+      let n = Math.max(2, Math.round(tamHorda(fuerza + (c.horda.extra ?? 0), Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
+      const pedida = c.horda.extra; c.horda.extra = undefined;
+      const grande = hordaGrande(c.horda.oleada, era), fuera = EJS.hordaPropia(plan?.imperio), cuantos = (k: number) => k + (fuera ? 0 : AS.deMas(AS.planAsedio(fuerza, era, k)));
+      if (!pedida) while (n > 2 && cuantos(n) > topeTam(c.horda.ultTam)) n--; // las invasiones y las provocadas vienen como vengan
+      if (!pedida) c.horda.ultTam = cuantos(n);
       // v0.99.246: antes de salir, la horda mira tu ejército y tus defensas, y recuerda cómo le fue la última vez
       const mem = (c.ia ??= IA.nuevaMemoria());
       IA.asentarHorda(mem);
@@ -897,10 +917,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
       if (EJS.hordaPropia(plan?.imperio)) {
         // v0.99.123: si la manda un imperio o reino con ejército propio, la horda son SUS soldados
-        const tipos = EJS.tropa(plan!.imperio, n), m0 = (1 + 0.04 * Math.max(0, fuerza - 5)) * EJS.escalaEra(era);
+        const tipos = EJS.tropa(plan!.imperio, n), m0 = vidaHorda(fuerza, 1, grande) * EJS.escalaEra(era);
         for (const t of tipos) crear(c, t, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan!.imperio, mult: m0 });
         const cuenta: Record<string, number> = {}; for (const t of tipos) cuenta[DEFU[t].nombre] = (cuenta[DEFU[t].nombre] ?? 0) + 1;
-        sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `¡Te ataca un ejército! Lo manda: ${plan!.texto}. Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${v > 1 ? HO.plural(k.toLowerCase()) : k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
+        sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `${grande ? '¡La gran horda! ' : ''}¡Te ataca un ejército! Lo manda: ${plan!.texto}. Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${v > 1 ? HO.plural(k.toLowerCase()) : k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
         sucesos[sucesos.length - 1].texto += notaIA; // v0.99.246
         c.horda.inicial = c.unidades.filter((x) => x.horda && x.vida > 0).length; c.horda.desbandada = false; // v0.99.247
       } else {
@@ -909,10 +929,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         c.horda.clan = HO.siguienteClan(era, Math.random);
         for (const vi of ph.variantes) {
           const v = HO.VARIANTES[vi];
-          crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * (1 + 0.04 * Math.max(0, fuerza - 5)) });
+          crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * vidaHorda(fuerza, era, grande) });
         }
         // v0.99.8: especialistas de asedio: escaladores, transportes voladores con tropas dentro y voladores
-        const pa = AS.planAsedio(fuerza, era, n), ci = HO.CLANES.indexOf(ph.clan), m0 = 1 + 0.04 * Math.max(0, fuerza - 5);
+        const pa = AS.planAsedio(fuerza, era, n), ci = HO.CLANES.indexOf(ph.clan), m0 = vidaHorda(fuerza, era, grande);
         const tropa = ph.variantes.filter((vi) => HO.VARIANTES[vi].papel.id !== 'caudillo');
         for (let i = 0; i < pa.escaladores; i++) crear(c, 'escalador', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
         for (let i = 0; i < pa.arietes; i++) crear(c, 'ariete_saurio', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
@@ -925,7 +945,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const extra = [pa.arietes ? `${pa.arietes} ariete${pa.arietes > 1 ? 's' : ''}` : '', pa.torres ? `${pa.torres} torre${pa.torres > 1 ? 's' : ''} de asedio` : '', pa.escaladores ? `${pa.escaladores} escalador${pa.escaladores > 1 ? 'es' : ''} con escalas` : '', pa.transportes.length ? `${pa.transportes.length} ${DEFU[pa.transportes[0].tipo].nombre.toLowerCase()}${pa.transportes.length > 1 ? 's' : ''} con tropas dentro` : '', pa.voladores.length ? `${pa.voladores[0].n} ${DEFU[pa.voladores[0].tipo].nombre.toLowerCase()}${pa.voladores[0].n > 1 ? 's' : ''} por el aire` : ''].filter(Boolean);
         const jefe = HO.VARIANTES[ph.variantes[0]].papel.id === 'caudillo';
         const quien = plan?.texto ? `¡El clan ${ph.clan.nombre} ataca, enviado por ${plan.texto}!` : `¡El clan ${ph.clan.nombre} ataca!`;
-        sucesos.push({ tipo: 'horda', clan: ph.clan.id, imperio: plan?.imperio, texto: `${quien} 💡 Contra ellos: ${ph.clan.contra}.${jefe ? ` Los guía ${ph.caudillo}.` : ''} Vienen ${HO.resumen(ph)}${extra.length ? `, y además ${extra.join(', ')}` : ''}. ⚠ ${ph.clan.texto.charAt(0).toUpperCase() + ph.clan.texto.slice(1)}.`, desde: { x: sx, y: sy } });
+        sucesos.push({ tipo: 'horda', clan: ph.clan.id, imperio: plan?.imperio, texto: `${grande ? '¡La gran horda! ' : ''}${quien} 💡 Contra ellos: ${ph.clan.contra}.${jefe ? ` Los guía ${ph.caudillo}.` : ''} Vienen ${HO.resumen(ph)}${extra.length ? `, y además ${extra.join(', ')}` : ''}. ⚠ ${ph.clan.texto.charAt(0).toUpperCase() + ph.clan.texto.slice(1)}.`, desde: { x: sx, y: sy } });
         sucesos[sucesos.length - 1].texto += notaIA; // v0.99.246
         c.horda.inicial = c.unidades.filter((x) => x.horda && x.vida > 0).length; c.horda.desbandada = false; // v0.99.247
       }
@@ -1155,6 +1175,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           u.golpe = 0.15;
           let dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo, obj === 'rey' ? undefined : obj.bando);
           { const e = CD.especialDe(u.tipo); if (e) { const t0 = env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)); dmg *= CD.factorEspecial(e, u, env.ahora, obj === 'rey' ? 1 : obj.vida / vidaMax(obj), dist(u, rey), t0 === T.RIO || t0 === T.CIENAGA); } } // v0.99.69
+          if (d.distancia && dObj < CUERPO_A_CUERPO) dmg *= TIRO_CERCA; // v0.99.459: con el enemigo encima se dispara peor
           if (u.arma) dmg *= AE.multArma(u.arma); // v0.99.76: el arma del caudillo o del jefe
           if (env.nivelEn) dmg *= factorTerreno(env.nivelEn(u.x, u.y), env.nivelEn(o.x, o.y), !!d.distancia, env.tipoEn?.(Math.floor(o.x), Math.floor(o.y)));
           if (u.bando === 'rey') dmg *= factorMoral(moral) * factorSuministro(c.suministro) * (reyVivo && dist(u, rey) < DIST_MANDO ? 1.08 : 1);
@@ -1343,7 +1364,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       continue;
     }
     const eraT = !t.canon && !t.tesla && !t.id ? t.era ?? 1 : 1; // v1.0.0-rc.9: solo la torre de vigía mejora con la era
-    let mejor: Unidad | null = null, dm = (t.canon ? 13 : 9) + t.nivel + (t.id === 'barco' ? 5 : 0) + alcanceTorre(eraT) + (t.alto ? ALCANCE_MESETA : 0); // v0.64: torre en meseta
+    let mejor: Unidad | null = null, dm = (t.canon ? 14 : ALCANCE_TORRE) + t.nivel + (t.id === 'barco' ? 5 : 0) + alcanceTorre(eraT) + (t.alto ? ALCANCE_MESETA : 0); // v0.64: torre en meseta
     for (const e of c.unidades) { if (!hostiles('rey', e)) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
     if (mejor && t.tesla) {
       // rayo que salta a los 3 enemigos más cercanos de la torre
@@ -1356,7 +1377,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
       torreCd.set(k, 1.8);
     } else if (mejor) {
-      herir(mejor, (t.canon ? 26 * (t.id ? 1 : valorEra('canon', t.era ?? 1)) : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT) * (DEFU[mejor.tipo].vuela ? antiaereo : 1) * aOscuras(mejor), sucesos, true);
+      herir(mejor, (t.canon ? 40 * (t.id ? 1 : valorEra('canon', t.era ?? 1)) : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT) * (DEFU[mejor.tipo].vuela ? antiaereo : 1) * aOscuras(mejor), sucesos, true);
       c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon, de: t.id === 'barco' ? 'barco' : t.canon ? 'canon' : 'torre', h: 2.2 });
       torreCd.set(k, t.canon ? 2.6 : 1.2);
     } else torreCd.set(k, 0);

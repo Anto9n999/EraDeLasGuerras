@@ -256,33 +256,33 @@ export interface Hito { pob: number; nombre: string; era: number; eds: string[] 
  *  La forma se mira con `forma()` de lineaTiempo.ts, y su test avisa si un rato trae demasiado o demasiado poco. */
 const LISTA_HITOS: [number, string, string][][] = [
   [ // principio alargado: en la primera media hora, casi solo lo que pide el tutorial; almejas, ganado, fe y domador pasan al Hierro
-    [5, 'Primeras chozas', 'aserradero'], [8, 'Campamento', 'cantera'], [12, 'Campamento en guardia', 'cuartel'], [18, 'Caserío', 'almacen'],
-    [26, 'Campamento cercado', 'torre farola'], [29, 'Caserío con plaza', 'plaza'], [31, 'Caserío de pescadores', 'pesqueria'], [35, 'Caserío con mercado', 'mercado'],
-    [38, 'Aldea', 'despensa'], [42, 'Aldea de criadores', 'criadero'], [46, 'Aldea grande', 'establo corral'], [52, 'Aldea bien guardada', 'foso trampa'],
+    [5, 'Primeras chozas', 'aserradero'], [7, 'Campamento', 'cantera'], [10, 'Campamento en guardia', 'cuartel'], [16, 'Caserío', 'almacen'],
+    [20, 'Campamento cercado', 'torre farola'], [22, 'Caserío con plaza', 'plaza'], [23, 'Caserío de pescadores', 'pesqueria'], [26, 'Caserío con mercado', 'mercado'],
+    [28, 'Aldea', 'despensa'], [30, 'Aldea de criadores', 'criadero'], [33, 'Aldea grande', 'establo corral'], [37, 'Aldea bien guardada', 'foso trampa'],
   ],
   [
-    [62, 'Pueblo', 'mina fuente'], [73, 'Pueblo de los sabios', 'biblioteca bomberos herreria'], [82, 'Pueblo devoto', 'oratorio herbolario'], [87, 'Pueblo alegre', 'taberna cuerpo_guardia'],
-    [93, 'Pueblo de ganaderos', 'ganaderia molino campo_tiro'], [105, 'Pueblo de artesanos', 'lavadero escuela puesto'], [114, 'Villa', 'comisaria hospital templo'], [125, 'Villa con historia', 'cementerio parque posada'],
-    [135, 'Villa amurallada', 'muralla ballesta dique'], [145, 'Villa de los pescadores', 'almejero mejillonera ahumadero'], [155, 'Villa de los domadores', 'domador refugio'], [160, 'Villa caritativa', 'vertedero hospicio orfanato'],
-    [175, 'Villa próspera', 'fundicion telar bodega'], [185, 'Villa mercante', 'cochera laboratorio ayuntamiento'], [200, 'Burgo', 'embajada puerta_ciudad calabozo'], [215, 'Burgo devoto', 'capilla ermita monasterio'],
-    [230, 'Burgo de las armas', 'sala_armas arsenal incubadora'], [240, 'Ciudad', 'puerto leproseria campanario'], [255, 'Ciudad de las abadías', 'santuario abadia relicario'], [282, 'Ciudad de los ingenios', 'taller academia censo'],
-    [305, 'Ciudad colonial', 'oficina_colonial colonia mina_yac'], [325, 'Ciudad marinera', 'astillero nido_dragones'],
+    [43, 'Pueblo', 'mina fuente'], [50, 'Pueblo de los sabios', 'biblioteca bomberos herreria'], [56, 'Pueblo devoto', 'oratorio herbolario'], [59, 'Pueblo alegre', 'taberna cuerpo_guardia'],
+    [62, 'Pueblo de ganaderos', 'ganaderia molino campo_tiro'], [69, 'Pueblo de artesanos', 'lavadero escuela puesto'], [74, 'Villa', 'comisaria hospital templo'], [80, 'Villa con historia', 'cementerio parque posada'],
+    [86, 'Villa amurallada', 'muralla ballesta dique'], [91, 'Villa de los pescadores', 'almejero mejillonera ahumadero'], [96, 'Villa de los domadores', 'domador refugio'], [99, 'Villa caritativa', 'vertedero hospicio orfanato'],
+    [106, 'Villa próspera', 'fundicion telar bodega'], [111, 'Villa mercante', 'cochera laboratorio ayuntamiento'], [118, 'Burgo', 'embajada puerta_ciudad calabozo'], [125, 'Burgo devoto', 'capilla ermita monasterio'],
+    [132, 'Burgo de las armas', 'sala_armas arsenal incubadora'], [136, 'Ciudad', 'puerto leproseria campanario'], [143, 'Ciudad de las abadías', 'santuario abadia relicario'], [154, 'Ciudad de los ingenios', 'taller academia censo'],
+    [163, 'Ciudad colonial', 'oficina_colonial colonia mina_yac'], [171, 'Ciudad marinera', 'astillero nido_dragones'],
   ],
   [
-    [345, 'Capital', 'forja mina_carbon mina_cobre'], [395, 'Capital de los artesanos', 'latoneria gremio'], [410, 'Capital de los palacios', 'mansion bloque_pisos'], [430, 'Capital real', 'trono aduana'],
-    [440, 'Capital de las fiestas', 'teatro hipodromo casa_fieras'], [470, 'Capital de los mercaderes', 'joyeria camara_comercio estatua monumento'], [500, 'Capital de vapor', 'caldera tuberias canon'], [530, 'Capital de los sabios', 'gabinete universidad cartografo banos'],
-    [570, 'Capital segura', 'central_bomberos jefatura hospital_general'], [600, 'Capital marinera', 'faro_costa langostera molino_coral escuela_naval'], [640, 'Capital del rayo', 'tesla estacion'], [660, 'Capital de los clérigos', 'escuela_sacerdotes enfermeria_monastica biblioteca_sagrada scriptorium'],
-    [710, 'Gran capital', 'taller_zepelines fabrica_automatas'], [740, 'Capital de los héroes', 'capilla_militar templo_guerra estandarte_sagrado cripta_heroes'], [790, 'Capital de las aguas', 'altar_piedra banos_rituales hospital_orden'], [810, 'Capital de los augures', 'altar_eter pozo_profecias templo_escamas templo_engranajes'],
+    [179, 'Capital', 'forja mina_carbon mina_cobre'], [197, 'Capital de los artesanos', 'latoneria gremio'], [203, 'Capital de los palacios', 'mansion bloque_pisos'], [210, 'Capital real', 'trono aduana'],
+    [214, 'Capital de las fiestas', 'teatro hipodromo casa_fieras'], [225, 'Capital de los mercaderes', 'joyeria camara_comercio estatua monumento'], [237, 'Capital de vapor', 'caldera tuberias canon'], [248, 'Capital de los sabios', 'gabinete universidad cartografo banos'],
+    [264, 'Capital segura', 'central_bomberos jefatura hospital_general'], [276, 'Capital marinera', 'faro_costa langostera molino_coral escuela_naval'], [293, 'Capital del rayo', 'tesla estacion'], [302, 'Capital de los clérigos', 'escuela_sacerdotes enfermeria_monastica biblioteca_sagrada scriptorium'],
+    [324, 'Gran capital', 'taller_zepelines fabrica_automatas'], [338, 'Capital de los héroes', 'capilla_militar templo_guerra estandarte_sagrado cripta_heroes'], [363, 'Capital de las aguas', 'altar_piedra banos_rituales hospital_orden'], [373, 'Capital de los augures', 'altar_eter pozo_profecias templo_escamas templo_engranajes'],
   ],
   [
-    [850, 'Urbe', 'fabrica tablonera'], [930, 'Urbe industrial', 'molino_vapor conservera'], [960, 'Urbe del sol y la luna', 'templo_sol templo_luna'], [980, 'Urbe bien servida', 'ostreria hilanderia'],
-    [990, 'Metrópolis', 'ebanisteria aceria laminadora sastreria'], [1030, 'Metrópolis de los peregrinos', 'comedor_fe casa_peregrinos nido_sagrado'], [1060, 'Metrópolis de los raíles', 'fabrica_maquinaria terminal_carga pozo_mina'], [1090, 'Metrópolis de los banqueros', 'banco galeria_comercial observatorio plataforma_secuoya'],
-    [1130, 'Gran metrópolis', 'garaje fabrica_bombas fosil'], [1160, 'Metrópolis de acero', 'fuerte_ladrillo orden_caballeros fortaleza_templaria'], [1200, 'Corte de los astros', 'observatorio_sagrado circulo_piedras coloso'], [1230, 'Corte real', 'oraculo templo_eclipse'],
+    [394, 'Urbe', 'fabrica tablonera'], [438, 'Urbe industrial', 'molino_vapor conservera'], [456, 'Urbe del sol y la luna', 'templo_sol templo_luna'], [467, 'Urbe bien servida', 'ostreria hilanderia'],
+    [473, 'Metrópolis', 'ebanisteria aceria laminadora sastreria'], [498, 'Metrópolis de los peregrinos', 'comedor_fe casa_peregrinos nido_sagrado'], [516, 'Metrópolis de los raíles', 'fabrica_maquinaria terminal_carga pozo_mina'], [535, 'Metrópolis de los banqueros', 'banco galeria_comercial observatorio plataforma_secuoya'],
+    [561, 'Gran metrópolis', 'garaje fabrica_bombas fosil'], [580, 'Metrópolis de acero', 'fuerte_ladrillo orden_caballeros fortaleza_templaria'], [607, 'Corte de los astros', 'observatorio_sagrado circulo_piedras coloso'], [627, 'Corte real', 'oraculo templo_eclipse'],
   ],
   [
-    [1250, 'Ciudad del éter', 'pozo_eter destileria_eter'], [1290, 'Ciudad de las chimeneas', 'taller_real fabrica_locomotoras'], [1310, 'Ciudad de los dirigibles', 'hangar conserveria_imperial'], [1340, 'Ciudad celeste', 'colegio_eter jardin_flotante'],
-    [1380, 'Ciudad de las catedrales', 'catedral basilica'], [1400, 'Ciudad de los faros', 'faro algario reloj'], [1430, 'Joya del reino', 'laberinto fuente_bendita sanatorio jardin_sanacion'], [1460, 'Corona del reino', 'torre_vigilia altar_sacrificio panteon_caidos'],
-    [1490, 'Maravilla del mundo', 'torre_estrellas monolito sala_reliquias'], [1520, 'Centro del mundo', 'templo_dragon taller_amuletos'],
+    [640, 'Ciudad del éter', 'pozo_eter destileria_eter'], [667, 'Ciudad de las chimeneas', 'taller_real fabrica_locomotoras'], [681, 'Ciudad de los dirigibles', 'hangar conserveria_imperial'], [701, 'Ciudad celeste', 'colegio_eter jardin_flotante'],
+    [729, 'Ciudad de las catedrales', 'catedral basilica'], [742, 'Ciudad de los faros', 'faro algario reloj'], [763, 'Joya del reino', 'laberinto fuente_bendita sanatorio jardin_sanacion'], [784, 'Corona del reino', 'torre_vigilia altar_sacrificio panteon_caidos'],
+    [805, 'Maravilla del mundo', 'torre_estrellas monolito sala_reliquias'], [826, 'Centro del mundo', 'templo_dragon taller_amuletos'],
   ],
 ];
 /** la era en que de verdad se puede levantar: la suya o la del edificio que pide (la aduana pide muralla) */
@@ -311,7 +311,7 @@ export const puntosNivel = (nivel: number) => 3 + Math.floor(nivel / 4);
 export const puntosHito = (h: Hito) => { const L = HITOS.filter((x) => x.era === h.era), k = L.indexOf(h), T = [14, 30, 25, 24, 28][h.era - 1]; return Math.floor(((k + 1) * T) / L.length) - Math.floor((k * T) / L.length); };
 /** v0.99.380: las partidas con la lista vieja de hitos siguen por donde iban: no pierden ningún edificio ni cobran dos veces los puntos.
  *  Se cuentan como hechos los hitos nuevos que ya tenían cumplidos por gente (o por edificios sabidos). */
-export const VERSION_HITOS = 5; // 3: la Tribal con 24 edificios (v0.99.388); 4: reparto en triángulo suave (v0.99.425); 5: principio alargado, triángulo también por reloj
+export const VERSION_HITOS = 6; // 6: vecinos más lentos, hitos con menos gente (v0.99.458); 3: la Tribal con 24 edificios (v0.99.388); 4: reparto en triángulo suave (v0.99.425); 5: principio alargado, triángulo también por reloj
 function ponerAlDia(s: Saber, pob: number, era: number) {
   if (s.vh === VERSION_HITOS) return;
   s.vh = VERSION_HITOS; if (!s.hitos) return; // sin ninguno hecho no hay nada que traducir

@@ -113,6 +113,7 @@ export interface RelImperio {
   poder: number; // 100 = normal; baja al rechazar sus hordas y sube con sus éxitos
   ult: Record<string, number>; // última vez de cada acción (ms)
   enviadas: number; // oleadas enviadas contra ti
+  /** rechazadas seguidas */ rechaz?: number;
 }
 export type EstadoImperios = Record<string, RelImperio>;
 export const relInicial = (d: ImperioDef) => (d.actitud === 'hostil' ? -60 : d.actitud === 'amistoso' ? 35 : 0);
@@ -251,23 +252,25 @@ export function planOleada(e: EstadoImperios, ciudad: { x: number; y: number }, 
   const cap = capital(d);
   return { mult, origen: { x: cap.x, y: cap.y }, imperio: d.id, texto: `${conArticulo(d.nombre)} (${d.capital})` };
 }
-/** Una oleada se ha rechazado: su poder baja; si queda muy débil pide una tregua larga. Devuelve aviso (o null). */
+/** hordas rechazadas seguidas que agotan a un imperio */
+export const RECHAZOS_TREGUA = 6;
+/** Una oleada se ha rechazado: la siguiente viene más fuerte (v0.99.458, D011: antes al que ganaba le mandaban menos), pero tras seis seguidas pide una tregua larga. Devuelve aviso (o null). */
 export function oleadaRepelida(e: EstadoImperios, id: string, ahora: number): string | null {
   const r = e[id], d = imperio(id);
   if (!r) return null;
-  r.poder = Math.max(30, r.poder - 4);
+  r.poder = Math.min(140, r.poder + 2); r.rechaz = (r.rechaz ?? 0) + 1;
   r.rel = Math.min(100, r.rel + 1);
-  if (r.poder <= 55) {
-    r.poder = 80;
+  if (r.rechaz >= RECHAZOS_TREGUA) {
+    r.rechaz = 0; r.poder = Math.min(100, r.poder);
     r.treguaHasta = ahora + 30 * 60_000;
     return `¡${d.nombre} está agotado y pide una tregua de 30 minutos!`;
   }
-  return `${d.nombre} pierde fuerza (poder ${Math.round(r.poder)} %).`;
+  return `${d.nombre} se retira y volverá con más tropas. ${RECHAZOS_TREGUA - r.rechaz === 1 ? 'Otra derrota más' : `Con ${RECHAZOS_TREGUA - r.rechaz} derrotas más`} y pedirá una tregua.`;
 }
-/** Una oleada ha saqueado la ciudad: el imperio se crece. */
+/** Una oleada ha saqueado la ciudad: se van contentos y la próxima viene más floja (D011: antes al que perdía le mandaban más). */
 export function oleadaTriunfa(e: EstadoImperios, id: string) {
   const r = e[id];
-  if (r) r.poder = Math.min(140, r.poder + 3);
+  if (r) { r.poder = Math.max(Math.min(56, r.poder), r.poder - 10); r.rechaz = 0; }
 }
 
 // ---------------- Conquista: ÁREA DE INFLUENCIA (los poblados NO pasan a ser tuyos) ----------------

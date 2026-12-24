@@ -1,4 +1,6 @@
 import FINOS from './iconos32.json';
+import { obraEscudo } from './objetos/escudos';
+import type { Lado } from './objetos/obra';
 // v0.99.6 «Iconos propios». Un juego de iconos de 12×12 píxeles dibujados a mano con la paleta del juego (latón, cuero,
 // madera, acero) para que la interfaz no dependa de los emojis del sistema (que cambian de un móvil a otro y no pegan
 // con el pixel art). `iconizar()` cambia los emojis conocidos de un texto por su icono; un observador del DOM lo hace
@@ -158,10 +160,18 @@ function lienzoFino([col, d]: [string[], string]): HTMLCanvasElement {
   for (let i = 0; i < d.length; i++) if (d[i] !== '.') { g.fillStyle = '#' + col[parseInt(d[i], 32)]; g.fillRect(i % n, Math.floor(i / n), 1, 1); }
   return c;
 }
+/** Armadura y guardia: un escudo de verdad, con la técnica de los del Rey, a 24×24 como los demás de su hoja */
+function lienzoEscudo(): HTMLCanvasElement | null {
+  const n = 24, o = obraEscudo({ forma: 'heraldico', material: 'acero', color: '#b4bcc8', luz: '#ffffff', borde: '#e0a52c', calidad: 1, emblema: '#2f6fc0' }, n as Lado); if (!o) return null;
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d')!;
+  o.fin().forEach((q, i) => { if (q) { g.fillStyle = `rgb(${q.join()})`; g.fillRect(i % n, Math.floor(i / n), 1, 1); } });
+  return c;
+}
 /** clase de la etiqueta <img>: los finos se ven algo más grandes */
 const clase = (n: string) => (!ICONOS32[n] ? 'px-ico' : ICONOS32[n][1].length > 600 ? 'px-ico px-fino' : 'px-ico px-24');
 /** Dibuja el icono (canvas) a `escala` píxeles por píxel. */
 export function lienzoIcono(nombre: string, escala = 2): HTMLCanvasElement | null {
+  if (nombre === 'escudo') return lienzoEscudo(); // el de la hoja era un medallón que parecía una gema roja
   const fino = ICONOS32[nombre]; if (fino) return lienzoFino(fino);
   const arte = ARTE[nombre];
   if (!arte) return null;

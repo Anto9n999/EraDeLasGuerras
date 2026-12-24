@@ -1067,16 +1067,16 @@ details.plegable > summary.tec-titulo::before { content: "▸ "; }
 details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
 .dogmas > details > summary { cursor: pointer; list-style: none; padding: 5px 0; } .dogmas > details > summary::before { content: "▸ "; } .dogmas > details[open] > summary::before { content: "▾ "; }
 /* v0.99.64: arsenal del Rey */
-.piezas-rey { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 8px; }
-.pieza-rey { width: 38px; height: 38px; padding: 2px; border: 2px solid; border-radius: 6px; background: #f5f1e7; cursor: pointer; }
-.pieza-rey img { width: 32px; height: 32px; image-rendering: pixelated; }
+.piezas-rey { display: grid; grid-template-columns: repeat(auto-fill, 56px); gap: 4px; margin: 4px 0 8px; }
+.pieza-rey { width: 56px; height: 56px; padding: 2px; border: 2px solid; border-radius: 6px; background: #f5f1e7; cursor: pointer; }
+.pieza-rey img { width: 48px; height: 48px; image-rendering: pixelated; }
 .pieza-rey.nomia { opacity: 0.45; }
 .pieza-rey.puesta { box-shadow: 0 0 0 2px #fff3c4; background: #f4efe4; }
 .pieza-rey:disabled:not(.puesta) { cursor: not-allowed; }
 /* v0.99.65: arsenal agrupado por tipo */
 .grupo-rey { margin: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
 .grupo-rey > summary { cursor: pointer; font-size: 12px; padding: 2px 0; list-style: none; }
-.grupo-rey > summary img { width: 16px; height: 16px; image-rendering: pixelated; vertical-align: middle; }
+.grupo-rey > summary img { width: 32px; height: 32px; image-rendering: pixelated; vertical-align: middle; }
 .grupo-rey > summary .tenue { opacity: 0.65; font-size: 11px; }
 
 /* v0.99.136: TU HAREM — sala idílica con las esposas en fila */
