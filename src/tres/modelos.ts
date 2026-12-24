@@ -12,6 +12,7 @@ import { INTERIOR, muro } from './casaModelos';
 import { MENUDENCIAS, PAISAJES, VAHO } from './paisajes';
 import { AGRANDA, CUEVAS } from './cuevasModelos';
 import { REINOS } from './reinos';
+import { CIUDADES } from './ciudades';
 import { ALCAZAR } from './alcazar';
 import { HUMOS, MEDIEVAL } from './medieval';
 import { MEDIEVAL2 } from './medieval2';
@@ -50,6 +51,7 @@ export function modelos(): Modelo[] {
   for (const [n, f] of Object.entries(MODULOS3D)) for (const v of EPOCAS) m(PRE[v] + 'mod_' + n, v > 2 ? enEpoca(v, 'mod_' + n, f) : f, n === 'fundicion' ? [[-30, -26, 98]] : []);
   for (const [n, f] of Object.entries(ALCAZAR)) for (const v of EPOCAS) m(PRE[v] + 'k_' + n, v > 2 ? enEpoca(v, 'k_' + n, f) : f, n === 'rd' ? [[-8, -2, 16]] : n === 'ra' ? [[8, 8, 11]] : []);
   const conHumo = (nom: string, f: (e: Escena) => void, sube = 0) => { const h: number[][] = []; HUMOS.length = 0; m(nom, f, h); h.push(...HUMOS.map(([x, y, z]) => [x, y, z + sube])); return h; };
+  for (const [n, f] of Object.entries(CIUDADES)) conHumo('r_' + n, f); // las ciudades ajenas con estilo propio (Estilo.propio)
   for (const [n, f] of Object.entries({ ...MEDIEVAL, ...MEDIEVAL2 })) for (const v of EPOCAS) { const h = conHumo((PRE[v] || 'h_') + n, v > 2 ? enEpoca(v, n, f) : f, v > 2 && n.startsWith('casa') && !n.startsWith('casa_') ? 16 : 0); if (v === 5 && n !== 'lavadero') h.length = 0; /* el éter no echa humo: cristales en vez de chimeneas */ else if (n === 'herreria') h.push([28, -33, 90]); }
   for (const [n, f] of Object.entries(VAPOR)) for (const v of [3, 4, 5, 6]) conHumo(PRE[v] + n, enEpoca(v, n, f));
   for (const [n, f] of Object.entries(INDUSTRIAL)) for (const v of [4, 5, 6]) conHumo(PRE[v] + n, enEpoca(v, n, f));

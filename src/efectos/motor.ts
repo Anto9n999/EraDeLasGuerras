@@ -60,7 +60,7 @@ function perfil(u: Unidad): T.Perfil {
 const esJefe = (u: Unidad) => u.tipo === 'jefe' || !!u.nombre || !!u.jusados || !!u.jcast || /^jefe_|^rey_|reina_/.test(u.tipo) || HO.variante(u.var)?.papel.id === 'caudillo';
 
 // ---------------- El Rey ----------------
-export interface GolpeDelRey { rey: P2; ang: number; pieza?: PiezaRey; golpe: Golpe; efectos?: readonly EfectoArma[]; espejo: boolean; /** tercer golpe del combo */ fuerte: boolean; clase?: IdClase; /** arma de mazmorra que lleva además: tiñe y sube el gesto */ reliquia?: { tipo: TipoArmaMaz; calidad: number } | null }
+export interface GolpeDelRey { rey: P2; ang: number; pieza?: PiezaRey; golpe: Golpe; efectos?: readonly EfectoArma[]; espejo: boolean; /** tercer golpe del combo */ fuerte: boolean; clase?: IdClase; /** montado: a qué altura va sentado (píxeles del dibujo) */ silla?: number; /** arma de mazmorra que lleva además: tiñe y sube el gesto */ reliquia?: { tipo: TipoArmaMaz; calidad: number } | null }
 let grandes = 0; let ultimo: { cal: number; efectos: readonly EfectoArma[]; ang: number; umbral: number; G?: T.Rampa } = { cal: 0, efectos: [], ang: 0, umbral: Infinity };
 /** el gesto del arma del Rey (o el golpe especial de su clase) */
 export function golpeRey(g: GolpeDelRey) { lanza(gestoRey(g, true)); }
@@ -75,7 +75,7 @@ function gestoRey(g: GolpeDelRey, vale: boolean): Parameters<typeof lanza>[0] {
   const tipo = pz?.tipo ?? 'espada_larga', gesto = T.gestoArma(tipo) ?? T.GESTO_ARMA.espada_larga, elem = ef.length ? T.REMATE[ef[0]].elem : gesto.elem ?? (rq ? T.RELIQUIA[rq.tipo] : undefined);
   const mat = pz ? colorMat(pz.material) : { color: '#c4ccd8', luz: '#ffffff' }, R = rampaDe(mat.color, mat.luz), E = elem ? T.RAMPA[elem] : pz && pz.rareza ? rampaDe(COLOR_RAREZA_ARS[pz.rareza], '#ffffff') : T.RAMPA.fisico, C = T.calidad(cal), ver = Math.min(5, cal + (g.fuerte ? 1 : 0));
   if (vale) ultimo.G = elem ? E : undefined;
-  return { ...g.rey, con: g.rey, dur: C.dura * (g.fuerte ? 1.15 : 1), n: C.dibujos, prio: PRIO.rey, suelo: true, clave: `T${tipo}|${pz?.material ?? ''}|${cal}${g.fuerte ? 'f' : ''}|${elem ?? pz?.rareza ?? ''}|${d16}${g.espejo ? 'e' : ''}|${g.golpe.forma}${g.golpe.alcance.toFixed(2)}`,
+  return { ...g.rey, con: g.rey, sube: g.silla ?? 0, dur: C.dura * (g.fuerte ? 1.15 : 1), n: C.dibujos, prio: PRIO.rey, suelo: true, clave: `T${tipo}|${pz?.material ?? ''}|${cal}${g.fuerte ? 'f' : ''}|${elem ?? pz?.rareza ?? ''}|${d16}${g.espejo ? 'e' : ''}|${g.golpe.forma}${g.golpe.alcance.toFixed(2)}`,
     obra: ['tajo', { forma: g.golpe.forma, alcance: g.golpe.alcance, min: g.golpe.min, ancho: g.golpe.ancho, dir, espejo: g.espejo, gesto, cal: ver, R, E, elem, hayElem: !!elem }] };
 }
 /** los `n` golpes más fuertes de este ataque son los críticos: se ven distintos */

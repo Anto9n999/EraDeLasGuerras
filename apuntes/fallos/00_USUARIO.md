@@ -1,7 +1,7 @@
 # Lo que ha dicho el usuario (24-12-2026) — va por delante del resto de apuntes de esta carpeta
 
 - **U001 · terreno del castillo ampliado en 0.99.458 (un 30 % más de radio, 70 % más de superficie; también en partidas ya fundadas) · grave · Mapa y reino pequeños.** «La Z1 es demasiado pequeña» se refería a LAS DOS cosas: el continente (ya ampliado en 0.99.409; comprobar que ahora basta) y el terreno donde se puede construir alrededor del castillo (AMPLIAR).
-- **U002 · grave · Alejar mucho la cámara no va fluido.** En el móvil va bien. En el PC no lo ha probado desde la última vez, así que no se sabe si sigue pasando en la versión actual: medir en este PC antes de tocar.
+- **U002 · HECHO y medido en 2D y 3D, a 1366×768 y 1920×1080, sin tarjeta gráfica de verdad (parones al acercar y alejar de 0,2-1 s a 0,05-0,1 s; con la cámara quieta la maqueta ya no se repinta en cada fotograma). Falta que lo confirme en su PC · grave · Alejar mucho la cámara no va fluido.** En el móvil va bien.
 - **U003 · HECHO en 0.99.458 (40 % más lentos; con el juego cerrado, como mucho +10 %; hitos, hordas y sucesos ajustados para que lleguen a la misma hora que antes) · media · Los vecinos llegan demasiado rápido** (hoy unos 14 al empezar y +1 cada minuto largo). Bajar el ritmo; ver las cifras de 02_DIFICULTAD.md.
 - **U004 · HECHO en 0.99.458 (con un Puerto, el Rey metido en el río pulsa E y zarpa) · Zarpar desde los ríos con Puerto: SÍ.** Hoy los ríos se cruzan andando y no se zarpa desde ellos.
 - **U005 · HECHO en 0.99.454 · Música** disonante: 12 piezas propias, fuera las 6 peores, las notas de menús siguen el tono y sala de música en la portada. Falta su opinión (ver `scripts/musica/LEEME.md`).

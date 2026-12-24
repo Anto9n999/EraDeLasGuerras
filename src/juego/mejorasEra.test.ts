@@ -31,4 +31,8 @@ describe('mejoras por era', () => {
     expect(M.textoMejoraEra('mercado', 5)).toMatch(/\+15 %/);
     expect(M.textoMejoraEra('casa', 2)).toBeNull();
   });
+  it('textos de la fe bien escritos y sin nombres de futuro en el Éter (I037, I038)', () => {
+    const t = Object.keys(M.MEJORAS).flatMap((id) => [1, 2, 3, 4, 5].map((e) => String(M.textoMejoraEra(id as never, e)))).join('|');
+    expect(t).not.toMatch(/− ?\+|ánimo -|éter del éter|dron|láser|biodomo|holo|matriz/i); expect(M.textoMejoraEra('ermita', 1)).toContain('crimen −0,1');
+  });
 });

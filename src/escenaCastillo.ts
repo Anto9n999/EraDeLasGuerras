@@ -4,6 +4,7 @@
  *  delante de todos. Las pistas escondidas por las salas dan relación extra. */
 import { an as anS, al as alS } from './render/hd';
 import * as EM from './juego/emociones';
+import { globoAnimo, LADO } from './render/globoAnimo';
 import * as ANM from './render/animar';
 import * as EC from './juego/escenasCastillo';
 import * as CN from './juego/ciudadesNpc';
@@ -286,12 +287,12 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   const nombreDe = (q: string) => q === 'narr' ? '' : q === 'rey' ? 'Tú' : actores.get(q)?.def?.nombre ?? q;
   const retratoDe = (q: string) => q === 'narr' ? '📜' : q === 'rey' ? '👑' : actores.get(q)?.def?.retrato ?? '❔';
   /** v0.99.126: retrato grande en pixel art (null para el narrador). */
-  const retratoImg = (q: string, emo: EM.Emocion = 'normal'): HTMLCanvasElement | null => {
+  const retratoImg = (q: string): HTMLCanvasElement | null => {
     if (q === 'narr') return null;
-    if (q === 'rey') return RT.retrato(RT.REY, 'rey', emo);
-    if (q === 'dama') return RT.DAMAS[e.id] ? RT.retrato(RT.DAMAS[e.id], 'dama:' + e.id, emo) : null;
+    if (q === 'rey') return RT.retrato(RT.REY, 'rey');
+    if (q === 'dama') return RT.DAMAS[e.id] ? RT.retrato(RT.DAMAS[e.id], 'dama:' + e.id) : null;
     const f = RT.ACTORES[`${e.id}:${q}`] ?? RT.fichaGenerica(actores.get(q)?.def?.aspecto ?? 'criado', est.techo, est.adorno, aclarar(est.muro, -0.4));
-    return RT.retrato(f, `${e.id}:${q}`, emo);
+    return RT.retrato(f, `${e.id}:${q}`);
   };
 
   /** Camino por casillas (BFS) para que los actores no atraviesen muros. */
@@ -529,9 +530,10 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       let nl = 1; { let l = ''; for (const p of texto.x.split(' ')) { const pr = l ? l + ' ' + p : p; if (g.measureText(pr).width > tw) { nl++; l = p; } else l = pr; } }
       const nom0 = nombreDe(texto.q), bh = Math.max(estrecho ? 80 : 120, Math.min(H * 0.5, 28 + (nom0 ? fs + 8 : 0) + nl * (fs + 5))), bx = (W - bw) / 2, by = H - bh - fr - 14;
       g.fillStyle = '#fbf6ea'; g.fillRect(bx, by, bw, bh); g.strokeStyle = est.adorno; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
-      const rp = Math.min(rp0, bh - 24), ri = retratoImg(texto.q, texto.q === 'narr' ? 'normal' : EM.emocionDe(texto.x));
+      const rp = Math.min(rp0, bh - 24), ri = retratoImg(texto.q), animo = texto.q === 'narr' ? 'normal' : EM.emocionDe(texto.x);
       if (ri) { g.imageSmoothingEnabled = false; g.drawImage(ri, bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); }
       else if (rp) { g.fillStyle = aclarar(est.muro, -0.3); g.fillRect(bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); g.font = `${Math.round(rp * 0.5)}px ${LETRA}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(retratoDe(texto.q), bx + 12 + rp / 2, by + 12 + rp / 2 + 2); }
+      if (rp && animo !== 'normal') { const k = estrecho ? 1 : 2, l = LADO * k; g.imageSmoothingEnabled = false; g.drawImage(globoAnimo(animo), Math.round(bx + 12 + rp - l * 0.55), Math.round(by + 12 - l * 0.55 + Math.sin(anim * 3) * k), l, l); } // v0.99.460
       g.textAlign = 'left'; g.textBaseline = 'top';
       const tx = bx + (rp ? rp + 28 : 16);
       const nom = nombreDe(texto.q); if (nom) { g.font = `bold ${fs}px ${LETRA}`; const sobra = g.measureText(nom).width / (bx + bw - 12 - tx); if (sobra > 1) g.font = `bold ${Math.max(9, Math.floor(fs / sobra))}px ${LETRA}`; g.fillStyle = '#8a3a1e'; g.fillText(nom, tx, by + 14); }

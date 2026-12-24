@@ -33,6 +33,7 @@ function mediaLuna(t: Trama, V: Vista, a: Tajo, p: number, o: { half: number; R:
     let an = giroA(Math.atan2(gy, gx) - a.dir) * s; if (ciclo && an < -Math.PI) an += TAU; const d = an + o.half; if (d < C || d > H) return 0;
     const v = (d - C) / (H - C + 1e-6), pq = Math.min(1, (H - d) * r / Math.max(px * 3.5, o.grueso * (larga ? 2 : 0.85))), punta = larga ? pq ** 1.7 : pq * (2 - pq), per = Math.sin(Math.min(1, v * 1.12) * Math.PI * 0.5) ** 1.3 * Math.sqrt(punta); // fina en la cola, gorda junto al filo; las vueltas enteras y los tajos gordos acaban en punta larga
     let R0 = radioFilo(o.radio, a.min, d / arco, p), w = o.grueso * per * lim(1.25 - p * 0.7, 0.3, 1);
+    w *= Math.min(1, (H - C) / (arco * 0.3) + (p < 0.4 ? 1 : 0)); // al recogerse la cola, lo que queda se afina: si no, el último trozo se veía suelto lejos de la mano
     const an10 = d * r / px;
     if (b === 'dientes') R0 -= Math.abs(((an10 / 6) % 1) - 0.5) * 0.17; else if (b === 'viento') w *= 0.86 + 0.14 * Math.sin(an10 * 0.35); else if (b === 'vapor') R0 -= (azar(Math.floor(an10 / 5), 3) * 0.13); else if (b === 'gancho') w *= 0.65 + 0.75 * v * v; else if (b === 'estrella') w *= 0.7 + (v > 0.75 ? 0.75 : 0);
     if (o.corona && r > R0) { const q = (r - R0) / (o.corona * per * (0.45 + 0.75 * Math.abs(Math.sin(an10 * 0.42 + p * 9)) * (0.6 + 0.4 * azar(Math.floor(an10 / 3), Math.floor(p * 13))))); if (q < 1) return TE[q < 0.35 ? 3 : q < 0.72 ? 2 : 1]; }

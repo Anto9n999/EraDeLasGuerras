@@ -10,7 +10,13 @@ describe('textos con el dedo', () => {
     expect(d('Pulsa E junto a un yacimiento')).toBe('Toca el botón de acción junto a un yacimiento'); expect(d('¡Pica! Pulsa E')).toBe('¡Pica! Toca el botón de acción');
     expect(d('Haz clic en la granja y entrena')).toBe('Toca la granja y entrena'); expect(d('Haz clic donde quieras tu castillo')).toBe('Toca donde quieras tu castillo');
     expect(d('Pasa el ratón por encima de cada barco.')).toBe('Toca cada barco.'); expect(d('(pasa el ratón por encima para ver qué hacen)')).toBe('(toca para ver qué hacen)');
-    expect(d('¡Domada! Pulsa M para montarlo.')).toBe('¡Domada! Usa su botón para montarlo.');
+    expect(d('¡Domada! Pulsa M para montarlo.')).toBe('¡Domada! Toca «Montar» en tu lista de bestias para subirte a él.');
+  });
+  it('las frases más vistas dicen qué botón es', () => {
+    expect(d('Pulsa T para el grito de guerra (+30 % de ataque 12 s).')).toBe('Toca «Grito de guerra»: tus tropas atacan un 30 % más fuerte 12 segundos.');
+    expect(d('Estás en modo Rey: pulsa V para la vista aérea y mover la cámara.')).toBe('Estás en modo Rey: toca el botón de la vista para ver la ciudad desde arriba y mover la cámara.');
+    expect(d('Pulsa C para volver con tu Rey desde cualquier sitio.')).toBe('Toca «Ir al Rey» para volver con él desde cualquier sitio.');
+    expect(d('Luego pulsa M para montarla.')).toBe('Luego toca «Montar» en tu lista de bestias para subirte a ella.');
   });
   it('no toca lo que no son teclas, y repetirlo no cambia nada', () => {
     for (const t of ['Nivel 3 · 40 de vida', 'Pulsa «Construir» para acabar', 'Era del Vapor (3)', 'Vitamina · A punto', 'Rueda de ritmo: golpea a tiempo', 'pulsa para derogar']) expect(d(t)).toBe(t);

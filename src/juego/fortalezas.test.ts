@@ -21,4 +21,9 @@ describe('fortalezas de clanes', () => {
     HO.ponerCaidos(['barro', 'colmillo']);
     const sig = HO.siguienteClan(1, Math.random); expect(HO.CLANES.find((c) => c.id === sig)!.era).toBe(2);
   });
+  it('la guarnición de las primeras eras no es más dura que la de las últimas (C021)', () => {
+    const m = [1, 2, 3, 4, 5].map((era) => FO.guarnicion({ ci: 0, era } as never).mult);
+    for (let i = 1; i < 5; i++) expect(m[i]).toBeGreaterThan(m[i - 1]);
+    expect(m[0]).toBeLessThan(1); expect(m[4] / m[0]).toBeGreaterThan(4);
+  });
 });
