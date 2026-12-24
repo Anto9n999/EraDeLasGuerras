@@ -37,7 +37,7 @@ export const totalTropas = (f: number) => FASES[f]?.tropas.reduce((a, t) => a + 
 
 export interface EstadoFinal {
   coronado: number | null;
-  asedio: { fase: number; espera: number; lanzada: boolean } | null;
+  asedio: { fase: number; espera: number; lanzada: boolean; /** los que han saqueado y se han ido en esta fase, y cuántas veces se ha repetido */ saqueos?: number; repetida?: number } | null;
   victoria: number | null;
   intentos: number;
 }
@@ -62,16 +62,23 @@ export function empezar(e: EstadoFinal): boolean {
   if (motivoNoAsedio(e)) return false;
   e.asedio = { fase: 0, espera: 0, lanzada: false }; e.intentos++; return true;
 }
-export type Suceso = { t: 'fase'; fase: number } | { t: 'victoria' } | null;
-/** vivos = enemigos del asedio que quedan en el campo. Al recibir 'fase', main saca las tropas y llama a lanzar(). */
-export function tick(e: EstadoFinal, vivos: number, dt: number, ahora: number): Suceso {
+export type Suceso = { t: 'fase'; fase: number } | { t: 'victoria' } | { t: 'repite' } | { t: 'fracaso' } | null;
+/** Más de este trozo de la fase saqueando la ciudad = no la has defendido (C007): se repite una vez y, si vuelve a pasar, el asedio fracasa. */
+export const SAQUEO_MAX = 0.3;
+/** salidos = los que han saqueado y se han ido desde la última vez. vivos = enemigos del asedio que quedan en el campo. Al recibir 'fase', main saca las tropas y llama a lanzar(). */
+export function tick(e: EstadoFinal, vivos: number, dt: number, ahora: number, salidos = 0): Suceso {
   const a = e.asedio; if (!a) return null;
   if (!a.lanzada) { a.espera -= dt; if (a.espera <= 0) return { t: 'fase', fase: a.fase }; return null; }
+  a.saqueos = (a.saqueos ?? 0) + salidos;
   if (vivos > 0) return null;
+  if (a.saqueos > totalTropas(a.fase) * SAQUEO_MAX) {
+    if (a.repetida) { e.asedio = null; return { t: 'fracaso' }; }
+    a.repetida = 1; a.saqueos = 0; a.espera = PAUSA_S; a.lanzada = false; return { t: 'repite' };
+  }
   if (a.fase >= FASES.length - 1) { e.asedio = null; if (!e.victoria) e.victoria = ahora; return { t: 'victoria' }; }
-  a.fase++; a.espera = PAUSA_S; a.lanzada = false; return null;
+  a.fase++; a.repetida = 0; a.espera = PAUSA_S; a.lanzada = false; return null;
 }
-export function lanzar(e: EstadoFinal): void { if (e.asedio) e.asedio.lanzada = true; }
+export function lanzar(e: EstadoFinal): void { if (e.asedio) { e.asedio.lanzada = true; e.asedio.saqueos = 0; } }
 /** El Rey Saurio llegó a la ciudad: el asedio fracasa. */
 export function fracasar(e: EstadoFinal): void { e.asedio = null; }
 

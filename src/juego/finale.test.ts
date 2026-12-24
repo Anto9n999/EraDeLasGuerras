@@ -31,6 +31,12 @@ describe('final de la partida', () => {
     expect(F.tick(e, 0, 1, 99)).toEqual({ t: 'victoria' });
     expect(e.victoria).toBe(99); expect(e.asedio).toBeNull();
   });
+  it('dejarse saquear no hace pasar de fase: se repite una vez y luego fracasa (C007)', () => {
+    const e = F.nuevo(); F.coronar(e, lista, 1); F.empezar(e); F.tick(e, 0, 1, 2); F.lanzar(e);
+    expect(F.tick(e, 10, 1, 2, 22)).toBeNull(); expect(F.tick(e, 0, 1, 2, 10)).toEqual({ t: 'repite' }); expect(e.asedio!.fase).toBe(0);
+    F.tick(e, 0, F.PAUSA_S + 1, 2); F.lanzar(e); expect(F.tick(e, 0, 1, 2, 20)).toEqual({ t: 'fracaso' }); expect(e.asedio).toBeNull();
+    F.empezar(e); F.tick(e, 0, 1, 2); F.lanzar(e); F.tick(e, 0, 1, 2, 3); expect(e.asedio!.fase).toBe(1); // unos pocos que se cuelan no estropean la defensa
+  });
   it('si fracasa se puede reintentar', () => {
     const e = F.nuevo(); F.coronar(e, lista, 1); F.empezar(e); F.fracasar(e);
     expect(F.empezar(e)).toBe(true); expect(e.intentos).toBe(2);

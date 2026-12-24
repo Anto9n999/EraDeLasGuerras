@@ -62,38 +62,45 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 ## B. Hordas y Rey Rival
 
 ### C003 · grave · Recargar la página borra la horda
+- **HECHO (0.99.457, rama combate-mundo):** la horda, el asalto de una historia y el Rival se guardan con lo robado hasta entonces; al volver sale «La horda que atacaba tu ciudad sigue aquí». Comprobado en el juego (20 enemigos, recarga, siguen 20 y al vencerlos sube la racha). Los monstruos de la noche también se guardan mientras sea de noche; el asedio final sigue repitiendo su fase, como antes.
 - **En el juego:** horda de 13 en marcha → recargar → 0 enemigos y la siguiente a 830 s. Sin saqueo ni castigo. Vale para evitar cualquier horda, y al revés: quien cierra sin querer se queda sin su victoria.
 - **Dónde:** `datosPartida`, `src/main.ts` 722: guarda solo `u.bando === 'rey'`; `hordaActiva`, `hordaImperio` y `hordaSaqueada` tampoco se guardan.
 - **Arreglo:** guardar también las unidades con `u.horda` y esas variables. Más sencillo: guardar `hordaPendiente: true` y, al cargar, volver a poner `horda.proxima = 20` con la misma oleada.
 - **Ojo:** lo mismo por lectura con los monstruos de la noche y la luna roja (no comprobado).
 
 ### C005 · grave · Desde el segundo asalto, el Rey Rival no roba nada
+- **HECHO (0.99.457, rama combate-mundo):** todo ataque empieza en `empezarAtaque` con el tope de robo entero. Comprobado: 5000 de madera a 3244 en los tres asaltos seguidos.
 - **En el juego:** primer asalto, madera de 5000 a 3246. Segundo y tercero seguidos: 5000 a 5000, aunque llegó al castillo y «ganó» las dos veces.
 - **Por qué:** `quedaSaqueo` (tope de robo por horda) solo vuelve a 1 dentro de `if (hordaImperio)`, `src/main.ts` 13516, y el Rival no pone `hordaImperio`. También afecta a la **siguiente horda normal** (robó 300 en vez de unos 1750; esos 300 son del último saqueador, ver C008) y al asedio final (la fase 2 y la 3 no roban).
 - **Arreglo:** poner `quedaSaqueo = 1; hordaSaqueada = false; hordaSaqueadaAviso = false; muertosHorda = 0` al **empezar** cada ataque: suceso `horda` (13608), `lanzarRival` (9822) y `lanzarFaseFinal`.
 
 ### C006 · grave · Matar al Rival no cuenta si sus hombres ya habían saqueado
+- **HECHO (0.99.457, rama combate-mundo):** se mira si el Rival murió o se fue, no su última vida. Comprobado en los dos sentidos.
 - **En el juego:** 12 enemigos; los guerreros saquean, luego el Rival (973 de vida) muere de un golpe. Resultado: «vencido» sigue en 0, «ganadas» sube a 1 y se marcha «riéndose». Nunca se le captura así.
 - **Por qué:** `tickRival`, `src/main.ts` 9811, adivina el final con la última vida vista (`rivalVida > 0.2 && hordaSaqueada`). Por lectura también falla al revés: si llega al castillo con menos del 20 % de vida, cuenta como vencido.
 - **Arreglo:** usar si murió o se fue: `C.salieron.has(rivalId)` o `u.fuera`.
 
 ### C008 · grave · Si el último enemigo te saquea, cuenta como «defensa perfecta»
+- **HECHO (0.99.457, rama combate-mundo):** se mira el saqueo antes de cerrar la horda y el tope ya no se reinicia antes del último ladrón. Comprobado: racha de 2 a 0, sin premio.
 - **En el juego:** 1 solo atacante llega al castillo sin que nadie lo pare: se lleva el 6 % de todo y a la vez la racha sube de 0 a 1 y el pueblo paga el premio (unos 206 de oro).
 - **De paso:** ese último saqueador roba con el tope ya reiniciado, así que la horda puede pasar del 35 % (visto: de 5000 a 3051, un 39 %).
 - **Por qué:** el bloque «fin de la horda» (`src/main.ts` 13508) va antes que el bucle que lee los sucesos (13536), así que `hordaSaqueada` aún es falso. Solo pasa si nadie había saqueado antes; las hordas pequeñas del principio son las más expuestas.
 - **Arreglo:** mover el bloque detrás del bucle, o empezar con `if (sucesos.some((s) => s.tipo === 'saqueo')) hordaSaqueada = true;`.
 
 ### C009 · media · La pócima «Sangre de toro» de los guardias se pierde al instante
+- **HECHO (0.99.457, rama combate-mundo):** la pócima va marcada aparte y se suma después de calcular lo del oficial.
 - **En el juego:** guardia con `u.fa` puesto; tras un paso de 0,05 s ya no lo tiene. Se paga la pócima y no da el +60 % de ataque.
 - **Por qué:** se pone en `src/main.ts` 3786, pero `aplicarMando` (13672) hace `delete u.fa` a toda la tropa en cada paso.
 - **Arreglo:** guardarla aparte (`u.toro = true`) y sumarla en `aplicarMando` después de borrar.
 
 ### C013 · media · Quien muere por la explosión del clan del Humo desaparece sin avisar
+- **HECHO (0.99.457, rama combate-mundo):** las explosiones van antes de contar las bajas (y encadenan).
 - **Medido:** 3 arqueros y un raptor domado mueren por la explosión: no sale «ha caído un soldado», no cuentan en el informe de batalla y no hay `bestia-muere`, así que la bestia seguiría apuntada como viva en el establo (esto último, leído).
 - **Dónde:** `src/juego/combate.ts` ~1385: la explosión resta vida después de haber hecho la lista de muertos.
 - **Arreglo:** calcular las explosiones antes de la lista, o volver a hacerla después.
 
 ### C014 · leve · Un monstruo nocturno muerto dice «¡La horda ha sido rechazada!»
+- **HECHO (0.99.457, rama combate-mundo):** los monstruos nocturnos ya no cuentan como horda.
 - **Medido:** un `rey_noche` solo, sin horda, da el suceso `rechazada`, que toca la música de victoria. No llegué a ver el aviso en pantalla.
 - **Dónde:** `combate.ts` 1504. **Arreglo:** no contar los que tengan `nocturno`.
 
@@ -139,6 +146,7 @@ No se repite lo de `00_USUARIO`, `01_PARTIDA` ni `02_DIFICULTAD`. No se ha cambi
 ## D. Final del juego y zonas lejanas
 
 ### C007 · grave · El asedio final se puede pasar dejándose saquear
+- **HECHO (0.99.457, rama combate-mundo):** si más del 30 % de una fase saquea y se va, la fase se repite una vez; si vuelve a pasar, el asedio fracasa. Probado con pruebas, falta verlo en una partida.
 - **En el juego:** sin defender nada, la fase 1 (32 enemigos) termina en 24 s y la fase 2 (17) en 29 s porque saquean y se van, y el juego las da por superadas. Solo la fase 3 comprueba si el Rey Saurio llegó. Además, por C005, solo roba la primera.
 - **Dónde:** `FN.tick`, `src/juego/finale.ts` ~66 (`if (vivos > 0) return null`) y `tickAsedioFinal`, `src/main.ts` 18558.
 - **Arreglo:** contar los que se van con `fuera`; si saquean más del 30 % de una fase, el asedio fracasa o hay que repetirla.

@@ -53,6 +53,7 @@ import * as BA from './juego/bosqueAserradero';
 import * as HOG from './juego/hogares';
 import * as CCA from './juego/cercaCampamento';
 import * as FHO from './juego/fuerzaHorda';
+import * as ATQ from './juego/ataque';
 import * as AR from './mundo/arboles';
 import { spriteArbol } from './render/arboles';
 import * as NB from './juego/niebla';
@@ -696,6 +697,7 @@ function cargar(d: Datos | null) {
     colaAv.historia = CAV.normalizarHistoria(d.avisos);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
     estado.mando = MD.normalizar(d.mando);
+    ATQ.cargado.v = ATQ.normalizar(d.ataque, estado.mil.unidades);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -723,9 +725,9 @@ function cargar(d: Datos | null) {
 }
 function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
-  return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey').map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey' || ATQ.seGuarda(u)).map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    avisos: colaAv.historia, sagas: estado.sagas, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado }; // v0.99.355: los territorios no se guardaban
+    avisos: colaAv.historia, sagas: estado.sagas, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado, ataque: ataqueActual() }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3792,7 +3794,7 @@ function cicloNoche(dt: number) {
     lunaHoy = RTM.activa(eco, 'luna') && NC.esLunaRoja(dia, RT.cadaLuna(estado.retos)); lunaIds = [];
     const inc = ED.ajustarNoche(lunaHoy ? NC.incursionLuna(nivel, dia, CL.estacionDe(RLJ.ahora()) === 'invierno') : NC.incursion(nivel, dia, CL.estacionDe(RLJ.ahora()) === 'invierno'), 1 + ED.efectos(estado.edictos).noche), bebidas = NC.beberPocimas(n, inc, guardias);
     lechuzaHoy = bebidas.includes('lechuza'); azufreHoy = bebidas.includes('azufre'); ceraHoy = bebidas.includes('cera'); sismoHoy = bebidas.includes('sismo'); pozoHoy = bebidas.includes('pozo'); salHoy = bebidas.includes('sal'); vigiliaHoy = bebidas.includes('vigilia'); n.pesadilla = 0;
-    if (bebidas.includes('toro')) for (const u of estado.mil.unidades) if (u.tipo === 'guardia' && u.vida > 0) u.fa = NC.ATAQUE_TORO;
+    if (bebidas.includes('toro')) for (const u of estado.mil.unidades) if (u.tipo === 'guardia' && u.vida > 0) u.toro = true;
     if (bebidas.length) avisar(`💂 Tus guardias beben ${bebidas.map((p) => `${NC.POCIMAS[p].icono} ${NC.POCIMAS[p].nombre}`).join(' y ')} antes de la ronda.`, 'bien');
     const r = NC.nocheImpostores(n, guardias, Math.random, bebidas.includes('sabueso'));
     const casas = eco.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0);
@@ -3856,7 +3858,7 @@ function cicloNoche(dt: number) {
     const idsLuna = new Set(lunaIds), lunaVivas = estado.mil.unidades.filter((u) => idsLuna.has(u.id) && u.vida > 0).length; // v0.99.26: las que siguen vivas al amanecer
     for (const u of estado.mil.unidades) if (u.nocturno && u.vida > 0) { u.vida = 0; u.fuera = true; n2++; }
     for (const u of estado.mil.unidades) if (u.legendario && u.vida > 0) { u.vida = 0; u.fuera = true; } // v0.99.27: los guardianes vuelven a la ciudadela
-    for (const u of estado.mil.unidades) if (u.tipo === 'guardia') delete u.fa; // se pasa el efecto de la Sangre de toro
+    for (const u of estado.mil.unidades) if (u.tipo === 'guardia') delete u.toro; // se pasa el efecto de la Sangre de toro
     if (apagadasHoy.size) avisar(`🔥 Al amanecer se reparan ${apagadasHoy.size} farola${apagadasHoy.size > 1 ? 's' : ''} quemada${apagadasHoy.size > 1 ? 's' : ''}.`, '');
     apagadasHoy.clear(); lucesC = null; avisoPolilla = false; lechuzaHoy = false; azufreHoy = false; ceraHoy = false; sismoHoy = false; pozoHoy = false; vigiliaHoy = false; salHoy = false; golemCongela = false; for (const b of ladronBotin.values()) avisar(`🔔 El ladrón se fue con ${E.DEF[b.tipo].nombre.toLowerCase()}: lo has perdido.`, 'mal'); ladronBotin.clear(); relojNoche.clear(); reyFase.clear(); reyBoom = 0;
     if (lunaHoy && lunaIds.length) {
@@ -9809,7 +9811,7 @@ function panelFieras() {
     <div class="dato tenue">Adoptados: ${ids.length} de ${FIE.IDS_COMP.length}. Faltan: ${FIE.IDS_COMP.filter((id) => !s.tengo[id]).map((id) => FIE.def(id).nombre.toLowerCase()).join(', ') || 'ninguno'}.</div>`;
 }
 // ---------- v0.99.369: EL REY RIVAL ----------
-let rivalId: number | null = null, rivalVida = 1;
+let rivalId: number | null = null, rivalSalio = false;
 function ctxRival(): RV.Contexto { return { titulo: CNC.titulo(estado.conciencia), clase: estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : null, ciudad: estado.ciudad?.nombre ?? 'tu reino', vocacion: estado.vocacion.actual ? VOC.VOCACIONES[estado.vocacion.actual].nombre : null, era: E.eraDe(estado.eco) }; }
 function tickRival(paso: number) {
   let r = estado.rival; const ci = estado.ciudad; if (!ci || enInicio || (r.vencido === 0 && !RTM.activa(estado.eco, 'rival'))) return;
@@ -9817,11 +9819,12 @@ function tickRival(paso: number) {
   if (r.fase === 'preso') { if (!document.getElementById('dlg-rival')) mostrarPreso(); return; }
   if (r.fase === 'fin') return;
   if (rivalId !== null) {
-    const u = estado.mil.unidades.find((q) => q.id === rivalId);
-    if (u && u.vida > 0) { rivalVida = u.vida / C.vidaMax(u); return; }
+    const idR = rivalId;
+    if (estado.mil.unidades.some((q) => q.id === idR)) return; // hasta que el combate lo retire no se sabe si murió o se fue
     rivalId = null;
-    if (rivalVida > 0.2 && hordaSaqueada) { RV.seRetira(r); avisar(`${r.nombre} se retira con su botín, riéndose: «${CNC.voz('enemigo', estado.conciencia.valor)}»`, 'mal'); anotarCronica('saqueo', r.nombre); guardar(); return; }
-    const preso = RV.cae(r); JG.confeti(ci.x, ci.y - 2, 80); A.sonar('victoria', 0.8);
+    const fin = RV.acaba(r, rivalSalio);
+    if (fin === 'gana') { avisar(`${r.nombre} se retira con su botín, riéndose: «${CNC.voz('enemigo', estado.conciencia.valor)}»`, 'mal'); anotarCronica('saqueo', r.nombre); guardar(); return; }
+    const preso = fin === 'preso'; JG.confeti(ci.x, ci.y - 2, 80); A.sonar('victoria', 0.8);
     const oro = 300 * E.eraDe(estado.eco) * r.vencido; estado.eco.rec.oro += oro; ganarXp(150 * r.vencido);
     if (preso) { avisar(`${r.nombre} cae de rodillas: «${RV.FRASE_CAE[2]}» Está en tus manos.`, 'bien'); anotarCronica('victoria', r.nombre); mostrarPreso(); }
     else avisar(`${r.nombre} cae herido y huye: «${RV.FRASE_CAE[r.vencido - 1]}» (+${oro} oro). Volverá más fuerte (vencido ${r.vencido} de ${RV.VECES_PARA_CAPTURAR}).`, 'bien');
@@ -9836,8 +9839,8 @@ function lanzarRival() {
   let sx = ci.x, sy = ci.y + ci.radio + 16;
   for (let i = 0; i < 60; i++) { const an = ang + (Math.random() - 0.5) * (i > 30 ? 6 : 1.4), x = ci.x + Math.cos(an) * (ci.radio + 16), y = ci.y + Math.sin(an) * (ci.radio + 16); if (transitable(x, y)) { sx = x; sy = y; break; } }
   for (let i = 0; i < t.n; i++) C.crearUnidad(estado.mil, (i % 4 === 3 ? 'jefe' : 'saqueador') as C.TipoU, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, mult: t.mult });
-  const u = C.crearUnidad(estado.mil, 'jefe', 'horda', sx, sy, { horda: true, mult: t.multJefe, nombre: r.nombre }); rivalId = u?.id ?? null; rivalVida = 1;
-  hordaActiva = true; A.musicaBatalla(true); A.sonar('horda');
+  const u = C.crearUnidad(estado.mil, 'jefe', 'horda', sx, sy, { horda: true, mult: t.multJefe, nombre: r.nombre });
+  empezarAtaque(); rivalId = u?.id ?? null; rivalSalio = false; A.musicaBatalla(true); A.sonar('horda');
   avisar(`¡${r.nombre} ataca tu ciudad en persona con ${t.n} guerreros! Derríbale (lleva su nombre encima).`, 'mal'); JG.flotar(sx, sy - 2, '¡EL RIVAL!', '#ff8a70', true);
 }
 function mostrarPreso() {
@@ -11999,6 +12002,18 @@ function letrero(t: string, tam: number, color: string, cursiva: boolean): HTMLC
 const transitable = (x: number, y: number) => (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || (y < NV.Y_HIELO_FIRME && NV.hieloPisable(y, M.tipoEn(x, y)))) && !MU.bloquea(estado.eco, x, y, false) && !solido(x, y); // v0.68: los muros no se cruzan (las puertas sí); v0.99.7: los edificios tampoco
 let hordaVista: { x: number; y: number; hasta: number } | null = null;
 let hordaActiva = false;
+/** Empieza cualquier ataque a la ciudad (horda, Rival, asalto de historia o fase del asedio final): nada del anterior cuenta para este. */
+function empezarAtaque(imperio: string | null = null) { ponerAtaque(ATQ.empezar(imperio)); muertosCalle = 0; }
+function ponerAtaque(a: ATQ.Ataque) { hordaActiva = a.activo; hordaImperio = a.imperio; hordaSaqueada = a.saqueado; hordaSaqueadaAviso = a.avisado; quedaSaqueo = a.queda; muertosHorda = a.muertos; rivalId = a.rival; asaltoHis = a.historia; }
+const ataqueActual = (): ATQ.Ataque | undefined => (hordaActiva && !estado.final.asedio ? { activo: true, imperio: hordaImperio, saqueado: hordaSaqueada, avisado: hordaSaqueadaAviso, queda: quedaSaqueo, muertos: muertosHorda, rival: rivalId, historia: asaltoHis } : undefined);
+/** Al cargar: la horda que estaba atacando sigue atacando (C003). */
+function recogerAtaque() {
+  const a = ATQ.cargado.v; if (!a) return; ATQ.cargado.v = null;
+  if (!esNocheAhora()) { estado.mil.unidades = estado.mil.unidades.filter((u) => !u.nocturno); for (const u of estado.mil.unidades) delete u.toro; } // los de la noche se fueron al amanecer
+  if (!a.activo) return;
+  ponerAtaque(a); if (a.rival !== null) estado.rival.fase = 'asalto';
+  A.musicaBatalla(true); avisar('La horda que atacaba tu ciudad sigue aquí.', 'mal');
+}
 
 // ---------------- v0.20c: pasos estratégicos (fortalezas en los desfiladeros) ----------------
 let duenosPasos = new Map<string, N.DuenoPaso>();
@@ -13458,6 +13473,8 @@ function actualizarCombate(dt: number) {
   const sig = estado.mil.cola[0];
   const dondeSale = sig ? C.DEFU[sig.tipo].en ?? 'cuartel' : 'cuartel';
   const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje') && E.activo(b));
+  recogerAtaque();
+  if (!hordaActiva && quedaSaqueo < 1 && !estado.mil.unidades.some((u) => u.horda)) quedaSaqueo = 1;
   suministrar(dt);
   MU.reparar(estado.eco, dt); // v0.68: los albañiles arreglan los muros que nadie golpea
   aplicarMando(dt);
@@ -13502,6 +13519,7 @@ function actualizarCombate(dt: number) {
     refugios: eco.edificios.filter((b) => b.tipo === 'puesto' && E.activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 1.5 })),
     ahora: RLJ.ahora(),
   }, dt);
+  for (const id of C.salieron) { if (id === rivalId) rivalSalio = true; if (asedioIds.delete(id)) asedioSalidos++; } // antes de jugoCombate, que vacía la lista
   jugoCombate(antesJ, reyAntesJ);
   actualizarMar(dt); tickSagas(dt);
   { const subs = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'submarino'); if (subs.length) { estado.mil.abordo = [...(estado.mil.abordo ?? []), ...subs]; estado.mil.unidades = estado.mil.unidades.filter((u) => !subs.includes(u)); avisar('🌊 El submarino espera a bordo: acompañará a tu barco cuando navegues.', ''); } }
@@ -13510,14 +13528,15 @@ function actualizarCombate(dt: number) {
   if (estado.final.asedio || reySaurio) tickAsedioFinal(dt); // v0.99.41
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
   let finDicho = false; // el final de la horda, en un solo aviso
-  if (hordaActiva && !estado.mil.unidades.some((u) => u.horda)) {
+  if (ATQ.huboSaqueo(sucesos)) hordaSaqueada = true; // los sucesos se leen más abajo, y el último en llegar también cuenta
+  if (hordaActiva && !estado.mil.unidades.some(ATQ.esAtacante)) {
     hordaActiva = false;
     PRP.acabar(estado.preparativos); firmaPanel = '';
     const saqueoJ = hordaSaqueada; let crece = '';
     if (hordaImperio) {
       const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), crece = `; ${IM.imperio(hordaImperio).nombre} se crece`, '') : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
       if (msg) avisar(msg, hordaSaqueada ? 'mal' : 'bien');
-      hordaImperio = null; hordaSaqueada = false; quedaSaqueo = 1;
+      hordaImperio = null; // el tope de robo se reinicia al empezar el siguiente ataque (empezarAtaque), no aquí: falta el botín de los últimos
       firmaImperios = '';
     }
     estado.logros.hordas++;
@@ -13609,7 +13628,7 @@ function actualizarCombate(dt: number) {
     else if (s.tipo === 'explosion' && s.desde) { A.sonar('golpe', 1.2); if (visto(s.desde.x, s.desde.y)) { FX.gesto('explosion', { x: s.desde.x, y: s.desde.y }); JG.sacudir(0.3); } continue; }
     else if (s.tipo === 'rey-muere') A.sonar('derrota');
     else if (s.tipo === 'rechazada') A.sonar('victoria');
-    else if (s.tipo === 'horda') { const pr = PRP.empezar(estado.preparativos); if (pr.length) avisar(`🛡 Preparativos en marcha: ${pr.map((p) => PRP.PREPS[p].icono + ' ' + PRP.PREPS[p].nombre).join(', ')}.`, 'bien'); estacasHechas.clear(); canonT = 0; muertosHorda = muertosCalle = 0; hordaActiva = true; hordaImperio = s.imperio ?? null; hordaSaqueada = false; hordaSaqueadaAviso = false; A.sonar('horda'); A.musicaBatalla(true); }
+    else if (s.tipo === 'horda') { const pr = PRP.empezar(estado.preparativos); if (pr.length) avisar(`🛡 Preparativos en marcha: ${pr.map((p) => PRP.PREPS[p].icono + ' ' + PRP.PREPS[p].nombre).join(', ')}.`, 'bien'); estacasHechas.clear(); canonT = 0; empezarAtaque(s.imperio ?? null); A.sonar('horda'); A.musicaBatalla(true); }
     if (s.tipo === 'botin' && s.botin && c) {
       const cap = E.capacidad(eco, c);
       for (const r of E.RECURSOS) if (s.botin[r]) eco.rec[r] = r === 'oro' ? eco.rec[r] + s.botin[r]! : Math.min(Math.max(cap, eco.rec[r]), eco.rec[r] + s.botin[r]!);
@@ -13678,6 +13697,7 @@ function aplicarMando(dt: number) {
     const ef = MD.efecto(c);
     for (const u of miembrosDe(c)) { u.fa = ef.ataque; u.fd = ef.defensa; u.fv = ef.vel; }
   }
+  for (const u of estado.mil.unidades) NC.conToro(u);
   escoltaT -= dt;
   if (escoltaT <= 0) {
     escoltaT = 0.8;
@@ -15723,7 +15743,7 @@ function tickAsaltoHistoria() {
   }
   for (const t of a.tropas) C.crearUnidad(estado.mil, t as C.TipoU, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, mult: m });
   { const p = k.activa ? k.prog[k.activa] : null, vi = p ? VIL.villanoAhora(k.activa, p.cap, p.ola) : null; if (vi) C.crearUnidad(estado.mil, vi.tipo, 'horda', sx, sy, { horda: true, mult: m * vi.fuerza, nombre: vi.nombre }); } // v0.99.142: villano en el asalto
-  HIS.asaltoLanzado(k); asaltoHis = true; hordaActiva = true; A.musicaBatalla(true); A.sonar('horda');
+  HIS.asaltoLanzado(k); empezarAtaque(); asaltoHis = true; A.musicaBatalla(true); A.sonar('horda');
   avisar(`🔥 ${a.nombre}: ¡${IM.reinoAtaca(nombreImpH(a.imperio))} tu ciudad${a.asesinos ? ' por sorpresa, ya están dentro de las murallas' : ''}! Que no lleguen a saquearla.`, 'mal');
   JG.flotar(sx, sy - 2, '🔥 ¡ASALTO!', '#ff8a70', true);
 }
@@ -18539,6 +18559,8 @@ function tickPeticiones(dt: number) {
 }
 /** v0.99.41: el final de la partida (coronación, asedio final y victoria). */
 let reySaurio: Unidad | null = null;
+let asedioSalidos = 0;
+const asedioIds = new Set<number>(); // los de la fase en marcha, para saber cuántos se van tras saquear (C007)
 const fotoFinal = (): FN.FotoFinal => ({ era: E.eraDe(estado.eco), nivelCastillo: estado.ciudad?.nivel ?? 1, maravillas: estado.eco.edificios.filter((b) => (FN.MARAVILLAS as readonly string[]).includes(b.tipo) && E.activo(b)).length, clanesCaidos: estado.clanesCaidos.length });
 function puntoAsedio(): { x: number; y: number } {
   const ci = estado.ciudad!; let mejor = { x: ci.x, y: ci.y + 18 };
@@ -18556,8 +18578,9 @@ function lanzarFaseFinal(f: number) {
     const vi = t.papel !== undefined ? (k % clanes) * HO.PAPELES.length + t.papel : undefined;
     const u = C.crearUnidad(c, t.tipo, 'horda', x, y, { horda: true, asedioFinal: true, mult: t.mult, ...(vi !== undefined ? { var: vi } : {}), ...(t.rey ? { reySaurio: true } : {}) });
     if (t.rey) reySaurio = u;
+    if (u) asedioIds.add(u.id);
   }
-  FN.lanzar(estado.final); hordaActiva = true; A.musicaBatalla(true); A.sonar('horda');
+  FN.lanzar(estado.final); empezarAtaque(); A.musicaBatalla(true); A.sonar('horda');
   avisar(`🏰 Asedio final · fase ${f + 1} de 3: ${fase.nombre}. ${fase.texto}`, 'mal');
 }
 function tickAsedioFinal(dt: number) {
@@ -18574,8 +18597,11 @@ function tickAsedioFinal(dt: number) {
     }
   }
   const vivos = estado.mil.unidades.filter((u) => u.asedioFinal).length;
-  const r = FN.tick(fi, vivos, dt, RLJ.ahora());
+  const salidos = asedioSalidos; asedioSalidos = 0;
+  const r = FN.tick(fi, vivos, dt, RLJ.ahora(), salidos);
   if (r?.t === 'fase') lanzarFaseFinal(r.fase);
+  else if (r?.t === 'repite') avisar(`Han saqueado demasiado: «${FN.FASES[fi.asedio!.fase].nombre}» vuelve en ${FN.PAUSA_S} s. Si vuelven a entrar tantos, el asedio fracasa.`, 'mal');
+  else if (r?.t === 'fracaso') { A.sonar('derrota'); avisar('El asedio fracasa: han vuelto a saquear la ciudad. Refuerza tus defensas y desafía al Rey Saurio otra vez desde el panel del Rey.', 'mal'); anotarCronica('asedio', `Fue el intento número ${fi.intentos}.`); guardar(); }
   else if (r?.t === 'victoria') {
     estado.eco.rec.oro += FN.PREMIO_VICTORIA.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + FN.PREMIO_VICTORIA.esquirlas;
     anotarCronica('victoria', estado.ciudad?.nombre ?? 'tu reino'); A.sonar('victoria'); A.musicaBatalla(false);

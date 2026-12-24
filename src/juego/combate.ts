@@ -4,6 +4,7 @@ import * as INS from './instruccion';
 import { FICHAS_ZONA } from './bestiasZona';
 import * as AE from './armasEnemigas';
 import { buscarRuta, lineaLibre } from './ruta';
+import { esAtacante } from './ataque';
 import { topeDe } from './andar';
 // Ejército, campamentos de saurios, hordas y bestias salvajes. Combate automático: cada unidad busca al enemigo más
 // cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
@@ -414,7 +415,7 @@ export interface Unidad {
   var?: number; frio?: number;
   /** v0.99.65: sangra, arde o está envenenada (s que le quedan y daño por segundo) y aturdida (s) */ arde?: number; ardeDps?: number; aturde?: number; /** v0.99.225: qué le hace daño con el tiempo (para dibujarlo) */ ardeTipo?: 'sangrado' | 'quemadura' | 'veneno';
   /** v0.99.5: efecto de su oficial y su formación (mando.ts): ataque, defensa y velocidad */
-  fa?: number; fd?: number; fv?: number;
+  fa?: number; fd?: number; fv?: number; /** esta noche ha bebido Sangre de toro (nocturnos.ts) */ toro?: boolean;
   /** v0.99.8 asedio: tropas que lleva un transporte volador (variantes de clan), s que le quedan trepando y dónde cae */
   pasaje?: number[]; trepa?: number; trepaA?: [number, number];
   /** v0.99.8: se fue del campo sin morir (saqueó y huyó, o el transporte aterrizó): no cuenta como vencido */
@@ -1362,6 +1363,15 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     }
 
   // --- bajas, capturas y campamentos arrasados ---
+  // v0.99.4: los del clan del Humo revientan al morir (y pueden arrastrar a otros: por eso va antes de contar las bajas)
+  for (const u of c.unidades) {
+    if (u.vida > 0 || u.fuera) continue;
+    const ex = HO.explosion(HO.variante(u.var), env.era ?? 1);
+    if (!ex) continue;
+    for (const o of c.unidades) if (o.bando === 'rey' && o.vida > 0 && dist(o, u) < 1.8) o.vida -= ex;
+    if (reyVivo && dist(rey, u) < 1.8) herirRey(c, ex, sucesos, 'fuego');
+    sucesos.push({ tipo: 'explosion', texto: '', desde: { x: u.x, y: u.y } });
+  }
   const muertos = c.unidades.filter((u) => u.vida <= 0);
   // v0.41: moral e informe de la batalla
   if (enCombate && !c.batalla) c.batalla = { rey: reyVivo, inicio: env.ahora, x: rey.x, y: rey.y, vencidos: {}, caidos: {}, calma: 0, ascensos: 0, moralMin: moral };
@@ -1381,15 +1391,6 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   }
   // v0.99.8: un transporte derribado en el aire se lleva a todos los que iban dentro
   for (const u of muertos) if (u.pasaje?.length && !u.fuera) sucesos.push({ tipo: 'aviso', texto: `🎯 ¡${DEFU[u.tipo].nombre} derribad${/^Aeronave/.test(DEFU[u.tipo].nombre) ? 'a' : 'o'}! Caen con él ${u.pasaje.length} enemigos.`, desde: { x: u.x, y: u.y } });
-  // v0.99.4: los del clan del Humo revientan al morir
-  for (const u of muertos) {
-    if (u.fuera) continue;
-    const ex = HO.explosion(HO.variante(u.var), env.era ?? 1);
-    if (!ex) continue;
-    for (const o of c.unidades) if (o.bando === 'rey' && o.vida > 0 && dist(o, u) < 1.8) o.vida -= ex;
-    if (reyVivo && dist(rey, u) < 1.8) herirRey(c, ex, sucesos, 'fuego');
-    sucesos.push({ tipo: 'explosion', texto: '', desde: { x: u.x, y: u.y } });
-  }
   if (muertos.length) {
     for (const u of muertos) if (u.fuera) salieron.add(u.id); // v0.99.57: saquearon y huyeron (no son bajas)
     c.unidades = c.unidades.filter((u) => u.vida > 0);
@@ -1502,7 +1503,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // nido vaciado por capturas: tarda en volver a tener bestias
     for (const clave of new Set(muertos.filter((u) => u.nido?.startsWith('capturada:')).map((u) => u.nido!.slice(10))))
       if (!c.unidades.some((u) => u.nido === clave)) c.arrasados[clave] = env.ahora + B.REPONER_NIDO;
-    if (muertos.some((u) => u.horda) && !c.unidades.some((u) => u.horda)) sucesos.push({ tipo: 'rechazada', texto: '¡La horda ha sido rechazada!' });
+    if (muertos.some(esAtacante) && !c.unidades.some(esAtacante)) sucesos.push({ tipo: 'rechazada', texto: '¡La horda ha sido rechazada!' });
   }
 
   // --- proyectiles (solo visuales) ---
