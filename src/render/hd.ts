@@ -7,6 +7,7 @@ type Lienzo = { width: number; height: number };
 export function marcar<T extends object>(c: T, k: number, asiento?: number): T { marcas.set(c, { k, asiento }); return c; }
 export function marcarVis<T extends object>(c: T, vis: [number, number]): T { const m = marcas.get(c); marcas.set(c, { ...(m ?? { k: 1 }), vis }); return c; }
 export const densidad = (c: object) => marcas.get(c)?.k ?? 1;
+export const visDe = (c: object) => marcas.get(c)?.vis;
 export const asientoDe = (c: object) => marcas.get(c)?.asiento;
 /** [ancho, alto] en píxeles del juego. */
 export const tam = (c: Lienzo): [number, number] => { const k = densidad(c); return [c.width / k, c.height / k]; };

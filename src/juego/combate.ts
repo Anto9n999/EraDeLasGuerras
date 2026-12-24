@@ -1351,8 +1351,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   for (let i = 0; i < fila.length; i++)
     for (let j = i + 1; j < fila.length; j++) {
       const a = fila[i], b = fila[j]; if (b.x - a.x > 1.6) break;
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-      const sep = a.tipo === 'triceratops' || b.tipo === 'triceratops' ? 1.1 : 0.75;
+      const dx = b.x - a.x, dy = b.y - a.y; if (dy >= 1.1 || dy <= -1.1) continue; // ni la mayor separación llega
+      const d = Math.hypot(dx, dy), sep = a.tipo === 'triceratops' || b.tipo === 'triceratops' ? 1.1 : 0.75;
       if (d > 0.001 && d < sep) {
         const p = (sep - d) / 2 / d;
         if (transitable(a.x - dx * p, a.y - dy * p)) { a.x -= dx * p; a.y -= dy * p; }
