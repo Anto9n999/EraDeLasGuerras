@@ -37,4 +37,7 @@ describe('cuartel modular', () => {
     const h = MD.modulosHechos([{ tipo: 'cuartel', obra: 0, modulos: [{ id: 'arqueria', slot: 0 }] }]);
     expect(MD.tieneModulo('arquero', h)).toBe(true); expect(MD.tieneModulo('mosquetero', h)).toBe(false); expect(MD.tieneModulo('lancero', h)).toBe(true);
   });
+  it('cada módulo sabe qué tropas abre', () => {
+    expect(MD.tropasDe('arqueria')).toContain('hondero'); expect(MD.tropasDe('arqueria')).not.toContain('lancero');
+  });
 });

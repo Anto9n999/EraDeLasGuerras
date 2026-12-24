@@ -14008,9 +14008,9 @@ function panelBiblioteca() {
 function panelArsenal() {
   const eco = estado.eco, a = AX.arsenal(eco), era = E.eraDe(eco);
   const boton = (id: string) => {
-    const d = AX.defPieza(id)!, hecha = a.forjadas.includes(id), puesta = a.arma === id || a.armadura === id, no = hecha ? null : AX.motivoNoForjar(eco, id, era, (c) => E.puedePagar(eco, c as E.Coste));
+    const d = AX.defPieza(id)!, hecha = a.forjadas.includes(id), puesta = a.arma === id || a.armadura === id, sinSaber = !hecha && !E.sabe(eco, 'ax:' + id), no = hecha ? null : sinSaber && d.era <= era ? 'Apréndela en el Árbol del Saber' : AX.motivoNoForjar(eco, id, era, (c) => E.puedePagar(eco, c as E.Coste));
     if (!hecha && d.era > era + 1) return '';
-    return `<button class="tec ${puesta ? 'hecha' : no ? 'bloq' : ''}" data-acc="arsenal" data-v="${id}" data-test="ars-${id}" ${puesta || (no && !hecha) ? 'disabled' : ''} title="${esc(no ?? '')}"><b>${puesta ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${esc(d.desc)}</small><small>${puesta ? 'Equipada' : hecha ? 'Forjada · pulsa para equipar' : no === 'Faltan recursos' || !no ? costeHtml(d.coste as E.Coste) : no}</small></button>`;
+    return `<button class="tec ${puesta ? 'hecha' : no ? 'bloq' : ''}" data-acc="arsenal" data-v="${id}" data-test="ars-${id}" ${puesta || (no && !hecha) ? 'disabled' : ''} title="${esc(no ?? '')}"><b>${puesta ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${esc(d.desc)}</small><small>${puesta ? 'Equipada' : hecha ? 'Forjada · pulsa para equipar' : no === 'Faltan recursos' || !no ? costeHtml(d.coste as E.Coste) : sinSaber && d.era <= era ? `${costeHtml(d.coste as E.Coste)} · ${no}` : no}</small></button>`;
   };
   return `<h3 class="tec-titulo">⚒ Arsenal del ejército</h3><p class="sub">Forja una vez y equipa a todas tus tropas. Arma: ${a.arma ? AX.ARMAS[a.arma].nombre : 'la de siempre'} · Armadura: ${a.armadura ? AX.ARMADURAS[a.armadura].nombre : 'la de siempre'}.</p>
     <div class="arbol-tec"><div class="rama"><div class="rama-t">⚔ Armas</div>${AX.ORDEN_ARMAS.map(boton).join('')}</div><div class="rama"><div class="rama-t">🛡 Armaduras</div>${AX.ORDEN_ARMADURAS.map(boton).join('')}</div></div>`;
@@ -14803,12 +14803,19 @@ function panelAeropuerto() {
     <div class="dato">Cruceros de carga: <b>${c.cargas}</b>${c.cargas > 1 ? ` (×${coma(AERO.multConvoy(c.cargas))} de carga)` : ''} · artillados de escolta: <b>${c.artillados}</b> de ${nec} ${c.cargas ? (AERO.escoltado(c.cargas, c.artillados) ? '✔ escoltado' : `⚠ sin escolta suficiente: los dragones de escarcha se llevan el ${Math.round(AERO.PERDIDA_SIN_ESCOLTA * 100)} %`) : ''}</div>
     <div class="dato"><small>El convoy trae a la capital lo que sacan tus colonias del norte (como el carguero rompehielos, pero más a menudo). Un crucero artillado por cada dos de carga lo protege entero.</small></div>`;
 }
+/** Lo que hay que aprender en el Árbol del Saber para que ese módulo sirva de algo (null = ya sabes alguna de sus tropas). */
+function faltaSaberModulo(id: MOD.IdModulo): string | null {
+  const ts = MOD.tropasDe(id);
+  if (!ts.length || ts.some((t) => E.sabe(estado.eco, 'tr:' + t))) return null;
+  const t = ts.reduce((a, b) => ((C.DEFU[b].era ?? 1) < (C.DEFU[a].era ?? 1) ? b : a));
+  return `aprende «${C.DEFU[t].nombre}» en el Árbol del Saber`;
+}
 /** v0.99.164: los módulos del cuartel: los que tienes y los que puedes añadir (hacen crecer el complejo). */
 function panelModulos(hechos: Set<MOD.IdModulo>, era: number, ed: string) {
   const fila = MOD.modulosDeEd(ed).filter((id) => MOD.MODULOS[id].era <= era + 1).map((id) => {
     const d = MOD.MODULOS[id], si = hechos.has(id), pronto = d.era > era;
     return si ? `<span class="chip" title="${d.desc}">✔ ${d.icono} ${d.nombre}</span>`
-      : `<button data-acc="modulo" data-m="${id}" data-test="modulo-${id}" title="${d.desc}" ${!pronto && E.puedePagar(estado.eco, d.coste) ? '' : 'disabled'}>${d.icono} ${d.nombre}<small> · ${pronto ? `llega en la ${E.ERAS[d.era - 1].nombre}` : costeHtml(d.coste)}</small></button>`;
+      : `<button data-acc="modulo" data-m="${id}" data-test="modulo-${id}" title="${d.desc}" ${!pronto && E.puedePagar(estado.eco, d.coste) ? '' : 'disabled'}>${d.icono} ${d.nombre}<small> · ${pronto ? `llega en la ${E.ERAS[d.era - 1].nombre}` : costeHtml(d.coste)}${!pronto && faltaSaberModulo(id) ? ` · y además ${faltaSaberModulo(id)}` : ''}</small></button>`;
   }).join(' ');
   if (!fila) return '';
   if (ed === 'universidad' || ed === 'academia') return `<div class="dato">🏰 <b>${ed === 'universidad' ? 'Facultades' : 'Escuelas de instrucción'}</b> <small>(se pegan al edificio: deja sitio de 2×2 a los lados o detrás)</small></div><div class="acciones">${fila}</div>`;
@@ -14852,7 +14859,8 @@ function anadirModulo(b: Edificio, id: MOD.IdModulo) {
   (b.modulos ??= []).push({ id, slot });
   A.sonar('terminado', 0.6, 300); if (JG.ajustes.destellos) rebotesEd.set(b.id, performance.now());
   { const r = MOD.slotRect(b, w, h, slot)!; JG.polvo(r.x + 1, r.y + 1.5, 14); }
-  avisar(`${d.icono} ${d.nombre} añadido: ya puedes ${b.tipo === 'cuartel' ? 'entrenar sus tropas' : 'fabricar sus vehículos'}.`, 'bien');
+  const falta = faltaSaberModulo(id);
+  avisar(`${d.icono} Módulo añadido: ${d.nombre}.${falta ? ` Para usarlo, ${falta}.` : MOD.tropasDe(id).length ? ` Ya puedes ${b.tipo === 'cuartel' ? 'entrenar sus tropas' : 'fabricar sus vehículos'}.` : ''}`, 'bien');
   firmaPanel = ''; guardar();
 }
 const soldadosRey = () => estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length + estado.mil.cola.length;
@@ -14871,7 +14879,7 @@ function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
     const mod = MOD.moduloDe(t), sinModulo = !!mod && !hechos.has(mod);
     const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, noZ5 = AZ5.esVehZ5(t) && (d.era ?? 1) <= era ? AZ5.motivoVeh(t, estado.z5) : null, sinSaber = !E.sabe(estado.eco, 'tr:' + t), bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco || !!noZ5 || sinModulo || sinSaber; // v0.99.281
     return [!bloq || ((d.era ?? 1) <= era && sigs++ < 2), `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
-      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${coma(d.pvp)}` : ''}</small><small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}` : noBarco ? `🔒 ${noBarco}` : noZ5 ? `🔒 ${noZ5}` : sinCriadero ? '🔒 Necesitas un criadero' : sinSaber && (d.era ?? 1) <= era ? 'Apréndela en el Árbol del Saber' : sinTec && (d.era ?? 1) <= era ? `Aprende «${TC.TEC[d.tec!].nombre}» en el Árbol del Saber` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? 'var(--bien)' : 'var(--mal)'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`];
+      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${coma(d.pvp)}` : ''}</small><small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}${sinSaber ? ' y apréndela en el Árbol del Saber' : ''}` : noBarco ? `🔒 ${noBarco}` : noZ5 ? `🔒 ${noZ5}` : sinCriadero ? '🔒 Necesitas un criadero' : sinSaber && (d.era ?? 1) <= era ? 'Apréndela en el Árbol del Saber' : sinTec && (d.era ?? 1) <= era ? `Aprende «${TC.TEC[d.tec!].nombre}» en el Árbol del Saber` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? 'var(--bien)' : 'var(--mal)'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`];
   });
   filas.sort((a, b) => +b[1].includes('class="tropa "') - +a[1].includes('class="tropa "')); // lo que ya se puede, primero
   const mods = MOD.esModular(edificio) ? panelModulos(hechos, era, edificio) : '', nm = MOD.modulosDeEd(edificio);
