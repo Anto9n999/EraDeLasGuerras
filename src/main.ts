@@ -80,7 +80,9 @@ const INICIO = M.inicio();
 import { PEINADOS, BARBAS, MARCAS, OJOS, COMPLEMENTOS } from './render/sprites';
 import { claveRey, ponAspectoRey, retratoRey } from './render/retratoRey';
 import { reyHD } from './render/reyHD';
-import { deco, crearTodo, rey as spritesRey, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
+import { deco, crearTodo, rey as spritesRey, SEQ_CORRER, PIELES_REY, TS, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
+import * as VEC from './render/vecinos';
+import { OBRA_W, OBRA_H } from './render/personas';
 import * as BS from './juego/blason';
 import { conNieve as spriteNevado } from './render/fachadasCasas';
 import { casaDe as casaVecino, vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, componerLado, ED_W, molinoGira } from './render/edificios';
@@ -5423,10 +5425,16 @@ function moverCiudadanos(dt: number) {
     if (p.t <= 0) { p.t = 0; p.vuelta = false; }
   }
 }
-/** v0.99.276: un vecino: paso 0-3 = andando (zancada y bote); -1 = quieto (respira). */
-const vecinoF = (v: number, dir: number, paso: number) => { const h = habitante[((v % NUM_HABITANTES) + NUM_HABITANTES) % NUM_HABITANTES][dir]; return paso < 0 ? ANM.fotograma([h[0]], 'reposo', ANM.fotogramaReposo(performance.now() / 1000, v)) : h[SEQ_CORRER[paso & 3]]; }; // v0.99.386: cuatro pasos dibujados, no dos
-/** v0.47: una persona del pueblo (mismo dibujo que los vecinos de siempre), mirando a `dir`. */
-function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: number, id = -1, clase = -1, nino = false) {
+/** pinta un dibujo de vecinos.ts con los pies en (sx, sy): el de 16×16 casillas o el de quien trabaja, más ancho */
+function pintaVecino(spr: HTMLCanvasElement, sx: number, sy: number, k: number, trabaja = false) {
+  const a = ctx.imageSmoothingEnabled, w = trabaja ? OBRA_W : 16; ctx.imageSmoothingEnabled = k < spr.width / w - 0.25; // de lejos se encoge suavizado, para no comerse filas
+  if (trabaja) ctx.drawImage(spr, Math.round(sx - (w / 2) * k), Math.round(sy - (OBRA_H - 1) * k), Math.round(w * k), Math.round(OBRA_H * k)); else ctx.drawImage(spr, Math.round(sx - 8 * k), Math.round(sy - (VEC.VECINO_H - 1) * k), Math.round(16 * k), Math.round(VEC.VECINO_H * k));
+  ctx.imageSmoothingEnabled = a;
+}
+/** un bulto o una pancarta, centrado en x y con la base en y (en casillas de dibujo desde los pies) */
+function pintaCarga(spr: HTMLCanvasElement, sx: number, sy: number, k: number, x: number, y: number, w: number, h: number) { const a = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = w * k < spr.width - 2; ctx.drawImage(spr, Math.round(sx + (x - w / 2) * k), Math.round(sy + (y - h) * k), Math.round(w * k), Math.round(h * k)); ctx.imageSmoothingEnabled = a; }
+/** v0.47: una persona del pueblo (mismo dibujo que los vecinos de siempre), mirando a `dir`. `oficio`: su ropa de trabajo; `tarea`: está trabajando (de lado, con su herramienta). */
+function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: number, id = -1, clase = -1, nino = false, oficio: VEC.Vestir = 'nada', tarea?: VEC.Tarea, izq = false) {
   if (id >= 0 && paso >= 0) { const q = 0.08 + ((id * 7919) % 5) * 0.055; if (dir === 0) x -= q; else if (dir === 1) x += q; else if (dir === 2) y += q; else y -= q; } // v0.99.379: cada uno por su lado de la calle, no en fila india
   dir = dir3D(dir);
   const [sx, sy] = aPantalla(cam, x, y);
@@ -5435,7 +5443,9 @@ function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: n
   if (cam.s < 8) { ctx.fillStyle = ROPA[ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return null; }
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.fillRect(Math.round(sx - 4 * k), Math.round(sy - k * 0.5), Math.round(8 * k), Math.round(k * 1.5)); ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - k), Math.round(6 * k), Math.round(k * 2.5)); // v0.99.379: sombra sin curvas
-  ctx.drawImage(vecinoF(clase < 0 ? ropa : clase * 8 + (ropa % 8), dir, paso), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k)); // v0.99.383: el dibujo va con su nombre, edad y era
+  const cual = clase < 0 ? ropa : clase * 8 + (ropa % 8); // v0.99.383: el dibujo va con su nombre, edad y era
+  if (tarea) { pintaVecino(VEC.trabajando(cual, tarea, performance.now(), izq, oficio), sx, sy, k, true); return { sx, sy, k }; }
+  pintaVecino(VEC.vecino(cual, dir, paso, oficio, nino), sx, sy, k);
   const asp = SO.aspecto(estado.sociedad);
   if (asp && (ropa % 10) / 10 < asp.cuota) { // ropa del color de su religión
     if (asp.ropa) { ctx.fillStyle = asp.ropa; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 7 * k), Math.round(6 * k), Math.max(1, Math.round(3 * k))); }
@@ -5449,33 +5459,12 @@ function dibujarHabitante(h: HB.Habitante) {
   const t = performance.now(), anda = h.estado === 'anda';
   if (h.estado === 'trabaja' && h.sobre === null) return; // v0.99.23: trabaja dentro del edificio
   const so = h.estado === 'trabaja' ? h.sobre : undefined; // v0.99.23: se le ve ENCIMA de su puesto (surcos, cantera, torre…)
-  const dir = anda ? AN.direccion(h) ?? 0 : h.oficio === 'lena' ? 3 : h.oficio === 'pico' ? 3 : 0;
-  const p = dibujarPersona(so ? so.x : h.x, so ? so.y - (so.alto ?? 0) : h.y, dir, anda ? Math.floor(t / 85 + h.id) % 4 : -1, h.ropa, h.id, VC.claseVecino(h.id * 7 + 1, E.eraDe(estado.eco), h.oficio === 'campo' || h.oficio === 'lena' || h.oficio === 'pesca'));
+  const p = dibujarPersona(so ? so.x : h.x, so ? so.y - (so.alto ?? 0) : h.y, anda ? AN.direccion(h) ?? 0 : 0, anda ? Math.floor(t / 85 + h.id) % 4 : -1, h.ropa, h.id, VC.claseVecino(h.id * 7 + 1, E.eraDe(estado.eco), h.oficio === 'campo' || h.oficio === 'lena' || h.oficio === 'pesca'), false,
+    h.oficio === 'otro' ? 'nada' : h.oficio, h.estado === 'trabaja' ? h.oficio : undefined, h.oficio === 'pico' || h.id % 2 === 1); // (los leñadores impares están a la derecha de su árbol: habitantes.ts, alArbol) cada oficio, su ropa, su herramienta y su manera de trabajar (vecinos.ts)
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
   dibujarBocadillo('h' + h.id, sx, sy, k); // v0.99.2
-  // v0.54: las clases se distinguen también andando: gafas de ingeniero, sombrero de domador, corona y capa de noble
-  if (h.oficio === 'ingeniero') { R2('#20180f', -3, -13, 6, 2); R2('#7fd0e0', -2.5, -12.6, 2, 1.2); R2('#7fd0e0', 0.5, -12.6, 2, 1.2); }
-  else if (h.oficio === 'domador') { R2('#5a3a1e', -4.5, -16, 9, 1.5); R2('#7a5228', -2.5, -18, 5, 2); }
-  else if (h.oficio === 'noble') { R2('#7a2a8a', -4, -10, 1.5, 9); R2('#7a2a8a', 2.5, -10, 1.5, 9); R2('#f2c230', -2.5, -17.5, 5, 1.5); R2('#f2c230', -2.5, -19, 1, 1.5); R2('#f2c230', -0.5, -19.5, 1, 2); R2('#f2c230', 1.5, -19, 1, 1.5); }
-  if (h.estado === 'fiesta') { const b = Math.floor(t / 260 + h.id) % 2; R2('#f2c230', -1, -21 - b * 2, 2, 2); R2('#d8432e', 3, -20 + b, 2, 2); return; } // confeti y saltos
-  if (h.estado !== 'trabaja') return;
-  const g = Math.floor(t / 300 + h.id) % 2; // golpe arriba / abajo
-  switch (h.oficio) {
-    case 'campo': R2('#7d5230', 3, -12 + g * 4, 1, 9); R2('#8a92a0', 1, -3 + g * 4 - 4 * (1 - g), 4, 1); if (g) R2('#6a8a3a', 2, -1, 3, 1); break; // azada en los surcos
-    case 'lena': R2('#7d5230', -5, -13 + g * 5, 1, 8); R2('#aab2bd', -8, -13 + g * 5, 3, 3); if (g) R2('#e0b47a', -9, -2, 2, 1); break; // hacha y astillas
-    case 'pico': R2('#7d5230', -5, -13 + g * 5, 1, 8); R2('#8a92a0', -8, -13 + g * 5, 6, 1); if (g) { R2('#d6ccbc', -9, -4, 1, 1); R2('#d6ccbc', -7, -6, 1, 1); } break; // pico y chispas de roca
-    case 'pesca': R2('#7d5230', 3, -16, 1, 10); R2('#e8e8e8', 4, -16, 1, 14 + g); break; // caña con sedal
-    case 'forja': R2('#7d5230', 4, -11 + g * 3, 1, 6); R2('#5a5e6a', 3, -12 + g * 3, 3, 2); if (g) R2('#ff9a3a', 5, -4, 2, 1); break; // martillo y chispas
-    case 'tienda': R2('#20180f', -4, -9, 8, 5); R2('#b8864a', -3, -8, 6, 3); break; // caja en brazos
-    case 'sabio': R2('#20180f', -3, -10, 7, 5); R2('#e8dcc0', -2, -9, 5, 3); R2('#7a2a2a', 0, -9, 1, 3); break; // libro abierto
-    case 'guardia': R2('#7d5230', 4, -22, 1, 18); R2('#aab2bd', 3, -24, 3, 3); break; // lanza en guardia
-    case 'cura': R2('#ffffff', -1, -21 - g, 2, 2); break; // destello
-    case 'ingeniero': R2('#8a92a0', 3, -11 + g * 2, 1, 6); R2('#8a92a0', 2, -12 + g * 2, 3, 1); if (g) { R2('#ffe08a', 5, -5, 1, 1); R2('#ffe08a', 6, -7, 1, 1); } break; // llave inglesa y chispas
-    case 'domador': R2('#5a3a1e', 4, -11, 1, 5); R2('#5a3a1e', 5, -12 + g, 4, 1); R2('#4a8a3a', -8 + g, -2, 4, 2); R2('#4a8a3a', -9 + g, -3, 2, 1); break; // látigo y una cría de lagarto
-    case 'noble': R2('#e8dcc0', 3, -12, 4, 5); R2('#7a2a2a', 4, -8 + g, 1, 2); break; // pergamino con sello
-    default: R2('#7d5230', 4, -11 + g * 3, 1, 6); R2('#5a5e6a', 3, -12 + g * 3, 3, 2);
-  }
+  if (h.estado === 'fiesta') { const b = Math.floor(t / 260 + h.id) % 2; R2('#f2c230', -1, -21 - b * 2, 2, 2); R2('#d8432e', 3, -20 + b, 2, 2); } // confeti y saltos
 }
 /** v0.47: un transportista: con fardo del color del recurso si va cargado; con cochera, en el vehículo de su era. */
 const COLOR_CARGA: Record<Recurso, string> = { acero: '#8a9aac', comida: '#d9c04a', madera: '#9a6b3c', piedra: '#b3a796', hierro: '#6a7280', carbon: '#2a2622', cobre: '#d8783a', laton: '#d8b040', eter: '#7fe0ff', oro: '#f2c230' };
@@ -5507,7 +5496,7 @@ function dibujarTransportista(t: E.Transportista) {
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
   R2('#3a2a1a', -4, -15.5, 8, 1.5); // cinta de porteador
-  if (t.carga) { R2('#20180f', -5, -23, 10, 7); R2(COLOR_CARGA[t.carga.r], -4, -22, 8, 5); R2('rgba(255,255,255,0.35)', -4, -22, 8, 1); } // fardo a la espalda
+  if (t.carga) { const r = t.carga.r; pintaCarga(VEC.bulto(r === 'madera' ? 'troncos' : r === 'comida' || r === 'piedra' || r === 'carbon' ? 'saco' : r === 'eter' ? 'caja' : 'lingotes', COLOR_CARGA[r]), sx, sy, k, 0, -13.6, 9.4, 7.8); } // el fardo, a la cabeza
   else R2('#7d5230', -4, -9, 1, 6); // vuelve con el saco vacío
 }
 /** v0.45: obreros (casco amarillo; caja al hombro si llevan material, martillo si construyen). */
@@ -5520,28 +5509,10 @@ function dibujarObrero(o: E.Obrero) {
   const dx = o.x - u.x, dy = o.y - u.y, anda = Math.abs(dx) + Math.abs(dy) > 0.001;
   if (anda) u.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1;
   u.x = o.x; u.y = o.y; ultimaPos.set(o.id, u);
-  const k = Math.max(1, cam.s / TS) * 0.85, t = performance.now();
-  const paso = anda ? Math.floor(t / 85 + o.id) % 4 : -1;
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(vecinoF(o.id * 3, u.dir, paso), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
-  const px = (v: number) => Math.round(v);
-  ctx.fillStyle = '#20180f'; ctx.fillRect(px(sx - 3.5 * k), px(sy - 16 * k), px(7 * k), px(2.6 * k));
-  ctx.fillStyle = '#f2c230'; ctx.fillRect(px(sx - 3 * k), px(sy - 15.6 * k), px(6 * k), px(1.8 * k)); // casco
-  if (o.estado === 'lleva') { // caja de materiales al hombro
-    ctx.fillStyle = '#20180f'; ctx.fillRect(px(sx - 4 * k), px(sy - 22 * k), px(8 * k), px(6 * k));
-    ctx.fillStyle = '#b8864a'; ctx.fillRect(px(sx - 3.3 * k), px(sy - 21.3 * k), px(6.6 * k), px(4.6 * k));
-    ctx.fillStyle = '#7d5230'; ctx.fillRect(px(sx - 3.3 * k), px(sy - 19.4 * k), px(6.6 * k), Math.max(1, px(0.8 * k)));
-  } else if (o.estado === 'obra' && estado.eco.edificios.find((b) => b.id === o.obj)?.despejar?.length) { // v0.55: hacha para despejar
-    const g = Math.floor(t / 260 + o.id) % 2;
-    ctx.fillStyle = '#7d5230'; ctx.fillRect(px(sx - 5 * k), px(sy - (12 - g * 4) * k), Math.max(1, px(1.2 * k)), px(7 * k));
-    ctx.fillStyle = '#aab2bd'; ctx.fillRect(px(sx - 8 * k), px(sy - (12 - g * 4) * k), px(3 * k), px(3 * k));
-    if (g) { ctx.fillStyle = '#6a8a3a'; ctx.fillRect(px(sx - 9 * k), px(sy - 2 * k), px(2 * k), px(1 * k)); ctx.fillRect(px(sx - 6 * k), px(sy - 4 * k), px(1 * k), px(1 * k)); }
-  } else if (o.estado === 'obra') { // martillo que sube y baja
-    const g = Math.floor(t / 220 + o.id) % 2;
-    ctx.fillStyle = '#7d5230'; ctx.fillRect(px(sx + 4 * k), px(sy - (10 + g * 3) * k), Math.max(1, px(1.2 * k)), px(6 * k));
-    ctx.fillStyle = '#8a92a0'; ctx.fillRect(px(sx + 2.5 * k), px(sy - (11 + g * 3) * k), px(4 * k), px(2 * k));
-  }
+  // casco amarillo; martillo para construir, hacha para despejar (v0.55)
+  const tarea = o.estado !== 'obra' || anda ? undefined : estado.eco.edificios.find((b) => b.id === o.obj)?.despejar?.length ? 'hacha' as const : 'martillo' as const;
+  const p = dibujarPersona(o.x, o.y, u.dir, anda ? Math.floor(performance.now() / 85 + o.id) % 4 : -1, o.id * 3, -1, -1, false, 'obrero', tarea, o.id % 2 === 1);
+  if (p && o.estado === 'lleva') pintaCarga(VEC.bulto('caja', '#b8864a'), p.sx, p.sy, p.k, 0, -14.4, 9.4, 7.8); // caja de materiales a la cabeza
 }
 const ROPA = ['#b8322e', '#2f6fb0', '#3f7a4a', '#c8901c', '#7a4a8a', '#e09a4c'];
 function dibujarCiudadano(p: Ciudadano) {
@@ -5571,27 +5542,10 @@ function dibujarCiudadano(p: Ciudadano) {
   let dx = bx - ax, dy = by - ay;
   if (p.vuelta) { dx = -dx; dy = -dy; }
   const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1;
-  const k = Math.max(1, s / TS) * 0.85, paso = Math.floor(performance.now() / 85 + p.ropa) % 4;
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(vecinoF(p.ropa, dir, paso), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
-  if (s >= 8 && estado.emerg.crimen >= 20 && p.ropa % 7 === 0) { // delincuente con antifaz y saco
-    ctx.fillStyle = '#16161c'; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 14 * k), Math.round(6 * k), Math.max(1, Math.round(1.6 * k)));
-    ctx.fillStyle = '#8a6a3a'; ctx.fillRect(Math.round(sx + 3 * k), Math.round(sy - 6 * k), Math.round(3 * k), Math.round(3 * k));
-  } else if (s >= 8 && p.ropa % 9 === 1 && estado.eco.edificios.some((b) => b.tipo === 'comisaria' && b.obra <= 0)) { // policía con gorra azul
-    ctx.fillStyle = '#2a4a9a'; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 15.5 * k), Math.round(6 * k), Math.max(1, Math.round(2 * k)));
-    ctx.fillStyle = '#f2c230'; ctx.fillRect(Math.round(sx - 0.5 * k), Math.round(sy - 14.8 * k), Math.max(1, Math.round(k)), Math.max(1, Math.round(k)));
-  }
-  if (protesta && p.ropa % 2 === 0 && s >= 8) { // manifestantes con pancarta
-    const t = Math.floor(performance.now() / 300 + p.ropa) % 2;
-    ctx.fillStyle = '#5a3a22'; ctx.fillRect(Math.round(sx + 4 * k), Math.round(sy - 20 * k - t * k), Math.max(1, Math.round(1 * k)), Math.round(10 * k));
-    ctx.fillStyle = '#f4efe0'; ctx.fillRect(Math.round(sx + 1 * k), Math.round(sy - 22 * k - t * k), Math.round(7 * k), Math.round(5 * k));
-    ctx.fillStyle = '#c8322e'; ctx.fillRect(Math.round(sx + 2 * k), Math.round(sy - 20.5 * k - t * k), Math.round(5 * k), Math.max(1, Math.round(1.2 * k)));
-  }
-  if (fiel) { // ropa del color de su religión (faja) y adorno (collar)
-    if (asp!.ropa) { ctx.fillStyle = asp!.ropa; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 7 * k), Math.round(6 * k), Math.max(1, Math.round(3 * k))); }
-    if (asp!.adorno) { ctx.fillStyle = asp!.adorno; ctx.fillRect(Math.round(sx - 1 * k), Math.round(sy - 11 * k), Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(1.5 * k))); }
-  }
+  const ladron = estado.emerg.crimen >= 20 && p.ropa % 7 === 0, poli = !ladron && p.ropa % 9 === 1 && estado.eco.edificios.some((b) => b.tipo === 'comisaria' && b.obra <= 0);
+  const d = dibujarPersona(x, y, dir, Math.floor(performance.now() / 85 + p.ropa) % 4, p.ropa, -1, -1, false, ladron ? 'ladron' : poli ? 'policia' : 'nada'); if (!d) return; // (la faja y el collar de su religión los pone dibujarPersona)
+  if (ladron) pintaCarga(VEC.bulto('saco', '#a88450'), d.sx, d.sy, d.k, 4, -3, 7, 5.8); // delincuente, con antifaz y su saco
+  if (protesta && p.ropa % 2 === 0) pintaCarga(VEC.pancarta(p.ropa), d.sx, d.sy, d.k, 4.6, -7.5 - (Math.floor(performance.now() / 300 + p.ropa) % 2), 10, 16); // manifestantes con pancarta
 }
 /** Los caminos se dibujan encima del mapa (cambian a menudo): tierra o empedrado; rojo si hay atasco. */
 /** v0.99.162: la pista larga del aeropuerto boreal: losas de piedra azul, bordes de latón, raya central y balizas de éter que parpadean en cadena. */
@@ -6007,10 +5961,8 @@ function dibujarExpediciones() {
   const ahora = performance.now(), era = E.eraDe(estado.eco), w = cam.W / 2 / cam.s + 6, h = cam.H / cam.s + 6;
   const soldado = (x: EX.Expedicion, i: number, wx: number, wy: number, izq: boolean, anda: boolean) => { const sp = spriteU[x.tropas[i] as TipoU] ?? spriteU.lancero; if (sp?.[0]) figura(wx, wy, ANM.fotograma([tropaPintada(sp[0]), tropaPintada(sp[1] ?? sp[0])], anda ? 'andar' : 'reposo', anda ? Math.floor(ahora / 130 + i) % 4 : ANM.fotogramaReposo(ahora / 1000, i)), izq); };
   const minero = (x: EX.Expedicion, i: number, wx: number, wy: number, dir: number, anda: boolean) => dePie(wx, wy, () => {
-    const p = dibujarPersona(wx, wy, dir, anda ? Math.floor(ahora / 95 + i) % 4 : -1, x.id * 3 + i, -1, VC.claseVecino((x.id * 5 + i) * 7 + 1, era, true, false)); if (!p) return;
-    const R = (dx: number, dy: number, ww: number, hh: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(p.sx + dx * p.k), Math.round(p.sy + dy * p.k), Math.max(1, Math.round(ww * p.k)), Math.max(1, Math.round(hh * p.k))); };
-    if (anda) { R(-6, -13, 6, 7, '#20180f'); R(-5.3, -12.3, 4.6, 5.6, x.fase === 'vuelta' ? '#8a8580' : '#c8b07a'); R(-4, -13.4, 2, 1.4, '#6a4424'); return; } // el saco, vacío a la ida y con mineral a la vuelta
-    const g = Math.floor(ahora / 260 + i) % 2; R(5, g ? -18 : -9, 1.4, 9, '#6a4424'); R(2.5, g ? -19 : -9, 6.4, 1.8, '#20180f'); R(3, g ? -18.7 : -8.7, 5.4, 1.1, '#aab2bd'); // el pico
+    const p = dibujarPersona(wx, wy, dir, anda ? Math.floor(ahora / 95 + i) % 4 : -1, x.id * 3 + i, -1, VC.claseVecino((x.id * 5 + i) * 7 + 1, era, true, false), false, 'pico', anda ? undefined : 'pico', i % 2 === 1); if (!p) return;
+    if (anda) pintaCarga(VEC.bulto('saco', x.fase === 'vuelta' ? '#8a8580' : '#c8b07a'), p.sx, p.sy, p.k, dir === 2 ? -4 : dir === 3 ? 4 : -3.6, -5, 7.4, 6.2); // el saco, vacío a la ida y con mineral a la vuelta
   }, { p: true });
   for (const x of l) {
     const p = EX.posicion(x), X = p.x + 0.5, Y = p.y + 0.5; if (Math.abs(X - cam.x) > w || Math.abs(Y - cam.y) > h) continue;
@@ -10584,7 +10536,9 @@ let perfObjs: Record<string, number> | null = null;
 let perfPartes: Record<string, number> | null = null, partesT = 0;
 function marca(n: string) { if (!perfPartes) return; ctx.getImageData(0, 0, 1, 1); const t = performance.now(); perfPartes[n] = (perfPartes[n] ?? 0) + t - partesT; partesT = t; }
 /** algo que se dibuja de pie: y = su base (orden). Para la VISTA 3D: p = pequeño (persona), g = grande, ed = edificio, cas = tu castillo */
-interface Obj { y: number; f: () => void; p?: boolean; /** unidad: celda más ancha (lanzas, colas y monturas) */ fig?: boolean; rey?: boolean; /** celda a medida [ancho, alto] */ t?: [number, number]; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
+interface Obj { y: number; f: () => void; p?: boolean; rey?: boolean; /** celda a medida [ancho, alto] */ t?: [number, number]; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
+/** celda justa para una tropa: su dibujo entero (lanzas, colas y monturas) y sitio para la barra de vida */
+function celdaTropa(spr: HTMLCanvasElement | undefined, esc = 1): [number, number] { return spr ? [Math.max(72, Math.ceil(anS(spr) * 2 * esc) + 4), Math.max(80, Math.ceil(alS(spr) * 2 * esc) + 28)] : [72, 80]; }
 /** lo que está pintado en el suelo de la ciudad (territorio, barrios, parcelas y calles) */
 function dibujarSuelo(c: Ciudad | null, s: number) {
   if (c && c.radio * s > 6) {
@@ -10653,7 +10607,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
     for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre' && !dentroTr.has(t.id) && enV(t.x, t.y)) objs.push({ y: t.y, p: true, f: () => dibujarTransportista(t) });
   }
   if (zDet() >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], p: true, f: () => dibujarCiudadano(p) }); } }
-  for (const u of estado.mil.unidades) if (enV(u.x, u.y) && (u.zona !== MZV.ZONA || MZV.descubierto(u.x, u.y)) && !(lejos3 && s < 7 && u.bando === 'salvaje') && (u.bando === 'rey' || vigilado(u.x, u.y))) objs.push({ y: u.y, vuela: !!C.DEFU[u.tipo]?.vuela, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', fig: true, g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2 || !!u.reySaurio, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) });
+  for (const u of estado.mil.unidades) if (enV(u.x, u.y) && (u.zona !== MZV.ZONA || MZV.descubierto(u.x, u.y)) && !(lejos3 && s < 7 && u.bando === 'salvaje') && (u.bando === 'rey' || vigilado(u.x, u.y))) { const chica = (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe'; objs.push({ y: u.y, vuela: !!C.DEFU[u.tipo]?.vuela, p: chica, t: v3 && chica ? celdaTropa(spriteU[u.tipo]?.[0], (ESCALA_BESTIA[u.tipo] ?? 1) * (HO.variante(u.var)?.papel.escala ?? 1)) : undefined, g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2 || !!u.reySaurio, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) }); }
   if (v3) { for (const q of caidos) if (enV(q.u.x, q.u.y)) objs.push({ y: q.u.y - 0.05, g: (ESCALA_BESTIA[q.u.tipo] ?? 1) > 2 || !!q.u.reySaurio, f: () => dibujarCaido(q) }); limpiarCaidos(); } // v0.99.438: en su sitio, no pintados encima de todo
   else if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
   for (const { d, p } of poblacionesVisibles()) { letrero(p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), () => dibujarImperio(d, p)); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
@@ -10835,6 +10789,8 @@ function nombresMapa() {
 // ---------------- VISTA 3D: un fotograma ----------------
 /** celda de la lámina donde se está pintando un personaje (x, y = su sitio en el mapa; ax, ay = ese punto en la celda) */
 let celda: { x: number; y: number; ax: number; ay: number; /** puntos de la celda por cada uno del mundo */ f: number } | null = null, enCapa = false, antes3D = false, tCeldas = 0, tCapa3 = 0, sol3 = -1, capaXY: [number, number] = [0, 0];
+/** hay tanta gente a la vista que las celdas de la lámina van a 32 píxeles por casilla en vez de a 48 */
+let multitud = false;
 /** letreros, bocadillos y demás que van por encima, nítidos; se rehace con las láminas */
 let encima3D: (() => void)[] = [], cielo3D: (() => void)[] = [];
 let LADO_CAPA = 48, PX_CAPA = 32; // casillas que cubre la capa del suelo (parcelas, planos) y píxeles que gasta en cada una
@@ -11079,7 +11035,8 @@ function dibujar3D(dt: number) {
     const g = lam3.c.getContext('2d')!, L: Lam3[] = [], sombra: [number, number, number][] = []; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 2048, altoLam); encima3D = []; cielo3D = [];
     const objs = listaObjetos(ajenas, c, Math.max(32, cam.s)), tarea: { w: number; h: number; o: Obj; s: number; x?: number; y?: number; baja: number; sube: number; f?: number }[] = [];
     // gente, tropas y Rey: a 3 puntos por casilla de dibujo (los que tienen sus sprites) si se ven de cerca y no son una multitud; si no, a 2 y suavizados
-    const F = adapta.paso <= 1 && e >= 1.2 && objs.reduce((n, o) => n + (o.p ? 1 : 0), 0) <= 130 ? 1.5 : 1, fina = (w: number, h: number, o: Obj, baja: number) => ({ w: Math.ceil(w * F), h: Math.ceil(h * F), o, s: MP3 * F, baja: baja * F, sube: 0, f: F });
+    const nGente = objs.reduce((n, o) => n + (o.p ? 1 : 0), 0); if (nGente > 110) multitud = true; else if (nGente < 80) multitud = false; // con margen, para que no cambie a cada paso
+    const F = adapta.paso <= 1 && e >= 1.2 && !multitud ? 1.5 : 1, fina = (w: number, h: number, o: Obj, baja: number) => ({ w: Math.ceil(w * F), h: Math.ceil(h * F), o, s: MP3 * F, baja: baja * F, sube: 0, f: F });
     if (colocando && cr && !v.tieneModelo(colocando, era)) { const q = { id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }; objs.push({ y: cr.y, ed: q, f: () => dibujarEdificio(q, 0.7) }); }
     for (const o of objs) {
       if (Math.abs(o.y) >= 1e8) { cielo3D.push(o.f); continue; } // cosas repartidas por todo el mapa: se dibujan encima
@@ -11087,7 +11044,7 @@ function dibujar3D(dt: number) {
       if (o.cas && c) { const q = rectCastillo(c); tarea.push({ w: q.w * MP3 + 128, h: q.h * MP3 + 260, o, s: MP3, x: q.x + q.w / 2, y: q.y + q.h, baja: 40, sube: q.h * 11 }); continue; }
       if (o.ed) { const b = o.ed as Edificio, [w, h] = HU.tam(b); if (b.id > 0 && v.tieneModelo(b.tipo, era)) { encima3D.push(() => avisosEdificio(b, w, h)); if (b.anexo) tarea.push({ w: 160, h: 176, o: { y: 0, f: () => dibujarAnexo(b) }, s: MP3, baja: 40, sube: 0 }); continue; } tarea.push({ w: w * 48 + 64, h: h * 48 + 112, o, s: 48, x: b.x + w / 2, y: b.y + h, baja: 24, sube: (w + h) * 8 }); continue; }
       if (o.t) { tarea.push(o.p ? fina(o.t[0], o.t[1], o, 16) : { w: o.t[0], h: o.t[1], o, s: MP3, baja: 16, sube: 0 }); continue; }
-      tarea.push(o.p ? fina(o.fig ? 114 : 72, o.fig ? 88 : 80, o, 16) : o.rey ? fina(168, 176, o, 40) : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
+      tarea.push(o.p ? fina(72, 80, o, 16) : o.rey ? fina(168, 176, o, 40) : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
     }
     const borde = 420 * e; tarea.sort((a, b) => b.h - a.h); let x = 0, y = 0, fila = 0, falta = false;
     for (const q of tarea) {
@@ -11285,11 +11242,8 @@ function dibujarSinTecho(i: number, x: number, y: number) {
     const brinco = Math.abs(Math.sin(t / 260 + i * 1.7)) * 0.12;
     const p = dibujarPersona(x, y - brinco, 0, Math.floor(t / 150 + i) % 4, 1000 + i * 7);
     if (!p) return;
-    const { sx, sy, k } = p, R2 = (col: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = col; ctx.fillRect(Math.round(sx + a * k), Math.round(sy + b * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
-    const g = Math.sin(t / 200 + i) * 0.6;
-    R2('#6a4a2a', 4 + g * 0.2, -22, 1, 12); // palo
-    R2('#f2ead8', -1 + g * 0.2, -27, 11, 6); R2('#2a1c14', -1 + g * 0.2, -27, 11, 0.6);
-    R2('#c0302a', 0.5 + g * 0.2, -25.5, 8, 1); R2('#c0302a', 0.5 + g * 0.2, -23.5, 5, 1); // «¡CASAS YA!» en garabatos
+    const { sx, sy, k } = p;
+    pintaCarga(VEC.pancarta(i), sx, sy, k, 4.6, -7.5 - (Math.floor(t / 300 + i) % 2) * 0.8, 10, 16); // «¡CASAS YA!» en garabatos
     if (i % 3 === 0 && Math.floor(t / 1600 + i) % 3 === 0) IC.pintarEmoji(ctx, '✊', sx - 5 * k, sy - 20 * k, 9 * k);
     return;
   }
@@ -11300,10 +11254,7 @@ function dibujarSinTecho(i: number, x: number, y: number) {
   const R = (col: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = col; ctx.fillRect(Math.round(sx + (a + tirita * 0.5) * k), Math.round(sy + b * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
   ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * k, 1.8 * k, 0, 0, Math.PI * 2); ctx.fill();
   const m = MANTAS[i % MANTAS.length];
-  R(m, -5, -6, 10, 6); R('rgba(255,255,255,0.18)', -5, -6, 10, 1); R('rgba(0,0,0,0.25)', -5, -1, 10, 1); // manta
-  R('#2a1c14', -1, -6, 1, 5); R('#2a1c14', 2, -6, 1, 5); // cuadros de la manta
-  R('#e0b088', -2, -10, 4, 4); R(['#3a2a1a', '#8a5a2a', '#c8b070', '#1a1a1a'][i % 4], -2, -10.5, 4, 1.5); // cabeza
-  R('#2a1c14', -1, -8, 1, 0.8); R('#2a1c14', 1, -8, 1, 0.8);
+  pintaVecino(VEC.conManta(i * 7 + 1, m), sx + Math.round(tirita * 0.5 * k), sy, k);
   if (i % 4 === 1) { R('#6a5a4a', 5, -3, 3, 3); R('#9a8a7a', 5, -3, 3, 0.8); } // hatillo
   if (i % 5 === 2 && Math.floor(t / 2000 + i) % 4 === 0) IC.pintarEmoji(ctx, '💤', sx + 4 * k, sy - 13 * k, 8 * k);
 }
@@ -16313,7 +16264,7 @@ function estadoCiudadNpc(f: string, fx: number, fy: number): 'alerta' | 'fiesta'
   return null;
 }
 const campanasAlerta = new Set<string>();
-function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number, y: number, rango: CN.Rango, saqueada = false, radio?: number) {
+function piezasCiudad(objs: Obj[], f: string, x: number, y: number, rango: CN.Rango, saqueada = false, radio?: number) {
   const e = ciudadNpc(x, y, rango, f, radio), asl = asaltoPorPos.get(`${Math.floor(x)},${Math.floor(y)}`), { c, suelo } = e, fx = Math.floor(x), fy = Math.floor(y);
   const modo = saqueada ? null : estadoCiudadNpc(f, fx, fy), alerta = modo === 'alerta';
   if (alerta) { const kc = `${fx},${fy}:${estado.emerg.his.activa}:${estado.emerg.his.activa ? estado.emerg.his.prog[estado.emerg.his.activa]?.cap : ''}`; if (!campanasAlerta.has(kc) && Math.hypot(estado.rey.x - fx, estado.rey.y - fy) < c.R + 20) { campanasAlerta.add(kc); A.sonar('campana', 0.7); avisar(`🔔 Tocan a rebato en la ciudad: las puertas se cierran y la gente se esconde. ¡Defiéndela!`); } }
@@ -16331,13 +16282,13 @@ function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number
       g.dir = Math.abs(g.dx) > Math.abs(g.dy) ? (g.dx > 0 ? 2 : 3) : (g.dy > 0 ? 0 : 1);
       const wx = fx + g.x, wy = fy + g.y;
       if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 2 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 2) continue;
-      objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(vecinoF(g.ropa, g.dir, Math.floor(g.paso * 10) % 4), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k)); } });
+      objs.push({ y: wy, p: true, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); pintaVecino(VEC.vecino(g.ropa, g.dir, Math.floor(g.paso * 10) % 4), sx, sy, k); } });
     }
     const tg = EJS.ejercitoDe(f)?.inf[0], sg = tg ? spriteU[tg]?.[0] : null;
     if (sg) for (const q of alerta ? [...c.guardias, ...c.guardias.map((g) => ({ x: g.x + 0.6, y: g.y + 0.5 }))] : c.guardias) { // v0.99.131: en alerta, guardia doble
       const wx = fx + q.x, wy = fy + q.y;
       if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 2 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 2) continue;
-      objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(sg, Math.round(sx - (anS(sg) * k) / 2), Math.round(sy - alS(sg) * k), Math.round(anS(sg) * k), Math.round(alS(sg) * k)); } });
+      objs.push({ y: wy, p: true, t: celdaTropa(sg), f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.imageSmoothingEnabled = k < densidad(sg) - 0.01; ctx.drawImage(sg, Math.round(sx - (anS(sg) * k) / 2), Math.round(sy - alS(sg) * k), Math.round(anS(sg) * k), Math.round(alS(sg) * k)); } });
     }
   }
   if (suelo && !antes3D) objs.push({ y: fy - c.R - 40, f: () => {
@@ -18063,7 +18014,7 @@ function objsSaga(objs: { y: number; f: () => void }[]) {
     objs.push({ y: s.y, f: () => { const k = cam.s / TS, [x, y] = aPantalla(cam, s.x, s.y);
       if (s.r > 10) { rotulo(`${nom} te espera${cerca ? ' (E)' : ''}`, x, y - 78 * k, 12, '#bfeaff'); return; }
       if (id === 'topo') { const sp = spriteU.excavador_topo?.[0]; if (sp) ctx.drawImage(sp, Math.round(x - (anS(sp) * k) / 2), Math.round(y - alS(sp) * k + k), Math.round(anS(sp) * k), Math.round(alS(sp) * k)); }
-      else ctx.drawImage(vecinoF(id === 'mar' ? 7 : 3, 0, -1), Math.round(x - 8 * k), Math.round(y - 15 * k), Math.round(16 * k), Math.round(16 * k));
+      else pintaVecino(VEC.vecino(id === 'mar' ? 7 : 3, 0, -1), x, y, k);
       rotulo(`${nom}${cerca ? ' (E)' : ''}`, x, y - 20 * k, 12, '#bfeaff'); } }); }
 }
 /** Barra de sospecha encima del Rey mientras va disfrazado. */

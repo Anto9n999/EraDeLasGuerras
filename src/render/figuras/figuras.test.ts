@@ -14,7 +14,8 @@ class Falso {
   createImageData(w: number, h: number) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; }
   getImageData(_x: number, y: number, w: number, h: number) { return { width: w, height: h, data: this.d.slice(y * w * 4, (y + h) * w * 4) }; }
   putImageData(i: { data: Uint8ClampedArray }) { this.d.set(i.data); }
-  drawImage(o: Falso) { this.d.set(o.d); }
+  private tx = 0; private f = 1; translate(x: number) { this.tx = x; } scale(x: number) { this.f = x; }
+  drawImage(o: Falso, dx = 0, dy = 0) { for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) { const X = this.f < 0 ? this.tx - 1 - (x + dx) : x + dx, Y = y + dy, k = (y * o.w + x) * 4; if (X >= 0 && Y >= 0 && X < this.w && Y < this.h && o.d[k + 3]) this.d.set(o.d.subarray(k, k + 4), (Y * this.w + X) * 4); } }
   fillRect(x: number, y: number, w: number, h: number) { for (let j = Math.max(0, y); j < Math.min(this.h, y + h); j++) for (let i = Math.max(0, x); i < Math.min(this.w, x + w); i++) { const k = (j * this.w + i) * 4, c = parseInt(this.fillStyle.slice(1, 7), 16); this.d.set([c >> 16, (c >> 8) & 255, c & 255, 255], k); } }
 }
 const g = globalThis as unknown as { document?: unknown }; let antes: unknown;
@@ -46,4 +47,11 @@ describe('figuras del mapa', () => {
     const { HUMANOS, SAURIOS } = await import('./tropas'), { MONTADOS } = await import('./montados'), { ORDEN_EJ } = await import('../../juego/ejercitos'), { ORDEN_HORDA_NUEVA } = await import('../../juego/hordaNueva'), { ORDEN_ASALTADORES } = await import('../../juego/asaltadores');
     expect([...ORDEN_EJ, ...ORDEN_HORDA_NUEVA, ...ORDEN_ASALTADORES].filter((t) => !HUMANOS[t] && !SAURIOS[t] && !MONTADOS[t])).toEqual([]);
   });
+  it('ningún vecino toca los lados ni el techo de su lienzo, ni trabajando', async () => {
+    const V = await import('../vecinos'), mal: string[] = [], OF = ['campo', 'lena', 'pico', 'pesca', 'forja', 'tienda', 'sabio', 'guardia', 'cura', 'ingeniero', 'domador', 'noble', 'otro', 'martillo', 'hacha'] as const, RO = ['nada', 'obrero', 'policia', 'ladron', 'campo', 'guardia', 'noble', 'sabio', 'cura'] as const;
+    const mira = (n: string, c: HTMLCanvasElement) => { const w = c.width, h = c.height, k = (c as unknown as Falso).d; let t = ''; for (let x = 0; x < w; x++) if (k[x * 4 + 3]) t = 'arriba'; for (let y = 0; y < h; y++) { if (k[y * w * 4 + 3]) t = 'izquierda'; if (k[(y * w + w - 1) * 4 + 3]) t = 'derecha'; } if (t) mal.push(n + ' ' + t); };
+    for (let v = 0; v < 96; v += 4) for (const t of OF) for (let f = 0; f < 4; f++) mira(`${v} ${t} ${f}`, V.fotoTrabajo(v, t, f, f % 2 === 1, t === 'martillo' || t === 'hacha' ? 'obrero' : t === 'otro' ? 'nada' : t));
+    for (let v = 0; v < 96; v += 3) for (const r of RO) for (let d = 0; d < 4; d++) for (let f = -1; f < 4; f++) mira(`${v} ${r} dir${d} paso${f}`, V.vecino(v, d, f, r));
+    expect(mal).toEqual([]);
+  }, 60000);
 });

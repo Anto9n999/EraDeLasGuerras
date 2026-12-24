@@ -1,5 +1,4 @@
-import { persona, type Persona } from './personas';
-import { perezosa } from './hd';
+import { type Persona } from './personas';
 // Pixel art hecho a mano: cada sprite es una lista de filas; cada letra es un color de su paleta.
 import { T, NUM_TIPOS, azar } from '../mundo/mundo';
 import { BIOMAS_Z5 } from '../juego/z5';
@@ -537,17 +536,13 @@ const CLASE_HAB: ((k: string, K: string) => Partial<Persona>)[] = [
   () => ({ peinado: 'corto', barba: 'bigote', sombrero: 'chistera', tocado: '#2a2630', camisa: '#f4eee0', capa: '#38303c', hebilla: '#f2c230' }),
   (k, K) => ({ peinado: 'largo', ella: true, vestido: true, sombrero: 'dama', tocado: k, tocado2: K, cuello: '#f4eee0' }),
 ];
-/** habitante[variante][direccion][frame] (mismas direcciones que el Rey; fotogramas: de pie, paso, zancada, zancada contraria). */
-export const habitante: HTMLCanvasElement[][][] = [];
 export const NUM_HABITANTES = 8 * CLASES_HAB;
-export function crearHabitantes() {
-  for (let v = 0; v < NUM_HABITANTES; v++) {
-    const [r, R] = ROPA_HAB[v % ROPA_HAB.length], clase = Math.floor(v / ROPA_HAB.length) % CLASES_HAB, [k, K] = PANUELO[(v * 5 + clase) % 4];
-    const q: Persona = { piel: PIEL_HAB[(v * 7) % 3], pelo: PELO_HAB[(v * 3) % 4 + (v % 11 === 5 ? 1 : 0)], ojos: ['#2a1c14', '#2f5a86', '#3a6a3a', '#4a2e1a'][v % 4], ropa: r, ropa2: R, calza: ['#5a4a3a', '#4a4a5a', '#6a5236'][v % 3], bota: '#4a3020', cinto: '#4a3020', peinado: 'corto', ...CLASE_HAB[clase](k, K) };
-    if (clase === 2) { q.tocado = R; q.tocado2 = R; }
-    habitante[v] = [[], [], [], []];
-    for (let dir = 0; dir < 4; dir++) for (let fr = 0; fr < 4; fr++) perezosa(habitante[v][dir], fr, () => persona(q, dir, fr, 2)); // cada fotograma se dibuja la primera vez que se ve
-  }
+/** la ficha del vecino número `v` (0 a NUM_HABITANTES-1): piel, pelo y ropa. Los dibuja vecinos.ts. */
+export function fichaVecino(v: number): Persona {
+  const [r, R] = ROPA_HAB[v % ROPA_HAB.length], clase = Math.floor(v / ROPA_HAB.length) % CLASES_HAB, [k, K] = PANUELO[(v * 5 + clase) % 4];
+  const q: Persona = { piel: PIEL_HAB[(v * 7) % 3], pelo: PELO_HAB[(v * 3) % 4 + (v % 11 === 5 ? 1 : 0)], ojos: ['#2a1c14', '#2f5a86', '#3a6a3a', '#4a2e1a'][v % 4], ropa: r, ropa2: R, calza: ['#5a4a3a', '#4a4a5a', '#6a5236'][v % 3], bota: '#4a3020', cinto: '#4a3020', peinado: 'corto', ...CLASE_HAB[clase](k, K) };
+  if (clase === 2) { q.tocado = R; q.tocado2 = R; }
+  return q;
 }
 
 // ---------------- Castillo (3x3 casillas) ----------------
@@ -588,6 +583,5 @@ export function crearTodo() {
   crearTiles();
   crearDeco();
   crearRey();
-  crearHabitantes();
   crearCastillo();
 }
