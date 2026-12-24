@@ -27,6 +27,10 @@ describe('v0.94 jugo', () => {
     for (let i = 0; i < 400; i++) { const g = JG.estado.textos.filter((o) => o.grande && o.x < 20 && o.vida > 0.4); max = Math.max(max, g.length); g.forEach((o) => vistos.add(o.texto)); JG.actualizar(1 / 30); }
     expect(max).toBe(1); expect([...vistos]).toEqual(['A', 'B', 'C']); expect(JG.estado.textos.length + JG.estado.turno.length).toBe(0);
   });
+  it('lo que recogen edificios juntos se suma en un número, sin mezclar recursos', () => {
+    JG.estado.textos.length = 0; for (const n of [14, 18, 15]) JG.flotar(5 + n / 10, 5, `+${n} madera`, '#fff'); JG.flotar(5, 5, '+3 piedra', '#fff'); JG.flotar(40, 5, '+9 madera', '#fff');
+    expect(JG.estado.textos.map((o) => o.texto)).toEqual(['+47 madera', '+3 piedra', '+9 madera']); JG.estado.textos.length = 0;
+  });
   it('la racha multiplica la experiencia y se corta si dejas de matar', () => {
     for (let i = 0; i < 6; i++) JG.sumarBaja();
     expect(JG.multRacha(JG.racha.n)).toBe(1.5);
