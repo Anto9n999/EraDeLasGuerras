@@ -152,6 +152,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## PENDIENTE (lo único que queda anotado)
+- **EXPRESIONES, decisión del usuario (24-12-2026): NO se dibujan caras con emociones.** El ánimo de quien habla se enseña con un globito al lado del retrato (`src/render/globoAnimo.ts`: corazón, lágrima, enfado, exclamación). Las que ya estaban dibujadas no se empaquetan.
 - **ARTE, pedido del usuario (23-12-2026), en este orden:** 1) escenas (`lam_*`, `esc_*`) con MÁS resolución que 384×152, que «le falta»; 2) en el harén, una escena de la sala
   con las esposas y consortes que tengas representadas dentro (Reina con corona; la de luto, apagada); 3) en la sala de la familia (Comedor), los hijos representados igual (bebé, niño o mayor, con el pelo de su madre).
   **ESTADO (23-12-2026, tarde). Todo está en `scripts/arte/`; leer su `LEEME.md`: «La cadena» y «Relevo».**

@@ -2595,3 +2595,10 @@ body.con-rueda #aviso { visibility: hidden; }
 #rueda .rd-centro small + small { font-size: 11px; line-height: 1.2; }
 /* ofrenda del castillo: casillas más anchas para que los nombres largos (Aguamarina) no se partan */
 .cas-rej.ofr { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)) !important; justify-items: center; } .cas-rej.ofr .cas > small { font-size: 11.5px; overflow-wrap: normal; }
+/* v0.99.460: globito con el estado de animo junto al retrato */
+.retr-c { position: relative; flex: none; }
+.globo-animo { position: absolute; right: -16px; top: -14px; width: 42px; height: 42px; image-rendering: pixelated; animation: globo-flota 2.2s steps(4) infinite; pointer-events: none; }
+@media (min-width: 1000px) and (min-height: 700px) { .cine .globo-animo { width: 63px; height: 63px; right: -26px; top: calc(var(--cine-t) - 326px); } }
+@media (max-width: 640px) { .cine .retr-c { float: left; } }
+@keyframes globo-flota { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .globo-animo { animation: none; } }

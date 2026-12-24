@@ -115,8 +115,12 @@ export function puntuar(a: InfoAtacante, o: InfoObjetivo, m?: Memoria): number {
 
 /** ¿Se retira este soldado herido? (con un 25 % o menos de vida y enemigos cerca, mientras tenga a quién volver) */
 export const debeRetirarse = (vida: number, enemigosCerca: number, retirandose: boolean) => (retirandose ? vida < 0.6 : vida <= 0.25 && enemigosCerca > 0);
+/** Distancia (casillas) a la que un herido que ya está junto al Rey deja de retirarse y pelea. */
+export const ACORRALADO = 2;
 /** Curación de un herido retirado lejos de la pelea (fracción de la vida máxima por segundo). */
 export const CURA_RETIRADO = 0.03;
+/** C024: un enemigo retrocede como mucho esto seguido (s) y luego planta cara otro tanto: si no, a los de espada se les escapaba para siempre. */
+export const APARTA_S = 2.5;
 /** ¿Se aparta el tirador? (un enemigo cuerpo a cuerpo encima y él dispara de lejos) */
 export const debeApartarse = (alcance: number, distEnemigoCuerpo: number) => alcance >= 3 && distEnemigoCuerpo < 1.6;
 /** ¿Perseguir? No, si el objetivo se mete entre muchos más enemigos de los amigos que tienes al lado. */

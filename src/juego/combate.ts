@@ -381,6 +381,7 @@ export interface Unidad {
   /** v0.99.320: esqueleto levantado por la hechicera (no se vuelve a levantar) */ revivido?: boolean; /** v0.99.247 (ia.ts): a quién apunta (fuego concentrado), huida de bestia (s), horda en desbandada, punto de flanqueo */ apunta?: number; huida?: number; huye?: boolean; flanco?: { x: number; y: number } | null;
   /** v0.99.69: cuándo pegó por última vez (para la carga de la caballería de dinosaurios) */
   cargaT?: number;
+  /** C024: segundos que le quedan de retroceder (negativo: sin aliento, planta cara) */ aparta?: number;
   /** C004: muy lejos de su sitio y sin avanzar (rezagadas.ts) */ lejos?: { d: number; t: number; llega?: number };
   /** v0.99.49: en reposo (nadie la ve ni hay nadie cerca) */
   dormido?: boolean;
@@ -599,6 +600,7 @@ export interface Entorno {
   /** segundos que un enemigo cuerpo a cuerpo levanta el arma antes de pegar al Rey (0 = pega al instante): da tiempo a esquivar o a parar */ amago?: number;
   /** v0.99.65: lo que para la armadura del Rey por tipo de daño (0-0,75) y daño que devuelve (púas) */ resistRey?: Partial<Record<AG.TipoDano, number>>; espinasRey?: number;
   rey: { x: number; y: number };
+  /** C020: pasando frío mortal: el Rey no se cura solo */ helado?: boolean;
   /** fuerza máxima de la próxima horda (topeOleada) */ topeOleada?: number;
   ciudad: { x: number; y: number; radio: number; nivel: number; rot?: number } | null;
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; alto?: boolean; era?: number; id?: string }[];
@@ -696,18 +698,22 @@ const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
 let presupuestoRutas = 0;
 /** v0.99.382: además, tope de ms de búsqueda por fotograma (lo pone main.ts; en las pruebas, sin tope) */
 export const topeRutas = { ms: Infinity, gastado: 0 };
+/** C017: una tropa sin enemigos a menos de esto de su sitio se da por llegada si no tiene paso recto. */
+export const CERCA_SITIO = 2.5;
+export const rutasBuscadas = { n: 0 };
 /**
  * Mover hacia (tx, ty) rodeando acantilados: si hay línea recta libre se va directo; si no, se busca un camino
  * (por las escaleras) y se sigue, recalculándolo si el objetivo se mueve mucho o caduca.
  */
-function moverConRuta(u: Unidad, tx: number, ty: number, vel: number, dt: number, pisable: Entorno['transitable']) {
+function moverConRuta(u: Unidad, tx: number, ty: number, vel: number, dt: number, pisable: Entorno['transitable'], vale = 0) {
   if (Math.hypot(tx - u.x, ty - u.y) < 0.05) return false;
   if (lineaLibre(u.x, u.y, tx, ty, pisable)) { u.ruta = undefined; return mover(u, tx, ty, vel, dt, pisable); }
+  if (vale && Math.hypot(tx - u.x, ty - u.y) < vale) { u.ruta = undefined; return false; } // C017: ya está al lado de su sitio (que le ha tocado dentro de un muro o tras una esquina): no busca camino
   const r = u.ruta;
   if (r) r.t -= dt;
   if (!r || r.t <= 0 || Math.hypot(r.tx - tx, r.ty - ty) > 3 || (r.pts.length > 0 && r.i >= r.pts.length)) { // v0.99.457: sin camino (pts vacío) también espera sus 2 s; antes lo buscaba en cada fotograma y dejaba sin turno a los demás
     if (presupuestoRutas <= 0) return mover(u, tx, ty, vel, dt, pisable);
-    presupuestoRutas--;
+    presupuestoRutas--; rutasBuscadas.n++;
     const t0 = performance.now(); const pts = buscarRuta(u.x, u.y, tx, ty, pisable, topeDe(u.x, u.y, tx, ty)); // v0.99.457 (E061): tope según la distancia; con 5000 fijo no rodeaban un acantilado largo
     if ((topeRutas.gastado += performance.now() - t0) >= topeRutas.ms) presupuestoRutas = 0;
     u.ruta = pts ? { tx, ty, pts, i: 0, t: 3 + Math.random() } : { tx, ty, pts: [], i: 0, t: Math.min(10, 2 * 2 ** (r?.fallos ?? 0)) + Math.random(), fallos: (r?.fallos ?? 0) + 1 }; // cada vez espera más: buscar sin éxito es lo más caro
@@ -1099,6 +1105,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       u.retira = IA.debeRetirarse(u.vida / vidaMax(u), cerca, !!u.retira) || undefined;
       if (u.retira) { retirada = true; if (!cerca && dist(u, rey) < 4) u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * IA.CURA_RETIRADO * dt); }
     }
+    // C025: ya no hay más atrás: si el enemigo llega hasta el Rey y lo tiene encima, el herido se defiende
+    if (retirada && obj && obj !== 'rey' && dist(u, rey) < 4 && dObj < Math.max(d.alcance, IA.ACORRALADO)) retirada = false;
     if (retirada) obj = null;
     // v0.99.247: la bestia malherida huye unos segundos (la legendaria no); la horda desbandada se va
     if (u.bando === 'salvaje' && !u.huida && IA.huyeBestia(u.vida / vidaMax(u), (u.rareza ?? 0) >= 2 || !!u.nombre) && obj) u.huida = IA.HUIDA_BESTIA;
@@ -1153,10 +1161,12 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // v0.99.246: el tirador al que se le echa encima uno cuerpo a cuerpo da unos pasos atrás antes de volver a disparar
     // v0.99.247: también los tiradores enemigos, y el chamán enemigo se queda siempre detrás de los suyos
     const cuerpoObj = obj === 'rey' || (!!obj && !DEFU[obj.tipo].distancia);
+    if (u.aparta !== undefined && u.aparta <= 0 && (u.aparta += dt) >= 0) delete u.aparta; // ya ha recuperado el aliento
     if (escapa) { tx = escapa.x; ty = escapa.y; u.flip = aIzquierda(tx - u.x, ty - u.y); }
-    else if (obj && ((cuerpoObj && IA.debeApartarse(d.alcance, dObj) && u.cd > 0 && (u.bando === 'rey' || !!u.horda)) || (papelU === 'chaman' && dObj < IA.DIST_CHAMAN))) {
+    else if (obj && !(u.aparta !== undefined && u.aparta <= 0) && ((cuerpoObj && IA.debeApartarse(d.alcance, dObj) && u.cd > 0 && (u.bando === 'rey' || !!u.horda)) || (papelU === 'chaman' && dObj < IA.DIST_CHAMAN))) {
       const o = obj === 'rey' ? rey : obj, k = 2 / Math.max(0.3, dObj);
       tx = u.x + (u.x - o.x) * k; ty = u.y + (u.y - o.y) * k; u.flip = aIzquierda(o.x - u.x, o.y - u.y);
+      if (u.bando !== 'rey') { u.aparta = (u.aparta ?? IA.APARTA_S) - dt; if (u.aparta <= 0) u.aparta = -IA.APARTA_S; }
     } else if (obj) {
       const o = obj === 'rey' ? rey : obj; if (u.amago !== undefined && obj !== 'rey') u.amago = undefined;
       // a las bestias grandes se las alcanza antes (son más anchas)
@@ -1264,7 +1274,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (escala && env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)) === T.ACANTILADO) lento *= AS.VEL_ACANTILADO; // trepando por la roca
     if (u.bando === 'rey' && env.nieve && u.y < 0) lento *= env.nieve(u); // v0.99.152
     if (u.bando === 'rey') lento *= (arsenalG?.vel ?? 1) * (AS2.enSuTerreno(u.tipo, env.tipoEn?.(Math.floor(u.x), Math.floor(u.y))) ? AS2.BONO_TERRENO.vel : 1); // v0.99.21
-    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * RITMO * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * RITMO * corriendo * lento, dt, escala ? pisaEscala : enemigoAPie ? pisaEnemigo : u.bando === 'rey' && !d.vuela ? pisaRey : transitable);
+    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * RITMO * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * RITMO * corriendo * lento, dt, escala ? pisaEscala : enemigoAPie ? pisaEnemigo : u.bando === 'rey' && !d.vuela ? pisaRey : transitable, u.bando === 'rey' && !obj && !pz && !retirada ? CERCA_SITIO : 0);
     if (anda) u.paso += dt * d.vel * RITMO * 1.25 * lento;
     // v0.68: un enemigo que no se acerca a su objetivo porque un muro le cierra el paso, lo golpea hasta romperlo
     if (enemigoAPie && env.golpearMuro && env.muroCerca && d0 > 1.5) {
@@ -1293,7 +1303,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     c.rey.cd -= dt;
     if (c.rey.tajo) c.rey.tajo = Math.max(0, c.rey.tajo - dt);
     const refugio = env.refugios?.some((r) => dist(r, rey) < 4); // v0.50: puestos avanzados
-    c.rey.vida = Math.min(vidaRey(c), c.rey.vida + dt * (refugio ? 8 : 1.2));
+    c.rey.vida = Math.min(vidaRey(c), c.rey.vida + dt * (refugio ? 8 : env.helado ? 0 : 1.2));
   } else c.rey.muerto -= dt;
   for (const s2 of pendientes) sucesos.push(s2);
   pendientes.length = 0;

@@ -30,7 +30,7 @@ try {
   run('git', ['init', '-q', '-b', 'gh-pages'], dir);
   run('git', ['add', '-A'], dir);
   const who = (k) => spawnSync('git', ['config', k], { encoding: 'utf8' }).stdout.trim();
-  run('git', ['-c', `user.name=${who('user.name') || 'Propietario'}`, '-c', `user.email=${who('user.email') || 'andreuplca@gmail.com'}`, 'commit', '-q', '-m', `Publicación ${new Date().toISOString()}`], dir);
+  run('git', ['-c', `user.name=${who('user.name') || 'Propietario'}`, '-c', `user.email=${who('user.email') || 'propietario@users.noreply.github.com'}`, 'commit', '-q', '-m', `Publicación ${new Date().toISOString()}`], dir);
   run('git', ['push', '--force', repo, 'gh-pages'], dir);
   console.log('\nPublicado en la rama gh-pages. Si es la primera vez: GitHub → Settings → Pages → Branch: gh-pages / (root).');
 } finally {

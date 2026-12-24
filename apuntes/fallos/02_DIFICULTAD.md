@@ -217,7 +217,7 @@ Medido, normal: de las veces que espera por algo, 76 son piedra, 71 madera, 57 h
 - ACTUAL → PROPUESTO: cantera 28 → 32 por minuto; empezar con 300 → 350 de madera y 150 → 200 de piedra (l. 423); almacén 80 madera + 40 piedra → 60 + 30.
 - Latón: revisar `latoneria` cuando se cambien los costes de la Era 3; sin propuesta medida.
 
-### D009 · A MEDIAS en 0.99.459 (mejoras más baratas; faltan los encargos cortos) · media · Ratos sin nada que decidir
+### D009 · HECHO en 0.99.460 (mejoras más baratas y recados cortos del pueblo) · media · Ratos sin nada que decidir
 Medido: en el normal, entre 122 y 130 decisiones acaban en «no hay nada útil que hacer» y unas 190 en «esperar material», de unas 880. Con vecinos más lentos sube.
 - PROPUESTO: encargos cortos del pueblo (entregar 100 de madera, limpiar un nido, una ruta de comercio) cada 6-8 min si no hay horda cerca; mejoras de nivel 2 y 3 más baratas (`costeMejora`: 1,8^nivel → 1,6^nivel).
 
@@ -280,7 +280,7 @@ Parando el 60 % de los golpes aguanta de 3 a 9 s. Además salen **cada 3-6 minut
 
 Volver a pasar los duelos con estos valores: no están medidos. Objetivo: 60-80 % de victorias con una escolta normal de la era.
 
-### D016 · HECHO en 0.99.459 (falta el aviso de fuerza recomendada en el mapa) · media · Ciudades enemigas: las normales, bien; las capitales del este, imposibles
+### D016 · HECHO en 0.99.459 y 0.99.460 (aviso de fuerza) · media · Ciudades enemigas: las normales, bien; las capitales del este, imposibles
 Medido solo contra la guarnición (sin murallas ni torres enemigas, que lo ponen más difícil), con el Rey detrás:
 
 | Objetivo | Era 3 (20 mosq. + 10 espad.) | Era 4 (30 fusil. + 4 tanq.) | Era 5 (10 tanq. + 20 fusil. + 4 mechas) |

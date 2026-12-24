@@ -70,6 +70,10 @@ import * as BAS from './juego/bosqueAserradero';
 import { arbolVisto, mataVista, piedraVista } from './tres/arbolSuelto';
 import * as PIE from './juego/piedras';
 import * as DIF from './juego/dificultad';
+import * as RCD from './juego/favores';
+import * as FZC from './juego/fuerzaCiudad';
+import { emocionDe } from './juego/emociones';
+import { globoHtml } from './render/globoAnimo';
 import * as HB from './juego/habitantes';
 import * as TP from './juego/transportistas';
 import * as FDO from './juego/fardo';
@@ -470,6 +474,7 @@ const estado = {
   registro: RG.nuevo(),
   diario: DR.nuevo(),
   peticiones: PT.nuevo(),
+  favores: RCD.nuevo(),
   pueblo: PB.nuevo(),
   cronica: HO.nuevaCronica(),
   /** v0.99.12: noches, impostores y elixir */
@@ -680,7 +685,7 @@ function cargar(d: Datos | null) {
     estado.equipo = MI.normalizarEquipo(d.equipo);
     estado.registro = RG.normalizar(d.registro);
     estado.diario = DR.normalizar(d.diario);
-    estado.peticiones = PT.normalizar(d.peticiones);
+    estado.peticiones = PT.normalizar(d.peticiones); estado.favores = RCD.normalizar(d.favores);
     estado.pueblo = PB.normalizar(d.pueblo);
     estado.cronica = HO.normalizarCronica(d.cronica);
     estado.noche = NC.normalizar(d.noche);
@@ -733,7 +738,7 @@ function cargar(d: Datos | null) {
 }
 function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
-  return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey' || ATQ.seGuarda(u)).map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), picadas: M.picadasLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey' || ATQ.seGuarda(u)).map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, favores: estado.favores, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), picadas: M.picadasLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     avisos: colaAv.historia, sagas: estado.sagas, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado, ataque: ataqueActual() }; // v0.99.355: los territorios no se guardaban
 }
@@ -2660,16 +2665,19 @@ addEventListener('keyup', (e) => {
 addEventListener('blur', () => teclas.clear());
 
 // ---------------- Administrador y trucos (v0.16) ----------------
-const ADMIN_EMAIL = 'andreuplca@gmail.com';
+const HASH_CORREO = '812ab6f8bb2d24c4a62b967f15ecdbfade48bc95e53f196e7e4da2a8b82654b3'; // v0.99.460: solo la huella, el correo no va en el código
+const correoEsAdmin = new Map<string, boolean>();
+const huella = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const HASH_ADMIN = 'cd2001593e13c43eb1b0f5e24ad04364d7953bdafe5a012cd1031d417c8b4730';
 const trucos = { libre: false, dios: false, rapido: false };
 function esAdmin() {
-  if (N.cuentaActual()?.email?.toLowerCase() === ADMIN_EMAIL) return true;
+  const co = N.cuentaActual()?.email?.toLowerCase();
+  if (co && correoEsAdmin.get(co)) return true;
+  if (co && !correoEsAdmin.has(co)) { correoEsAdmin.set(co, false); void huella('era-correo:' + co).then((h) => { if (h === HASH_CORREO) { correoEsAdmin.set(co, true); pintarOpcionesAdmin(); } }).catch(() => { /* sin https no hay huella: queda el código */ }); }
   try { return localStorage.getItem(CLAVE + '.admin') === HASH_ADMIN; } catch { return false; }
 }
 async function probarCodigoAdmin(codigo: string) {
-  const datos = new TextEncoder().encode('era-admin:' + codigo.trim().toLowerCase());
-  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', datos))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const h = await huella('era-admin:' + codigo.trim().toLowerCase());
   if (h !== HASH_ADMIN) return false;
   try { localStorage.setItem(CLAVE + '.admin', h); } catch { /* nada */ }
   return true;
@@ -6516,6 +6524,18 @@ function jugoCombate(antes: Map<number, Antes>, reyAntes: number, delRey = false
   }
 }
 let reyHerido = 0;
+/** C022: dentro de una mazmorra, aviso fijo con botón mientras atacan la ciudad. */
+function hudAtaqueFuera() {
+  let el = document.getElementById('ataque-fuera');
+  const n = MZV.dentro() && MZV.lugar()?.clase !== 'castillo' && !MZV.lugar()?.defensa ? estado.mil.unidades.filter((u) => ATQ.esAtacante(u) && u.vida > 0).length : 0;
+  if (!n) { if (el) el.hidden = true; return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'ataque-fuera'; document.body.appendChild(el);
+    el.innerHTML = '<span></span><button class="mini primario">Salir a defender</button>';
+    el.querySelector('button')!.addEventListener('click', () => { if (MZV.dentro()) { MZV.cerrar(false); const c = estado.ciudad; if (c) avisar(`Tu ciudad está ${rumboA(c.x, c.y)}.`, ''); } });
+  }
+  el.hidden = false; const t = `Atacan tu ciudad: ${n === 1 ? 'queda 1 enemigo' : `quedan ${n} enemigos`}`, s = el.querySelector('span')!; if (s.textContent !== t) s.textContent = t;
+}
 /** v0.94: contador de racha a la derecha de la pantalla (solo mientras dura). */
 let rachaVista = 0;
 function hudRacha() {
@@ -8196,6 +8216,7 @@ function darPremio(p: DR.Premio): string[] {
 }
 /** Suma progreso a los encargos del día y celebra los que se completan. */
 function encargo(tipo: DR.TipoEncargo, n = 1) {
+  { const q = RCD.alHacer(estado.favores, tipo, n); if (q) recadoHecho(q); }
   const d = estado.diario;
   if (!estado.ciudad) return;
   DR.alDia(d, RLJ.ahora(), tierAhora());
@@ -13558,7 +13579,7 @@ function actualizarCombate(dt: number) {
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
     amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, golpeAlRey, entreHordas: DIFI().entreHordas, reduccionRey: RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
-    miasma: miasmaRey(),
+    miasma: miasmaRey(), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
@@ -13745,6 +13766,7 @@ function actualizarCombate(dt: number) {
       avisar(s.texto, 'mal');
       if (s.clan) { const cl = HO.CLANES.find((x) => x.id === s.clan)!; JG.flotar(estado.rey.x, estado.rey.y - 2.6, `⚔ CLAN ${cl.nombre.toUpperCase()}`, cl.adorno, true); JG.sacudir(0.25); }
       if (s.desde) hordaVista = { ...s.desde, hasta: performance.now() + 8000 };
+      { const d = estadoDefensa(); if (estado.eco.muros?.length && !d.torres) avisar('Tu muralla no tiene torres detrás: sola, solo los retrasa unos segundos. En cuanto rompan un tramo entrarán todos por ahí.', 'mal'); } // C015
     } else avisar(s.texto);
   }
   pintarEjercito();
@@ -16322,6 +16344,8 @@ function dibujarGrupoIsla(g: IS.GrupoIsla, tipo: M.TipoIsla | M.PuebloIsla) {
   if (estado.calabozo.mision?.clave === g.clave) rotulo('🎯 Misión: secuestra a su capitán', cx, base - 64 * (s / TS), 12, '#ff9a6a'); // v0.99.253
   if (libre) rotulo('Vencido · se rearma', cx, base + 20 * dpr, 11, '#aaa');
 }
+/** v0.99.460 (D016): cuántas tropas de tu era harían falta */
+const fuerzaTxt = (guardia: C.TipoU[], mult: number) => `fuerza: unas ${FZC.recomendada(guardia, mult, E.eraDe(estado.eco))} tropas`;
 /** v0.99.14: ciudades de los Reinos del Confín en la vista (las ya vistas en la niebla). */
 function reinosVisibles() {
   if (cam.x + cam.W / 2 / cam.s < M.ANCHO_VIEJO) return [];
@@ -16347,7 +16371,7 @@ function dibujarCiudadHielo(q: RH.CiudadHielo) {
     } else humo(cx + 6 * k, base - 10 * k, k, 9, '#3a3a3a');
     rotulo(`${d.icono} ${q.nombre}`, cx, base + 6 * dpr, q.rango === 'capital' ? 15 : 12, d.color);
     if (rendido) { const fx = cx + 14 * k, fy = top - 4 * k; ctx.fillStyle = '#3a2a1a'; ctx.fillRect(fx, fy - 18 * k, 1.5 * k, 22 * k); ctx.fillStyle = '#f4f4f0'; ctx.fillRect(fx + 1.5 * k, fy - 18 * k, 10 * k, 6 * k); }
-    rotulo(rendido ? `🏳 ${q.rango === 'capital' ? 'Capital' : 'Ciudad'} del ${d.nombre} · se ha rendido: te respeta` : saqueada ? 'Saqueada · se rearma' : `${q.rango === 'capital' ? 'Capital' : q.rango === 'ciudad' ? 'Ciudad' : 'Puesto'} del ${d.nombre} · ${'☠'.repeat(q.tier)}`, cx, base + (q.rango === 'capital' ? 22 : 20) * dpr, 11, rendido ? '#9fdc7a' : saqueada ? '#aaa' : '#ff9a80');
+    rotulo(rendido ? `🏳 ${q.rango === 'capital' ? 'Capital' : 'Ciudad'} del ${d.nombre} · se ha rendido: te respeta` : saqueada ? 'Saqueada · se rearma' : `${q.rango === 'capital' ? 'Capital' : q.rango === 'ciudad' ? 'Ciudad' : 'Puesto'} del ${d.nombre} · ${'☠'.repeat(q.tier)} · ${fuerzaTxt(RH.guarnicionHielo(q), RN.multTier(q.tier))}`, cx, base + (q.rango === 'capital' ? 22 : 20) * dpr, 11, rendido ? '#9fdc7a' : saqueada ? '#aaa' : '#ff9a80');
   } else {
     const t = (q.rango === 'capital' ? 7 : q.rango === 'ciudad' ? 5 : 3) * dpr;
     ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr);
@@ -16737,7 +16761,7 @@ function dibujarCiudadReino(q: RN.CiudadReino) {
       if (q.reino === 'eter') { const t = performance.now() / 400; ctx.fillStyle = `rgba(191,168,255,${0.35 + 0.25 * Math.sin(t)})`; ctx.beginPath(); ctx.arc(cx, top - 16 * k, 4 * k, 0, Math.PI * 2); ctx.fill(); }
     } else humo(cx + 6 * k, base - 10 * k, k, 9, '#3a3a3a');
     rotulo(`${d.icono} ${q.nombre}`, cx, base + 6 * dpr, q.rango === 'capital' ? 15 : 12, d.color);
-    rotulo(saqueada ? 'Saqueada · se rearma' : `${q.rango === 'capital' ? 'Capital' : q.rango === 'ciudad' ? 'Ciudad' : 'Puesto'} de la ${d.nombre} · ${'☠'.repeat(q.tier)}`, cx, base + (q.rango === 'capital' ? 22 : 20) * dpr, 11, saqueada ? '#aaa' : '#ff9a80');
+    rotulo(saqueada ? 'Saqueada · se rearma' : `${q.rango === 'capital' ? 'Capital' : q.rango === 'ciudad' ? 'Ciudad' : 'Puesto'} de la ${d.nombre} · ${'☠'.repeat(q.tier)} · ${fuerzaTxt(RN.guarnicion(q), RN.multTier(q.tier) * (q.rango === 'capital' && !GA.sellosRotos(estado.eco) ? 1.8 : 1))}`, cx, base + (q.rango === 'capital' ? 22 : 20) * dpr, 11, saqueada ? '#aaa' : '#ff9a80');
   } else {
     const t = (q.rango === 'capital' ? 7 : q.rango === 'ciudad' ? 5 : 3) * dpr;
     ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr);
@@ -17999,7 +18023,7 @@ function pintarEscenaSaga() {
   const pasos = e.lineas.length > 1 ? `<span class="cine-pts" aria-hidden="true">${e.lineas.map((_, i) => `<i class="${i < e.i ? 'si' : i === e.i ? 'ya' : ''}"></i>`).join('')}</span>` : '';
   // v0.99.435: a pantalla completa; el lienzo se conserva entre frase y frase (la escena no parpadea) y solo cambia el recuadro de abajo
   if (!d.querySelector('.saga-lam')) d.innerHTML = htmlCine(`<canvas class="saga-lam" width="${LSG.W}" height="${LSG.H}"></canvas>`, '');
-  d.querySelector('.cine-in')!.innerHTML = `${img ? `<img class="retr" src="${img}" alt="">` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}${pasos}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
+  d.querySelector('.cine-in')!.innerHTML = `${img ? `<div class="retr-c"><img class="retr" src="${img}" alt="">${globoHtml(emocionDe(l.t))}</div>` : ''}<div class="cine-cuerpo ${img ? '' : 'nar'}"><div class="sub">${esc(e.titulo)}${pasos}</div>${l && l.q !== 'nar' ? `<b class="quien">${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p>
     ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}><i class="op-n">${i + 1}</i><span>${esc(o.texto)}</span>${cuesta(o)}</button>`).join('') : `<div class="bot"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
   pintarLaminaSaga();
 }
@@ -18601,8 +18625,24 @@ async function empezarDeCero() {
   return true;
 }
 $('b-fin-nueva').addEventListener('click', () => { ($('b-fin-nueva') as HTMLButtonElement).disabled = true; void empezarDeCero().then((ok) => { if (!ok) ($('b-fin-nueva') as HTMLButtonElement).disabled = false; }); });
+/** v0.99.460 (D009): recados cortos entre horda y horda (juego/favores.ts) */
+function tickRecados(dt: number) {
+  const st = estado.favores, c = estado.ciudad; if (!c || enInicio || !(TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) return;
+  const r = RCD.tick(st, { era: E.eraDe(estado.eco), pob: estado.eco.poblacion, horda: hordaActiva || estado.final.asedio ? 0 : estado.mil.horda.proxima, ocupado: !!estado.peticiones.actual || !!estado.crisis.activa }, dt);
+  if (r) firmaBalance = ''; if (r === 'nuevo') { A.sonar('menu-abrir', 0.6); const a = st.actual!; if (balanceEnVecinos()) avisar(`${a.quien}, te pide un recado en Vecinos: «${RCD.DEF[a.tipo].texto(a.meta)}»`, ''); }
+}
+function recadoHecho(q: RCD.Recado) {
+  darPremio({ rec: { oro: q.oro }, items: [], xp: 12 * E.eraDe(estado.eco), rareza: 0 }); A.tintineo('mision'); JG.flotar(estado.rey.x, estado.rey.y - 2.4, `Recado hecho: +${q.oro} oro`, '#9bd25a', true);
+  avisar(`${q.quien}: «${RCD.DEF[q.tipo].gracias} ¡Gracias, Majestad!» +${q.oro} de oro.`, 'bien'); firmaBalance = ''; guardar();
+}
+function pideRecado(): PDE.Tarjeta | null {
+  const a = estado.favores.actual; if (!a) return null; const d = RCD.DEF[a.tipo], cs = { [a.tipo]: a.meta } as Coste;
+  return { id: 'recado', ico: '📜', nombre: a.quien, reloj: PT.reloj(a.t), f: a.t / RCD.PLAZO, nueva: a.t >= RCD.PLAZO - 0.5, cuerpo: `<p>«${d.texto(a.meta)}»</p>${d.entrega ? '' : `<div class="pt-dato">Llevas <b>${a.hecho} de ${a.meta}</b></div>`}`,
+    pie: `<span class="coste"><img src="${iconoRecurso.oro}" alt="oro">+${a.oro}</span>${d.entrega ? `<button class="mini primario" data-recado="1" ${E.puedePagar(estado.eco, cs) ? '' : 'disabled'}>Entregar ${costeHtml(cs)}</button>` : ''}` };
+}
 // v0.99.3 «Peticiones del pueblo»: un vecino viene a pedir algo concreto que la ciudad necesita, con plazo y premio
 function tickPeticiones(dt: number) {
+  tickRecados(dt);
   const st = estado.peticiones, c = estado.ciudad;
   if (!c || enInicio || !estado.desbloqueado['construir' as DB.IdPieza]) return;
   const r = PT.tick(st, estado.eco, dt);
@@ -18857,8 +18897,8 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const icoPide: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
-  const pet = PDE.tarjetas([pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(icoPide[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; }), petAbierta);
+  const icoPide: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', recado: 'pergamino', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
+  const pet = PDE.tarjetas([pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo(), pideRecado()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(icoPide[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; }), petAbierta);
   if (!avisoEsposa && pet.includes('data-esposa')) { avisoEsposa = true; if (balanceEnVecinos()) avisar('El Rey no tiene esposa: si muere, se acaba la partida. Mira Vecinos, «Tu ciudad pide».', 'mal'); }
   const prox = htmlProximo();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + edObjetivo() + pet + prox;
@@ -18905,6 +18945,10 @@ function clicBalance(e: Event) {
     return;
   }
   { const v = t.closest<HTMLElement>('[data-ver-ed]'), b = v && estado.eco.edificios.find((q) => q.id === Number(v.dataset.verEd)); if (b) { if (estado.modo === 'rey') cambiarModo('aerea'); cam.x = b.x; cam.y = b.y; seleccionar(b.id); return; } }
+  if (t.closest('[data-recado]') && estado.favores.actual) {
+    const a = estado.favores.actual, cs = { [a.tipo]: a.meta } as Coste; if (E.puedePagar(estado.eco, cs)) { E.pagar(estado.eco, cs); const q = RCD.cumplir(estado.favores); if (q) recadoHecho(q); balanceT = 0; pintarBalance(); }
+    return;
+  }
   if (t.closest('[data-sacos]') && estado.emerg.cal.riada) { // v0.99.459: la riada se para con sacos
     const coste = CAL.costeSacos(E.eraDe(estado.eco));
     if (E.puedePagar(estado.eco, coste)) { E.pagar(estado.eco, coste); estado.emerg.cal.sacos = true; avisar('Sacos puestos: la riada no se llevará nada.', 'bien'); A.sonar('construir'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); }
@@ -19792,7 +19836,7 @@ function bucle(ahora: number) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, cam.W, cam.H);
   }
   cam.x -= shx / cam.s; cam.y -= shy / cam.s;
-  hudRacha();
+  hudRacha(); hudAtaqueFuera();
   if (usaTercera()) proyectarTercera(); // v0.83
   if (ahora > tMini) { tMini = ahora + 110; dibujarMinimapa(); }
   cicloNube();
