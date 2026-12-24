@@ -4,8 +4,9 @@ import { LATON } from './latonia';
 import { ETERIA } from './eteria';
 import { BREA } from './brea';
 import { LEGION } from './legion';
+import { CORONA } from './corona';
 import type { Escena } from '../render/iso/modelo';
 
-const TODAS: Record<string, Record<string, (e: Escena) => void>> = { laton: LATON, eter: ETERIA, brea: BREA, ceniza: LEGION };
+const TODAS: Record<string, Record<string, (e: Escena) => void>> = { laton: LATON, eter: ETERIA, brea: BREA, ceniza: LEGION, corona: CORONA };
 export const PIEZAS_PROPIAS = ['c0', 'c1', 'c2', 'c3', 'c4', 'torre', 'torreon', 'castillo', 'taberna', 'templo', 'firma'];
 export const CIUDADES: Record<string, (e: Escena) => void> = Object.fromEntries(Object.entries(TODAS).flatMap(([r, l]) => Object.entries(l).map(([n, f]) => [r + '_' + n, f])));
