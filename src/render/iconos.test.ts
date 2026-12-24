@@ -12,7 +12,7 @@ describe('v0.99.6 iconos propios en pixel art', () => {
     }
   });
   it('todos los emojis llevan a un icono que existe', () => {
-    for (const [e, n] of Object.entries(IC._DE_EMOJI)) expect(IC._ARTE[n], e).toBeTruthy();
+    for (const [e, n] of Object.entries(IC._DE_EMOJI)) expect(IC._ARTE[n] ?? IC.ICONOS32[n], e).toBeTruthy();
     expect(Object.keys(IC._ARTE).length).toBeGreaterThanOrEqual(60);
   });
   it('detecta los emojis en un texto', () => {
@@ -33,7 +33,10 @@ describe('v0.99.264: sin emoticonos', () => {
 describe('v0.99.448: cada material tiene su icono', () => {
   it('todos tienen dibujo y ninguno lo comparte con otro', async () => {
     const { MATERIALES } = await import('../juego/confin'); const L = Object.values(MATERIALES).map((m) => IC._DE_EMOJI[m.icono]);
-    for (const n of L) expect(IC._ARTE[n]).toBeTruthy(); expect(new Set(L).size).toBe(L.length);
+    for (const n of L) expect(IC._ARTE[n] ?? IC.ICONOS32[n]).toBeTruthy(); expect(new Set(L).size).toBe(L.length);
   });
   it('en el lienzo no queda el signo privado', () => { expect(IC.quitarEmojis('+2 \uE100 éter')).toBe('+2 éter'); });
+});
+describe('v0.99.449: iconos finos de 32×32', () => {
+  it('cada uno es cuadrado (24 o 32) y usa sus colores', () => { for (const [n, [col, d]] of Object.entries(IC.ICONOS32)) { expect([576, 1024], n).toContain(d.length); for (const ch of d) expect(ch === '.' || parseInt(ch, 32) < col.length, n).toBe(true); } });
 });

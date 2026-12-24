@@ -134,6 +134,7 @@ const ARTE: Record<string, string[]> = {
 };
 /** Qué emoji va con qué icono. */
 const DE_EMOJI: Record<string, string> = {
+  '\uE120': 'mat_laton', '\uE121': 'mat_cristal', '\uE122': 'mat_ascua', '\uE123': 'mat_escarcha', '\uE124': 'mat_hueso_fosil', '\uE125': 'mat_polvo_aurora', '\uE126': 'mat_piel_lobo', '\uE127': 'mat_hierro_meteorico',
   // signos privados (no son emoticonos): los materiales no tienen un signo que sea solo suyo
   '\uE100': 'mat_eter', '\uE101': 'mat_brea', '\uE102': 'mat_sello', '\uE103': 'mat_coral', '\uE104': 'mat_pasta', '\uE105': 'mat_marfil', '\uE106': 'mat_plata', '\uE107': 'mat_zafiro', '\uE108': 'mat_sal', '\uE109': 'mat_lana', '\uE10A': 'mat_ambar', '\uE10B': 'mat_cuarzo', '\uE10C': 'mat_eterfrio', '\uE10D': 'mat_opalo', '\uE10E': 'mat_grasa', '\uE10F': 'mat_barba', '\uE110': 'mat_petroleo', '\uE111': 'mat_antracita', '\uE112': 'mat_cobre', '\uE113': 'mat_gas',
   '☄': 'cometa', '🌠': 'cometa', '🌑': 'luna', '🌙': 'creciente', '🐾': 'huella', '🐟': 'pez', '🐠': 'pez', '🎣': 'cana', '🔑': 'llave', '🗝': 'llave', '🧭': 'brujula', '🎪': 'carpa', '🦪': 'perla', '🐺': 'lobo',
@@ -149,16 +150,16 @@ const DE_EMOJI: Record<string, string> = {
   '❤': 'corazon', '💚': 'corazon', '💧': 'gota', '🛏': 'cama', '🍺': 'jarra', '🧺': 'cesta', '💤': 'zzz', '🙏': 'oracion', '⚡': 'rayo', '💵': 'dinero', '🧳': 'mochila', '🍽': 'pan', '🌸': 'planta',
 };
 const cache = new Map<string, string>();
-/** v0.99.449: iconos finos de 32×32 (los hace `scripts/arte/iconos_hoja.py --juego`): colores y, por casilla, el número de color (base 32; «.» = nada).
+/** v0.99.449: iconos finos: 32×32 los materiales y 24×24 los que van dentro de frases (los hace `scripts/arte/iconos_hoja.py --juego`): colores y, por casilla, el número de color (base 32; «.» = nada).
  *  Mandan sobre los de 12×12, que quedan para los que aún no tienen el suyo. */
 export const ICONOS32 = FINOS as unknown as Record<string, [string[], string]>;
 function lienzoFino([col, d]: [string[], string]): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d')!;
-  for (let i = 0; i < 1024; i++) if (d[i] !== '.') { g.fillStyle = '#' + col[parseInt(d[i], 32)]; g.fillRect(i & 31, i >> 5, 1, 1); }
+  const n = Math.sqrt(d.length), c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d')!;
+  for (let i = 0; i < d.length; i++) if (d[i] !== '.') { g.fillStyle = '#' + col[parseInt(d[i], 32)]; g.fillRect(i % n, Math.floor(i / n), 1, 1); }
   return c;
 }
 /** clase de la etiqueta <img>: los finos se ven algo más grandes */
-const clase = (n: string) => (ICONOS32[n] ? 'px-ico px-fino' : 'px-ico');
+const clase = (n: string) => (!ICONOS32[n] ? 'px-ico' : ICONOS32[n][1].length > 600 ? 'px-ico px-fino' : 'px-ico px-24');
 /** Dibuja el icono (canvas) a `escala` píxeles por píxel. */
 export function lienzoIcono(nombre: string, escala = 2): HTMLCanvasElement | null {
   const fino = ICONOS32[nombre]; if (fino) return lienzoFino(fino);
@@ -249,8 +250,8 @@ export function vigilar(raiz: HTMLElement = document.body) {
 export function pintarEmoji(ctx: CanvasRenderingContext2D, e: string, x: number, y: number, tam: number) {
   const c = iconoDeEmoji(e);
   if (!c) return; // v0.99.264: sin icono propio no se pinta nada (nada de emoticonos)
-  const fino = c.width === 32, t = fino ? Math.max(14, Math.round(tam * 1.15)) : Math.max(12, Math.round(tam / 12) * 12), suave = ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled = fino && t % 32 !== 0; // encogido sin suavizar se comería filas
+  const fino = c.width >= 24, t = fino ? Math.max(14, Math.round(tam * 1.15)) : Math.max(12, Math.round(tam / 12) * 12), suave = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = fino && t % c.width !== 0; // encogido sin suavizar se comería filas
   ctx.drawImage(c, Math.round(x - t / 2), Math.round(y - t / 2), t, t);
   ctx.imageSmoothingEnabled = suave;
 }

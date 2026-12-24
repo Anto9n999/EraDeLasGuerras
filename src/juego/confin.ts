@@ -12,32 +12,32 @@ export type IdMat = 'laton' | 'eter' | 'brea' | 'cristal' | 'ascua' | 'sello' | 
   // v0.99.254: coral del Poniente y la pasta que une los materiales del Confín
   | 'coral' | 'pasta_coral';
 export const MATERIALES: Record<IdMat, { nombre: string; icono: string; desc: string; de: string }> = {
-  laton: { nombre: 'Latón templado', icono: '⚙', desc: 'Aleación de las fundiciones de la Hegemonía. Engranajes que no se gastan.', de: 'Hegemonía de Latón · ratas de chatarra' },
+  laton: { nombre: 'Latón templado', icono: '\uE120', desc: 'Aleación de las fundiciones de la Hegemonía. Engranajes que no se gastan.', de: 'Hegemonía de Latón · ratas de chatarra' },
   eter: { nombre: 'Esencia de éter', icono: '\uE100', desc: 'Éter destilado en válvulas de vidrio. Brilla en la oscuridad.', de: 'Cónclave del Éter Velado · polillas arcanas' },
   brea: { nombre: 'Brea destilada', icono: '\uE101', desc: 'Aceite negro refinado: arde días enteros.', de: 'Señorío de la Brea · cienos de brea' },
-  cristal: { nombre: 'Cristal arcano', icono: '💎', desc: 'Cristal que guarda la magia. Afila, protege y calcula.', de: 'Cónclave y Corona · cangrejos de cristal' },
-  ascua: { nombre: 'Ascua eterna', icono: '🔥', desc: 'Brasa de la Legión que nunca se apaga.', de: 'Legión de Ceniza · salamandras de ceniza' },
+  cristal: { nombre: 'Cristal arcano', icono: '\uE121', desc: 'Cristal que guarda la magia. Afila, protege y calcula.', de: 'Cónclave y Corona · cangrejos de cristal' },
+  ascua: { nombre: 'Ascua eterna', icono: '\uE122', desc: 'Brasa de la Legión que nunca se apaga.', de: 'Legión de Ceniza · salamandras de ceniza' },
   sello: { nombre: 'Sello de la Corona', icono: '\uE102', desc: 'El sello de un gobernador del Confín. Solo lo tienen las capitales.', de: 'Capitales de los cinco reinos' },
   // v0.99.254: del Mar del Poniente (Z2)
   coral: { nombre: 'Coral vivo', icono: '\uE103', desc: 'Coral rosado de los arrecifes del Poniente. Molido en el Molino de coral da la pasta que une los materiales del Confín.', de: 'Islas salvajes, santuarios y aldeas costeras del Poniente' },
   pasta_coral: { nombre: 'Pasta de coral', icono: '\uE104', desc: 'Argamasa de coral molido y cal: lo único que une el latón, el éter, la brea y el cristal del Confín sin que se rajen. Imprescindible para los Ingenios y los últimos niveles del castillo.', de: 'Molino de coral (con coral del Poniente)' },
   // v0.99.151: materiales del norte (Z4)
   marfil: { nombre: 'Marfil de mamut', icono: '\uE105', desc: 'Colmillo de mamut o de morsa: no se astilla con el frío. Para los puestos avanzados y la armadura de escarcha.', de: 'Mamuts, morsas y los Clanes del Mamut (Z4)' },
-  escarcha: { nombre: 'Cristal de escarcha', icono: '❄', desc: 'Hielo que no se derrite nunca. Con él, la armadura climatizada aguanta las ventiscas.', de: 'Osos, lobos, el Trono de Escarcha y la Aurora (Z4)' },
+  escarcha: { nombre: 'Cristal de escarcha', icono: '\uE123', desc: 'Hielo que no se derrite nunca. Con él, la armadura climatizada aguanta las ventiscas.', de: 'Osos, lobos, el Trono de Escarcha y la Aurora (Z4)' },
   // v0.99.152: materiales de las colonias del norte (esenciales para la Z5)
   plata_glacial: { nombre: 'Plata glacial', icono: '\uE106', desc: 'Plata que no se ennegrece con el frío. Para la orfebrería y los espejos de señales.', de: 'Colonia del Trono de Escarcha (Z4)' },
   zafiro_hielo: { nombre: 'Zafiro de hielo', icono: '\uE107', desc: 'Piedra azul que guarda el frío dentro. Joyas y lentes.', de: 'Colonia del Trono de Escarcha (Z4)' },
   sal_nieve: { nombre: 'Sal de nieve', icono: '\uE108', desc: 'Sal fina que conserva la comida años. Provisiones para viajes largos.', de: 'Colonia del Trono de Escarcha (Z4)' },
   lana_mamut: { nombre: 'Lana de mamut', icono: '\uE109', desc: 'Lana larguísima y calentita. Abrigos, velas y mantas.', de: 'Colonia de los Clanes del Mamut (Z4)' },
   ambar_fosil: { nombre: 'Ámbar fósil', icono: '\uE10A', desc: 'Resina de árboles de otra era, a veces con un insecto dentro.', de: 'Colonia de los Clanes del Mamut (Z4)' },
-  hueso_fosil: { nombre: 'Hueso fósil', icono: '🦴', desc: 'Huesos de bestias antiguas convertidos en piedra: duros como el hierro.', de: 'Colonia de los Clanes del Mamut (Z4)' },
-  polvo_aurora: { nombre: 'Polvo de aurora', icono: '✨', desc: 'Brilla en verde en la oscuridad. Los sacerdotes lo recogen cuando cae la aurora.', de: 'Colonia de la Teocracia de la Aurora (Z4)' },
+  hueso_fosil: { nombre: 'Hueso fósil', icono: '\uE124', desc: 'Huesos de bestias antiguas convertidos en piedra: duros como el hierro.', de: 'Colonia de los Clanes del Mamut (Z4)' },
+  polvo_aurora: { nombre: 'Polvo de aurora', icono: '\uE125', desc: 'Brilla en verde en la oscuridad. Los sacerdotes lo recogen cuando cae la aurora.', de: 'Colonia de la Teocracia de la Aurora (Z4)' },
   cuarzo_boreal: { nombre: 'Cuarzo boreal', icono: '\uE10B', desc: 'Cristal que vibra con la aurora. Para relojes y aparatos de precisión.', de: 'Colonia de la Teocracia de la Aurora (Z4)' },
   eter_frio: { nombre: 'Éter frío', icono: '\uE10C', desc: 'Niebla que pesa menos que el aire. Llena los globos sin quemarse.', de: 'Colonia de la Teocracia de la Aurora (Z4)' },
   opalo_verde: { nombre: 'Ópalo verde', icono: '\uE10D', desc: 'Piedra con la aurora atrapada dentro. Muy valiosa.', de: 'Colonia de la Teocracia de la Aurora (Z4)' },
-  piel_lobo: { nombre: 'Piel de lobo blanco', icono: '🐺', desc: 'Piel blanca que esconde en la nieve. Capas y uniformes de invierno.', de: 'Colonia de la Horda del Colmillo Blanco (Z4)' },
+  piel_lobo: { nombre: 'Piel de lobo blanco', icono: '\uE126', desc: 'Piel blanca que esconde en la nieve. Capas y uniformes de invierno.', de: 'Colonia de la Horda del Colmillo Blanco (Z4)' },
   grasa_morsa: { nombre: 'Grasa de morsa', icono: '\uE10E', desc: 'Grasa que no se congela: engrasa las máquinas con el frío.', de: 'Colonia de la Horda del Colmillo Blanco (Z4)' },
-  hierro_meteorico: { nombre: 'Hierro meteórico', icono: '☄', desc: 'Hierro caído del cielo: el acero más duro del mundo.', de: 'Colonia de la Horda del Colmillo Blanco (Z4)' },
+  hierro_meteorico: { nombre: 'Hierro meteórico', icono: '\uE127', desc: 'Hierro caído del cielo: el acero más duro del mundo.', de: 'Colonia de la Horda del Colmillo Blanco (Z4)' },
   barba_ballena: { nombre: 'Barba de ballena', icono: '\uE10F', desc: 'Láminas flexibles y fuertes: muelles, ballestas y corsés.', de: 'Colonia de la Horda del Colmillo Blanco (Z4)' },
   petroleo: { nombre: 'Petróleo de dinosaurio', icono: '\uE110', desc: 'Lo que quedó de los dinosaurios de otra era, guardado bajo el hielo junto a los huesos fósiles que excavan los Clanes del Mamut. El combustible de los vehículos de la Z4.', de: 'Colonia de los Clanes del Mamut (Z4)' },
   antracita: { nombre: 'Antracita azul', icono: '\uE111', desc: 'Carbón durísimo que arde muchísimo más caliente.', de: 'Colonia de la Horda del Colmillo Blanco (Z4)' },
@@ -92,7 +92,7 @@ export type IdIng = 'engranajes' | 'blindaje' | 'golems_obreros' | 'lentes' | 'r
   | 'disciplina' | 'forja_ascuas' | 'estandarte' | 'relojero' | 'ingeniero_real' | 'corona';
 export interface DefIng { nombre: string; icono: string; rama: RamaIng; fila: number; desc: string; coste: Materiales; requiere?: IdIng[] }
 export const RAMAS_ING: { id: RamaIng; nombre: string; icono: string }[] = [
-  { id: 'laton', nombre: 'Latón', icono: '⚙' }, { id: 'eter', nombre: 'Éter', icono: '\uE100' }, { id: 'brea', nombre: 'Brea', icono: '\uE101' },
+  { id: 'laton', nombre: 'Latón', icono: '\uE120' }, { id: 'eter', nombre: 'Éter', icono: '\uE100' }, { id: 'brea', nombre: 'Brea', icono: '\uE101' },
   { id: 'ceniza', nombre: 'Ceniza', icono: '🔥' }, { id: 'corona', nombre: 'Corona', icono: '\uE102' },
 ];
 export const ING: Record<IdIng, DefIng> = {

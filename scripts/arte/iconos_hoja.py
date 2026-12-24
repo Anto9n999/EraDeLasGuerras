@@ -1,8 +1,9 @@
 """Iconos ico_*: crudo 256×256 con fondo blanco -> 32×32 sin fondo y con contorno. python iconos_hoja.py [--juego]"""
 import sys,glob,os,json,hashlib; import numpy as np; from PIL import Image,ImageDraw; from scipy.ndimage import label,binary_dilation,binary_erosion,binary_fill_holes
 from voto import voto
-N=32; HUECO={'ico_mat_laton'}
-def icono(i,N=N):
+N=32; HUECO={'ico_mat_laton','ico_engranaje','ico_llave','ico_candado','ico_abierto','ico_arco','ico_balanza','ico_copa','ico_cesta'}
+def icono(i,N=None):
+    N=N or (32 if '_mat_' in i else 24)   # los generales van dentro de frases: 24 exactos
     im=Image.open(f'crudo/{i}.png').convert('RGB'); A=np.asarray(im).astype(int); claro=(A.min(2)>226)&(A.max(2)-A.min(2)<18)
     L,_=label(claro); b=set(np.concatenate([L[0],L[-1],L[:,0],L[:,-1]]))-{0}; fondo=np.isin(L,list(b)); M=~fondo
     if i in HUECO: M=~claro   # agujeros que se ven por dentro (engranaje, llave…)
@@ -30,6 +31,4 @@ if __name__=='__main__':
             for q in a.reshape(-1,4): d+='.' if q[3]==0 else '0123456789abcdefghijklmnopqrstuv'[C.setdefault('%02x%02x%02x'%tuple(q[:3]),len(C))]
             J[i[4:]]=[list(C),d]
         N_={'mat_pasta_coral':'mat_pasta','mat_plata_glacial':'mat_plata','mat_zafiro_hielo':'mat_zafiro','mat_sal_nieve':'mat_sal','mat_lana_mamut':'mat_lana','mat_ambar_fosil':'mat_ambar','mat_cuarzo_boreal':'mat_cuarzo','mat_eter_frio':'mat_eterfrio','mat_opalo_verde':'mat_opalo','mat_grasa_morsa':'mat_grasa','mat_barba_ballena':'mat_barba','mat_cobre_glacial':'mat_cobre','mat_gas_grieta':'mat_gas'}
-        # los que usan un signo compartido con otras partes del juego: el dibujo fino sirve para todas
-        N_.update({'mat_laton':'engranaje','mat_cristal':'gema','mat_ascua':'fuego','mat_escarcha':'copo','mat_hueso_fosil':'hueso','mat_polvo_aurora':'destello','mat_piel_lobo':'lobo','mat_hierro_meteorico':'cometa'})
-        json.dump({N_.get(k,k):v for k,v in J.items() if N_.get(k,k) not in('fuego','destello','lobo','cometa','gema')},open(R,'w'),separators=(',',':')); print('al juego',len(J),os.path.getsize(R)//1024,'KB')
+        json.dump({N_.get(k,k):v for k,v in J.items()},open(R,'w'),separators=(',',':')); print('al juego',len(J),os.path.getsize(R)//1024,'KB')

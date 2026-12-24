@@ -21,7 +21,7 @@
 "marca:escamas"
 ],
 "vr": "c683a32e",
-"v": "8fbdf48f",
+"v": "3ec9992a",
 "vf": "5ebdb78a",
 "cols": 8,
 "figCols": 8,
@@ -345,8 +345,16 @@
 "padre:tabernera",
 "padre:tejedora",
 "padre:vizconde_minas",
+"saga:borrador",
+"saga:chaman",
+"saga:cinco",
+"saga:ilse",
 "saga:isaura",
 "saga:lastre",
+"saga:preso",
+"saga:rezongo",
+"saga:tadeo",
+"saga:vidente",
 "saga:viuda"
 ],
 "laminas": [

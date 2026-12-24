@@ -354,6 +354,7 @@ import * as UIC from './interfaz';
 import * as GJ from './interfaz/guiaJugador';
 import { tramoActual } from './juego/lineaTiempo';
 import './interfaz.css';
+import './hud.css';
 import * as CAV from './juego/colaAvisos';
 import * as PDI from './juego/pedidos';
 import * as MCO from './juego/menuConstruir';

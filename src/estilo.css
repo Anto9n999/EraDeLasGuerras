@@ -986,7 +986,8 @@ body.sin-anim #rec-pac.peligro { animation: none; }
 .mando-caja .form:disabled { opacity: 0.35; }
 .mando-caja .cp-acc { flex-wrap: wrap; gap: 4px; justify-content: flex-start; }
 /* v0.99.6: iconos pixel art propios en lugar de emojis */
-.px-ico.px-fino { width: 1.6em; height: 1.6em; image-rendering: auto; vertical-align: -0.42em; margin: -0.15em 0; }
+.px-ico.px-fino { width: 32px; height: 32px; image-rendering: pixelated; vertical-align: middle; margin: 1px 0; }
+.px-ico.px-24 { width: 24px; height: 24px; image-rendering: pixelated; vertical-align: middle; margin: -2px 0; }
 .px-ico { width: 1.2em; height: 1.2em; image-rendering: pixelated; vertical-align: -0.22em; display: inline-block; }
 /* v0.99.7: trazado pendiente de confirmar */
 #bt-plan { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; width: 100%; padding-top: 4px; border-top: 1px solid #a77a2c66; font-size: 13px; }

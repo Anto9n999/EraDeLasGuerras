@@ -46,7 +46,7 @@
 "seed": 5,
 "w": 256,
 "h": 256,
-"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: branch of pink coral with many round tips."
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: branch of pink coral with five thick rounded tips, light pink on the left side and dark magenta shading on the right side."
 },
 {
 "id": "ico_mat_pasta_coral",
@@ -95,7 +95,7 @@
 "seed": 5,
 "w": 256,
 "h": 256,
-"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: ball of thick brown wool yarn with a loose thread."
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: ball of light tan beige wool yarn, clearly visible curved threads wound around, one loose thread."
 },
 {
 "id": "ico_mat_ambar_fosil",
@@ -194,6 +194,678 @@
 "w": 256,
 "h": 256,
 "prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: blue gas flame coming out of a crack in a grey rock."
+},
+{
+"id": "ico_ojo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one open human eye with a blue iris."
+},
+{
+"id": "ico_lupa",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: magnifying glass with a brass rim and wooden handle."
+},
+{
+"id": "ico_espia",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: black hooded spy mask with two white eye slits."
+},
+{
+"id": "ico_camello",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: brown camel with one hump, side view."
+},
+{
+"id": "ico_manos",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: two hands shaking in agreement."
+},
+{
+"id": "ico_bocadillo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: white empty speech bubble with three dots."
+},
+{
+"id": "ico_ancla",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: dark iron ship anchor."
+},
+{
+"id": "ico_arbol",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one round leafy green tree with brown trunk."
+},
+{
+"id": "ico_sol",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: bright yellow sun with short rays."
+},
+{
+"id": "ico_pausa",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: two thick vertical golden bars, pause symbol."
+},
+{
+"id": "ico_alfiler",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: red map location pin."
+},
+{
+"id": "ico_espadas",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: two crossed steel swords with golden hilts."
+},
+{
+"id": "ico_check",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: thick green check mark."
+},
+{
+"id": "ico_cruz",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: thick red X mark."
+},
+{
+"id": "ico_pico",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: mining pickaxe with iron head and wooden handle."
+},
+{
+"id": "ico_escudo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round-bottom steel shield with a red emblem and golden rim."
+},
+{
+"id": "ico_fuego",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: orange and yellow campfire flame."
+},
+{
+"id": "ico_pergamino",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: rolled parchment scroll with red ribbon."
+},
+{
+"id": "ico_corona",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: golden royal crown with red and blue gems."
+},
+{
+"id": "ico_castillo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: small grey stone castle with two towers and a red flag."
+},
+{
+"id": "ico_cofre",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: wooden treasure chest with iron bands and golden lock."
+},
+{
+"id": "ico_obrero",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: yellow construction worker helmet."
+},
+{
+"id": "ico_calavera",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: white human skull, front view."
+},
+{
+"id": "ico_pan",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: golden loaf of bread."
+},
+{
+"id": "ico_candado",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: closed golden padlock."
+},
+{
+"id": "ico_abierto",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: open golden padlock with the shackle raised."
+},
+{
+"id": "ico_bolsa",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: brown leather money pouch tied with a cord, a gold coin in front."
+},
+{
+"id": "ico_moneda",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one big gold coin with a crown stamped."
+},
+{
+"id": "ico_caja",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: wooden crate."
+},
+{
+"id": "ico_tren",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: small steam locomotive, black and brass, side view."
+},
+{
+"id": "ico_daga",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: steel dagger with a leather grip, diagonal."
+},
+{
+"id": "ico_casa",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: small house with a red roof and one door."
+},
+{
+"id": "ico_casas",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: two small medieval houses with red and blue roofs."
+},
+{
+"id": "ico_contento",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round yellow smiling face."
+},
+{
+"id": "ico_neutral",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round yellow face with a straight mouth."
+},
+{
+"id": "ico_enfadado",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round red angry face."
+},
+{
+"id": "ico_estrella",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: five pointed golden star."
+},
+{
+"id": "ico_destello",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: four pointed yellow sparkle star."
+},
+{
+"id": "ico_libro",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: thick closed red book with golden corners."
+},
+{
+"id": "ico_trigo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: golden wheat ears tied together."
+},
+{
+"id": "ico_copa",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: golden trophy cup with two handles."
+},
+{
+"id": "ico_barco",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: wooden sailing ship with a white sail."
+},
+{
+"id": "ico_grua",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: wooden construction crane with a hook."
+},
+{
+"id": "ico_agujero",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round dark hole in brown ground with stones around."
+},
+{
+"id": "ico_arco",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: wooden longbow with an arrow."
+},
+{
+"id": "ico_engranaje",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: golden brass gear cogwheel with eight teeth and a round hole in the middle."
+},
+{
+"id": "ico_mapa",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: folded old treasure map with a red cross."
+},
+{
+"id": "ico_martillo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: blacksmith hammer with iron head and wooden handle."
+},
+{
+"id": "ico_explosion",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: orange and yellow comic explosion burst."
+},
+{
+"id": "ico_diana",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round red and white archery target with an arrow in the center."
+},
+{
+"id": "ico_hoja",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one green leaf with visible veins."
+},
+{
+"id": "ico_brazo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: strong flexed muscular arm."
+},
+{
+"id": "ico_dragon",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: green dragon head with horns, side view."
+},
+{
+"id": "ico_copo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: light blue snowflake."
+},
+{
+"id": "ico_carta",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: white envelope closed with a red wax seal."
+},
+{
+"id": "ico_paloma",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: white flying dove, side view."
+},
+{
+"id": "ico_pregunta",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: big golden question mark."
+},
+{
+"id": "ico_aviso",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: red triangle warning sign with a yellow exclamation mark."
+},
+{
+"id": "ico_bomba",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round black bomb with a burning fuse."
+},
+{
+"id": "ico_megafono",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: brass and red megaphone horn."
+},
+{
+"id": "ico_confeti",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: party popper cone with colorful confetti."
+},
+{
+"id": "ico_mochila",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: brown leather backpack."
+},
+{
+"id": "ico_tronco",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: stack of two cut wooden logs."
+},
+{
+"id": "ico_ladrillos",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: small stack of red bricks."
+},
+{
+"id": "ico_hacha",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: battle axe with a steel blade and wooden handle."
+},
+{
+"id": "ico_reloj",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: round brass clock with black hands."
+},
+{
+"id": "ico_roca",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: grey rock boulder."
+},
+{
+"id": "ico_balanza",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: golden balance scales."
+},
+{
+"id": "ico_puno",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: clenched fist, front view."
+},
+{
+"id": "ico_hueso",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one single white bone, diagonal."
+},
+{
+"id": "ico_bandera",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: red flag on a wooden pole."
+},
+{
+"id": "ico_carne",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: roasted meat leg on the bone."
+},
+{
+"id": "ico_gente",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: two people busts side by side, a man and a woman, simple."
+},
+{
+"id": "ico_gema",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one cut cyan diamond."
+},
+{
+"id": "ico_corazon",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: shiny red heart."
+},
+{
+"id": "ico_gota",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: one blue water drop."
+},
+{
+"id": "ico_cama",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: wooden bed with a red blanket and white pillow."
+},
+{
+"id": "ico_jarra",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: wooden beer mug with white foam."
+},
+{
+"id": "ico_cesta",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: wicker basket full of vegetables."
+},
+{
+"id": "ico_zzz",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: crescent moon with a sleeping cap, blue."
+},
+{
+"id": "ico_oracion",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: two hands together praying."
+},
+{
+"id": "ico_rayo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: yellow lightning bolt."
+},
+{
+"id": "ico_dinero",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: pile of gold coins."
+},
+{
+"id": "ico_planta",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: small green sprout with two leaves in soil."
+},
+{
+"id": "ico_fiesta",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: colorful party lantern."
+},
+{
+"id": "ico_cometa",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: meteor falling with an orange fire tail."
+},
+{
+"id": "ico_creciente",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: golden crescent moon."
+},
+{
+"id": "ico_luna",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: full pale moon with craters."
+},
+{
+"id": "ico_huella",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: brown animal paw print."
+},
+{
+"id": "ico_pez",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: silver blue fish, side view."
+},
+{
+"id": "ico_cana",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: wooden fishing rod with line and red float."
+},
+{
+"id": "ico_llave",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: old golden key."
+},
+{
+"id": "ico_brujula",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: brass compass with a red needle."
+},
+{
+"id": "ico_carpa",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: striped red and white camping tent."
+},
+{
+"id": "ico_perla",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: white pearl inside an open shell."
+},
+{
+"id": "ico_lobo",
+"seed": 5,
+"w": 256,
+"h": 256,
+"prompt": "Pixel art game inventory item icon, 32x32 sprite style, big chunky square pixels, limited palette, thick dark brown outline, clean cel shading with bright highlight from upper left, one single object filling the frame, centered, front view, plain flat solid pure white background, no shadow on the ground, no text, no letters. The object: grey wolf head, front view."
 },
 {
 "id": "sala_trono",
