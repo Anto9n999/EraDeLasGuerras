@@ -6,6 +6,11 @@ const c = { x: 0, y: 0, nivel: 1, radio: 14, nombre: 'P' } as unknown as E.Ciuda
 const casa = (e: E.Economia, x: number) => { const b = { id: e.sigId++, tipo: 'casa', x, y: 0, obra: 0, obraTotal: 1, nivel: 1, factor: 1 } as unknown as E.Edificio; e.edificios.push(b); return b; };
 describe('v0.99.415: a cubierto', () => {
   it('la alarma suena antes de que lleguen, no por algo lejano', () => { expect(RF.hayAlarma(c, [{ x: 25, y: 0 }])).toBe(true); expect(RF.hayAlarma(c, [{ x: 40, y: 0 }])).toBe(false); });
+  it('los guardias de un campamento cercano no dan la alarma; si entran en la ciudad, sí', () => {
+    const u = (x: number, o = {}) => ({ x, y: 0, bando: 'horda', ...o }), r = c.radio;
+    expect(RF.amenazan(c, [u(r + 8, { campamento: '1,1' })])).toEqual([]); expect(RF.amenazan(c, [u(r - 2, { campamento: '1,1' })]).length).toBe(1);
+    expect(RF.amenazan(c, [u(r + 8), u(r + 8, { bando: 'imperio', horda: true }), u(1, { bando: 'rey' })]).length).toBe(2);
+  });
   it('todos acaban dentro', () => {
     const g = [{ id: 1, x: 5, y: 0 }, { id: 2, x: -6, y: 3 }], d = new Set<number>();
     for (let i = 0; i < 80; i++) { AN.reponer(); RF.aCubierto(g, [{ x: 0, y: 0 }], 0.1, 3, () => true, d); }

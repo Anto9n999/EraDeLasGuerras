@@ -5,7 +5,7 @@ import type { Camara } from './mapa';
 import * as IC from './iconos';
 
 export interface Particula { x: number; y: number; vx: number; vy: number; g: number; vida: number; max: number; color: string; t: number; giro?: boolean }
-export interface Texto { x: number; y: number; vy: number; vida: number; max: number; texto: string; color: string; t: number; grande?: boolean }
+export interface Texto { x: number; y: number; vy: number; vida: number; max: number; texto: string; color: string; t: number; grande?: boolean; /** suma de oro del cartel «por descubrir» */ oro?: number; /** letra pequeña */ peque?: boolean }
 export interface Anillo { x: number; y: number; r: number; v: number; vida: number; max: number; color: string }
 
 export const estado = {
@@ -68,6 +68,16 @@ export function estallido(x: number, y: number, n: number, colores: string[], fu
     estado.particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (opc.arriba ?? 0), g: opc.g ?? 9, vida, max: vida, color: colores[i % colores.length], t: opc.t ?? 0.18, giro: opc.giro });
   }
 }
+/** «+14 madera» al lado de otro «+18 madera» que acaba de salir: se suman en uno (varios aserraderos juntos hacían un montón ilegible). */
+function sumar(x: number, y: number, texto: string, color: string): boolean {
+  const m = /^(.*?)\+(\d+)(\D*)$/.exec(texto); if (!m) return false;
+  for (const o of estado.textos) {
+    if (o.grande || o.color !== color || o.vida < o.max * 0.35 || Math.abs(o.x - x) > 4 || Math.abs(o.y - y) > 3) continue;
+    const q = /^(.*?)\+(\d+)(\D*)$/.exec(o.texto); if (!q || q[1] !== m[1] || q[3] !== m[3]) continue;
+    o.texto = `${m[1]}+${Number(q[2]) + Number(m[2])}${m[3]}`; o.vida = Math.min(o.max, o.vida + 0.25); return true;
+  }
+  return false;
+}
 /** Texto que sube y se desvanece («+5 🪵», «-12», «¡NIVEL 4!»). */
 export function flotar(x: number, y: number, texto: string, color = '#fff3c4', grande = false) {
   if (!ajustes.textos) return;
@@ -78,7 +88,8 @@ export function flotar(x: number, y: number, texto: string, color = '#fff3c4', g
     let cerca = 0, junto: (typeof estado.textos)[number] | null = null;
     for (const o of estado.textos) if (o.color === color && Math.abs(o.x - x) < 2.4 && Math.abs(o.y - y) < 2.4 && /^-\d+$/.test(o.texto)) { cerca++; if (o.vida > o.max * 0.45) junto = o; }
     if (junto && cerca >= 3) { junto.texto = `-${-Number(junto.texto) + Number(dano[1])}`; junto.vida = Math.min(junto.max, junto.vida + 0.15); return; }
-  } else if (texto.includes('RACHA')) { const o = estado.textos.find((q) => q.texto.includes('RACHA')); if (o) { o.texto = texto; o.color = color; o.x = x; o.y = y; o.vida = o.max; o.grande = grande; return; } }
+  } else if (!grande && sumar(x, y, texto, color)) return;
+  else if (texto.includes('RACHA')) { const o = estado.textos.find((q) => q.texto.includes('RACHA')); if (o) { o.texto = texto; o.color = color; o.x = x; o.y = y; o.vida = o.max; o.grande = grande; return; } }
   // los carteles grandes del mismo sitio salen de uno en uno: encimados no se lee ninguno
   if (grande) {
     const junto = (o: { x: number; y: number }) => Math.abs(o.x - x) < 9 && Math.abs(o.y - y) < 7;
@@ -88,9 +99,15 @@ export function flotar(x: number, y: number, texto: string, color = '#fff3c4', g
   if (estado.textos.length >= MAX_T) estado.textos.shift();
   // si hay otro texto justo ahí, se apila encima para que no se tapen
   let yy = y;
-  for (const o of estado.textos) if (Math.abs(o.x - x) < 1.2 && Math.abs(o.y - yy) < 0.5 && o.vida > o.max - 0.4) yy -= 0.55;
+  for (let v = 0, sube = true; sube && v < 6; v++) { sube = false; for (const o of estado.textos) if (Math.abs(o.x - x) < Math.max(1.2, (o.texto.length + texto.length) * 0.14) && Math.abs(o.y - yy) < 0.5 && o.vida > o.max - 0.6) { yy = o.y - 0.55; sube = true; } }
   const max = grande ? 2.2 : 1.1;
   estado.textos.push({ x: x + (Math.random() - 0.5) * 0.3, y: yy, vy: grande ? -0.6 : -1.6, vida: max, max, texto, color, t: 0, grande });
+}
+/** «+12 oro por descubrir»: uno solo a la vez (si ya hay uno, se suma a él) y, en plena pelea, pequeño y bien por encima de los golpes */
+export function flotarOro(x: number, y: number, oro: number, pelea: boolean) {
+  if (!ajustes.textos) return; const o = estado.textos.find((q) => q.oro !== undefined);
+  if (o) { o.oro! += oro; o.texto = `+${o.oro} oro por descubrir`; o.vida = o.max; o.vy = 0; if (pelea && !o.peque) { o.peque = true; o.y = Math.min(o.y, y - 2.8); } return; }
+  estado.textos.push({ x, y: pelea ? y - 2.8 : y, vy: -0.8, vida: 1.4, max: 1.4, texto: `+${oro} oro por descubrir`, color: '#f0d890', t: 0, grande: false, oro, peque: pelea });
 }
 export function anillo(x: number, y: number, color = '#f2c230', radio = 3, dur = 0.5) {
   if (!ajustes.particulas) return;
@@ -163,7 +180,7 @@ export function dibujar(ctx: CanvasRenderingContext2D, cam: Camara, aPantalla: (
   for (const t of E.textos) {
     if (lejos && !t.grande) continue;
     const [x, y] = aPantalla(cam, t.x, t.y);
-    const base = (t.grande ? 26 : Math.max(11, Math.min(18, 8 + s * 0.35))) * dpr, k = rebote(t.t);
+    const base = (t.grande ? 26 : t.peque ? 11 : Math.max(11, Math.min(18, 8 + s * 0.35))) * dpr, k = rebote(t.t);
     ctx.globalAlpha = Math.min(1, t.vida / 0.35);
     ctx.font = `bold ${Math.round(base * k)}px monospace`;
     ctx.lineWidth = (t.grande ? 5 : 3) * dpr; ctx.strokeStyle = '#1a1208';

@@ -76,15 +76,15 @@ export function efectos(k: Calamidades, c: Ciudad, ahora: number): { prod: numbe
   return { prod, animo, comida };
 }
 /** Filas del panel: icono, nombre, estado y qué hace falta para frenarla. */
-export function filas(k: Calamidades, c: Ciudad, ahora: number): { i: string; nombre: string; estado: string; prot: string }[] {
+export function filas(k: Calamidades, c: Ciudad, ahora: number): { i: string; nombre: string; estado: string; prot: string; /** dibujo */ ico: string; /** barra (0–1): lo protegida que está la ciudad o, si `mal`, lo grave que es */ v: number; mal?: boolean }[] {
   const p = (v: number) => Math.round(v * 100) + ' %';
   const en = (t: number) => (t > ahora ? `en curso (${Math.ceil((t - ahora) / 60000)} min)` : 'sin problema');
   return [
-    { i: '🗑', nombre: 'Basura', estado: `${Math.round(k.basura)} %`, prot: `Recogen ${limpieza(c)} personas · lavaderos, baños y vertederos` },
-    { i: '🌵', nombre: 'Sequía', estado: en(k.sequia), prot: `Protección ${p(prot.sequia(c))} · fuentes, parques, despensas, molinos` },
-    { i: '🐛', nombre: 'Plagas', estado: en(k.plaga), prot: `Protección ${p(prot.plaga(c))} · despensas, laboratorios, universidades` },
-    { i: '🌊', nombre: 'Inundación', estado: 'riesgo con lluvias', prot: `Protección ${p(prot.inundacion(c))} · diques, fosos, murallas, puertos` },
-    { i: '✊', nombre: 'Huelga', estado: en(k.huelga), prot: `Protección ${p(prot.huelga(c))} · policía, taberna, teatro, plaza` },
-    { i: '🥣', nombre: 'Mendigos', estado: `${Math.round(k.mendigos)}`, prot: `Ayudan a ${beneficencia(c)} · hospicios, posadas, templos, escuelas, taberna` },
+    { i: '🗑', nombre: 'Basura', ico: 'cesta', v: k.basura / 100, mal: true, estado: `${Math.round(k.basura)} %`, prot: `Recogen ${limpieza(c)} personas · lavaderos, baños y vertederos` },
+    { i: '🌵', nombre: 'Sequía', ico: 'sol', v: prot.sequia(c), estado: en(k.sequia), prot: `Protección ${p(prot.sequia(c))} · fuentes, parques, despensas, molinos` },
+    { i: '🐛', nombre: 'Plagas', ico: 'calavera', v: prot.plaga(c), estado: en(k.plaga), prot: `Protección ${p(prot.plaga(c))} · despensas, laboratorios, universidades` },
+    { i: '🌊', nombre: 'Inundación', ico: 'gota', v: prot.inundacion(c), estado: 'riesgo con lluvias', prot: `Protección ${p(prot.inundacion(c))} · diques, fosos, murallas, puertos` },
+    { i: '✊', nombre: 'Huelga', ico: 'puno', v: prot.huelga(c), estado: en(k.huelga), prot: `Protección ${p(prot.huelga(c))} · policía, taberna, teatro, plaza` },
+    { i: '🥣', nombre: 'Mendigos', ico: 'gente', v: k.mendigos / Math.max(1, k.mendigos + beneficencia(c)), mal: true, estado: `${Math.round(k.mendigos)}`, prot: `Ayudan a ${beneficencia(c)} · hospicios, posadas, templos, escuelas, taberna` },
   ];
 }

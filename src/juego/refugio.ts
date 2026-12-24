@@ -8,6 +8,10 @@ export interface Punto { x: number; y: number }
 /** desde cuántas casillas más allá del territorio suena la alarma */
 export const MARGEN_ALARMA = 14;
 export const hayAlarma = (c: Ciudad, malos: Punto[]) => malos.some((m) => Math.hypot(m.x - c.x, m.y - c.y) < c.radio + MARGEN_ALARMA);
+/** De los enemigos vivos, los que ponen en peligro la ciudad: los guardias de un campamento solo cuentan si han entrado en tu territorio
+ *  (quietos en su sitio dejaban la alarma puesta para siempre y nadie trabajaba). */
+export const amenazan = <T extends Punto & { bando: string; horda?: boolean; campamento?: string }>(c: Ciudad, us: T[]) =>
+  us.filter((u) => u.horda || (u.bando === 'horda' && (!u.campamento || Math.hypot(u.x - c.x, u.y - c.y) < c.radio)));
 /** a menos de esto te alcanzan por la calle */
 export const ALCANCE = 0.95;
 const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);

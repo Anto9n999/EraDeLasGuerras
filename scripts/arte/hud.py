@@ -66,8 +66,22 @@ def cinta():   # cinta roja de los títulos
         for x in range(k): i.putpixel((x,y),V); i.putpixel((n-1-x,y),V)
         i.putpixel((k,y),N); i.putpixel((n-1-k,y),N)
     i.save(f'{S}/cinta.png')
+def casilla(nom,fondo,som,luz,borde,remate=None):   # hueco de la mochila: borde de madera, fondo hundido; `remate`: esquinas de latón (la elegida)
+    n=20; i=lienzo(n,c=fondo); caja(i,0,0,n-1,n-1,N); bisel(i,1,1,n-2,n-2,borde[0],borde[1]); caja(i,2,2,n-3,n-3,N); bisel(i,3,3,n-4,n-4,som,luz)
+    quita(i,[(0,0)])
+    if remate: espejo(i,{(1,1):remate[1],(2,1):remate[1],(1,2):remate[1],(2,2):remate[0],(3,2):remate[0],(2,3):remate[0],(3,3):N},0)
+    i.save(f'{S}/{nom}.png')
+def barra():   # canal de las barras de progreso (el relleno lo pone el CSS por dentro)
+    n=10; i=lienzo(n,c=H('#2a1a11')); caja(i,0,0,n-1,n-1,N); bisel(i,1,1,n-2,n-2,W1,W3); caja(i,2,2,n-3,n-3,N); quita(i,[(0,0)]); i.save(f'{S}/barra.png')
+def rombo():   # remate de los títulos de apartado
+    i=lienzo(9,9)
+    for y in range(9):
+        k=4-abs(y-4)
+        for x in range(4-k,5+k): i.putpixel((x,y),N if x in(4-k,4+k) else B3 if x+y<8 else B1)
+    i.putpixel((4,4),B4); i.save(f'{S}/rombo.png')
 if __name__=='__main__':
     os.makedirs(S,exist_ok=True); marco('marco',P3,P1); marco('marco_osc',W0,N); marco('marco_chico',P3,P1,False)
     placa('placa',H('#2a1a11'),W1,N,(W3,W0)); placa('placa_clara',P2,H('#fdf6e0'),P0,(P0,P0))
     boton('boton',P0,P2,H('#fdf6e0'),H('#fffdf2')); boton('boton_mad',W0,W2,W3,H('#b07c48')); boton('boton_rojo',R0,R2,R3,H('#f08a5a')); boton('boton_rojo_h',R0,R1,R1,R1,True); boton('boton_lat',B0,B2,B3,B4)
     madera('madera',96,24,2,7); filete(); pergamino(); cinta()
+    casilla('casilla',H('#dcc798'),P0,P2,(W3,W1)); casilla('casilla_sel',H('#f7ecc8'),B2,H('#fffdf2'),(B3,B1),(B2,B4)); casilla('casilla_no',H('#cdb98e'),H('#bda678'),H('#d6c49c'),(W2,W1)); barra(); rombo()
