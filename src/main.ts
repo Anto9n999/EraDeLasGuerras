@@ -8840,7 +8840,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'aserradero') cuerpo += b.arboles ? panelArboles(b) : panelBosque(b); // v0.99.181
     if (b.obra <= 0 && b.tipo === 'plaza') cuerpo += (E.eraDe(eco) < 2 ? panelBiblioteca() : '') + panelPlaza(); // v0.99.188; v0.99.388: de la Tribal se sale aquí
     if (b.obra <= 0 && b.tipo === 'astillero') cuerpo += panelAstillero() + panelCuartel('astillero'); // v0.99.60
-    if (b.obra <= 0 && b.tipo === 'puerto') { const a = aguaParaZarpar(b.x, b.y); if (!a || Math.hypot(a.x - b.x, a.y - b.y) > 8) cuerpo += `<div class="pista">${textoZarpar(b.x, b.y)}</div>`; } // E045
+    if (b.obra <= 0 && b.tipo === 'puerto') { if (puertoDeRio(b.x, b.y)) cuerpo += '<div class="pista">Puerto de río: mete a tu Rey en el agua y pulsa E para zarpar. Al mar o a un lago se zarpa solo con entrar.</div>'; } // U004
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 2) cuerpo += panelCuartel('puerto'); // v0.99.21: tropas de mar desde la era 2
     if (b.obra <= 0 && b.tipo === 'puerto') { const m = MO.elegido('barco', E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada('barco', b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">⛵ Barco mercante: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo('barco')}</div>`; } // v0.99.54: modelos
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelTren(b); // v0.99.57: locomotora y vagones
@@ -9445,7 +9445,7 @@ function actualizar(dt: number) {
     if (hieloMalRey(nx, r.y)) { /* v0.99.152: la montura pesada no pisa el hielo */ } else if (pisa(nx, r.y) && !choca(nx, r.y)) r.x = nx; else if (!pisa(nx, r.y)) cambiarAguaTierra(nx, r.y);
     if (hieloMalRey(r.x, ny)) { /* idem */ } else if (pisa(r.x, ny) && !choca(r.x, ny)) r.y = ny; else if (!pisa(r.x, ny)) cambiarAguaTierra(r.x, ny);
     { const g = MZV.ladear(r.x, r.y, dx, dy); if (g) { const x = r.x + g[0] * vel * dt * 0.5, y = r.y + g[1] * vel * dt * 0.5; if (pisa(x, y) && !choca(x, y)) { r.x = x; r.y = y; } } } // en el castillo se pasa por las puertas sin tener que atinar
-    if (estado.modo === 'rey' && !nav && !vuelaR && !estado.logros.navegado && (!avisoPuertoT || performance.now() - avisoPuertoT > 30000) && M.tipoEn(r.x, r.y) === T.RIO && !hayPuente(r.x, r.y) && hayPuerto()) { avisoPuertoT = performance.now(); avisar(textoZarpar(r.x, r.y)); } // E045
+    if (!estado.logros.navegado && (!avisoPuertoT || performance.now() - avisoPuertoT > 60000) && enRioConPuerto()) { avisoPuertoT = performance.now(); avisar('Estás en el río: pulsa E para zarpar con tu barco.'); } // U004
     if (estado.modo === 'rey' && !nav && !vuelaR) { // v0.99.412: ¿empuja contra el borde de un acantilado?
       const fx = dx * vel * vn * dt - (r.x - antesX), fy = dy * vel * vn * dt - (r.y - antesY), libre = (x: number, y: number) => pisa(x, y) && !toca(x, y); // lo que la roca no le ha dejado avanzar
       if (Math.hypot(fx, fy) < vel * vn * dt * 0.5) bordeT = Math.max(0, bordeT - dt * 2);
@@ -12949,18 +12949,10 @@ function llenarBodega() {
   estado.eco.rec.comida -= paga; tr.viv = Math.min(cap, tr.viv + (coste ? (cap - tr.viv) * (paga / coste) : 0)); tr.hambre = 0;
   return `víveres para ${Math.floor(tr.viv / 3600)} h${gaviotaMar() ? ' (la bodega de la Gaviota es muy pequeña)' : cap >= VM.MAX_MAR ? ' (bodega de barco grande)' : ' (sin barco grande: máx. 6 h)'}`;
 }
-/** E045: los ríos se cruzan andando y desde ellos no se zarpa: el lago o el mar más cercano a un sitio (se guarda). */
-const aguasDe = new Map<string, { x: number; y: number } | null>();
-function aguaParaZarpar(x: number, y: number) {
-  const k = `${Math.floor(x / 16)},${Math.floor(y / 16)}`; let a = aguasDe.get(k); if (a !== undefined) return a;
-  a = null;
-  busca: for (let r = 2; r < 420; r += 6) for (let i = 0, n = Math.max(8, Math.ceil(r * 0.7)); i < n; i++) {
-    const g = (i / n) * Math.PI * 2, ax = x + Math.cos(g) * r, ay = y + Math.sin(g) * r, t = M.tipoEn(ax, ay);
-    if (t === T.LAGO || t === T.COSTA || t === T.PROFUNDO) { a = { x: ax, y: ay }; break busca; }
-  }
-  aguasDe.set(k, a); return a;
-}
-const textoZarpar = (x: number, y: number) => { const a = aguaParaZarpar(x, y); return `El río se cruza andando: para zarpar, ve con tu Rey al lago o al mar${a ? `. El agua más cercana está ${rumboA(a.x, a.y)}` : ''}.`; };
+/** v0.99.458 (U004): los ríos se cruzan andando, pero con un Puerto el Rey que está metido en el río puede zarpar desde ahí (E) */
+const enRioConPuerto = () => { const r = estado.rey; return estado.modo === 'rey' && !estado.mil.navegando && !monturaVuela() && M.tipoEn(r.x, r.y) === T.RIO && !hayPuente(r.x, r.y) && hayPuerto(); };
+/** ¿hay un río a mano de este puerto y ningún mar ni lago? */
+const puertoDeRio = (x: number, y: number) => { let rio = false; for (let j = -2; j <= 3; j++) for (let i = -2; i <= 3; i++) { const t = M.tipoEn(x + i, y + j); if (t === T.LAGO || t === T.COSTA || t === T.PROFUNDO) return false; rio ||= t === T.RIO; } return rio; };
 function cambiarAguaTierra(x: number, y: number) {
   const r = estado.rey, t = M.tipoEn(x, y);
   if (!estado.mil.navegando) {
@@ -18213,6 +18205,7 @@ function accion() {
   const presa = presaCerca();
   if (presa && intentarDomar(presa)) return; // v0.99.64: domesticar al antepasado salvaje del ganado
   if (presa) { atacarRey([presa.x - r.x, presa.y - 0.3 - r.y]); return; } // v0.97: se caza a espadazos
+  if (enRioConPuerto()) { cambiarAguaTierra(r.x, r.y); return; } // v0.99.458 (U004)
   if (aguaPesca()) { lanzarSedal(); return; } // v0.99.358
   { const q = vecinoDelRey(); if (q) return hablarVecino(q); }
   if (estado.eco.arreo?.length) { avisar('Llevas animales detrás: acércate a los corrales de tu granja ganadera para dejarlos.'); return; }
@@ -19592,6 +19585,7 @@ function pintarAccion() {
       if (n && C.huevosEn(m, n, RLJ.ahora()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
       else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (huecoSemilla()) t = `Plantar una semilla (E · te ${Math.floor(estado.eco.semillas!) === 1 ? 'queda 1' : `quedan ${Math.floor(estado.eco.semillas!)}`})`; else if (pr) t = sitioGanado(pr.id) ? `Capturar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E · ${GN.COMIDA_DOMAR} de comida)` : `🗡 Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
     }
+    if (!t && enRioConPuerto()) t = 'Zarpar por el río (E)';
     if (!t) {
       // v1.0: también las acciones nuevas, para poder jugar sin teclado
       const p = pasosCerca(12).find((x) => Math.hypot(x.x - r.x, x.y - r.y) < 6);
