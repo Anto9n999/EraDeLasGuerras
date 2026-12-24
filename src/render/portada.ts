@@ -64,3 +64,9 @@ export function animarPortada(cv: HTMLCanvasElement, panel: HTMLElement, vivo: (
   };
   requestAnimationFrame(paso);
 }
+/** La figura sin el aire de alrededor, para enseñarla grande a escala exacta. */
+export function recortada(c: HTMLCanvasElement): HTMLCanvasElement {
+  const w = c.width, h = c.height, d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data; let x0 = w, x1 = -1, y0 = h, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const o = document.createElement('canvas'); o.width = Math.max(1, x1 - x0 + 1); o.height = Math.max(1, y1 - y0 + 1); o.getContext('2d')!.drawImage(c, -x0, -y0); return o;
+}

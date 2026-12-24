@@ -739,7 +739,7 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
       u.vida = min;
       u.agotada = AGOTADA_S;
       u.rumbo = undefined;
-      sucesos.push({ tipo: 'agotada', texto: `¡${DEFU[u.tipo].nombre} agotado! Acércate con el Rey y pulsa E para capturarlo`, desde: { x: u.x, y: u.y }, especie: u.tipo as Especie });
+      sucesos.push({ tipo: 'agotada', texto: esHembra(u.tipo) ? `¡${DEFU[u.tipo].nombre} agotada! Acércate con el Rey y pulsa E para capturarla` : `¡${DEFU[u.tipo].nombre} agotado! Acércate con el Rey y pulsa E para capturarlo`, desde: { x: u.x, y: u.y }, especie: u.tipo as Especie });
       return;
     }
   }
@@ -771,7 +771,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   c.nidos ??= {};
   c.reyExtra ??= { vida: 0, ataque: 0 };
   const reyVivo = c.rey.muerto <= 0;
-  if (env.miasma && reyVivo) herirRey(c, (env.miasma * dt) / reduccionRey, sucesos, 'veneno'); // v0.99.18 (el miasma no lo para la piel de piedra)
+  if (env.miasma && reyVivo) herirRey(c, (env.miasma * dt) / reduccionRey, sucesos, 'veneno', undefined, true); // v0.99.18 (el miasma no lo para la piel de piedra)
   const moral0 = c.moral ?? MORAL_INICIAL;
   let moral = moral0, enCombate = false;
 
@@ -836,7 +836,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   }
   // --- v0.99.64: la Llama de llamas, solo en su claro, de una en una y de vez en cuando (siempre legendaria) ---
   if (env.tipoEn && rey.x > 32768) {
-    const gl = B.guaridaLlama(env.tipoEn);
+    const gl = B.guaridaLlama(env.tipoEn, 4); // a ratos: buscarlo de una vez paraba el juego
     if (gl && dist(gl, rey) < 70) {
       if (!c.arrasados.llama_pista && dist(gl, rey) < 70) { c.arrasados.llama_pista = 1; sucesos.push({ tipo: 'aviso', texto: '✨ Huele a éter quemado y el aire brilla en rosa, azul y morado… ¿Será este el Claro de las Llamas Rosas?' }); }
       if ((c.arrasados.zllama ?? 0) <= env.ahora && !c.unidades.some((u) => u.zona === 'llama')) {
@@ -1026,8 +1026,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const sigue = !!previo && !foco && hostiles(u.bando, previo) && dist(u, previo) < aggroU;
     if (sigue) { obj = previo; dObj = dist(u, previo!); pObj = vis!.p; }
     if (!sigue && aggroU > 0) for (let q = desdeX(u.x - aggroU - 1), fin = u.x + aggroU + 1; q < porX.length && xs[q] <= fin; q++) {
-      const e = porX[q];
-      if (!hostiles(u.bando, e)) continue;
+      const e = porX[q], ey = e.y - u.y;
+      if (ey >= aggroU || -ey >= aggroU || !hostiles(u.bando, e)) continue; // primero lo barato: por alto ya no llega
       const de = dist(u, e);
       if (de >= aggroU) continue;
       const de2 = DEFU[e.tipo];
@@ -1282,7 +1282,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           sucesos.push({ tipo: 'captura', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0 });
         } else {
           u.agotada = 0; u.calma = 0; u.vida = vidaMax(u) * 0.5;
-          sucesos.push({ tipo: 'escapa', texto: `¡El ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarlo.` });
+          sucesos.push({ tipo: 'escapa', texto: esHembra(u.tipo) ? `¡La ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarla.` : `¡El ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarlo.` });
         }
       }
     }
@@ -1351,8 +1351,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   for (let i = 0; i < fila.length; i++)
     for (let j = i + 1; j < fila.length; j++) {
       const a = fila[i], b = fila[j]; if (b.x - a.x > 1.6) break;
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-      const sep = a.tipo === 'triceratops' || b.tipo === 'triceratops' ? 1.1 : 0.75;
+      const dx = b.x - a.x, dy = b.y - a.y; if (dy >= 1.1 || dy <= -1.1) continue; // ni la mayor separación llega
+      const d = Math.hypot(dx, dy), sep = a.tipo === 'triceratops' || b.tipo === 'triceratops' ? 1.1 : 0.75;
       if (d > 0.001 && d < sep) {
         const p = (sep - d) / 2 / d;
         if (transitable(a.x - dx * p, a.y - dy * p)) { a.x -= dx * p; a.y -= dy * p; }
@@ -1516,12 +1516,15 @@ function campAncla(u: Unidad, camps: Campamento[]) {
   return camps.find((k) => k.clave === u.campamento) ?? null;
 }
 
-function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo', desde?: { x: number; y: number }) {
+/** Para los avisos: «la hidra», «la llama de llamas», «el raptor». */
+export const esHembra = (t: TipoU) => /a$/.test(DEFU[t].nombre.split(' ')[0]);
+
+function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo', desde?: { x: number; y: number }, continuo = false) {
   if (c.rey.muerto > 0) return;
   if (defensaRey && dmg > 0) { dmg = defensaRey(dmg, desde); if (dmg <= 0) return; }
   c.rey.vida -= dmg * reduccionRey * (1 - (resistRey?.[tipo] ?? 0)); // v0.99.65: la armadura para su tipo de daño
-  // los golpes retrasan la captura (no la cortan)
-  if (c.captura) c.captura.t = Math.min(CAPTURA_S, c.captura.t + 0.25);
+  // los golpes retrasan la captura (no la cortan); el daño continuo (miasma) no es un golpe: en cada fotograma la dejaba parada para siempre
+  if (c.captura && !continuo) c.captura.t = Math.min(CAPTURA_S, c.captura.t + 0.25);
   if (c.rey.vida <= 0) {
     c.rey.vida = vidaRey(c);
     c.rey.muerto = 8;

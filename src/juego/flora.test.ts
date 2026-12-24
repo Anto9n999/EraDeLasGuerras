@@ -5,6 +5,14 @@ import * as M from '../mundo/mundo';
 import { T } from '../mundo/mundo';
 
 describe('flora, objetos y pociones', () => {
+  it('los premios se cuentan en plural', () => {
+    expect(F.conCantidad('pocion_vida', 1)).toBe('1 poción de vida');
+    expect(F.conCantidad('pocion_vida', 2)).toBe('2 pociones de vida');
+    expect(F.conCantidad('pocion_vida_mayor', 3)).toBe('3 pociones de vida mayor');
+    expect(F.conCantidad('huevo', 2)).toBe('2 huevos');
+    expect(F.conCantidad('miel', 2)).toBe('2 miel');
+    expect((Object.keys(F.ITEMS) as F.IdItem[]).map((i) => F.conCantidad(i, 2)).filter((t) => /[áéíóú]\S*[ns]es\b|ss\b|undefined/.test(t) && !/^2 (líquenes)/.test(t))).toEqual([]);
+  });
   it('toda planta da un objeto que existe y que sirve para algo (receta, uso o mejora)', () => {
     const usados = new Set<string>();
     for (const r of F.RECETAS) for (const k of Object.keys(r.ingredientes)) usados.add(k);

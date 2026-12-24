@@ -47,7 +47,7 @@ const boton = (b: BotonCi, clase = '') => `<button class="ci-b ${clase}${b.activ
 function grupo(g: GrupoCi): string {
   if (g.botones.length === 1 && !g.extra) return boton(g.botones[0]);
   const ab = abierto === g.id;
-  return `<div class="ci-g${ab ? ' abierto' : ''}"><button class="ci-b${g.botones.some((b) => b.nuevo) ? ' nuevo' : ''}${ab || g.botones.some((b) => b.activo) ? ' activo' : ''}" data-ci-g="${g.id}" title="${attr(g.que)}"><img src="${g.ico}" alt=""><span>${g.nombre}</span></button>${ab ? `<div class="ci-lista"><h5>${g.nombre}</h5>${g.botones.map((b) => `<button class="ci-f${b.activo ? ' activo' : ''}${b.nuevo ? ' nuevo' : ''}" data-ci="${b.id}" title="${attr(b.ayuda || '')}"><img src="${b.ico}" alt=""><span>${b.nombre}</span>${b.tecla ? `<kbd>${b.tecla}</kbd>` : ''}</button>`).join('')}${g.extra ?? ''}</div>` : ''}</div>`;
+  return `<div class="ci-g${ab ? ' abierto' : ''}"><button class="ci-b${g.botones.some((b) => b.nuevo) ? ' nuevo' : ''}${ab || g.botones.some((b) => b.activo) ? ' activo' : ''}" data-ci-g="${g.id}"${ab ? '' : ` title="${attr(g.que)}"`}><img src="${g.ico}" alt=""><span>${g.nombre}</span></button>${ab ? `<div class="ci-lista"><h5>${g.nombre}</h5>${g.botones.map((b) => `<button class="ci-f${b.activo ? ' activo' : ''}${b.nuevo ? ' nuevo' : ''}" data-ci="${b.id}" title="${attr(b.ayuda || '')}"><img src="${b.ico}" alt=""><span>${b.nombre}</span>${b.tecla ? `<kbd>${b.tecla}</kbd>` : ''}</button>`).join('')}${g.extra ?? ''}</div>` : ''}</div>`;
 }
 export function pintar(v: VistaCi) {
   if (!A) return; ultima = v;
