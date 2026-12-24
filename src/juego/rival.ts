@@ -63,6 +63,11 @@ export function cae(r: Rival): boolean {
 /** El asalto termina sin que el Rival caiga (se retira con botín). */
 export function seRetira(r: Rival) {
   const tAct = r.reloj; r.ganadas++; r.rencor = Math.max(0, r.rencor - 10); r.fase = 'espera'; r.t = tAct + CADA_S; recordar(r, 'no pudiste conmigo'); }
+/** Cómo acaba su asalto: `salio` = se fue vivo (saqueó y huyó). Antes se adivinaba con la última vida vista (C006). */
+export function acaba(r: Rival, salio: boolean): 'gana' | 'preso' | 'huye' {
+  if (salio) { seRetira(r); return 'gana'; }
+  return cae(r) ? 'preso' : 'huye';
+}
 export function decidir(r: Rival, d: 'ejecutado' | 'perdonado' | 'desterrado') { r.final = d; r.fase = 'fin'; }
 /** Si ejecutaste al Rival, su heredero aparece al cabo de un tiempo. */
 export const heredero = (r: Rival, semilla: string): Rival | null => r.final === 'ejecutado' && r.gen < 3 ? nuevo(semilla, r.gen + 1, r.nombre) : null;

@@ -72,8 +72,8 @@ describe('imperios NPC', () => {
     expect(I.planOleada(e, { x: 1, y: 1 }, 0, 1).pospone).toBeGreaterThan(0);
     const f = I.nuevosImperios();
     let msg: string | null = null, n = 0;
-    while (!msg?.includes('tregua') && n++ < 30) msg = I.oleadaRepelida(f, 'draconis', 0);
-    expect(msg).toContain('tregua');
+    while (!f.draconis.treguaHasta && n++ < 30) msg = I.oleadaRepelida(f, 'draconis', 0);
+    expect(msg).toContain('tregua de 30'); expect(n).toBe(I.RECHAZOS_TREGUA); const g = I.nuevosImperios(); I.oleadaTriunfa(g, 'draconis'); expect(g.draconis.poder).toBe(90); for (let i = 0; i < 9; i++) I.oleadaTriunfa(g, 'draconis'); expect(g.draconis.poder).toBe(56);
     expect(f.draconis.treguaHasta).toBeGreaterThan(0);
     const pl = I.planOleada({ ...f, ceniza: { ...f.ceniza, pacto: 'paz' }, tormenta: { ...f.tormenta, pacto: 'paz' } }, { x: 1, y: 1 }, 1000, 1);
     expect(pl.pospone).toBeGreaterThan(0);

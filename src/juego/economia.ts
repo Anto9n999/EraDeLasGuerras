@@ -68,9 +68,9 @@ export interface DefEra { nombre: string; lema: string; coste: Coste; castillo: 
 export const ERAS: DefEra[] = [
   { nombre: 'Era Tribal', lema: 'Lanzas, hondas y raptores.', coste: {}, castillo: 1 },
   { nombre: 'Era del Hierro', lema: 'Espadas, ballestas y herrerías.', coste: { madera: 700, piedra: 650, oro: 500 }, castillo: 3, requiere: 'plaza' },
-  { nombre: 'Era del Vapor', lema: 'Mosquetes, autómatas y forjas de vapor.', coste: { madera: 800, piedra: 900, hierro: 400, oro: 1200 }, castillo: 6, requiere: 'herreria' },
-  { nombre: 'Era Industrial', lema: 'Fusiles, fábricas y tanques de vapor.', coste: { madera: 1200, piedra: 1400, hierro: 900, oro: 2500 }, castillo: 9, requiere: 'forja' },
-  { nombre: 'Era del Éter', lema: 'Dirigibles de guerra y dragones mecánicos.', coste: { piedra: 1500, hierro: 1200, acero: 300, oro: 5000 }, castillo: 12, requiere: 'fabrica' },
+  { nombre: 'Era del Vapor', lema: 'Mosquetes, autómatas y forjas de vapor.', coste: { madera: 800, piedra: 900, hierro: 400, oro: 2500 }, castillo: 6, requiere: 'herreria' },
+  { nombre: 'Era Industrial', lema: 'Fusiles, fábricas y tanques de vapor.', coste: { madera: 1200, piedra: 1400, hierro: 900, oro: 8000 }, castillo: 9, requiere: 'forja' },
+  { nombre: 'Era del Éter', lema: 'Dirigibles de guerra y dragones mecánicos.', coste: { piedra: 1500, hierro: 1200, acero: 300, oro: 20000 }, castillo: 12, requiere: 'fabrica' },
 ];
 export const eraDe = (e: Economia) => e.era ?? 1;
 /** Motivo por el que aún no se puede pasar a la siguiente era (o null si se puede). */
@@ -188,15 +188,15 @@ export const DEF: Record<TipoEd, DefEd> = {
   },
   cantera: {
     nombre: 'Cantera', desc: 'Extrae piedra. Necesita colinas o montañas cerca.', coste: { madera: 60 }, obra: 16, trabajadores: 5,
-    produce: { r: 'piedra', porMin: 28, terreno: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE], radio: 4, modo: 'cerca' },
+    produce: { r: 'piedra', porMin: 32, terreno: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE], radio: 4, modo: 'cerca' },
   },
   mina: {
     nombre: 'Mina de hierro', desc: 'Extrae hierro. Necesita montañas o tierra volcánica cerca.', coste: { madera: 80, piedra: 40 }, obra: 22, trabajadores: 6,
     produce: { r: 'hierro', porMin: 16, terreno: [T.MONTANA, T.ALTA_MONTANA, T.CUMBRE, T.VOLCAN, T.COLINA], radio: 4, modo: 'cerca' },
   },
-  almacen: { nombre: 'Almacén', desc: 'Guarda 400 más de cada recurso. El castillo guarda poco: cuando se llena, los transportistas esperan y se deja de producir.', coste: { madera: 80, piedra: 40 }, obra: 15, trabajadores: 2, almacen: 400 },
+  almacen: { nombre: 'Almacén', desc: 'Guarda 400 más de cada recurso. El castillo guarda poco: cuando se llena, los transportistas esperan y se deja de producir.', coste: { madera: 60, piedra: 30 }, obra: 15, trabajadores: 2, almacen: 400 },
   mercado: { nombre: 'Mercado', desc: 'Compra y vende recursos a cambio de oro.', coste: { madera: 100, piedra: 60 }, obra: 18, trabajadores: 3 },
-  cuartel: { nombre: 'Cuartel', desc: 'Entrena lanceros, honderos y jinetes de raptor. Cada soldado es un vecino menos y come 0,3 de comida/min.', coste: { madera: 100, piedra: 60 }, obra: 25, trabajadores: 4 },
+  cuartel: { nombre: 'Cuartel', desc: 'Entrena lanceros, honderos y jinetes de raptor. Cada soldado sale de tus vecinos (su casa queda libre para otro) y come 0,3 de comida/min.', coste: { madera: 100, piedra: 60 }, obra: 25, trabajadores: 4 },
   torre: { nombre: 'Torre de vigía', desc: 'Dispara a los enemigos que entran en tu territorio.', coste: { madera: 40, piedra: 70 }, obra: 18, trabajadores: 2 },
   criadero: { nombre: 'Criadero de reptiles', desc: 'Corral para tus bestias: +4 plazas por nivel. Las parejas de la misma especie ponen huevos. Desde aquí se montan y se mandan al ejército.', coste: { madera: 120, piedra: 60, oro: 40 }, obra: 20, trabajadores: 3 },
   incubadora: { nombre: 'Incubadora de vapor', desc: 'Empolla huevos de bestia (90 s). Cada nivel añade un hueco y sube la probabilidad de crías raras y legendarias.', coste: { madera: 80, piedra: 100, hierro: 20 }, obra: 22, trabajadores: 2 },
@@ -399,8 +399,8 @@ export const CASTILLO: NivelCastillo[] = [
   { radio: 24, vivienda: 20, coste: { madera: 450, piedra: 350, comida: 200, oro: 150 }, era: 1, req: { casas: 5, ed: ['aserradero', 'cantera'] } },
   { radio: 26, vivienda: 26, coste: { madera: 600, piedra: 600, hierro: 120, oro: 300 }, era: 2, req: { casas: 7, ed: ['mercado', 'almacen', 'biblioteca'] } },
   { radio: 29, vivienda: 32, coste: { piedra: 900, hierro: 280, comida: 300, oro: 500 }, era: 2, req: { casas: 9, ed: ['cuartel', 'torre', 'herreria'] } },
-  { radio: 32, vivienda: 40, coste: { piedra: 1300, hierro: 500, madera: 800, oro: 900 }, era: 2, req: { casas: 11, ed: ['fundicion', 'muralla', 'embajada'] } },
-  { radio: 34, vivienda: 48, coste: { hierro: 700, carbon: 300, cobre: 200, oro: 1400 }, era: 3, req: { casas: 13, ed: ['mina_carbon', 'mina_cobre', 'forja'] } },
+  { radio: 32, vivienda: 40, coste: { piedra: 1300, hierro: 500, madera: 800, oro: 900 }, era: 2, req: { casas: 11, ed: ['fundicion', 'muralla'] } },
+  { radio: 34, vivienda: 48, coste: { hierro: 700, carbon: 300, cobre: 200, oro: 1400 }, era: 3, req: { casas: 13, ed: ['mina_carbon', 'mina_cobre', 'forja', 'embajada'] } },
   { radio: 37, vivienda: 56, coste: { hierro: 800, carbon: 500, cobre: 400, laton: 100, oro: 1800 }, era: 3, req: { casas: 15, ed: ['latoneria', 'taller', 'banos'] } },
   { radio: 39, vivienda: 66, coste: { piedra: 1500, carbon: 700, cobre: 600, laton: 300, oro: 2400 }, era: 3, req: { casas: 17, ed: ['tesla', 'universidad', 'canon'] } },
   { radio: 42, vivienda: 76, coste: { hierro: 1500, carbon: 1000, laton: 500, oro: 3200 }, era: 4, req: { casas: 19, ed: ['fabrica', 'banco', 'estacion'] } },
@@ -415,19 +415,26 @@ export const tierCastillo = (nivel: number) => Math.min(3, 1 + Math.floor((nivel
 
 /** segundos entre un vecino nuevo y el siguiente: la aldea crece despacio (118 s) y, cuanta más gente, más atrae, sin saltos (mínimo 17 s). v0.99.458: un 40 % más lento (pedido del usuario); va junto con las hordas, los hitos y ritmo.ts: no tocar uno solo.
  *  Baja en curva para que la Era del Hierro no pase volando: los hitos de arbolSaber.ts están calculados con esto. */
+/** v0.99.458 (D007): a una ciudad contenta la gente llega hasta un 25 % antes; con el ánimo por los suelos, más tarde */
+export const animoLlegada = (animo: number) => 1.25 - 0.5 * animo / 100;
+/** v0.99.458 (D004): desde la Era del Hierro los soldados cobran y los servicios se mantienen (oro por minuto) */
+export const DE_SERVICIO = new Set<TipoEd>(['bomberos', 'comisaria', 'hospital', 'herbolario', 'cuerpo_guardia', 'escuela', 'biblioteca', 'ayuntamiento', 'teatro']);
+export function gastosOro(e: Economia) { const era = eraDe(e); if (era < 2) return 0; let n = 0; for (const b of e.edificios) if (activo(b) && DE_SERVICIO.has(b.tipo)) n++; return era * (n + 0.5 * (e.soldados ?? 0)); }
 export const ritmoLlegada = (pob: number) => Math.min(118, 17 + 101 * Math.exp((20 - pob) / 130));
 const segundosPob = [0, 0, 0, 0, 0];
 /** segundos que tarda una ciudad que no se para en llegar a esos vecinos */
 export function segundosHasta(pob: number) { const n = Math.max(4, Math.floor(pob)); for (let p = segundosPob.length; p <= n; p++) segundosPob.push(segundosPob[p - 1] + ritmoLlegada(p - 1)); return segundosPob[n]; }
+/** v0.99.460 (D005): lo que tarda en llegar el siguiente vecino; los soldados cuentan, así que tener ejército no frena la ciudad */
+export const esperaVecino = (e: Economia) => ritmoLlegada(e.poblacion + Math.min(e.poblacion, e.soldados ?? 0));
 export function nuevaEconomia(): Economia {
-  return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
+  return { rec: { comida: 200, madera: 350, piedra: 200, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
 }
 
 // ---------------- Cálculos ----------------
 export const multNivel = (n: number) => 1 + 0.6 * (n - 1);
 export function costeMejora(tipo: TipoEd, nivel: number): Coste {
   const c: Coste = {};
-  for (const r of RECURSOS) if (DEF[tipo].coste[r]) c[r] = Math.round(DEF[tipo].coste[r]! * Math.pow(1.8, nivel));
+  for (const r of RECURSOS) if (DEF[tipo].coste[r]) c[r] = Math.round(DEF[tipo].coste[r]! * Math.pow(1.6, nivel));
   return c;
 }
 /** Segundos de obra para mejorar a `nivel`. */
@@ -927,6 +934,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
     else if (b.tipo === 'bloque_pisos') t.oro -= 2 * b.nivel;
   }
   if (t.oro > 0) t.oro *= (1 + IND.bonoUnicas(e.indUnicas, 'oro')) * IND.multRopa({ rec: e.rec as Record<string, number>, merc: e.merc }); // v0.99.304: ropa y fábricas únicas
+  t.oro -= gastosOro(e);
   return t;
 }
 
@@ -976,8 +984,10 @@ export function animoVivienda(e: Economia) {
   }
   return cap ? Math.round(suma / cap) : 0;
 }
+/** v0.99.458 (D004): sin oro para los sueldos hay malestar, pero nada más: basta con volver a tener algo guardado */
+export const sinPaga = (e: Economia) => (e.rec.oro ?? 0) < 1 && gastosOro(e) > 0;
 export function felicidad(e: Economia) {
-  let f = 80 - 2 * contaminacion(e) + animoVivienda(e);
+  let f = 80 - 2 * contaminacion(e) + animoVivienda(e) - (sinPaga(e) ? 8 : 0);
   for (const b of e.edificios) if (activo(b)) { f += b.tipo === 'teatro' ? 6 * bonoTeatro(eraDe(e)) * b.nivel : b.tipo === 'parque' ? 7 * valorEra('parque', eraDe(e)) * b.nivel : (b.tipo === 'plaza' || b.tipo === 'templo' || b.tipo === 'taberna' || b.tipo === 'banos') ? (ALEGRIA[b.tipo] ?? 0) * valorEra(b.tipo, eraDe(e)) * b.nivel : b.tipo === 'estatua' ? valorEra('estatua', eraDe(e)) * b.nivel : (ALEGRIA[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'reloj') f += 15; if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) f -= ALEGRIA.banos! * b.nivel; }
   f += IND.bonoUnicas(e.indUnicas, 'animo') + IND.animoMuebles({ rec: e.rec as Record<string, number>, merc: e.merc }, e.poblacion) + (e.ajusteAnimo ?? 0) + evAnimo - (sinLena(e) ? 22 : 0) + HB.felicidad(e) + LU.animoLuces(e) + IG.felicidad(e) + AR.ef(e, 'felicidad') + AZ.ef(e, 'felicidad'); // v0.99.10: Carisma del Rey; v0.99.11: calles iluminadas
   return Math.max(0, Math.min(100, Math.round(f)));
@@ -1081,10 +1091,10 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   } else if (e.sinCrecer) { // v0.99.33: epidemia: no llega nadie
     e.crece = 0;
   } else if (e.poblacion < viv - HOG.perdon(e) && e.rec.comida > 5 && felicidad(e) >= 30) {
-    if (e.crece >= ritmoLlegada(e.poblacion)) { e.crece = 0; if (HOG.naceNino(e, viv)) e.ninos!++; e.poblacion++; }
+    if (e.crece >= esperaVecino(e) * animoLlegada(felicidad(e))) { e.crece = 0; if (HOG.naceNino(e, viv)) e.ninos!++; e.poblacion++; }
   } else if (!e.adapta && e.poblacion >= viv && e.poblacion < viv + Math.max(2, Math.ceil(viv * 0.15)) && e.rec.comida > 20 && felicidad(e) >= 50) {
     // v0.99.4: si la ciudad atrae, llega gente aunque no haya casa (duerme a la puerta del castillo: pueblo.ts)
-    if (e.crece >= 1.5 * ritmoLlegada(e.poblacion)) { e.crece = 0; e.poblacion++; avisos.push('🧳 Ha llegado una familia nueva pero no tiene casa: duerme a la puerta del castillo.'); }
+    if (e.crece >= 1.5 * esperaVecino(e)) { e.crece = 0; e.poblacion++; avisos.push('🧳 Ha llegado una familia nueva pero no tiene casa: duerme a la puerta del castillo.'); }
   } else if (e.poblacion > viv + Math.max(2, Math.ceil(viv * 0.15))) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion--; }
   } else e.crece = 0;
@@ -1095,8 +1105,10 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
 /** Precio en oro de 1 unidad en el mercado (comprar); vender da la mitad. */
 export const PRECIO: Record<Recurso, number> = { comida: 1, madera: 1, piedra: 1.5, hierro: 3, carbon: 2, cobre: 3, laton: 6, acero: 7, eter: 12, oro: 1 };
 /** Oro que cuesta (comprar) o que da (vender) `cantidad` de `r` con la cotización `factor` (mercado global). */
+/** v0.99.458 (D010): por muchos bonos que se junten, nunca se vende más caro de lo que se compra */
+export const VENTA_MAX = 0.85;
 export const precioMercado = (e: Economia, r: Recurso, cantidad: number, comprar: boolean, factor = 1) =>
-  Math.max(1, Math.ceil(PRECIO[r] * factor * cantidad * (comprar ? 1 : TC.ventaMercado(e) + bonoVentaMercado(eraDe(e)))));
+  Math.max(1, Math.ceil(PRECIO[r] * factor * cantidad * (comprar ? 1 : Math.min(VENTA_MAX, TC.ventaMercado(e) + bonoVentaMercado(eraDe(e))))));
 /** `factor` = cotización del mercado global (src/juego/mercado.ts); 1 = precio base. */
 export function comerciar(e: Economia, ciudad: Ciudad, r: Recurso, cantidad: number, comprar: boolean, factor = 1) {
   if (r === 'oro') return false;

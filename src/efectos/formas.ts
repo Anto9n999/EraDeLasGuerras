@@ -17,6 +17,12 @@ const giroA = (d: number) => ((((d + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 
 export interface Tajo { forma: FormaGolpe; alcance: number; min: number; ancho: number; /** hacia dónde mira, en el mapa (radianes) */ dir: number; espejo: boolean; gesto: GestoArma; /** calidad 0..5 */ cal: number; /** tonos del arma */ R: Rampa; /** tonos del remate: elemento o rareza */ E: Rampa; hayElem?: boolean; /** elemento del arma: adorna el filo */ elem?: Elem }
 
+/** hasta dónde llega la punta del arma en la mano (casillas): de ahí nace la media luna */
+export const PUNTA = 0.7;
+/** cuándo pasa el arma por el punto `u` del barrido */
+const salida = (u: number) => 0.5 * (1 - Math.sqrt(1 - lim(u)));
+/** a qué distancia va el filo en el punto `u` del barrido (0 = donde empieza, 1 = donde acaba): sale de la punta del arma y se abre hasta el alcance */
+export const radioFilo = (al: number, min: number, u: number, p: number) => { const de = Math.min(al, Math.max(PUNTA, min)); return de + (al - de) * sale(lim((p - salida(u)) / 0.42)); };
 /** la media luna: barrido por el suelo real del golpe (lo que se ve es lo que alcanza) */
 function mediaLuna(t: Trama, V: Vista, a: Tajo, p: number, o: { half: number; R: Rampa; grueso: number; tonos: number; radio: number; corona: number; E: Rampa; atras: number; alto?: number; banda?: number }) {
   const inv = aSuelo(V), cab = lim(p / 0.5), h = sale(cab), cola = lim((p - 0.18 - o.atras) / 0.8) ** 1.4, alto = o.alto ?? PECHO, s = a.espejo ? -1 : 1, b: Borde = a.gesto.borde, R = o.R, ciclo = o.half >= 3;
@@ -26,11 +32,11 @@ function mediaLuna(t: Trama, V: Vista, a: Tajo, p: number, o: { half: number; R:
     const [gx, gy] = inv(x, y + alto), r2 = gx * gx + gy * gy; if (r2 > rM || r2 < rm) return 0; const r = Math.sqrt(r2); if (gx * dx + gy * dy < cm * r) return 0;
     let an = giroA(Math.atan2(gy, gx) - a.dir) * s; if (ciclo && an < -Math.PI) an += TAU; const d = an + o.half; if (d < C || d > H) return 0;
     const v = (d - C) / (H - C + 1e-6), pq = Math.min(1, (H - d) * r / Math.max(px * 3.5, o.grueso * (larga ? 2 : 0.85))), punta = larga ? pq ** 1.7 : pq * (2 - pq), per = Math.sin(Math.min(1, v * 1.12) * Math.PI * 0.5) ** 1.3 * Math.sqrt(punta); // fina en la cola, gorda junto al filo; las vueltas enteras y los tajos gordos acaban en punta larga
-    let R0 = o.radio, w = o.grueso * per * lim(1.25 - p * 0.7, 0.3, 1);
+    let R0 = radioFilo(o.radio, a.min, d / arco, p), w = o.grueso * per * lim(1.25 - p * 0.7, 0.3, 1);
     const an10 = d * r / px;
     if (b === 'dientes') R0 -= Math.abs(((an10 / 6) % 1) - 0.5) * 0.17; else if (b === 'viento') w *= 0.86 + 0.14 * Math.sin(an10 * 0.35); else if (b === 'vapor') R0 -= (azar(Math.floor(an10 / 5), 3) * 0.13); else if (b === 'gancho') w *= 0.65 + 0.75 * v * v; else if (b === 'estrella') w *= 0.7 + (v > 0.75 ? 0.75 : 0);
     if (o.corona && r > R0) { const q = (r - R0) / (o.corona * per * (0.45 + 0.75 * Math.abs(Math.sin(an10 * 0.42 + p * 9)) * (0.6 + 0.4 * azar(Math.floor(an10 / 3), Math.floor(p * 13))))); if (q < 1) return TE[q < 0.35 ? 3 : q < 0.72 ? 2 : 1]; }
-    if (r > R0) return 0; const q = (R0 - r) / Math.max(1e-4, w); if (q > 1) return 0;
+    if (r > R0) return 0; const q = (R0 - r) / Math.max(1e-4, w); if (q > 1) { const e = (p - salida(d / arco)) / 0.2; return !o.atras && e < 1 && r > 0.28 && Math.floor(r / px / 1.5) % 4 === 0 && cuaja(x & 255, y & 255, 1.25 - e) ? -TR[r > R0 * 0.62 ? 3 : 2] : 0; } // recién cortado, unas rayas de velocidad unen el filo con la mano
     const u = q;
     if (b === 'eslabones' && v < 0.78 && q > 0.3 && Math.floor(an10 / 3) % 2) return 0;
     const viejo = 1.5 * v + 0.35 - q * 0.45 + (p < 0.5 ? 0.4 : 0); if (!cuaja(x & 255, y & 255, viejo)) return 0;
@@ -40,7 +46,7 @@ function mediaLuna(t: Trama, V: Vista, a: Tajo, p: number, o: { half: number; R:
 /** cada elemento adorna el filo a su manera: no solo cambia el color */
 function filo(t: Trama, V: Vista, a: Tajo, p: number, half: number, i: number) {
   const s = a.espejo ? -1 : 1, h = sale(lim(p / 0.5)), c = lim((p - 0.18) / 0.8) ** 1.4, n = Math.round((5 + a.cal * 1.4) * Math.min(1.6, half)), E = a.E, k0 = 0.55 + a.cal * 0.13; if (p > 0.92) return;
-  const en = (u: number, d: number): [number, number] => { const an = a.dir + s * (-half + u * half * 2), [x, y] = proy(V, Math.cos(an) * d, Math.sin(an) * d); return [x, y - PECHO]; };
+  const en = (u: number, d: number): [number, number] => { const an = a.dir + s * (-half + u * half * 2), D = d - a.alcance + radioFilo(a.alcance, a.min, u, p), [x, y] = proy(V, Math.cos(an) * D, Math.sin(an) * D); return [x, y - PECHO]; };
   if (a.elem === 'rayo') { const m = 3 + (a.cal >> 1); for (let k = 0; k < m; k++) { const u = c + (h - c) * (k + 0.3) / m, w = Math.min(h, u + 0.17), [x, y] = en(u, a.alcance * (0.92 + 0.12 * azar(k, i >> 1))), [X, Y] = en(w, a.alcance * (0.8 + 0.3 * azar(k, (i >> 1) + 5))); quebrado(t, x, y, X, Y, k + (i >> 1) * 7, E, a.cal > 3 ? 1 : 0, a.cal > 1 ? 1 : 0, 0.3); } return; }
   for (let k = 0; k < n; k++) { const u = (k + 0.5) / n; if (u > h || u < c - 0.12) continue; const v = lim((h - u) * 1.4 + p * 0.5), z = azar(k, 21), [x, y] = en(u, a.alcance), [X, Y] = en(u, a.alcance + (0.16 + 0.2 * z) * k0), dx = X - x, dy = Y - y;
     switch (a.elem) {
@@ -113,7 +119,7 @@ export function tajo(V: Vista, a: Tajo, p: number, i = 0): Trama {
       const half = a.forma === 'giro' ? Math.PI : Math.min(2.6, Math.acos(lim(a.ancho, -0.9, 0.95)) + 0.12), gr = Math.min(al * 0.62, Q.grueso * g.peso * 0.95), co = Q.corona + (g.borde === 'llamas' ? 0.2 : 0) + (g.borde === 'chispas' && a.cal > 1 ? 0.05 : 0);
       for (let e = Q.eco; e > 0; e--) mediaLuna(t, V, a, p - e * 0.09, { half, R: E, grueso: gr * 0.55, tonos: 3, radio: al * (0.98 - e * 0.2), corona: 0, E, atras: 0.05, alto: PECHO - e * 1.5 });
       const nh = g.hojas; for (let e = nh - 1; e >= 0; e--) mediaLuna(t, V, a, p - e * 0.035, { half: half * (1 - e * 0.06), R, grueso: nh > 1 ? Math.max(0.17, gr * 0.62) : gr, tonos: nh > 1 ? Math.min(3, suave) : suave, radio: al * (0.98 - e * (nh > 3 ? 0.17 : 0.24)), corona: e ? 0 : co, E, atras: 0, banda: [0, 0.24, 0.4, 0.34, 0.3, 0.3][a.cal] });
-      const pt = a.dir + s * (-half + sale(lim(p / 0.5)) * half * 2), [hx, hy] = proy(V, Math.cos(pt) * al * 0.94, Math.sin(pt) * al * 0.94);
+      const pt = a.dir + s * (-half + sale(lim(p / 0.5)) * half * 2), rh = radioFilo(al * 0.96, a.min, sale(lim(p / 0.5)), p), [hx, hy] = proy(V, Math.cos(pt) * rh, Math.sin(pt) * rh);
       if (a.elem) filo(t, V, a, p, half, i);
       if (Q.destello && p < 0.62) destello(t, hx, hy - PECHO, Math.round(Q.destello * (p < 0.4 ? 1 : 0.6)), E);
       if (Q.chispas) for (let k = 0; k < Q.chispas; k++) { const f = (k + azar(k, 4)) / Q.chispas, q = (p - f * 0.42) / 0.5; if (q <= 0 || q >= 1) continue; const an = a.dir + s * (-half + f * half * 2), d = al * (0.92 + 0.4 * q), [X, Y] = proy(V, Math.cos(an) * d, Math.sin(an) * d), yy = Y - PECHO - Math.sin(q * 3) * 5 * azar(k, 6); t.p(X, yy, tono(q < 0.45 ? E[4] : q < 0.75 ? E[3] : E[2])); if (q < 0.5 && k % 2) { t.p(X + 1, yy, tono(E[3])); t.p(X, yy + 1, tono(E[3])); } }
