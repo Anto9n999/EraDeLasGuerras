@@ -6416,7 +6416,7 @@ function vencidoDeClan(a: Unidad) {
   if (HO.anotar(estado.cronica, v.i)) {
     const n = HO.conocidos(estado.cronica);
     avisar(`📖 Nuevo en tu bestiario de hordas: ${v.nombre} (${n}/100).${n % 10 === 0 ? ' ¡Sigue así!' : ''}`, 'bien');
-    if (HO.clanesCompletos(estado.cronica) && PAPELES_DE_CLAN_COMPLETO(v)) { avisar(`🏆 Has vencido a los 10 guerreros del clan ${v.clan.nombre}. Te llevas un cofre épico.`, 'bien'); abrirCofreAnim(DR.premioCofre(2, tierAhora(), Math.random), `Clan ${v.clan.nombre} vencido`); }
+    if (HO.clanesCompletos(estado.cronica) && PAPELES_DE_CLAN_COMPLETO(v)) { avisar(`🏆 Has vencido a los 10 guerreros del clan ${v.clan.nombre}. Te llevas un cofre épico.`, 'bien'); abrirCofreAnim(DR.premioCofre(2, tierAhora(), Math.random), `Los 10 guerreros del clan ${v.clan.nombre}`); }
   }
   if (v.papel.id === 'caudillo') {
     soltarCofre(a.x, a.y, HO.rarezaCaudillo(estado.mil.horda.oleada, estado.cronica.racha) as DR.Rareza, 'caudillo');
@@ -13679,7 +13679,7 @@ function actualizarCombate(dt: number) {
       if (Object.keys(t).length) { avisar(`🦴 Trofeos de ${C.DEFU[s.especie].nombre.toLowerCase()}: ${(Object.entries(t) as [FL.IdItem, number][]).map(([id, n]) => `${n} ${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre.toLowerCase()}`).join(', ')}.`); firmaMochila = ''; }
       continue;
     }
-    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) { hechoSoc({ t: 'matar' }); DIO.abatir(estado.panteon, s.bajas ?? 0); encargo('abatir', s.bajas ?? 0); } ganarXp(Math.round((s.xp ?? 0) * JG.multRacha(JG.racha.n))); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); bajasComarca(s.bajas ?? 0); continue; }
+    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) { hechoSoc({ t: 'matar' }); DIO.abatir(estado.panteon, s.bajas ?? 0); encargo('abatir', s.bajas ?? 0); } ganarXp(Math.round((s.xp ?? 0) * JG.multRacha(JG.racha.n))); estado.logros.abatidos += s.bajas ?? 0; estado.logros.jefes += s.jefes ?? 0; hazana('abatido', s.bajas ?? 0); bajasComarca(s.bajas ?? 0); continue; }
     if (s.tipo === 'jefe' || s.tipo === 'ruina') {
       if (s.desde) soltarCofre(s.desde.x, s.desde.y, DR.rarezaCofre(s.tipo, 1, Math.random()), s.tipo);
       if (s.tipo === 'jefe' && red.enLinea) { red.enviar({ tipo: 'jefe-muerto', texto: '', datos: [s.clave] }); vidaJefeAvisada.delete(s.clave!); jefeCompartido.delete(s.clave!); }
@@ -18781,7 +18781,7 @@ function mostrarVictoria() {
 function finalHtml(): string {
   const fi = estado.final, req = FN.requisitos(fotoFinal());
   let cuerpo: string;
-  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString()}. La guerra ha terminado.</p><div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
+  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString('es')}. La guerra ha terminado.</p><div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
   else if (fi.asedio) cuerpo = `<p>🏰 <b>Asedio en marcha</b> · fase ${fi.asedio.fase + 1} de 3: ${FN.FASES[fi.asedio.fase].nombre}.${fi.asedio.lanzada ? '' : ` Llegan en ${Math.ceil(fi.asedio.espera)} s.`}</p>`;
   else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p>${fi.ultimo ? ((x) => `<p><b>El último asedio se perdió.</b> ${x.causa}</p><ul class="as-consejos">${x.consejos.map((t) => `<li>${t}</li>`).join('')}</ul>`)(FN.explicar(fi.ultimo)) : ''}<div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
   else cuerpo = req.map((r) => `<div class="dato">${r.hecho ? '✅' : '⬜'} ${r.texto} <small>(${r.prog})</small></div>`).join('') +
