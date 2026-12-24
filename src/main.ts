@@ -18679,7 +18679,7 @@ function htmlConsejo(): string {
   const castigo = Object.keys(pl.castigo).length ? ` · si sale mal pierdes además ${costeHtml(pl.castigo).replace(/ falta/g, '')}` : '';
   return `<div class="peticion"><div class="pt-cab"><b>${d.icono} ${d.nombre} (${d.cargo})</b><span>⏳ ${PT.reloj(p.queda)}</span></div><p>«${pl.texto} Yo diría que sale bien ${Math.round(d.dice * 100)} de cada 100 veces.»</p>` +
     (estado.conciencia.buenos + estado.conciencia.malos ? `<p class="sub"><i>Y una cosa más: «${CNC.voz('consejero', estado.conciencia.valor, (estado.conciencia.buenos + estado.conciencia.malos) % 7 / 7)}»</i></p>` : '') +
-    `<p class="sub">Cuesta ${costeHtml(pl.coste)} → gana ${costeHtml(pl.premio).replace(/ falta/g, '')}${castigo}. Su historial: ${f === null ? 'aún no le conoces' : `${h.aciertos} aciertos y ${h.fallos} fallos (${Math.round(f * 100)} %)`}.</p>` +
+    `<p class="sub">Cuesta ${costeHtml(pl.coste)} → gana ${costeHtml(pl.premio).replace(/ falta/g, '')}${castigo}. Su historial: ${f === null ? 'aún no le conoces' : `${h.aciertos} ${h.aciertos === 1 ? 'acierto' : 'aciertos'} y ${h.fallos} ${h.fallos === 1 ? 'fallo' : 'fallos'} (${Math.round(f * 100)} %)`}.</p>` +
     `<div class="pt-pie"><button class="mini" data-consejo="no">Ignorar</button><button class="mini primario" data-consejo="si" ${puede ? '' : 'disabled'}>✔ Adelante</button></div>` +
     `<i class="barra"><i style="width:${Math.round((p.queda / CJ.VALIDA_S) * 100)}%"></i></i></div>`;
 }
