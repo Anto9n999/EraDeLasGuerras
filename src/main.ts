@@ -6404,7 +6404,7 @@ function atacarRey(hacia?: [number, number] | null) {
   }
   const ang = estado.mil.rey.angulo ?? 0, n = n0 + (!g || g.forma !== 'disparo' ? espadazoFauna(Math.cos(ang), Math.sin(ang)) : 0); // v0.97: también caza
   armaRey = 'espada'; armaReyT = performance.now();
-  FX.golpeRey({ rey: r, ang, pieza: pz, golpe: gg ?? GOLPE_BASE, efectos: esp ? esp.efectos : pz?.efectos, espejo: ladoTajo < 0, fuerte: estado.modo === 'rey' && golpeN === 2 && !disparo && !vara, clase: esp ? estado.clase.actual! : undefined });
+  FX.golpeRey({ rey: r, ang, pieza: pz, golpe: gg ?? GOLPE_BASE, efectos: esp ? esp.efectos : pz?.efectos, espejo: ladoTajo < 0, fuerte: estado.modo === 'rey' && golpeN === 2 && !disparo && !vara, clase: esp ? estado.clase.actual! : undefined, reliquia: reliquiaFX() });
   if (C.criticos) FX.criticos(C.criticos, estado.mil.unidades.map((u) => (antesJ.get(u.id)?.vida ?? u.vida) - u.vida).filter((d) => d > 0));
   if (pz) { A.armaFamilia(SA.familia(pz.tipo), SA.timbre(pz.material), n > 0, C.criticos > 0); if (C.criticos) JG.flotar(r.x, r.y - 2, '¡CRÍTICO!', '#ffd040'); } // v0.99.77: cada arma y material suena a lo suyo
   else A.sonar(n ? 'golpe' : 'clic', n ? 0.9 : 0.5);
@@ -18312,6 +18312,7 @@ function dibujarProyectiles() {
   ctx.fillStyle = '#5a3a22'; for (const p of estado.mil.proyectiles) { const f = Math.min(1, p.t / p.dur), [x, y] = aPantalla(cam, p.x + (p.tx - p.x) * f, p.y + (p.ty - p.y) * f); ctx.fillRect(Math.round(x - dpr), Math.round(y - dpr), 2 * dpr, 2 * dpr); } // de muy lejos, un punto
 }
 /** EFECTOS DE COMBATE (src/efectos): se pintan en la capa de pantalla, así que ni las casillas de los personajes ni los trozos de mapa los cortan */
+const reliquiaFX = () => { const a = estado.armasMaz.rey ? AM.ARMA_MAZ[estado.armasMaz.rey] : null; return a ? { tipo: a.tipo, calidad: a.calidad } : null; };
 const altosFX = new Map<string, number>();
 function altoFX(u: Unidad): number { const k = u.tipo + (u.rareza ?? '') + '/' + (u.var ?? ''); let a = altosFX.get(k); if (a === undefined) { try { a = alS(sprUnidad(u, 'reposo', 0)); } catch { a = 16; } altosFX.set(k, a); } return a * (u.tipo === 'jefe' ? 1.5 : ESCALA_BESTIA[u.tipo] ?? 1) * (HO.variante(u.var)?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1); }
 function efectosCombate(dt: number) {
@@ -18321,7 +18322,9 @@ function efectosCombate(dt: number) {
   FX.tic(dt, estado.mil, r, pz);
   if (va && estado.modo === 'rey' && cadaRato('cercaFX', () => estado.mil.unidades.some((u) => Math.abs(u.x - r.x) < 7 && Math.abs(u.y - r.y) < 7 && C.hostiles('rey', u)))) { // hay pelea: el próximo golpe se va dibujando ya
     const g = pz?.golpe ?? GOLPE_BASE, [vx, vy] = g.forma === 'disparo' ? miraRey : apuntar(miraRey, g.alcance).v, fuerte = comboT > 0 && comboN === 1 && g.forma !== 'disparo' && !RPG.esVara(pz?.tipo);
-    FX.prepara({ rey: r, ang: Math.atan2(vy, vx), pieza: pz, golpe: fuerte ? { ...g, alcance: g.alcance * 1.12 } : g, efectos: pz?.efectos, espejo: ladoTajo > 0, fuerte });
+    const cl = CLR.listo(estado.clase) ? estado.clase.actual! : undefined;
+    if (cl) FX.prepara({ rey: r, ang: Math.atan2(vy, vx), golpe: CLR.CLASES[cl].especial.golpe, espejo: false, fuerte: false, clase: cl });
+    else FX.prepara({ rey: r, ang: Math.atan2(vy, vx), reliquia: reliquiaFX(), pieza: pz, golpe: fuerte ? { ...g, alcance: g.alcance * 1.12 } : g, efectos: pz?.efectos, espejo: ladoTajo > 0, fuerte });
   }
 }
 /** Flecha en el borde de la pantalla hacia la horda cuando no se ve. */

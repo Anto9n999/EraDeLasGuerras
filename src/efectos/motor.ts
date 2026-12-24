@@ -8,6 +8,7 @@ import type { Golpe, EfectoArma } from '../juego/armasGuerra';
 import type { PiezaRey } from '../juego/arsenalRey';
 import { PIEZA_REY, COLOR_RAREZA_ARS, colorMat } from '../juego/arsenalRey';
 import type { IdEstado } from '../juego/estadosAlterados';
+import type { TipoArmaMaz } from '../juego/armasMazmorra';
 import type { IdClase } from '../juego/clasesRey';
 import { ATAQUES, familiaDe, type IdAtaque } from '../juego/ataquesJefe';
 import * as HO from '../juego/hordas';
@@ -24,16 +25,16 @@ const PRIO = { tropa: 0, golpe: 1, jefe: 2, rey: 3 } as const;
 /** tope de efectos vivos a la vez, y de los corrientes (los del Rey y los jefes siempre entran) */
 export const TOPE = 96, TOPE_TROPA = 44, TOPE_AURAS = 40;
 /** milisegundos por fotograma para dibujar imágenes nuevas de los efectos corrientes */
-const MS_NUEVOS = 5;
+const MS_NUEVOS = 4;
 
 // ---------------- Dibujos guardados ----------------
 interface Foto { c: HTMLCanvasElement | null; x: number; y: number; n: number }
 const fotos = new Map<string, Foto>(); let puntos = 0, msAhora = 0; const MAX_PUNTOS = 8e6;
 const cuenta = { fotogramas: 0, msPintar: 0, msNuevos: 0, msAntes: 0, nuevos: 0, maxVivos: 0, maxMs: 0 };
 /** un fotograma ya dibujado (o recién hecho). Sin permiso para hacer nuevos y sin guardar: null */
-function foto(clave: string, hacer: () => Trama, siempre: boolean): Foto | null {
+function foto(clave: string, hacer: () => Trama, siempre: boolean, tope = MS_NUEVOS): Foto | null {
   const q = fotos.get(clave); if (q) { fotos.delete(clave); fotos.set(clave, q); return q; }
-  if (!siempre && msAhora > MS_NUEVOS) return null;
+  if (!siempre && msAhora > tope) return null;
   const t0 = performance.now(), t = hacer().ajusta(), f: Foto = { c: null, x: t.x0, y: t.y0, n: t.w * t.h };
   if (t.puntos()) { const c = document.createElement('canvas'); c.width = t.w; c.height = t.h; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(t.d.buffer as ArrayBuffer, 0, t.w * t.h * 4), t.w, t.h), 0, 0); f.c = c; }
   fotos.set(clave, f); puntos += f.n; for (const [k, v] of fotos) { if (puntos <= MAX_PUNTOS || k === clave) break; fotos.delete(k); puntos -= v.n; }
@@ -45,7 +46,7 @@ interface Vivo { x: number; y: number; /** se mueve con esto */ con?: P2; /** p�
 const vivos: Vivo[] = [];
 let V: F.Vista = { ...F.VISTA_PLANA }, claveV = '', ver: Pantalla | null = null;
 const q16 = (a: number) => ((Math.round((a / Math.PI) * 8) % 16) + 16) % 16, de16 = (n: number) => (n * Math.PI) / 8;
-const semilla = () => Math.floor(Math.random() * 3);
+const semilla = (n = 2) => Math.floor(Math.random() * n);
 
 function lanza(e: Omit<Vivo, 't' | 'sube' | 'suelo'> & { sube?: number; suelo?: boolean; espera?: number }) {
   if (vivos.length >= TOPE || (e.prio === PRIO.tropa && vivos.length >= TOPE_TROPA)) { let peor = -1; for (let i = 0; i < vivos.length; i++) if (vivos[i].prio < e.prio && (peor < 0 || vivos[i].prio < vivos[peor].prio)) peor = i; if (peor < 0) return; vivos.splice(peor, 1); }
@@ -68,37 +69,37 @@ function perfil(u: Unidad): T.Perfil {
 const esJefe = (u: Unidad) => u.tipo === 'jefe' || !!u.nombre || !!u.jusados || !!u.jcast || /^jefe_|^rey_|reina_/.test(u.tipo) || HO.variante(u.var)?.papel.id === 'caudillo';
 
 // ---------------- El Rey ----------------
-export interface GolpeDelRey { rey: P2; ang: number; pieza?: PiezaRey; golpe: Golpe; efectos?: readonly EfectoArma[]; espejo: boolean; /** tercer golpe del combo */ fuerte: boolean; clase?: IdClase }
-let ultimo: { cal: number; efectos: readonly EfectoArma[]; ang: number; umbral: number; G?: T.Rampa } = { cal: 0, efectos: [], ang: 0, umbral: Infinity };
+export interface GolpeDelRey { rey: P2; ang: number; pieza?: PiezaRey; golpe: Golpe; efectos?: readonly EfectoArma[]; espejo: boolean; /** tercer golpe del combo */ fuerte: boolean; clase?: IdClase; /** arma de mazmorra que lleva además: tiñe y sube el gesto */ reliquia?: { tipo: TipoArmaMaz; calidad: number } | null }
+let grandes = 0; let ultimo: { cal: number; efectos: readonly EfectoArma[]; ang: number; umbral: number; G?: T.Rampa } = { cal: 0, efectos: [], ang: 0, umbral: Infinity };
 /** el gesto del arma del Rey (o el golpe especial de su clase) */
 export function golpeRey(g: GolpeDelRey) { lanza(gestoRey(g, true)); }
 /** deja hechos de antemano los fotogramas del próximo golpe, uno por vuelta: así el primero no da un tirón */
 export function prepara(g: GolpeDelRey) { if (!ver || vivos.some((e) => e.prio === PRIO.rey)) return; const e = gestoRey(g, false); for (let i = 0; i < e.n; i++) { const k = claveDe(e, i); if (!fotos.has(k)) { const ms = msAhora; foto(k, () => e.hacer((i + 0.35) / e.n, i, V), true); cuenta.msAntes += msAhora - ms; msAhora = ms; return; } } }
 const claveDe = (e: { clave: string; suelo?: boolean }, i: number) => `${e.clave}|${i}${e.suelo ? '|' + claveV : ''}`;
 function gestoRey(g: GolpeDelRey, vale: boolean): Parameters<typeof lanza>[0] {
-  const pz = g.pieza, cal = pz ? pz.rareza : 0, d16 = q16(g.ang), dir = de16(d16), ef = g.efectos ?? [];
+  const pz = g.pieza, rq = g.reliquia, cal = Math.max(pz ? pz.rareza : 0, rq ? Math.min(5, rq.calidad) : 0), d16 = q16(g.ang), dir = de16(d16), ef = g.efectos ?? [];
   if (vale) ultimo = { cal, efectos: ef, ang: g.ang, umbral: Infinity };
   if (g.clase) { const e = T.ESPECIAL[g.clase], R = T.RAMPA[e.elem]; if (vale) ultimo.G = R; return { ...g.rey, con: g.rey, dur: 0.62, n: 13, prio: PRIO.rey, suelo: true, clave: `C${e.que}${d16}`, hacer: (p, i, V) => F.especial(e.que, V, dir, g.golpe.alcance, p, i, R) }; }
-  const tipo = pz?.tipo ?? 'espada_larga', gesto = T.gestoArma(tipo) ?? T.GESTO_ARMA.espada_larga, elem = ef.length ? T.REMATE[ef[0]].elem : gesto.elem;
+  const tipo = pz?.tipo ?? 'espada_larga', gesto = T.gestoArma(tipo) ?? T.GESTO_ARMA.espada_larga, elem = ef.length ? T.REMATE[ef[0]].elem : gesto.elem ?? (rq ? T.RELIQUIA[rq.tipo] : undefined);
   const mat = pz ? colorMat(pz.material) : { color: '#c4ccd8', luz: '#ffffff' }, R = rampaDe(mat.color, mat.luz), E = elem ? T.RAMPA[elem] : pz && pz.rareza ? rampaDe(COLOR_RAREZA_ARS[pz.rareza], '#ffffff') : T.RAMPA.fisico, C = T.calidad(cal), ver = Math.min(5, cal + (g.fuerte ? 1 : 0));
   if (vale) ultimo.G = elem ? E : undefined;
   return { ...g.rey, con: g.rey, dur: C.dura * (g.fuerte ? 1.15 : 1), n: C.dibujos, prio: PRIO.rey, suelo: true, clave: `T${tipo}|${pz?.material ?? ''}|${cal}${g.fuerte ? 'f' : ''}|${elem ?? pz?.rareza ?? ''}|${d16}${g.espejo ? 'e' : ''}|${g.golpe.forma}${g.golpe.alcance.toFixed(2)}`,
     hacer: (p, i, V) => F.tajo(V, { forma: g.golpe.forma, alcance: g.golpe.alcance, min: g.golpe.min, ancho: g.golpe.ancho, dir, espejo: g.espejo, gesto, cal: ver, R, E, elem, hayElem: !!elem }, p, i) };
 }
 /** los `n` golpes más fuertes de este ataque son los críticos: se ven distintos */
-export function criticos(n: number, danos: number[]) { ultimo.umbral = n > 0 && danos.length ? danos.sort((a, b) => b - a)[Math.min(n, danos.length) - 1] - 0.01 : Infinity; }
+export function criticos(n: number, danos: number[]) { grandes = 0; ultimo.umbral = n > 0 && danos.length ? danos.sort((a, b) => b - a)[Math.min(n, danos.length) - 1] - 0.01 : Infinity; }
 
 /** una unidad ha perdido vida. Devuelve true si el número ya lo pone el efecto (golpe crítico) */
 export function herido(u: Unidad, dano: number, delRey: boolean): boolean {
   if (!ver || !enPantalla(u.x, u.y)) return false;
-  const p = perfil(u), S = talla(alto(u)), crit = delRey && dano >= ultimo.umbral, s = semilla();
-  const [dx, dy] = delRey ? mira(Math.cos(ultimo.ang), Math.sin(ultimo.ang)) : [1, 0], fu = delRey ? 0.45 + ultimo.cal * 0.13 : 0.2, d8 = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)), a8 = (d8 * Math.PI) / 4;
+  const p = perfil(u), S = talla(alto(u)), crit = delRey && dano >= ultimo.umbral, s = delRey ? semilla() : 0;
+  const [dx, dy] = delRey ? mira(Math.cos(ultimo.ang), Math.sin(ultimo.ang)) : [1, 0], fu = delRey ? 0.45 + ultimo.cal * 0.13 : 0.2, d8 = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8, a8 = (d8 * Math.PI) / 4;
   if (adornos()) {
-    const G = delRey ? ultimo.G : undefined;
-    lanza({ x: u.x, y: u.y, con: u, dur: crit ? 0.42 : delRey ? 0.3 : 0.22, n: crit ? 9 : delRey ? 7 : 5, prio: delRey ? PRIO.jefe : PRIO.tropa, clave: `I${p.hecho}|${S}|${fu.toFixed(2)}${crit ? 'c' : ''}|${s}|${d8}|${G ? G[2] : ''}`, hacer: (q, i) => F.impacto(p.hecho, q, i, S, fu, crit, s, Math.cos(a8), Math.sin(a8), G) });
+    const G = delRey ? ultimo.G : undefined, brilla = crit && JG.ajustes.destellos; // sin destellos, el crítico no estalla en blanco
+    lanza({ x: u.x, y: u.y, con: u, dur: crit ? 0.42 : delRey ? 0.3 : 0.22, n: crit ? 9 : delRey ? 7 : 5, prio: delRey ? PRIO.jefe : PRIO.tropa, clave: `I${p.hecho}|${S}|${fu.toFixed(2)}${brilla ? 'c' : ''}|${s}|${d8}|${G ? G[2] : ''}`, hacer: (q, i) => F.impacto(p.hecho, q, i, S, fu, brilla, s, Math.cos(a8), Math.sin(a8), G) });
     if (delRey) ultimo.efectos.slice(0, vivos.length > 24 ? 1 : 3).forEach((e, k) => { const r = T.REMATE[e], c = T.calidad(ultimo.cal).remate; lanza({ x: u.x, y: u.y, con: u, espera: 0.05 + k * 0.07, dur: 0.34 + ultimo.cal * 0.03, n: 8 + ultimo.cal, prio: PRIO.golpe, clave: `R${r.remate}${r.elem}|${S}|${c}|${s}|${d8}`, hacer: (q, i) => F.remate(r.remate, T.RAMPA[r.elem], q, i, S, c, s, Math.cos(a8), Math.sin(a8)) }); });
   }
-  if (crit && JG.ajustes.textos) { const n = String(Math.round(dano)); lanza({ x: u.x, y: u.y, dur: 0.95, n: 16, sube: S + 6, prio: PRIO.rey, clave: `N${n}`, hacer: (q) => F.cifra(n, q) }); return true; }
+  if (crit && JG.ajustes.textos && grandes < 2) { const g = grandes++; const n = String(Math.round(dano)); lanza({ x: u.x, y: u.y, dur: 0.95, n: 16, sube: S + 6 + g * 20, prio: PRIO.rey, clave: `N${n}`, hacer: (q) => F.cifra(n, q) }); return true; }
   return false;
 }
 /** al Rey le han dado: unas gotas, sin taparlo */
@@ -152,7 +153,7 @@ function ataque(u: Unidad, us: readonly Unidad[], rey: P2, reyVivo: boolean) {
   if (reyVivo && u.bando !== 'rey') { const q = (rey.x - u.x) ** 2 + (rey.y - u.y) ** 2; if (q < dm) { dm = q * 0.6; ob = rey; } }
   for (const o of us) { if (o === u || Math.abs(o.x - u.x) > 4 || o.vida <= 0) continue; const q = (o.x - u.x) ** 2 + (o.y - u.y) ** 2; if (q < dm && hostiles(u.bando, o)) { dm = q; ob = o; } }
   const p = perfil(u), jefe = esJefe(u), pz = u.arma ? PIEZA_REY[u.arma] : undefined;
-  const tx = ob?.x ?? u.x + (u.flip ? -0.8 : 0.8), ty = ob?.y ?? u.y, a = Math.atan2(ty - u.y, tx - u.x), d16 = q16(a), prio = jefe ? PRIO.jefe : ob === rey ? PRIO.golpe : PRIO.tropa;
+  const tx = ob?.x ?? u.x + (u.flip ? -0.8 : 0.8), ty = ob?.y ?? u.y, a = Math.atan2(ty - u.y, tx - u.x), d16 = jefe || pz ? q16(a) : Math.round(q16(a) / 2) * 2 % 16, prio = jefe ? PRIO.jefe : ob === rey ? PRIO.golpe : PRIO.tropa;
   if (ob && ob !== rey) S = alto(ob as Unidad);
   if (pz) { const g = T.gestoArma(pz.tipo), m = colorMat(pz.material); if (g && pz.golpe && pz.golpe.forma !== 'disparo') { const el = pz.efectos?.length ? T.REMATE[pz.efectos[0]].elem : g.elem, C = T.calidad(pz.rareza), al = Math.min(pz.golpe.alcance, d.alcance + 0.9), esp = u.id % 2 > 0; lanza({ x: u.x, y: u.y, con: u, dur: C.dura, n: C.dibujos, prio, suelo: true, clave: `U${pz.id}|${d16}${esp ? 'e' : ''}|${al.toFixed(1)}`, hacer: (q, i, V) => F.tajo(V, { forma: pz.golpe!.forma, alcance: al, min: pz.golpe!.min, ancho: pz.golpe!.ancho, dir: de16(d16), espejo: esp, gesto: g, cal: pz.rareza, R: rampaDe(m.color, m.luz), E: el ? T.RAMPA[el] : T.RAMPA.fisico, elem: el, hayElem: !!el }, q, i) }); return; } }
   const ta = Math.round(Math.min(2.6, p.talla * (jefe ? 1.25 : 1)) * 4) / 4;
@@ -224,7 +225,7 @@ const sale = (p: Proyectil): [number, number] => { const h = p.h ?? 0.5, [x, y] 
 const entra = (p: Proyectil): [number, number] => { const [x, y] = ver!.a(p.tx, p.ty + 0.5); return [x, y - 8 * ver!.px]; };
 function uno(e: Vivo) {
   if (e.t < 0) return; const i = Math.min(e.n - 1, Math.floor((e.t / e.dur) * e.n)), m = e.con; if (m) { e.x = m.x; e.y = m.y; }
-  const f = foto(claveDe(e, i), () => e.hacer((i + 0.35) / e.n, i, V), e.prio >= 2) ?? e.ult; if (!f) return; e.ult = f; const [X, Y] = donde(e.con ?? e); pon(f, X, Y - e.sube * ver!.px);
+  const f = foto(claveDe(e, i), () => e.hacer((i + 0.35) / e.n, i, V), e.prio === PRIO.rey, e.prio === PRIO.jefe ? MS_NUEVOS * 2 : MS_NUEVOS) ?? e.ult; if (!f) return; e.ult = f; const [X, Y] = donde(e.con ?? e); pon(f, X, Y - e.sube * ver!.px);
 }
 function bala(b: Bala, px: number, ahora: number) {
   const p = b.p, f = Math.min(1, p.t / p.dur), [ax, ay] = sale(p), [bx, by] = entra(p), siempre = p.de === 'rey';

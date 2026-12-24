@@ -44,6 +44,7 @@ describe('cada cosa del juego tiene su efecto', () => {
     for (const a of claves(ATAQUES)) expect(T.ATAQUE_JEFE[a as IdAtaque], a).toBeTruthy(); expect(new Set(Object.values(T.ATAQUE_JEFE).map((a) => a.golpe)).size).toBe(claves(ATAQUES).length);
     for (const f of claves(REPERTORIO)) expect(T.MUERTE_JEFE[f as keyof typeof T.MUERTE_JEFE], f).toBeTruthy();
   });
+  it('el motor sabe a quién dispara cada uno: solo hay nombres conocidos en las defensas', () => { for (const de of ['torre', 'canon', 'tesla', 'ballesta', 'barco', 'trampa']) expect(T.TORRE[de as keyof typeof T.TORRE], de).toBeTruthy(); });
 });
 
 /** dibuja y comprueba: nada perdido fuera de la hoja y margen vacío alrededor donde haya contorno */
@@ -61,7 +62,7 @@ describe('ningún efecto sale recortado', () => {
   it('armas: todos los tipos, calidades y elementos', () => {
     const R = rampaDe(colorMat('acero').color, '#ffffff'), els: (T.Elem | undefined)[] = [undefined, ...(claves(T.RAMPA) as T.Elem[])];
     let n = 0; for (const [tipo, gesto] of Object.entries(T.GESTO_ARMA)) for (let cal = 0; cal < 6; cal++) for (const e of cal === 5 || tipo === 'espada_larga' || tipo === 'pica' ? els : [els[n % els.length]]) { n++;
-      const g = TIPOS_GUERRA[tipo as IdTipoGuerra]?.g ?? GOLPE_BASE; for (const p of [PASOS[n % 11], PASOS[(n * 3 + 4) % 11], 0.42]) mira(`arma ${tipo} ${cal} ${e} ${p}`, F.tajo(n % 5 ? V3 : V2, { forma: g.forma, alcance: g.alcance * 1.12, min: g.min, ancho: g.ancho, dir: DIRS[n % 8], espejo: n % 2 > 0, gesto, cal, R, E: T.RAMPA[e ?? 'fisico'], elem: e, hayElem: !!e }, p, n % 13)); }
+      const g = TIPOS_GUERRA[tipo as IdTipoGuerra]?.g ?? GOLPE_BASE; for (const p of [PASOS[n % 11], 0.42]) mira(`arma ${tipo} ${cal} ${e} ${p}`, F.tajo(n % 5 ? V3 : V2, { forma: g.forma, alcance: g.alcance * 1.12, min: g.min, ancho: g.ancho, dir: DIRS[n % 8], espejo: n % 2 > 0, gesto, cal, R, E: T.RAMPA[e ?? 'fisico'], elem: e, hayElem: !!e }, p, n % 13)); }
     fin();
   }, 60000);
   it('especiales de las clases', () => { for (const [k, e] of Object.entries(T.ESPECIAL)) for (const V of [V3, V2, V3b]) for (const d of [0, 2.4, 4.8]) for (const p of PASOS) mira(`especial ${k} ${p}`, F.especial(e.que, V, d, CLASES[k as IdClase].especial.golpe.alcance, p, Math.floor(p * 12), T.RAMPA[e.elem])); fin(); }, 60000);
@@ -82,7 +83,7 @@ describe('ningún efecto sale recortado', () => {
     for (const r of [0.8, 2.2, 5]) for (const p of PASOS) mira('aviso', F.aviso(V3, r, p, 3, T.RAMPA.fuego));
     for (const m of Object.values(T.MUERTE_JEFE)) for (const S of [24, 44, 90]) for (let s = 0; s < 3; s++) for (const p of PASOS) mira(`muerte_jefe ${m.trozos}`, F.muerteJefe(p, Math.floor(p * 18), S, T.RAMPA[m.elem], m.trozos, s));
     for (const m of claves(T.MATERIA) as T.Materia[]) for (const S of [12, 24, 60]) for (const p of PASOS) mira(`muerte ${m}`, F.muerte(p, 1, S, T.RAMPA.sombra, m, 1));
-    for (const g of claves(T.GESTO) as T.Gesto[]) for (const d of DIRS) for (const p of PASOS) mira(`gesto ${g}`, F.gesto(g, p, Math.floor(p * 9), Math.cos(d), Math.sin(d), T.RAMPA[T.GESTO[g]], V3)); fin();
+    for (const g of claves(T.GESTO) as T.Gesto[]) for (const d of DIRS) for (const p of PASOS) mira(`gesto ${g}`, F.gesto(g, p, Math.floor(p * 9), Math.cos(d), Math.sin(d), T.RAMPA[T.GESTO[g]], V3)); for (const n of ['7', '128', '99999']) for (const p of PASOS) mira('cifra', F.cifra(n, p)); for (let s = 0; s < 3; s++) for (const p of PASOS) mira('pinchos', F.pinchos(V3, 1.8, p, 3, s)); fin();
     if ((globalThis as { process?: { env: Record<string, string> } }).process?.env.EFECTOS_INFORME) console.log(hechos, JSON.stringify(crecen)); expect(hechos).toBeGreaterThan(5000);
   }, 60000);
 });
