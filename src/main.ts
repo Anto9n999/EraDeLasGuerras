@@ -60,6 +60,7 @@ import * as AN from './juego/andar';
 import * as RPG from './juego/rpg';
 import * as EQ from './juego/equipoRey';
 import { imgEscudo, spriteEscudo } from './render/escudos';
+import * as PRT from './render/portada';
 import * as PMN from './interfaz/piezas';
 import * as PDE from './interfaz/pide';
 import { iconoHerramienta, imgHerramienta, spriteHerramienta, PUNO } from './render/herramientas';
@@ -18956,7 +18957,7 @@ function cambiarModoJuego(c: MJ.ConfigModo) {
 const mismoModo = (a: MJ.ConfigModo, b: MJ.ConfigModo) => MJ.sufijoGuardado(a) === MJ.sufijoGuardado(b);
 function errorModos(t = '') { const e = $('modos-error'); e.textContent = t; e.hidden = !t; }
 /** v0.99.294: partidas de Un jugador (índice + las de antes del índice), con el nombre de su ciudad. */
-function partidasSolo(): (MJ.PartidaSolo & { ciudad: string; t: number })[] {
+function partidasSolo(): (MJ.PartidaSolo & { ciudad: string; era: number; t: number })[] {
   const legado: MJ.PartidaSolo[] = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -18964,7 +18965,7 @@ function partidasSolo(): (MJ.PartidaSolo & { ciudad: string; t: number })[] {
       if (m) legado.push({ id: m[1], nombre: m[2] ? 'Mapa procedural' : 'Mapa del mundo', mapa: m[2] ? 'procedural' : 'actual', semilla: m[2] ? Number(m[2]) : 0, creada: 0 });
     }
   } catch { /* nada */ }
-  return MJ.leerPartidas(globalThis.localStorage, legado).map((p) => { const d = leerLocal(`${CLAVE}.solo.${p.id}`); return { ...p, ciudad: d?.ciudad?.nombre ?? '', t: d?.t ?? 0 }; });
+  return MJ.leerPartidas(globalThis.localStorage, legado).map((p) => { const d = leerLocal(`${CLAVE}.solo.${p.id}`); return { ...p, ciudad: d?.ciudad?.nombre ?? '', era: d?.eco?.era ?? 1, t: d?.t ?? 0 }; });
 }
 function guardarIndicePartidas(l: MJ.PartidaSolo[]) {
   try { localStorage.setItem(MJ.CLAVE_PARTIDAS, JSON.stringify(l.map(({ id, nombre, mapa, semilla, creada }) => ({ id, nombre, mapa, semilla, creada })))); } catch { /* nada */ }
@@ -18980,23 +18981,19 @@ async function abrirModo(modo: MJ.Modo) {
   const ahora = (c: MJ.ConfigModo) => (mismoModo(c, MODO_JUEGO) ? ' (la de ahora)' : '');
   if (modo === 'solo') {
     const l = partidasSolo(), fecha = (t: number) => (t ? new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '');
-    cuerpo.innerHTML = `<h3>Nueva partida</h3>
-      <div class="opcion" style="display:block">
-        <p><input id="mj-nombre-partida" type="text" maxlength="24" placeholder="Nombre de la partida" value="Partida ${l.length + 1}" data-test="nombre-partida"></p>
-        <p>Mapa: <label><input type="radio" name="mj-mapa-solo" value="actual" checked> <span><b>${MJ.NOMBRE_MAPA.actual}</b>: el mundo diseñado para empezar</span></label><br>
-        <label><input type="radio" name="mj-mapa-solo" value="procedural" data-test="solo-mapa-procedural"> <span><b>${MJ.NOMBRE_MAPA.procedural}</b>: otro mundo al azar con las mismas zonas (continente en el centro, Mar del Poniente al oeste, Tierras Reinadas al este y el norte helado)</span></label></p>
-        <div class="botones"><button class="primario" data-mj="solo-nueva" data-test="solo-nueva">Crear partida</button></div>
-      </div>
-      <h3>Tus partidas (${l.length}/${MJ.MAX_PARTIDAS})</h3>
-      ${l.length ? l.map((p) => { const cfg = MJ.configDePartida(p), abierta = mismoModo(cfg, MODO_JUEGO);
-        return `<div class="opcion"><p><b>${esc(p.nombre)}</b>${abierta ? ' (la de ahora)' : ''}<br>${p.mapa === 'procedural' ? `${MJ.NOMBRE_MAPA.procedural} n.º ${p.semilla}` : MJ.NOMBRE_MAPA.actual}${p.ciudad ? ` · ciudad: ${esc(p.ciudad)}` : ' · sin ciudad todavía'}${p.t ? ` · ${fecha(p.t)}` : ''}</p>
-          <div class="botones"><button class="primario" data-mj="solo-seguir" data-id="${p.id}" data-test="solo-seguir">${abierta ? 'Jugar' : 'Seguir'}</button>${abierta ? '' : `<button data-mj="solo-borrar" data-id="${p.id}">Borrar</button>`}</div></div>`; }).join('')
-        : '<p class="vacio">Aún no tienes partidas de Un jugador.</p>'}
-      <p class="vacio">Un jugador no necesita conexión: cada partida se guarda aparte en este navegador.</p>`;
+    const foto = (n: string) => `<span class="par-foto">${htmlEscena(n)}</span>`;
+    cuerpo.innerHTML = `${l.length ? `<h3>Tus partidas (${l.length}/${MJ.MAX_PARTIDAS})</h3>${l.map((p) => { const cfg = MJ.configDePartida(p), abierta = mismoModo(cfg, MODO_JUEGO);
+        return `<div class="par${abierta ? ' ahora' : ''}">${foto(p.ciudad ? `esc_era${Math.max(1, Math.min(6, p.era))}` : 'esc_fundar')}<div><b>${esc(p.nombre)}</b><p>${p.ciudad ? `Ciudad de ${esc(p.ciudad)}, ${E.ERAS[p.era - 1]?.nombre ?? ''}` : 'Sin ciudad todavía'}</p><p>${p.mapa === 'procedural' ? `${MJ.NOMBRE_MAPA.procedural} n.º ${p.semilla}` : MJ.NOMBRE_MAPA.actual}${p.t ? `, ${fecha(p.t)}` : ''}</p></div>
+          <div class="bts"><button class="primario" data-mj="solo-seguir" data-id="${p.id}" data-test="solo-seguir">${abierta ? 'Jugar' : 'Seguir'}</button>${abierta ? '' : `<button data-mj="solo-borrar" data-id="${p.id}">Borrar</button>`}</div></div>`; }).join('')}` : ''}
+      <h3>Nueva partida</h3>
+      <div class="mapas"><label>${foto('esc_inicio')}<input type="radio" name="mj-mapa-solo" value="actual" checked><b>${MJ.NOMBRE_MAPA.actual}</b><small>El mundo diseñado para empezar</small></label>
+        <label>${foto('esc_puerto')}<input type="radio" name="mj-mapa-solo" value="procedural" data-test="solo-mapa-procedural"><b>${MJ.NOMBRE_MAPA.procedural}</b><small>Otro mundo al azar, con las mismas zonas</small></label></div>
+      <div class="nueva-f"><input id="mj-nombre-partida" type="text" maxlength="24" placeholder="Nombre de la partida" value="Partida ${l.length + 1}" data-test="nombre-partida"><button class="primario" data-mj="solo-nueva" data-test="solo-nueva">Crear partida</button></div>
+      <p class="vacio">No necesita conexión: cada partida se guarda aparte en este navegador.</p>`;
     return;
   }
   if (modo === 'mundial') {
-    cuerpo.innerHTML = `<div class="opcion"><p><b>El mundo de todos</b>${ahora(MJ.MUNDIAL)}<br>Un único servidor para todos los jugadores, con el mapa del mundo: asaltos, alianzas, comercio, maravillas y temporadas. Hace falta cuenta.</p><button class="primario" data-mj="mundial" data-test="entrar-mundial">Entrar</button></div>`;
+    cuerpo.innerHTML = `<div class="par"><span class="par-foto">${htmlEscena('esc_rei_legion')}</span><div><b>El mundo de todos</b>${ahora(MJ.MUNDIAL)}<p>Un solo mundo para todos los jugadores: asaltos, alianzas, comercio, maravillas y temporadas. Hace falta cuenta.</p></div><div class="bts"><button class="primario" data-mj="mundial" data-test="entrar-mundial">Entrar</button></div></div>`;
     return;
   }
   // Multijugador privado: amigos y salas
@@ -19116,26 +19113,10 @@ $('b-modos-cerrar').onclick = () => { $('dlg-modos').hidden = true; pintandoModo
 $('modos-cuerpo').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' && (e.target as HTMLElement).id === 'mj-buscar') { e.stopPropagation(); document.querySelector<HTMLElement>('[data-mj="buscar"]')?.click(); } });
 
 // ---------------- Pantalla de inicio y opciones ----------------
-/** Pantalla de título: la ilustración va de fondo (estilo.css) y encima suben brasas. */
+/** Pantalla de título: las escenas grandes van pasando de fondo (render/portada.ts). */
 function animarPortada() {
-  const ini = $('inicio'), cv = document.createElement('canvas');
-  cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:-1';
-  ini.style.zIndex = '10'; ini.prepend(cv);
-  const g = cv.getContext('2d')!;
-  const brasas: { x: number; y: number; v: number; vida: number }[] = [];
-  let ult = performance.now();
-  const paso = (ahora: number) => {
-    if (ini.classList.contains('fuera')) { cv.remove(); return; }
-    const dt = Math.min(0.05, (ahora - ult) / 1000); ult = ahora;
-    if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
-    g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
-    if (brasas.length < 60 && Math.random() < 0.6) brasas.push({ x: Math.random() * cv.width, y: cv.height + 4, v: 20 + Math.random() * 40, vida: 0 });
-    for (const b of brasas) { b.y -= b.v * dt; b.x += Math.sin((b.y + b.v) / 30) * 0.4; b.vida += dt; g.fillStyle = b.vida % 0.6 < 0.3 ? '#ffb040' : '#ff6a20'; g.globalAlpha = Math.max(0, 1 - b.vida / 8); g.fillRect(Math.round(b.x), Math.round(b.y), 3, 3); }
-    g.globalAlpha = 1;
-    for (let i = brasas.length - 1; i >= 0; i--) if (brasas[i].y < -10 || brasas[i].vida > 8) brasas.splice(i, 1);
-    requestAnimationFrame(paso);
-  };
-  requestAnimationFrame(paso);
+  const ini = $('inicio'); for (const i of ini.querySelectorAll<HTMLImageElement>('[data-ini-ico]')) i.src = IC.urlIcono(i.dataset.iniIco!) ?? '';
+  PRT.animarPortada($<HTMLCanvasElement>('ini-esc'), ini.querySelector<HTMLElement>('.portada')!, () => ini.isConnected && !ini.classList.contains('fuera'));
 }
 /** v0.99.243: LOS PADRES DEL REY, entre «Funda tu imperio» y el creador de personaje. 15 padres y 15 madres con retrato
  *  grande (el generador de las princesas, render/retratos.ts; no tienen sprite en el mapa). Al menos uno noble. Cada uno da
