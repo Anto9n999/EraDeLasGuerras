@@ -30,7 +30,7 @@ export const ESTILOS: Record<string, Estilo> = {
   'reino:laton': { muro: '#6a5a42', muroL: '#8a765a', techo: '#a87a2a', techoL: '#e8b850', madera: '#3a2a1a', adorno: '#c8963a', tejado: 'engranaje', firma: 'engranaje', nombreFirma: 'El Gran Engranaje', propio: 'laton' },
   'reino:eter': { muro: '#3a2e5a', muroL: '#5a4a8a', techo: '#6a4aa8', techoL: '#bfa8ff', madera: '#2a1e3a', adorno: '#bfa8ff', tejado: 'cristal', firma: 'aguja', nombreFirma: 'Aguja del Velo', propio: 'eter' },
   'reino:brea': { muro: '#3a3a30', muroL: '#5a5a48', techo: '#1a1a14', techoL: '#3a3a2a', madera: '#2a2218', adorno: '#ff9a3c', tejado: 'plano', firma: 'pozo_brea', nombreFirma: 'Torre de Perforación', propio: 'brea' },
-  'reino:ceniza': { muro: '#5a524a', muroL: '#7a7068', techo: '#6a2a1e', techoL: '#b8452e', madera: '#3a2a22', adorno: '#b8452e', tejado: 'plano', firma: 'aguila', nombreFirma: 'Estandarte de la Legión', empalizada: true },
+  'reino:ceniza': { muro: '#5a524a', muroL: '#7a7068', techo: '#6a2a1e', techoL: '#b8452e', madera: '#3a2a22', adorno: '#b8452e', tejado: 'plano', firma: 'aguila', nombreFirma: 'Estandarte de la Legión', empalizada: true, propio: 'ceniza' },
   'reino:corona': { muro: '#e8e0d0', muroL: '#ffffff', techo: '#6a4a8a', techoL: '#e8d080', madera: '#4a3a5a', adorno: '#e8d080', tejado: 'cupula', firma: 'reloj', nombreFirma: 'El Gran Reloj' },
   // v0.99.150: reinos del hielo (Z4)
   'hielo:escarcha': { muro: '#d8e8f4', muroL: '#ffffff', techo: '#5a8ab0', techoL: '#9ad8ff', madera: '#3a4a5a', adorno: '#9ad8ff', tejado: 'cristal', firma: 'trono_hielo', nombreFirma: 'Trono de Hielo' },
