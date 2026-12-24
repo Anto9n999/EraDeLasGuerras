@@ -218,11 +218,7 @@ PC del usuario: RTX 3060, navegador Edge, sin límite de fotogramas. Ciudad prep
 
 **Repaso de los graves en la 0.99.456 (leído en los cambios, no vuelto a jugar):** C001 a C010 siguen igual; ninguno de los cambios hechos desde el móvil toca esas líneas. C017 puede haber mejorado un poco (bucles más baratos en `combate.ts`), sin medir.
 
-<<<<<<< HEAD
-### C024 · HECHO en 0.99.462 · grave · En las misiones «de incógnito», las torres matan al Rey aunque vaya disfrazado
-=======
-### C026 · grave · En las misiones «de incógnito», las torres matan al Rey aunque vaya disfrazado
->>>>>>> origin/main
+### C026 · HECHO en 0.99.462 · grave · En las misiones «de incógnito», las torres matan al Rey aunque vaya disfrazado
 - **Qué pasa:** seis capítulos piden vivir de 3 a 5 minutos junto a la taberna de una ciudad hostil. La guardia desaparece, pero las torres siguen disparando.
 - **Comprobado en el juego** (estado preparado, vida real, sin tropas, Rey a pie). Tiempo que aguanta quieto junto a la taberna:
 
