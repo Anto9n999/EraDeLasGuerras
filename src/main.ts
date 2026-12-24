@@ -8772,6 +8772,7 @@ function pintarPanel() {
         { ico: iconoUI('martillo'), nombre: 'Trabajando', valor: `${tr}/${tr + li}`, v: tr / Math.max(1, tr + li), tono: li ? 'aviso' : 'bien', nota: li ? `${li} sin trabajo` : 'Todos tienen trabajo' },
         { ico: iconoUI('engranajes'), nombre: 'Obreros ocupados', valor: `${oc}/${ob.length}`, v: oc / Math.max(1, ob.length), tono: 'oro' },
         { ico: iconoUI('monedas'), nombre: 'Impuestos', valor: `+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)}/min` },
+        ...(E.gastosOro(eco) ? [{ ico: iconoUI('monedas'), nombre: E.sinPaga(eco) ? 'Sueldos sin pagar (baja el ánimo)' : 'Sueldos y servicios', valor: `−${E.gastosOro(eco).toFixed(0)}/min` }] : []),
         { ico: iconoUI('mochila'), nombre: 'Cabe de cada cosa', valor: String(cap), nota: cap > cas ? `Castillo ${cas}, almacenes ${cap - cas}` : 'Haz almacenes para guardar más' },
         { ico: IC.urlIcono('corona') ?? '', nombre: 'Soberano', valor: rangoRey().titulo },
       ]); })()}
@@ -13515,12 +13516,13 @@ function actualizarCombate(dt: number) {
     PRP.acabar(estado.preparativos); firmaPanel = '';
     const saqueoJ = hordaSaqueada; let crece = '';
     if (hordaImperio) {
-      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), crece = `; ${IM.imperio(hordaImperio).nombre} se crece`, '') : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
+      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), crece = `; ${IM.imperio(hordaImperio).nombre} se va con el botín y tardará en rehacerse`, '') : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
       if (msg) avisar(msg, hordaSaqueada ? 'mal' : 'bien');
       hordaImperio = null; hordaSaqueada = false; quedaSaqueo = 1;
       firmaImperios = '';
     }
     estado.logros.hordas++;
+    if (!saqueoJ && estado.ciudad) { const oro = 20 + 10 * Math.max(1, estado.mil.horda.oleada); estado.eco.rec.oro += oro; JG.flotar(estado.ciudad.x, estado.ciudad.y - 3, `+${oro} oro de los caídos`, '#f2c230', true); } // v0.99.458 (D005): defenderse compensa
     if (!saqueoJ && gActual?.ev.id === 'gran_invasion') void aportarInvasion();
     if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han saqueado tu ciudad', ctxHistoria())); // v0.99.117
     if (asaltoHis) { asaltoHis = false; aplicarPasoHistoria(HIS.asaltoAcabado(estado.emerg.his, saqueoJ, ctxHistoria())); } // v0.99.119
@@ -13618,7 +13620,7 @@ function actualizarCombate(dt: number) {
     else if (s.tipo === 'saqueo') {
       const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
       if (!hordaSaqueadaAviso) { hordaSaqueadaAviso = true; avisar(estadoDefensa().cerrada ? 'Han llegado al castillo. Pon fosos (frenan a los escaladores) y torres (derriban los globos).' : 'Han llegado al castillo sin que nada los pare: cierra la ciudad con murallas y fosos.', 'mal'); } // v0.99.416: los vecinos solo mueren si los pillan en la calle o tiran su casa
-      const sq = FHO.saquear(quedaSaqueo, frac); quedaSaqueo = sq.queda; for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * sq.mult);
+      const sq = FHO.saquear(quedaSaqueo, frac, FHO.dejaDe(estado.mil.horda.oleada)); quedaSaqueo = sq.queda; for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * sq.mult);
       if (performance.now() - saqueoAvisoT > 20000) { saqueoAvisoT = performance.now(); avisar(s.texto, 'mal'); } // v0.99.438: salía diez veces seguidas
       if (s.fuego && c && estado.emerg.incendios.length < 3 + E.eraDe(eco) && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.438: con tope: una horda de 50 quemaba la ciudad entera // v0.99.4: clan de la Ceniza
         const cand = eco.edificios.filter((b) => E.activo(b) && !estado.emerg.incendios.some((i) => i.ed === b.id) && Math.hypot(b.x - c.x, b.y - c.y) < 12);

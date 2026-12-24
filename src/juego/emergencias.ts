@@ -185,7 +185,7 @@ export function riesgoSalud(e: E.Economia, aguaOk: boolean) {
 }
 /** Descontento: sube el riesgo de delincuencia. `animo` 0-100. */
 export function riesgoCrimen(e: E.Economia, animo: number) {
-  return Math.max(0, Math.min(100, 8 + e.poblacion * 0.8 + (50 - animo) * 1.2 - 18 * coberturaMedia(e, 'comisaria') - LU.menosCrimen(e))); // v0.99.11: calles iluminadas
+  return Math.max(0, Math.min(100, 8 + Math.min(70, e.poblacion * 0.25) + (50 - animo) * 0.6 - 18 * coberturaMedia(e, 'comisaria') - LU.menosCrimen(e))); // v0.99.11: calles iluminadas
 }
 /** Efectos para la economía: producción (enfermos, fuegos), ánimo (delitos, enfermos, fuegos). */
 export function efectos(em: Emergencias) {
@@ -205,7 +205,7 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
   for (const inc of [...em.incendios]) {
     const b = e.edificios.find((x) => x.id === inc.ed);
     if (!b) { em.incendios = em.incendios.filter((i) => i !== inc); continue; }
-    inc.f += (1.3 - 3 * extincion(e, b)) * dt; // sin bomberos crece; con ellos se apaga
+    inc.f += (0.7 - 2.4 * extincion(e, b)) * dt; // v0.99.458 (D019): dos minutos y medio de margen; // sin bomberos crece; con ellos se apaga
     if (inc.f <= 0) { em.incendios = em.incendios.filter((i) => i !== inc); av.push(`🚒 Los bomberos apagan el incendio ${conDe(b.tipo)}.`); continue; }
     if (inc.f >= 60 && azar() < 0.02 * dt) { // salta a un vecino
       const v = e.edificios.find((o) => o.id !== b.id && E.activo(o) && Math.hypot(o.x - b.x, o.y - b.y) < 5 && !em.incendios.some((i) => i.ed === o.id));
@@ -222,9 +222,9 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
   em.crimen = Math.max(0, Math.min(100, em.crimen + Math.sign(objetivo - em.crimen) * Math.min(Math.abs(objetivo - em.crimen), 4 * min)));
   const del = delincuentes(em, e.poblacion);
   if (del > 0 && em.crimen >= 20) {
-    const robo = Math.min((e.rec.oro ?? 0) * 0.2, del * 3 * min);
+    const robo = Math.min((e.rec.oro ?? 0) * 0.2, del * min);
     e.rec.oro -= robo; em.robado += robo;
-    if (em.crimen >= 60 && azar() < 0.05 * min * 4) { const q = Math.floor((e.rec.oro ?? 0) * 0.08); e.rec.oro -= q; em.robado += q; av.push(`🦹 Los delincuentes asaltan un almacén: −${q} oro. Hacen falta más policías.`); }
+    if (em.crimen >= 60 && azar() < 0.05 * min * 4) { const q = Math.floor(Math.min((e.rec.oro ?? 0) * 0.04, 3 * e.poblacion + 20)); e.rec.oro -= q; em.robado += q; av.push(`🦹 Los delincuentes asaltan un almacén: −${q} oro. Hacen falta más policías.`); }
   }
   // v0.99.79: detienen más cuantos más policías llegan a donde vive la gente (las jefaturas, muchos más)
   const pol = coberturaMedia(e, 'comisaria');
@@ -236,7 +236,7 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
   // ---- salud
   const rs = riesgoSalud(e, aguaOk);
   em.enfermos = Math.max(0, Math.min(1, em.enfermos + Math.sign(rs - em.enfermos) * Math.min(Math.abs(rs - em.enfermos), 0.03 * min)));
-  if (e.poblacion > 25 && azar() < 0.015 * min) { em.enfermos = Math.min(1, em.enfermos + 0.2); av.push(`🤒 ¡Brote de peste! ${E.eraDe(e) < 2 ? 'Un herbolario' : 'Un hospital'} ayuda a curar a los enfermos.`); }
+  if (e.poblacion > 25 && E.desbloqueado(e, 'herbolario', 99) && azar() < 0.015 * (1 - 0.8 * Math.min(1, coberturaMedia(e, 'hospital'))) * min) { em.enfermos = Math.min(1, em.enfermos + 0.2); av.push(`🤒 ¡Brote de peste! ${E.eraDe(e) < 2 ? 'Un herbolario' : 'Un hospital'} ayuda a curar a los enfermos.`); }
   const cura = 0.06 * coberturaMedia(e, 'hospital') * min; // v0.99.79: según lo cerca que estén los hospitales
   if (cura > 0) em.enfermos = Math.max(0, em.enfermos - cura);
   if (em.enfermos > 0.35 && azar() < 0.2 * min && e.poblacion > 2) { e.poblacion -= 1; av.push('☠ La enfermedad se cobra una vida.'); }
