@@ -79,3 +79,6 @@ const todos = (): Record<string, Maquina> => { const r: Record<string, Maquina> 
   for (const h of BE.ORDEN_HERM) r[`jefe_z2_${h}`] = pirata({ w: 56, h: 44, palos: 3, vela: 'cuadrada', chimeneas: 0, bandas: 2, castillos: true }, h, BE.HERMANDADES[h], true); for (const q of BE.ORDEN_REINOS_Z3) r[`jefe_z3_${q}`] = reino(q, BE.ARMADAS_Z3[q], 74, 46, 2);
   for (const [t, w, h] of [['sepulturero', 30, 26], ['epitafio', 50, 40], ['perro', 48, 34], ['cadena', 54, 34], ['juramento', 78, 54]] as const) r['saga_' + t] = saga(t, w, h); return r; };
 export const BARCOS_FIG = todos();
+
+/** los que flotan (barcos y monstruos marinos): en el mapa van a ras de agua, no por el aire */
+export const flotaEnAgua = (t: string) => t in BARCOS_FIG || t === 'kraken' || t === 'leviatan';

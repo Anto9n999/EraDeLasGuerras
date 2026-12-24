@@ -88,6 +88,8 @@ import { deco, crearTodo, rey as spritesRey, PIELES_REY, TS, NUM_HABITANTES, lie
 import * as VEC from './render/vecinos';
 import { figuraReySaurio } from './render/figuras/indice';
 import * as CRR from './render/figuras/carros';
+import { flotaEnAgua } from './render/figuras/barcos';
+import { barcoRey, calentarBarco, BR_H, BR_W } from './render/figuras/barcoRey';
 import { OBRA_W, OBRA_H } from './render/personas';
 import * as BS from './juego/blason';
 import { conNieve as spriteNevado } from './render/fachadasCasas';
@@ -13273,21 +13275,12 @@ function dibujarTesoro(t: MAR.Tesoro) {
 }
 /** Barco del Rey: la vela va detrás de él y el casco delante (parece que va dentro). */
 function dibujarBarco(x: number, y: number, k: number, delante: boolean) {
-  if (gaviotaMar()) return dibujarGaviota(x, y, k, delante); // v0.99.376
-  const bob = Math.round(Math.sin(performance.now() / 380) * k);
-  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k + bob), Math.ceil(w * k), Math.ceil(h * k)); };
-  const vapor = E.eraDe(estado.eco) >= 3;
-  if (!delante) {
-    if (vapor) { px(4, -20, 4, 14, '#2a1c14'); px(5, -19, 2, 13, '#5a5048'); px(4, -24, 4, 3, 'rgba(220,220,220,0.6)'); }
-    else { px(-1, -30, 2, 27, '#2a1c14'); px(1, -28, 11, 15, '#2a1c14'); px(2, -27, 9, 13, '#f2ead2'); px(2, -22, 9, 2, '#b8322e'); px(1, -32, 6, 3, '#f2c230'); }
-    return;
-  }
-  const acero = E.eraDe(estado.eco) >= 4; // acorazado
-  px(-15, -7, 30, 8, '#2a1c14'); px(-14, -6, 28, 6, acero ? '#5a6270' : '#7d5230'); px(-14, -6, 28, 1, acero ? '#8a92a0' : '#a8743c'); px(-14, -3, 28, 1, acero ? '#3a4048' : '#5a3a22');
-  px(-18, -9, 4, 6, '#2a1c14'); px(-17, -8, 3, 4, acero ? '#5a6270' : '#7d5230'); // proa
-  if (acero) { px(-12, -11, 8, 5, '#2a1c14'); px(-11, -10, 6, 3, '#4a5058'); px(-4, -10, 9, 1, '#2a1c14'); } // torreta y cañón
-  for (const ax of [-9, -2, 5]) px(ax, -5, 2, 2, '#1a1410'); // portillas de cañón
-  px(-16, 1, 34, 1, 'rgba(232,244,255,0.8)');
+  const t = gaviotaMar() ? 'gaviota' as const : Math.max(1, Math.min(5, E.eraDe(estado.eco))) as 1 | 2 | 3 | 4 | 5, ms = performance.now(), bob = Math.round(Math.sin(ms / 380) * k), v = estado.rey.moviendo;
+  if (!delante) calentarBarco(t);
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y + 2 * k + bob)); if (reyMiraIzq) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false;
+  const spr = barcoRey(t, delante, Math.floor(ms / (v ? 130 : 260)) % 4); ctx.drawImage(spr, Math.round((-BR_W / 2) * k), Math.round(-BR_H * k), Math.round(BR_W * k), Math.round(BR_H * k));
+  if (!delante && (t === 3 || t === 4)) for (let i = 0; i < 4; i++) { const f = (ms / 1500 + i / 4) % 1, q = Math.round((1.4 + f * 2.4) * k); ctx.globalAlpha = 0.55 * (1 - f); ctx.fillStyle = '#e4e8ec'; ctx.fillRect(Math.round((-8 - f * (v ? 12 : 4) + Math.sin(i * 2 + f * 4)) * k - q / 2), Math.round((-25 - f * 11) * k), q, q); } // humo de la chimenea
+  ctx.restore();
 }
 
 function pasosVisibles() {
@@ -15128,7 +15121,7 @@ function dibujarUnidad(u: Unidad) {
   const [an, fi] = vuela && !(conFig && (fl > 0 || gs >= 0)) ? ['andar' as const, conFig ? Math.floor(performance.now() / 95 + u.id * 3) % 8 / 2 : (Math.floor(performance.now() / 160 + u.id) % 2) * 2 + 1] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : gs >= 0 ? [ges, gs] : mueve ? ['andar' as const, (u.paso * 4) % 4] : preparaGolpe(u) ? [ges, 0] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)]; // v0.99.280: preparación, golpe rápido con estela, final sostenido y vuelta
   const spr = sprUnidad(u, an, fi);
   const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
-  const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
+  const sube = vuela && flotaEnAgua(u.tipo) ? (Math.sin(performance.now() / 420 + u.id) - 1) * 0.6 * k : vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
   if (trepando) { // la escala apoyada en el muro
     ctx.fillStyle = '#4a2e18'; ctx.fillRect(Math.round(x - 4 * k), Math.round(y - 22 * k), Math.max(1, Math.round(k)), Math.round(22 * k)); ctx.fillRect(Math.round(x + 3 * k), Math.round(y - 22 * k), Math.max(1, Math.round(k)), Math.round(22 * k));
     ctx.fillStyle = '#b08850'; for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(x - 3 * k), Math.round(y - (2 + i * 3) * k), Math.round(6 * k), Math.max(1, Math.round(k)));
@@ -18127,22 +18120,6 @@ function accSaga(que: string) {
   A.sonar('clic', 0.5); firmaDiario = ''; firmaPanel = ''; guardar(); if (!$('dlg-diario').hidden) pintarDiario();
 }
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-saga]'); if (b) accSaga(b.dataset.saga!); });
-/** La Gaviota Negra: casco estrecho y negro, y dos velas blancas abiertas como alas. */
-function dibujarGaviota(x: number, y: number, k: number, delante: boolean) {
-  const t = performance.now(), bob = Math.round(Math.sin(t / 340) * k), ab = Math.round(Math.sin(t / 520)); const der = ultDX < 0 ? -1 : 1;
-  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; const a = der > 0 ? ax : -ax - w; ctx.fillRect(Math.round(x + a * k), Math.round(y + ay * k + bob), Math.ceil(w * k), Math.ceil(h * k)); };
-  if (!delante) {
-    px(-2, -33, 1, 29, '#15131a'); px(-3, -35, 3, 2, '#c8a04a');
-    for (let i = 0; i < 9; i++) { const l = 15 - i; px(-1, -31 + i * 2 + (i > 5 ? ab : 0), l, 2, i % 3 === 2 ? '#cfd6de' : '#f2f5f7'); px(-3 - Math.round(l * 0.75), -29 + i * 2 - (i > 5 ? ab : 0), Math.round(l * 0.75), 2, i % 3 === 2 ? '#b9c1cb' : '#e2e8ed'); }
-    px(12, -31, 3, 1, '#2a2830'); px(-15, -29, 4, 1, '#2a2830'); // puntas negras del ala
-    return;
-  }
-  px(-17, -5, 33, 5, '#0f0d13'); px(-15, 0, 28, 1, '#0a090c'); px(-17, -5, 33, 1, '#34303e'); px(-14, -3, 27, 1, '#e8ecf0'); px(16, -6, 4, 3, '#0f0d13'); px(20, -7, 3, 2, '#1a1720');
-  px(21, -9, 3, 2, '#f2f5f7'); px(24, -8, 2, 1, '#f2b03a'); px(-19, -8, 3, 5, '#1a1720'); px(-19, -10, 1, 2, '#ffd86a'); // gaviota de proa y farol de popa
-  const v = estado.rey.moviendo ? 1 : 0; for (let i = 0; i < 5; i++) px(-20 - i * 5 * v + ((t / 60) % 5) * v, 1 + (i % 2), 4, 1, 'rgba(230,246,255,0.75)');
-  if (v) { px(15, 0, 7, 1, '#ffffff'); px(17, 1, 4, 1, 'rgba(255,255,255,0.7)'); }
-}
-
 function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
   if (m.captura || m.rey.muerto > 0) return;
