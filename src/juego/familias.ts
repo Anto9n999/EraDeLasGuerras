@@ -3,7 +3,9 @@
 export interface Persona { id: number; nombre: string; familia: string; sexo: 'm' | 'f'; edad: number; oficio: string; pareja?: number; padres?: [number, number]; vivo: boolean; fama: number; realeza?: boolean; /** v0.99.93: cómo lo trata el Rey (coaccion.ts) */ trato?: 'esclavo' | 'amenazado' | 'sobornado'; /** v0.99.239: el Rey del jugador (y los que lo fueron) */ esRey?: boolean; fueRey?: boolean }
 export interface Familias { gente: Persona[]; sig: number; t: number; hist: string[]; bodasReales: number }
 export const nuevasFamilias = (): Familias => ({ gente: [], sig: 1, t: 0, hist: [], bodasReales: 0 });
-export const normalizarFam = (x?: Partial<Familias>): Familias => ({ ...nuevasFamilias(), ...(x ?? {}), gente: x?.gente ?? [], hist: x?.hist ?? [] });
+/** El Rey y su familia: no se les puede esclavizar, amenazar ni sobornar. */
+const deLaCasa = (p: Persona) => !!(p.realeza || p.esRey || p.fueRey);
+export const normalizarFam = (x?: Partial<Familias>): Familias => ({ ...nuevasFamilias(), ...(x ?? {}), gente: (x?.gente ?? []).map((p) => (p.trato && deLaCasa(p) ? { ...p, trato: undefined } : p)), hist: x?.hist ?? [] });
 export const AÑO_S = 120;
 const M = ['Aldo', 'Berto', 'Cael', 'Dorian', 'Edric', 'Fenn', 'Garrick', 'Hugo', 'Ivo', 'Joren', 'Kael', 'Loren', 'Marek', 'Nilo', 'Orin', 'Pedro'];
 const F = ['Alda', 'Brisa', 'Clara', 'Dara', 'Elena', 'Faye', 'Gala', 'Hilda', 'Iris', 'Jade', 'Kira', 'Lena', 'Mara', 'Nora', 'Olia', 'Perla'];
@@ -69,6 +71,8 @@ export function tick(f: Familias, dt: number, pob: number, felicidad: number, ca
   return r;
 }
 export const famosos = (f: Familias) => vivos(f).filter((p) => p.fama >= 25);
+/** Los famosos con los que el Rey puede usar mano dura (todos menos su propia familia). */
+export const tratables = (f: Familias) => famosos(f).filter((p) => !deLaCasa(p) && !porId(f, p.pareja)?.esRey);
 export const bonoFamosos = (f: Familias) => Math.min(0.15, famosos(f).reduce((a, p) => a + 0.015 * (p.trato === 'esclavo' ? 2 : p.trato === 'sobornado' ? 1.3 : 1), 0));
 export const herederos = (f: Familias) => vivos(f).filter((p) => p.realeza && p.padres);
 /** Árbol: parejas con sus hijos debajo (solo las raíces: los que no tienen padres). */

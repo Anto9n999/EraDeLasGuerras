@@ -20501,7 +20501,7 @@ function panelSitio() {
     <p class="nota">Si una horda te rodea mucho rato, la gente pasa miedo y hambre. Se previene con muralla cerrada, 3 torres, cuerpo de guardia y despensas. El racionamiento gasta un 25 % menos de comida a cambio de ${SIT.costeRacion} de ánimo: actívalo antes de que lleguen.</p>`;
 }
 function panelCoaccion(eco: Economia) {
-  const k = estado.emerg.coa, en = entCoa(eco), ahora = RLJ.ahora(), f = COA.efectos(k, en, ahora), fm = FAM.famosos(estado.emerg.fam);
+  const k = estado.emerg.coa, en = entCoa(eco), ahora = RLJ.ahora(), f = COA.efectos(k, en, ahora), fm = FAM.tratables(estado.emerg.fam);
   const tr = (p: typeof fm[number]) => `${esc(p.nombre)} ${esc(p.familia)} (${esc(p.oficio)}) ${p.trato ? `<b>[${p.trato}]</b>` : ''} <button class="mini" data-trato="${p.id}:esclavo">⛓ Esclavizar</button> <button class="mini" data-trato="${p.id}:amenazado">🗡 Amenazar</button> <button class="mini" data-trato="${p.id}:sobornado">💰 Sobornar</button> <button class="mini" data-trato="${p.id}:libre">🕊 Libre</button>`;
   return `<h3>Mano dura</h3>
     <div class="dato">⛓ Esclavos <b>${k.esclavos}</b>/${COA.maxEsclavos(en)} · rebeliones ${k.rebeliones} · liberados ${k.liberados} · efecto: producción +${Math.round((f.prod - 1) * 100)} %, oro +${Math.round(f.oro * 100)} %, descontento ${f.descontento >= 0 ? '+' : ''}${coma(f.descontento, 1)}/min, ánimo ${f.animo}</div>
@@ -20625,7 +20625,7 @@ $('dlg-ciudadania').addEventListener('click', (e) => {
   }
   const tb = t.closest<HTMLElement>('[data-trato]');
   if (tb) {
-    const [id, tp] = tb.dataset.trato!.split(':'), p = estado.emerg.fam.gente.find((q) => q.id === Number(id));
+    const [id, tp] = tb.dataset.trato!.split(':'), p = FAM.tratables(estado.emerg.fam).find((q) => q.id === Number(id));
     if (p) { p.trato = tp === 'libre' ? undefined : (tp as COA.Trato); avisar(tp === 'esclavo' ? `⛓ Esclavizas a ${p.nombre} ${p.familia}: trabaja el doble, pero sus vecinos no lo olvidan.` : tp === 'amenazado' ? `🗡 Amenazas a ${p.nombre} ${p.familia}: trabaja por miedo.` : tp === 'sobornado' ? `💰 ${p.nombre} ${p.familia} recibe regalos: te lo agradece.` : `🕊 ${p.nombre} ${p.familia} vuelve a ser libre.`, tp === 'libre' || tp === 'sobornado' ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); }
     return;
   }

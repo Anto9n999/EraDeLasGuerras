@@ -56,4 +56,10 @@ describe('v0.99.438 la Reina no se muere cada año', () => {
     f.sig = 200; F.sincronizarRey(f, { nombre: 'Aldric I', dinastia: 'Escama', esposa: { nombre: 'Inés', titulo: 'hija del pueblo' } });
     expect(f.gente.filter((p) => p.nombre === 'Inés')).toHaveLength(1);
   });
+  it('la mano dura no toca al Rey ni a los suyos, y limpia lo guardado', () => {
+    const f = F.nuevasFamilias(), rey = F.sincronizarRey(f, { nombre: 'Aldric I', dinastia: 'Escama', esposa: { nombre: 'Lía', titulo: 'del Pueblo' } }, () => 0.5);
+    F.porId(f, rey.pareja)!.fama = 80; f.gente.push({ id: 900, nombre: 'Ana', familia: 'Vado', sexo: 'f', edad: 30, oficio: 'herrera', vivo: true, fama: 50, trato: 'esclavo' });
+    expect(F.famosos(f).length).toBe(3); expect(F.tratables(f).map((p) => p.nombre)).toEqual(['Ana']);
+    rey.trato = 'esclavo'; const g = F.normalizarFam(f); expect(g.gente.find((p) => p.esRey)!.trato).toBeUndefined(); expect(g.gente.find((p) => p.id === 900)!.trato).toBe('esclavo');
+  });
 });
