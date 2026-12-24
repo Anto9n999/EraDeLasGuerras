@@ -18728,7 +18728,7 @@ function pintarBalance() {
   const elegido = ds.find((d) => d.id === balanceAbierto), abierta = elegido ?? orden.find((d) => !dicho(d)) ?? orden[0];
   const ficha = (d: BL.Diagnostico) => { // si hay quien pide algo, la del problema se queda en una línea hasta que se pulse
     const sug = sugerenciaPosible(d), corta = !elegido && !!pet;
-    return `<div class="bal-ficha ${d.nivel}"><b>${d.texto}</b>${PMN.barra(d.barra, d.nivel === 'bien' ? 'bien' : d.nivel === 'mal' ? 'mal' : 'aviso')}${corta ? '' : `<p>${d.consejo}</p>`}` +
+    return `<div class="bal-ficha ${d.nivel}${corta ? ' corta' : ''}"><b>${d.texto}</b>${PMN.barra(d.barra, d.nivel === 'bien' ? 'bien' : d.nivel === 'mal' ? 'mal' : 'aviso')}${corta ? '' : `<p>${d.consejo}</p>`}` +
       `${sug ? `<button class="mini primario" data-bal-ed="${sug}"><img src="${fotoEd(sug)}" alt="">${E.DEF[sug].nombre}</button>` : ''}${d.arregla === 'limites' ? '<button class="mini primario" data-bal-limites data-test="quitar-limites">Quitar los límites</button>' : ''}</div>`;
   };
   box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? '' : '<b class="bien">✔ Todo bien</b> '}<button class="bal-av" data-avisos title="Los últimos avisos (entre paréntesis, los que no llegaron a salir)">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)})` : ''}</button></span></div><div class="bal-cas">${[...orden, ...buenos].map((d) => PDE.casillaBal(d, d === abierta)).join('')}</div>` + (abierta ? ficha(abierta) : '') + pet + prox;
