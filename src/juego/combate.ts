@@ -381,6 +381,7 @@ export interface Unidad {
   /** v0.99.320: esqueleto levantado por la hechicera (no se vuelve a levantar) */ revivido?: boolean; /** v0.99.247 (ia.ts): a quién apunta (fuego concentrado), huida de bestia (s), horda en desbandada, punto de flanqueo */ apunta?: number; huida?: number; huye?: boolean; flanco?: { x: number; y: number } | null;
   /** v0.99.69: cuándo pegó por última vez (para la carga de la caballería de dinosaurios) */
   cargaT?: number;
+  /** C024: segundos que le quedan de retroceder (negativo: sin aliento, planta cara) */ aparta?: number;
   /** C004: muy lejos de su sitio y sin avanzar (rezagadas.ts) */ lejos?: { d: number; t: number; llega?: number };
   /** v0.99.49: en reposo (nadie la ve ni hay nadie cerca) */
   dormido?: boolean;
@@ -1104,6 +1105,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       u.retira = IA.debeRetirarse(u.vida / vidaMax(u), cerca, !!u.retira) || undefined;
       if (u.retira) { retirada = true; if (!cerca && dist(u, rey) < 4) u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * IA.CURA_RETIRADO * dt); }
     }
+    // C025: ya no hay más atrás: si el enemigo llega hasta el Rey y lo tiene encima, el herido se defiende
+    if (retirada && obj && obj !== 'rey' && dist(u, rey) < 4 && dObj < Math.max(d.alcance, IA.ACORRALADO)) retirada = false;
     if (retirada) obj = null;
     // v0.99.247: la bestia malherida huye unos segundos (la legendaria no); la horda desbandada se va
     if (u.bando === 'salvaje' && !u.huida && IA.huyeBestia(u.vida / vidaMax(u), (u.rareza ?? 0) >= 2 || !!u.nombre) && obj) u.huida = IA.HUIDA_BESTIA;
@@ -1158,10 +1161,12 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // v0.99.246: el tirador al que se le echa encima uno cuerpo a cuerpo da unos pasos atrás antes de volver a disparar
     // v0.99.247: también los tiradores enemigos, y el chamán enemigo se queda siempre detrás de los suyos
     const cuerpoObj = obj === 'rey' || (!!obj && !DEFU[obj.tipo].distancia);
+    if (u.aparta !== undefined && u.aparta <= 0 && (u.aparta += dt) >= 0) delete u.aparta; // ya ha recuperado el aliento
     if (escapa) { tx = escapa.x; ty = escapa.y; u.flip = aIzquierda(tx - u.x, ty - u.y); }
-    else if (obj && ((cuerpoObj && IA.debeApartarse(d.alcance, dObj) && u.cd > 0 && (u.bando === 'rey' || !!u.horda)) || (papelU === 'chaman' && dObj < IA.DIST_CHAMAN))) {
+    else if (obj && !(u.aparta !== undefined && u.aparta <= 0) && ((cuerpoObj && IA.debeApartarse(d.alcance, dObj) && u.cd > 0 && (u.bando === 'rey' || !!u.horda)) || (papelU === 'chaman' && dObj < IA.DIST_CHAMAN))) {
       const o = obj === 'rey' ? rey : obj, k = 2 / Math.max(0.3, dObj);
       tx = u.x + (u.x - o.x) * k; ty = u.y + (u.y - o.y) * k; u.flip = aIzquierda(o.x - u.x, o.y - u.y);
+      if (u.bando !== 'rey') { u.aparta = (u.aparta ?? IA.APARTA_S) - dt; if (u.aparta <= 0) u.aparta = -IA.APARTA_S; }
     } else if (obj) {
       const o = obj === 'rey' ? rey : obj; if (u.amago !== undefined && obj !== 'rey') u.amago = undefined;
       // a las bestias grandes se las alcanza antes (son más anchas)
