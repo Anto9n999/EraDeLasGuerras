@@ -8,7 +8,10 @@ import { MINERALES } from '../../juego/minerales';
 import { ESPECIES } from '../../mundo/arboles';
 import type { Lado, Obra } from './obra';
 import { obraArma } from './armas';
-import { obraArmadura } from './armaduras';
+import { TIPOS_ARMADURA_DIB, obraArmadura } from './armaduras';
+import { obraCofre } from './cofres';
+import { obraConsumible } from './consumibles';
+import { obraGesto } from './gestos';
 import { obraAmuleto, obraEscudo } from './escudos';
 
 /** Piezas únicas cuyo nombre pide otra forma (o material) que la de su tipo. */
@@ -25,20 +28,28 @@ const TROFEO_ARMA = ['lanza', 'hacha', 'arco', 'maza', 'espada', 'alabarda', 'ba
 const TROFEO_ARMADURA = ['jubon_seda', 'placas', 'cota', 'coraza', 'gambeson', 'escamas', 'anillas', 'brigantina', 'coraza_vapor', 'placas_gruesas', 'manto_runico', 'capa_eter'];
 const RESISTE: Record<string, string> = { fuego: 'quemadura', frio: 'congelar', veneno: 'veneno', eter: 'rayo' };
 
+/** Con qué forma y colores se ve un arma o una armadura del Rey: lo usan su dibujo y la figura que la lleva puesta. */
+export function vistaPieza(id: string): { hueco: 'arma' | 'armadura'; tipo: string; material: string; color: string; luz: string; madera?: string; calidad: number } | null {
+  const p = AR.PIEZA_REY[id];
+  if (p) { const u = UNICA[id], material = u?.[1] ?? p.material, c = AR.colorMat(material); return { hueco: p.hueco, tipo: u?.[0] ?? p.tipo, material, color: c.color, luz: c.luz, madera: p.madera != null ? ESPECIES[p.madera].tronco : undefined, calidad: Math.max(0, Math.min(5, p.rareza)) }; }
+  const t = /^tr_(arma|armadura)_(\d+)$/.exec(id), b = BASE[id];
+  const d = t ? ([(t[1] === 'arma' ? TROFEO_ARMA : TROFEO_ARMADURA)[+t[2]], PIEZA[id]?.minerales[0]?.[0] ?? 'hierro', Math.min(5, Math.floor(+t[2] / 2.4))] as [string, string, number]) : b;
+  if (!d) return null;
+  const c = AR.colorMat(d[1]); return { hueco: t ? (t[1] as 'arma') : TIPOS_ARMADURA_DIB.includes(d[0]) ? 'armadura' : 'arma', tipo: d[0], material: d[1], color: c.color, luz: c.luz, calidad: d[2] };
+}
 /** El arma, la armadura, el escudo o el amuleto `id`, modelado (null si no tiene dibujo). */
 export function obraDe(id: string, L: Lado, emblema = '#b8322e'): Obra | null {
-  const p = AR.PIEZA_REY[id];
-  if (p) {
-    const u = UNICA[id], material = u?.[1] ?? p.material, tipo = u?.[0] ?? p.tipo, c = AR.colorMat(material), adorno = p.receta ? MINERALES[p.receta.minerales[1]?.[0]]?.color : undefined, calidad = Math.max(0, Math.min(5, p.rareza));
-    if (p.hueco === 'arma') return obraArma({ tipo, material, color: c.color, luz: c.luz, madera: p.madera != null ? ESPECIES[p.madera].tronco : undefined, calidad, adorno, efecto: p.efectos?.[0] ?? p.golpe?.efecto }, L);
-    const r = Object.entries(p.resist ?? {}).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0)).find(([k]) => RESISTE[k]);
-    return obraArmadura({ tipo, material, color: c.color, luz: c.luz, calidad, adorno, efecto: r && RESISTE[r[0]] }, L);
+  const v = vistaPieza(id), p = AR.PIEZA_REY[id];
+  if (v) {
+    const adorno = p?.receta ? MINERALES[p.receta.minerales[1]?.[0]]?.color : undefined;
+    if (v.hueco === 'arma') return obraArma({ ...v, adorno, efecto: p?.efectos?.[0] ?? p?.golpe?.efecto }, L);
+    const r = Object.entries(p?.resist ?? {}).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0)).find(([k]) => RESISTE[k]);
+    return obraArmadura({ ...v, adorno, efecto: r && RESISTE[r[0]] }, L);
   }
   const e = ESCUDO[id]; if (e) { const m = MATS_ESCUDO[e.material]; return obraEscudo({ forma: e.forma, material: e.material, color: m.color, luz: m.luz, borde: m.borde, calidad: e.rareza, emblema }, L); }
   const a = AM.ARMA_MAZ[id]; if (a) { const c = COLOR_MAZ[a.tipo]; return obraArma({ tipo: `maz_${a.tipo}`, material: 'acero', color: c[0], luz: '#ffffff', madera: c[1], calidad: a.calidad, modelo: a.modelo }, L); }
-  const t = /^tr_(arma|armadura)_(\d+)$/.exec(id), b = BASE[id];
-  const d = t ? ([(t[1] === 'arma' ? TROFEO_ARMA : TROFEO_ARMADURA)[+t[2]], PIEZA[id]?.minerales[0]?.[0] ?? 'hierro', Math.min(5, Math.floor(+t[2] / 2.4))] as [string, string, number]) : b;
-  if (d) { const c = AR.colorMat(d[1]), q = { tipo: d[0], material: d[1], color: c.color, luz: c.luz, calidad: d[2] }; return obraArma(q, L) ?? obraArmadura(q, L); }
+  const k = /^cofre_(\d)(_abierto)?$/.exec(id); if (k) return obraCofre(+k[1], !!k[2], L);
+  const c = obraConsumible(id, L) ?? obraGesto(id, L); if (c) return c;
   return obraAmuleto(id, L);
 }
 /** metal y madera de cada arma de mazmorra */
@@ -62,4 +73,9 @@ export const ladoPara = (tam: number): Lado => (tam % 48 === 0 ? 48 : 32);
 /** <img> del objeto a `tam` píxeles (múltiplo de 32 o de 48), o '' si no tiene dibujo */
 export function imgPieza(id: string, tam: 32 | 48 | 64 | 96 = 48, emblema?: string): string {
   const u = urlObjeto(id, ladoPara(tam), emblema); return u ? `<img class="px-obj" src="${u}" alt="" width="${tam}" height="${tam}" style="width:${tam}px;height:${tam}px;image-rendering:pixelated">` : '';
+}
+/** la medida exacta (múltiplo de 32 o de 48) más cercana a `t` píxeles, para pintar un objeto en el mapa sin deformarlo */
+export function medidaExacta(t: number): { L: Lado; t: number } {
+  const a = Math.max(1, Math.round(t / 32)) * 32, b = Math.max(1, Math.round(t / 48)) * 48;
+  return Math.abs(b - t) <= Math.abs(a - t) ? { L: 48, t: b } : { L: 32, t: a };
 }
