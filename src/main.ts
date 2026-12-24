@@ -1,5 +1,6 @@
 import * as RLJ from './reloj';
 import * as DPJ from './mundo/despejado';
+import { aquietarDom } from './domQuieto';
 import * as RQ from './render/reyEquipo';
 import * as AE from './juego/armasEnemigas';
 import * as SA from './juego/sonidosArmas';
@@ -6480,7 +6481,7 @@ function hudRacha() {
     rachaVista = n;
   }
   const i = el.querySelector('.barra i') as HTMLElement | null;
-  if (i) i.style.width = `${Math.max(0, (JG.racha.t / JG.RACHA_T) * 100)}%`;
+  if (i) i.style.width = `${Math.ceil(Math.max(0, (JG.racha.t / JG.RACHA_T) * 100))}%`; // de 1 en 1: menos de un píxel
 }
 /** HACHA: tala el árbol de delante (3 hachazos = +12 madera). Con la espada no se tala. */
 function hachazo(hacia?: [number, number] | null) {
@@ -19674,7 +19675,7 @@ async function iniciar() {
   crearFlora();
   iconosAcciones(); montarDock();
   if (TACTIL) IC.filtrarTexto(textoDedo); if (TACTIL) vigilarTeclado();
-IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
+IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
   // la cuenta y la partida de la nube se piden mientras se dibuja el mundo
   const partida = elegirPartida().catch(() => leerLocal(CLAVE));
   // v0.99.370: la imagen del mundo entero (solo para el mapa muy alejado) se calcula en segundo plano, en varios hilos;
