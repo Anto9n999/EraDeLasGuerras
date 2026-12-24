@@ -2751,9 +2751,12 @@ $('b-admin').onclick = async () => {
 $('b-abrir-trucos').onclick = () => { cerrarOpciones(); abrirTrucos(); };
 function pintarOpcionesAdmin() {
   const a = esAdmin();
-  $('op-admin-codigo').hidden = a;
+  $('op-admin-codigo').hidden = a || toquesVersion < 5;
   $('b-abrir-trucos').hidden = !a;
 }
+/** I023: la casilla del código de administrador solo sale al tocar cinco veces la versión, en Ajustes › Cuenta */
+let toquesVersion = 0;
+$('dlg-opciones').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('p.creditos') && ++toquesVersion === 5) pintarOpcionesAdmin(); });
 /** La nube manda en la semilla: si ha cambiado (el administrador reseteó el mapa), se adopta y se recarga. */
 async function sincronizarSemilla() {
   const s = await N.leerSemillaMundo();
@@ -4988,7 +4991,7 @@ function pintarRey() {
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>` },
-    { id: 'equipo', ico: I('espadas'), nombre: 'Equipo', dato: r.equipo.arma ? H.EQUIPO[r.equipo.arma]?.nombre : 'sin arma', html: () => `<h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>${arsenalReyHtml(nv)}` },
+    { id: 'equipo', ico: I('espadas'), nombre: 'Equipo', dato: r.equipo.arma ? H.EQUIPO[r.equipo.arma]?.nombre : 'sin arma', html: () => `<h3 class="tec-titulo">Lo que lleva</h3><button class="mini primario" data-rey="hueco" data-v="larga">Cambiar arma, escudo y armadura</button><h3 class="tec-titulo">Lo que puedes forjar</h3><div class="arbol-tec">${huecos}</div>${arsenalReyHtml(nv)}` },
     { id: 'heroes', ico: I('escudo'), nombre: 'Héroes', dato: `${r.heroes.length} de ${H.ORDEN_HEROES.length}`, html: () => `<h3 class="tec-titulo">Héroes</h3>${heroes}${(noche.guardianes ?? []).length || (noche.esquirlas ?? 0) > 0 || diaReino() >= 10 ? leg.slice(0, corte) : '<p class="sub">Los guardianes legendarios llegan con la primera luna roja (día 10).</p>'}` },
     { id: 'gobierno', ico: I('pergamino'), nombre: 'Corte y leyes', dato: `${estado.edictos.activos.length} de ${ED.maxEdictos(era)} edictos`, ojo: !!estado.traiciones.conjura, html: () => edictosHtml() + corteHtml() },
     { id: 'guerras', ico: I('bandera'), nombre: 'Campañas', dato: estado.campanas.activa ? 'una en marcha' : `${estado.campanas.hechas.length} hechas`, html: () => campanasHtml() + pliegue('fortalezas', `Fortalezas de los clanes · ${estado.clanesCaidos.length}/${HO.CLANES.length}`, sinTitulo(fortalezasHtml())) + pliegue('retos', 'Modo reto', sinTitulo(retosHtml())) },
@@ -5010,7 +5013,7 @@ function edictosHtml() {
   const ed = estado.edictos, era = E.eraDe(estado.eco), ahora = RLJ.ahora(), max = ED.maxEdictos(era);
   const cartas = conResto('edictos', ED.ORDEN_EDICTOS.map((id): [boolean, string] => {
     const d = ED.def(id), vigor = ed.activos.includes(id), no = vigor ? null : ED.motivoNo(ed, id, era, estado.eco.rec.oro, ahora);
-    return [vigor || !no || !/era/i.test(no), `<button class="tec ${vigor ? 'hecha' : no ? 'bloq' : ''}" data-rey="${vigor ? 'derogar' : 'edicto'}" data-v="${id}" data-test="edicto-${id}" ${!vigor && no ? 'disabled' : ''}><b>${vigor ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${ED.textoEf(d.ef)}</small><small>${vigor ? 'En vigor · pulsa para derogar' : no ?? `Proclamar · ${ED.costeProclamar(era).oro} oro`}</small></button>`];
+    return [vigor || !no || !/era/i.test(no), `<button class="tec ${vigor ? 'hecha' : no ? 'bloq' : ''}" data-rey="${vigor ? 'derogar' : 'edicto'}" data-v="${id}" data-test="edicto-${id}" ${!vigor && no ? 'disabled' : ''}><b>${vigor ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${ED.textoEf(d.ef)}</small>${!vigor && no ? `<small>${no}</small>` : `<span class="tec-bt">${vigor ? 'Derogar' : `Proclamar · ${ED.costeProclamar(era).oro} oro`}</span>`}</button>`];
   }), 'en otras eras', 'arbol-tec');
   return `<h3 class="tec-titulo">📜 Edictos del Rey · ${ed.activos.length}/${max}</h3><p class="sub">Leyes con ventaja y desventaja. Puedes tener ${max} a la vez (más en eras siguientes). Derogar es gratis; proclamar cuesta oro y hay que esperar entre una ley y otra.</p>${cartas}`;
 }
@@ -6659,7 +6662,7 @@ BA.alCaer.f = (b, x, y, silvestre, madera) => {
 /** Ficha del aserradero con parcelas */
 function panelArboles(b: E.Edificio) {
   const l = BA.arbolesDe(b), n = (...f: BA.Fase[]) => l.filter((a) => f.includes(BA.faseDe(a))).length, no = BA.porQueNo(b, b.asig ?? 1), vacias = n('vacia'), oro = costeBrotes(vacias);
-  let s = `<div class="seccion"><b>Parcelas de árboles: ${l.length} de ${BA.maxArboles(b.nivel)}</b>${no ? `<div style="color:var(--mal)" data-test="sin-madera">${no}</div>` : ''}${l.length ? `<div class="dato">Para cortar <b>${n('adulto')}</b> · creciendo <b>${n('brote', 'joven')}</b> · tocones <b>${n('tocon')}</b> · vacías <b>${vacias}</b></div>` : ''}<div class="pista">Los leñadores cortan un árbol, dejan el tocón y replantan. En unos ${BA.CRECE / 60} minutos se puede volver a cortar. Cuantos más árboles, más madera.</div><div class="acciones"><button data-acc="arboles" data-test="elegir-arboles">Elegir parcelas</button>${vacias ? `<button data-acc="brotes" data-test="plantar-brotes" ${estado.eco.rec.oro >= oro ? '' : 'disabled'}>Plantar las ${vacias} vacías (${textoBrotes(vacias)})</button>` : ''}</div>`;
+  let s = `<div class="seccion"><b>Parcelas de árboles: ${l.length} de ${BA.maxArboles(b.nivel)}</b>${no ? `<div style="color:var(--mal)" data-test="sin-madera">${no}</div>` : ''}${l.length ? `<div class="dato">Para cortar <b>${n('adulto')}</b> · creciendo <b>${n('brote', 'joven')}</b> · tocones <b>${n('tocon')}</b> · vacías <b>${vacias}</b></div>` : ''}<div class="pista">Los leñadores cortan un árbol, dejan el tocón y replantan. En unos ${BA.CRECE / 60} minutos se puede volver a cortar. Cuantos más árboles, más madera.</div><div class="acciones"><button data-acc="arboles" data-test="elegir-arboles">Elegir parcelas de árboles</button>${vacias ? `<button data-acc="brotes" data-test="plantar-brotes" ${estado.eco.rec.oro >= oro ? '' : 'disabled'}>Plantar las ${vacias} vacías (${textoBrotes(vacias)})</button>` : ''}</div>`;
   s += b.vivero ? '<div class="dato">Guardabosques: planta solo las casillas vacías.</div>' : `<button data-acc="vivero" ${E.puedePagar(estado.eco, BQ.COSTE_VIVERO) ? '' : 'disabled'}>Poner un guardabosques (${textoCoste(BQ.COSTE_VIVERO)})</button><div class="pista">Planta solo las casillas vacías, una por minuto, sin gastar oro.</div>`;
   return s + '</div>';
 }
@@ -7652,7 +7655,7 @@ function abrirGenealogia() {
   const cuerpo = !sel.n ? '<p class="nota">Funda tu ciudad: tu Rey será el primero del árbol.</p>'
     : `${sel.n === 1 ? '<p class="nota">Aún eres el único de tu dinastía. Al casarte y tener hijos, irán saliendo aquí.</p>' : ''}<div class="gen-lienzo"><div class="gen-int"><div class="gen-gens">${Array.from({ length: sel.gen }, (_, i) => `<span style="top:${i * 140}px">${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][i] ?? i + 1}<small>generación</small></span>`).join('')}</div><ul class="gen-arbol">${sel.raices.map(nodoGen).join('')}</ul></div></div>
       <div class="gen-ley"><span><i class="m"></i>hombre</span><span><i class="f"></i>mujer</span><span><i class="r"></i>realeza</span><span><i class="x"></i>fallecido</span><span><i class="s"></i>famoso</span></div>`;
-  d.innerHTML = `<div class="caja gen-caja"><h2>La familia real</h2>${cab}${cuerpo}${sel.hist.length ? `<div class="gen-hist">${sel.hist.slice(0, 5).map((t) => `<div>${esc(t)}</div>`).join('')}</div>` : ''}<div class="fila"><button class="primario" data-cerrar-gen>Cerrar</button></div></div>`;
+  d.innerHTML = `<div class="caja gen-caja"><h2>La familia real</h2>${cab}${cuerpo}${sel.hist.length ? `<div class="gen-hist">${sel.hist.slice(0, 5).map((t) => `<div>${esc(t)}</div>`).join('')}</div>` : ''}<div class="fila"><button class="primario" id="b-cerrar-gen" data-cerrar-gen>Cerrar</button></div></div>`;
   d.hidden = false; A.sonar('menu-abrir');
 }
 function abrirDock(g: string | null) {
@@ -8183,7 +8186,7 @@ function arsenalReyHtml(nv: number) {
       return [n > 0, `<details class="grupo-rey" data-k="${k}"${abierto ? ' open' : ''}><summary>${imgPieza(l[l.length - 1].id, 32)} <b>${AR2.nombreTipo(t)}</b> ${n}/${l.length} <span class="tenue">· ${esc(AR2.descTipo(t))}</span></summary>${abierto ? `<div class="piezas-rey">${l.sort((a, b) => a.rareza - b.rareza || a.nivel - b.nivel).map(boton).join('')}</div>` : ''}</details>`];
     }), 'tipos por conseguir');
   };
-  return `<h3 class="tec-titulo">⚔ Arsenal del Rey · ${mias} ${mias === 1 ? 'pieza' : 'piezas'}</h3><p class="sub">Cada TIPO de arma golpea a su manera (estocada, abanico, guadaña, aplastar, disparo…) y cada armadura para un tipo de daño. Se forjan con recursos de la ciudad y materiales del Confín; las míticas, solo de los jefes de mar. Colores: ${AR2.RAREZAS_ARS.map((n, i) => `<b style="color:${AR2.COLOR_RAREZA_ARS[i]}">${n}</b>`).join(' · ')}.</p>
+  return `<h3 class="tec-titulo">⚔ Arsenal del Rey · ${mias} ${mias === 1 ? 'pieza' : 'piezas'}</h3><p class="sub">Cada tipo de arma golpea a su manera y cada armadura para un tipo de daño. Se forjan con recursos de la ciudad y materiales del Confín; las míticas las sueltan los jefes de mar. Colores:${AR2.RAREZAS_ARS.map((n, i) => `<b style="color:${AR2.COLOR_RAREZA_ARS[i]}">${n}</b>`).join(' · ')}.</p>
     <div class="rama-t">Armas</div>${grupos('arma')}<div class="rama-t">Armas de fusión</div><p class="sub">Se funden con una ALEACIÓN de dos minerales, MADERA de una especie de árbol concreta (tala ese árbol: cada especie da la suya) y una pieza de un ANIMAL cazado (colmillo, pluma, escama o ala). Cada ingrediente cambia el arma: la madera ligera golpea más rápido, la pesada pega más, la flexible llega más lejos; los minerales y el animal le dan efectos. Tienes madera de ${Object.values(estado.equipo.maderas ?? {}).filter((n) => n > 0).length}/${AR.ESPECIES.length} especies.</p>${grupos('arma', true)}<div class="rama-t">Armaduras</div>${grupos('armadura')}`;
 }
 function darPremio(p: DR.Premio): string[] {
@@ -8783,7 +8786,7 @@ function pintarPanel() {
   if (!b) {
     const sig = E.CASTILLO[c.nivel];
     firma = `c${c.nivel}z${AZ.firma(eco)}o${OFR.cuentaFalta(faltaOfrenda(c))}m${JSON.stringify(eco.confin?.mat ?? {})}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
-    html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas</p>
+    html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas de radio</p>
       ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="sig-cast"><b>Para subir a ${KS.nombreCastillo(c.nivel + 1).toLowerCase()}</b><small>Territorio de ${c.radio} a ${sig.radio} casillas</small>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}</div><div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) && OFR.completa(faltaOfrenda(c)) && IG.tienePara(eco, IG.pideCastillo(c.nivel + 1)) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1}</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}
       ${(() => { const viv = E.vivienda(eco, c), pob = Math.floor(eco.poblacion), pl = HOG.plazas(viv), tr = E.asignados(eco), li = E.libres(eco), ob = eco.obreros ?? [], oc = ob.filter((o) => o.estado !== 'libre').length, cap = E.capacidad(eco, c), cas = E.cabeCastillo(c.nivel); return PMN.medidores([
         { ico: IC.urlIcono('gente') ?? '', nombre: 'Vecinos y camas', valor: `${pob}/${viv}`, v: pob / Math.max(1, viv), tono: pob > viv ? 'mal' : 'bien', nota: `Adultos ${HOG.adultos(eco)}/${pl.adultos}, niños ${HOG.ninos(eco)}/${pl.ninos}` },
@@ -9213,7 +9216,7 @@ function abrirInventarioRec() {
     });
     document.body.append(d);
   }
-  d.innerHTML = `<div class="caja inv-rec"><h2>Inventario de recursos</h2><p>Todo lo que guarda tu reino. Marca <b>A la vista</b> en lo que quieras ver siempre arriba.</p><nav class="inv-pests"></nav><div id="inv-rec-lista"></div><div class="fila"><button class="primario" data-cerrar-inv>Cerrar</button></div></div>`;
+  d.innerHTML = `<div class="caja inv-rec"><h2>Inventario de recursos</h2><p>Todo lo que guarda tu reino. Marca <b>A la vista</b> en lo que quieras ver siempre arriba.</p><nav class="inv-pests"></nav><div id="inv-rec-lista"></div><div class="fila"><button class="primario" id="b-cerrar-inv" data-cerrar-inv>Cerrar</button></div></div>`;
   d.hidden = false; A.sonar('menu-abrir'); pintarInventarioRec(true);
 }
 function pintarInventarioRec(todo = false) {
@@ -16602,10 +16605,10 @@ function guarnicionVencida(k: string) {
 }
 function panelTerritorios() {
   const p = casillasPropias(), l = Object.values(estado.terr.mios).sort((a, b) => b.casillas - a.casillas), pe = Object.values(estado.terr.perdidos);
-  return `<h3>Territorios</h3><p class="nota">Cada provincia que dominas te paga oro (más cuantas más casillas tiene). No cambia nada más del juego. Total: <b>+${oroTerritoriosMin().toFixed(1).replace('.', ',')} oro/min</b>.</p><ul>` +
-    (estado.ciudad ? `<li>Tu ciudad: ${p.cas.toLocaleString('es')} casillas · +${TERR.oroPorMin(p.cas).toFixed(1).replace('.', ',')}/min</li>` : '') +
-    (p.col ? `<li>Tus colonias (zona edificable): ${p.col.toLocaleString('es')} casillas · +${TERR.oroPorMin(p.col).toFixed(1).replace('.', ',')}/min</li>` : '') +
-    l.map((t) => `<li>${t.nombre}: ${t.casillas.toLocaleString('es')} casillas · +${TERR.oroPorMin(t.casillas).toFixed(1).replace('.', ',')}/min</li>`).join('') + '</ul>' +
+  const total = oroTerritoriosMin(), porMin = (n: number) => `+${n.toFixed(1).replace('.', ',')} oro/min`;
+  const carta = (ico: string, nombre: string, cas: number) => ({ ico: iconoUI(ico), nombre, valor: porMin(TERR.oroPorMin(cas)), v: TERR.oroPorMin(cas) / Math.max(0.1, total), tono: 'oro' as const, nota: `${cas.toLocaleString('es')} casillas de tierra` });
+  return `<h3>Territorios · ${porMin(total)}</h3><p class="nota">Cada provincia que dominas te paga oro: cuanto más grande, más.</p>` +
+    PMN.medidores([...(estado.ciudad ? [carta('aldea', 'Tu ciudad', p.cas)] : []), ...(p.col ? [carta('bandera', 'Tus colonias', p.col)] : []), ...l.map((t) => carta('mundo', esc(t.nombre), t.casillas))]) +
     (pe.length ? `<p class="nota">Perdidos (vence a la guarnición para recuperarlos): ${pe.map((t) => `${t.nombre} (de ${t.por})`).join(', ')}</p>` : '');
 }
 // ---------------- v0.99.334: POZOS DE MINA (unen la ciudad de arriba con las colonias de las cuevas) ----------------
@@ -17694,7 +17697,7 @@ function campanasHtml() {
     act = `<div class="carta"><b>📜 ${cp.nombre}</b> · paso ${a.paso + 1}/${cp.pasos.length}<p class="nota">${cp.pasos.map((p, i) => `${i < a.paso ? '✅' : i === a.paso ? '▶' : '⬜'} ${p.texto}${i === a.paso && p.t === 'contar' ? ` (${h}/${t})` : ''}`).join('<br>')}</p>${CP.pasoActual(e)!.t !== 'contar' ? `<p class="sub">El lugar está ${FO.rumbo(estado.rey, a.lugar)} del Rey (bandera dorada en el mapa).</p>` : ''}</div>`;
   }
   const lista = conResto('campanas', CP.CAMPANAS.map((c): [boolean, string] => { const no = CP.disponible(e, c.id, era), hecha = e.hechas.includes(c.id);
-    return [hecha || !no || no === 'En curso', `<button class="tec ${hecha ? 'hecha' : no ? 'bloq' : ''}" data-rey="campana" data-v="${c.id}" data-test="campana-${c.id}" ${no ? 'disabled' : ''}><b>${hecha ? '✓ ' : ''}${c.nombre}</b><small>${c.desc}</small><small>${c.pasos.length} pasos · premio ${c.premio.oro} oro y ${c.premio.esquirlas} esquirla${c.premio.esquirlas > 1 ? 's' : ''}</small><small>${no ?? 'Empezar campaña'}</small></button>`]; }), 'más adelante', 'arbol-tec');
+    return [hecha || !no || no === 'En curso', `<button class="tec ${hecha ? 'hecha' : no ? 'bloq' : ''}" data-rey="campana" data-v="${c.id}" data-test="campana-${c.id}" ${no ? 'disabled' : ''}><b>${hecha ? '✓ ' : ''}${c.nombre}</b><small>${c.desc}</small><small>${c.pasos.length} pasos · premio ${c.premio.oro} oro y ${c.premio.esquirlas} esquirla${c.premio.esquirlas > 1 ? 's' : ''}</small>${no ? `<small>${no}</small>` : '<span class="tec-bt">Empezar campaña</span>'}</button>`]; }), 'más adelante', 'arbol-tec');
   return `<h3 class="tec-titulo">📜 Campañas · ${e.hechas.length}/${CP.CAMPANAS.length}</h3><p class="sub">Cadenas de misiones por región con un jefe al final. Una a la vez; cada paso cumplido paga oro.</p>${act}${lista}`;
 }
 // ---------------- v0.99.28: fortalezas de clanes ----------------
@@ -18198,7 +18201,7 @@ function lugarSaga(): { x: number; y: number; nombre: string } | null {
   const id = estado.sagas.seguida, p = id ? estado.sagas.prog[id] : null, ps = id ? SG.pasoDe(estado.sagas, id) : null;
   if (!id || !p?.sitio || !ps || sagaCumplida(id)) return null;
   if (infil && infil.s.marcas.length > p.vistas.length) { const q = infil.s.marcas.map((m, i) => ({ ...m, i })).filter((m) => !p.vistas.includes(m.i)).sort((a, b) => Math.hypot(a.x - estado.rey.x, a.y - estado.rey.y) - Math.hypot(b.x - estado.rey.x, b.y - estado.rey.y))[0]; return { x: q.x, y: q.y, nombre: (ps.obj as { marcas: SG.Marca[] }).marcas[q.i].nombre }; }
-  return { x: p.sitio.x, y: p.sitio.y, nombre: `${ps.titulo}` };
+  return { x: p.sitio.x, y: p.sitio.y, nombre: `Historia: ${ps.titulo}` };
 }
 // --- diario de aventuras (en el Diario, el Calabozo y el Puerto) ---
 function seccionSagas(): string {
@@ -19051,7 +19054,7 @@ function pintarCuentaOpciones() {
   const cu = N.cuentaActual();
   el.innerHTML = cu
     ? `<span>Cuenta: Rey <b>${esc(cu.nombre)}</b> <small>${esc(cu.email)}</small></span><button data-cuenta="salir" class="mini">Cerrar sesión</button>`
-    : `<span>Sin cuenta: crea una o entra para poder jugar.</span><button data-cuenta="entrar" class="mini">Entrar</button><button data-cuenta="crear" class="mini">Crear cuenta</button>`;
+    : `<span>Juegas sin cuenta. Hace falta para el Mundial y para jugar con amigos.</span><button data-cuenta="entrar" class="mini">Entrar</button><button data-cuenta="crear" class="mini">Crear cuenta</button>`;
 }
 function cerrarCuenta() {
   $('dlg-cuenta').hidden = true;
@@ -20777,6 +20780,9 @@ function pintarCiudadania() {
     { id: 'religion', ico: I('pergamino'), nombre: 'Religión', html: () => `<h3>En qué creen</h3>${rels || '<p class="nota">En nada todavía. Las religiones llegan al tratar con otros imperios, o puedes fundar la tuya.</p>'}
     ${PMN.barra(SO.sinReligion(so), 'agua', `Sin religión: ${Math.round(SO.sinReligion(so) * 100)} %`)}${fundar}` },
   ];
+  // I021: trece apartados seguidos no se leen: van en cuatro grupos con su letrero
+  const GR: [string, string[]][] = [['Gente', ['clases', 'familias', 'acogida', 'barrios', 'estudios']], ['Seguridad', ['seguridad', 'justicia', 'peligros']], ['Leyes y trono', ['trono', 'horario']], ['Fiestas y fe', ['fiestas', 'religion']]];
+  const de = (id: string) => GR.findIndex((g) => g[1].includes(id)); for (const a of L) a.grupo = GR[de(a.id)]?.[0]; L.sort((a, b) => de(a.id) - de(b.id));
   morfo($('ciudadania-cuerpo'), apartados('ciu', L, aptCiu)); aligerar('ciudadania-cuerpo', aptCiu);
 }
 $('b-cerrar-ciudadania').onclick = cerrarCiudadania;

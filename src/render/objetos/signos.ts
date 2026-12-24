@@ -3,7 +3,7 @@ import { Obra, type Lado, type P2 } from './obra';
 import { liso, madera } from './materiales';
 import { obraEscudo } from './escudos';
 
-const ACERO = liso('#b8c0cc', '#ffffff', 1.3), ORO = liso('#e0a52c', '#fff6c8', 1.25), CUERO = liso('#a8683a', '#f0c890'), ROJO = liso('#d03a2c', '#ffb098'), PALO = madera('#9a6636'), ESCAMA = liso('#5a9a3a', '#d8f090', 1.2), HUESO = liso('#f0e6cc', '#ffffff', 0.9), NEGRO = liso('#3a2a2a', '#8a7070', 0.8);
+const ACERO = liso('#b8c0cc', '#ffffff', 1.3), ORO = liso('#e0a52c', '#fff6c8', 1.25), CUERO = liso('#a8683a', '#f0c890'), ROJO = liso('#d03a2c', '#ffb098'), PALO = madera('#9a6636'), ESCAMA = liso('#5a9a3a', '#d8f090', 1.2), HUESO = liso('#f0e6cc', '#ffffff', 0.9), AZUL = liso('#2f74c0', '#c8ecff', 1.2), CRISTAL = liso('#a8d4e8', '#ffffff', 1.2), ESPUMA = liso('#e8f2f8', '#ffffff', 0.9), ROCA = liso('#8a8494', '#e4e0ec', 1.1), NEGRO = liso('#3a2a2a', '#8a7070', 0.8);
 const ondas = (o: Obra) => { for (const r of [9, 16]) { const p: P2[] = []; for (let i = -4; i <= 4; i++) { const a = (i / 4) * 0.85; p.push([5 + Math.cos(a) * r, Math.sin(a) * r]); } o.curva(ORO, p, 3.6); } };
 const HAZ: Record<string, (o: Obra) => void> = {
   // cabeza de saurio de perfil, con la boca abierta
@@ -21,6 +21,21 @@ const HAZ: Record<string, (o: Obra) => void> = {
   marcha: (o) => { o.pol(ORO, [[-21, -6], [2, -6], [2, -17], [21, 0], [2, 17], [2, 6], [-21, 6]], 3, 0.6); },
   casco: (o) => { o.pol(CUERO, [[-17, 6], [-15, -7], [-7, -16], [7, -16], [15, -7], [17, 6]], 5, 0.6); o.tubo(ACERO, 0, -17, 0, 5, 4.4); o.tubo(ACERO, -18, 7, 18, 7, 6); for (const x of [-13, 13]) o.bola(ORO, x, 7, 2, 2); o.tubo(CUERO, -14, 11, -10, 19, 4); o.tubo(CUERO, 14, 11, 10, 19, 4); },
   llave: (o) => { o.aro(ORO, -11, -9, 8, 5); o.tubo(ORO, -5, -3, 17, 18, 5); o.tubo(ORO, 13, 14, 19, 8, 4.4); o.tubo(ORO, 7, 8, 12, 3, 4.4); },
+  medalla: (o) => { for (const k of [-1, 1]) o.pol(k < 0 ? ROJO : AZUL, [[k * 3, 0], [k * 14, -22], [k * 4, -22], [k * -3, -4]], 1.6); o.bola(ORO, 0, 9, 13, 13); o.aro(ORO, 0, 9, 9.5, 2); o.pol(HUESO, [[0, 1], [3, 7], [8, 8], [4, 12], [5, 17], [0, 14], [-5, 17], [-4, 12], [-8, 8], [-3, 7]], 1); },
+  campana: (o) => { o.bola(ACERO, 0, 18, 4.4, 4.4); o.pol(ORO, [[-20, 14], [-13, 6], [-10, -11], [0, -19], [10, -11], [13, 6], [20, 14]], 6, 0.6); o.tubo(ORO, -19, 14, 19, 14, 4.6); o.bola(ORO, 0, -20, 3.4, 3.4); },
+  mascara: (o) => { o.pol(HUESO, [[-19, -15], [0, -11], [19, -15], [18, 4], [9, 17], [0, 21], [-9, 17], [-18, 4]], 5, 0.6); for (const k of [-1, 1]) o.pol(NEGRO, [[k * 14, -5], [k * 5, -2], [k * 6, 2], [k * 13, 1]], 0.4); o.curva(ROJO, [[-8, 9], [0, 14], [8, 9]], 3); },
+  frasco: (o) => { o.bola(ROJO, 0, 9, 14, 13); o.tubo(CRISTAL, 0, -14, 0, -2, 8); o.tubo(PALO, 0, -21, 0, -15, 8); o.tubo(CRISTAL, -6, -13, 6, -13, 3.4); },
+  termometro: (o) => { o.tubo(CRISTAL, 0, -20, 0, 8, 9.4); o.tubo(ROJO, 0, -8, 0, 12, 4); o.bola(ROJO, 0, 15, 8, 8); for (const y of [-14, -8, -2]) o.tubo(ACERO, 7, y, 12, y, 2.4); },
+  ola: (o) => { o.pol(AZUL, [[-22, 20], [-22, 6], [-12, 2], [-6, -12], [8, -19], [19, -9], [17, 0], [10, -7], [3, -5], [3, 6], [12, 10], [22, 8], [22, 20]], 4, 0.6); for (const [x, y] of [[8, -17], [16, -11], [18, -3]] as P2[]) o.bola(ESPUMA, x, y, 3.6, 3.4); o.curva(ESPUMA, [[-16, 13], [-4, 11], [6, 14], [17, 13]], 2.4); },
+  vela: (o) => { o.tubo(HUESO, 0, -4, 0, 17, 11); o.pol(liso('#ffb020', '#fff6b0', 0.8), [[0, -23], [5, -13], [3, -7], [-3, -7], [-5, -13]], 1.6); o.bola(ORO, 0, 18, 15, 4); },
+  cumbre: (o) => { o.pol(ROCA, [[-22, 18], [-8, -10], [0, 2], [9, -19], [22, 18]], 4, 0.55); o.pol(ESPUMA, [[9, -19], [14, -7], [10, -9], [7, -5], [4, -8]], 1); o.pol(ESPUMA, [[-8, -10], [-5, -4], [-8, -5], [-11, -3]], 0.8); },
+  nube: (o) => { o.bola(ESPUMA, -9, 4, 11, 9); o.bola(ESPUMA, 3, -4, 12, 11); o.bola(ESPUMA, 13, 5, 9, 8); o.tubo(ESPUMA, -11, 9, 14, 9, 8); },
+  seta: (o) => { o.tubo(HUESO, 0, 2, 0, 18, 9, 12); o.pol(ROJO, [[-21, 3], [-17, -10], [-6, -18], [6, -18], [17, -10], [21, 3]], 6, 0.6); for (const [x, y] of [[-10, -6], [2, -12], [11, -4]] as P2[]) o.bola(HUESO, x, y, 3.2, 2.8); },
+  globo: (o) => { o.bola(ROJO, 0, -7, 15, 15); o.pol(ORO, [[-4, -21], [4, -21], [6, -7], [4, 8], [-4, 8], [-6, -7]], 3); for (const k of [-1, 1]) o.tubo(PALO, k * 7, 6, k * 4, 15, 1.6); o.tubo(CUERO, -5, 18, 5, 18, 7); },
+  bota: (o) => { o.pol(CUERO, [[-10, -20], [4, -20], [5, 2], [17, 8], [19, 15], [-10, 15]], 4, 0.6); o.tubo(NEGRO, -11, 17, 19, 17, 4); o.tubo(ORO, -10, -17, 4, -17, 4); },
+  engranes: (o) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; o.tubo(ACERO, Math.cos(a) * 10, Math.sin(a) * 10, Math.cos(a) * 20, Math.sin(a) * 20, 6.4); } o.aro(ACERO, 0, 0, 11, 9); o.aro(ORO, 0, 0, 6, 3); },
+  cadena: (o) => { o.aro(ACERO, -11, -10, 7, 4); o.aro(ACERO, 0, 0, 7, 4); o.aro(ACERO, 11, 10, 7, 4); },
+  copon: (o) => { o.pol(CRISTAL, [[-12, -20], [12, -20], [10, -5], [4, 2], [-4, 2], [-10, -5]], 3); o.pol(ROJO, [[-10, -12], [10, -12], [8, -5], [3, 0], [-3, 0], [-8, -5]], 2); o.tubo(CRISTAL, 0, 2, 0, 16, 4); o.tubo(CRISTAL, -9, 18, 9, 18, 4); },
 };
 export const SIGNOS = Object.keys(HAZ);
 const hechos = new Map<string, string>();

@@ -528,3 +528,9 @@ body.ci #guia > .cab > b { white-space: nowrap; } #guia > .cab > button { min-wi
 @media (max-width: 760px) { .dlg > .caja:has(> [id$="-cuerpo"] > .apartados .apt:first-child:not(.sel)) > .lam-franja { display: none; } }
 /* I031, I044: los huecos del equipo, dentro de su marco */
 .eqr-pj { box-sizing: border-box; min-width: 0; } .eqr-mun { grid-template-columns: 72px minmax(0, 1fr) 72px !important; } .eqr-figura { min-width: 0; overflow: hidden; display: grid; place-items: center; }
+.caja.libro .ix-tab.act, .caja.libro .ix-tab.act :is(b, small) { color: #fff3d2 !important; } #dlg-opciones .aj-pest button { clip-path: none; }
+/* I021: los letreros de grupo de «Vecinos» */
+.apartados nav > h6 { margin: 3px 0 0 4px; font: 700 12px/1.1 var(--f-texto); color: #8a3a1e; } @media (max-width: 760px), (max-height: 520px) { .apartados nav > h6 { display: none; } }
+/* I017: lo que se pulsa dentro de una tarjeta parece un botón */
+.tec-bt { display: block; width: fit-content; margin: 4px 0 2px auto; padding: 0 8px; border: 6px solid transparent; border-image: url(./hud/boton_rojo.png) 5 fill / 10px; color: #fff3d2; font-weight: 700; font-size: 14px; image-rendering: pixelated; }
+.eqr-hueco small, .pad-info small, .grupo-rey summary { text-transform: none; }
