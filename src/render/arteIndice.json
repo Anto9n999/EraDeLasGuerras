@@ -21,7 +21,7 @@
 "marca:escamas"
 ],
 "vr": "c683a32e",
-"v": "e4edc12f",
+"v": "5aa31fdd",
 "vf": "5ebdb78a",
 "cols": 8,
 "figCols": 8,
@@ -268,7 +268,11 @@
 ]
 ],
 "retratos": [
+"ambar:decana",
+"ambar:socio",
 "arcana",
+"ceniza:chaman",
+"ceniza:gharr",
 "corte:cautiva_ancla",
 "corte:cautiva_brisa",
 "corte:cautiva_coral",
@@ -313,6 +317,8 @@
 "hijo:nino1",
 "hijo:nino2",
 "jade:abad",
+"jade:enfermo",
+"laton:herrero",
 "marfil:corvan",
 "marfil:viejo",
 "norte:aurora",
@@ -362,7 +368,12 @@
 "saga:tadeo",
 "saga:vidente",
 "saga:viuda",
-"saga:voz"
+"saga:voz",
+"sal:contable",
+"sal:maestre",
+"vapor:consul",
+"vapor:general",
+"vil:Gharr Tizón, el caudillo"
 ],
 "laminas": [
 "esc_ataque",
