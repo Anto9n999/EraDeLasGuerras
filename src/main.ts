@@ -1,6 +1,6 @@
 import * as RLJ from './reloj';
 import * as DPJ from './mundo/despejado';
-import { aquietarDom } from './domQuieto';
+import { aquietarDom, ponerHTML } from './domQuieto';
 import * as RQ from './render/reyEquipo';
 import * as AE from './juego/armasEnemigas';
 import * as SA from './juego/sonidosArmas';
@@ -7485,7 +7485,7 @@ function actualizarBotones() {
   $('recursos').hidden = !c;
   $('horda').hidden = !c;
   actualizarDock();
-  $('nombre-reino').innerHTML = c ? `${esc(c.nombre)}<small>nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}${polarAbierta() ? ' · Era Polar' : ''}</small>` : 'Sin reino';
+  ponerHTML($('nombre-reino'), c ? `${esc(c.nombre)}<small>nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}${polarAbierta() ? ' · Era Polar' : ''}</small>` : 'Sin reino');
 }
 /* v0.99.200: BARRA DE MANDO abajo (dock). Los botones de arriba a la derecha y la rejilla de acciones se juntan en
    pocas pestañas: Construir (directo), Ciudad, Ejército, Mundo y Más. Se MUEVEN los botones de siempre (mismos atajos y
@@ -14860,9 +14860,9 @@ function pintarEjercito(forzar = false) {
   const firma = `${n}${m.orden}${t}${atacando}${Math.ceil(m.rey.vida)}${m.rey.muerto > 0}${m.cola.length}${mont?.id}${fieras}${vets}${Math.round((m.moral ?? 0.6) * 20)}${Math.round((m.suministro ?? 1) * 20)}${m.informes?.length}${m.informes?.[0]?.fin}${m.unidades.some((u) => u.orden)}`;
   if (firma === firmaEj && !forzar) return;
   firmaEj = firma;
-  const vida = m.rey.muerto > 0 ? `<span class="caido">Rey caído (${Math.ceil(m.rey.muerto)} s)</span>` : `<span class="barra-vida"><span style="width:${(m.rey.vida / C.vidaRey(m)) * 100}%"></span></span>`;
+  const vida = m.rey.muerto > 0 ? `<span class="caido">Rey caído (${Math.ceil(m.rey.muerto)} s)</span>` : `<span class="barra-vida rey-vida"><span></span></span>`; // el ancho va aparte: en la pelea cambia sin parar y no hay que rehacer el recuadro
   const sold = n - fieras;
-  box.innerHTML = `<div class="fila-e"><b>Rey</b>${vida}</div>
+  const nuevo = ponerHTML(box, `<div class="fila-e"><b>Rey</b>${vida}</div>
     ${mont ? `<div class="fila-e"><b>Montura</b><span class="rareza-${mont.rareza}">${mont.nombre} (${B.DEFE[mont.especie].nombre.toLowerCase()}) · M</span></div>` : ''}
     <div class="fila-e"><b>Ejército</b><span>${sold} soldado${sold === 1 ? '' : 's'}${m.cola.length ? ` (+${m.cola.length})` : ''}${fieras ? ` · ${fieras} bestia${fieras === 1 ? '' : 's'}` : ''}</span></div>
     <div class="fila-e"><b>Órdenes</b><span>${m.unidades.some((u) => u.orden) ? 'tácticas' : m.orden === 'seguir' ? 'siguen al Rey' : 'defienden la ciudad'} · G</span></div>
@@ -14870,8 +14870,9 @@ function pintarEjercito(forzar = false) {
     ${sold ? `<div class="fila-e" title="Provisiones: se gastan lejos de tu territorio y de tus puestos avanzados (duran ${SU.DURA / 60} min). Sin ellas las tropas pegan menos. En casa se reponen con comida del almacén."><b>Provisiones</b><span class="barra-vida moral"><span style="width:${Math.round((m.suministro ?? 1) * 100)}%;background:${(m.suministro ?? 1) < SU.ESCASEZ ? '#d8502a' : '#c8a050'}"></span></span></div>` : ''}
     ${vets ? `<div class="fila-e" title="Las tropas suben de rango al vencer enemigos: +12 % de ataque y +10 % de vida por rango"><b>Veteranos</b><span>${C.RANGOS.slice(1).map((r, i) => { const k = m.unidades.filter((u) => u.bando === 'rey' && C.rangoDe(u) === i + 1).length; return k ? `${'⭐'.repeat(i + 1)} ${k}` : ''; }).filter(Boolean).join(' · ')}</span></div>` : ''}
     ${sold && m.unidades.some((u) => u.bando === 'rey' && (u.ins ?? 0) >= 1) ? `<div class="fila-e" title="Instrucción de la Academia de oficiales: +7 % de vida y ataque por grado"><b>Instrucción</b><span>${INS.GRADOS.slice(1).map((g, i) => `${g} ${m.unidades.filter((u) => u.bando === 'rey' && INS.grado(u) === i + 1).length}`).join(' · ')}</span></div>` : ''}
-    ${m.informes?.length ? `<div class="fila-e"><b>Informes</b><span><a href="#" id="ver-informes">📜 ${m.informes.length} · P</a></span></div>` : ''}`;
-  $('ver-informes')?.addEventListener('click', (e) => { e.preventDefault(); abrirInformes(); });
+    ${m.informes?.length ? `<div class="fila-e"><b>Informes</b><span><a href="#" id="ver-informes">📜 ${m.informes.length} · P</a></span></div>` : ''}`);
+  { const i = box.querySelector<HTMLElement>('.rey-vida > span'); if (i) i.style.width = `${(m.rey.vida / C.vidaRey(m)) * 100}%`; }
+  if (nuevo) $('ver-informes')?.addEventListener('click', (e) => { e.preventDefault(); abrirInformes(); });
   pintarHorda(t, atacando);
   actualizarBotones();
 }
@@ -14949,15 +14950,15 @@ function pintarHorda(t: number, atacando: boolean) {
   const era = E.eraDe(estado.eco);
   if (!estado.mil.horda.clan || HO.clanCaido(estado.mil.horda.clan) || !HO.CLANES.some((x) => x.id === estado.mil.horda.clan && x.era <= era)) estado.mil.horda.clan = HO.siguienteClan(era, Math.random);
   const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan)!;
-  h.title = `Cada pocos minutos llega una horda de saurios a saquear tu ciudad.\nPróxima: clan ${cl.nombre}. ${cl.texto.charAt(0).toUpperCase() + cl.texto.slice(1)}.\nContra ellos: ${cl.contra}.\nBestiario de hordas: ${HO.conocidos(estado.cronica)}/${HO.CLANES.length} clanes conocidos · racha de defensas perfectas: ${estado.cronica.racha}`;
+  const pista = `Cada pocos minutos llega una horda de saurios a saquear tu ciudad.\nPróxima: clan ${cl.nombre}. ${cl.texto.charAt(0).toUpperCase() + cl.texto.slice(1)}.\nContra ellos: ${cl.contra}.\nBestiario de hordas: ${HO.conocidos(estado.cronica)}/${HO.CLANES.length} clanes conocidos · racha de defensas perfectas: ${estado.cronica.racha}`;
   const df = estadoDefensa(), colDef = ['#ff8a70', '#ffcf9a', '#d8f0a0', '#9fdc7a'][df.nivel];
-  h.title += `\n\nDefensa: ${AS.TEXTO_DEFENSA[df.nivel]}.\nMuralla ${df.cerrada ? 'cerrada' : 'ABIERTA (entran por el hueco)'} · ${df.fosos} fosos · ${df.torres} torres.\nLos escaladores saltan las murallas (un foso al lado los frena mucho); los globos las cruzan por el aire: derríbalos con torres.`;
+  h.title = pista + `\n\nDefensa: ${AS.TEXTO_DEFENSA[df.nivel]}.\nMuralla ${df.cerrada ? 'cerrada' : 'ABIERTA (entran por el hueco)'} · ${df.fosos} fosos · ${df.torres} torres.\nLos escaladores saltan las murallas (un foso al lado los frena mucho); los globos las cruzan por el aire: derríbalos con torres.`;
   // v0.99.208: recuadro de la horda rehecho: retrato del clan, cuenta atrás grande con barra, defensas y desplegable
   if (!atacando && t > hordaIni) hordaIni = t;
   const pct = atacando ? 100 : Math.max(0, Math.min(100, 100 - (t / Math.max(1, hordaIni)) * 100));
-  h.innerHTML = `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
+  ponerHTML(h, `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
     + `<div class="hd-barra"><i style="width:${pct}%"></i></div>`
-    + (hordaAbierta ? `<div class="hd-mas"><div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div><div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.CLANES.length} clanes conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : '');
+    + (hordaAbierta ? `<div class="hd-mas"><div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div><div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.CLANES.length} clanes conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : ''));
   void colDef;
 }
 let hordaIni = 0, hordaAbierta = false;
