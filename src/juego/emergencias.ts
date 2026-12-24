@@ -236,7 +236,7 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
   // ---- salud
   const rs = riesgoSalud(e, aguaOk);
   em.enfermos = Math.max(0, Math.min(1, em.enfermos + Math.sign(rs - em.enfermos) * Math.min(Math.abs(rs - em.enfermos), 0.03 * min)));
-  if (e.poblacion > 25 && E.desbloqueado(e, 'herbolario', 99) && azar() < 0.015 * (1 - 0.8 * Math.min(1, coberturaMedia(e, 'hospital'))) * min) { em.enfermos = Math.min(1, em.enfermos + 0.2); av.push(`🤒 ¡Brote de peste! ${E.eraDe(e) < 2 ? 'Un herbolario' : 'Un hospital'} ayuda a curar a los enfermos.`); }
+  if (e.poblacion > 25 && E.desbloqueado(e, 'herbolario', 99) && (!e.saber || e.saber.ap.includes('ed:herbolario')) && azar() < 0.015 * (1 - 0.8 * Math.min(1, coberturaMedia(e, 'hospital'))) * min) { em.enfermos = Math.min(1, em.enfermos + 0.2); av.push(`🤒 ¡Brote de peste! ${E.eraDe(e) < 2 ? 'Un herbolario' : 'Un hospital'} ayuda a curar a los enfermos.`); }
   const cura = 0.06 * coberturaMedia(e, 'hospital') * min; // v0.99.79: según lo cerca que estén los hospitales
   if (cura > 0) em.enfermos = Math.max(0, em.enfermos - cura);
   if (em.enfermos > 0.35 && azar() < 0.2 * min && e.poblacion > 2) { e.poblacion -= 1; av.push('☠ La enfermedad se cobra una vida.'); }

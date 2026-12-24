@@ -37,14 +37,14 @@ export const totalTropas = (f: number) => FASES[f]?.tropas.reduce((a, t) => a + 
 
 export interface EstadoFinal {
   coronado: number | null;
-  /** tropas: las que tenías al empezar; caidas: veces que cayó el Rey */
-  asedio: { fase: number; espera: number; lanzada: boolean; tropas?: number; caidas?: number; caido?: boolean } | null;
+  /** tropas: las que tenías al empezar; caidas: veces que cayó el Rey; saqueos: los que han saqueado y se han ido en esta fase; repetida: cuántas veces se ha repetido */
+  asedio: { fase: number; espera: number; lanzada: boolean; tropas?: number; caidas?: number; caido?: boolean; saqueos?: number; repetida?: number } | null;
   victoria: number | null;
   intentos: number;
   /** cómo acabó el último intento perdido (para explicarlo) */
   ultimo?: Perdido;
 }
-export interface Perdido { fase: number; /** vida que le quedaba al Rey Saurio (0–1) */ jefe: number; caidas: number; tropas: number; quedan: number }
+export interface Perdido { /** se perdió por los saqueos, no por el jefe */ saqueo?: number; fase: number; /** vida que le quedaba al Rey Saurio (0–1) */ jefe: number; caidas: number; tropas: number; quedan: number }
 export const nuevo = (): EstadoFinal => ({ coronado: null, asedio: null, victoria: null, intentos: 0 });
 export const normalizar = (e?: Partial<EstadoFinal>): EstadoFinal => {
   const r = { ...nuevo(), ...(e ?? {}) };
@@ -66,16 +66,23 @@ export function empezar(e: EstadoFinal, tropas = 0): boolean {
   if (motivoNoAsedio(e)) return false;
   e.asedio = { fase: 0, espera: 0, lanzada: false, tropas, caidas: 0 }; e.intentos++; return true;
 }
-export type Suceso = { t: 'fase'; fase: number } | { t: 'victoria' } | null;
-/** vivos = enemigos del asedio que quedan en el campo. Al recibir 'fase', main saca las tropas y llama a lanzar(). */
-export function tick(e: EstadoFinal, vivos: number, dt: number, ahora: number): Suceso {
+export type Suceso = { t: 'fase'; fase: number } | { t: 'victoria' } | { t: 'repite' } | { t: 'fracaso' } | null;
+/** Más de este trozo de la fase saqueando la ciudad = no la has defendido (C007): se repite una vez y, si vuelve a pasar, el asedio fracasa. */
+export const SAQUEO_MAX = 0.3;
+/** salidos = los que han saqueado y se han ido desde la última vez. vivos = enemigos del asedio que quedan en el campo. Al recibir 'fase', main saca las tropas y llama a lanzar(). */
+export function tick(e: EstadoFinal, vivos: number, dt: number, ahora: number, salidos = 0): Suceso {
   const a = e.asedio; if (!a) return null;
   if (!a.lanzada) { a.espera -= dt; if (a.espera <= 0) return { t: 'fase', fase: a.fase }; return null; }
+  a.saqueos = (a.saqueos ?? 0) + salidos;
   if (vivos > 0) return null;
+  if (a.saqueos > totalTropas(a.fase) * SAQUEO_MAX) {
+    if (a.repetida) { fracasar(e); e.ultimo!.saqueo = 1; return { t: 'fracaso' }; }
+    a.repetida = 1; a.saqueos = 0; a.espera = PAUSA_S; a.lanzada = false; return { t: 'repite' };
+  }
   if (a.fase >= FASES.length - 1) { e.asedio = null; if (!e.victoria) e.victoria = ahora; return { t: 'victoria' }; }
-  a.fase++; a.espera = PAUSA_S; a.lanzada = false; return null;
+  a.fase++; a.repetida = 0; a.espera = PAUSA_S; a.lanzada = false; return null;
 }
-export function lanzar(e: EstadoFinal): void { if (e.asedio) e.asedio.lanzada = true; }
+export function lanzar(e: EstadoFinal): void { if (e.asedio) { e.asedio.lanzada = true; e.asedio.saqueos = 0; } }
 /** El Rey Saurio llegó a la ciudad: el asedio fracasa. */
 export function fracasar(e: EstadoFinal, jefe = 1, quedan = 0): void {
   const a = e.asedio; if (a) e.ultimo = { fase: a.fase, jefe: Math.max(0, Math.min(1, jefe)), caidas: a.caidas ?? 0, tropas: Math.max(a.tropas ?? 0, quedan), quedan };
@@ -91,6 +98,7 @@ export function explicar(u: Perdido): { causa: string; consejos: string[] } {
   else if (perdidas > u.tropas / 2) l.push(`Perdiste ${perdidas} de ${u.tropas} tropas: mejora sus armas y armaduras en el cuartel.`);
   if (u.jefe > 0.5) l.push('Al Rey Saurio le quedaba más de la mitad de la vida: pon más torres y cañones junto al castillo.');
   else l.push('Estuviste cerca: con unas pocas torres o tropas más, cae.');
+  if (u.saqueo) return { causa: 'Los saqueadores entraron dos veces y se llevaron demasiado.', consejos: ['Cierra la ciudad con murallas, fosos y torres junto al castillo.', ...l.filter((q) => !q.includes('Rey Saurio') && !q.startsWith('Estuviste cerca'))] };
   l.push(`Entre fase y fase tienes ${PAUSA_S} segundos: repara las murallas y junta a las tropas.`);
   return { causa: `El Rey Saurio llegó al castillo con el ${pct} % de su vida.`, consejos: l };
 }
