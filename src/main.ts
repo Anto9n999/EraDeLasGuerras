@@ -88,6 +88,7 @@ import { calentarRey, fichaRey, fotoRey, PIES as PIES_REY, type AnimRey, type Re
 import { deco, crearTodo, rey as spritesRey, PIELES_REY, TS, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as VEC from './render/vecinos';
 import { figuraAnimal, figuraReySaurio, anticipa } from './render/figuras/indice';
+import { busto } from './render/figuras/busto';
 import { pintarFaunaMar } from './render/figuras/mar';
 import * as CRR from './render/figuras/carros';
 import { flotaEnAgua } from './render/figuras/barcos';
@@ -7566,26 +7567,13 @@ function montarDock() {
  *  los más antiguos arriba, sus parejas al lado y debajo hijos, nietos… unidos con líneas, cada uno con su retrato pixel. */
 const avataresGen = new Map<string, string>();
 function avatarGen(p: FAM.Persona): string {
-  const k = `${p.id}|${p.vivo}|${p.edad >= 60 ? 'v' : p.edad < 14 ? 'n' : 'a'}|${p.realeza ? 1 : 0}`;
+  const k = `${p.id}|${p.nombre}|${p.vivo}|${p.edad >= 60 ? 'v' : p.edad < 14 ? 'n' : p.edad < 20 ? 'j' : 'a'}|${p.realeza ? 1 : 0}|${p.fueRey ? 1 : 0}|${estado.reino.aspecto.piel}`;
   if (p.esRey) return retratoRey({ ...estado.reino.aspecto }).toDataURL(); // el que reina, con su retrato de verdad
   let u = avataresGen.get(k); if (u) return u;
-  const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d')!;
-  const h = (t: string) => { let x = 7; for (const ch of t) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
-  const r = (x: number, y: number, w: number, hh: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, w, hh); };
-  const PEL = ['#2a1a0c', '#5a3a1a', '#8a5a2a', '#c89a4a', '#e8d070', '#a83a1a', '#1a1a2a'], PIEL = ['#f3d2a8', '#e0b088', '#c08a5a', '#8a5a3a'];
-  const ROPA = ['#3a6ab0', '#b03a3a', '#3a8a4a', '#8a4aa0', '#c88a2a', '#2a8a8a', '#6a6a7a'];
-  const hp = h(p.nombre + p.id), hf = h(p.familia), viejo = p.edad >= 60, nino = p.edad < 14;
-  const pelo = viejo ? '#d8d8d8' : PEL[hp % PEL.length], piel = PIEL[hf % PIEL.length], ropa = p.realeza ? '#7a1a2a' : ROPA[hf % ROPA.length];
-  const o = nino ? 2 : 0;
-  r(3, 11 + o / 2, 10, 5, '#1a120c'); r(4, 12 + o / 2, 8, 4, ropa); r(7, 12 + o / 2, 2, 2, piel); if (p.realeza) r(4, 12 + o / 2, 8, 1, '#e8c060');
-  r(4, 3 + o, 8, 9 - o, '#1a120c'); r(5, 4 + o, 6, 7 - o, piel);
-  r(4, 2 + o, 8, 3, pelo); r(4, 4 + o, 1, 2, pelo); r(11, 4 + o, 1, 2, pelo);
-  if (p.sexo === 'f') { r(3, 4 + o, 2, 7 - o, pelo); r(11, 4 + o, 2, 7 - o, pelo); }
-  else if (!nino && hp % 3 === 0) r(5, 9, 6, 2, pelo); // barba
-  r(6, 7, 1, 1, '#1a120c'); r(9, 7, 1, 1, '#1a120c');
-  if (p.realeza) { r(5, 0 + o, 6, 2, '#e8c060'); r(5, 0 + o, 1, 1, '#fff0a0'); r(7, -1 + o, 2, 1, '#e8c060'); r(10, 0 + o, 1, 1, '#fff0a0'); }
-  if (!p.vivo) { const d = g.getImageData(0, 0, 16, 16); for (let i = 0; i < d.data.length; i += 4) { const m = (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 3; d.data[i] = d.data[i + 1] = d.data[i + 2] = m * 0.8 + 30; } g.putImageData(d, 0, 0); }
-  u = c.toDataURL(); avataresGen.set(k, u); return u;
+  // los demás, con las figuras del mapa: los de su sangre sacan la piel del Rey; llevan corona los que reinaron y las reinas
+  const sangre = !!p.realeza && (!!p.padres || !!p.fueRey), reina = !p.padres && p.sexo === 'f' && !!p.realeza;
+  u = busto({ clave: p.nombre + p.id, familia: p.familia, ella: p.sexo === 'f', edad: p.edad, vivo: p.vivo, realeza: p.realeza, corona: !!p.fueRey || reina, piel: sangre ? estado.reino.aspecto.piel ?? '#f0c8a0' : undefined }).toDataURL();
+  avataresGen.set(k, u); return u;
 }
 function tarjetaGen(p: FAM.Persona): string {
   const tr = p.trato ? ` · ${p.trato}` : '';
