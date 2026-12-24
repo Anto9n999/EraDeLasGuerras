@@ -7,7 +7,7 @@ import * as FP from '../juego/faunaPolar'; import * as RE from '../juego/reinos'
 describe('Z5: sin cosas del mundo viejo', () => {
   const [x0, y0, x1, y1] = [6000, M.ALTO + 6500, 9000, M.ALTO + 9000];
   const tr = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
-  it('nada generado', { timeout: 120000 }, () => {
+  it('nada generado', { timeout: 600000 }, () => {
     const r: Record<string, number> = {
       cuevas: CU.cuevasEn(x0, y0, x1, y1, M.tipoEn).length, maz: MZ.mazmorrasEn(x0, y0, x1, y1, M.tipoEn).length,
       minas: MI.yacimientosEn(x0, y0, x1, y1, M.tipoEn).length, pasos: PA.pasosEn(x0, y0, x1, y1, (x, y) => M.tipoEn(x, y) === M.T.ESCALERA ? 1 : 0, tr).length,

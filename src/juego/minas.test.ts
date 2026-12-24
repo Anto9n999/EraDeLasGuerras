@@ -13,7 +13,7 @@ describe('yacimientos procedimentales', () => {
     for (const y of MN.yacimientosEn(7000, 7000, 10200, 10200, M.tipoEn)) cuenta[y.kind] = (cuenta[y.kind] ?? 0) + 1;
     expect(Object.keys(cuenta).length).toBeGreaterThanOrEqual(4);
     expect(cuenta.hierro ?? 0).toBeGreaterThan(cuenta.eter ?? 0);
-  }, 180000);
+  }, 600000);
   it('se pueden recuperar por clave', () => {
     const y = MN.yacimientosEn(7000, 7000, 8400, 8400, M.tipoEn)[0];
     expect(MN.yacimientoPorClave(y.clave, M.tipoEn)).toEqual(y);

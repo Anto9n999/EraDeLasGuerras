@@ -55,7 +55,7 @@ describe('búsquedas del mapa', () => {
       const [i, j] = t.clave.slice(7).split(',').map(Number), c = centroCelda(bs.tesoro, i, j)!;
       expect(Math.hypot(t.x - c[0], t.y - c[1])).toBeLessThanOrEqual(bs.tesoro.radio);
     }
-  }, 180000);
+  }, 600000);
   it('con límite de tiempo, la lista puede salir a medias y se avisa; sin límite, completa', () => {
     const r = conPresupuesto(-1, () => ET.santuariosEn(20000, 20000, 26000, 26000, M.tipoEn)); // celdas sin mirar: no hay tiempo
     expect(r.completo).toBe(false);

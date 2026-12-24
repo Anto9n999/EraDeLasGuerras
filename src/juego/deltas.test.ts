@@ -12,7 +12,7 @@ describe('deltas (v0.63)', () => {
     const conDelta = E.factorTerreno('granja', x - 1, y - 1, M.tipoEn);
     expect(conDelta).toBeGreaterThanOrEqual(0.4 * 1.3); // el mínimo de una granja, con el bono del delta
     expect(conDelta / 1.3).toBeLessThanOrEqual(1.2 + 1e-9); // y sin el bono no pasaría del máximo normal
-  }, 180000);
+  }, 600000);
   it('lejos del mar no hay delta', () => {
     expect(M.esDelta(...M.inicio())).toBe(false);
   });

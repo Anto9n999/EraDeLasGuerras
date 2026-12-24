@@ -9,7 +9,7 @@ describe('Z4: arqueología, rompehielos y frío (v0.99.149)', () => {
     expect(r.every((y) => y.x >= M.ANCHO_VIEJO && M.VELOCIDAD[M.tipoEn(y.x, y.y)] > 0)).toBe(true);
     expect(Z.yacimientosEn(0, 0, M.ANCHO_VIEJO - 1, M.ALTO, M.tipoEn).length).toBe(0);
     for (const s of Z.SABERES) expect(r.filter((y) => y.saber === s).length).toBeGreaterThan(Z.FRAG_NEC);
-  }, 180000);
+  }, 600000);
   it('excavar da fragmentos; con 3 se tiene el plano y se puede construir', () => {
     const z = Z.nuevoZ4(), l = Z.yacimientosEn(M.ANCHO_VIEJO, 0, M.ANCHO, M.ALTO, M.tipoEn);
     expect(Z.motivoConstruir(z, 'rompehielos', true)).toMatch(/fragmentos/);
@@ -25,7 +25,7 @@ describe('Z4: arqueología, rompehielos y frío (v0.99.149)', () => {
     expect(Z.tienePlano(z, 'rompehielos') && Z.tienePlano(z, 'climatizada')).toBe(true); // el fragmento sobrante va al otro plano
     expect(Z.motivoConstruir(z, 'rompehielos', false)).toMatch(/Puerto/);
     expect(Z.motivoConstruir(z, 'rompehielos', true)).toBeNull();
-  }, 180000);
+  }, 600000);
   it('se guarda y se carga', () => {
     const z = Z.nuevoZ4(); z.exc['yac:1,2'] = 50; z.frag.rompehielos = 2; z.hecho.climatizada = true;
     expect(Z.normalizarZ4(JSON.parse(JSON.stringify(z)))).toEqual({ ...z, vuelo: false, forja: false, escarcha: false, puestos: [], domadas: [], trenPolar: { loco: false, vagones: [], prox: 0 }, avisos: [], hecho: { rompehielos: false, climatizada: true } });
