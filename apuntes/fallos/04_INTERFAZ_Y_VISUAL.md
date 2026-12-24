@@ -246,3 +246,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 ### I060 · leve · Biomas muy oscuros o muy parecidos
 - Yermo de ceniza, ciénaga de brea, chatarral y tierra volcánica comparten un marrón casi negro; las criaturas y el Rey se pierden. Glaciar, cascada helada, agujas de hielo, iceberg y montaña de hielo son el mismo azul claro con rayas. **[capturas de unos 50 terrenos a zoom 34]** **Arreglo:** un color propio para cada uno (brea morada, chatarral óxido, ceniza gris clara) y una pieza grande que lo identifique.
 - Muy logrados y fáciles de reconocer: bosque arcano, campos de cristal, tierras rojas, ciénaga, desierto, selva y bosque de pilares.
+
+### I061 · leve · «Capital de la Señorío de la Brea»
+- Los rótulos y avisos de reinos escriben siempre «de la» (Reinadas) o «del» (hielo) delante del nombre. Falla con «Señorío», «Cónclave», «Legión»… y con «del Clanes del Mamut», «del Teocracia», «del Horda».
+- Arreglo: usar el artículo que ya calcula `conArticulo` en `imperios.ts` («del Señorío», «de los Clanes»).
