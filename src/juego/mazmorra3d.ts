@@ -113,7 +113,7 @@ export function deMazmorra(z: MZ.Mazmorra, nivel: number): Lugar {
 /** qué bioma de roca tiene una cueva según lo honda que sea */
 const BIOMA_CUEVA = [0, 0, 1, 12, 2, 16];
 /** Una cueva de las de siempre (con sus vetas para picar), al doble y con sus bichos. */
-export const deCueva = (c: CU.Cueva): Lugar => dePlano(CU.generar(c), c);
+export const deCueva = (c: CU.Cueva, faltan: string[] = []): Lugar => dePlano(CU.generar(c, faltan), c);
 /** La galería de una mina atacada (la misma pelea de siempre, en su sitio). */
 export const deDefensa = (a: CU.Amenaza[], prof: number, semilla: number): Lugar => ({ ...dePlano(CU.arena(a, prof, semilla), { clave: 'defensa', x: 0, y: 0, prof, semilla }), nombre: 'Mina atacada', defensa: true });
 function dePlano(p: CU.MapaCueva, c: CU.Cueva): Lugar {

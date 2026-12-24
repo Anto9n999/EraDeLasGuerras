@@ -7195,7 +7195,7 @@ function ofrendaHtml(c: Ciudad) {
   if (!o) return '';
   const eq = estado.equipo, n = OFR.cuentaFalta(faltaOfrenda(c));
   const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), m = MI.MINERALES[id]; return PMN.casilla({ img: imgMineral(id, 48), n: `<u class="${t >= q ? 'hay' : 'falta'}">${Math.min(t, q)}/${q}</u>`, pie: m.nombre, titulo: `${m.nombre}: ${MI.NOMBRE_TIER[m.tier].toLowerCase()} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}` }); }).join('');
-  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${n ? `<p class="nota">Pícalos con el Rey (E junto a una veta) o sácalos con minas y expediciones. ${OFR.dondeBuscar(faltaOfrenda(c))}</p>` : ''}` + confinCastilloHtml(nivel);
+  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${n ? `<p class="nota">Pícalos con el Rey (E junto a una veta) o sácalos con minas y expediciones. ${OFR.dondeBuscar(faltaOfrenda(c))}</p>${(() => { const q = OFR.compra(faltaOfrenda(c)); return q.ids.length ? `<button class="mini" data-accion="comprar-ofrenda" ${estado.eco.rec.oro >= q.oro ? '' : 'disabled'}>Comprar ${q.ids.length === n ? 'lo que falta' : `${q.ids.length} de los que faltan`} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
 }
 /** v0.99.15: los niveles 13-15 del castillo piden materiales de las Tierras Reinadas. */
 function confinCastilloHtml(nivel: number) {
@@ -9060,6 +9060,11 @@ $('panel-ed').addEventListener('click', (e) => {
       }
       break;
     case 'ampliar-castillo': cerrarMenu(); seleccionar(null); alternarCaminos(true, true); if (pintandoCamino) { trazo = 'castillo'; barraTrazo(); avisar('Elige una estancia y arrastra pegado al castillo. Encima de otra, le sube una planta.', ''); } break;
+    case 'comprar-ofrenda': { // v0.99.462 (P011)
+      const q = OFR.compra(faltaOfrenda(c)); if (!q.ids.length || !E.pagar(eco, { oro: q.oro })) break;
+      for (const [id, n] of q.ids) MI.dar(estado.equipo, id, n);
+      A.sonar('construir'); avisar(`Los mercaderes traen ${q.ids.map(([id, n]) => `${n} de ${MI.MINERALES[id].nombre.toLowerCase()}`).join(', ')} por ${q.oro} de oro.`, 'bien'); firmaPanel = ''; firmaMochila = ''; guardar(); break;
+    }
     case 'mejorar-castillo': {
       const sig = E.CASTILLO[c.nivel];
       const faltaC = E.motivoNoCastillo(eco, c);
@@ -15847,11 +15852,16 @@ function tickAsaltoHistoria() {
   JG.flotar(sx, sy - 2, '🔥 ¡ASALTO!', '#ff8a70', true);
 }
 /** v0.99.118: de incógnito (historia del Rey aventurero, el Rey sin escolta), las guarniciones de esa ciudad no le atacan. */
+/** Las dos ciudades de la historia en curso si el Rey va de incógnito (historias «rpg» y mixtas, sin escolta). Vacío si no. */
+function plazasIncognito(): { x: number; y: number }[] {
+  const id = estado.emerg.his.activa; if (!id) return [];
+  const h = HIS.HISTORIAS[id]; if ((h.dinamica !== 'rpg' && h.dinamica !== 'mixta') || !reySinEscolta()) return []; // v0.99.120: también en las mixtas
+  return (['aldea', 'capital'] as const).map((d) => lugarHistoria(h.imperio, d).pueblo);
+}
 function filtrarIncognito(l: C.Campamento[]): C.Campamento[] {
   if (plazaInfC) l = l.filter((k) => k.clave !== plazaInfC!.q.clave && !k.clave.startsWith('topopat:')); // v0.99.376: el Rey va disfrazado
-  const id = estado.emerg.his.activa; if (!id) return l;
-  const h = HIS.HISTORIAS[id]; if ((h.dinamica !== 'rpg' && h.dinamica !== 'mixta') || !reySinEscolta()) return l; // v0.99.120: también en las mixtas
-  const ps = (['aldea', 'capital'] as const).map((d) => lugarHistoria(h.imperio, d).pueblo), lejos = (q: { x: number; y: number }) => ps.every((p) => Math.hypot(q.x - p.x, q.y - p.y) > 40);
+  const ps = plazasIncognito(); if (!ps.length) return l;
+  const lejos = (q: { x: number; y: number }) => ps.every((p) => Math.hypot(q.x - p.x, q.y - p.y) > 40);
   // los guardias que ya estaban fuera vuelven a la ciudad (salvo los que ya pelean, heridos)
   const m = estado.mil; m.unidades = m.unidades.filter((u) => u.bando === 'rey' || !u.campamento || u.campamento.startsWith('hist:') || lejos(u) || u.vida < C.vidaMax(u));
   return l.filter((k) => k.clave.startsWith('hist:') || lejos(k));
@@ -16689,7 +16699,8 @@ function ciudadesEnemigasCerca(radio: number): CiudadAsalto[] {
     const q = IM.plazaDe(k.clave);
     if (q) out.push({ clave: k.clave, x: q.p.x, y: q.p.y, rango: q.p.capital ? 'capital' : 'aldea', f: q.d.id, dureza: EJS.escalaEra(E.eraDe(estado.eco)), nombre: q.p.nombre });
   }
-  return plazaInfC ? out.filter((q) => q.clave !== plazaInfC!.q.clave) : out; // v0.99.376: disfrazado, sus torres no disparan
+  const his = plazasIncognito(), l = his.length ? out.filter((q) => his.every((p) => Math.hypot(q.x - p.x, q.y - p.y) > 40)) : out; // v0.99.462 (C024): en las historias de incógnito tampoco disparan las torres
+  return plazaInfC ? l.filter((q) => q.clave !== plazaInfC!.q.clave) : l; // v0.99.376: disfrazado, sus torres no disparan
 }
 function actualizarAsaltos() {
   const ahora = RLJ.ahora(), r = estado.rey;
@@ -17567,7 +17578,7 @@ function entrarLugar(l: M3.Lugar, salir: (r: MZV.Resultado) => void, reliquia?: 
 function velo() { const d = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'velo' })); const t0 = performance.now(), mira = () => { const t = performance.now() - t0; if (t < 350 || (t < 4000 && faltan3)) { setTimeout(mira, 60); return; } d.classList.add('fuera'); setTimeout(() => d.remove(), 900); }; faltan3 = 1; mira(); }
 function entrarCueva(c: CU.Cueva) {
   const m = estado.mil;
-  entrarLugar(M3.deCueva(c), (res) => {
+  entrarLugar(M3.deCueva(c, estado.ciudad ? faltaOfrenda(estado.ciudad).minerales.map(([id]) => id) : []), (res) => {
     if (res.muerto) {
       m.rey.vida = C.vidaRey(m) * 0.3;
       for (const [k, n] of Object.entries(res.botin)) { const q = Math.ceil(n / 2); estado.equipo.minerales[k] = Math.max(0, (estado.equipo.minerales[k] ?? 0) - q); }
@@ -18639,6 +18650,17 @@ async function empezarDeCero() {
   return true;
 }
 $('b-fin-nueva').addEventListener('click', () => { ($('b-fin-nueva') as HTMLButtonElement).disabled = true; void empezarDeCero().then((ok) => { if (!ok) ($('b-fin-nueva') as HTMLButtonElement).disabled = false; }); });
+/** v0.99.462 (P013): al alejarte con toda la tropa detrás, un aviso por salida: la ciudad se queda sola */
+let avisoSola = false;
+function tickCiudadSola() {
+  const c = estado.ciudad, m = estado.mil; if (!c || enInicio) return;
+  const d = Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y); if (d < c.radio + 10) { avisoSola = false; return; }
+  if (avisoSola || d < c.radio + 30 || m.orden !== 'seguir') return;
+  const tuyos = m.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && !ARD.esBarco(u.tipo)), quedan = tuyos.filter((u) => Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 8).length;
+  avisoSola = true; if (!tuyos.length || quedan) return;
+  const min = Math.ceil(m.horda.proxima / 60);
+  avisar(`La ciudad se queda sin defensa: tus ${tuyos.length} soldados van contigo${min <= 12 ? ` y la horda llega en ${min} min` : ''}. ${TACTIL ? 'Toca «Tropas»' : 'Pulsa G'} para que vuelvan a defenderla.`, min <= 5 ? 'mal' : '');
+}
 /** v0.99.460 (D009): recados cortos entre horda y horda (juego/favores.ts) */
 function tickRecados(dt: number) {
   const st = estado.favores, c = estado.ciudad; if (!c || enInicio || !(TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) return;
@@ -18656,7 +18678,7 @@ function pideRecado(): PDE.Tarjeta | null {
 }
 // v0.99.3 «Peticiones del pueblo»: un vecino viene a pedir algo concreto que la ciudad necesita, con plazo y premio
 function tickPeticiones(dt: number) {
-  tickRecados(dt);
+  tickRecados(dt); tickCiudadSola();
   const st = estado.peticiones, c = estado.ciudad;
   if (!c || enInicio || !estado.desbloqueado['construir' as DB.IdPieza]) return;
   const r = PT.tick(st, estado.eco, dt);
@@ -19632,6 +19654,7 @@ function contextoPista(): PI.CtxPista {
 /** El dibujo de cada consejo: un icono o, con «ed:», la foto del edificio. */
 const DIBUJO_TUT: Record<string, string> = { mover: 'mapa', elegir: 'alfiler', fundar: 'castillo', recursos: 'moneda', calle: 'mapa', caminos: 'mapa', construir: 'martillo', casa: 'ed:casa', colocar: 'ed:casa', panel: 'ojo', granja: 'ed:granja', trabajadores: 'obrero', aserradero: 'ed:aserradero', fin: 'estrella',
   vista: 'ojo', mochila: 'mochila', ciudadanos: 'gente', rey: 'corona', imperios: 'bandera', hambre: 'pan', parados: 'obrero', sintecho: 'casa', horda: 'espadas', fuego: 'fuego', animo: 'enfadado', muralla: 'ladrillos', castillo: 'castillo', era: 'engranaje', llama: 'fuego', barda: 'escudo', noble: 'daga', reliquia: 'gema', madera: 'tronco', corona: 'corona' };
+let introT = 0;
 function actualizarTutorial() {
   const caja = $('tut');
   if (enInicio || !$('dlg-cuenta').hidden || !$('dlg-opciones').hidden || !$('dlg-ayuda').hidden) { caja.hidden = true; return; }
@@ -19652,8 +19675,9 @@ function actualizarTutorial() {
   document.body.classList.toggle('tut-nucleo', !tu.saltado && !TU.nucleoTerminado(tu));
   if (!p || enCueva) { caja.hidden = true; return; }
   caja.hidden = false;
+  if (p.id === tutPasoMostrado && TU.INTROS[p.id as DB.IdPieza] && (introT += dtP) > 30) { TU.siguiente(tu, p); tutPasoMostrado = ''; guardar(); caja.hidden = true; return; } // v0.99.462 (P012): caduca solo
   if (p.id !== tutPasoMostrado) {
-    tutPasoMostrado = p.id; A.sonar('clic', 0.4);
+    introT = 0; tutPasoMostrado = p.id; A.sonar('clic', 0.4);
     const n = TU.nucleoTerminado(tu) ? '' : `Paso ${tu.paso + 1} de ${TU.NUCLEO.length}`;
     $('tut-titulo').textContent = IC.quitarEmojis(p.titulo).trim(); $('tut-n').innerHTML = n && `<span class="tut-pts" title="${n}">${TU.NUCLEO.map((_, i) => `<i class="${i < tu.paso ? 'si' : i === tu.paso ? 'ya' : ''}"></i>`).join('')}</span>`;
     const d = DIBUJO_TUT[p.id.replace('p:', '')] ?? 'libro'; $<HTMLImageElement>('tut-ico').src = d.startsWith('ed:') ? fotoEd(d.slice(3) as TipoEd) : IC.urlIcono(d) ?? ''; $('tut-ico').classList.toggle('foto', d.startsWith('ed:'));
@@ -19664,7 +19688,7 @@ function actualizarTutorial() {
   // señalar el elemento
   const sel = focoMenu(p.foco?.(c) ?? null), el = sel ? document.querySelector<HTMLElement>(sel) : null, r = el && !el.hidden ? el.getBoundingClientRect() : null;
   const foco = $('tut-foco'), cj = $('tut-caja');
-  foco.hidden = !(r && r.width > 0 && r.height > 0); foco.classList.toggle('sin-velo', !!p.mapa?.(c)); cj.style.bottom = 'auto';
+  foco.hidden = !(r && r.width > 0 && r.height > 0); foco.classList.toggle('sin-velo', !!p.mapa?.(c) || TU.nucleoTerminado(tu)); /* v0.99.462 (P012): los consejos sueltos no oscurecen la partida */ cj.style.bottom = 'auto';
   if (!foco.hidden) Object.assign(foco.style, { left: r!.left - 6 + 'px', top: r!.top - 6 + 'px', width: r!.width + 12 + 'px', height: r!.height + 12 + 'px' });
   // lo señalado está en la barra de abajo: la tarjeta va encima de la tira o de las herramientas abiertas, no sobre ellas
   const tira = r && ['tira-ed', 'barra-trazo'].map((i) => $(i)).find((e) => !e.hidden && r.bottom > e.getBoundingClientRect().top), ty = tira ? Math.min(r!.top, tira.getBoundingClientRect().top) : 0;

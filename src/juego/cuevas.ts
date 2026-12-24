@@ -115,10 +115,20 @@ export function mineralesDeCueva(prof: number, zona = 1): string[] {
 export function criaturasDeCueva(prof: number): Criatura[] { return IDS_CRIATURAS.map((i) => CRIATURAS[i]).filter((c) => c.minProf <= prof && c.minProf >= prof - 3); }
 
 /** Genera el mapa de una cueva (siempre igual para la misma semilla). */
-export function generar(cu: Cueva): MapaCueva {
+export function generar(cu: Cueva, faltan: string[] = []): MapaCueva {
   let m = generarUno(cu, cu.semilla);
   for (let k = 1; k < 14 && m.t.filter((v) => v === Suelo).length < m.w * m.h * 0.28; k++) m = generarUno(cu, cu.semilla + k * 7919);
-  return m;
+  asegurar(m, faltan); return m;
+}
+/** v0.99.462 (P011): la cueva lleva al menos `VETAS_OFRENDA` vetas de cada mineral que pide el siguiente castillo, si puede salir a esa profundidad. Cambia de mineral vetas repetidas, no de sitio. */
+export const VETAS_OFRENDA = 3;
+export function asegurar(m: MapaCueva, faltan: string[]) {
+  const pide = faltan.filter((id) => MI.MINERALES[id] && MI.MINERALES[id].tier <= m.prof + 4), cuenta = (id: string) => Object.values(m.mena).filter((x) => x === id).length;
+  for (const id of pide) for (let n = cuenta(id); n < VETAS_OFRENDA; n++) {
+    const veces = new Map<string, number>(); for (const x of Object.values(m.mena)) if (!pide.includes(x)) veces.set(x, (veces.get(x) ?? 0) + 1);
+    const mas = [...veces].sort((a, b) => b[1] - a[1])[0]; if (!mas) return;
+    const sitios = Object.keys(m.mena).filter((k) => m.mena[+k] === mas[0]), k = sitios[Math.floor((sitios.length * (n + 1)) / (VETAS_OFRENDA + 1))]; m.mena[+k] = id;
+  }
 }
 function generarUno(cu: Cueva, semilla: number): MapaCueva {
   const r = rng(semilla), w = 60 + cu.prof * 6, h = 44 + cu.prof * 4, n = w * h, t = new Uint8Array(n);
