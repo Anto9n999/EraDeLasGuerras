@@ -684,12 +684,12 @@ function moverConRuta(u: Unidad, tx: number, ty: number, vel: number, dt: number
   if (lineaLibre(u.x, u.y, tx, ty, pisable)) { u.ruta = undefined; return mover(u, tx, ty, vel, dt, pisable); }
   const r = u.ruta;
   if (r) r.t -= dt;
-  if (!r || r.t <= 0 || Math.hypot(r.tx - tx, r.ty - ty) > 3 || r.i >= r.pts.length) {
+  if (!r || r.t <= 0 || Math.hypot(r.tx - tx, r.ty - ty) > 3 || (r.pts.length > 0 && r.i >= r.pts.length)) { // v0.99.457: sin camino (pts vacío) también espera sus 2 s; antes lo buscaba en cada fotograma y dejaba sin turno a los demás
     if (presupuestoRutas <= 0) return mover(u, tx, ty, vel, dt, pisable);
     presupuestoRutas--;
     const t0 = performance.now(); const pts = buscarRuta(u.x, u.y, tx, ty, pisable, 5000);
     if ((topeRutas.gastado += performance.now() - t0) >= topeRutas.ms) presupuestoRutas = 0;
-    u.ruta = pts ? { tx, ty, pts, i: 0, t: 3 + Math.random() } : { tx, ty, pts: [], i: 0, t: 2 };
+    u.ruta = pts ? { tx, ty, pts, i: 0, t: 3 + Math.random() } : { tx, ty, pts: [], i: 0, t: 2 + Math.random() };
   }
   const ru = u.ruta!;
   if (!ru.pts.length) return mover(u, tx, ty, vel, dt, pisable);
