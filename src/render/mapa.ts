@@ -651,14 +651,20 @@ function antesDelBioma(tipo: number, x: number, y: number): HTMLCanvasElement | 
   if (tipo !== T.BOSQUE && tipo !== T.SELVA && tipo !== T.MANGLAR && tipo !== T.TAIGA && M.azar(x, y, 79) < 0.5 && M.esDelta(x, y)) return M.azar(x, y, 80) < 0.3 ? deco.charca : deco.juncos; // v0.63: juncos del delta
   // (fin delta): solar despejado por los obreros
   if (M.esTocon(x, y)) return deco.tocon;
+  const suelta = PIEDRA_SUELTA[tipo]; if (suelta && M.azar(x, y, 407) < suelta && !M.hayArbol(tipo, x, y)) return M.azar(x, y, 408) < 0.45 ? deco.roca : deco.piedras; // U006 (v0.99.458): piedras repartidas para picar
   return undefined;
 }
+/** una casilla de cada cuántas lleva piedras sueltas donde el bioma casi no tiene */
+const PIEDRA_SUELTA: Record<number, number> = { [T.PRADERA]: 0.008, [T.COLINA]: 0.016, [T.BOSQUE]: 0.007, [T.TAIGA]: 0.006, [T.SELVA]: 0.006, [T.SECUOYAS]: 0.006, [T.ESTEPA]: 0.012, [T.SABANA]: 0.01, [T.PRADO_MARINO]: 0.007, [T.PRADO_UNICORNIO]: 0.006, [T.CIENAGA]: 0.005, [T.DESIERTO]: 0.008, [T.DESIERTO_NEVADO]: 0.01, [T.ISLA_ACANTILADO]: 0.012, [T.BOSQUE_ARCANO]: 0.006, [T.BOSQUE_ESCARCHA]: 0.006, [T.GLACIAR]: 0.006, [T.BREA]: 0.01 };
 /** ¿Hay un árbol en esta casilla? Lo mismo que mirar si decoEn da un modelo de árbol, pero sin pintar su dibujo (lo preguntan las rutas de la gente, miles de veces) */
 export function esArbol(x: number, y: number): boolean {
   const t = M.tipoEn(x, y); if (antesDelBioma(t, x, y) !== undefined) return false;
   const i = especieEn(t, x, y); return (i >= 0 ? especie3D(i, EST).m : decoEn(x, y)?.m ?? '').startsWith('a_');
 }
 function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null {
+  const q = spriteEntero(tipo, x, y); return q && M.esPicada(x, y) && (q === deco.roca || q === deco.piedras || q === deco.canchal || q === deco.monte) ? null : q;
+}
+function spriteEntero(tipo: number, x: number, y: number): HTMLCanvasElement | null {
   const antes = antesDelBioma(tipo, x, y), h = M.azar(x, y, 77); if (antes !== undefined) return antes;
   const seca = EST === 'otono' || EST === 'invierno';
   const especie = especieEn(tipo, x, y, h); // v1.10: 100 especies de árbol según bioma, en arboledas

@@ -67,7 +67,8 @@ import * as PDE from './interfaz/pide';
 import { iconoHerramienta, imgHerramienta } from './render/herramientas';
 import * as HRR from './juego/herramientas';
 import * as BAS from './juego/bosqueAserradero';
-import { arbolVisto } from './tres/arbolSuelto';
+import { arbolVisto, piedraVista } from './tres/arbolSuelto';
+import * as PIE from './juego/piedras';
 import * as HB from './juego/habitantes';
 import * as TP from './juego/transportistas';
 import * as FDO from './juego/fardo';
@@ -699,6 +700,7 @@ function cargar(d: Datos | null) {
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
+    M.cargarPicadas(d.picadas); // v0.99.458
     // v0.99.193: las cordilleras no levantan el suelo donde la partida ya tenía estructuras (se guarda la lista una sola vez)
     M.protegerTerreno(d.terrenoViejo ?? [...(estado.ciudad ? [[estado.ciudad.x, estado.ciudad.y] as const] : []), ...estado.eco.edificios.map((b) => [b.x, b.y] as const)]);
     M.cargarRampas(d.rampas); MP.olvidarMascaras(); cacheCamino.clear(); trozosCalle.clear(); firmaTC = ''; // v0.99.53
@@ -724,7 +726,7 @@ function cargar(d: Datos | null) {
 }
 function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
-  return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey').map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey').map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), picadas: M.picadasLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     avisos: colaAv.historia, sagas: estado.sagas, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado }; // v0.99.355: los territorios no se guardaban
 }
@@ -781,6 +783,7 @@ function alCambioRed(e: EstadoRed, texto?: string) {
 function alMensajeRed(m: Mensaje) {
   if (!m.tipo || m.tipo === 'chat') { avisar(`💬 ${m.nombre}: ${m.texto}`, ''); A.sonar('clic', 0.7); return; }
   if (m.tipo === 'dip') recibirDip(m.de, m.nombre, m.datos as AccionDip);
+  if (m.tipo === 'pica' && Array.isArray(m.datos)) { const [x, y] = m.datos as number[]; if (Number.isFinite(x) && Number.isFinite(y) && piedraVista(x, y) && M.picar(x, y)) invalidar(x, y); }
   if (m.tipo === 'tala' && Array.isArray(m.datos)) { const [x, y] = m.datos as number[]; if (M.talar(x, y) || ((MP.esArbol(x, y) || arbolVisto(x, y)?.suelto) && M.talar(x, y, RLJ.ahora(), true))) invalidar(x, y); }
   if (m.tipo === 'jefe-vida' && Array.isArray(m.datos)) {
     const [clave, frac] = m.datos as [string, number];
@@ -6252,8 +6255,23 @@ function usarMano(hacia?: [number, number] | null) {
 function picazo(hacia?: [number, number] | null) {
   const r = estado.rey, m = estado.mil.rey; if (enInicio || m.muerto > 0 || m.cd > 0 || aturdidoRey() > 0) return;
   const y = yacimientoCercaRey(), f = y ? null : filonCercaRey(); if (y) hacia = [y.x + 0.5 - r.x, y.y + 0.5 - r.y]; else if (f) hacia = [f.x - r.x, f.y - r.y];
+  const q = y || f ? null : (hacia && raton && Math.hypot(hacia[0], hacia[1]) < 2.6 && piedraPicable(Math.floor(raton.x), Math.floor(raton.y)) ? [Math.floor(raton.x), Math.floor(raton.y)] as [number, number] : null) ?? HRR.arbolAMano(r.x, r.y, ...(hacia ?? miraRey), (a, b) => !!piedraPicable(a, b));
+  if (q) hacia = [q[0] + 0.5 - r.x, q[1] + 0.5 - r.y];
   if (hacia) mirarHacia(hacia); m.cd = 0.45; m.tajo = 0.22; m.angulo = Math.atan2(miraRey[1], miraRey[0]); armaRey = 'pico'; armaReyT = performance.now();
+  if (q) return picarPiedra(q[0], q[1]);
   if (y) { if (minando?.clave === y.clave) { minando.t += 0.3; A.sonar('golpe', 0.5); JG.chispas(y.x + 0.5, y.y + 0.2, 4); } else empezarMinado(y); } else if (f) picarCerca(); else A.sonar('clic', 0.4);
+}
+/** U006 (v0.99.458): las piedras del campo se pican como los árboles se talan */
+const piedraPicable = (x: number, y: number) => (solido(x, y) || caminosSet().has(K.clave(x, y)) ? null : piedraVista(x, y));
+const golpesPiedra = new Map<string, number>();
+let avisoPiedra = false;
+function picarPiedra(x: number, y: number) {
+  const p = piedraPicable(x, y); if (!p) return; const k = x + ',' + y, n = PIE.golpesDe(p, MI.mejorPico(estado.equipo).nivel), g = (golpesPiedra.get(k) ?? 0) + 1; golpesPiedra.set(k, g);
+  A.sonar('golpe', 0.6); JG.chispas(x + 0.5, y + 0.2, 5); JG.estallido(x + 0.5, y + 0.3, 7, ['#c8c2cc', '#8c8898', '#5c586c'], 3.2, { g: 5, vida: 0.5, t: 0.14 }); JG.sacudir(0.08);
+  if (g < n) return void JG.flotar(x + 0.5, y - 1, `${g}/${n}`, '#e0e0ea');
+  golpesPiedra.delete(k); M.picar(x, y); invalidar(x, y); if (red.enLinea) red.enviar({ tipo: 'pica', texto: '', datos: [x, y] });
+  JG.estallido(x + 0.5, y + 0.2, 20, ['#dcd6de', '#a8a2b0', '#6e6a80', '#4a4658'], 4, { g: 6, vida: 0.8, t: 0.2, giro: true }); JG.polvo(x + 0.5, y + 0.5, 10); JG.flotar(x + 0.5, y - 1, `+${p.piedra} piedra`, '#d8d4e0'); JG.sacudir(0.18); A.tintineo('recoger');
+  sumarFardo('piedra', p.piedra); if (!avisoPiedra) { avisoPiedra = true; avisar(`${p.nombre}: +${p.piedra} de piedra. Con un pico mejor harán falta menos golpes.`, 'bien'); } guardar();
 }
 /** árboles que se están cayendo: su dibujo se tumba hacia el lado contrario al Rey */
 const caenArboles: { x: number; y: number; img: HTMLCanvasElement; alto: number; lado: number; t: number }[] = [];
@@ -6583,14 +6601,14 @@ function entregarFardo(dt: number) {
   }
   pintarFardo();
 }
-function sumarMadera(v: number) {
+const sumarMadera = (v: number) => sumarFardo('madera', v);
+function sumarFardo(que: 'madera' | 'piedra', v: number) {
   if (estado.ciudad) {
-    if (FDO.echar(estado.eco, 'madera', v) < v) avisar('No puedes cargar con más madera: llévala al castillo o a un almacén.', 'mal');
-    else if (!avisoFardo) { avisoFardo = true; avisar('Llevas la madera a cuestas: se guarda sola al pasar junto al castillo o a un almacén.', 'bien'); }
+    if (FDO.echar(estado.eco, que, v) < v) avisar(`No puedes cargar con más ${que}: llévala al castillo o a un almacén.`, 'mal');
+    else if (!avisoFardo) { avisoFardo = true; avisar(`Llevas la ${que} a cuestas: se guarda sola al pasar junto al castillo o a un almacén.`, 'bien'); }
     return;
   }
-  const cap = estado.ciudad ? E.capacidad(estado.eco, estado.ciudad) : 500;
-  estado.eco.rec.madera = Math.min(Math.max(cap, estado.eco.rec.madera), estado.eco.rec.madera + v);
+  estado.eco.rec[que] = Math.min(Math.max(500, estado.eco.rec[que]), estado.eco.rec[que] + v);
 }
 /** v0.99.181: ¿hay un aserradero con vivero del guardabosques cerca? */
 const viveroCerca = (x: number, y: number) => estado.eco.edificios.some((b) => b.tipo === 'aserradero' && b.vivero && b.obra <= 0 && Math.hypot(b.x - x, b.y - y) <= BQ.RADIO_VIVERO);
@@ -6642,6 +6660,7 @@ function talarAserraderos(dt: number) {
   talaT += dt;
   if (talaT < 5) return;
   talaT = 0;
+  for (const [x, y] of M.repiedra()) invalidar(x, y);
   for (const [x, y] of M.rebrotar(RLJ.ahora(), tiempoRebrote)) invalidar(x, y); // v0.99.181: el bosque se recupera o se pierde
   for (const b of estado.eco.edificios) {
     if (b.tipo !== 'aserradero') continue;

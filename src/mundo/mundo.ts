@@ -1301,6 +1301,15 @@ export function talaAlrededor(cx: number, cy: number, r: number): { tocones: num
   return { tocones, vivos };
 }
 /** Para guardar y cargar la partida. */
+/** U006 (v0.99.458): piedras que el Rey ha picado: casilla → cuándo (ms). Asoman otras al cabo de dos días */
+export const REPIEDRA = 48 * 60 * 60 * 1000;
+const picadas = new Map<number, number>();
+export const esPicada = (x: number, y: number) => picadas.size > 0 && picadas.has(claveCasilla(Math.floor(x), Math.floor(y)));
+export function picar(x: number, y: number, ahora = RLJ.ahora()): boolean { const k = claveCasilla(Math.floor(x), Math.floor(y)); if (picadas.has(k)) return false; picadas.set(k, ahora); return true; }
+/** las que ya han vuelto a asomar (para redibujarlas) */
+export function repiedra(ahora = RLJ.ahora()): [number, number][] { const out: [number, number][] = []; for (const [k, t] of picadas) if (ahora - t > REPIEDRA) { picadas.delete(k); out.push(deClaveXY(k)); } return out; }
+export const picadasLista = () => [...picadas.entries()];
+export function cargarPicadas(l: [number, number][] | undefined) { picadas.clear(); for (const [k, t] of l ?? []) picadas.set(k, t); }
 export const taladosLista = () => [...talados.entries()];
 export function cargarTalados(l: [number, number][]) { talados.clear(); for (const [k, t] of l ?? []) talados.set(k, t); }
 
