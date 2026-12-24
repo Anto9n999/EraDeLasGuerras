@@ -2,45 +2,50 @@
 // fotograma POSADO de verdad (rodillas, codos, arma en la mano), no sacado de mover trozos. Aquí, el lápiz: coordenadas en casillas de
 // dibujo con la Y hacia ARRIBA desde el suelo, el centro de los pies en x = 0 y un giro para todo el cuerpo (los que caen).
 import { Modelo, type Op, type P2 } from '../cuerpos';
-import { marcar } from '../hd';
+import { marcar, densidad } from '../hd';
 
 /** píxeles por casilla de dibujo */
 export const ZF = 3;
 export type V2 = [number, number];
-type Px = (x: number, y: number, col: string, w?: number, h?: number) => void;
+export type Px = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
+/** `e` = casillas de dibujo por unidad (una persona mide 16 unidades); `Z` = píxeles por casilla: los gigantes son la misma clase de figura con más detalle, no un dibujo estirado */
+let e = 1, Zp = ZF;
+export function conEscala<T>(escala: number, z: number, f: () => T): T { const a = e, b = Zp; e = escala; Zp = z; try { return f(); } finally { e = a; Zp = b; } }
 /** lo que se alza todo el dibujo (casillas): lo pone `sinHundir` */
 let alza = 0;
 /** Un caído o un arma baja pueden quedar por debajo del suelo y salir cortados: se alza de píxel en píxel hasta que la última fila es solo contorno. */
 export function sinHundir(f: () => HTMLCanvasElement): HTMLCanvasElement {
   let c = f();
-  try { for (let k = 1; k <= 12 && hundido(c); k++) { alza = k / ZF; c = f(); } } finally { alza = 0; }
+  const p = densidad(c), paso = Math.max(1, Math.round(c.height / 80)); // en los gigantes, a saltos: volver a dibujarlos cuesta
+  try { for (let k = 1; k <= 14 && hundido(c); k++) { alza = (k * paso) / p; c = f(); } } finally { alza = 0; }
   return c;
 }
 function hundido(c: HTMLCanvasElement) { const d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, c.height - 1, c.width, 1).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i] + d[i + 1] + d[i + 2] > 190) return true; return false; }
 
 export class Lapiz {
-  m: Modelo; /** se suma a la profundidad: lo del jinete va por delante de la montura */ capa = 0; det: ((p: Px) => void)[] = []; private sen: number; private cos: number;
-  /** w×h casillas; `giro` (radianes, hacia atrás) alrededor de (gx, gy); `dx`, `dy` mueven todo */
-  constructor(public w: number, public h: number, giro = 0, private gx = 0, private gy = 0, public dx = 0, public dy = 0) { this.m = new Modelo(w - 2, h - 2, ZF); this.sen = Math.sin(giro); this.cos = Math.cos(giro); }
-  /** de casillas de la figura a casillas del modelo */
-  a(x: number, y: number): P2 { const X = x - this.gx, Y = y - this.gy; return [this.w / 2 - 1 + this.gx + X * this.cos - Y * this.sen + this.dx, this.h - 1.55 - (this.gy + X * this.sen + Y * this.cos) - this.dy - alza]; }
-  cap(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number, c: string, z = 0, o: Op = {}) { const [a, b] = this.a(x0, y0), [d, e] = this.a(x1, y1); this.m.cap(a, b, r0, d, e, r1, c, { textura: 'liso', suave: 0.5, ...o, z: z + this.capa }); }
+  m: Modelo; /** se suma a la profundidad: lo del jinete va por delante de la montura */ capa = 0; det: ((p: Px) => void)[] = []; private sen: number; private cos: number; private e = e; private Z = Zp;
+  /** w×h unidades; `giro` (radianes, hacia atrás) alrededor de (gx, gy); `dx`, `dy` mueven todo */
+  constructor(public w: number, public h: number, giro = 0, private gx = 0, private gy = 0, public dx = 0, public dy = 0) { this.m = new Modelo(Math.ceil(w * e) - 2, Math.ceil(h * e) - 2, Zp); this.sen = Math.sin(giro); this.cos = Math.cos(giro); }
+  /** de unidades de la figura a casillas del modelo */
+  a(x: number, y: number): P2 { const X = x - this.gx, Y = y - this.gy, k = this.e; return [Math.ceil(this.w * k) / 2 - 1 + (this.gx + X * this.cos - Y * this.sen + this.dx) * k, Math.ceil(this.h * k) - 1.55 - (this.gy + X * this.sen + Y * this.cos + this.dy) * k - alza]; }
+  private op(o: Op, s: number, z: number): Op { return { textura: 'liso', ...o, suave: (o.suave ?? s) * this.e, z: (z + this.capa) * this.e }; }
+  cap(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number, c: string, z = 0, o: Op = {}) { const [a, b] = this.a(x0, y0), [d, f] = this.a(x1, y1), k = this.e; this.m.cap(a, b, r0 * k, d, f, r1 * k, c, this.op(o, 0.5, z)); }
   bola(x: number, y: number, r: number, c: string, z = 0, o: Op = {}) { this.cap(x, y, r, x + 0.01, y, r, c, z, o); }
-  curva(p: V2[], r0: number, r1: number, c: string, z = 0, o: Op = {}, n = 8) { this.m.curva(p.map(([x, y]) => this.a(x, y)), r0, r1, c, { textura: 'liso', suave: 0.4, ...o, z: z + this.capa }, n); }
-  tri(a: V2, b: V2, c: V2, col: string, z = 0, luz = 0) { this.m.tri(this.a(...a), this.a(...b), this.a(...c), col, z + this.capa, luz); }
+  curva(p: V2[], r0: number, r1: number, c: string, z = 0, o: Op = {}, n = 8) { this.m.curva(p.map(([x, y]) => this.a(x, y)), r0 * this.e, r1 * this.e, c, this.op(o, 0.4, z), n); }
+  tri(a: V2, b: V2, c: V2, col: string, z = 0, luz = 0) { this.m.tri(this.a(...a), this.a(...b), this.a(...c), col, (z + this.capa) * this.e, luz); }
   cuad(a: V2, b: V2, c: V2, d: V2, col: string, z = 0, luz = 0) { this.tri(a, b, c, col, z, luz); this.tri(a, c, d, col, z, luz); }
   /** detalles a píxel (ojos, costuras, hebillas), encima de todo; x, y = esquina de arriba a la izquierda */
   px(f: (p: Px) => void) { const { dx, dy } = this; this.det.push((p) => { [this.dx, this.dy] = [dx, dy]; f(p); }); }
   acabar(): HTMLCanvasElement {
-    const { c, ctx } = this.m.pintar(), tumbado = Math.abs(this.sen) > 0.7;
-    const p: Px = (x, y, col, w = 1 / ZF, h = 1 / ZF) => {
+    const { c, ctx } = this.m.pintar(), tumbado = Math.abs(this.sen) > 0.7, { e: k, Z } = this;
+    const p: Px = (x, y, col, w = 1 / 3, h = 1 / 3) => {
       const [a, b] = this.a(tumbado ? x + w / 2 : x, tumbado ? y - h / 2 : y); if (tumbado) [w, h] = [h, w];
-      const W = Math.max(1, Math.round(w * ZF)), H = Math.max(1, Math.round(h * ZF)), X = Math.round((a + 1 - (tumbado ? w / 2 : 0)) * ZF), Y = Math.round((b + 1 - (tumbado ? h / 2 : 0)) * ZF);
+      const W = Math.max(1, Math.round(w * k * Z)), H = Math.max(1, Math.round(h * k * Z)), X = Math.round((a + 1 - (tumbado ? (w * k) / 2 : 0)) * Z), Y = Math.round((b + 1 - (tumbado ? (h * k) / 2 : 0)) * Z);
       ctx.fillStyle = col; ctx.fillRect(X, Y, W, H);
     };
     for (const f of this.det) f(p);
-    return marcar(c, ZF);
+    return marcar(c, Z);
   }
 }
 /** dónde queda la rodilla (o el codo) entre `a` y `b` con huesos de largo `l`, doblando hacia `s` (1 = derecha) */

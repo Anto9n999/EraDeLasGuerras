@@ -9,7 +9,10 @@ import { dibujarMontado, type TrajeMontado } from './montura';
 import { MANEJO, type Arma } from './armas';
 import { HUMANOS, SAURIOS, trajeHorda } from './tropas';
 import { MONTADOS } from './montados';
-import { ZF, sinHundir } from './lapiz';
+import { dibujarBruto, zDe, type Bruto } from './bruto';
+import { BRUTOS, BICHOS } from './brutos';
+import { dibujarBicho, type Bicho } from './bicho';
+import { ZF, sinHundir, conEscala } from './lapiz';
 import type { Clan, Papel } from '../../juego/hordas';
 
 type Dibuja = (a: Anim, i: number) => HTMLCanvasElement;
@@ -20,24 +23,24 @@ function tinte(c: HTMLCanvasElement, f: (r: number, g: number, b: number) => [nu
   g.putImageData(im, 0, 0); return c;
 }
 /** la estela de siempre (animar.ts), a la medida de estas figuras: un arco de barrido o tres rayas, solo donde no hay dibujo */
-function estela(c: HTMLCanvasElement, arma: Arma, alto: number) {
+function estela(c: HTMLCanvasElement, arma: Arma, alto: number, ZF: number) {
   const mj = MANEJO[arma], w = c.width, h = c.height, g = c.getContext('2d', { willReadFrequently: true })!, im = g.getImageData(0, 0, w, h), d = im.data, cx = w / 2 + 2 * ZF, hy = h - alto * ZF;
   const pon = (x: number, y: number, f: number) => { x = Math.round(x); y = Math.round(y); if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) return; const k = (y * w + x) * 4; if (d[k + 3]) return; d[k] = 255; d[k + 1] = 250; d[k + 2] = 225; d[k + 3] = Math.round(120 + 110 * f); };
-  if (mj === 'filo' || mj === 'mazo') { const R = (mj === 'filo' ? 9.6 : 9) * ZF; for (let t = 0; t <= 1; t += 0.008) { const an = -Math.PI * 0.46 + Math.PI * 0.42 * t, f = Math.sin(Math.PI * t) * (0.35 + t * 0.65), n = Math.max(1, Math.round(f * 5)); for (let q = 0; q < n; q++) pon(cx + Math.cos(an) * (R - q), hy + Math.sin(an) * (R - q), f); } }
+  if (mj === 'filo' || mj === 'mazo') { const R = (mj === 'filo' ? 9.6 : 9) * ZF; for (let t = 0; t <= 1; t += 0.008) { const an = -Math.PI * 0.46 + Math.PI * 0.42 * t, f = Math.sin(Math.PI * t) * (0.35 + t * 0.65), n = Math.max(1, Math.round(f * 1.7 * ZF)); for (let q = 0; q < n; q++) pon(cx + Math.cos(an) * (R - q), hy + Math.sin(an) * (R - q), f); } }
   else if (mj === 'asta' || mj === 'punos') for (const [dy, l] of [[-3, 5], [2, 7], [5, 4]] as const) for (let x = 0; x < l * ZF; x++) pon(cx + 5 * ZF + x, hy + dy, 1 - x / (l * ZF));
   else return c;
   g.putImageData(im, 0, 0); return c;
 }
 const clave = (a: Anim) => (a === 'estocada' || a === 'mazazo' || a === 'embestida' || a === 'disparo' ? 'ataque' : a);
 /** Los dos dibujos base (quieto y respirando) con todas sus poses detrás. */
-export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8): HTMLCanvasElement[] {
+export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8, u = ZF): HTMLCanvasElement[] {
   const m = new Map<string, HTMLCanvasElement>();
   const de: Dibuja = (a0, i) => {
     const a = clave(a0), f = a === 'andar' ? Math.floor(i * 2) / 2 : Math.floor(i), k = a + f; let c = m.get(k); if (c) return c;
     if (a === 'reposo' && f % 2) c = de(a, f - 1); // respira en dos tiempos
     else {
       c = marcarVis(sinHundir(() => dib(a, a === 'muerte' && f === 3 ? 2 : f)), vis);
-      if (a === 'ataque' && f === 1) estela(c, arma, alto);
+      if (a === 'ataque' && f === 1) estela(c, arma, alto, u);
       if (a === 'herido') tinte(c, f ? (r, g, b) => [Math.min(255, r * 0.8 + 70), g * 0.7, b * 0.7] : () => [255, 255, 255]);
       if (a === 'muerte' && f === 3) tinte(c, (r, g, b) => [r * 0.7, g * 0.62, b * 0.62]);
     }
@@ -50,6 +53,32 @@ export function figura(dib: Dibuja, arma: Arma, vis: [number, number], alto = 8)
 export const figuraHumana = (t: Traje) => figura((a, i) => dibujarHumano(t, a, i), t.arma, [16, 16]);
 export const figuraSaurio = (t: TrajeSaurio) => figura((a, i) => dibujarSaurio(t, a, i), t.arma, [17, 17]);
 export const figuraMontada = (t: TrajeMontado) => { const j = t.jinete ?? t.saurio, r = t.bicho.clase === 'raptor'; return figura((a, i) => dibujarMontado(t, a, i), j ? j.arma : 'ninguna', [22, j ? (r ? 20 : 21) : 15], j ? 13 : 9); };
+
+export const figuraBruta = (b: Bruto) => figura((a, i) => dibujarBruto(b, a, i), b.arma, b.vis ?? [b.alto, b.alto], 9, (b.alto / 16) * (b.Z ?? zDe(b.alto)));
+
+export const figuraBicho = (b: Bicho) => figura((a, i) => dibujarBicho(b, a, i), 'ninguna', b.vis ?? [b.ancho, b.ancho * 0.6], 5, (b.ancho / 16) * (b.Z ?? zDe(b.ancho)));
+/** El REY SAURIO: el doble y pico de grande que nadie, así que lleva ocho píxeles por casilla: escamas, joyas, cráneos y capa de piel. */
+const REY_SAURIO: TrajeSaurio = { piel: '#3e6e4e', vientre: '#d8cc90', ojo: '#ff5a2a', cresta: 'gola', crestaCol: '#c8402c', cuerpo: 1.32, morro: 1.12, equipo: 'placas', metal: '#c8963a', capa: '#8a1e2c', tela: '#8a1e2c', arma: 'alabarda', hoja: '#8af0d8', luz: '#5af0c8', rayas: true,
+  extra: (l, P, cad, pec, [x, y]) => {
+    const H = '#efe4c8', O = '#f0c040', u = 1 / 8;
+    // cuello de piel, hombreras de cráneo con cuernos y púas por el lomo
+    for (let k = 0; k < 7; k++) l.bola(pec[0] - 2.5 + k * 0.62, pec[1] + 1.75 - Math.abs(k - 3) * 0.1, 0.72, k % 2 ? '#e8dcc4' : '#cbb898', 1.15, { textura: 'pelo' });
+    for (const [s, z] of [[-1.9, 2.3], [2.1, 0.5]] as const) { const X = pec[0] + s, Y = pec[1] + 0.7; l.bola(X, Y, 1.55, H, z); l.cap(X + 0.5, Y - 0.9, 0.7, X + 1, Y - 1, 0.55, H, z + 0.4); l.curva([[X - 0.9, Y + 0.9], [X - 1.9, Y + 1.8], [X - 1.7, Y + 3.5]], 0.45, 0.1, '#cdbb92', z + 0.3, {}, 9); l.curva([[X + 0.4, Y + 1.1], [X + 0.7, Y + 2.3], [X + 0.1, Y + 3.5]], 0.4, 0.1, '#cdbb92', z + 0.3, {}, 9);
+      l.px((p) => { p(X - 0.1, Y + 0.3, '#3a2620', 0.62, 0.62); p(X + 0.9, Y + 0.3, '#3a2620', 0.5, 0.62); p(X + 0.1, Y + 0.12, '#ff6a2a', 0.25, 0.25); p(X + 1.05, Y + 0.12, '#ff6a2a', 0.2, 0.25); for (let k = 0; k < 4; k++) p(X + 0.2 + k * 0.3, Y - 1.25, '#3a2620', u, 0.35); }); }
+    if (!P.giro) for (let k = 0; k < 4; k++) { const X = cad[0] - 1.9 - k * 1.35, Y = cad[1] - 0.1 - k * 0.95; l.tri([X - 0.55, Y - 0.4], [X + 0.55, Y], [X - 0.75, Y + 1.7 - k * 0.2], k % 2 ? '#e05a3a' : '#c8402c', -0.6, 0.5); }
+    // corona de tres pisos con joyas y cuernos dorados
+    l.curva([[x - 1.8, y + 1.5], [x - 0.3, y + 2.1], [x + 1.3, y + 1.7]], 0.55, 0.5, O, 3, {}, 9); for (const [q, h] of [[-1.8, 2], [-0.9, 2.9], [0, 3.6], [0.9, 2.5]] as const) { l.tri([x + q - 0.5, y + 1.7], [x + q + 0.5, y + 1.9], [x + q - 0.25, y + 1.9 + h], O, 3.1, 0.7); l.bola(x + q - 0.25, y + 1.9 + h, 0.22, '#5af0c8', 3.4); }
+    l.curva([[x - 0.9, y + 1], [x - 3.3, y + 1.4], [x - 3.9, y + 3.9], [x - 2.7, y + 5.2]], 0.72, 0.12, H, 2.7, {}, 14); for (const q of [0.25, 0.42]) l.bola(x - 0.9 - q * 6, y + 1.1 + q * 1.6, 0.62, O, 2.9);
+    l.px((p) => { // joyas, cicatriz del ojo, colmillos y tachuelas
+      for (const [q, c] of [[-1.35, '#e8402e'], [-0.35, '#5af0c8'], [0.65, '#e8402e']] as const) { p(x + q - u, y + 2.3, '#7a5418', 0.6, 0.6); p(x + q, y + 2.2, c, 0.38, 0.38); p(x + q, y + 2.2, '#ffffff', u, u); }
+      p(x + 1.7, y + 1.5, '#e8a898', u, 1.9); p(x + 1.6, y + 0.9, '#e8a898', 0.38, u);
+      for (const q of [1.7, 2.6]) p(x + q, y - 0.9, '#fff8e4', 0.3, 1.05); if (P.grito) p(x + 1.5, y - 1.5, '#ff9a4a', 1.6, 0.25);
+      for (let k = 0; k < 5; k++) { p(pec[0] - 1.1 + k * 0.62, pec[1] - 1.55, '#7a5418', 0.35, 0.35); p(pec[0] - 1.1 + k * 0.62, pec[1] - 1.55, '#ffe898', 0.2, 0.2); }
+      p(pec[0] - 0.1, pec[1] + 0.3, '#7a5418', 1.15, 1.15); p(pec[0] + 0.05, pec[1] + 0.15, '#5af0c8', 0.85, 0.85); p(pec[0] + 0.05, pec[1] + 0.15, '#e8fff8', 0.38, 0.25);
+    });
+  } };
+let reyS: HTMLCanvasElement[] | null = null;
+export const figuraReySaurio = () => (reyS ??= figura((a, i) => conEscala(1, 8, () => dibujarSaurio(REY_SAURIO, a, i)), 'alabarda', [20, 18], 9, 8));
 
 const mezcla = (a: string, b: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 /** lo que distingue a cada clan, además del color de la piel */
@@ -84,5 +113,7 @@ export function vestir(sprites: Record<string, HTMLCanvasElement[]>, horda: Reco
   for (const t in HUMANOS) perezosa(sprites, t, () => figuraHumana(HUMANOS[t]));
   for (const t in SAURIOS) perezosa(sprites, t, () => figuraSaurio(SAURIOS[t]));
   for (const t in horda) if (!SAURIOS[t] && !MONTADOS[t]) perezosa(sprites, t, () => figuraSaurio(trajeHorda(t, horda[t].pal, horda[t].arma)));
+  for (const t in BRUTOS) perezosa(sprites, t, () => figuraBruta(BRUTOS[t]));
+  for (const t in BICHOS) perezosa(sprites, t, () => figuraBicho(BICHOS[t]));
   for (const t in MONTADOS) perezosa(sprites, t, () => figuraMontada(MONTADOS[t]));
 }

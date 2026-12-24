@@ -82,6 +82,7 @@ import { claveRey, ponAspectoRey, retratoRey } from './render/retratoRey';
 import { reyHD } from './render/reyHD';
 import { deco, crearTodo, rey as spritesRey, SEQ_CORRER, PIELES_REY, TS, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as VEC from './render/vecinos';
+import { figuraReySaurio } from './render/figuras/indice';
 import { OBRA_W, OBRA_H } from './render/personas';
 import * as BS from './juego/blason';
 import { conNieve as spriteNevado } from './render/fachadasCasas';
@@ -10538,6 +10539,13 @@ function marca(n: string) { if (!perfPartes) return; ctx.getImageData(0, 0, 1, 1
 /** algo que se dibuja de pie: y = su base (orden). Para la VISTA 3D: p = pequeño (persona), g = grande, ed = edificio, cas = tu castillo */
 interface Obj { y: number; f: () => void; p?: boolean; rey?: boolean; /** celda a medida [ancho, alto] */ t?: [number, number]; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
 /** celda justa para una tropa: su dibujo entero (lanzas, colas y monturas) y sitio para la barra de vida */
+/** cuánto se agranda el dibujo de una unidad: jefes, bestias, villanos con nombre y el Rey Saurio */
+const escUnidad = (u: Unidad) => (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (HO.variante(u.var)?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1);
+/** la celda justa de una unidad; los grandes sin figura propia van en las celdas de siempre (sus golpes ensanchan el dibujo) */
+function celdaUnidad(u: Unidad, chica: boolean): [number, number] | undefined {
+  const b = u.reySaurio ? figuraReySaurio()[0] : spriteU[u.tipo]?.[0]; if (!chica && (!b || !ANM.tienePoses(b))) return undefined;
+  const [w, h] = celdaTropa(b, escUnidad(u)); return chica ? [w, h] : [Math.min(900, w), h + 24]; // aire para el nombre y la barra de vida
+}
 function celdaTropa(spr: HTMLCanvasElement | undefined, esc = 1): [number, number] { return spr ? [Math.max(72, Math.ceil(anS(spr) * 2 * esc) + 4), Math.max(80, Math.ceil(alS(spr) * 2 * esc) + 28)] : [72, 80]; }
 /** lo que está pintado en el suelo de la ciudad (territorio, barrios, parcelas y calles) */
 function dibujarSuelo(c: Ciudad | null, s: number) {
@@ -10607,8 +10615,8 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
     for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre' && !dentroTr.has(t.id) && enV(t.x, t.y)) objs.push({ y: t.y, p: true, f: () => dibujarTransportista(t) });
   }
   if (zDet() >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], p: true, f: () => dibujarCiudadano(p) }); } }
-  for (const u of estado.mil.unidades) if (enV(u.x, u.y) && (u.zona !== MZV.ZONA || MZV.descubierto(u.x, u.y)) && !(lejos3 && s < 7 && u.bando === 'salvaje') && (u.bando === 'rey' || vigilado(u.x, u.y))) { const chica = (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe'; objs.push({ y: u.y, vuela: !!C.DEFU[u.tipo]?.vuela, p: chica, t: v3 && chica ? celdaTropa(spriteU[u.tipo]?.[0], (ESCALA_BESTIA[u.tipo] ?? 1) * (HO.variante(u.var)?.papel.escala ?? 1)) : undefined, g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2 || !!u.reySaurio, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) }); }
-  if (v3) { for (const q of caidos) if (enV(q.u.x, q.u.y)) objs.push({ y: q.u.y - 0.05, g: (ESCALA_BESTIA[q.u.tipo] ?? 1) > 2 || !!q.u.reySaurio, f: () => dibujarCaido(q) }); limpiarCaidos(); } // v0.99.438: en su sitio, no pintados encima de todo
+  for (const u of estado.mil.unidades) if (enV(u.x, u.y) && (u.zona !== MZV.ZONA || MZV.descubierto(u.x, u.y)) && !(lejos3 && s < 7 && u.bando === 'salvaje') && (u.bando === 'rey' || vigilado(u.x, u.y))) { const chica = (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe'; objs.push({ y: u.y, vuela: !!C.DEFU[u.tipo]?.vuela, p: chica, t: v3 ? celdaUnidad(u, chica) : undefined, g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2 || !!u.reySaurio, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) }); }
+  if (v3) { for (const q of caidos) if (enV(q.u.x, q.u.y)) objs.push({ y: q.u.y - 0.05, t: celdaUnidad(q.u, false), g: (ESCALA_BESTIA[q.u.tipo] ?? 1) > 2 || !!q.u.reySaurio, f: () => dibujarCaido(q) }); limpiarCaidos(); } // v0.99.438: en su sitio, no pintados encima de todo
   else if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
   for (const { d, p } of poblacionesVisibles()) { letrero(p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), () => dibujarImperio(d, p)); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
   if (!m3) for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, g: true, f: () => dibujarCampamento(k) });
@@ -15081,7 +15089,7 @@ const inerteU = (t: string) => C.MAQUINAS.has(t as TipoU) || RE_INERTE.test(t);
 /** El dibujo de una unidad en la animación `an`, fotograma `fi` (con clan, montura, barda y estabilizadores). */
 function sprUnidad(u: Unidad, an: ANM.Anim, fi: number): HTMLCanvasElement {
   const d = C.DEFU[u.tipo], vh = HO.variante(u.var);
-  const base = vh ? [spriteClan(u.tipo, vh, 0), spriteClan(u.tipo, vh, 1)] : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza] : u.bando === 'rey' ? [tropaPintada(spriteU[u.tipo][0]), tropaPintada(spriteU[u.tipo][1] ?? spriteU[u.tipo][0])] : spriteU[u.tipo];
+  const base = u.reySaurio ? figuraReySaurio() : vh ? [spriteClan(u.tipo, vh, 0), spriteClan(u.tipo, vh, 1)] : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza] : u.bando === 'rey' ? [tropaPintada(spriteU[u.tipo][0]), tropaPintada(spriteU[u.tipo][1] ?? spriteU[u.tipo][0])] : spriteU[u.tipo];
   const spr0 = ANM.fotograma(base, an, fi, inerteU(u.tipo));
   const bdU = u.bestia !== undefined && u.bando === 'rey' ? estado.establo.lista.find((b) => b.id === u.bestia)?.barda : undefined; // v0.99.45
   return bdU ? conBarda(spr0, bdU, asientoDe(spr0) ?? ASIENTO[u.tipo as Especie] ?? 0.5) : u.polar && d.vuela && !d.polar ? spritePolarizado(spr0) : spr0; // v0.99.157: voladores con estabilizadores polares
@@ -15094,7 +15102,7 @@ function dibujarCaido(c: { u: Unidad; t: number }) {
   {
     const t = (performance.now() - c.t) / 1000, s = cam.s; if (s < 5) return;
     const [x, y] = aPantalla(cam, c.u.x, c.u.y); if (x < -80 || y < -80 || x > cam.W + 80 || y > cam.H + 80) return;
-    const u = c.u, vh = HO.variante(u.var), esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1), k = (s / TS) * esc;
+    const u = c.u, k = (s / TS) * escUnidad(u);
     const spr = sprUnidad(u, 'muerte', Math.min(3, Math.floor(t / 0.16)));
     ctx.save(); ctx.globalAlpha = t > 1.4 ? Math.max(0, 1 - (t - 1.4) / 0.8) : 1;
     ctx.translate(Math.round(x), Math.round(y - alS(spr) * k + k)); if (u.flip) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = k < densidad(spr) - 0.01;
@@ -15113,7 +15121,7 @@ function dibujarUnidad(u: Unidad) {
   }
   if (u.legendario) { const g = ctx.createRadialGradient(x, y - s * 0.4, 0, x, y - s * 0.4, s * 1.1), al = 0.35 + Math.sin(performance.now() / 300 + u.id) * 0.1; g.addColorStop(0, `rgba(190,220,255,${al.toFixed(2)})`); g.addColorStop(1, 'rgba(190,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - s * 1.1, y - s * 1.5, s * 2.2, s * 2.2); } // v0.99.27: halo de guardián legendario
   const vh = HO.variante(u.var); // v0.99.4: enemigo de un clan de la horda
-  const esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1); // v0.99.141: el villano, más grande // v0.99.41: el Rey Saurio, enorme
+  const esc = escUnidad(u); // v0.99.141: el villano, más grande // v0.99.41: el Rey Saurio, enorme
   const k = (s / TS) * esc;
   const agotada = u.agotada! > 0;
   const vuela = (d.vuela || d.flota) && !agotada;
@@ -15137,6 +15145,10 @@ function dibujarUnidad(u: Unidad) {
   ctx.beginPath();
   ctx.ellipse(x, y, ancho * k, 2 * k, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (u.bando !== 'salvaje') { // de quién es: un aro fino a sus pies, del color de su bando
+    const c = u.bando === 'rey' ? '#f2c230' : vh ? vh.clan.adorno : '#ff4a2a'; ctx.save(); ctx.globalAlpha = 0.2; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, ancho * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.7; ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, Math.min(2.5, s / 24)); ctx.stroke(); ctx.restore();
+  }
   if (u.rebelde) { // v0.99.40: antorcha roja de los traidores
     const ax = Math.round(x + 4 * k), ay = Math.round(y - alV(spr) * k - 2 * k - sube), fl = Math.sin(performance.now() / 90 + u.id) > 0 ? 1 : 0;
     ctx.fillStyle = '#5a3418'; ctx.fillRect(ax, ay, Math.max(1, Math.round(k)), Math.round(6 * k));
@@ -15183,15 +15195,13 @@ function dibujarUnidad(u: Unidad) {
     }
     return;
   }
-  ctx.fillStyle = u.bando === 'rey' ? '#f2c230' : vh ? vh.clan.adorno : '#ff4a2a';
-  ctx.fillRect(x - 1.5 * k, y + 1 * k, 3 * k, 1.5 * k);
   if (u.frio && s >= 8) IC.pintarEmoji(ctx, '❄', x + 5 * k, arriba, 7 * k);
   if (vh?.papel.id === 'caudillo' && s >= 8) { // estandarte del clan y su nombre
-    const ondea = Math.sin(performance.now() / 220 + u.id) * 1.2 * k, bx = x + (u.flip ? 6 : -6) * k;
-    ctx.fillStyle = '#3a2a1a'; ctx.fillRect(Math.round(bx), Math.round(arriba - 10 * k), Math.max(1, Math.round(k)), Math.round(16 * k));
-    ctx.fillStyle = vh.clan.color; ctx.fillRect(Math.round(bx + k), Math.round(arriba - 10 * k + ondea * 0.3), Math.round(6 * k), Math.round(5 * k));
-    ctx.fillStyle = vh.clan.adorno; ctx.fillRect(Math.round(bx + 2.5 * k), Math.round(arriba - 8.8 * k + ondea * 0.3), Math.round(3 * k), Math.round(2 * k));
-    rotulo(`👑 ${vh.nombre}`, x, arriba - 13 * k, 11, '#ffb4a0');
+    const bx = x + (u.flip ? 6 : -6) * k;
+    const p = Math.max(1, Math.round(k / 2)), X = Math.round(bx), Y = Math.round(arriba - 10 * k), t = performance.now() / 160 + u.id, tela = (c: string, i: number, y0: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(X + (2 + i) * p, Y + (y0 + Math.round(Math.sin(t - i * 0.55) * (0.3 + i * 0.07))) * p, p, h * p); };
+    ctx.fillStyle = '#24180f'; ctx.fillRect(X - p, Y - 2 * p, 4 * p, Math.round(16 * k) + 2 * p); ctx.fillStyle = '#8a5e34'; ctx.fillRect(X, Y, p, Math.round(16 * k)); ctx.fillStyle = '#5e3c20'; ctx.fillRect(X + p, Y, p, Math.round(16 * k)); ctx.fillStyle = '#f0c848'; ctx.fillRect(X, Y - p, 2 * p, 2 * p);
+    for (let i = 0; i < 15; i++) { const pico = i > 9 ? (i - 9) * 0.9 : 0, h = Math.max(1, Math.round(11 - pico * 2)), y0 = Math.round(pico); tela('#1c120e', i, y0, h + 2); } // el gallardete del clan, a píxel y ondeando
+    for (let i = 0; i < 13; i++) { const pico = i > 9 ? (i - 9) * 0.9 : 0, h = Math.max(1, Math.round(9 - pico * 2)), y0 = Math.round(pico) + 1; tela(vh.clan.color, i, y0, h); tela(vh.clan.adorno, i, y0, 1); if (i > 2 && i < 8) tela(vh.clan.adorno, i, y0 + 3 + (i === 5 ? 0 : 1), i === 5 ? 4 : 2); }    rotulo(`👑 ${vh.nombre}`, x, arriba - 13 * k, 11, '#ffb4a0');
   }
   if (u.nombre && s >= 6) { // v0.99.141: villano de la historia: aura roja, nombre y su barra de vida siempre visible
     const t = performance.now() / 1000; ctx.save(); ctx.strokeStyle = `rgba(255,60,40,${0.45 + 0.2 * Math.sin(t * 4)})`; ctx.lineWidth = 2 * dpr;
