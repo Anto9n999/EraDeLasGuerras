@@ -18,7 +18,7 @@ const T = M.T, U = 48, ESC = 52, ALCANCE = 6; // casilla, altura de un nivel y t
 interface Ed { id: number; tipo: string; x: number; y: number; nivel: number; obra: number; obraTotal: number; rot?: number }
 interface Rincon { x: number; y: number; clase?: string; s: number }
 /** sitio del mapa con modelo propio: k = clave, l = piezas (modelo, x, y, altura y giro), corte = altura hasta la que está hecho, t = sus tres colores, rad = casillas que deja lisas y sin plantas alrededor */
-export interface Sitio { k: string; corte?: number; l: [m: string, dx: number, dy: number, dz?: number, r?: number][]; x: number; y: number; t: [string, string, string]; rad: number; /** se puede recoger: lleva un filo claro alrededor */ coge?: boolean }
+export interface Sitio { k: string; corte?: number; l: [m: string, dx: number, dy: number, dz?: number, r?: number][]; x: number; y: number; /** el cuarto: ciudad arrasada, todo ennegrecido */ t: [string, string, string, boolean?]; rad: number; /** se puede recoger: lleva un filo claro alrededor */ coge?: boolean }
 interface Castillo { x: number; y: number; nivel: number; tam?: number; rot?: number }
 const VERDES = new Set<number>([T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.SABANA, T.CIENAGA, T.TAIGA, T.ESTEPA, T.MANGLAR, T.SECUOYAS, T.PRADO_MARINO, T.ISLA_ACANTILADO]), HIERBA = new Set<number>([T.PRADERA, T.BOSQUE, T.COLINA, T.SECUOYAS, T.PRADO_MARINO]);
 /** clase de suelo de cada bioma (ver `detalle` en sombreado.ts) y formaciones que lo salpican (modelo y probabilidad por casilla) */
