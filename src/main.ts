@@ -5263,7 +5263,7 @@ let vialPaso: Generator<void, K.Analisis> | null = null, firmaVialL = -1;
 function aplicarVial() {
   if (!servicioLinea) return;
   for (const b of estado.eco.edificios) { b.vial = analisisVial.vial.get(b.id) ?? 1; const n = servicioLinea.viajeros.get(b.id); if (servicioLinea.activa && n) b.vial = LN.vialConLinea(b.vial, b, n); }
-  for (const b of estado.eco.edificios) if (b.colonia !== undefined) b.vial = 1; // v0.78: en la colonia se trabaja a pie de mina
+  for (const b of estado.eco.edificios) if (b.colonia !== undefined || CA.SIN_CALLE.has(b.tipo)) b.vial = undefined; // v0.78: en la colonia se trabaja a pie de mina, y lo que no necesita calle no la pide (E074)
   rutaConvoy.clear();
   for (const [id, col] of Object.entries(estado.eco.colonias ?? {})) { const r = analisisVial.rutas.get(+id); col.camino = !!r?.length; if (r?.length) rutaConvoy.set(+id, r); } // v0.78: con camino, el convoy va más rápido
   barraTrazo();
@@ -8608,7 +8608,7 @@ function elegirEdificio(t: TipoEd) {
   { const w = MCO.dondeEsta(t); if (w && !menuBusca) { menuAp = w.ap.id; menuSub = w.sub.id; firmaMenu = ''; } } // v0.99.9
   if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
   if (colocaMovil()) { $('tira-ed').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
-  avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} dentro de tu territorio · Esc para cancelar`);
+  avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} ${t === 'colonia' ? 'lejos de tu ciudad y cerca del Rey' : t === 'puesto' ? 'donde quieras' : 'dentro de tu territorio'} · Esc para cancelar`);
 }
 let firmaMenu = '';
 let edDetalle: TipoEd | null = null;
@@ -15059,8 +15059,8 @@ function pintarHorda(t: number, atacando: boolean) {
   // v0.99.4: se sabe qué clan viene: así se puede preparar el ejército adecuado
   const era = E.eraDe(estado.eco);
   if (!estado.mil.horda.clan || HO.clanCaido(estado.mil.horda.clan) || !HO.CLANES.some((x) => x.id === estado.mil.horda.clan && x.era <= era)) estado.mil.horda.clan = HO.siguienteClan(era, Math.random);
-  const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan)!;
-  const pista = `Cada pocos minutos llega una horda de saurios a saquear tu ciudad.\nPróxima: clan ${cl.nombre}. ${cl.texto.charAt(0).toUpperCase() + cl.texto.slice(1)}.\nContra ellos: ${cl.contra}.\nBestiario de hordas: ${HO.conocidos(estado.cronica)}/${HO.CLANES.length} clanes conocidos · racha de defensas perfectas: ${estado.cronica.racha}`;
+  const prox = HO.CLANES.find((x) => x.id === estado.mil.horda.clan)!, aqui = atacando ? HO.clanQueAtaca(estado.mil.unidades) : prox, cl = aqui ?? prox; // E073: mientras atacan, el clan que está atacando (o ninguno), no el de la próxima
+  const pista = `Cada pocos minutos llega una horda de saurios a saquear tu ciudad.\nPróxima: clan ${prox.nombre}. ${prox.texto.charAt(0).toUpperCase() + prox.texto.slice(1)}.\nContra ellos: ${prox.contra}.\nBestiario de hordas: ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos · racha de defensas perfectas: ${estado.cronica.racha}`;
   const df = estadoDefensa(), colDef = ['#ff8a70', '#ffcf9a', '#d8f0a0', '#9fdc7a'][df.nivel];
   h.title = pista + `\n\nDefensa: ${AS.TEXTO_DEFENSA[df.nivel]}.\nMuralla ${df.cerrada ? 'cerrada' : 'ABIERTA (entran por el hueco)'} · ${df.fosos} fosos · ${df.torres} torres.\nLos escaladores saltan las murallas (un foso al lado los frena mucho); los globos las cruzan por el aire: derríbalos con torres.`;
   // v0.99.208: recuadro de la horda rehecho: retrato del clan, cuenta atrás grande con barra, defensas y desplegable
@@ -15068,7 +15068,7 @@ function pintarHorda(t: number, atacando: boolean) {
   const pct = atacando ? 100 : Math.max(0, Math.min(100, 100 - (t / Math.max(1, hordaIni)) * 100));
   ponerHTML(h, `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
     + `<div class="hd-barra"><i style="width:${pct}%"></i></div>`
-    + (hordaAbierta ? `<div class="hd-mas"><div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div><div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.CLANES.length} clanes conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : ''));
+    + (hordaAbierta ? `<div class="hd-mas">${aqui ? `<div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div>` : ''}<div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : ''));
   void colDef;
 }
 let hordaIni = 0, hordaAbierta = false;

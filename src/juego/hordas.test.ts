@@ -52,4 +52,9 @@ describe('v0.99.438 plurales', () => {
     expect(['saurio saqueador', 'raptor', 'espadachín', 'salamandra gris', 'gran autómata', 'cazasombras', 'buque fantasma de la sal', 'águila gigante'].map(HO.plural))
       .toEqual(['saurios saqueadores', 'raptores', 'espadachines', 'salamandras grises', 'grandes autómatas', 'cazasombras', 'buques fantasma de la sal', 'águilas gigantes']);
   });
+  it('dice qué clan ataca ahora, y ninguno si son monstruos o soldados de un imperio (E073)', () => {
+    const p = HO.PAPELES.length, u = (v: number | undefined, vida = 10) => ({ horda: true, var: v, vida });
+    expect(HO.clanQueAtaca([u(p), u(p + 1), u(0), u(undefined)])).toBe(HO.CLANES[1]);
+    expect(HO.clanQueAtaca([u(undefined), u(p, 0)])).toBeNull();
+  });
 });
