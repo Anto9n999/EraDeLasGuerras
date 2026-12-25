@@ -96,7 +96,7 @@ precision highp float; flat in vec3 col; uniform float sombra; uniform vec3 osc;
 const rgbDe = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), MAR_LEJOS: Record<number, number[]> = { [T.PROFUNDO]: rgbDe(RAMPAS.mar[2]), [T.COSTA]: rgbDe(RAMPAS.mar[3]), [T.ARRECIFE]: rgbDe(RAMPAS.mar[4]), [T.MAR_BRAVO]: rgbDe(RAMPAS.bravo[3]), [T.MAR_HELADO]: rgbDe(RAMPAS.helado[4]), [T.HIELO_GRUESO]: [206, 226, 238] };
 interface Rejilla { p: number; o: [number, number]; d: Uint8Array; tex: WebGLTexture; /** nivel y agua suavizados con las celdas vecinas */ s: Uint8Array; liso: WebGLTexture; hechos: Uint8Array; /** el nivel más alto leído */ tope: number; falta: number[]; /** bloques pedidos a otro hilo */ ped: Set<number>; sucia: boolean }
 /** una pieza de la maqueta: modelo, sitio, altura, giro y colores. bx, by: de dónde cuelga (al agrandarse, crece desde ahí); g: tamaño */
-export interface Pieza { m: string; x: number; y: number; z: number; r: number; t?: [string, string, string]; bx?: number; by?: number; g?: number }
+export interface Pieza { m: string; x: number; y: number; z: number; r: number; t?: [string, string, string, boolean?]; bx?: number; by?: number; g?: number }
 /** un montón de piezas ya simplificadas y subidas a la tarjeta */
 interface Malla { v: WebGLVertexArrayObject; b: WebGLBuffer; n: number; o: [number, number]; f: string }
 
