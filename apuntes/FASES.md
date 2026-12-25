@@ -596,3 +596,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.488: Mazmorras de nivel 1 a 3 más suaves; el botón de la acción (picar, entrar, abrir) ya no tapa al Rey y dice de antemano qué pico falta
 - v0.99.489: En las cuevas el Rey pica las vetas con el pico en la mano (antes, con la espada) y también vale el clic con el pico, no solo la tecla E
 - v0.99.490: Los jefes de guarida dicen si están a tu alcance antes de desafiarlos y, si son muy duros, piden pulsar dos veces y avisan si no tienes heredero
+- v0.99.491: Títulos cortados en seis ventanas con pantallas bajas; el puerto libre ya no promete una colonia, explica cómo comerciar y se cierra con Escape; en combate no se ofrece pescar

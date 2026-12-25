@@ -307,7 +307,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.479: Árboles, setos, matas, jardineras y huertos sin bolitas (hojas y flores con pétalos); el tutorial pide cerrar la barra de calles antes de la casa; placa de la montura visible en el móvil en vertical
 - v0.99.480: Puesto de guardia y campo de tiro con la valla cerrada y su entrada; refugio y cripta con loma de hierba en vez de bola lisa; las caídas montado las aguanta la montura
 - v0.99.481: Volumen de Ambiente en Ajustes (animales, pájaros, viento, hogueras) y esos sonidos mucho más espaciados; la tarjeta de hito ya no tapa al Rey
 - v0.99.482: Barra de calles con los botones del juego e iconos propios de camino, calzada y parada; título del harén sin cortar; un menú que ya cumples se abre al tocarlo
@@ -319,3 +318,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.488: Mazmorras de nivel 1 a 3 más suaves; el botón de la acción (picar, entrar, abrir) ya no tapa al Rey y dice de antemano qué pico falta
 - v0.99.489: En las cuevas el Rey pica las vetas con el pico en la mano (antes, con la espada) y también vale el clic con el pico, no solo la tecla E
 - v0.99.490: Los jefes de guarida dicen si están a tu alcance antes de desafiarlos y, si son muy duros, piden pulsar dos veces y avisan si no tienes heredero
+- v0.99.491: Títulos cortados en seis ventanas con pantallas bajas; el puerto libre ya no promete una colonia, explica cómo comerciar y se cierra con Escape; en combate no se ofrece pescar
