@@ -20225,6 +20225,7 @@ function pintarAccion() {
     }
   }
   if (!t && !lance) { const lu = lugarCercaRey(); if (rarezaCerca()) t = `${RZ.RAREZAS[rareza!.id].forma === 'flor' ? 'Anotar' : 'Observar'}: ${RZ.RAREZAS[rareza!.id].nombre.toLowerCase()} (E)`; else if (lu) t = textoLugar(lu); } // v0.99.361, v0.99.363
+  if (!$('cartel').hidden && estado.modo === 'rey' && enPeligro()) $('cartel').hidden = true; // v0.99.492: en pelea no tapa la ficha de un árbol
   if (lance) t = lance.fase === 'pica' ? '¡Pica! Tirar (E)' : 'Recoger el sedal (E)'; else if (!t && !enPeligro() && aguaPesca()) t = `Pescar con ${PS.cana(estado.pesca.cana).nombre.toLowerCase()} (E)`; // v0.99.358
   if (!t && m.rey.muerto <= 0) { const q = vecinoDelRey(); if (q) t = `Hablar con ${VC.nombre(q.id)} (E)`; }
   $('b-grito').hidden = H.nivelDe(estado.reino.xp) < H.GRITO.nivel;
@@ -20598,7 +20599,7 @@ function hablarVecino(q: NonNullable<ReturnType<typeof vecinoEn>>) {
 }
 function pintarCartel(cx: number, cy: number) {
   const el = $('cartel');
-  if (!raton || enInicio || cam.s < 5 || colocando) { el.hidden = true; return; }
+  if (!raton || enInicio || cam.s < 5 || colocando || (estado.modo === 'rey' && enPeligro())) { el.hidden = true; return; }
   let c: ReturnType<typeof DS.cartel> | null = null, md = 1.1;
   for (const a of faunaViva()) {
     const d = Math.hypot(a.x - raton.x, a.y - raton.y);

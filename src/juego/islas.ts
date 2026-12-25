@@ -115,7 +115,7 @@ export function pisar(e: EstadoIslas, x: number, y: number, puertoLibre?: (l: Is
     pirata: `${l.nombre}: guarida de corsarios. Su capitán guarda las cartas del mar.`,
     salvaje: `${l.nombre}: aquí anidan cangrejos titánicos.`,
     santuario: `${l.nombre}: un santuario arcano. Espectros guardan el altar.`,
-    virgen: `${l.nombre}: tierra libre y tranquila. Puedes fundar aquí una colonia.`,
+    virgen: l.pueblo ? `${l.nombre}: ningún reino la gobierna, y puedes fundar una colonia, pero no está vacía.` : `${l.nombre}: tierra libre y tranquila. Puedes fundar aquí una colonia.`,
   };
   const pl = puertoLibre?.(l); if (pl) return `${pl}: puerto libre de ${l.nombre}. No se puede colonizar; para comerciar, acércate en barco y pulsa E.`;
   const pu = l.pueblo ? ` Hay ${PUEBLOS[l.pueblo].texto}` : '';
