@@ -7646,7 +7646,7 @@ function moverCola() {
   const caja = $('aviso'), hay = ([...caja.children] as Toast[]).filter((v) => movilAv() || !v.classList.contains('fuera')), t = performance.now() / 1000, tope = movilAv() ? 1 : 2;
   const espera = avisosParados || (eligiendoSitio && movilAv()) || !!document.querySelector('.dlg:not([hidden])') || (movilAv() && !!document.querySelector('#carta-hito:not(.fuera)'));
   let a: CAV.Aviso | undefined;
-  if (hay.length < tope) a = colaAv.sacar(t, espera, hordaActiva);
+  if (hay.length < tope) a = colaAv.sacar(t, espera, hordaActiva || (estado.modo === 'rey' && enPeligro()));
   else { const v = hay.find((x) => x.av?.clase !== 'urgente'); if (v && (a = colaAv.sacar(t, true))) { const seVio = t - (v.nace ?? 0) > 1.8; v.quitar?.(); if (!seVio && v.av?.clase === 'normal') colaAv.meter(v.av); } }
   if (a) ponerToast(a);
   if (colaAv.cola.length) colaT = window.setTimeout(moverCola, a ? 900 : 300);

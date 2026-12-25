@@ -695,3 +695,5 @@ body.ci #barra-trazo #bt-poner.activo, body.ci #barra-trazo .bt.ok, body.ci #bar
 .mando-caja .form { width: 72px; } .mando-caja .form small { font-size: 10.5px; letter-spacing: -.2px; }
 /* v0.99.485: apartados sueltos de un panel de edificio: título en su línea y las notas, del tamaño de los demás datos */
 body #panel-ed .seccion > b:first-child, body #panel-ed .seccion > .acciones + b { display: block; margin: 6px 0 2px; font-size: 15px; } body #panel-ed .seccion > div:not(.acciones) { font-size: 14px; line-height: 1.35; } body #panel-ed .seccion > .pista { font-size: 13px; color: #6a4a28; margin: 2px 0 4px; }
+/* v0.99.486: en pantallas medianas la placa del Rey tapaba el rótulo «En la mano» */
+@media (min-width: 1000px) and (max-width: 1299px) { body.m-rey #hud-rpg.dia .hr-cab { margin-top: -26px; } }
