@@ -307,7 +307,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.471: Siete canciones propias con letra en latín, cada una de un estilo: taberna, marcha de la muralla, forja a martillazos, tren de vapor, puerto, horda y vals de boda; suenan en combate, en el mar, en fiestas, tabernas, bodas y en las eras del vapor, y se pueden oír en Música, en la portada
 - v0.99.472: Sobrevivir al principio, ajustado con una partida real: boda desde 25 vecinos, el daño sube poco a poco tras casarse, el Rey malherido se refugia solo en el castillo si estás mirando la ciudad, las bestias grandes de cerca de casa van de una en una hasta tener familia, y al fundar se avisa si no hay piedra cerca. Arreglos E125-E127.
 - v0.99.473: Los engranajes de la pantalla de carga encajan de verdad: mismo tamaño de diente, separación justa y vueltas a juego, sin pisarse.
 - v0.99.474: Siete canciones propias más: corte, lamento, mazmorra, mercado, tribal, éter y hielo. Suenan en su sitio del juego y están en la zona de música de la portada.
@@ -319,3 +318,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.480: Puesto de guardia y campo de tiro con la valla cerrada y su entrada; refugio y cripta con loma de hierba en vez de bola lisa; las caídas montado las aguanta la montura
 - v0.99.481: Volumen de Ambiente en Ajustes (animales, pájaros, viento, hogueras) y esos sonidos mucho más espaciados; la tarjeta de hito ya no tapa al Rey
 - v0.99.482: Barra de calles con los botones del juego e iconos propios de camino, calzada y parada; título del harén sin cortar; un menú que ya cumples se abre al tocarlo
+- v0.99.483: Familia real: el árbol enseña a tus hijos de verdad con su retrato y ya no inventa herederos que no existían; la reina con su cara; equipo del Rey mejor explicado
