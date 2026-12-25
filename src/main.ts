@@ -8249,6 +8249,7 @@ function encargo(tipo: DR.TipoEncargo, n = 1) {
 }
 let cofresMapa: DR.CofreMapa[] = [], sigCofre = 1;
 function soltarCofre(x: number, y: number, rareza: DR.Rareza, origen: string) {
+  rareza = DR.rarezaValida(rareza); // E100: una rareza que no existe rompía el dibujo y el premio
   cofresMapa.push({ id: sigCofre++, x, y, rareza, hasta: RLJ.ahora() + DR.DURA_COFRE, origen });
   JG.anillo(x, y, DR.COLOR_RAREZA[rareza], 2.5, 0.6); JG.estallido(x, y - 0.5, 18, [DR.COLOR_RAREZA[rareza], '#fff3c4'], 5, { g: 6, vida: 0.8, t: 0.18, arriba: 2 });
   JG.flotar(x, y - 1.8, `¡Cofre ${DR.NOMBRE_RAREZA[rareza]}!`, DR.COLOR_RAREZA[rareza]);
@@ -9719,7 +9720,7 @@ const nombreComarca = (k: string) => ZN.nombreZona(k);
 function famaComarca(x: number, y: number, n: number) {
   if (enInicio || !estado.ciudad || n <= 0) return;
   const k = RNM.comarcaDe(x, y), sube = RNM.sumar(estado.renombre, k, n);
-  if (sube !== null) { A.sonar('victoria', 0.6); avisar(`Tu fama en ${nombreComarca(k)} sube: ahora eres ${RNM.NIVELES[sube].nombre.toLowerCase()}.${sube === RNM.NIVEL_ENCARGOS ? ' Su gente empezará a pedirte encargos.' : ''}`, 'bien'); }
+  if (sube !== null) { A.sonar('victoria', 0.6); avisar(`Tu fama en la ${nombreComarca(k)} sube: ahora eres ${RNM.NIVELES[sube].nombre.toLowerCase()}.${sube === RNM.NIVEL_ENCARGOS ? ' Su gente empezará a pedirte encargos.' : ''}`, 'bien'); }
 }
 function bajasComarca(n: number) {
   if (n <= 0 || enInicio || enCueva) return;
@@ -9728,7 +9729,7 @@ function bajasComarca(n: number) {
 }
 function cumplirEncargo(k: string, e: RNM.Encargo) {
   estado.eco.rec.oro += e.oro; A.sonar('victoria', 0.8);
-  avisar(`Encargo de ${nombreComarca(k)} cumplido: ${e.oro} de oro y la gente te lo agradece.`, 'bien');
+  avisar(`Encargo de la ${nombreComarca(k)} cumplido: ${e.oro} de oro y la gente te lo agradece.`, 'bien');
   JG.flotar(estado.rey.x, estado.rey.y - 1.6, `+${e.oro} oro`, '#ffe070');
   famaComarca(estado.rey.x, estado.rey.y, e.fama); guardar();
 }
@@ -9738,13 +9739,13 @@ function tickRenombre() {
   const r = estado.rey, rn = estado.renombre, k = RNM.comarcaDe(r.x, r.y);
   if (rn.ultima !== k) { // al entrar en una comarca sale su nombre y tu fama allí
     const nueva = rn.ultima !== undefined; rn.ultima = k;
-    if (nueva) avisar(`Entras en ${nombreComarca(k)}. Tu fama aquí: ${RNM.nombreNivel(RNM.puntos(rn, k)).toLowerCase()}.`, '');
+    if (nueva) avisar(`Entras en la ${nombreComarca(k)}. Tu fama aquí: ${RNM.nombreNivel(RNM.puntos(rn, k)).toLowerCase()}.`, '');
   }
   const e = RNM.nuevoEncargo(rn, k, E.eraDe(estado.eco), Math.random, () => {
     for (let i = 0; i < 30; i++) { const p = puntoLejano(40 + Math.random() * 60); if (p && RNM.comarcaDe(p[0], p[1]) === k) return p; }
     return null;
   });
-  if (e) { A.sonar('ui-confirmar', 0.7); avisar(`La gente de ${nombreComarca(k)} te pide un encargo: ${RNM.textoEncargo(e).toLowerCase()}. Recompensa: ${e.oro} de oro.`, 'bien'); }
+  if (e) { A.sonar('ui-confirmar', 0.7); avisar(`La gente de la ${nombreComarca(k)} te pide un encargo: ${RNM.textoEncargo(e).toLowerCase()}. Recompensa: ${e.oro} de oro.`, 'bien'); }
   const v = RNM.pasar(rn, k, r.x, r.y); if (v) cumplirEncargo(k, v);
 }
 function dibujarEncargoComarca() {
@@ -16644,7 +16645,7 @@ function ambienteTopo() {
     if (TOPO.conquistada(estado.z5.topo, p.clave)) continue;
     const d = Math.hypot(p.x - r.x, p.y - r.y);
     if (!tregua && d < TOPO.radio(p) + 45) A.voz('tambor_topo', Math.max(0.15, 0.8 * (1 - d / (TOPO.radio(p) + 45))), 6500);
-    if (d < TOPO.radio(p) + 30 && !avisadoTopo.has(p.clave)) { avisadoTopo.add(p.clave); avisar(`${p.capital ? 'La' : 'Pueblo fortín:'} ${p.nombre}, del ${TOPO.NOMBRE}. ${tregua ? 'Hay tregua: puedes pasar.' : 'Tómalo por la fuerza o pulsa E junto a su muralla para pagar tributo.'}`); }
+    if (d < TOPO.radio(p) + 30 && !avisadoTopo.has(p.clave)) { avisadoTopo.add(p.clave); avisar(`${p.capital ? 'La' : 'Pueblo fortín:'} ${p.nombre}, del ${TOPO.NOMBRE}. ${tregua ? 'Hay tregua: puedes pasar.' : (p.capital ? 'Tómala' : 'Tómalo') + ' por la fuerza o pulsa E junto a su muralla para pagar tributo.'}`); }
   }
   if (estado.mil.unidades.some((u) => u.vida > 0 && u.campamento?.startsWith('topo') && Math.hypot(u.x - r.x, u.y - r.y) < 16)) A.voz('chirrido_topo', 0.5, 2200);
 }
@@ -16659,7 +16660,7 @@ function topoTomado(clave: string, desde?: { x: number; y: number }) {
   (estado.z5.topo ??= {})[clave] = RLJ.ahora();
   const pr = TOPO.premio(p);
   for (const [k, n] of Object.entries(pr)) estado.eco.rec[k as Recurso] += n;
-  if (desde) soltarCofre(desde.x, desde.y, (p.capital ? 4 : 3) as DR.Rareza, 'caudillo');
+  if (desde) soltarCofre(desde.x, desde.y, 3, 'caudillo');
   A.sonar('victoria');
   avisar(`${TOPO.textoConquista(p, todas, estado.z5.topo)} Botín: ${pr.oro} oro, ${pr.hierro} hierro y ${pr.piedra} piedra.`, 'bien');
   if (p.capital) liberarArcana(); // v0.99.332: el Emperador cae y la princesa queda libre

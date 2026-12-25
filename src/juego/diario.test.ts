@@ -3,6 +3,13 @@ import * as DR from './diario';
 
 const dia = (a: number, m: number, d: number, h = 12) => new Date(a, m - 1, d, h).getTime();
 describe('v0.95 diario', () => {
+  it('E100: toda rareza acaba en una que existe (la capital topo pedía la 4 y rompía el dibujo y el premio)', () => {
+    for (const n of [-1, 0, 2.4, 3, 4, 9, NaN]) {
+      const r = DR.rarezaValida(n); expect(DR.COLOR_RAREZA[r]).toMatch(/^#/); expect(DR.NOMBRE_RAREZA[r]).toBeTruthy();
+      expect(DR.premioCofre(r, 5, () => 0.5).rec.oro).toBeGreaterThan(0);
+    }
+    expect(DR.rarezaValida(4)).toBe(3);
+  });
   it('3 encargos distintos por día, iguales para el mismo día', () => {
     const a = DR.encargosDe('2026-12-14', 3), b = DR.encargosDe('2026-12-14', 3);
     expect(a).toEqual(b);

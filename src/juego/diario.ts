@@ -8,6 +8,8 @@ export type TipoEncargo = 'cazar' | 'recoger' | 'picar' | 'talar' | 'construir' 
 export interface Encargo { tipo: TipoEncargo; meta: number; hecho: number; cobrado?: boolean }
 export interface Diario { dia: string; racha: number; ultimoCofre: string | null; encargos: Encargo[]; bono?: boolean; mejorRacha?: number }
 export type Rareza = 0 | 1 | 2 | 3;
+/** Cualquier número a una rareza que exista (0 a 3). */
+export const rarezaValida = (n: number): Rareza => Math.max(0, Math.min(3, Math.round(n) || 0)) as Rareza;
 export const NOMBRE_RAREZA = ['común', 'raro', 'épico', 'legendario'] as const;
 export const COLOR_RAREZA = ['#c8b48a', '#5ab4e8', '#d87ae8', '#ffb020'] as const;
 export interface Premio { rec: Partial<Record<Recurso, number>>; items: [string, number][]; xp: number; rareza: Rareza; texto?: string }
