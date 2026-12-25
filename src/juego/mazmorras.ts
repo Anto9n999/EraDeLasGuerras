@@ -122,7 +122,9 @@ export const veces = (e: EstadoMazmorras, clave: string) => e.vencidas[clave] ??
 /** Nivel real: el base más una vez por cada jefe ya vencido en ella (máx. 15). */
 export const nivelDe = (e: EstadoMazmorras, m: Mazmorra) => Math.min(15, m.nivel + veces(e, m.clave));
 /** Fuerza de criaturas y trampas según el nivel. */
-export const multNivel = (nivel: number) => 1 + (nivel - 1) * 0.22;
+/** v0.99.488: las tres primeras son más suaves: al principio el Rey va casi sin equipo y sin heredero (regla del usuario). */
+const SUAVE = [0.6, 0.8, 0.92];
+export const multNivel = (nivel: number) => (1 + (nivel - 1) * 0.22) * (SUAVE[nivel - 1] ?? 1);
 
 // ---------------- botín ----------------
 export const oroCofre = (nivel: number, u: number) => Math.round((30 + nivel * 25) * (0.7 + u * 0.6));

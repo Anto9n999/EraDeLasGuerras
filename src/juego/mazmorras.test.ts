@@ -39,6 +39,7 @@ describe('mazmorras', () => {
       expect(MZ.generar(m, nivel).t).toEqual(MZ.generar(m, nivel).t);
     }
   });
+  it('las primeras son suaves y cada nivel aprieta más que el anterior', () => { expect(MZ.multNivel(1)).toBeLessThan(0.7); for (let n = 1; n < 15; n++) expect(MZ.multNivel(n + 1)).toBeGreaterThan(MZ.multNivel(n)); expect(MZ.multNivel(4)).toBeCloseTo(1.66); });
   it('vencer al jefe sube el nivel y da mejor botín', () => {
     const e = MZ.nuevo(), m = MZ.mazmorrasEn(0, 0, 2000, 2000, pradera)[0];
     const n0 = MZ.nivelDe(e, m); MZ.vencerJefe(e, m.clave);
