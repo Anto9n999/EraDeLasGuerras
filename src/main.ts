@@ -11051,13 +11051,15 @@ function ciudad3D(f: string, x: number, y: number, rango: CN.Rango, saq = false,
     if (ciudades3.size > 12) ciudades3.clear(); const E3 = CN.estiloDe(f), l: SitioMapa[] = [], ap = (h: string) => (saq ? mezcla3(h, '#2a2420', 0.45) : h), t: Sitio3['t'] = [ap(E3.muro), ap(E3.techo3 ?? mezcla3(E3.techo, E3.techoL)), ap(E3.adorno3 ?? E3.adorno), saq], suya = (n: string): SitioMapa['l'][0] => [`r_${E3.propio}_${n}`, 0, 0]; // cada reino trae sus piezas enteras (src/tres/ciudades.ts)
     c.piezas.forEach((pz, i) => {
       const pon = (m: SitioMapa['l'], dy: number, tt = t, rad = 0) => l.push({ k: `${k}:${i}`, l: m, x: fx + pz.x, y: fy + pz.y - dy, t: tt, rad, alto: 0 }), azar = M.azar(fx + pz.x * 3, fy + pz.y * 5, 77);
-      if (caida(i) || (saq && (pz.t === 'casa' || pz.t === 'mercado') && azar < 0.45)) { pon([[pz.t === 'muralla' || pz.t === 'puerta' || pz.t === 'torre' ? 'r_escombro' : 'r_ruina', 0, 0], ...(pz.t === 'castillo' ? ([[-104, -70], [96, -84], [-90, 78], [104, 66], [6, -96]] as const).map(([a, b]): SitioMapa['l'][0] => ['r_ruina', a, b]) : [])], pz.t === 'muralla' ? 0.5 : pz.t === 'castillo' ? 3 : 1); return; }
+      // derribada, o arrasada la ciudad entera: lo que queda de esa misma pieza (src/tres/derrumbe.ts)
+      if (caida(i) || (saq && azar < ({ casa: 0.6, mercado: 0.6, castillo: 1, torreon: 1, firma: 0.5, torre: 0.4, muralla: 0.2 } as Partial<Record<CN.TipoPieza, number>>)[pz.t]!)) { const n = pz.t === 'casa' ? 'c' + pz.v : pz.t === 'muralla' ? 'muro' : pz.t; pon([['almiar', 'pozo', 'molino', 'puerto'].includes(pz.t) ? ['r_ruina', 0, 0] : suya('x_' + n)], { castillo: 3, torreon: 2, templo: 1.5, firma: 1.5, muralla: 0.5, torre: 0.5, puerta: 0.5 }[pz.t as string] ?? 1, t, pz.t === 'castillo' || pz.t === 'torreon' ? 1 : 0); return; }
       switch (pz.t) {
         case 'casa': pon([suya('c' + pz.v)], 1); break;
         case 'castillo': pon([suya('castillo')], 3, t, 1); break;
         case 'torreon': pon([suya('torreon')], 2, t, 1); break;
-        case 'torre': pon([suya('torre')], 0.5); break;
-        case 'muralla': { const m: SitioMapa['l'] = [suya('muroc')]; [4, 8, 1, 2].forEach((b, r) => { if (pz.v & b) m.push([`r_${E3.propio}_murob`, 0, 0, 0, r]); }); [512, 1024, 2048, 256].forEach((b, r) => { if (pz.v & b) m.push([`r_${E3.propio}_murod`, 0, 0, 0, r]); }); pon(m, 0.5); break; }
+        case 'torre': if (!c.piezas.some((q) => q.t === 'puerta' && Math.abs(q.x - pz.x) < 2.6 && Math.abs(q.y - pz.y) < 1.6)) { pon([suya('torre')], 0.5); break; } // la puerta ya trae sus dos torres: la que cae pegada a ella se ve como el remate del muro
+        // falls through
+        case 'muralla': { const v = pz.t === 'muralla' ? pz.v : c.piezas.reduce((s, q) => { const a = q.x - pz.x, b = q.y - pz.y; return (q.t !== 'muralla' && q.t !== 'torre') || Math.abs(a) + Math.abs(b) !== 1 ? s : s | (b < 0 ? 1 : a > 0 ? 2 : b > 0 ? 4 : 8); }, 0), m: SitioMapa['l'] = [suya('muroc')]; [4, 8, 1, 2].forEach((b, r) => { if (v & b) m.push([`r_${E3.propio}_murob`, 0, 0, 0, r]); }); [512, 1024, 2048, 256].forEach((b, r) => { if (v & b) m.push([`r_${E3.propio}_murod`, 0, 0, 0, r]); }); pon(m, 0.5); break; }
         case 'puerta': pon([suya('puerta'), ...(modo === 'alerta' ? [['r_rastrillo', 0, 0] as [string, number, number]] : [])], 0.5); break;
         case 'taberna': pon([suya('taberna')], 1); break;
         case 'mercado': pon([suya('mercado')], 1); break;
