@@ -107,6 +107,8 @@ En cada prueba, además de que no haya errores, mirar jugando de verdad:
 8. **Dibujo**: bolitas, manchas, recortes, cosas que se tapan entre sí.
 Si sale un fallo de un tipo, buscar el mismo fallo en todas las cosas parecidas, no arreglar solo esa.
 
+**Ya repasado (25-12-2026, hasta la .493):** las 15 mazmorras enteras (llave, puerta, jefe, cofres y salida), con soldados (siguen, pelean y salen); cuevas; lugares del mapa y guaridas; campamentos; barco, piratas y puerto libre; los 6 tipos de isla; poblado, capital y ciudad de reino (llegar y pelear). Falta: asaltar una ciudad de reino entera, las historias jugadas capítulo a capítulo, el subsuelo y la zona polar, y el combate con jefes sin trucos.
+
 ## Cómo animar (directiva de animación, v0.99.276-282; código en `src/render/animar.ts`)
 - Todo se mueve a PIXEL ENTERO: nada se escala, se gira en ángulo raro ni se emborrona. Cada fotograma vuelve a colocar las piezas
   del dibujo (piernas, cuerpo, arma) en su sitio, como un animador de sprites. Los píxeles que se mueve dependen del tamaño (`unidad`).
