@@ -70,3 +70,14 @@ describe('último aliento', () => {
     c.rey.vida = -4; s = C.actualizarCombate(c, e, 0.05); expect(s.some((x) => x.tipo === 'rey-muere')).toBe(true);
   });
 });
+
+describe('H016: con una escena delante no se puede perder al Rey', () => {
+  it('ni la vida ni el casco bajan mientras se lee; al cerrar, todo vuelve a contar', () => {
+    const g: SV.Resguardo = { vida: null, casco: null }, m = { rey: { vida: 51, muerto: 0 }, casco: { vida: 30 } };
+    SV.resguardar(g, true, m, 100); m.rey.vida = -4; m.casco.vida = 3; SV.resguardar(g, true, m, 100); expect(m.rey.vida).toBe(51); expect(m.casco.vida).toBe(30);
+    m.rey.vida = 60; SV.resguardar(g, true, m, 100); m.rey.vida = 20; SV.resguardar(g, true, m, 100); expect(m.rey.vida).toBe(60); // lo curado se queda
+    SV.resguardar(g, false, m, 100); m.rey.vida = 10; SV.resguardar(g, false, m, 100); expect(m.rey.vida).toBe(10);
+    SV.resguardar(g, true, m, 100); expect(m.rey.vida).toBe(10); // otra escena no recuerda la de antes
+  });
+  it('si ya había caído, no lo resucita', () => { const g: SV.Resguardo = { vida: 40, casco: null }, m = { rey: { vida: 0, muerto: 5 } }; SV.resguardar(g, true, m, 100); expect(m.rey.vida).toBe(0); expect(g.vida).toBeNull(); });
+});

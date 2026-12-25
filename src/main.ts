@@ -2325,7 +2325,7 @@ function curarMontura(): boolean {
   estado.eco.rec.comida -= MTV.COMIDA_CURA; MTV.curar(b, MTV.CURA); montV.cura = MTV.CURA_CD; JG.flotar(r.x, r.y - 1, `${b.nombre}: +${Math.round(MTV.CURA * 100)} % de vida`, '#8aff9a'); A.sonar('botin', 0.5); return true;
 }
 function ataqueMontura(hacia?: [number, number] | null) {
-  const b = monturaActiva(), m = estado.mil, r = estado.rey; if (!b || enInicio || estado.modo !== 'rey' || montV.cd > 0 || dashT > 0 || aturdidoRey() > 0 || !velocidad()) return;
+  const b = monturaActiva(), m = estado.mil, r = estado.rey; if (!b || enInicio || estado.modo !== 'rey' || montV.cd > 0 || dashT > 0 || aturdidoRey() > 0 || !velocidad() || leyendo()) return;
   const d = C.DEFU[b.especie], a = MTV.ataque(b, d, volador(b.especie)), q = apuntar(hacia ?? haciaRaton() ?? miraRey, a.golpe.alcance); mirarHacia(q.v); infilAtaca();
   const antesJ = new Map<number, Antes>(); for (const u of m.unidades) antesJ.set(u.id, comoEstaba(u));
   const cd = m.rey.cd, mult = a.dano / Math.max(1, C.REY.ataque + m.reyExtra.ataque); m.rey.cd = 0;
@@ -2358,7 +2358,7 @@ function placaMontura(h: HTMLElement) {
   p.querySelector('[data-mont="ataque"]')!.classList.toggle('mal', montV.cd > 0); p.querySelector('[data-mont="cura"]')!.classList.toggle('mal', montV.cura > 0 || s >= 1);
 }
 function dashRey() {
-  if (salto || estado.modo !== 'rey' || dashCd > 0 || estado.mil.rey.muerto > 0 || estado.mil.navegando || aturdidoRey() > 0) return;
+  if (salto || leyendo() || estado.modo !== 'rey' || dashCd > 0 || estado.mil.rey.muerto > 0 || estado.mil.navegando || aturdidoRey() > 0) return;
   if (!RPG.gastar(resPies(), RPG.RES.dash)) { A.sonar('golpe', 0.3); return; }
   const m = Math.hypot(ultDX, ultDY) || 1;
   dashX = ultDX / m; dashY = ultDY / m; dashT = RPG.DASH.dur; invulT = RPG.DASH.invul; dashCd = RPG.DASH.cd * alturaRey().esquiva;
@@ -2720,6 +2720,7 @@ addEventListener('keydown', (e) => {
   }
   if (!$('dlg-ayuda').hidden) { if (['Escape', 'KeyH', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); cerrarAyuda(); } return; }
   if (enInicio) { if (e.code === 'Enter' || e.code === 'Space') { if (document.activeElement instanceof HTMLButtonElement || document.querySelector('.dlg:not([hidden])')) return; $($('b-ya').hidden ? 'b-jugar' : 'b-ya').click(); } return; } // con un botón señalado, Intro pulsa ese
+  if (leyendo()) return; // con una escena delante, las teclas no mueven al Rey ni abren menús por debajo
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) shiftT = performance.now();
   if (e.code === 'KeyO') abrirOpciones();
   if (e.code === 'KeyN') abrirCiudadania();
@@ -6503,7 +6504,7 @@ function resistArmadura(): { resistRey?: Partial<Record<import('./juego/armasGue
   return p ? { resistRey: p.resist, espinasRey: p.espinas } : {};
 }
 function atacarRey(hacia?: [number, number] | null) {
-  if (enInicio || estado.mil.rey.muerto > 0 || aturdidoRey() > 0 || !velocidad()) return;
+  if (enInicio || estado.mil.rey.muerto > 0 || aturdidoRey() > 0 || !velocidad() || leyendo()) return;
   if (estado.modo === 'rey' && (estado.mil.rey.cd > 0 || dashT > 0)) { colaGolpe = 0.3; return; } // pulsado antes de tiempo: sale en cuanto pueda
   colaGolpe = 0;
   const r = estado.rey; if (infil) infil.ataca = true; if (salvo && !huidaHasta) salvo = ''; // v0.99.376: atacar descubre el disfraz
@@ -9644,6 +9645,13 @@ const tiempoLibre = () => MODO_JUEGO.modo === 'solo';
 const cines = document.getElementsByClassName('cine') as HTMLCollectionOf<HTMLElement>;
 /** v0.99.493: una escena a pantalla completa tapa el juego: mientras se lee, el mundo espera (antes te podían matar al Rey sin verlo) */
 const enEscena = () => { for (let i = 0; i < cines.length; i++) if (!cines[i].hidden) return true; return false; };
+/** v0.99.494 (H016): en línea el mundo no se para, así que mientras algo tapa la pantalla (una escena o un cofre abriéndose) el Rey ni pierde vida ni se mueve ni pega */
+const leyendo = () => !enInicio && (abriendoCofre || enEscena());
+const resguardo: SV.Resguardo = { vida: null, casco: null };
+function protegerLectura() {
+  const l = leyendo(); if (l) { teclas.clear(); botonRey = -1; colaGolpe = 0; embiste.t = 0; joy.x = joy.y = 0; invulT = Math.max(invulT, SV.GRACIA_ESCENA); }
+  SV.resguardar(resguardo, l, estado.mil, C.vidaRey(estado.mil));
+}
 const velocidad = () => (!tiempoLibre() || enInicio ? 1 : enEscena() ? 0 : estado.modo === 'rey' ? Math.min(1, velTiempo) : velTiempo);
 function ponerVelocidad(v: number) { if (!tiempoLibre()) return; if (v === 0 && velTiempo > 0) velAntes = velTiempo; velTiempo = v; A.sonar('clic', 0.4); hudT = 1; }
 const alternarPausa = () => ponerVelocidad(velTiempo ? 0 : velAntes);
@@ -13492,7 +13500,7 @@ function canonesCosta(dt: number) {
     const o = blancos[0];
     if (!o) continue;
     const tx = o.u ? o.u.x : r.x, ty = o.u ? o.u.y : r.y;
-    if (o.u) o.u.vida -= b.dano; else if (m.rey.muerto <= 0 && m.casco) { if (m.casco.vida <= 0) continue; m.casco.vida = Math.max(0, m.casco.vida - b.dano); if (m.casco.vida <= 0) { naufragar(); return; } } // C002: dan al casco, no al Rey
+    if (o.u) o.u.vida -= b.dano; else if (m.rey.muerto <= 0 && m.casco) { if (m.casco.vida <= 0 || leyendo()) continue; m.casco.vida = Math.max(0, m.casco.vida - b.dano); if (m.casco.vida <= 0) { naufragar(); return; } } // C002: dan al casco, no al Rey
     JG.estallido(b.x, b.y - 0.5, 4, ['#e8e8e8', '#b0b0b0'], 1.5, { g: -0.4, vida: 0.5 });
     JG.estallido(tx, ty - 0.3, 9, ['#ffd060', '#ff8a30', '#5a5048'], 3, { vida: 0.6 });
     if (!avisado && performance.now() - avisoCostaT > 15000) { avisoCostaT = performance.now(); avisado = true; avisar(`💥 ¡Los cañones de costa de ${b.nombre} te disparan! Aléjate o hunde su defensa con barcos de más tier.`, 'mal'); }
@@ -13906,7 +13914,7 @@ function actualizarCombate(dt: number) {
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
-    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, golpeAlRey, entreHordas: DIFI().entreHordas, aliento: alientoRey, solo: !respaldoRey(), reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
+    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, intocable: leyendo(), golpeAlRey, entreHordas: DIFI().entreHordas, aliento: alientoRey, solo: !respaldoRey(), reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
@@ -20322,6 +20330,7 @@ function unFotograma(ahora: number) {
   for (const [id, t] of destelloU) { if (t - dt <= 0) destelloU.delete(id); else destelloU.set(id, t - dt); }
   if (reyHerido > 0) reyHerido = Math.max(0, reyHerido - dt);
   teclasCamara(dt);
+  protegerLectura();
   const vt = velocidad(); if (vt !== 1) RLJ.correr(vt ? dt : seg, vt); // en pausa el reloj no avanza aunque la pestaña esté escondida
   { const n = RLJ.pasosDe(dtJ, vt); for (let i = 0; i < n; i++) { dtCam = i ? 0 : dt; actualizar((dtJ * vt) / n); } }
   efectosCombate(dt);
@@ -20331,6 +20340,7 @@ function unFotograma(ahora: number) {
   sonarFondoRey(dtJ);
   soldadosVsFieras(dtJ);
   tickHogueras(dtJ);
+  protegerLectura();
   const [shx, shy] = JG.desplazamiento();
   cam.x += shx / cam.s; cam.y += shy / cam.s;
   revisarEscala(dt);

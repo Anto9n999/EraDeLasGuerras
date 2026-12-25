@@ -365,6 +365,7 @@ function aplicarEfectos(c: Combate, e: Unidad, dmg: number, ef: AG.EfectoArma[])
 let bonoRey = 1;
 let reduccionRey = 1;
 /** v0.99.211: esquiva (invulnerable) y bloqueo del Rey en la vista RPG: recibe el daño y de dónde viene, y devuelve el que llega. */
+/** v0.99.494 (H016): el jugador está leyendo una escena que tapa el juego */ let intocable = false;
 let defensaRey: ((dmg: number, desde?: { x: number; y: number }) => number) | undefined;
 let golpeAlRey: ((u: Unidad, dmg: number) => void) | undefined;
 let alientoRey: (() => number) | undefined;
@@ -692,6 +693,7 @@ export interface Entorno {
   migracion?: boolean;
   /** v1.3: multiplicador del daño que recibe el Rey (poción de piel de piedra: 0,6). */
   reduccionRey?: number;
+  /** v0.99.494: al Rey no le hace nada nadie (hay una escena delante) */ intocable?: boolean;
   /** v0.99.211: esquiva y bloqueo del Rey */ defensaRey?: (dmg: number, desde?: { x: number; y: number }) => number;
   /** v0.99.222: un enemigo acaba de herir al Rey (estados alterados: quemadura, veneno, sangrado…) */ golpeAlRey?: (u: Unidad, dmg: number) => void;
   /** v0.99.470: el Rey iba a morir: vida con la que se queda en pie (0 = muere). supervivencia.ts */ aliento?: () => number; /** el Rey no tiene familia: las bestias grandes de cerca de casa, de una en una */ solo?: boolean;
@@ -849,7 +851,7 @@ const cuerpoDe = (t: TipoU) => (DEFU[t].vida >= 400 || MAQUINAS.has(t) ? 0.85 : 
 const fuerzaDe = (u: Unidad) => PA.fuerza(u.vida, DEFU[u.tipo].ataque * (u.mult ?? 1), DEFU[u.tipo].cd);
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
-  reduccionRey = env.reduccionRey ?? 1; defensaRey = env.defensaRey; golpeAlRey = env.golpeAlRey; alientoRey = env.aliento;
+  reduccionRey = env.reduccionRey ?? 1; defensaRey = env.defensaRey; golpeAlRey = env.golpeAlRey; alientoRey = env.aliento; intocable = !!env.intocable;
   resistRey = env.resistRey; espinasRey = env.espinasRey ?? 0;
   escuelasG = env.escuelas ?? escuelasG; arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
   presupuestoRutas = 6; topeRutas.gastado = 0; relojRutas += dt; if (sinPaso.length && sinPaso[0].hasta <= relojRutas) sinPaso = sinPaso.filter((q) => q.hasta > relojRutas);
@@ -1684,7 +1686,7 @@ function campAncla(u: Unidad, camps: Campamento[]) {
 export const esHembra = (t: TipoU) => /a$/.test(DEFU[t].nombre.split(' ')[0]);
 
 function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo', desde?: { x: number; y: number }, continuo = false) {
-  if (c.rey.muerto > 0) return;
+  if (c.rey.muerto > 0 || intocable) return;
   if (c.navegando && c.casco && !continuo && dmg > 0) { // en el mar pegan al barco
     if (c.casco.vida <= 0) return;
     c.casco.vida = Math.max(0, c.casco.vida - dmg);

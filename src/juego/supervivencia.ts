@@ -34,3 +34,15 @@ export const ALIENTO_CADA = 600, ALIENTO_VIDA = 0.25, ALIENTO_INVUL = 2.5;
 export const hayAliento = (reloj: number, ultimo: number | undefined, respaldo: boolean) => !respaldo && (ultimo === undefined || reloj - ultimo >= ALIENTO_CADA);
 /** Por debajo de esta parte de la vida, sin respaldo, se avisa de lo que se juega. */
 export const VIDA_AVISO = 0.4;
+
+/** v0.99.494 (H016): mientras una escena a pantalla completa tapa el juego, nada le quita vida al Rey ni a su barco, venga de donde venga (golpes, fieras, frío, veneno…).
+ *  Se llama en cada fotograma, antes y después de mover el mundo; `g` recuerda lo que tenían. Curarse sí se puede. */
+export interface Resguardo { vida: number | null; casco: number | null }
+export function resguardar(g: Resguardo, leyendo: boolean, m: { rey: { vida: number; muerto: number }; casco?: { vida: number } | null }, vidaMax: number) {
+  if (!leyendo || m.rey.muerto > 0) { g.vida = g.casco = null; return; }
+  if (g.vida !== null) m.rey.vida = Math.min(vidaMax, Math.max(m.rey.vida, g.vida)); g.vida = m.rey.vida;
+  if (!m.casco) { g.casco = null; return; }
+  if (g.casco !== null) m.casco.vida = Math.max(m.casco.vida, g.casco); g.casco = m.casco.vida;
+}
+/** segundos sin recibir daño al cerrar la escena, para volver a mirar el campo */
+export const GRACIA_ESCENA = 2;
