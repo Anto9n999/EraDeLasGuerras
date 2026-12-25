@@ -4,7 +4,7 @@ export type V3 = [number, number, number];
 /** lo que hay en un punto de una cara: paleta y cuánto se aclara u oscurece (en pasos de paleta); null = hueco; fijo = no le afecta la luz */
 export type Punto = { m: string[]; t: number; fijo?: boolean } | null;
 export type Tinta = (u: number, v: number) => Punto;
-interface Cara { o: V3; u: V3; v: V3; lu: number; lv: number; n: V3; g: number; s: Tinta; sombra: boolean; q: number }
+export interface Cara { o: V3; u: V3; v: V3; lu: number; lv: number; n: V3; g: number; s: Tinta; sombra: boolean; q: number }
 interface Bola { c: V3; r: number; g: number; s: Tinta; sombra: boolean; q: number }
 
 export const ALTO = 0.92, VISTA: V3 = nor([1, 1, 1 / ALTO]), SOL: V3 = nor([0.3, 0.62, 0.8]), DER: V3 = nor([1, -1, 0]), ARR: V3 = cruz(VISTA, DER);
@@ -16,7 +16,7 @@ export const azar = (a: number, b: number, s = 0) => { let h = (Math.floor(a) * 
 export const liso = (m: string[], t = 0): Tinta => () => ({ m, t });
 
 export class Escena {
-  private caras: Cara[] = []; private bolas: Bola[] = []; private g = 0; private tr: { d: V3; r: number } = { d: [0, 0, 0], r: 0 };
+  /** a la vista para poder romper lo montado (tres/derrumbe.ts) */ caras: Cara[] = []; bolas: Bola[] = []; private g = 0; private tr: { d: V3; r: number } = { d: [0, 0, 0], r: 0 };
   /** número que se guarda en cada píxel (qué edificio es, si es agua…) */
   marca = 0;
   /** monta algo desplazado y girado (r = cuartos de vuelta) */

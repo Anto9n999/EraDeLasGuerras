@@ -38,7 +38,7 @@ test('cada reino, casa, tejado, edificio emblemático, maravilla y pieza de ciud
   expect(new Set(Object.values(CN.ESTILOS).map((e) => e.propio)).size).toBe(Object.keys(CN.ESTILOS).length);
   for (const n of ['te_pico_g', 'te_pico_t', 'te_cupula_t', 'te_tienda_c0', 'te_tienda_c1', 'te_tienda_c2']) expect(hay.has('r_' + n), n).toBe(true); // fuertes, aldeas libres y castillos de otros jugadores
   for (const t of Object.keys(MV.TIPOS)) expect(hay.has('r_m_' + t), t).toBe(true);
-  for (const n of [0, 1, 2].map((v) => 'casa' + v).concat(['castillo', 'torreon', 'torre', 'rastrillo', 'fiesta', 'puerto', 'barco', 'pozo', 'almiar', 'molino', 'hongo', 'ruina', 'escombro', 'cimiento', 'puertolibre', 'velas', 'paso'])) expect(hay.has('r_' + n), n).toBe(true);
+  for (const n of [0, 1, 2].map((v) => 'casa' + v).concat(['castillo', 'torreon', 'torre', 'rastrillo', 'fiesta', 'puerto', 'barco', 'pozo', 'almiar', 'molino', 'hongo', 'ruina', 'cimiento', 'puertolibre', 'velas', 'paso'])) expect(hay.has('r_' + n), n).toBe(true);
   for (const [, m] of main.slice(main.indexOf('const ARBOL3')).split('\n')[0].matchAll(/'(a_[a-z]+)'/g)) expect(hay.has(m + '0') && hay.has(m + '1'), m).toBe(true);
 });
 test('el castillo modular tiene modelo para todas sus piezas, en cualquier combinación', () => {

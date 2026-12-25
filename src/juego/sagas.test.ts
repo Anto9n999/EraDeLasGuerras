@@ -15,6 +15,11 @@ import { velFlota } from './vehiculosZ4';
 
 const completar = (e: SG.EstadoSagas, id: SG.IdSaga, op = 0) => { SG.empezar(e, id); for (let k = 0; k < 40 && !e.prog[id]!.fin; k++) expect(SG.avanzar(e, id, op)).not.toBeNull(); };
 describe('sagas v0.99.376', () => {
+  it('el objetivo nombra las islas con su artículo (E089)', () => {
+    const paso = SAGAS.mar.pasos.find((p) => p.obj.t === 'charla')!, prog = (nombre: string) => ({ sitio: { x: 0, y: 0, nombre, r: 5 }, n: 0, vistas: [] }) as unknown as SG.Prog;
+    expect(SG.objetivo(paso, prog('Santuario de Anclbla'))).toBe('Ve al Santuario de Anclbla y pulsa E.');
+    expect(SG.objetivo(paso, prog('un campamento en la nieve'))).toBe('Ve a un campamento en la nieve y pulsa E.');
+  });
   it('los datos cuadran: personajes con cara, tropas que existen, marcas y epílogos', () => {
     for (const id of SG.IDS_SAGA) {
       const s = SAGAS[id], marcas = new Set(s.pasos.flatMap((p) => p.escena.opciones?.map((o) => o.marca) ?? []));

@@ -74,10 +74,12 @@ export function avanzar(e: EstadoSagas, id: IdSaga, opcion?: number): { premio: 
 export const epilogo = (e: EstadoSagas, id: IdSaga) => { const m = e.prog[id]?.marcas ?? []; return SAGAS[id].epilogos.find((x) => m.includes(x.si))?.texto ?? ''; };
 /** Lo que el diario enseña de los pasos ya cumplidos. */
 export const recorrido = (e: EstadoSagas, id: IdSaga) => SAGAS[id].pasos.slice(0, e.prog[id]?.paso ?? 0).map((p) => p.titulo);
+/** «Santuario de…» → «el Santuario de…»: los nombres de islas y plazas con su artículo */
+const conArt = (n: string) => (/^(Santuario|Bastión) de /.test(n) ? 'el ' + n : /^(Cripta|Guarida|Isla salvaje) de /.test(n) ? 'la ' + n : n);
 const a_ = (n: string) => (n.startsWith('el ') ? 'al ' + n.slice(3) : 'a ' + n);
 /** Frase corta del objetivo actual. */
 export function objetivo(ps: Paso, p: Prog): string {
-  const o = ps.obj, s = p.sitio?.nombre ?? 'un sitio por descubrir';
+  const o = ps.obj, s = conArt(p.sitio?.nombre ?? 'un sitio por descubrir');
   switch (o.t) {
     case 'confesiones': return `Haz confesar a capitanes piratas en tu Calabozo (${p.n}/${o.n}).`;
     case 'charla': return `Ve ${a_(s)} y pulsa E.`;

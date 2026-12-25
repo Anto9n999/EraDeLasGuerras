@@ -2491,7 +2491,7 @@ function dibujarSegunda(cv: HTMLCanvasElement, el: HTMLElement) {
       if (Math.abs(p.giro) > 1) { g.font = 'bold 7px system-ui'; g.textAlign = 'center'; g.fillText(`×${Math.abs(p.giro)}`, C2 + (dirn > 0 ? 7 : -7), C2 + 3 + i * 0); }
     });
     if (ritmo.ok > 0) { g.globalAlpha = ritmo.ok * 2; g.strokeStyle = '#fff4a0'; g.lineWidth = 3; g.beginPath(); g.arc(C2, C2, 30, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
-    g.globalAlpha = 1; span.textContent = vivo ? pat.nombre : 'En calma';
+    g.globalAlpha = 1; span.textContent = vivo ? pat.nombre : 'Ritmo'; // «En calma» parecía hablar de la horda
   }
   // brillo del vidrio
   g.fillStyle = '#ffffff22'; g.beginPath(); g.ellipse(24, 16, 12, 6, -0.5, 0, Math.PI * 2); g.fill();
@@ -7746,7 +7746,7 @@ let iconoCaminoUrl: string | undefined;
 function montarInterfaz() {
   UIC.montar({
     ap: tocarApartado, velocidad: ponerVelocidad, calles: () => { if (!$('tira-ed').hidden) cerrarMenu(); if (['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) && !pintandoCamino) trazo = 'camino'; alternarCaminos(); pintarInterfaz(); }, boton: (id) => { $(id).click(); pintarInterfaz(); },
-    ciudad: () => { if (estado.ciudad) { if (estado.modo === 'rey') cambiarModo('aerea'); verCiudad(); seleccionar('castillo'); } }, recursos: (r) => { if (r) abrirDetalleRec(r as Recurso, true); else abrirInventarioRec(); }, sobre: (r, a) => { if (r) abrirDetalleRec(r as Recurso, false); else if (!detRec?.fijo && !(a && document.getElementById('rec-det')?.contains(a))) cerrarDetalleRec(); }, horda: () => alternarHorda(), icono: iconoUI, sonido: () => A.sonar('clic'),
+    ciudad: () => { if (estado.ciudad) { if (estado.modo === 'rey') cambiarModo('aerea'); verCiudad(); seleccionar('castillo'); } }, recursos: (r) => { if (r) abrirDetalleRec(r as Recurso, true); else abrirInventarioRec(); }, sobre: (r, a) => { if (!r) detCerrado = null; if (r) abrirDetalleRec(r as Recurso, false); else if (!detRec?.fijo && !(a && document.getElementById('rec-det')?.contains(a))) cerrarDetalleRec(); }, horda: () => alternarHorda(), icono: iconoUI, sonido: () => A.sonar('clic'),
     extra: (el) => { const b = estado.eco.edificios.find((x) => x.id === +el.dataset.ciExtra!); if (b && camaraLibre()) { cam.x = b.x + 1; cam.y = b.y + 1; if (zoomObjetivo < 16) zoomObjetivo = 24; seleccionar(b.id); } },
   });
 }
@@ -9227,10 +9227,11 @@ function disponibleRec(r: E.Recurso) {
   return true;
 }
 /** I063: de dónde sale un recurso y en qué se va: al pasar el ratón por él, o fijo al tocarlo. */
-let detRec: { r: Recurso; fijo: boolean; t: number } | null = null;
+let detRec: { r: Recurso; fijo: boolean; t: number } | null = null, /** el que se acaba de cerrar tocándolo, mientras el ratón siga encima */ detCerrado: Recurso | null = null;
 function cerrarDetalleRec() { detRec = null; const d = document.getElementById('rec-det'); if (d) d.hidden = true; }
 function abrirDetalleRec(r: Recurso, fijo: boolean) {
-  if (detRec?.fijo && (!fijo || detRec.r === r)) { if (fijo) cerrarDetalleRec(); return; } // tocarlo otra vez lo cierra; con uno fijo, pasar por encima de otro no lo cambia
+  if (!fijo && detCerrado === r) return; detCerrado = null; // recién cerrado con el ratón todavía encima: no se vuelve a abrir hasta que salga
+  if (detRec?.fijo && (!fijo || detRec.r === r)) { if (fijo) { cerrarDetalleRec(); detCerrado = r; } return; } // tocarlo otra vez lo cierra; con uno fijo, pasar por encima de otro no lo cambia
   let d = document.getElementById('rec-det');
   if (!d) {
     d = document.createElement('div'); d.id = 'rec-det'; d.dataset.test = 'rec-det'; document.body.append(d);
@@ -11091,13 +11092,15 @@ function ciudad3D(f: string, x: number, y: number, rango: CN.Rango, saq = false,
     if (ciudades3.size > 12) ciudades3.clear(); const E3 = CN.estiloDe(f), l: SitioMapa[] = [], ap = (h: string) => (saq ? mezcla3(h, '#2a2420', 0.45) : h), t: Sitio3['t'] = [ap(E3.muro), ap(E3.techo3 ?? mezcla3(E3.techo, E3.techoL)), ap(E3.adorno3 ?? E3.adorno), saq], suya = (n: string): SitioMapa['l'][0] => [`r_${E3.propio}_${n}`, 0, 0]; // cada reino trae sus piezas enteras (src/tres/ciudades.ts)
     c.piezas.forEach((pz, i) => {
       const pon = (m: SitioMapa['l'], dy: number, tt = t, rad = 0) => l.push({ k: `${k}:${i}`, l: m, x: fx + pz.x, y: fy + pz.y - dy, t: tt, rad, alto: 0 }), azar = M.azar(fx + pz.x * 3, fy + pz.y * 5, 77);
-      if (caida(i) || (saq && (pz.t === 'casa' || pz.t === 'mercado') && azar < 0.45)) { pon([[pz.t === 'muralla' || pz.t === 'puerta' || pz.t === 'torre' ? 'r_escombro' : 'r_ruina', 0, 0], ...(pz.t === 'castillo' ? ([[-104, -70], [96, -84], [-90, 78], [104, 66], [6, -96]] as const).map(([a, b]): SitioMapa['l'][0] => ['r_ruina', a, b]) : [])], pz.t === 'muralla' ? 0.5 : pz.t === 'castillo' ? 3 : 1); return; }
+      // derribada, o arrasada la ciudad entera: lo que queda de esa misma pieza (src/tres/derrumbe.ts)
+      if (caida(i) || (saq && azar < ({ casa: 0.6, mercado: 0.6, castillo: 1, torreon: 1, firma: 0.5, torre: 0.4, muralla: 0.2 } as Partial<Record<CN.TipoPieza, number>>)[pz.t]!)) { const n = pz.t === 'casa' ? 'c' + pz.v : pz.t === 'muralla' ? 'muro' : pz.t; pon([['almiar', 'pozo', 'molino', 'puerto'].includes(pz.t) ? ['r_ruina', 0, 0] : suya('x_' + n)], { castillo: 3, torreon: 2, templo: 1.5, firma: 1.5, muralla: 0.5, torre: 0.5, puerta: 0.5 }[pz.t as string] ?? 1, t, pz.t === 'castillo' || pz.t === 'torreon' ? 1 : 0); return; }
       switch (pz.t) {
         case 'casa': pon([suya('c' + pz.v)], 1); break;
         case 'castillo': pon([suya('castillo')], 3, t, 1); break;
         case 'torreon': pon([suya('torreon')], 2, t, 1); break;
-        case 'torre': pon([suya('torre')], 0.5); break;
-        case 'muralla': { const m: SitioMapa['l'] = [suya('muroc')]; [4, 8, 1, 2].forEach((b, r) => { if (pz.v & b) m.push([`r_${E3.propio}_murob`, 0, 0, 0, r]); }); [512, 1024, 2048, 256].forEach((b, r) => { if (pz.v & b) m.push([`r_${E3.propio}_murod`, 0, 0, 0, r]); }); pon(m, 0.5); break; }
+        case 'torre': if (!c.piezas.some((q) => q.t === 'puerta' && Math.abs(q.x - pz.x) < 2.6 && Math.abs(q.y - pz.y) < 1.6)) { pon([suya('torre')], 0.5); break; } // la puerta ya trae sus dos torres: la que cae pegada a ella se ve como el remate del muro
+        // falls through
+        case 'muralla': { const v = pz.t === 'muralla' ? pz.v : c.piezas.reduce((s, q) => { const a = q.x - pz.x, b = q.y - pz.y; return (q.t !== 'muralla' && q.t !== 'torre') || Math.abs(a) + Math.abs(b) !== 1 ? s : s | (b < 0 ? 1 : a > 0 ? 2 : b > 0 ? 4 : 8); }, 0), m: SitioMapa['l'] = [suya('muroc')]; [4, 8, 1, 2].forEach((b, r) => { if (v & b) m.push([`r_${E3.propio}_murob`, 0, 0, 0, r]); }); [512, 1024, 2048, 256].forEach((b, r) => { if (v & b) m.push([`r_${E3.propio}_murod`, 0, 0, 0, r]); }); pon(m, 0.5); break; }
         case 'puerta': pon([suya('puerta'), ...(modo === 'alerta' ? [['r_rastrillo', 0, 0] as [string, number, number]] : [])], 0.5); break;
         case 'taberna': pon([suya('taberna')], 1); break;
         case 'mercado': pon([suya('mercado')], 1); break;

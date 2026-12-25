@@ -598,6 +598,14 @@ body #panel-ed .tropas.mini { grid-template-columns: 1fr 1fr; gap: 4px; } body #
 body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .contr.mods .tropa > .cas-h { width: 72px; } #panel-ed .contr.mods .tropa > span:not(.cas-h) small { justify-content: center; }
 .clase-r { grid-template-rows: auto auto auto auto 1fr; } .clase-r > button { align-self: end; }
 #panel-ed .pe-cuerpo > :is(h3, h4) { margin: 6px 0 2px; } #panel-ed .pe-cuerpo > p.nota { margin: 2px 0 5px; line-height: 1.3; }
+/* en el móvil de pie, los avisos salen debajo de la tarjeta y de los atajos (castillo, cuartel, problemas), sin pisarlos */
+@media (max-width: 760px) { body.ci:has(#guia.plegada:not([hidden])):has(#ci-saltos:not([hidden])) #aviso { top: calc(var(--ci-alto) + 128px) !important; } body.ci:has(#guia[hidden]):has(#ci-saltos:not([hidden])) #aviso { top: calc(var(--ci-alto) + 66px) !important; } }
+/* iconos dentro de un botón o de un renglón pequeño: a la altura de la letra (E081) */
+#panel-ed :is(.mini, .dato small) .px-obj, #panel-ed :is(.mini, .dato small) .px-ico { width: 16px !important; height: 16px !important; margin: 0 1px; vertical-align: -3px; }
+#panel-ed .dato > .mini[data-acc="expedicion"] { flex: none; white-space: nowrap; }
+@media (max-width: 760px) { #ci-barra .ci-lista { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; } #ci-barra .ci-lista .ci-f { white-space: normal; line-height: 1.15; padding: 6px 4px; gap: 6px; } }
+@media (max-width: 560px) and (orientation: portrait) { #ci-barra:not(.rey):has(> :nth-child(15)) { grid-template-columns: repeat(6, minmax(0, 1fr)); > .ci-b.cambia { grid-column: auto; grid-row: auto; height: 46px; grid-template-rows: 24px auto; } > .ci-b.cambia img { width: 24px; height: 24px; } .ci-b { padding: 0; border-left-width: 2px; border-right-width: 2px; } .ci-b span { font-size: 11px; letter-spacing: -0.2px; text-overflow: clip; } } }
+@media (max-width: 760px), (max-height: 520px) { body:is(.colocando-ed, .colocando-castillo) #ci-barra:not(#x) { display: none; } }
 /* v0.99.463 (E090): móvil en vertical: la bola de vida y la segunda bola van encima de la barra, una en cada esquina; a los lados se salían de la pantalla */
 @media (max-width: 480px) {
   body.m-rey #hud-rpg.dia { width: max-content; max-width: none; }
