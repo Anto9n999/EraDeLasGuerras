@@ -690,3 +690,6 @@ body.ci #barra-trazo #bt-poner.activo, body.ci #barra-trazo .bt.ok, body.ci #bar
 .gen-p.conretrato .gen-marco { width: 72px; height: 72px; border-radius: 0; margin-top: -10px; background: #e0a82c !important; box-shadow: 0 0 0 3px #1c110b; } .gen-p.conretrato .gen-marco img { width: 64px !important; height: 64px !important; border-radius: 0; }
 .gen-p.muerto.conretrato .gen-marco { background: #b0a898 !important; } .gen-p.muerto.conretrato .gen-marco img { filter: grayscale(.8); }
 .rct-ing > .rct-no { flex-basis: 100%; min-height: 0; font-weight: 700; }
+/* v0.99.484: en el móvil, el bagaje en una columna: los «+» de la derecha quedaban fuera de la pantalla */
+@media (max-width: 720px) { .cp-bagajes { grid-template-columns: minmax(0, 1fr); gap: 4px; } .cp-bagajes .bg-fila { font-size: 14px; } body .cp-bagajes .bg-fila button.mini { min-width: 44px !important; min-height: 40px; } }
+.mando-caja .form { width: 72px; } .mando-caja .form small { font-size: 10.5px; letter-spacing: -.2px; }
