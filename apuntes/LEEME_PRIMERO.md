@@ -307,7 +307,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.478: La montura tiene vida, aguante, curación (comida) y ataque propios (X); todos los animales y las bestias agotadas se pueden matar y los disparos les dan; animales y hoguera mucho menos ruidosos; soldados con controlador propio que no atacan por su cuenta explorando; puertas y muebles del castillo que se giran
 - v0.99.479: Árboles, setos, matas, jardineras y huertos sin bolitas (hojas y flores con pétalos); el tutorial pide cerrar la barra de calles antes de la casa; placa de la montura visible en el móvil en vertical
 - v0.99.480: Puesto de guardia y campo de tiro con la valla cerrada y su entrada; refugio y cripta con loma de hierba en vez de bola lisa; las caídas montado las aguanta la montura
 - v0.99.481: Volumen de Ambiente en Ajustes (animales, pájaros, viento, hogueras) y esos sonidos mucho más espaciados; la tarjeta de hito ya no tapa al Rey
@@ -319,3 +318,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.487: Las 165 criaturas de cuevas y mazmorras, redibujadas al doble de resolución, con volumen y andando: cada una se parece a lo que es (esqueletos, piratas, gólems, medusas, pulpos, dragones) y los jefes imponen
 - v0.99.488: Mazmorras de nivel 1 a 3 más suaves; el botón de la acción (picar, entrar, abrir) ya no tapa al Rey y dice de antemano qué pico falta
 - v0.99.489: En las cuevas el Rey pica las vetas con el pico en la mano (antes, con la espada) y también vale el clic con el pico, no solo la tecla E
+- v0.99.490: Los jefes de guarida dicen si están a tu alcance antes de desafiarlos y, si son muy duros, piden pulsar dos veces y avisan si no tienes heredero

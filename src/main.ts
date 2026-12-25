@@ -10365,7 +10365,7 @@ function usarLugar(l: LUG.Lugar) {
     const j = jefeDeLugar(l); if (!j || jefeTrono !== null) return;
     if (L.jefes[j]) { avisar(`La guarida está vacía: ${JB.JEFES[j].nombre} ya cayó ante el Rey.`, ''); return; }
     if (dueloJefe(j, l) !== 'justo' && !(retoDicho.clave === l.clave && performance.now() - retoDicho.t < 8000)) {
-      retoDicho = { clave: l.clave, t: performance.now() }; avisar(`${JB.JEFES[j].nombre} es mucho para ti ahora: trae soldados o mejor equipo.${DIFI().fin && !respaldoRey() ? ' Sin heredero, si el Rey muere se acaba la partida.' : ''} Pulsa otra vez para desafiar.`, 'mal'); return;
+      retoDicho = { clave: l.clave, t: performance.now() }; avisar(DIFI().fin && !respaldoRey() ? 'Cuidado: no tienes heredero. Si el Rey muere aquí, se acaba la partida. Mejor con soldados y buen equipo.' : 'Es un rival muy duro: mejor con soldados y buen equipo.', 'mal'); return;
     }
     const d = JB.JEFES[j], u = C.crearUnidad(estado.mil, d.tipo, 'horda', l.x, l.y + 2.5, { nombre: d.nombre, mult: multJefe(j, l), zona: 'guarida', casa: { x: l.x, y: l.y + 2.5 } });
     jefeTrono = u.id; jefeLugar = { l, jefe: j }; A.sonar('horda', 1); JG.flotar(l.x, l.y - 6, `¡${d.nombre.toUpperCase()}!`, '#ff6a4a', true);
