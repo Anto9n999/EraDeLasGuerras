@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as OF from './ofrendas';
 import * as MI from './minerales';
+import * as CU from './cuevas';
 
 describe('v0.92 ofrendas del castillo', () => {
   it('entre todas piden cada uno de los 100 minerales exactamente una vez', () => {
@@ -16,7 +17,7 @@ describe('v0.92 ofrendas del castillo', () => {
       for (const r of MI.PICOS[MI.MINERALES[m].tier].receta) expect(OF.nivelQuePideMineral(r.mineral!, 1)!).toBeLessThanOrEqual(n);
   });
   it('dice dónde buscar lo que falta', () => {
-    const eq = MI.nuevoEquipo(); expect(OF.dondeBuscar(OF.falta(2, eq))).toContain('cerca'); expect(OF.dondeBuscar(OF.falta(3, eq))).toContain('cuevas');
+    const eq = MI.nuevoEquipo(); expect(OF.dondeBuscar(OF.falta(2, eq))).toContain('cerca'); expect(OF.dondeBuscar(OF.falta(4, eq))).toContain('cuevas');
     expect(OF.dondeBuscar(OF.falta(15, eq))).toContain('profundidad'); expect(OF.dondeBuscar({ minerales: [] })).toBe('');
   });
   it('falta() y entregar(): los minerales se gastan', () => {
@@ -26,5 +27,15 @@ describe('v0.92 ofrendas del castillo', () => {
     expect(OF.completa(OF.falta(2, eq))).toBe(true);
     OF.entregar(2, eq);
     expect(OF.OFRENDAS[2].minerales.every(([m]) => MI.tiene(eq, m) === 1)).toBe(true);
+  });
+  it('v0.99.462: los primeros castillos piden pocos tipos y se puede comprar lo que falta', () => {
+    for (const n of [2, 3, 4]) expect(OF.OFRENDAS[n].minerales.length).toBeLessThanOrEqual(5);
+    expect(OF.OFRENDAS[15].minerales.length).toBeGreaterThan(7);
+    const eq = MI.nuevoEquipo(), a = OF.compra(OF.falta(3, eq)), b = OF.compra(OF.falta(6, eq)); expect(a.oro).toBeGreaterThan(200); expect(a.oro).toBeLessThan(2500); expect(b.oro).toBeGreaterThan(a.oro);
+    for (const [id, n] of a.ids) MI.dar(eq, id, n); expect(OF.completa(OF.falta(3, eq))).toBe(true); expect(OF.compra(OF.falta(15, eq)).ids).toEqual([]);
+  });
+  it('v0.99.462: la cueva de al lado siempre lleva lo que pide el castillo 3', () => {
+    const pide = OF.OFRENDAS[3].minerales.map(([m]) => m);
+    for (let k = 1; k < 5; k++) { const m = CU.generar({ clave: 'q' + k, x: 8000, y: 8000, prof: 1, semilla: k * 991 }, pide), v = Object.values(m.mena); for (const id of pide) expect(v.filter((x) => x === id).length).toBeGreaterThanOrEqual(3); expect(Object.keys(m.mena).length).toBe(Object.keys(CU.generar({ clave: 'q' + k, x: 8000, y: 8000, prof: 1, semilla: k * 991 }).mena).length); }
   });
 });

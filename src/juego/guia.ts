@@ -18,7 +18,7 @@ export const PASOS: Paso[] = [
   { id: 'soldados', titulo: 'Entrena 3 soldados', texto: 'Haz clic en el cuartel y entrena lanceros. Cada soldado sale de tu población.', hecho: (c) => c.soldados >= 3 },
   // mientras llega la primera horda (minuto 30), el castillo: así no se espera mirando
   { id: 'ofrenda', titulo: 'Mejora el castillo a nivel 2', texto: 'Además de recursos, cada mejora del castillo pide una ofrenda de minerales. Pica con el Rey (E junto a las vetas de las rocas) y mira la lista en el panel del castillo: ✔ lo que ya tienes, ✘ lo que falta.', hecho: (c) => (c.ciudad?.nivel ?? 1) >= 2 },
-  { id: 'horda', titulo: 'Sobrevive a la primera horda', texto: 'Mira el contador «Próxima horda». Pulsa G para que el ejército defienda la ciudad; una torre de vigía ayuda mucho.', hecho: (c) => c.hordasSuperadas >= 1 },
+  { id: 'horda', titulo: 'Sobrevive a la primera horda', texto: 'Mira la cuenta atrás «Horda», arriba. Pulsa G para que el ejército defienda la ciudad; una torre de vigía ayuda mucho.', hecho: (c) => c.hordasSuperadas >= 1 },
   { id: 'campamento', titulo: 'Arrasa un campamento saurio', texto: 'Sal a explorar con tu ejército (G: seguir al Rey). Los campamentos dan botín.', hecho: (c) => c.campamentos >= 1 || c.hayCampamento === false },
   { id: 'bestia', titulo: 'Captura una bestia salvaje', texto: 'Busca un nido (raptores en pradera, basiliscos en desierto…). Debilita a una bestia hasta que quede agotada y pulsa E junto a ella. Luego pulsa M para montarla.', hecho: (c) => (c.capturas ?? 0) >= 1 },
   // v1.0: el tutorial sigue con lo de las fases avanzadas

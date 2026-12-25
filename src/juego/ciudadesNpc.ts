@@ -14,29 +14,35 @@ export interface Estilo {
   tejado: Tejado; firma: Firma; nombreFirma: string;
   /** muralla de piedra o empalizada de troncos */
   empalizada?: boolean;
+  /** clave de su ciudad propia en 3D (src/tres/ciudades.ts): casas, torres, castillo, muralla y firma, todo con forma suya (`tejado` y `empalizada` son ya solo del dibujo en 2D) */
+  propio: string;
+  /** color del tejado en 3D, si la mezcla de `techo` y `techoL` no da un color limpio */
+  techo3?: string;
+  /** igual con el adorno (el oro claro sale limón en superficies grandes) */
+  adorno3?: string;
 }
 export const ESTILOS: Record<string, Estilo> = {
-  draconis: { muro: '#4a2a26', muroL: '#6a3a32', techo: '#2a1414', techoL: '#8a2a1e', madera: '#2a1410', adorno: '#b8322e', tejado: 'espinas', firma: 'nido', nombreFirma: 'Nido del Dragón' },
-  ceniza: { muro: '#3a2e26', muroL: '#5a4a3e', techo: '#2a2420', techoL: '#6a5a4a', madera: '#3a2418', adorno: '#ff6a2a', tejado: 'tienda', firma: 'hoguera', nombreFirma: 'Hoguera del Clan', empalizada: true },
-  tormenta: { muro: '#3a4252', muroL: '#5a667a', techo: '#1e2a4a', techoL: '#3a5a8a', madera: '#2a2422', adorno: '#f2e040', tejado: 'pico', firma: 'pararrayos', nombreFirma: 'Torre Pararrayos' },
-  marfil: { muro: '#e8e4d8', muroL: '#ffffff', techo: '#c8a040', techoL: '#f2d070', madera: '#8a6a3a', adorno: '#c8a040', tejado: 'cupula', firma: 'torre_blanca', nombreFirma: 'La Torre Blanca' },
-  escudo: { muro: '#7a8292', muroL: '#a8b0c0', techo: '#2a4a8a', techoL: '#4a6ab0', madera: '#4a3a2a', adorno: '#3a5aa8', tejado: 'pico', firma: 'capilla', nombreFirma: 'Capilla del Juramento' },
-  ambar: { muro: '#d8b880', muroL: '#f0d8a8', techo: '#a8402a', techoL: '#d0603a', madera: '#6a3a1a', adorno: '#f2c230', tejado: 'pico', firma: 'lonja', nombreFirma: 'Lonja del Ámbar' },
-  vapor: { muro: '#8a3a2a', muroL: '#b05a3e', techo: '#3a3a42', techoL: '#5a5a62', madera: '#3a2a22', adorno: '#c8963a', tejado: 'chimenea', firma: 'fabrica', nombreFirma: 'Gran Fábrica' },
-  sal: { muro: '#eef4f4', muroL: '#ffffff', techo: '#c8d8dc', techoL: '#e8f0f0', madera: '#3a6a8a', adorno: '#3a6a8a', tejado: 'plano', firma: 'faro', nombreFirma: 'Faro de la Sal' },
-  jade: { muro: '#e8d8b0', muroL: '#f8ecc8', techo: '#2a6a4a', techoL: '#4a9a6a', madera: '#a8302a', adorno: '#7ae8a8', tejado: 'pagoda', firma: 'pagoda', nombreFirma: 'Pagoda de Jade' },
-  'reino:laton': { muro: '#6a5a42', muroL: '#8a765a', techo: '#a87a2a', techoL: '#e8b850', madera: '#3a2a1a', adorno: '#c8963a', tejado: 'engranaje', firma: 'engranaje', nombreFirma: 'El Gran Engranaje' },
-  'reino:eter': { muro: '#3a2e5a', muroL: '#5a4a8a', techo: '#6a4aa8', techoL: '#bfa8ff', madera: '#2a1e3a', adorno: '#bfa8ff', tejado: 'cristal', firma: 'aguja', nombreFirma: 'Aguja del Velo' },
-  'reino:brea': { muro: '#3a3a30', muroL: '#5a5a48', techo: '#1a1a14', techoL: '#3a3a2a', madera: '#2a2218', adorno: '#ff9a3c', tejado: 'plano', firma: 'pozo_brea', nombreFirma: 'Torre de Perforación' },
-  'reino:ceniza': { muro: '#5a524a', muroL: '#7a7068', techo: '#6a2a1e', techoL: '#b8452e', madera: '#3a2a22', adorno: '#b8452e', tejado: 'plano', firma: 'aguila', nombreFirma: 'Estandarte de la Legión', empalizada: true },
-  'reino:corona': { muro: '#e8e0d0', muroL: '#ffffff', techo: '#6a4a8a', techoL: '#e8d080', madera: '#4a3a5a', adorno: '#e8d080', tejado: 'cupula', firma: 'reloj', nombreFirma: 'El Gran Reloj' },
+  draconis: { muro: '#4a2a26', muroL: '#6a3a32', techo: '#2a1414', techoL: '#8a2a1e', madera: '#2a1410', adorno: '#b8322e', tejado: 'espinas', firma: 'nido', nombreFirma: 'Nido del Dragón', propio: 'draconis' },
+  ceniza: { muro: '#3a2e26', muroL: '#5a4a3e', techo: '#2a2420', techoL: '#6a5a4a', madera: '#3a2418', adorno: '#ff6a2a', tejado: 'tienda', firma: 'hoguera', nombreFirma: 'Hoguera del Clan', empalizada: true, propio: 'clanes' },
+  tormenta: { muro: '#3a4252', muroL: '#5a667a', techo: '#1e2a4a', techoL: '#3a5a8a', madera: '#2a2422', adorno: '#f2e040', tejado: 'pico', firma: 'pararrayos', nombreFirma: 'Torre Pararrayos', propio: 'tormenta' },
+  marfil: { muro: '#e8e4d8', muroL: '#ffffff', techo: '#c8a040', techoL: '#f2d070', madera: '#8a6a3a', adorno: '#c8a040', tejado: 'cupula', firma: 'torre_blanca', nombreFirma: 'La Torre Blanca', propio: 'marfil', techo3: '#c49a50', adorno3: '#b98a3c' },
+  escudo: { muro: '#7a8292', muroL: '#a8b0c0', techo: '#2a4a8a', techoL: '#4a6ab0', madera: '#4a3a2a', adorno: '#3a5aa8', tejado: 'pico', firma: 'capilla', nombreFirma: 'Capilla del Juramento', propio: 'escudo' },
+  ambar: { muro: '#d8b880', muroL: '#f0d8a8', techo: '#a8402a', techoL: '#d0603a', madera: '#6a3a1a', adorno: '#f2c230', tejado: 'pico', firma: 'lonja', nombreFirma: 'Lonja del Ámbar', propio: 'ambar', adorno3: '#cf9038' },
+  vapor: { muro: '#8a3a2a', muroL: '#b05a3e', techo: '#3a3a42', techoL: '#5a5a62', madera: '#3a2a22', adorno: '#c8963a', tejado: 'chimenea', firma: 'fabrica', nombreFirma: 'Gran Fábrica', propio: 'vapor' },
+  sal: { muro: '#eef4f4', muroL: '#ffffff', techo: '#c8d8dc', techoL: '#e8f0f0', madera: '#3a6a8a', adorno: '#3a6a8a', tejado: 'plano', firma: 'faro', nombreFirma: 'Faro de la Sal', propio: 'sal' },
+  jade: { muro: '#e8d8b0', muroL: '#f8ecc8', techo: '#2a6a4a', techoL: '#4a9a6a', madera: '#a8302a', adorno: '#7ae8a8', tejado: 'pagoda', firma: 'pagoda', nombreFirma: 'Pagoda de Jade', propio: 'jade' },
+  'reino:laton': { muro: '#6a5a42', muroL: '#8a765a', techo: '#a87a2a', techoL: '#e8b850', madera: '#3a2a1a', adorno: '#c8963a', tejado: 'engranaje', firma: 'engranaje', nombreFirma: 'El Gran Engranaje', propio: 'laton' },
+  'reino:eter': { muro: '#3a2e5a', muroL: '#5a4a8a', techo: '#6a4aa8', techoL: '#bfa8ff', madera: '#2a1e3a', adorno: '#bfa8ff', tejado: 'cristal', firma: 'aguja', nombreFirma: 'Aguja del Velo', propio: 'eter' },
+  'reino:brea': { muro: '#3a3a30', muroL: '#5a5a48', techo: '#1a1a14', techoL: '#3a3a2a', madera: '#2a2218', adorno: '#ff9a3c', tejado: 'plano', firma: 'pozo_brea', nombreFirma: 'Torre de Perforación', propio: 'brea' },
+  'reino:ceniza': { muro: '#5a524a', muroL: '#7a7068', techo: '#6a2a1e', techoL: '#b8452e', madera: '#3a2a22', adorno: '#b8452e', tejado: 'plano', firma: 'aguila', nombreFirma: 'Estandarte de la Legión', empalizada: true, propio: 'ceniza' },
+  'reino:corona': { muro: '#e8e0d0', muroL: '#ffffff', techo: '#6a4a8a', techoL: '#e8d080', madera: '#4a3a5a', adorno: '#e8d080', tejado: 'cupula', firma: 'reloj', nombreFirma: 'El Gran Reloj', propio: 'corona', techo3: '#7a52a6', adorno3: '#d0a040' },
   // v0.99.150: reinos del hielo (Z4)
-  'hielo:escarcha': { muro: '#d8e8f4', muroL: '#ffffff', techo: '#5a8ab0', techoL: '#9ad8ff', madera: '#3a4a5a', adorno: '#9ad8ff', tejado: 'cristal', firma: 'trono_hielo', nombreFirma: 'Trono de Hielo' },
-  'hielo:mamut': { muro: '#6a4a2a', muroL: '#8a6a4a', techo: '#e8dcc0', techoL: '#ffffff', madera: '#4a3220', adorno: '#c8a878', tejado: 'tienda', firma: 'colmillos', nombreFirma: 'Arco de Colmillos', empalizada: true },
-  'hielo:aurora': { muro: '#e8f0f0', muroL: '#ffffff', techo: '#2a6a5a', techoL: '#7affc8', madera: '#1a3a4a', adorno: '#7affc8', tejado: 'cupula', firma: 'circulo_aurora', nombreFirma: 'Círculo de la Aurora' },
+  'hielo:escarcha': { muro: '#d8e8f4', muroL: '#ffffff', techo: '#5a8ab0', techoL: '#9ad8ff', madera: '#3a4a5a', adorno: '#9ad8ff', tejado: 'cristal', firma: 'trono_hielo', nombreFirma: 'Trono de Hielo', propio: 'escarcha' },
+  'hielo:mamut': { muro: '#6a4a2a', muroL: '#8a6a4a', techo: '#e8dcc0', techoL: '#ffffff', madera: '#4a3220', adorno: '#c8a878', tejado: 'tienda', firma: 'colmillos', nombreFirma: 'Arco de Colmillos', empalizada: true, propio: 'mamut' },
+  'hielo:aurora': { muro: '#e8f0f0', muroL: '#ffffff', techo: '#2a6a5a', techoL: '#7affc8', madera: '#1a3a4a', adorno: '#7affc8', tejado: 'cupula', firma: 'circulo_aurora', nombreFirma: 'Círculo de la Aurora', propio: 'aurora' },
   // v0.99.327: Gran Imperio Topo: muros de tierra apisonada, cúpulas de hormiguero y adornos de ámbar
-  topo: { muro: '#6a4a32', muroL: '#8a6446', techo: '#4a3022', techoL: '#a8743e', madera: '#2a1c14', adorno: '#e8a23a', tejado: 'cupula', firma: 'hormiguero', nombreFirma: 'Gran Hormiguero del Emperador' },
-  'hielo:colmillo': { muro: '#5a626a', muroL: '#7a828a', techo: '#c8d0d8', techoL: '#ffffff', madera: '#3a3a3a', adorno: '#c8d0d8', tejado: 'espinas', firma: 'totem_lobo', nombreFirma: 'Tótem del Lobo', empalizada: true }
+  topo: { muro: '#6a4a32', muroL: '#8a6446', techo: '#4a3022', techoL: '#a8743e', madera: '#2a1c14', adorno: '#e8a23a', tejado: 'cupula', firma: 'hormiguero', nombreFirma: 'Gran Hormiguero del Emperador', propio: 'topo', techo3: '#a04a38' },
+  'hielo:colmillo': { muro: '#5a626a', muroL: '#7a828a', techo: '#c8d0d8', techoL: '#ffffff', madera: '#3a3a3a', adorno: '#c8d0d8', tejado: 'espinas', firma: 'totem_lobo', nombreFirma: 'Tótem del Lobo', empalizada: true, propio: 'colmillo' }
 };
 export const estiloDe = (f: string): Estilo => ESTILOS[f] ?? ESTILOS.escudo;
 

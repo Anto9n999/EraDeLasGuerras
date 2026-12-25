@@ -1,8 +1,16 @@
 /* Era de las Guerras — interfaz v0.8
    Idea: lo importante arriba (reino, recursos, amenaza), las acciones abajo en una barra con su tecla,
    paneles a los lados, avisos apilados en el centro. Latón y madera oscura, letras grandes y legibles. */
-/* v0.99.437: en Pixelify Sans el 2 y el 6 se leen como un 8: las cifras van en una letra clara también en los títulos */
-@font-face { font-family: 'Cifras claras'; src: local('Segoe UI Semibold'), local('SegoeUI-SemiBold'), local('Roboto Medium'), local('Roboto'), local('Helvetica Neue'), local('Arial'), local('Liberation Sans'), local('DejaVu Sans Bold'), local('DejaVu Sans'); unicode-range: U+30-39; }
+/* Letras dentro del juego (src/fuentes, licencia OFL): se ven igual sin conexión. Los títulos, en Jersey 20: es de píxel como la de antes (Pixelify), pero la «c» no parece una «o» y las cifras se leen.
+   Un solo grosor para todos los pesos (sin negrita falsa) y algo más grande, porque es más estrecha. */
+@font-face { font-family: 'Jersey 20'; font-weight: 400 800; font-display: swap; size-adjust: 116%; src: url(./fuentes/jersey-20-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; font-style: normal; font-display: swap; src: url(./fuentes/atkinson-hyperlegible-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 700; font-style: normal; font-display: swap; src: url(./fuentes/atkinson-hyperlegible-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; font-style: italic; font-display: swap; src: url(./fuentes/atkinson-hyperlegible-latin-ext-400-italic.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Jersey 20'; font-weight: 400 800; font-display: swap; size-adjust: 116%; src: url(./fuentes/jersey-20-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; font-style: normal; font-display: swap; src: url(./fuentes/atkinson-hyperlegible-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 700; font-style: normal; font-display: swap; src: url(./fuentes/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; font-style: italic; font-display: swap; src: url(./fuentes/atkinson-hyperlegible-latin-400-italic.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root {
   --latón: #e8b84e;
   --latón-osc: #8a6420;
@@ -20,7 +28,7 @@
   --sombra: 0 3px 0 #120b04, 0 6px 18px rgba(0, 0, 0, 0.35);
   --radio: 8px;
   --f-texto: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; /* v1.9.4: letra clara para leer */
-  --f-titulo: 'Cifras claras', 'Pixelify Sans', ui-monospace, monospace; /* pixel art solo en títulos y cifras grandes */
+  --f-titulo: 'Jersey 20', ui-monospace, monospace; /* pixel art solo en títulos y cifras grandes */
 }
 * { box-sizing: border-box; }
 html, body {

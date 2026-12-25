@@ -13,10 +13,17 @@ export interface Ofrenda { minerales: [string, number][] }
 export const CANTIDAD_TIER = [5, 5, 4, 4, 3, 3, 2, 2, 1, 1];
 
 const minOrden = MI.IDS_MINERALES.filter((i) => !MI.MINERALES[i].zona).sort((a, b) => MI.MINERALES[a].tier - MI.MINERALES[b].tier);
-export const OFRENDAS: Record<number, Ofrenda> = Object.fromEntries(NIVELES.map((n, k) => {
-  const desde = Math.round((minOrden.length * k) / NIVELES.length), hasta = Math.round((minOrden.length * (k + 1)) / NIVELES.length);
-  return [n, { minerales: minOrden.slice(desde, hasta).map((id) => [id, CANTIDAD_TIER[MI.MINERALES[id].tier]] as [string, number]) }];
-}));
+/** v0.99.462 (P011): cuántos TIPOS pide cada nivel, del 2 al 15 (pesos): pocos al principio y muchos al final; antes eran siete en todos y el castillo 3 era un muro */
+const PESO_NIVEL = [4, 4, 4, 5, 6, 7, 7, 8, 8, 9, 9, 9, 9, 9], TOTAL_PESO = PESO_NIVEL.reduce((a, b) => a + b, 0);
+const corte = (k: number) => Math.round((minOrden.length * PESO_NIVEL.slice(0, k).reduce((a, b) => a + b, 0)) / TOTAL_PESO);
+export const OFRENDAS: Record<number, Ofrenda> = Object.fromEntries(NIVELES.map((n, k) => [n, { minerales: minOrden.slice(corte(k), corte(k + 1)).map((id) => [id, CANTIDAD_TIER[MI.MINERALES[id].tier]] as [string, number]) }]));
+/** v0.99.462 (P011): comprarle a los mercaderes lo que falta. Caro a propósito: ir a buscarlo sale gratis. Lo de nivel 7 o más no se vende. */
+export const TIER_VENTA = 6;
+export const precio = (id: string) => 25 * (MI.MINERALES[id].tier + 1) ** 2;
+export function compra(f: Falta): { oro: number; ids: [string, number][] } {
+  const ids = f.minerales.filter(([id]) => MI.MINERALES[id].tier <= TIER_VENTA).map(([id, t, q]) => [id, q - t] as [string, number]);
+  return { ids, oro: ids.reduce((a, [id, n]) => a + n * precio(id), 0) };
+}
 
 export interface Falta { minerales: [string, number, number][] }
 /** Lo que falta de la ofrenda para subir el castillo al nivel `nivel` (vacío = completa). */
