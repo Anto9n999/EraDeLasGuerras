@@ -674,3 +674,5 @@ body.ci #guia > .cab > .bal-av { flex: none; white-space: nowrap; }
 #hud-rpg.dia .hr-mont button { position: relative; width: 62px; height: 46px; padding: 0 0 12px; display: grid; place-items: center; background: #f0e2c0; border: 2px solid #8a5a2a; border-radius: 0; cursor: pointer; }
 #hud-rpg.dia .hr-mont button img { width: 24px; height: 24px; image-rendering: pixelated; } #hud-rpg.dia .hr-mont button.mal img { opacity: .4; }
 #hud-rpg.dia .hr-mont button em { position: absolute; left: 0; right: 0; bottom: 1px; font: 400 10px/1 var(--f-texto); color: #3a2014; text-align: center; white-space: nowrap; } #hud-rpg.dia .hr-mont button kbd { position: absolute; top: -7px; right: -5px; padding: 0 4px; font: 700 10px/13px system-ui, sans-serif; color: #fff4dc; background: #8a3a1e; border: 1px solid #fff4dc; }
+@media (max-width: 900px) { #hud-rpg.dia .mo-barras { width: 78px; } }
+@media (max-width: 760px) and (orientation: portrait) { #hud-rpg.dia .hr-mont { bottom: calc(100% + 62px); transform: scale(1.35); transform-origin: left bottom; } }
