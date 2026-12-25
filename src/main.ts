@@ -7695,6 +7695,7 @@ document.getElementById('acciones')?.addEventListener('click', (e) => {
 const ahoraNuevo = (p: string) => (nuevoHasta[p] ?? 0) > RLJ.ahora();
 function bloqueada(p: DB.IdPieza): boolean {
   if (estado.desbloqueado[p]) return false;
+  if (DB.PIEZAS[p].ok(progresoUI())) { estado.desbloqueado[p] = 1; actualizarBotones(); return false; } // v0.99.482: si ya cumple lo que pide y solo esperaba su turno de anuncio, se abre al tocarlo
   avisar(`Aún cerrado. ${DB.PIEZAS[p].nombre}: ${DB.PIEZAS[p].falta}.`, 'mal'); A.sonar('ui-error', 1, 250); // v0.99.350: se nota que está cerrado
   return true;
 }
@@ -9946,7 +9947,7 @@ function abrirFama() {
     const p = RNM.puntos(rn, k), sg = RNM.siguiente(p), e = rn.enc[k], nv = RNM.nivelDe(p);
     return `<div class="fama-fila${k === aqui ? ' aqui' : ''}"><div class="fama-cab"><b>${nombreComarca(k)}</b>${k === aqui ? '<small>estás aquí</small>' : ''}<span class="fama-nv n${nv}">${RNM.nombreNivel(p)}</span></div>
       <div class="fama-pts">${RNM.NIVELES.slice(1).map((_, i) => `<i><u style="width:${i < nv ? 100 : i === nv ? Math.round((sg?.avance ?? 1) * 100) : 0}%"></u></i>`).join('')}</div>
-      <div class="fama-ch"><span title="Lo que te rebajan sus mercaderes"><img src="${IC.urlIcono('moneda') ?? ''}" alt="">−${Math.round(RNM.descuento(p) * 100)} % en tiendas</span><span title="Lo que te dan de más sus sucesos"><img src="${IC.urlIcono('cofre') ?? ''}" alt="">+${Math.round((RNM.multPremio(p) - 1) * 100)} % en premios</span><small>${sg ? `Faltan ${sg.falta} para ${sg.nombre.toLowerCase()}` : 'Fama máxima'}</small></div>
+      <div class="fama-ch"><span title="Lo que te rebajan sus mercaderes"><img src="${IC.urlIcono('moneda') ?? ''}" alt="">${RNM.descuento(p) > 0.004 ? '−' : ''}${Math.round(RNM.descuento(p) * 100)} % en tiendas</span><span title="Lo que te dan de más sus sucesos"><img src="${IC.urlIcono('cofre') ?? ''}" alt="">${RNM.multPremio(p) > 1.004 ? '+' : ''}${Math.round((RNM.multPremio(p) - 1) * 100)} % en premios</span><small>${sg ? `Faltan ${sg.falta} para ${sg.nombre.toLowerCase()}` : 'Fama máxima'}</small></div>
       ${e ? `<div class="fama-enc">Encargo: ${RNM.textoEncargo(e)} · ${e.oro} de oro</div>` : nv < RNM.NIVEL_ENCARGOS ? `<small class="nota">Con fama «${RNM.NIVELES[RNM.NIVEL_ENCARGOS].nombre}» su gente te pedirá encargos.</small>` : ''}</div>`;
   };
   const ll = (Object.keys(LL.LLAVES).map(Number) as LL.ZonaLl[]).filter((z) => LL.cuantas(estado.llaves, z) > 0).map((z) => `${LL.LLAVES[z].nombre} ×${LL.cuantas(estado.llaves, z)}`);
