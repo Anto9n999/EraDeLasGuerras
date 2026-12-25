@@ -18,9 +18,9 @@ vapor y engranajes, y que el máximo de música sea propia. Las `cancion-*` NO u
 4. **Revisar** sin sonido: `python3 cantar.py revisa` (tónicas en su sitio, saltos, registro, notas fuera del acorde, choques, huecos). Letra con notas: `cantar.py letra clave`.
 5. **Tocar**: clonar VSCO 2 CE (rama principal, sin historial), `python3 banco.py VSCO indice.json` (una vez, 30 s) y `python3 cantar.py toca VSCO indice.json CARPETA clave` (1-3 min).
    Solo hace falta numpy; `ffmpeg` para medir y pasar a mp3.
-6. **Medir**, porque no se puede oír: `medir.py sonido`, `equilibrio` (la melodía debe quedar por encima de todo lo demás en casi todas las secciones), `parecido`, `dibujo`.
+6. **Medir**, porque no se puede oír: `medir.py sonido`, `equilibrio` (la melodía debe quedar por encima de todo lo demás en casi todas las secciones), `parecido`, `chasquidos`, `dibujo`.
 7. **Publicar**: `python3 cantar.py mp3 CARPETA ../../public/musica clave`; apuntar lo que diga en `FUERTE` y `TONO`, ponerla en su momento (`CALMA_ERA`, `BATALLA`, `MAR`, `FIESTA`, `ESCENAS`) y en `SALA`.
-- No cambiar de tono dentro de una pieza (las notas de los menús siguen a `TONO`).
+- Si una pieza cambia de tono a mitad, apuntarlo en `cambia` (DATOS) y en `TRAMOS_TONO` de `src/juego/musica.ts`: las notas de los menús lo siguen.
 - Máquinas (síntesis en `orquesta.py`): `piston` (bombo), `escape`/`escape_l` (platos y caja), `engrane_a`/`engrane_b` (semicorcheas), `muelle`, `vapor`; afinadas: `tubo`, `yunquet`, `caliope`.
 - No repetir combinación:
 
@@ -33,5 +33,19 @@ vapor y engranajes, y que el máximo de música sea propia. Las `cancion-*` NO u
 | puerto | 4/4 con clave | 178 | la menor / do mayor | flauta, trompeta, piano, congas | baile de muelle |
 | horda | 5/4 | 150 | re frigio | trombones, chelos, tambores, violín | tensión |
 | boda | 3/4 | 172 | sol mayor / mi menor | violines, oboe, clarinete, arpa y campanillas | vals de boda |
+| corte | 3/4 con hemiolas | 141 | fa mayor, sube a sol | flautas de pico, clave, bastón de cuerdas, tictac | chacona de palacio |
+| lamento | 3/2 | 49 (blanca) | do sostenido menor, acaba en mi mayor | coro con letra, violín solo, arpa, campana | despedida |
+| mazmorra | 10/8 (3+3+2+2) | 104 | sol menor con quinta rebajada | bajo y fagot, clarinete, trompeta con sordina, susurros | explorar con peligro |
+| mercado | 9/8 (2+2+2+3) | 143 | la frigio mayor / fa mayor, sube a sol | oboe, trompeta contra clarinete, cítara, darbuka | regateo |
+| tribal | 12/8 | 106 | si menor pentatónico | voz y coro, ocarina, balafón, mbira, didyeridú | fuego de campamento |
+| eter | 4/4 columpiado | 92 | mi bemol lidio, saltos de tercera | voz de mujer, piano eléctrico con eco, vibráfono, bajo de tubo | viaje por el éter |
+| hielo | 6/8 lento | 60 | fa sostenido menor, sube un tono | niños en canon, campanillas, salterio de arco, arpa | nevada |
 
-Aún con música ajena y sin canción propia: `corte` (castillos y bodas de historia), `lamento` (templos, criptas, finales tristes), `noche` (mazmorras), `mercado` (almacenes) y las de historias.
+# Segunda tanda: `estudio.py` y `cantor.py`
+Las 7 primeras (con `Cancion`) se quedan como están. Las nuevas usan `Obra`, que se escribe igual pero se toca mejor. Lo que faltaba en las primeras y ya tiene:
+- **Frase**: cada verso crece hasta su cima y se recoge, respira al final, desliza entre notas ligadas; `adorno=1|2` añade notas de paso y apoyaturas al repetir.
+- **Tiempo**: deriva común de toda la banda, `micro` (cada percusión, su sitio), notas fantasma (`g`), remate al acabar cada sección, `rubato`.
+- **Forma**: `sitio(..., dB)` da a cada sección su nivel (y `arm=`, `perc=`… retoques); `mueve` y `C.sube(acordes, n)` para subir de tono.
+- **Mezcla**: distancia por instrumento, graves en el centro, el acompañamiento se aparta cuando canta la melodía (`aparta`), eco a compás (`eco`), `bombeo` y tope de picos.
+- **Voces con letra** (`entona`): el sintetizador `cantor.py` canta las sílabas de verdad (vocales, consonantes, deslizamientos, temblor tardío); `susurro=1` para susurros. Son sintéticas: mejor en grupo que a solas.
+- Muestras nuevas: VCSL (CC0, https://github.com/sgossner/VCSL): `python3 banco.py VSCO indice.json VCSL` las añade al índice.

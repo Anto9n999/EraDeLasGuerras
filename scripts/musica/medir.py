@@ -2,6 +2,7 @@
   python3 medir.py sonido archivo.wav|mp3 ...            sonoridad, pico, silencios, reparto de graves y agudos, crecimiento, final
   python3 medir.py equilibrio CARPETA_WAV clave ...      melodia frente a acompanamiento, seccion a seccion (usa clave-pistas.npz)
   python3 medir.py parecido CARPETA_MP3                  cuanto se parecen entre si las canciones y las era-* (partitura y sonido)
+  python3 medir.py chasquidos archivo.wav ...            saltos bruscos de una muestra a otra (golpes digitales)
   python3 medir.py dibujo archivo salida.png             espectrograma (necesita Pillow)"""
 import sys, os, re, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -59,4 +60,7 @@ def dibujo(p, sal):
     from PIL import Image
     x = abre(p); S = 20*np.log10(espectro(x, 2048, max(512, len(x)//1600))+1e-6); f = np.fft.rfftfreq(2048, 1/SR); y = np.geomspace(45, 10500, 420); G = np.stack([S[:, min(len(f)-1, int(round(v*2048/SR)))] for v in y[::-1]]); m = G.max(); G = np.clip((G-m+72)/72, 0, 1)
     Image.fromarray((np.stack([np.clip(G*2.2-.4, 0, 1), np.clip(G*1.6-.7, 0, 1)*.9+G*.15, np.clip(.25+G*.5-G**3*.7, 0, 1)*(G > .02)], 2)*255).astype(np.uint8)).save(sal)
-if __name__ == '__main__': o = sys.argv[1]; {'sonido': lambda: sonido(sys.argv[2:]), 'equilibrio': lambda: equilibrio(sys.argv[2], sys.argv[3:]), 'parecido': lambda: parecido(sys.argv[2]), 'dibujo': lambda: dibujo(*sys.argv[2:4])}[o]()
+def chasquidos(ps):
+    for p in ps:
+        x = abre(p, 44100); d = np.abs(np.diff(x, 3)); n = len(d)//64; m = d[:n*64].reshape(n, 64); r = m.max(1)/(np.convolve(m.mean(1), np.ones(21)/21, 'same')+1e-5); k = np.nonzero((r > 40) & (m.max(1) > .03))[0]; print(os.path.basename(p), 'sospechas', len(k), [round(float(i*64/44100), 2) for i in k[:12]])
+if __name__ == '__main__': o = sys.argv[1]; {'chasquidos': lambda: chasquidos(sys.argv[2:]), 'sonido': lambda: sonido(sys.argv[2:]), 'equilibrio': lambda: equilibrio(sys.argv[2], sys.argv[3:]), 'parecido': lambda: parecido(sys.argv[2]), 'dibujo': lambda: dibujo(*sys.argv[2:4])}[o]()
