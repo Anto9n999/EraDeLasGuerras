@@ -68,3 +68,22 @@ describe('v0.99.438 la Reina no se muere cada año', () => {
     expect(f.gente.map((q) => q.oficio)).toEqual(['relojera', 'maestro', 'Reina']); expect(F.bonoOficios(f).prod).toBeCloseTo(0.012);
   });
 });
+
+describe('v0.99.483 los hijos del Rey en el árbol son los de verdad', () => {
+  const d = { nombre: 'Aldric I', dinastia: 'Escama', esposa: { nombre: 'Lía', titulo: 'del Pueblo' } };
+  it('no se inventa herederos: con la Reina casada, el tiempo no le da hijos', () => {
+    const f = F.nuevasFamilias(); F.sincronizarRey(f, d);
+    for (let i = 0; i < 40; i++) F.tick(f, F.AÑO_S, 60, 90, true, Math.random);
+    expect(F.herederos(f)).toHaveLength(0);
+  });
+  it('entran una vez, crecen, no mueren ni se casan solos, y heredan', () => {
+    const f = F.nuevasFamilias(), rey = F.sincronizarRey(f, d), h = [{ id: 1, nombre: 'Edric', mujer: false, madreNombre: 'Lía', crecido: 0.5 }, { id: 2, nombre: 'Mara', mujer: true, madreNombre: 'Otra', crecido: 1 }];
+    f.gente.push({ id: 500, nombre: 'Falso', familia: 'Escama', sexo: 'm', edad: 3, oficio: 'herrero', vivo: true, fama: 0, realeza: true, padres: [rey.id, rey.pareja!] });
+    F.sincronizarHijos(f, h); F.sincronizarHijos(f, h);
+    expect(F.herederos(f).map((p) => [p.nombre, p.edad, p.oficio])).toEqual([['Edric', 9, 'Príncipe'], ['Mara', 18, 'Princesa']]);
+    h[0].crecido = 1; for (let i = 0; i < 200; i++) { F.tick(f, F.AÑO_S, 60, 60, true, Math.random); F.sincronizarHijos(f, h); }
+    const e = F.herederos(f); expect(e).toHaveLength(2); expect(e.every((p) => p.edad === F.EDAD_HIJO && !p.pareja)).toBe(true); expect(F.arbolReal(f).n).toBe(4);
+    const n = F.reyMuere(f, 'Edric I', Math.random, 1)!; expect(n.hijo).toBe(1); expect(n.esRey).toBe(true);
+    F.sincronizarHijos(f, [h[1]]); expect(f.gente.filter((p) => p.hijo !== undefined)).toHaveLength(2); expect(F.arbolReal(f).gen).toBe(2);
+  });
+});
