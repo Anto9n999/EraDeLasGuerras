@@ -663,3 +663,4 @@ body.ci #guia > .cab > .bal-av { flex: none; white-space: nowrap; }
 #ci-rec .ci-r > i { left: 2px; right: 2px; bottom: 1px; height: 5px; background: #1a100a; box-shadow: inset 0 0 0 1px #7a5a34; }
 #ci-rec .ci-r > i > i { margin: 1px; height: 3px; max-width: calc(100% - 2px); background: #7fc04a; } #ci-rec .ci-r.lleno > i > i { background: #ff7a3a; }
 @media (max-width: 760px) { #ci-rec .ci-r .ci-max { font-size: 10px; } }
+@media (min-width: 761px) and (max-width: 1300px) { #ci-rec { gap: 2px; } #ci-rec .ci-r { padding: 0 3px 0 2px !important; gap: 3px !important; } #ci-rec .ci-r:has(> i) { padding-bottom: 5px !important; } #ci-rec .ci-r b { font-size: 14px; } #ci-rec .ci-r .ci-max { font-size: 10px; } #ci-rec .ci-r > img { width: 20px; height: 20px; } }
