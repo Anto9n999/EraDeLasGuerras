@@ -1,0 +1,21 @@
+"""DORMI, REGNUM (Duerme, reino) — la ronda de noche pasa por la muralla y va diciendo en voz baja que todo está en su sitio.
+Nana de tres tiempos lentos. La melodía la llevan una flauta dulce y un vibráfono; el coro apenas respira debajo.
+
+CANTILENA                          NANA
+Dormi, regnum, dormi, mare;        Duerme, reino; duerme, mar;
+luna servat portas.                la luna guarda las puertas.
+Draco iacet super nummos           El dragón está echado sobre sus monedas
+et in somnis ridet.                y en sueños se ríe.
+"""
+from estudio import Obra, Seccion
+DATOS = dict(clave='nana', titulo='Dormi, regnum', compas='3/4 muy lento', modo='re bemol mayor', tono=1, forma='campanillas, nana, el pensamiento (chelo en si bemol menor), nana con el coro debajo, campanillas', animo='noche en calma', solistas='flauta dulce y vibráfono, chelos, campanillas de mano, coro muy bajo')
+def cancion():
+    C = Obra('nana', DATOS['titulo'], 6, 144, (0,), sala=2.8, semilla=267, deriva=.014, rubato=2.4, aparta=1.5, balance={'seg': -8, 'arm': -8, 'bajo': -10, 'perc': -20, 'fx': -13}, eq=[(480, -4, 1), ('a', 3000, 2.5)], eco={'vibra': (4, .22, 2)}); C.escala = {1, 3, 5, 6, 8, 10, 0}
+    N = Seccion(C, [('*dor-mi *reg-num *dor-mi *ma-re', 'ab4:4 f4:2 | bb4:4 ab4:2 | db5:4 c5:2 | bb4:4 ab4:2 |'), ('*lu-na *ser-vat *por-tas', 'f4:4 ab4:2 | gb4:4 f4:2 | eb4:4 ab4:2 | ~ab4:4 r:2 |'), ('*dra-co *ia-cet *su-per *num-mos', 'ab4:4 f4:2 | bb4:4 ab4:2 | eb5:4 db5:2 | c5:4 bb4:2 |'), ('et in *som-nis *ri-det', 'db5:4 bb4:2 | ab4:4 f4:2 | eb4:5 db4 | ~db4:5 r |')], 'Db | Gb | Bbm | Gb | Bbm | Gb | Ab | Ab | Db | Gb | Ebm | Ab | Gb | Db/F | Ab | Db')
+    def cuna(a, c, f, hasta=None): C.arpegio('arpa_f', '0 . 1 2 3 .|0 . 2 1 2 .', a, c, f, n=4, lo=44, hi=72, centro=57, largo=4, hasta=hasta)
+    c = 0; a = C.sitio(c, 'Db | Gb | Db | Ab', 'campanillas', -4); C.linea('f5:4 ab5:2 | bb5:4 ab5:2 | f5:4 db5:2 | eb5:6', c, 'chimes', .6, 'mel'); cuna(a, c, .5); C.tiempo(c, c+2, .9, 1)
+    c = 4; a = C.sitio(c, N.ac, 'nana', -2); C.canta(N, c, 'dulce_t', 0, .7, art='l', desde=0, hasta=7) ; C.canta(N, c, 'dulce_t', 0, .7, art='l', desde=8, hasta=14); C.canta(N, c, 'vibra', 0, .78); cuna(a, c, .5); C.colchon(['violas', 'violas'], a, c, .28, n=2, lo=54, hi=68, centro=60, desde=4); C.linea('r:6 | r:6 | r:6 | r:6 | r:6 | r:6 | r:6 | c6:2 ab5:4 | r:6 | r:6 | r:6 | r:6 | r:6 | r:6 | r:6 | f5:2 ab5:4', c, 'chimes', .45, 'fx'); C.bajo('bajo', 'R:6', a, c, .35, lo=31, desde=8); C.tiempo(c+14, c+16, .96, .86)
+    c = 20; a = C.sitio(c, 'Bbm | Fm | Gb | Db | Ebm | Bbm | Gb | Ab', 'el pensamiento', -2); C.linea('f4:4 db4:2 | c4:3 eb4 ab4:2 | bb4:4 gb4:2 | f4:6 | gb4:4 bb4:2 | db5:4 bb4:2 | ab4:2 gb4:2 bb4:2 | ab4:6', c, 'chelos', .7, 'mel', art='l'); C.arpegio('arpa_f', '0 1 2 3 2 1', a, c, .5, n=4, lo=44, hi=72, centro=58, largo=4); C.colchon(['violas', 'violines'], a, c, .3, n=2, lo=57, hi=72, centro=64); C.bajo('bajo', 'R:6', a, c, .4, lo=31); C.linea('r:6 | r:3 ab5 c6:2 | r:6 | r:3 ab5 f5:2 | r:6 | r:3 f5 bb5:2 | r:6 | r:2 c6:2 eb6:2', c, 'vibra', .45, 'seg'); C.tiempo(c+6, c+8, 1, .88)
+    c = 28; a = C.sitio(c, N.ac, 'nana con el coro debajo', -1); C.canta(N, c, 'dulce_t', 0, .7, art='l', desde=0, hasta=7); C.canta(N, c, 'dulce_t', 0, .7, art='l', desde=8, hasta=14); C.canta(N, c, 'vibra', 0, .78); C.entona(N, c, 9, 1.05, -1, .45, 'seg', d=.85, temblor=.5); cuna(a, c, .5); C.colchon(['violas', 'violas'], a, c, .3, n=2, lo=54, hi=68, centro=60); C.bajo('bajo', 'R:6', a, c, .4, lo=31); C.linea('f5:6 | db5:6 | f5:6 | gb5:6 | db5:6 | bb4:6 | c5:6 | eb5:6 | f5:6 | gb5:6 | gb5:6 | eb5:6 | db5:6 | db5:6 | c5:6 | db5:6', c, 'violines', .35, 'seg', art='l'); C.linea('r:6 | r:6 | r:6 | r:6 | r:6 | r:6 | r:6 | c6:2 eb6:4 | r:6 | r:6 | r:6 | r:6 | r:6 | r:6 | r:6 | f5:2 ab5:4', c, 'chimes', .45, 'fx'); C.tiempo(c+14, c+16, .95, .82)
+    c = 44; a = C.sitio(c, 'Db | Gb | Db | Db', 'campanillas', -5); C.linea('f5:4 ab5:2 | bb5:4 ab5:2 | db5:6 | r:6', c, 'chimes', .55, 'mel'); cuna(a, c, .45, 2); C.linea('db3 ab3 db4 f4:3 | r:6', c+2, 'arpa_f', .45, 'arm'); C.linea('ab4:4 f4:2 | bb4:4 ab4:2 | db5:6 | r:6', c, 'vibra', .4, 'mel'); C.tiempo(c, c+3, .88, .7); C.tiempo(c+3, c+4, .7)
+    return C, [N]

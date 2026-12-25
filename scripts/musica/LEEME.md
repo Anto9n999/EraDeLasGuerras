@@ -45,6 +45,7 @@ vapor y engranajes, y que el máximo de música sea propia. Las `cancion-*` NO u
 | juglar | 11/8 (2+2+3+2+2) | 198 | mi menor / sol mayor, acaba en mi mayor | violín, flautín, xilófono, fagot, darbuka | danza loca |
 | explora | 4/4 a paso de marcha | 102 | mi mayor, el valle en sol mayor | trompa, violines, flautas dulces, ocarina | camino abierto |
 | amor | 2/4 de habanera | 59 | do menor / do mayor | violín y clarinete a dúo, salterio, chelos pellizcados | cortejo en el jardín |
+| nana | 3/4 muy lento | 72 | re bemol mayor | flauta dulce y vibráfono, chelos, campanillas, coro muy bajo | noche en calma |
 
 # Segunda tanda: `estudio.py` y `cantor.py`
 Las 7 primeras (con `Cancion`) se quedan como están. Las nuevas usan `Obra`, que se escribe igual pero se toca mejor. Lo que faltaba en las primeras y ya tiene:
