@@ -12,7 +12,7 @@ export type TipoVagonPolar = 'mercancias' | 'cisterna' | 'colonos' | 'blindado' 
 export interface DefVagonPolar { nombre: string; desc: string; peso: number; coste: Coste; mat: Materiales }
 export const VAGONES_POLARES: Record<TipoVagonPolar, DefVagonPolar> = {
   mercancias: { nombre: 'Vagón de mercancías polar', desc: 'Caja cerrada con calefacción: en cada viaje recoge lo que han sacado tus colonias (hasta 20 materiales por vagón) y te lo trae solo.', peso: 1, coste: { madera: 200, hierro: 120 }, mat: { petroleo: 1 } },
-  cisterna: { nombre: 'Cisterna de petróleo', desc: 'Si tienes la colonia del Trono del Mamut, cada viaje trae 2 de petróleo de dinosaurio más.', peso: 1.3, coste: { hierro: 200, carbon: 80 }, mat: { petroleo: 2 } },
+  cisterna: { nombre: 'Cisterna de petróleo', desc: 'Si tienes la colonia de los Clanes del Mamut, cada viaje trae 2 de petróleo de dinosaurio más.', peso: 1.3, coste: { hierro: 200, carbon: 80 }, mat: { petroleo: 2 } },
   colonos: { nombre: 'Coche de colonos', desc: 'Lleva gente a las colonias: cada coche las hace sacar materiales un 25 % más deprisa (hasta 3 coches).', peso: 0.7, coste: { madera: 200, comida: 300, oro: 200 }, mat: { lana_mamut: 2 } },
   blindado: { nombre: 'Vagón blindado polar', desc: 'Planchas y aspilleras: las fieras y bandidos del hielo asaltan mucho menos el tren y casi nunca se llevan nada.', peso: 2.2, coste: { hierro: 300, acero: 100 }, mat: { petroleo: 1 } },
   artillado: { nombre: 'Vagón artillado', desc: 'Torreta de cañones de vapor: cuando el Rey llega en tren, barre a los enemigos cercanos (fuego de cobertura) y ayuda a rechazar asaltos.', peso: 1.8, coste: { hierro: 250, acero: 120, carbon: 100 }, mat: { petroleo: 2 } },

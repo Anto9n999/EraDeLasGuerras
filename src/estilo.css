@@ -1129,7 +1129,7 @@ details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
 .dios .tipo { font-size: 11px; color: #2a127d; }
 .dios .favor { position: relative; height: 12px; background: #f3eee3; border-radius: 6px; overflow: hidden; }
 .dios .favor i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff5a3a, #ffd040 40%, #7aff8a); }
-.dios .favor span { position: relative; font-size: 10px; line-height: 12px; color: #4d3219; text-shadow: 0 0 2px #000; }
+.dios .favor span { position: relative; display: block; font-size: 10px; line-height: 12px; color: #4d3219; text-shadow: 0 0 2px #fff6e0; }
 .dios .ef { color: #127d12; } .dios.castiga .ef { color: #7d2012; } .dios.neutral .ef { color: #4d3219; }
 .dios .rit { color: #75551a; } .dios .ira { color: #7d3512; font-size: 11px; } .dios .por { font-size: 11px; color: #47335c; }
 .dios .lore { font-size: 11px; color: #3f2f60; text-align: left; } .dios .lore summary { cursor: pointer; color: #2a127d; }

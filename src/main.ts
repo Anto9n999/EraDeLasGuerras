@@ -8249,6 +8249,7 @@ function encargo(tipo: DR.TipoEncargo, n = 1) {
 }
 let cofresMapa: DR.CofreMapa[] = [], sigCofre = 1;
 function soltarCofre(x: number, y: number, rareza: DR.Rareza, origen: string) {
+  rareza = DR.rarezaValida(rareza); // E100: una rareza que no existe rompía el dibujo y el premio
   cofresMapa.push({ id: sigCofre++, x, y, rareza, hasta: RLJ.ahora() + DR.DURA_COFRE, origen });
   JG.anillo(x, y, DR.COLOR_RAREZA[rareza], 2.5, 0.6); JG.estallido(x, y - 0.5, 18, [DR.COLOR_RAREZA[rareza], '#fff3c4'], 5, { g: 6, vida: 0.8, t: 0.18, arriba: 2 });
   JG.flotar(x, y - 1.8, `¡Cofre ${DR.NOMBRE_RAREZA[rareza]}!`, DR.COLOR_RAREZA[rareza]);
@@ -8983,7 +8984,8 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     }
     case 'z5amuleto': { const id = el.dataset.v!, m = Z5.mineral(id); if (!m) break; const no = Z5.fabricarAmuleto(estado.z5, id, eco.rec.oro); if (no) { avisar(no, 'mal'); break; }
-      eco.rec.oro -= Z5.COSTE_AMULETO(m).oro; A.sonar('victoria', 0.7); avisar(`💎 Amuleto de ${m.nombre}: +${Z5.BONO_AMULETO[m.rareza]} % ${m.stat}.`, 'bien'); firmaPanel = ''; guardar(); break; }
+      eco.rec.oro -= Z5.COSTE_AMULETO(m).oro; A.sonar('victoria', 0.7); avisar(`💎 Amuleto de ${m.nombre}: +${Z5.BONO_AMULETO[m.rareza]} % de ${Z5.NOMBRE_STAT[m.stat]}.`, 'bien'); firmaPanel = ''; guardar(); break; }
+    case 'z5quitar': { const m = Z5.mineral(el.dataset.v!); if (m && confirm(`¿Quitarte el amuleto de ${m.nombre}? Se rompe y no recuperas el mineral.`) && Z5.quitarAmuleto(estado.z5, m.id)) { avisar(`Te quitas el amuleto de ${m.nombre}: hay sitio para otro.`); firmaPanel = ''; guardar(); } break; }
     case 'z5estatua': { const id = el.dataset.v!, no = Z5.levantarEstatua(estado.z5, id); if (no) { avisar(no, 'mal'); break; }
       A.sonar('victoria', 0.9); avisar(`🗿 ¡Levantas la ${Z5.ESTATUAS.find((e) => e.id === id)!.nombre}! Su bono es permanente.`, 'bien'); firmaPanel = ''; guardar(); break; }
     case 'z5pesado': { const no = motivoPesado(); if (no) { avisar(no, 'mal'); break; }
@@ -9109,7 +9111,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'arboles': if (b?.tipo === 'aserradero') { b.arboles ??= []; elegirCampos(b.id); } break;
     case 'brotes': if (b?.arboles) plantarVacias(b); break;
     case 'vivero': if (b && b.tipo === 'aserradero' && !b.vivero && E.puedePagar(estado.eco, BQ.COSTE_VIVERO)) { E.pagar(estado.eco, BQ.COSTE_VIVERO); b.vivero = true; A.sonar('terminado', 0.5, 200); avisar('🌱 Vivero plantado: el guardabosques replantará el bosque de alrededor.', 'bien'); firmaPanel = ''; guardar(); } break; // v0.99.181
-    case 'panteon': if (b && b.tipo === 'santuario_norte') { const id = el.dataset.p as RH.IdHielo; if (estado.hielo.capitales.includes(id)) { b.sant = { panteon: id }; A.sonar('terminado', 0.5, 200); avisar(`✶ El santuario honra ahora a ${PN.PANTEONES[id].nombre}.`, 'bien'); firmaPanel = ''; guardar(); } } break; // v0.99.166
+    case 'panteon': if (b && b.tipo === 'santuario_norte') { const id = el.dataset.p as RH.IdHielo; if (estado.hielo.capitales.includes(id)) { b.sant = { panteon: id }; A.sonar('terminado', 0.5, 200); avisar(`✶ El santuario honra ahora ${`a ${PN.PANTEONES[id].nombre}`.replace(/^a El /, 'al ').replace(/^a L/, 'a l')}.`, 'bien'); firmaPanel = ''; guardar(); } } break; // v0.99.166
     case 'modulo': if (b && MOD.esModular(b.tipo) && b.obra <= 0) anadirModulo(b, el.dataset.m as MOD.IdModulo); break; // v0.99.164
     case 'rotar':
       if (b) {
@@ -9718,7 +9720,7 @@ const nombreComarca = (k: string) => ZN.nombreZona(k);
 function famaComarca(x: number, y: number, n: number) {
   if (enInicio || !estado.ciudad || n <= 0) return;
   const k = RNM.comarcaDe(x, y), sube = RNM.sumar(estado.renombre, k, n);
-  if (sube !== null) { A.sonar('victoria', 0.6); avisar(`Tu fama en ${nombreComarca(k)} sube: ahora eres ${RNM.NIVELES[sube].nombre.toLowerCase()}.${sube === RNM.NIVEL_ENCARGOS ? ' Su gente empezará a pedirte encargos.' : ''}`, 'bien'); }
+  if (sube !== null) { A.sonar('victoria', 0.6); avisar(`Tu fama en la ${nombreComarca(k)} sube: ahora eres ${RNM.NIVELES[sube].nombre.toLowerCase()}.${sube === RNM.NIVEL_ENCARGOS ? ' Su gente empezará a pedirte encargos.' : ''}`, 'bien'); }
 }
 function bajasComarca(n: number) {
   if (n <= 0 || enInicio || enCueva) return;
@@ -9727,7 +9729,7 @@ function bajasComarca(n: number) {
 }
 function cumplirEncargo(k: string, e: RNM.Encargo) {
   estado.eco.rec.oro += e.oro; A.sonar('victoria', 0.8);
-  avisar(`Encargo de ${nombreComarca(k)} cumplido: ${e.oro} de oro y la gente te lo agradece.`, 'bien');
+  avisar(`Encargo de la ${nombreComarca(k)} cumplido: ${e.oro} de oro y la gente te lo agradece.`, 'bien');
   JG.flotar(estado.rey.x, estado.rey.y - 1.6, `+${e.oro} oro`, '#ffe070');
   famaComarca(estado.rey.x, estado.rey.y, e.fama); guardar();
 }
@@ -9737,13 +9739,13 @@ function tickRenombre() {
   const r = estado.rey, rn = estado.renombre, k = RNM.comarcaDe(r.x, r.y);
   if (rn.ultima !== k) { // al entrar en una comarca sale su nombre y tu fama allí
     const nueva = rn.ultima !== undefined; rn.ultima = k;
-    if (nueva) avisar(`Entras en ${nombreComarca(k)}. Tu fama aquí: ${RNM.nombreNivel(RNM.puntos(rn, k)).toLowerCase()}.`, '');
+    if (nueva) avisar(`Entras en la ${nombreComarca(k)}. Tu fama aquí: ${RNM.nombreNivel(RNM.puntos(rn, k)).toLowerCase()}.`, '');
   }
   const e = RNM.nuevoEncargo(rn, k, E.eraDe(estado.eco), Math.random, () => {
     for (let i = 0; i < 30; i++) { const p = puntoLejano(40 + Math.random() * 60); if (p && RNM.comarcaDe(p[0], p[1]) === k) return p; }
     return null;
   });
-  if (e) { A.sonar('ui-confirmar', 0.7); avisar(`La gente de ${nombreComarca(k)} te pide un encargo: ${RNM.textoEncargo(e).toLowerCase()}. Recompensa: ${e.oro} de oro.`, 'bien'); }
+  if (e) { A.sonar('ui-confirmar', 0.7); avisar(`La gente de la ${nombreComarca(k)} te pide un encargo: ${RNM.textoEncargo(e).toLowerCase()}. Recompensa: ${e.oro} de oro.`, 'bien'); }
   const v = RNM.pasar(rn, k, r.x, r.y); if (v) cumplirEncargo(k, v);
 }
 function dibujarEncargoComarca() {
@@ -12488,10 +12490,11 @@ function dibujarAntiguo(y: Z4.Yacimiento) {
 }
 function tallerAmuletosHtml(): string { // v0.99.313: amuletos y estatuas con los minerales de las cuevas de la Z5
   const z = estado.z5, bz = Z5.bonosZ5(z), pct = (n: number) => `+${Math.round(n * 100)} %`;
-  const tengo = Z5.MINERALES.filter((m) => (z.minerales[m.id] ?? 0) > 0);
+  const tengo = Z5.MINERALES.filter((m) => (z.minerales[m.id] ?? 0) > 0 || z.amuletos.includes(m.id));
   const resumen = Z5.ESTADISTICAS.filter((k) => bz[k] > 0).map((k) => `${Z5.NOMBRE_STAT[k]} ${pct(bz[k])}`).join(' · ') || 'ninguno todavía';
-  const am = tengo.map((m) => { const c = Z5.COSTE_AMULETO(m), puesto = z.amuletos.includes(m.id); return `<div class="fila"><span>${esc(m.nombre)} ×${z.minerales[m.id]} (${Z5.NOMBRE_STAT[m.stat]})</span> ${puesto ? '<b>✔ puesto</b>' : `<button class="mini" data-acc="z5amuleto" data-v="${m.id}">Amuleto (${c.mineral} min. + ${c.oro} oro)</button>`}</div>`; }).join('');
-  const es = Z5.ESTATUAS.filter((e) => (z.minerales[e.mineral] ?? 0) > 0 || z.estatuas[e.id]).map((e) => `<div class="fila"><span>${esc(e.nombre)} (${Z5.NOMBRE_STAT[e.efecto]} ${pct(e.bono)})</span> ${z.estatuas[e.id] ? '<b>✔ en pie</b>' : `<button class="mini" data-acc="z5estatua" data-v="${e.id}">Levantar (${e.cantidad} min.)</button>`}</div>`).join('');
+  const lleno = z.amuletos.length >= Z5.MAX_AMULETOS;
+  const am = tengo.map((m) => { const c = Z5.COSTE_AMULETO(m), puesto = z.amuletos.includes(m.id); return `<div class="fila"><span>${esc(m.nombre)} ×${z.minerales[m.id] ?? 0} (${Z5.NOMBRE_STAT[m.stat]})</span> ${puesto ? `<b>✔ puesto</b> <button class="mini" data-acc="z5quitar" data-v="${m.id}">Quitar</button>` : `<button class="mini" data-acc="z5amuleto" data-v="${m.id}" ${lleno || z.minerales[m.id] < c.mineral ? 'disabled' : ''}>Amuleto (${c.mineral} minerales y ${c.oro} oro)</button>`}</div>`; }).join('');
+  const es = Z5.ESTATUAS.filter((e) => (z.minerales[e.mineral] ?? 0) > 0 || z.estatuas[e.id]).map((e) => `<div class="fila"><span>${esc(e.nombre)} (${Z5.NOMBRE_STAT[e.efecto]} ${pct(e.bono)})</span> ${z.estatuas[e.id] ? '<b>✔ en pie</b>' : `<button class="mini" data-acc="z5estatua" data-v="${e.id}" ${(z.minerales[e.mineral] ?? 0) < e.cantidad ? 'disabled' : ''}>Levantar (${e.cantidad} minerales)</button>`}</div>`).join('');
   return `<div class="dato">💎 <b>Amuletos</b> (${z.amuletos.length}/${Z5.MAX_AMULETOS}) y 🗿 <b>estatuas</b>: ${resumen}</div>${am || '<p class="sub">Pica filones en las cuevas del sur (E) para conseguir minerales.</p>'}${es ? '<h4>Estatuas</h4>' + es : ''}`;
 }
 /** lo que falta para el rompehielos pesado, la llave de la Z5 (v0.99.440: se consigue en la Z4) */
@@ -12652,7 +12655,7 @@ function puestoPosible() {
 /** E077: el puesto cabe casi en cualquier casilla del norte, así que solo se ofrece si no hay otra cosa que hacer aquí
  *  (antes tapaba las cuevas, las mazmorras, los minerales, los templos y los lugares de todo el continente helado). */
 const puestoLibre = () => puestoPosible() && !esposaCercaRey() && !temploCercaRey() && !tabernaLibreCerca() && !temploLibreCerca() && !salonCercaRey()
-  && !cuevaCercaRey() && !rarezaCerca() && !lugarCercaRey() && !mazmorraCercaRey() && !yacimientoCercaRey();
+  && !cuevaCercaRey() && !rarezaCerca() && !lugarCercaRey() && !mazmorraCercaRey() && !yacimientoCercaRey() && !RH.coloniaEn(estado.hielo, estado.rey.x, estado.rey.y); // E093: dentro de una colonia ya no hace frío
 function montarPuesto() {
   const r = estado.rey, z = estado.z4, eco = estado.eco;
   if (!IG.tienePara(eco, FP.COSTE_PUESTO.mat)) return avisar(`Hace falta ${IG.textoMat(FP.COSTE_PUESTO.mat)} (caza mamuts y morsas).`, 'mal');
@@ -12863,7 +12866,7 @@ function pintarEstacionPolar() {
   const t = trenPolar(), eco = estado.eco, d = RH.DEF_HIELO[col.reino];
   RH.producirColonia(col, RLJ.ahora(), multColTot(t) * multCaldera(col));
   const n = Object.values(col.alm).reduce((a, b) => a + (b ?? 0), 0);
-  let h = `<div class="dato">🏘 <b>Colonia del ${esc(d.nombre)}</b>: ${n ? `<b>${IG.textoMat(col.alm)}</b> esperando` : 'produciendo…'} <button class="bt mini" data-tp="recoger" ${n ? '' : 'disabled'}>Recoger</button></div>`;
+  let h = `<div class="dato">🏘 <b>Colonia ${esc(IM.deArticulo(d.nombre))}</b>: ${n ? `<b>${IG.textoMat(col.alm)}</b> esperando` : 'produciendo…'} <button class="bt mini" data-tp="recoger" ${n ? '' : 'disabled'}>Recoger</button></div>`;
   if (!trenPolarDisponible()) h += `<p class="sub">🚆 El tren del sur no funciona aquí: la vía se hiela y la caldera se apaga. Cuando se te rindan dos reinos del norte te enseñarán a hacer el tren polar.</p>`;
   else if (!t.loco) {
     const c = TPL.COSTE_LOCO_POLAR, ok = IG.tienePara(eco, c.mat) && E.puedePagar(eco, c.rec);
@@ -12963,7 +12966,7 @@ function fundarColoniaHielo() {
   IG.gastar(eco, c.mat);
   const col = RH.fundarColonia(estado.hielo, r.x, r.y, RLJ.ahora()), d = RH.DEF_HIELO[col.reino];
   A.sonar('construir'); A.sonar('victoria', 0.6); JG.confeti(r.x, r.y - 1, 80);
-  avisar(`🏘 ¡Colonia fundada en tierras del ${d.nombre}! Cada ${RH.PERIODO_COLONIA / 60} min saca 1 de cada uno de sus materiales (${RH.MAT_HIELO[col.reino].map((m) => IG.MATERIALES[m].icono + ' ' + IG.MATERIALES[m].nombre.toLowerCase()).join(', ')}) y los guarda (hasta ${RH.TOPE_COLONIA}). Ven a por ellos (E). Dentro de la colonia no hace frío.`, 'bien');
+  avisar(`🏘 ¡Colonia fundada en tierras ${IM.deArticulo(d.nombre)}! Cada ${RH.PERIODO_COLONIA / 60} min saca 1 de cada uno de sus materiales (${RH.MAT_HIELO[col.reino].map((m) => IG.MATERIALES[m].icono + ' ' + IG.MATERIALES[m].nombre.toLowerCase()).join(', ')}) y los guarda (hasta ${RH.TOPE_COLONIA}). Ven a por ellos (E). Dentro de la colonia no hace frío.`, 'bien');
   firmaPanel = ''; guardar();
 }
 function recogerColoniaHielo(col: RH.ColoniaHielo) {
@@ -13018,7 +13021,7 @@ function rotulosColonia(col: RH.ColoniaHielo) {
   if (cam.s >= 2) {
     RH.producirColonia(col, RLJ.ahora(), multColTot(estado.z4.trenPolar) * multCaldera(col));
     const n = Object.values(col.alm).reduce((a, b) => a + (b ?? 0), 0);
-    rotulo(`🏘 Colonia del ${d.nombre}`, x, y - (en3D() ? 34 : 40) * k, 12, '#ffe0a0');
+    rotulo(`🏘 Colonia ${IM.deArticulo(d.nombre)}`, x, y - (en3D() ? 34 : 40) * k, 12, '#ffe0a0');
     if (cam.s >= 6) rotulo(n ? `${n} materiales esperando (E)` : 'produciendo…', x, y + 12 * k, 10, n ? '#9fdc7a' : '#c8d0d8');
   }
 }
@@ -16021,7 +16024,7 @@ function revisarCartaHistoria() {
   p.visto = p.cap;
   const h = HIS.HISTORIAS[id];
   const cas = escenaCastilloActiva();
-  const obj = cap.obj.t === 'decidir' ? `⚖ Tendrás que decidir: «${cap.obj.a.texto}» o «${cap.obj.b.texto}».${cas ? ` Se decide en persona en ${cas.e.enCasa ? `${cas.sitio}, en ${cas.l.nombre}` : `${cas.e.sala} de ${cas.l.nombre}`} (sigue la flecha dorada); también puedes hacerlo por carta desde Imperios.` : ''}` : '🎯 ' + HIS.progreso(cap.obj, p, h.imperio, ctxHistoria()).texto;
+  const obj = cap.obj.t === 'decidir' ? `⚖ Tendrás que decidir: «${cap.obj.a.texto}» o «${cap.obj.b.texto}».${cas ? ` Se decide en persona en ${cas.e.enCasa ? `${cas.sitio}, en ${cas.l.nombre}` : `${cas.sitio} (${cas.e.sala})`} (sigue la flecha dorada); también puedes hacerlo por carta desde Imperios.` : ''}` : '🎯 ' + HIS.progreso(cap.obj, p, h.imperio, ctxHistoria()).texto;
   mostrarCartaHistoria(id, `${h.titulo} · Capítulo ${p.cap + 1} de ${h.caps.length}`, cap.titulo, cap.texto, obj);
 }
 /** Diario: capítulos ya jugados y decisiones tomadas. */
@@ -16086,7 +16089,7 @@ function panelHistorias() {
       : `<div class="dato">🎯 ${esc(pr.texto)} <b>${Math.round(pr.frac * 100)} %</b></div>`;
     const solo = (cap.obj.t === 'batalla' && cap.obj.solo) || cap.obj.t === 'estancia', cas = escenaCastilloActiva();
     const lejos = cas ? (castilloCercaRey() ? `<div class="nota"><button class="mini primario" data-his="castillo">${cas.e.enCasa ? '👑' : '🏰'} Entrar en ${esc(cas.sitio)}</button> Decide en persona: relación +${EC.REL_PRESENCIA} y hasta +3 más por las pistas que encuentres dentro.</div>`
-      : `<div class="nota">${cas.e.enCasa ? `👑 Esta decisión se toma en audiencia, en ${esc(cas.sitio)}: lleva al Rey a ${esc(cas.l.nombre)} (sigue la flecha dorada)` : `🏰 Esta decisión se toma en ${esc(cas.e.sala)}: ve con el Rey al castillo de ${esc(cas.l.nombre)} (sigue la flecha dorada)`} y pulsa E al llegar. Decidir en persona da más relación. Si no puedes ir, decide por carta con los botones de arriba.</div>`)
+      : `<div class="nota">${cas.e.enCasa ? `👑 Esta decisión se toma en audiencia, en ${esc(cas.sitio)}: lleva al Rey a ${esc(cas.l.nombre)} (sigue la flecha dorada)` : `🏰 Esta decisión se toma dentro de su castillo (${esc(cas.e.sala)}): ve con el Rey al castillo de ${esc(cas.l.nombre)} (sigue la flecha dorada)`} y pulsa E al llegar. Decidir en persona da más relación. Si no puedes ir, decide por carta con los botones de arriba.</div>`)
       : solo ? `<div class="nota">🗡 Ve SOLO con el Rey (sigue la flecha dorada): de incógnito, la guardia de la ciudad no te ataca. Si llevas soldados cerca, te descubren. Tu ciudad sigue funcionando sola mientras tanto.${tabernaActiva() ? (tabernaCercaRey() ? ` <button class="mini primario" data-his="taberna">🍺 Entrar en la taberna</button>` : ' 🍺 La flecha lleva a la taberna: entra (E) y encuéntrate con tu contacto para cumplir el capítulo al momento (o quédate en la ciudad el tiempo que pide).') : ''}</div>`
       : cap.obj.t === 'operacion' || cap.obj.t === 'asalto' ? `<div class="nota">🏰 Se juega desde tu ciudad: ${cap.obj.t === 'operacion' ? `paga la operación y espera el resultado; si falla, lo pierdes y puedes volver a intentarlo. Construir los edificios que ayudan sube la probabilidad. ${p.op === undefined ? (consejoCercaRey() ? '<button class="mini" data-his="consejo">🕵 Entrar en la sala del consejo</button>' : '🕵 O lleva al Rey a tu castillo y entra en la sala del consejo (E): leer los informes sube la probabilidad hasta un +15 %.') : ''}` : 'ten soldados, murallas, fosos y torres listos. Si llegan a saquearte, cuenta como golpe y lo vuelven a intentar.'}</div>`
       : cap.obj.t === 'batalla' || cap.obj.t === 'guarnicion'
@@ -16642,7 +16645,7 @@ function ambienteTopo() {
     if (TOPO.conquistada(estado.z5.topo, p.clave)) continue;
     const d = Math.hypot(p.x - r.x, p.y - r.y);
     if (!tregua && d < TOPO.radio(p) + 45) A.voz('tambor_topo', Math.max(0.15, 0.8 * (1 - d / (TOPO.radio(p) + 45))), 6500);
-    if (d < TOPO.radio(p) + 30 && !avisadoTopo.has(p.clave)) { avisadoTopo.add(p.clave); avisar(`${p.capital ? 'La' : 'Pueblo fortín:'} ${p.nombre}, del ${TOPO.NOMBRE}. ${tregua ? 'Hay tregua: puedes pasar.' : 'Tómalo por la fuerza o pulsa E junto a su muralla para pagar tributo.'}`); }
+    if (d < TOPO.radio(p) + 30 && !avisadoTopo.has(p.clave)) { avisadoTopo.add(p.clave); avisar(`${p.capital ? 'La' : 'Pueblo fortín:'} ${p.nombre}, del ${TOPO.NOMBRE}. ${tregua ? 'Hay tregua: puedes pasar.' : (p.capital ? 'Tómala' : 'Tómalo') + ' por la fuerza o pulsa E junto a su muralla para pagar tributo.'}`); }
   }
   if (estado.mil.unidades.some((u) => u.vida > 0 && u.campamento?.startsWith('topo') && Math.hypot(u.x - r.x, u.y - r.y) < 16)) A.voz('chirrido_topo', 0.5, 2200);
 }
@@ -16657,7 +16660,7 @@ function topoTomado(clave: string, desde?: { x: number; y: number }) {
   (estado.z5.topo ??= {})[clave] = RLJ.ahora();
   const pr = TOPO.premio(p);
   for (const [k, n] of Object.entries(pr)) estado.eco.rec[k as Recurso] += n;
-  if (desde) soltarCofre(desde.x, desde.y, (p.capital ? 4 : 3) as DR.Rareza, 'caudillo');
+  if (desde) soltarCofre(desde.x, desde.y, 3, 'caudillo');
   A.sonar('victoria');
   avisar(`${TOPO.textoConquista(p, todas, estado.z5.topo)} Botín: ${pr.oro} oro, ${pr.hierro} hierro y ${pr.piedra} piedra.`, 'bien');
   if (p.capital) liberarArcana(); // v0.99.332: el Emperador cae y la princesa queda libre
@@ -20024,13 +20027,18 @@ function planificarTrozos(dt: number) {
   }
   CT.planificar([{ x: cam.x, y: cam.y, ax: cam.W / 2 / cam.s, ay: cam.H / 2 / cam.s }, { x: estado.rey.x, y: estado.rey.y, ax: 20, ay: 14 }]);
 }
-let tMini = 0;
+let tMini = 0, tFalloBucle = -1e9;
+/** E091: un fallo suelto (un dibujo que falta, un dato raro) no puede dejar el juego congelado: se apunta en la consola y se sigue con el fotograma siguiente */
 function bucle(ahora: number) {
+  requestAnimationFrame(bucle);
+  try { unFotograma(ahora); } catch (e) { if (ahora - tFalloBucle > 5000) { tFalloBucle = ahora; console.error('fallo en un fotograma', e); } }
+}
+function unFotograma(ahora: number) {
   RD.registrar(monitor, ahora - ultimo); numFot++;
   const seg = Math.max(0, ahora - ultimo) / 1000, dt = Math.min(0.05, seg);
   ultimo = ahora;
   if (capaInfo && (enCueva || MZV.dentro())) ponerCapaInfo(null); // en un interior (castillo, cueva, mazmorra) no hay mapa que pintar
-  if (enCueva) { requestAnimationFrame(bucle); return; }
+  if (enCueva) return;
   const dtJ = dt * JG.escalaTiempo(); // v0.94: parón de impacto (el mundo casi se detiene un instante)
   JG.actualizar(dt); JG.actualizarRacha(dtJ);
   for (const [id, t] of destelloU) { if (t - dt <= 0) destelloU.delete(id); else destelloU.set(id, t - dt); }
@@ -20066,7 +20074,6 @@ function bucle(ahora: number) {
   if (Math.hypot(cam.x - marcha.x, cam.y - marcha.y) * cam.s > 2 || Math.abs(cam.s / marcha.s - 1) > 0.004) marcha = { x: cam.x, y: cam.y, s: cam.s, t: performance.now() };
   if (balancePend && hudT > 0.06) { balancePend = false; pintarBalance(); } else if (hudT > 0.15) { hudT = 0; hud(); balancePend = true; } // en otro fotograma: los dos juntos daban un tirón
   RD.correr(monitor, 3); // v0.99.89: tareas de fondo solo si el equipo va sobrado
-  requestAnimationFrame(bucle);
 }
 
 // ---------------- Arranque ----------------

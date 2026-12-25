@@ -82,8 +82,15 @@ describe('filones (v0.99.312)', () => {
   });
 });
 
-import { bonosZ5, fabricarAmuleto, levantarEstatua, ESTATUAS, MINERALES } from './z5';
+import { bonosZ5, fabricarAmuleto, quitarAmuleto, MAX_AMULETOS, levantarEstatua, ESTATUAS, MINERALES } from './z5';
 describe('amuletos y estatuas suman bonos (v0.99.313)', () => {
+  it('con los seis huecos llenos se puede quitar uno para poner otro (E096)', () => {
+    const z = nuevoZ5(); for (const m of MINERALES) z.minerales[m.id] = 50;
+    for (const m of MINERALES.slice(0, MAX_AMULETOS)) expect(fabricarAmuleto(z, m.id, 99999)).toBeNull();
+    const otro = MINERALES[MAX_AMULETOS].id; expect(fabricarAmuleto(z, otro, 99999)).not.toBeNull();
+    expect(quitarAmuleto(z, MINERALES[0].id)).toBe(true); expect(quitarAmuleto(z, MINERALES[0].id)).toBe(false);
+    expect(fabricarAmuleto(z, otro, 99999)).toBeNull(); expect(z.amuletos).not.toContain(MINERALES[0].id);
+  });
   it('un amuleto y una estatua suben su estadistica', () => {
     const z = nuevoZ5(), m = MINERALES[4], e = ESTATUAS[0];
     z.minerales[m.id] = 20; z.minerales[e.mineral] = (z.minerales[e.mineral] ?? 0) + 400;
