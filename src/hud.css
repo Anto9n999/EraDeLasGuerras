@@ -624,7 +624,6 @@ body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .cont
 /* v0.99.464: en el móvil el menú de cada botón (Vecinos, Tropas, Palacio, Mundo) va fijo en la pantalla; la sombra de la barra lo metía dentro y se quedaba recortado, invisible */
 @media (max-width: 999px), (max-height: 520px) { #ci-barra, #ci-barra.rey { filter: none; } }
 /* repaso del móvil: dedos de 36 px, y el letrero de cuevas, mazmorras y castillo bajo la barra del Rey (en tumbado la tapaba entera) */
-#maz-info { border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; background: none; border-radius: 0; padding: 4px 10px; image-rendering: pixelated; }
 #inv-rec-lista > :not(.inv-fila) { grid-column: 1 / -1; }
 @media (max-width: 760px), (max-height: 520px) { #ay-guia .gj-secs button { min-height: 38px; } #inv-rec-lista .inv-ver { min-height: 40px; } }
 @media (max-height: 520px) and (min-width: 721px) {
