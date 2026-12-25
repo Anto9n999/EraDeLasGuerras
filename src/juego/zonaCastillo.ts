@@ -28,6 +28,14 @@ export function zonas(x0: number, y0: number, w: number, h: number, paso: number
   }
   return v;
 }
+/** casillas de alrededor, de la más cercana a la más lejana */
+const VUELTA: [number, number][] = []; export const ALCANCE = 16;
+for (let y = -ALCANCE; y <= ALCANCE; y++) for (let x = -ALCANCE; x <= ALCANCE; x++) if (x * x + y * y <= ALCANCE * ALCANCE) VUELTA.push([x, y]);
+VUELTA.sort((a, b) => a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2);
+/** el hueco bueno más cercano a donde se toca (él mismo si vale), o null: así una terraza o un risco suelto no impide poner el castillo */
+export function huecoCerca(tx: number, ty: number, vale: (x: number, y: number) => boolean): { tx: number; ty: number } | null {
+  for (const [x, y] of VUELTA) if (vale(tx + x, ty + y)) return { tx: tx + x, ty: ty + y }; return null;
+}
 /** lo malo se ensancha un punto: el castillo no cabe pegado a un risco */
 function margen(v: Uint8Array, w: number, h: number): Uint8Array {
   const o = v.slice();

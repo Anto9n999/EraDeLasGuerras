@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { borde, huellaSitio, zonas } from './zonaCastillo';
+import { ALCANCE, borde, huecoCerca, huellaSitio, zonas } from './zonaCastillo';
 import { casillaCastillo, deFrente, frenteCastillo, pasoCastillo, rectDeCastillo } from './escalas';
 import { solidos } from './calles';
 import { nucleo } from './alcazar';
@@ -41,4 +41,11 @@ describe('dónde se puede fundar', () => {
   it('cerca de otra ciudad no se puede', () => { const v = zonas(0, 0, 50, 10, 1, () => true, [{ x: 0, y: 5, r: 20 }]); expect(v[5 * 50 + 5]).toBe(2); expect(v[5 * 50 + 30]).toBe(0); });
   it('de muy lejos, los riscos sueltos no ensucian el mapa y el mar sigue prohibido', () => { const v = zonas(0, 0, 40, 20, 5, (x) => x < 150 && x % 37 !== 0, []); let malas = 0; for (let j = 2; j < 18; j++) for (let i = 2; i < 28; i++) if (v[j * 40 + i]) malas++; expect(malas).toBe(0); expect(v[10 * 40 + 35]).toBe(1); });
   it('el borde rodea la zona buena', () => { const v = new Uint8Array(25).fill(1); v[12] = 0; expect(borde(v, 5, 5)).toHaveLength(4); v[13] = 0; expect(borde(v, 5, 5).map(([a, b, c, d]) => c - a + d - b).reduce((a, b) => a + b)).toBe(6); });
+});
+describe('el hueco más cercano', () => {
+  it('si vale donde se toca, no se mueve; si no, al más cercano; y si no hay, nada', () => {
+    expect(huecoCerca(5, 5, () => true)).toEqual({ tx: 5, ty: 5 });
+    expect(huecoCerca(5, 5, (x) => x >= 8)).toEqual({ tx: 8, ty: 5 });
+    expect(huecoCerca(5, 5, (x) => x > 5 + ALCANCE)).toBeNull();
+  });
 });

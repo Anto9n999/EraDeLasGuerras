@@ -13,6 +13,11 @@ export const NOMBRE_ESTACION: Record<Estacion, string> = { primavera: 'Primavera
 export const COMIDA_ESTACION: Record<Estacion, number> = { primavera: 1.15, verano: 1, otono: 1.1, invierno: 0.75 };
 
 export const estacionDe = (t: number): Estacion => ESTACIONES[Math.floor(t / ESTACION_MS) % 4];
+/** El primer amanecer de primavera desde `t` (las 8:00 del primer día): ahí empieza toda partida nueva. Si ya se está en esa mañana, `t`. */
+export function primeraManana(t: number): number {
+  const anio = ESTACION_MS * 4, ini = Math.floor(t / anio) * anio, a = ini + DIA_MS * (8 / 24), b = ini + DIA_MS * 0.5;
+  return t < a ? a : t <= b ? t : a + anio;
+}
 export const indiceEstacion = (t: number) => Math.floor(t / ESTACION_MS);
 /** Hora del día 0-24. */
 export const horaDe = (t: number) => ((t % DIA_MS) / DIA_MS) * 24;

@@ -3,6 +3,9 @@ import * as CL from './clima';
 import * as E from './economia';
 
 describe('mundo vivo: clima (v0.26)', () => {
+  it('toda partida nueva empieza en la primera mañana de primavera, a la hora que se cree', () => {
+    for (let k = 0; k < 400; k++) { const t = 1.79e12 + k * 7.3 * 60000, r = CL.primeraManana(t); expect(r).toBeGreaterThanOrEqual(t); expect(r - t).toBeLessThanOrEqual(CL.ESTACION_MS * 4); expect(CL.estacionDe(r)).toBe('primavera'); expect(CL.horaDe(r)).toBeGreaterThanOrEqual(8 - 1e-6); expect(CL.horaDe(r)).toBeLessThanOrEqual(12 + 1e-6); expect(CL.estacionDe(r + 4 * CL.DIA_MS)).toBe('primavera'); expect(CL.primeraManana(r)).toBeCloseTo(r, 0); }
+  });
   it('día y noche', () => {
     const h = (n: number) => (n / 24) * CL.DIA_MS;
     expect(CL.luzDe(h(12))).toBe(1);

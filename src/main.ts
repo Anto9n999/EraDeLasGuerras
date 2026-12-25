@@ -622,7 +622,7 @@ function migrarClaves(d: Datos) {
 function cargar(d: Datos | null) {
   try {
     if (d && (d.epoca ?? 1) < EPOCA) { resumenAusencia = '🔄 Reinicio del mundo: todos los reinos vuelven al principio. Elige de nuevo dónde fundar tu castillo.'; d = null; }
-    if (!d) return;
+    if (!d) return porLaManana();
     if (d.mundo !== MUNDO) mudanza(d);
     if (d.rey) Object.assign(estado.rey, { x: d.rey.x, y: d.rey.y });
     if (d.ciudad) { const c = estado.ciudad = { nivel: 1, ...d.ciudad } as E.Ciudad; c.radio = Math.max(c.radio, E.CASTILLO[Math.max(0, Math.min(E.NIVELES_CASTILLO, c.nivel) - 1)].radio); } // v0.99.458 (U001): los reinos ya fundados ganan el terreno nuevo
@@ -6878,7 +6878,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   dedoUltimo = e.pointerType !== 'mouse'; ratonPx = [e.clientX, e.clientY];
   raton = aMundo(e.clientX, e.clientY);
-  if (eligiendoSitio && sitio && !sitio.fijo && e.pointerType === 'mouse' && (sitio.tx !== Math.floor(raton.x) || sitio.ty !== Math.floor(raton.y))) { sitio.tx = Math.floor(raton.x); sitio.ty = Math.floor(raton.y); pintarColocarCastillo(); }
+  if (eligiendoSitio && sitio && !sitio.fijo && e.pointerType === 'mouse') { const k = Math.floor(raton.x) + ',' + Math.floor(raton.y); if (k !== ratonSitio) { ratonSitio = k; Object.assign(sitio, huecoSitio(raton.x, raton.y)); pintarColocarCastillo(); } }
   pintarCartel(e.clientX, e.clientY);
   if (!punteros.has(e.pointerId)) return;
   punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -7259,7 +7259,7 @@ let eligiendoSitio = false;
 let sitio: { tx: number; ty: number; fijo: boolean } | null = null;
 /** hacia dónde mirará el castillo que se va a colocar (escalas.ts) */
 let rotCastillo = 0;
-function girarCastillo() { rotCastillo = (rotCastillo + 1) % 4; A.sonar('girar', 1, 120); pintarColocarCastillo(); }
+function girarCastillo() { rotCastillo = (rotCastillo + 1) % 4; if (sitio && motivoSitio(sitio.tx, sitio.ty)) Object.assign(sitio, huecoSitio(sitio.tx, sitio.ty)); A.sonar('girar', 1, 120); pintarColocarCastillo(); }
 function elegirSitio(on?: boolean) {
   if (estado.ciudad) { eligiendoSitio = false; sitio = null; actualizarBotones(); return; }
   eligiendoSitio = on ?? !eligiendoSitio;
@@ -7268,13 +7268,18 @@ function elegirSitio(on?: boolean) {
     zoomObjetivo = 20;
     if (!inicioVisto) { inicioVisto = true; sitioLibre(240, true, true); } // la primera vez se empieza mirando un sitio con piedra
     sitio = { tx: Math.floor(cam.x), ty: Math.floor(cam.y), fijo: false };
-    if (!TACTIL) avisar('Haz clic dentro del marco verde para poner tu castillo (R lo gira). En lo rojo no se puede.');
+    if (!TACTIL) avisar('Haz clic dentro del marco verde para poner tu castillo (R lo gira). Si tocas en lo rojo, se pone en el hueco bueno más cercano.');
   } else sitio = null;
   actualizarBotones();
 }
-/** Fija el castillo en el punto tocado (sin saltar a otro sitio: la vista previa dice si vale). */
+/** v0.99.476: donde se toca, o el hueco bueno más cercano (terrazas y riscos sueltos cruzan media Z1). Si no hay ninguno cerca, ahí mismo, con su motivo. */
+function huecoSitio(x: number, y: number) {
+  const tx = Math.floor(x), ty = Math.floor(y); return ZC.huecoCerca(tx, ty, (a, b) => !motivoSitio(a, b)) ?? { tx, ty };
+}
+let ratonSitio = '';
+/** Fija el castillo en el punto tocado (o en el hueco de al lado: huecoSitio). */
 function ponerSitio(x: number, y: number) {
-  sitio = { tx: Math.floor(x), ty: Math.floor(y), fijo: true };
+  sitio = { ...huecoSitio(x, y), fijo: true };
   A.sonar('clic');
   pintarColocarCastillo();
 }
@@ -7376,7 +7381,9 @@ function medirZonas() {
 /** al elegir reino, en el suelo del mapa: dónde se puede (verde, con su marco) y dónde no (velado en rojo, a rayas) */
 function dibujarZonasSitio() {
   if (!eligiendoSitio || estado.ciudad || !sitio) return;
-  const an = cam.W / cam.s, al = cam.H / cam.s, paso = Math.max(1, Math.ceil(Math.max(an, al) / 224)), x0 = Math.floor((cam.x - an / 2) / paso) * paso, y0 = Math.floor((cam.y - al / 2) / paso) * paso, w = Math.ceil(an / paso) + 1, h = Math.ceil(al / paso) + 1;
+  // v0.99.476: de cerca el suelo se pinta por franjas; se mide la capa entera y no cada franja, que se borraban unas a otras y dejaban el mapa a trozos
+  const capa = enCapa && !lejos3, an = capa ? LADO_CAPA : cam.W / cam.s, al = capa ? LADO_CAPA : cam.H / cam.s, mx = capa ? capaXY[0] : cam.x, my = capa ? capaXY[1] : cam.y;
+  const paso = Math.max(1, Math.ceil(Math.max(an, al) / 224)), x0 = Math.floor((mx - an / 2) / paso) * paso, y0 = Math.floor((my - al / 2) / paso) * paso, w = Math.ceil(an / paso) + 1, h = Math.ceil(al / paso) + 1;
   const f = [x0, y0, paso, w, h, rotCastillo, todasVecinas().length].join();
   if (zonasS?.f !== f && mideS?.f !== f) { const m = paso > 1 ? 0 : ZC.MARGEN; mideS = { f, x0, y0, w, h, paso, m, q: new Uint8Array((w + m * 2) * (h + m * 2)), fila: 0, falta: false }; }
   const z = zonasS; if (!z || z.paso * 2 < paso) return;
@@ -7445,8 +7452,8 @@ function cerrarFundar() {
   (document.activeElement as HTMLElement | null)?.blur();
 }
 let fundando = false;
-/** en «Un jugador», la partida nueva empieza por la mañana y no a la hora que toque */
-function porLaManana() { const h = CL.horaDe(RLJ.ahora()); if (tiempoLibre() && (h < 7 || h > 12)) RLJ.ponerDesfase(RLJ.verDesfase() + (((8 - h + 24) % 24) / 24) * CL.DIA_MS); }
+/** en «Un jugador», toda partida nueva empieza en la primera mañana de primavera (en línea el reloj es el mismo para todos) */
+function porLaManana() { if (MODO_JUEGO.modo !== 'solo') return; const t = RLJ.ahora(); RLJ.ponerDesfase(RLJ.verDesfase() + CL.primeraManana(t) - t); }
 async function confirmarFundar(): Promise<boolean> {
   if (fundando) return false;
   if (motivoNoFundable()) { cerrarFundar(); return false; }
