@@ -791,7 +791,7 @@ export function decoEn(x: number, y: number): { s: HTMLCanvasElement; e: number;
   nombreDeco ??= new Map(Object.entries(deco as Record<string, HTMLCanvasElement>).map(([k, v]) => [v, k])); const n = nombreDeco.get(s) ?? '';
   if (n === 'floresArcoiris') return q('p_flores', ['#5aa858', '#5aa858', ARCOIRIS[Math.floor(M.azar(x, y, 88) * 6)]]); if (!n) for (let i = 0; i < 9; i++) if (cristalesAltos[i % 3][Math.floor(i / 3)] === s) return q(i % 3 ? 'f_torrecristal' : 'z_cristal', TORRES[Math.floor(i / 3)]);
   if (n === 'secuoya' || n === 'mata') return q(n, null); if (n === 'hierba') { const c = colorMata(M.sueloEn(x, y), 0); return q('p_hierba', [c, c, c]); }
-  if (DE_ROCA[n]) return q(DE_ROCA[n], coloresRoca(M.sueloEn(x, y), M.nivelEn(x, y))); if (ARBOL3D[n]) return q(M.azar(x, y, 86) < 0.3 ? 'a_frutal' : 'a_redondo', estacionado(ARBOL3D[n], EST)); const a = ADORNO3D[n]; if (!a) return q('', null);
+  if (DE_ROCA[n]) return q(DE_ROCA[n], coloresRoca(M.sueloEn(x, y), M.nivelEn(x, y))); if (ARBOL3D[n]) return q('a_redondo', estacionado(ARBOL3D[n], EST)); const a = ADORNO3D[n]; if (!a) return q('', null);
   return q(n === 'cactus' && M.azar(x, y, 86) < 0.5 ? 'p_chumbera' : a[0], a[0] === 'p_seca' && EST === 'invierno' ? ['#8f8468', '#8f8468', '#c8bea0'] : a[0] === 'p_cactus' ? a[1] : estacionado(a[1], EST));
 }
 const ROCA_GRISACEA = new Set<number>([T.ESTEPA_MAMUT, T.PILAR, T.BOSQUE_PILARES, T.ISLA_ACANTILADO, T.PRADERA, T.BOSQUE, T.TAIGA, T.COLINA, T.SELVA, T.SECUOYAS, T.ESTEPA, T.CIENAGA, T.MANGLAR, T.PRADO_MARINO]);

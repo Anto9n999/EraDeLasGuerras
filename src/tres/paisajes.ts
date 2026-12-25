@@ -4,6 +4,7 @@ import { azar, liso, type Escena, type Tinta, type V3 } from '../render/iso/mode
 import { P, cono, palo, ruido } from '../render/iso/tribal';
 import { TINTES, piedra, roca } from './campo';
 import { cristal } from './cuevasModelos';
+import { racimoDe } from '../render/iso/follaje';
 
 const C = TINTES.copa, R = TINTES.tronco, F = TINTES.fruto;
 type Dibujo = (e: Escena, k: number) => void;
@@ -45,7 +46,7 @@ export const PAISAJES: Record<string, Dibujo> = {
   torrecristal: (e, k) => { const H = k ? 290 : 190, r = k ? 21 : 15; cristal(e, 0, 0, 6, -3, H, r, k + 1); cristal(e, r * 0.9, 6, r * 1.6, 9, H * 0.46, r * 0.6, k + 4); cristal(e, -r * 0.9, 5, -r * 1.7, 8, H * 0.62, r * 0.66, k + 7); cristal(e, 2, r, 5, r * 2.1, H * 0.27, r * 0.45, k + 9); for (let i = 0; i < 5; i++) piedra(e, Math.cos(i * 1.3 + k) * r * 1.8, Math.sin(i * 1.3 + k) * r * 1.8, -2, r * 0.34, r * 0.4, i + k, roca(i, C, 0.5), 5); },
   /** columna natural de roca, altísima, con un poco de bosque arriba */
   pilar: (e, k) => { const n = 5 + k * 2; let z = -4, x = 0, y = 0; for (let i = 0; i < n; i++) { const r = (30 - i * 1.6) * (i === n - 1 ? 1.12 : 0.92 + azar(i, k, 2) * 0.2), h = 25 + azar(i, k) * 12; e.objeto(); cono(e, [x, y, z], r, r * (0.86 + azar(i, k, 5) * 0.12), h, 7, (u, v) => { const g = azar(u / 6, i, k + 3), m = v < 5 + g * 9 && azar(u / 4, i, 6) > 0.5; return m ? { m: R, t: v < 2 ? 0.9 : -0.2 } : { m: C, t: (u % 9 < 1.4 ? -1.2 : u % 9 < 3 ? 0.7 : 0) + (g > 0.7 ? 0.6 : g < 0.25 ? -0.7 : 0) }; }); e.cara([x - r, y - r, z + h - 0.4], [2 * r, 0, 0], [0, 2 * r, 0], [0, 0, 1], (u, v) => (Math.hypot(u - r, v - r) > r * 0.95 ? null : { m: R, t: azar(u / 2, v / 2, i) > 0.7 ? 0.9 : 0.2 })); z += h - 1; x += (azar(i, k, 8) - 0.5) * 9; y += (azar(i, k, 9) - 0.5) * 6; }
-    for (let i = 0; i < 5; i++) { const a = i * 1.257 + k, d = i ? 14 : 0; e.objeto(); e.bola([x + Math.cos(a) * d, y + Math.sin(a) * d, z + 8 + (i ? 0 : 9)], 11, (u, v) => ({ m: R, t: 0.3 + (azar(u >> 1, v, i) > 0.74 ? 0.9 : azar(u >> 1, v, i) < 0.26 ? -0.8 : 0) })); } for (let i = 0; i < 4; i++) piedra(e, Math.cos(i * 1.7 + k) * 32, Math.sin(i * 1.7 + k) * 32, -3, 8, 10 + i * 3, i + k, roca(i, C), 6); },
+    for (let i = 0; i < 5; i++) { const a = i * 1.257 + k, d = i ? 14 : 0; racimoDe(e, x + Math.cos(a) * d, y + Math.sin(a) * d, z + 8 + (i ? 0 : 9), 11, i + k * 7, R); } for (let i = 0; i < 4; i++) piedra(e, Math.cos(i * 1.7 + k) * 32, Math.sin(i * 1.7 + k) * 32, -3, 8, 10 + i * 3, i + k, roca(i, C), 6); },
   oasis: (e, k) => { e.objeto(); e.cara([-31, -24, 1.6], [62, 0, 0], [0, 48, 0], [0, 0, 1], (u, v) => { const d = Math.hypot((u - 31) / 30, (v - 24) / 23) + (ruido(u / 7, v / 7, k) - 0.5) * 0.3; return d > 1 ? null : d > 0.88 ? { m: C, t: 0.2 } : { m: P.agua, t: d > 0.78 ? 5 : d > 0.55 ? 3.8 : 3, fijo: true }; }, false); for (let i = 0; i < 9; i++) { const a = i * 0.7 + k, x = Math.cos(a) * 33, y = Math.sin(a) * 26; if (i % 3 === 0) piedra(e, x, y, -2, 5, 6, i, roca(i, R), 5); else { e.objeto(); for (let j = 0; j < 3; j++) palo(e, [x + j * 2, y, 0], [x + j * 4 - 3, y + j, 14 + j * 4], 0.8, liso(C, 0.4), 3); } } },
 };
 /** cosas pequeñas que salpican el suelo (con p_ delante) */
