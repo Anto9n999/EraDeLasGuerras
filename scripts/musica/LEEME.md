@@ -47,6 +47,7 @@ vapor y engranajes, y que el máximo de música sea propia. Las `cancion-*` NO u
 | amor | 2/4 de habanera | 59 | do menor / do mayor | violín y clarinete a dúo, salterio, chelos pellizcados | cortejo en el jardín |
 | nana | 3/4 muy lento | 72 | re bemol mayor | flauta dulce y vibráfono, chelos, campanillas, coro muy bajo | noche en calma |
 | jefe | 7/4 (3+4) | 174 | si bemol menor, sube a do sostenido menor | coro doblado por trombones y trompas, violines, tambores, violín solo | duelo contra el dragón |
+| vapor | 4/4 en semicorcheas | 118 | fa dórico / la bemol mayor | tubos de cobre, calíope, yunques afinados, pistones y engranajes | ciudad de máquinas |
 
 # Segunda tanda: `estudio.py` y `cantor.py`
 Las 7 primeras (con `Cancion`) se quedan como están. Las nuevas usan `Obra`, que se escribe igual pero se toca mejor. Lo que faltaba en las primeras y ya tiene:
