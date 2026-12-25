@@ -589,3 +589,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.481: Volumen de Ambiente en Ajustes (animales, pájaros, viento, hogueras) y esos sonidos mucho más espaciados; la tarjeta de hito ya no tapa al Rey
 - v0.99.482: Barra de calles con los botones del juego e iconos propios de camino, calzada y parada; título del harén sin cortar; un menú que ya cumples se abre al tocarlo
 - v0.99.483: Familia real: el árbol enseña a tus hijos de verdad con su retrato y ya no inventa herederos que no existían; la reina con su cara; equipo del Rey mejor explicado
+- v0.99.484: Se ve por qué no se puede preparar o fabricar algo; en la cadena de mando, tus compañías arriba y el bagaje usable en el móvil
