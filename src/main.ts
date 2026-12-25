@@ -6390,7 +6390,7 @@ let armaRey: 'espada' | 'hacha' | 'pico' = 'espada', armaReyT = -1e9;
 const manoRey = (): HRR.Mano => estado.equipo.mano ?? 'arma';
 const hachaRey = () => HRR.hachaDe(estado.equipo.hacha);
 /** lo que se le ve en la mano: lo último que ha usado y, al rato, lo que tiene elegido */
-const enMano = () => (bloqueando() ? 'espada' : minando ? 'pico' : performance.now() - armaReyT < 1800 ? armaRey : manoRey() === 'arma' ? 'espada' : (manoRey() as 'hacha' | 'pico'));
+const enMano = () => (bloqueando() ? 'espada' : minando || MZV.picandoVeta() ? 'pico' : performance.now() - armaReyT < 1800 ? armaRey : manoRey() === 'arma' ? 'espada' : (manoRey() as 'hacha' | 'pico'));
 const manoDicha = new Set<HRR.Mano>();
 function cambiarMano(m = HRR.siguienteMano(manoRey())) {
   if (!estado.ciudad || estado.mil.rey.muerto > 0) return; estado.equipo.mano = m; armaReyT = -1e9; A.sonar('clic', 0.6);

@@ -96,6 +96,7 @@ function cerca(): Accion | null {
   return m;
 }
 export const texto = (): string => (v ? (v.minando ? `Picando… ${Math.round((v.minando.t / v.minando.total) * 100)} %` : cerca()?.texto ?? '') : '');
+export const picandoVeta = () => !!v?.minando;
 /** golpe de pico (clic con el pico en la mano): empieza la veta de al lado o adelanta la que está picando; devuelve dónde, o null si no hay */
 export function golpePico(): { x: number; y: number } | null {
   const q = v; if (!q || !q.cx.vivo()) return null; const r = q.cx.rey(); if (q.minando) { q.minando.t += 0.3; return aMundo(q.l.menas[q.minando.i]); }
