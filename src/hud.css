@@ -625,4 +625,5 @@ body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .cont
 @media (max-width: 999px), (max-height: 520px) { #ci-barra, #ci-barra.rey { filter: none; } }
 /* v0.99.466: en pantallas medianas «Avisos (10)» quedaba debajo del botón de plegar */
 body.ci #guia > .cab > .bal-av { flex: none; white-space: nowrap; }
+@media (min-width: 761px) and (min-height: 521px) { body.ci #guia > .cab > .bal-av:not(#x) { width: auto; height: auto; } }
 @media (min-width: 761px) and (max-width: 1250px) and (min-height: 521px) { body.ci #lado-izq { width: 262px; } body.ci #guia > .cab { gap: 5px; } }
