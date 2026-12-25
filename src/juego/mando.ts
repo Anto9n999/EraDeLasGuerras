@@ -54,6 +54,7 @@ export interface Compania {
   destino?: { x: number; y: number }; ang: number;
   /** escolta al Rey: la formación le sigue a donde vaya */
   escolta?: boolean;
+  /** el jugador ha pedido esa formación (o la ha quitado): la escolta marcha formada; si no, cada soldado sigue al Rey a su aire (mandoSoldado.ts) */ expresa?: boolean;
   /** v0.99.214: destacamento: protege un enclave o hace de punto de control (destacamentos.ts) */
   mision?: { tipo: 'guardia' | 'control'; x: number; y: number };
   /** víveres 0-1, segundos de comida guardados en su puesto, convoy en camino y hambre acumulada */
@@ -94,6 +95,8 @@ export function crear(m: Mando, rangoId: IdRango, ids: number[]): Compania {
 export function limpiar(m: Mando, vivo: (id: number) => boolean) {
   for (const c of m.companias) c.miembros = c.miembros.filter(vivo);
 }
+/** ¿La escolta va en formación? Solo si se ha pedido una (en partidas de antes: si no es la de serie de su rango). */
+export const enFormacion = (c: Compania) => c.expresa ?? c.formacion !== rango(c.rango).formaciones[0];
 export const companiaDe = (m: Mando, id: number) => m.companias.find((c) => c.miembros.includes(id)) ?? null;
 /** El rango siguiente (para ascender); el almirante no asciende. */
 export function siguiente(r: IdRango): Rango | null {

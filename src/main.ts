@@ -2227,6 +2227,7 @@ function cargarVista3D() {
 /** ¿ese movimiento del mapa va hacia la izquierda de la pantalla? (con la cámara girada no basta con mirar la x) */
 function aIzq3(dx: number, dy: number) { if (!en3D()) return dx < 0; const g = v3d!.motor.cam.giro; return dx * Math.sin(g) - dy * Math.cos(g) < 0; }
 C.ladoPantalla.f = aIzq3;
+C.ladoPantalla.tapa = (dx, dy) => { const [a, b] = aVista(dx, dy); return Math.abs(a) < 0.6 && b > 0 && b < 1.9; }; // los suyos no se paran delante del Rey, se mire por donde se mire
 /** pasa un movimiento de la pantalla (derecha, abajo) al mapa, según hacia dónde mira la cámara */
 function giro3D(x: number, y: number): [number, number] { if (!en3D()) return [x, y]; const g = v3d!.motor.cam.giro, S = Math.sin(g), C = Math.cos(g); return [x * S + y * C, -x * C + y * S]; }
 /** de las cuatro direcciones del mapa (0 sur, 1 norte, 2 este, 3 oeste; aquí el eje x va en espejo a la ida y a la vuelta) a la que se ve con la cámara girada */
@@ -12160,7 +12161,7 @@ function aplicarDestacamentos(dt: number) {
     const ce = centroDe(us), mi = c.mision;
     if (mi) { // vigilan: al enemigo que se acerque a su sitio, a por él; si no, vuelven a su puesto
       const rad = mi.tipo === 'control' ? 10 : 8;
-      const e = estado.mil.unidades.filter((u) => u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - mi.x, u.y - mi.y) < rad).sort((a, b) => Math.hypot(a.x - mi.x, a.y - mi.y) - Math.hypot(b.x - mi.x, b.y - mi.y))[0];
+      const e = estado.mil.unidades.filter((u) => u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - mi.x, u.y - mi.y) < rad && C.molesta(estado.mil, u)).sort((a, b) => Math.hypot(a.x - mi.x, a.y - mi.y) - Math.hypot(b.x - mi.x, b.y - mi.y))[0];
       if (e) { if (!us.some((u) => u.foco === e.id)) C.ordenarAtacar(estado.mil, us.map((u) => u.id), e.id); }
       else if (!us.some((u) => u.foco) && (!c.destino || Math.hypot(c.destino.x - mi.x, c.destino.y - mi.y) > 1)) formar(c, mi.x, mi.y);
     }
@@ -14052,6 +14053,7 @@ function actualizarCombate(dt: number) {
 }
 
 // ---------------- v0.99.5: cadena de mando (oficiales, compañías y formaciones) ----------------
+/** compañías que escoltan sin formación y a las que ya se les han quitado las órdenes de antes */ const escoltaLibre = new Set<number>();
 let moviendoCompania: number | null = null, escoltaT = 0, firmaMando = '';
 const tropaPropia = (u: Unidad) => u.bando === 'rey' && u.vida > 0 && !u.capturada;
 const miembrosDe = (c: MD.Compania) => c.miembros.map((id) => estado.mil.unidades.find((u) => u.id === id)).filter((u): u is Unidad => !!u && tropaPropia(u));
@@ -14060,10 +14062,10 @@ const centroDe = (us: Unidad[]) => ({ x: us.reduce((a, u) => a + u.x, 0) / Math.
 function aplicarMando(dt: number) {
   const md = estado.mando, vivos = new Set(estado.mil.unidades.filter(tropaPropia).map((u) => u.id));
   MD.limpiar(md, (id) => vivos.has(id));
-  for (const u of estado.mil.unidades) if (u.bando === 'rey') { delete u.fa; delete u.fd; delete u.fv; }
+  for (const u of estado.mil.unidades) if (u.bando === 'rey') { delete u.fa; delete u.fd; delete u.fv; delete u.esc; }
   for (const c of md.companias) {
     const ef = MD.efecto(c);
-    for (const u of miembrosDe(c)) { u.fa = ef.ataque; u.fd = ef.defensa; u.fv = ef.vel; }
+    for (const u of miembrosDe(c)) { u.fa = ef.ataque; u.fd = ef.defensa; u.fv = ef.vel; if (c.escolta && !u.foco && (!u.orden || MD.enFormacion(c))) u.esc = true; } // u.esc: va con el Rey aunque el resto defienda la ciudad
   }
   for (const u of estado.mil.unidades) NC.conToro(u);
   escoltaT -= dt;
@@ -14071,9 +14073,14 @@ function aplicarMando(dt: number) {
     escoltaT = 0.8;
     aplicarDestacamentos(0.8);
     const r = estado.rey;
-    for (const c of md.companias) if (c.escolta && c.miembros.length) {
-      // la escolta forma detrás del Rey, mirando hacia donde va
-      const us = miembrosDe(c), ce = centroDe(us), ang = MD.rumbo(ce, r, c.ang), d = 2 + Math.sqrt(us.length) * 0.6;
+    for (const c of md.companias) {
+      if (!c.escolta || !MD.enFormacion(c)) { // sin formación pedida, la escolta sigue al Rey como los demás: cada uno a lo suyo
+        if (!c.escolta) escoltaLibre.delete(c.id); else if (!escoltaLibre.has(c.id)) { escoltaLibre.add(c.id); C.quitarOrdenes(estado.mil, c.miembros); delete c.destino; }
+        continue;
+      }
+      escoltaLibre.delete(c.id); if (!c.miembros.length) continue;
+      // la escolta forma detrás del Rey, mirando hacia donde va (y un poco adelantada si anda: mientras llegan, él sigue)
+      const us = miembrosDe(c), ce = centroDe(us), ang = MD.rumbo(ce, r, c.ang), d = 2 + Math.sqrt(us.length) * 0.6 - (r.moviendo ? 1.2 : 0);
       if (!c.destino || Math.hypot(c.destino.x - (r.x - Math.cos(ang) * d), c.destino.y - (r.y - Math.sin(ang) * d)) > 1.5) formar(c, r.x - Math.cos(ang) * d, r.y - Math.sin(ang) * d, ang);
     }
   }
@@ -14198,7 +14205,11 @@ $('dlg-mando').addEventListener('click', (e) => {
     avisar(`⚜ ${r.nombre} ${nueva.oficial} toma el mando de ${nueva.nombre} (${nueva.miembros.length} soldados).`, 'bien');
     A.tintineo('subir'); JG.confeti(ce.x, ce.y - 1, 20);
   } else if (t.dataset.form) {
-    const c = cp('comp'); c.formacion = t.dataset.form as MD.IdFormacion;
+    const c = cp('comp'), f = t.dataset.form as MD.IdFormacion;
+    if (c.escolta && c.formacion === f && MD.enFormacion(c)) { c.expresa = false; avisar(`${c.nombre} rompe la formación: escoltan al Rey a su aire. Vuelve a pulsar la formación para que marchen en ella.`); }
+    else c.expresa = true;
+    escoltaT = 0;
+    c.formacion = f;
     if (c.destino) formar(c, c.destino.x, c.destino.y, c.ang);
     A.sonar('clic', 0.6);
   } else if (t.dataset.bagaje) { // v0.99.216: fabricar o soltar transportes de víveres (bagajes.ts)
