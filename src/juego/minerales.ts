@@ -140,3 +140,5 @@ export const motivoNoCrearMineros = (q: Equipo, madera: number, p: Pico, n = 1):
 export function craftearMineros(q: Equipo, p: Pico, n = 1) { for (const r of p.receta) q.minerales[r.mineral!] -= r.n * n; (q.reserva ??= {})[p.nivel] = (q.reserva[p.nivel] ?? 0) + n; }
 /** Desgaste: se rompe un pico de minero del nivel dado (si queda alguno). */
 export function romperMinero(q: Equipo, nivel: number): boolean { if ((q.reserva?.[nivel] ?? 0) <= 0) return false; q.reserva![nivel]--; return true; }
+/** Lo que dice el botón junto a una veta: si falta el pico, se sabe antes de pulsar. */
+export const textoPicar = (e: Parameters<typeof puedeMinar>[0], id: string): string => { const m = MINERALES[id]; return puedeMinar(e, id) ? `Picar ${m.nombre.toLowerCase()} (E)` : `${m.nombre}: te falta un ${PICOS[m.tier].nombre.toLowerCase()} (U)`; };

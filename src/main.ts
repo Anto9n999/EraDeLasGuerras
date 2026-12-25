@@ -20193,7 +20193,7 @@ function pintarAccion() {
     else if (puenteHabCerca()) { const q = PH.siguiente(estado.eco.puentesHab ?? [], K.clave(Math.floor(estado.rey.x), Math.floor(estado.rey.y)))!; t = `${q === 'casa' ? '🏠 Levantar una casa sobre el puente (+4 vivienda)' : '🏪 Convertirla en tienda (+2 % oro)'} (E · ${textoCoste(PH.COSTE[q])})`; }
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
     else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)}${mzc.errante ? ` · se cierra en ${MZ.minutosRestantes(mzc, RLJ.ahora() / 1000)} min` : ''}${textoSellada(mzc)} (E)`;
-    else if (yac) t = minando?.clave === yac.clave ? `Picando… ${Math.round(minando.t / minando.total * 100)} %` : `⛏ Picar ${MI.MINERALES[yac.kind].nombre.toLowerCase()} (E)`;
+    else if (yac) t = minando?.clave === yac.clave ? `Picando… ${Math.round(minando.t / minando.total * 100)} %` : MI.textoPicar(estado.equipo, yac.kind);
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
       if (n && C.huevosEn(m, n, RLJ.ahora()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;

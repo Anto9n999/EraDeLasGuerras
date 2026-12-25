@@ -697,3 +697,7 @@ body.ci #barra-trazo #bt-poner.activo, body.ci #barra-trazo .bt.ok, body.ci #bar
 body #panel-ed .seccion > b:first-child, body #panel-ed .seccion > .acciones + b { display: block; margin: 6px 0 2px; font-size: 15px; } body #panel-ed .seccion > div:not(.acciones) { font-size: 14px; line-height: 1.35; } body #panel-ed .seccion > .pista { font-size: 13px; color: #6a4a28; margin: 2px 0 4px; }
 /* v0.99.486: en pantallas medianas la placa del Rey tapaba el rótulo «En la mano» */
 @media (min-width: 1000px) and (max-width: 1299px) { body.m-rey #hud-rpg.dia .hr-cab { translate: 0 -18px; } }
+/* v0.99.488: el botón de «hacer» va justo encima de la placa del Rey: antes tapaba sus pies y lo que tenía delante */
+@media (min-width: 1000px) { body.m-rey #b-accion { bottom: 150px !important; min-height: 40px; padding: 4px 18px; font-size: 16px; } }
+@media (min-width: 1300px) { body.m-rey #b-accion { bottom: 172px !important; } }
+@media (min-width: 1500px) { body.m-rey #b-accion { bottom: 192px !important; font-size: 18px; } }

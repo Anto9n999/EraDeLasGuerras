@@ -19,7 +19,7 @@ describe('100 minerales y picos', () => {
   });
   it('como Minecraft: hace falta el pico adecuado', () => {
     const q = MI.nuevoEquipo();
-    expect(MI.puedeMinar(q, 'granito')).toBe(true); expect(MI.puedeMinar(q, 'hierro')).toBe(false);
+    expect(MI.puedeMinar(q, 'granito')).toBe(true); expect(MI.puedeMinar(q, 'hierro')).toBe(false); expect(MI.textoPicar(q, 'granito')).toBe('Picar granito (E)'); expect(MI.textoPicar(q, 'hierro')).toContain('te falta un pico');
     q.minerales = { granito: 3, silex: 2 };
     expect(MI.motivoNoCraftear(q, 10, MI.PICOS[1])).toBeNull(); MI.craftear(q, MI.PICOS[1]);
     expect(MI.mejorPico(q).nivel).toBe(1); expect(MI.puedeMinar(q, 'carbon')).toBe(true); expect(MI.puedeMinar(q, 'hierro')).toBe(false);
