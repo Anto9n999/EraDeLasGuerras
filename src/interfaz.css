@@ -503,3 +503,5 @@ body.ci #barra-trazo #bt-texto:has(.bt-modelos[open]) { max-height: min(170px, 4
 }
 /* dentro de un sitio, en el móvil de pie: los avisos debajo del cartel del lugar */
 @media (max-width: 719px) and (orientation: portrait) { body.ci:has(#maz-info:not([hidden])) #aviso { top: calc(var(--ci-alto) + 88px) !important; } }
+/* E126: en la vista del Rey, el mando de abajo tapaba la barra de campos y su botón de plantar */
+body.ci.m-rey #barra-campos { bottom: 178px; }

@@ -2305,15 +2305,19 @@ function alientoRey(): number {
   const pb = estado.pueblo, r = estado.rey; if (finPartida || !SV.hayAliento(pb.reloj, pb.alientoT, respaldoRey())) return 0;
   pb.alientoT = pb.reloj; invulT = Math.max(invulT, SV.ALIENTO_INVUL); EA.limpiar(estRey, EA.ORDEN_ESTADOS);
   JG.flotar(r.x, r.y - 2.3, '¡POR LOS PELOS!', '#ffe070', true); JG.anillo(r.x, r.y, '#ffe070', 3, 0.6); JG.sacudir(0.6); JG.paron(0.18); A.sonar('derrota', 0.5);
-  avisar('El Rey aguanta en pie con su último aliento. Huye: no tiene esposa ni hijos y el próximo golpe mortal acaba la partida.', 'mal'); guardar();
+  avisar(`El Rey aguanta en pie con su último aliento. Huye: ${sinFamiliaTxt()} y el próximo golpe mortal acaba la partida.`, 'mal'); guardar();
   return C.vidaRey(estado.mil) * SV.ALIENTO_VIDA;
 }
 let avisoSolo = false;
+/** segundos de luto de la esposa que antes quedará libre (0 si no hay ninguna de luto) */
+const lutoEsposa = () => { const l = HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).map((c) => c.luto).filter((x) => x > 0); return l.length ? Math.min(...l) : 0; };
+/** E127: tras heredar, la esposa existe pero guarda luto: no se dice que no hay esposa */
+const sinFamiliaTxt = () => (lutoEsposa() > 0 ? 'no tiene hijos y su esposa aún guarda luto' : 'no tiene esposa ni hijos');
 /** con poca vida y sin familia, se dice una vez por apuro lo que se juega */
 function avisarSinFamilia() {
   const m = estado.mil, f = m.rey.vida / C.vidaRey(m); if (f > 0.7) { avisoSolo = false; return; }
   if (avisoSolo || f > SV.VIDA_AVISO || m.rey.muerto > 0 || enTutorial() || !DIFI().fin || respaldoRey()) return;
-  avisoSolo = true; avisar('El Rey está malherido y no tiene esposa ni hijos: si muere, se acaba la partida. Aléjate y cúrate.', 'mal');
+  avisoSolo = true; avisar(`El Rey está malherido y ${sinFamiliaTxt()}: si muere, se acaba la partida. Aléjate y cúrate.`, 'mal');
 }
 function defensaRey(d: number, desde?: { x: number; y: number }): number {
   if (invulT > 0) return 0; // esquivando: invulnerable
@@ -8511,6 +8515,10 @@ function moverA(x: number, y: number) {
   else b.factor = E.factorTerreno(b.tipo, x, y, M.tipoEn);
   A.sonar('construir'); if (JG.ajustes.destellos) rebotesEd.set(b.id, performance.now()); JG.polvo(x + 1, y + 2, 18);
   avisar(`↔ Mudanza hecha: ${E.DEF[b.tipo].nombre.toLowerCase()} (−${cm} oro).`, 'bien');
+  { // E125: al mudarla, la madera o la comida se paraban sin decirlo
+    const que = arbolesA ? 'árboles' : 'campos', antes = arbolesA?.length ?? camposA?.length ?? 0, quedan = arbolesA ? b.arboles!.length : camposA ? PA.camposDe(b).length : 0;
+    if (quedan < antes) avisar(`${E.DEF[b.tipo].nombre}: ${quedan ? `solo quedan ${quedan} de sus ${antes} ${que}` : `se ha quedado sin ${que} y no produce nada`}. Tócal${arbolesA ? 'o' : 'a'} para poner más.`, 'mal');
+  }
   moviendo = null; colocando = null; fijoEd = null; firmaVial = ''; firmaPanel = '';
   guardar();
   return true;
@@ -19040,9 +19048,9 @@ function pideRiada(): PDE.Tarjeta | null {
 /** El Rey sin esposa ni hijos: si muere, se acaba la partida; cuándo podrá casarse. */
 function pideDinastia(): PDE.Tarjeta | null {
   if (!DIFI().fin || respaldoRey()) return null;
-  const falta = PB.VECINOS_BODA - Math.floor(estado.eco.poblacion), corteja = !!estado.emerg.cor.cortejo;
+  const falta = PB.VECINOS_BODA - Math.floor(estado.eco.poblacion), corteja = !!estado.emerg.cor.cortejo, luto = lutoEsposa();
   return { id: 'esposa', ico: '💍', nombre: 'El Rey no tiene heredero', reloj: 'en riesgo', prisa: falta <= 0 && !corteja,
-    cuerpo: `<p>Si muere sin esposa ni hijos, se acaba la partida. ${corteja ? 'La boda está en marcha: hasta entonces, no te arriesgues.' : falta > 0 ? `Podrá casarse con ${PB.VECINOS_BODA} vecinos (te faltan ${falta}). Hasta entonces, no te arriesgues.` : 'Ya puede cortejar a una dama.'}</p>`, pie: falta > 0 || corteja ? '' : '<button class="mini primario" data-esposa="1">Buscar esposa</button>' };
+    cuerpo: `<p>${luto > 0 ? `Su esposa guarda luto por el Rey anterior (${PT.reloj(luto)}). Si el Rey muere antes, se acaba la partida.` : 'Si muere sin esposa ni hijos, se acaba la partida.'} ${corteja ? 'La boda está en marcha: hasta entonces, no te arriesgues.' : falta > 0 ? `Podrá casarse con ${PB.VECINOS_BODA} vecinos (te faltan ${falta}). Hasta entonces, no te arriesgues.` : luto > 0 ? 'Mientras tanto puede cortejar a otra dama, si cumple lo que pide.' : 'Ya puede cortejar a una dama.'}</p>`, pie: falta > 0 || corteja ? '' : '<button class="mini primario" data-esposa="1">Buscar esposa</button>' };
 }
 /** Una facción pide audiencia: se contesta aquí mismo. */
 function pideAudiencia(): PDE.Tarjeta | null {
