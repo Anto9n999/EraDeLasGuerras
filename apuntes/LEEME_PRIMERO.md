@@ -95,6 +95,18 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Base de datos Supabase (`lnhuvgfnlydddorzuvzm`): cambios en `supabase/*.sql`, aplicar con `node scripts/sql.mjs archivo.sql`
   (necesita `SUPABASE_TOKEN`). El proyecto gratis se pausa tras ~7 días sin uso (lo reactiva el usuario).
 
+### Repaso con ojos de jugador (lo pidió el usuario el 25-12-2026: estos fallos los tiene que buscar Claude, no él)
+En cada prueba, además de que no haya errores, mirar jugando de verdad:
+1. **Todo lo que se coloca** (edificios, puertas, torreones, muebles, castillo, parcelas): ¿se puede girar antes y después?, ¿se puede mover y quitar?, ¿se ve bien por los cuatro lados?
+2. **Recintos y formas**: vallas y murallas cerradas, sin huecos raros, nada flotando ni metido dentro de otra cosa.
+3. **Números sin contexto**: si hay un tope, se enseña (23/50) y con barra; si algo no se puede, dice por qué y qué hacer.
+4. **Controles**: cada tecla y botón dice qué hace; lo que llevas en la mano se ve; nada se solapa (PC de 1366 y 1920, y móvil).
+5. **Sitio y toques**: tocar un poco al lado no puede dejar al jugador bloqueado; lo que está en verde tiene que valer.
+6. **Tutorial como un novato**: ¿se sabe qué tocar?, ¿un menú abierto tapa el paso siguiente?
+7. **Comportamiento de los demás** (soldados, vecinos, animales): ¿tiene sentido lo que hacen?, ¿nadie se suicida ni copia a otro?
+8. **Dibujo**: bolitas, manchas, recortes, cosas que se tapan entre sí.
+Si sale un fallo de un tipo, buscar el mismo fallo en todas las cosas parecidas, no arreglar solo esa.
+
 ## Cómo animar (directiva de animación, v0.99.276-282; código en `src/render/animar.ts`)
 - Todo se mueve a PIXEL ENTERO: nada se escala, se gira en ángulo raro ni se emborrona. Cada fotograma vuelve a colocar las piezas
   del dibujo (piernas, cuerpo, arma) en su sitio, como un animador de sprites. Los píxeles que se mueve dependen del tamaño (`unidad`).

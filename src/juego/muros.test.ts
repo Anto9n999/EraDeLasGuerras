@@ -53,4 +53,10 @@ describe('muros a tramos (v0.68)', () => {
     expect(MU.poner(e, 3, 3, 'muro')).toBeNull(); // se puede cambiar de clase
     expect(MU.torreones(e).length).toBe(0);
   });
+  it('la puerta sigue al muro sola y se puede girar a los cuatro lados', () => {
+    const e = eco(); for (const y of [9, 11]) MU.poner(e, 10, y); MU.poner(e, 10, 10, 'puerta');
+    const v = MU.vecinos(e, 10, 10); expect(v).toBe(5); expect(MU.giroPuerta(MU.muroEn(e, 10, 10)!.rot, v)).toBe(1);
+    expect([1, 2, 3, 4].map(() => MU.girarPuerta(e, 10, 10))).toEqual([2, 3, 0, 1]);
+    expect(MU.girarPuerta(e, 10, 9)).toBeNull();
+  });
 });

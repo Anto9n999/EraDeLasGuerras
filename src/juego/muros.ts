@@ -9,7 +9,7 @@ import { reparaRunas } from './tecnologia';
 
 /** v0.69: clase de tramo: muro, puerta (los tuyos pasan) o torreón (dispara desde lo alto). */
 export type Clase = 'muro' | 'puerta' | 'torreon';
-export interface Muro { k: number; vida: number; puerta?: boolean; torreon?: boolean; /** era con la que se calculó su vida (al subir de era mejora solo) */ era?: number; /** s desde el último golpe (no se repara mientras le pegan) */ golpe?: number }
+export interface Muro { k: number; vida: number; puerta?: boolean; /** v0.99.478: hacia dónde mira la puerta (0-3), si el jugador la ha girado; sin poner, se orienta sola con el muro */ rot?: number; torreon?: boolean; /** era con la que se calculó su vida (al subir de era mejora solo) */ era?: number; /** s desde el último golpe (no se repara mientras le pegan) */ golpe?: number }
 /** Nombre del tramo en cada era (lo que se ve en el dibujo). */
 export const NOMBRE_MURO = ['Empalizada', 'Muro de piedra', 'Muro con contrafuertes', 'Muro de ladrillo y hierro', 'Muro blindado de vapor'];
 /** Vida de un tramo en cada era: lo que cambia de verdad al mejorar. */
@@ -46,6 +46,17 @@ export function bloquea(e: Economia, x: number, y: number, enemigo: boolean) {
   return !!m && (enemigo || !m.puerta);
 }
 
+/** hacia dónde mira una puerta si nadie la gira: siguiendo el muro. `v` = vecinos con muro: 1 sur, 2 oeste, 4 norte, 8 este */
+export const giroSolo = (v: number) => ((v & 5) && !(v & 10) ? 1 : 0);
+export const giroPuerta = (rot: number | undefined, v: number) => rot ?? giroSolo(v);
+/** los muros que tocan una casilla, con el mismo código de vecinos */
+export const vecinos = (e: Economia, x: number, y: number) => (muroEn(e, x, y + 1) ? 1 : 0) | (muroEn(e, x - 1, y) ? 2 : 0) | (muroEn(e, x, y - 1) ? 4 : 0) | (muroEn(e, x + 1, y) ? 8 : 0);
+/** gira una puerta ya puesta un cuarto de vuelta (gratis). Devuelve hacia dónde mira, o null si ahí no hay puerta */
+export function girarPuerta(e: Economia, x: number, y: number): number | null {
+  const m = muroEn(e, x, y); if (!m?.puerta) return null;
+  return (m.rot = (giroPuerta(m.rot, vecinos(e, x, y)) + 1) % 4);
+}
+
 /** Pone un tramo (o puerta) pagándolo. Devuelve un motivo si no se puede. Si ya hay un muro y se pide puerta, lo cambia. */
 export function poner(e: Economia, x: number, y: number, clase: Clase = 'muro'): string | null {
   const era = eraDe(e), viejo = muroEn(e, x, y), puerta = clase === 'puerta' || undefined, torreon = clase === 'torreon' || undefined;
@@ -53,7 +64,7 @@ export function poner(e: Economia, x: number, y: number, clase: Clase = 'muro'):
   const coste = costeMuro(era, clase);
   if (!puedePagar(e, coste)) return `Te falta material: ${Object.entries(coste).map(([r, v]) => `${v} de ${r}`).join(' y ')}.`;
   pagar(e, coste);
-  if (viejo) { viejo.puerta = puerta; viejo.torreon = torreon; viejo.vida = vidaMax(era, clase); viejo.era = era; return null; }
+  if (viejo) { viejo.puerta = puerta; delete viejo.rot; viejo.torreon = torreon; viejo.vida = vidaMax(era, clase); viejo.era = era; return null; }
   (e.muros ??= []).push({ k: clave(Math.floor(x), Math.floor(y)), vida: vidaMax(era, clase), puerta, torreon, era });
   return null;
 }
