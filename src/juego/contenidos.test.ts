@@ -17,6 +17,7 @@ import * as EAU from './escenasAudiencia';
 import * as EC from './escenasCastillo';
 import * as EEP from './escenasEpilogo';
 import * as ESL from './escenasLugares';
+import * as EST from './escenasTaberna';
 import * as EM from './eventosMapa';
 import { FAUNA } from './fauna';
 import * as FL from './flora';
@@ -100,8 +101,10 @@ describe('repaso de contenidos: nada pide algo que no existe', () => {
     };
     for (const id of HIS.IDS) { const h = HIS.HISTORIAS[id];
       h.caps.forEach((_, i) => { mira(`${id}.${i + 1} castillo`, EC.escenaDe(id, i)); mira(`${id}.${i + 1} audiencia`, EAU.audienciaDe(id, i)); });
-      mira(`${id} boda`, ESL.bodaDe(id, 'Altoforno', h.dama.nombre)); }
-    expect(EEP).toBeTruthy();
+      mira(`${id} boda`, ESL.bodaDe(id, 'Altoforno', h.dama.nombre)); mira(`${id} templo`, ESL.temploDe(id, 0, h.titulo, 10, 60, 5));
+      for (const f of HIS.FINALES) mira(`${id} epílogo ${f}`, EEP.epilogoDe(id, f, 'Altoforno'));
+      for (const reina of [true, false]) mira(`${id} visita`, EEP.visitaDe(id, reina, 'Hola.', 0.99)); }
+    for (const e of EST.TABERNAS) mira(`taberna ${e.id}.${e.cap + 1}`, e);
   }));
 
   it('sagas: guardias, flotas, premios, sitios, actores, láminas y epílogos para cada camino', () => repaso((mal) => {
