@@ -734,7 +734,7 @@ function spriteEntero(tipo: number, x: number, y: number): HTMLCanvasElement | n
  *  rápida de sus colores, más fina que la del mundo entero. Antes se hacía entero en el momento: hasta medio segundo parado al alejar. */
 const N_BOCETO = 16, bocetos = new Map<string, HTMLCanvasElement>();
 function boceto(tam: number, cx: number, cy: number, crear: boolean): HTMLCanvasElement | null {
-  const k = tam + '|' + cx + '|' + cy, ya = bocetos.get(k); if (ya || !crear) return ya ?? null;
+  const k = verEst + '|' + tam + '|' + cx + '|' + cy, ya = bocetos.get(k); if (ya || !crear) return ya ?? null;
   const { c, ctx } = lienzo(N_BOCETO, N_BOCETO), img = ctx.createImageData(N_BOCETO, N_BOCETO), p = tam / N_BOCETO;
   for (let j = 0, o = 0; j < N_BOCETO; j++) for (let i = 0; i < N_BOCETO; i++, o += 4) { const m = M.muestra(Math.floor(cx * tam + (i + 0.5) * p), Math.floor(cy * tam + (j + 0.5) * p)), [r, g, b] = colorSuelo(m.tipo, m.nivel); img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255; }
   ctx.putImageData(img, 0, 0); if (bocetos.size > 200) bocetos.clear(); bocetos.set(k, c); return c;
