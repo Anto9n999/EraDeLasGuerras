@@ -8983,7 +8983,8 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     }
     case 'z5amuleto': { const id = el.dataset.v!, m = Z5.mineral(id); if (!m) break; const no = Z5.fabricarAmuleto(estado.z5, id, eco.rec.oro); if (no) { avisar(no, 'mal'); break; }
-      eco.rec.oro -= Z5.COSTE_AMULETO(m).oro; A.sonar('victoria', 0.7); avisar(`💎 Amuleto de ${m.nombre}: +${Z5.BONO_AMULETO[m.rareza]} % ${m.stat}.`, 'bien'); firmaPanel = ''; guardar(); break; }
+      eco.rec.oro -= Z5.COSTE_AMULETO(m).oro; A.sonar('victoria', 0.7); avisar(`💎 Amuleto de ${m.nombre}: +${Z5.BONO_AMULETO[m.rareza]} % de ${Z5.NOMBRE_STAT[m.stat]}.`, 'bien'); firmaPanel = ''; guardar(); break; }
+    case 'z5quitar': { const m = Z5.mineral(el.dataset.v!); if (m && confirm(`¿Quitarte el amuleto de ${m.nombre}? Se rompe y no recuperas el mineral.`) && Z5.quitarAmuleto(estado.z5, m.id)) { avisar(`Te quitas el amuleto de ${m.nombre}: hay sitio para otro.`); firmaPanel = ''; guardar(); } break; }
     case 'z5estatua': { const id = el.dataset.v!, no = Z5.levantarEstatua(estado.z5, id); if (no) { avisar(no, 'mal'); break; }
       A.sonar('victoria', 0.9); avisar(`🗿 ¡Levantas la ${Z5.ESTATUAS.find((e) => e.id === id)!.nombre}! Su bono es permanente.`, 'bien'); firmaPanel = ''; guardar(); break; }
     case 'z5pesado': { const no = motivoPesado(); if (no) { avisar(no, 'mal'); break; }
@@ -9109,7 +9110,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'arboles': if (b?.tipo === 'aserradero') { b.arboles ??= []; elegirCampos(b.id); } break;
     case 'brotes': if (b?.arboles) plantarVacias(b); break;
     case 'vivero': if (b && b.tipo === 'aserradero' && !b.vivero && E.puedePagar(estado.eco, BQ.COSTE_VIVERO)) { E.pagar(estado.eco, BQ.COSTE_VIVERO); b.vivero = true; A.sonar('terminado', 0.5, 200); avisar('🌱 Vivero plantado: el guardabosques replantará el bosque de alrededor.', 'bien'); firmaPanel = ''; guardar(); } break; // v0.99.181
-    case 'panteon': if (b && b.tipo === 'santuario_norte') { const id = el.dataset.p as RH.IdHielo; if (estado.hielo.capitales.includes(id)) { b.sant = { panteon: id }; A.sonar('terminado', 0.5, 200); avisar(`✶ El santuario honra ahora a ${PN.PANTEONES[id].nombre}.`, 'bien'); firmaPanel = ''; guardar(); } } break; // v0.99.166
+    case 'panteon': if (b && b.tipo === 'santuario_norte') { const id = el.dataset.p as RH.IdHielo; if (estado.hielo.capitales.includes(id)) { b.sant = { panteon: id }; A.sonar('terminado', 0.5, 200); avisar(`✶ El santuario honra ahora ${`a ${PN.PANTEONES[id].nombre}`.replace(/^a El /, 'al ').replace(/^a L/, 'a l')}.`, 'bien'); firmaPanel = ''; guardar(); } } break; // v0.99.166
     case 'modulo': if (b && MOD.esModular(b.tipo) && b.obra <= 0) anadirModulo(b, el.dataset.m as MOD.IdModulo); break; // v0.99.164
     case 'rotar':
       if (b) {
@@ -12488,10 +12489,11 @@ function dibujarAntiguo(y: Z4.Yacimiento) {
 }
 function tallerAmuletosHtml(): string { // v0.99.313: amuletos y estatuas con los minerales de las cuevas de la Z5
   const z = estado.z5, bz = Z5.bonosZ5(z), pct = (n: number) => `+${Math.round(n * 100)} %`;
-  const tengo = Z5.MINERALES.filter((m) => (z.minerales[m.id] ?? 0) > 0);
+  const tengo = Z5.MINERALES.filter((m) => (z.minerales[m.id] ?? 0) > 0 || z.amuletos.includes(m.id));
   const resumen = Z5.ESTADISTICAS.filter((k) => bz[k] > 0).map((k) => `${Z5.NOMBRE_STAT[k]} ${pct(bz[k])}`).join(' · ') || 'ninguno todavía';
-  const am = tengo.map((m) => { const c = Z5.COSTE_AMULETO(m), puesto = z.amuletos.includes(m.id); return `<div class="fila"><span>${esc(m.nombre)} ×${z.minerales[m.id]} (${Z5.NOMBRE_STAT[m.stat]})</span> ${puesto ? '<b>✔ puesto</b>' : `<button class="mini" data-acc="z5amuleto" data-v="${m.id}">Amuleto (${c.mineral} min. + ${c.oro} oro)</button>`}</div>`; }).join('');
-  const es = Z5.ESTATUAS.filter((e) => (z.minerales[e.mineral] ?? 0) > 0 || z.estatuas[e.id]).map((e) => `<div class="fila"><span>${esc(e.nombre)} (${Z5.NOMBRE_STAT[e.efecto]} ${pct(e.bono)})</span> ${z.estatuas[e.id] ? '<b>✔ en pie</b>' : `<button class="mini" data-acc="z5estatua" data-v="${e.id}">Levantar (${e.cantidad} min.)</button>`}</div>`).join('');
+  const lleno = z.amuletos.length >= Z5.MAX_AMULETOS;
+  const am = tengo.map((m) => { const c = Z5.COSTE_AMULETO(m), puesto = z.amuletos.includes(m.id); return `<div class="fila"><span>${esc(m.nombre)} ×${z.minerales[m.id] ?? 0} (${Z5.NOMBRE_STAT[m.stat]})</span> ${puesto ? `<b>✔ puesto</b> <button class="mini" data-acc="z5quitar" data-v="${m.id}">Quitar</button>` : `<button class="mini" data-acc="z5amuleto" data-v="${m.id}" ${lleno || z.minerales[m.id] < c.mineral ? 'disabled' : ''}>Amuleto (${c.mineral} minerales y ${c.oro} oro)</button>`}</div>`; }).join('');
+  const es = Z5.ESTATUAS.filter((e) => (z.minerales[e.mineral] ?? 0) > 0 || z.estatuas[e.id]).map((e) => `<div class="fila"><span>${esc(e.nombre)} (${Z5.NOMBRE_STAT[e.efecto]} ${pct(e.bono)})</span> ${z.estatuas[e.id] ? '<b>✔ en pie</b>' : `<button class="mini" data-acc="z5estatua" data-v="${e.id}" ${(z.minerales[e.mineral] ?? 0) < e.cantidad ? 'disabled' : ''}>Levantar (${e.cantidad} minerales)</button>`}</div>`).join('');
   return `<div class="dato">💎 <b>Amuletos</b> (${z.amuletos.length}/${Z5.MAX_AMULETOS}) y 🗿 <b>estatuas</b>: ${resumen}</div>${am || '<p class="sub">Pica filones en las cuevas del sur (E) para conseguir minerales.</p>'}${es ? '<h4>Estatuas</h4>' + es : ''}`;
 }
 /** lo que falta para el rompehielos pesado, la llave de la Z5 (v0.99.440: se consigue en la Z4) */
@@ -12652,7 +12654,7 @@ function puestoPosible() {
 /** E077: el puesto cabe casi en cualquier casilla del norte, así que solo se ofrece si no hay otra cosa que hacer aquí
  *  (antes tapaba las cuevas, las mazmorras, los minerales, los templos y los lugares de todo el continente helado). */
 const puestoLibre = () => puestoPosible() && !esposaCercaRey() && !temploCercaRey() && !tabernaLibreCerca() && !temploLibreCerca() && !salonCercaRey()
-  && !cuevaCercaRey() && !rarezaCerca() && !lugarCercaRey() && !mazmorraCercaRey() && !yacimientoCercaRey();
+  && !cuevaCercaRey() && !rarezaCerca() && !lugarCercaRey() && !mazmorraCercaRey() && !yacimientoCercaRey() && !RH.coloniaEn(estado.hielo, estado.rey.x, estado.rey.y); // E093: dentro de una colonia ya no hace frío
 function montarPuesto() {
   const r = estado.rey, z = estado.z4, eco = estado.eco;
   if (!IG.tienePara(eco, FP.COSTE_PUESTO.mat)) return avisar(`Hace falta ${IG.textoMat(FP.COSTE_PUESTO.mat)} (caza mamuts y morsas).`, 'mal');
