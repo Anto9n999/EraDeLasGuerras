@@ -307,7 +307,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.481: Volumen de Ambiente en Ajustes (animales, pájaros, viento, hogueras) y esos sonidos mucho más espaciados; la tarjeta de hito ya no tapa al Rey
 - v0.99.482: Barra de calles con los botones del juego e iconos propios de camino, calzada y parada; título del harén sin cortar; un menú que ya cumples se abre al tocarlo
 - v0.99.483: Familia real: el árbol enseña a tus hijos de verdad con su retrato y ya no inventa herederos que no existían; la reina con su cara; equipo del Rey mejor explicado
 - v0.99.484: Se ve por qué no se puede preparar o fabricar algo; en la cadena de mando, tus compañías arriba y el bagaje usable en el móvil
@@ -319,3 +318,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.490: Los jefes de guarida dicen si están a tu alcance antes de desafiarlos y, si son muy duros, piden pulsar dos veces y avisan si no tienes heredero
 - v0.99.491: Títulos cortados en seis ventanas con pantallas bajas; el puerto libre ya no promete una colonia, explica cómo comerciar y se cierra con Escape; en combate no se ofrece pescar
 - v0.99.492: En plena pelea ya no salen fichas de árboles tapando al enemigo; las islas habitadas lo dicen claro al llegar
+- v0.99.493: Las escenas a pantalla completa paran el juego en Un jugador y ya no saltan en plena pelea; el botón importante de cada escena destaca
