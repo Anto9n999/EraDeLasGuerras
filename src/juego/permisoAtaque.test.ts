@@ -1,0 +1,67 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import * as C from './combate';
+import * as PA from './permisoAtaque';
+
+const O = 5000, DT = 1 / 30;
+beforeEach(() => { let s = 99; vi.spyOn(Math, 'random').mockImplementation(() => (s = (s * 16807) % 2147483647) / 2147483647); });
+afterEach(() => { vi.restoreAllMocks(); });
+function campo(tropas: C.TipoU[], extra: Partial<C.Entorno> = {}) {
+  const c = C.nuevoCombate(); c.horda.proxima = 1e9; const rey = { x: O, y: O };
+  tropas.forEach((t, i) => C.crearUnidad(c, t, 'rey', O + 1.6 * Math.cos(i * 2), O + 1.6 * Math.sin(i * 2)));
+  const env: C.Entorno = { rey, ciudad: null, torres: [], cuartel: null, transitable: () => true, ahora: 0, ...extra };
+  const malo = (t: C.TipoU, x: number, y: number, e: Partial<C.Unidad> = {}) => C.crearUnidad(c, t, 'salvaje', O + x, O + y, { zona: 'prado', casa: { x: O + x, y: O + y }, ...e });
+  return { c, rey, env, malo, anda: (seg: number, vx = 0, vy = 0, ver?: () => void) => { for (let t = 0; t < seg; t += DT) { rey.x += vx * DT; rey.y += vy * DT; C.actualizarCombate(c, env, DT); ver?.(); } } };
+}
+const mios = (c: C.Combate) => c.unidades.filter((u) => u.bando === 'rey');
+const d = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+describe('cuándo pelea un soldado que sigue al Rey', () => {
+  it('una bestia tranquila cerca: se ponen en guardia mirándola, no van ni le disparan', () => {
+    const q = campo(['lancero', 'arquero', 'espadachin']), b = q.malo('trex', 7.5, 0); let quieta = true;
+    q.anda(10, 0, 0, () => { b.x = O + 7.5; b.y = O; quieta &&= b.vida === C.vidaMax(b) && q.c.proyectiles.length === 0; });
+    expect(quieta).toBe(true); expect(mios(q.c).length).toBe(3);
+    for (const u of mios(q.c)) { expect(d(u, q.rey)).toBeLessThan(4.5); expect(d(u, b)).toBeGreaterThan(4); expect(C.estadoSoldado(u)).toBe('alerta'); expect(u.flip).toBe(false); }
+  });
+  it('explorando, pasan al lado de una guarida dormida sin meterse con ella', () => {
+    const q = campo(['lancero', 'arquero', 'espadachin', 'lancero']); const g = [0, 1, 2].map((i) => q.malo('raptor', 14 + i, -7.5));
+    q.anda(12, 2.9, 0); expect(g.every((e) => e.vida === C.vidaMax(e))).toBe(true); expect(mios(q.c).every((u) => u.vida >= C.DEFU[u.tipo].vida && d(u, q.rey) < 6)).toBe(true);
+  });
+  it('si el Rey le pega, van con él (y también a por los de su grupo)', () => {
+    const q = campo(['lancero', 'arquero', 'espadachin']), b = q.malo('iguana', 6, 0), b2 = q.malo('iguana', 7.5, 3);
+    q.anda(2); expect(b.vida).toBe(C.vidaMax(b)); b.vida -= 5; q.anda(1);
+    expect(mios(q.c).some((u) => C.estadoSoldado(u) === 'ataca')).toBe(true); q.anda(12); expect(b.agotada! > 0 || b.vida < 95 * 0.5).toBe(true); expect(b2.vida).toBeLessThan(C.vidaMax(b2));
+  });
+  it('si el enemigo va a por el Rey o a por un compañero, lo defienden', () => {
+    const q = campo(['lancero', 'espadachin', 'arquero']), b = q.malo('iguana', 3.5, 0); q.anda(3); expect(b.vida).toBeLessThan(C.vidaMax(b));
+    const p = campo(['lancero', 'espadachin', 'arquero']), e = p.malo('iguana', 7.5, 0); C.crearUnidad(p.c, 'lancero', 'rey', O + 5, O); p.anda(4); expect(e.vida).toBeLessThan(C.vidaMax(e));
+  });
+  it('si el Rey se va, lo dejan y vuelven con él', () => {
+    const q = campo(['lancero', 'espadachin', 'lancero']), b = q.malo('iguana', 6, 0); q.anda(1); b.vida -= 5; q.anda(1.5);
+    q.anda(7, -4, 0); expect(mios(q.c).length).toBe(3); for (const u of mios(q.c)) { expect(d(u, q.rey)).toBeLessThan(7); expect(C.estadoSoldado(u)).not.toBe('ataca'); }
+  });
+  it('contra uno muy superior no van solos: esperan al Rey y al grupo', () => {
+    const q = campo(['lancero']), b = q.malo('trex', 15, 0, { calma: 99 }), u = q.c.unidades[0]; u.x = O + 8; b.vida -= 20; // el Rey le ha dado desde lejos y el soldado está adelantado
+    q.anda(0.1); b.vida -= 5; q.anda(2); expect(d(u, q.rey)).toBeLessThan(6); expect(u.vida).toBe(C.vidaMax(u));
+    expect(PA.suicidio(PA.fuerza(520, 34, 1.5), PA.fuerza(45, 6, 1))).toBe(true); expect(PA.suicidio(PA.fuerza(520, 34, 1.5), 3 * PA.fuerza(45, 6, 1) + PA.fuerza(120, 10, 0.8))).toBe(false);
+  });
+  it('muy herido, se retira junto al Rey', () => {
+    const q = campo(['lancero', 'espadachin']), b = q.malo('iguana', 7, 0), u = q.c.unidades[0]; q.anda(0.1); b.vida -= 5; u.x = O + 5.5; u.vida = 8; q.anda(0.5); expect(C.estadoSoldado(u)).toBe('retira');
+  });
+  it('con orden expresa («A la carga») obedecen aunque la bestia esté tranquila', () => {
+    const q = campo(['lancero', 'lancero', 'lancero']), b = q.malo('iguana', 10, 0); C.ordenarAtacar(q.c, q.c.unidades.filter((u) => u.bando === 'rey').map((u) => u.id), b.id); q.anda(8); expect(b.vida).toBeLessThan(C.vidaMax(b));
+  });
+  it('no persiguen sin fin a uno que huye', () => {
+    const q = campo(['lancero', 'espadachin']), b = q.malo('raptor', 5, 0); q.anda(0.1); b.vida -= 3;
+    q.anda(20, 0, 0, () => { const u = mios(q.c)[0], l = d(b, u) || 1; if (l < 3) { b.x += ((b.x - u.x) / l) * 0.2; b.y += ((b.y - u.y) / l) * 0.2; } b.vida -= 0.02; });
+    for (const u of mios(q.c)) expect(d(u, q.rey)).toBeLessThan(9);
+  });
+  it('defendiendo la aldea: a la horda sí, a la bestia tranquila que pasa no', () => {
+    const q = campo(['lancero', 'espadachin', 'arquero', 'lancero'], { ciudad: { x: O, y: O, radio: 12, nivel: 2 } }); q.c.orden = 'defender';
+    const b = q.malo('iguana', 0, 9); q.anda(6, 0, 0, () => { b.x = O; b.y = O + 9.5; }); expect(b.vida).toBe(C.vidaMax(b)); b.vida = 0;
+    const h = C.crearUnidad(q.c, 'saqueador', 'horda', O + 9, O, { horda: true }); q.anda(10); expect(h.vida).toBeLessThanOrEqual(0);
+  });
+  it('las murallas de una ciudad enemiga no se tocan hasta que el Rey empieza', () => {
+    let golpes = 0; const estructuras = { cerrada: () => false, cerca: (x: number, y: number, r: number) => (Math.hypot(x - O - 6, y - O) < r ? { x: O + 6, y: O } : null), golpear: () => { golpes++; }, torres: [] };
+    const q = campo(['lancero', 'espadachin'], { estructuras }); q.anda(4); expect(golpes).toBe(0); q.c.rey.tajo = 0.2; q.anda(4); expect(golpes).toBeGreaterThan(0);
+  });
+});
