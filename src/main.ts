@@ -11730,7 +11730,7 @@ function moverCompanera(dt: number) {
 /** v0.99.143: la boda, en el templo de tu ciudad, al terminar una historia con final de boda. */
 function abrirBoda(id: HIS.IdHist, conEpilogo = false) {
   const h = HIS.HISTORIAS[id], ci = estado.ciudad; if (!ci || enCueva) { abrirHarem(); return; }
-  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('corte.mp3'); A.sonar('campana', 0.6);
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('cancion-boda.mp3'); A.sonar('campana', 0.6);
   iniciarCastillo({
     escena: EL.bodaDe(id, ci.nombre, h.dama.nombre), faccion: 'jugador', reino: ci.nombre, dama: h.dama,
     opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
