@@ -2281,6 +2281,7 @@ function aVista(dx: number, dy: number): [number, number] { if (!en3D()) return 
 function dirRey(): 0 | 1 | 2 | 3 { const [a, b] = aVista(...miraRey); return Math.abs(b) > Math.abs(a) * 1.05 ? (b > 0 ? 0 : 1) : a > 0 ? 2 : 3; }
 let dashT = 0, dashCd = 0, invulT = 0, dashX = 0, dashY = 1, shiftT = 0, guardiaRotaT = 0, ultDX = 0, ultDY = 1;
 const DIRV: [number, number][] = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+const guardiaRey = RPG.nuevaGuardia(); let relojGuardia = 0; // H504: segundos de juego, para saber si se cubre a tiempo
 const bloqueando = () => estado.modo === 'rey' && (teclas.has('KeyQ') || botonRey === 3) && guardiaRotaT <= 0 && estado.mil.rey.muerto <= 0 && !estado.mil.navegando;
 // v0.99.412: tirarse por un acantilado (src/juego/salto.ts): empujando un momento contra el borde, o esquivando hacia él
 let salto: SAL.Salto | null = null, bordeT = 0; const saltosTropa: { u: C.Unidad; s: SAL.Salto; espera: number }[] = [];
@@ -2396,13 +2397,19 @@ function defensaRey(d: number, desde?: { x: number; y: number }): number {
   d *= 1 - Math.min(0.5, SAB.bonoRey(estado.eco.saber).defensa); // v0.99.287: Piel de hierro (Árbol del Saber)
   if (!bloqueando() || !desde) { if (estado.modo === 'rey' && desde && d >= 1) invulT = Math.max(invulT, 0.2); return desde ? golpeMontura(d) : d; } // un respiro tras cada golpe: una manada no lo clava en el sitio
   const r = estado.rey, [vx, vy] = miraRey;
+  RPG.seguirGuardia(guardiaRey, true, relojGuardia);
+  if (RPG.esPerfecta(guardiaRey.desde, guardiaRey.soltada, relojGuardia) && RPG.deFrente(r.x, r.y, vx, vy, desde.x, desde.y)) { // v0.99.494 (H504)
+    const u = desde as C.Unidad; // quien pega de cerca llega entero: se queda aturdido (lo que viene por el aire, no)
+    if (u.vida > 0 && C.DEFU[u.tipo] && !C.DEFU[u.tipo].distancia) u.aturde = Math.max(u.aturde ?? 0, C.esJefeU(u) ? RPG.PARADA.aturdeJefe : RPG.PARADA.aturde);
+    JG.flotar(r.x, r.y - 1.8, '¡Parada perfecta!', '#ffe9a0', true); A.sonar('clic', 1); A.sonar('objetivo', 0.35, 400); FX.gesto('parada_perfecta', r, vx, vy); JG.paron(0.09); JG.sacudir(0.18); return 0;
+  }
   const b = RPG.danoBloqueado(d, true, RPG.deFrente(r.x, r.y, vx, vy, desde.x, desde.y), resRey, paradaRey(), EQ.costeParar(RPG.RES.bloqueo, escudoUsable()));
   if (escudoUsable() && b.dano < d) { // v0.99.226: lo parado lo aguanta el escudo; si se queda sin vida, se rompe un rato
     escudoVida.v -= d - b.dano; escudoVida.sinGolpe = 0;
     if (escudoVida.v <= 0) { escudoVida.v = 0; escudoVida.roto = 6; JG.flotar(r.x, r.y - 2, '¡Escudo roto!', '#ff8a70', true); A.sonar('golpe', 1); JG.sacudir(0.4); FX.gesto('escudo_roto', r, vx, vy); }
   }
   if (b.roto) { guardiaRotaT = 1.2; JG.flotar(r.x, r.y - 1.6, '¡Guardia rota!', '#ff8a70', true); A.sonar('golpe', 0.9); JG.sacudir(0.45); JG.paron(0.12); FX.gesto('guardia_rota', r, vx, vy); }
-  else if (b.dano < d) { JG.flotar(r.x, r.y - 1.6, 'Parado', '#e8f0ff'); A.sonar('clic', 0.7); FX.gesto(b.dano <= 0 ? 'parada_perfecta' : 'parada', r, vx, vy); JG.paron(0.05); JG.sacudir(0.12); } // v0.99.221: chispas y parón
+  else if (b.dano < d) { JG.flotar(r.x, r.y - 1.6, 'Parado', '#e8f0ff'); A.sonar('clic', 0.7); FX.gesto('parada', r, vx, vy); JG.paron(0.05); JG.sacudir(0.12); } // v0.99.221: chispas y parón
   return golpeMontura(b.dano);
 }
 /** cuánto para el bloqueo: sin escudo, con el arma (45 %); con escudo, lo que diga el escudo */
@@ -2603,7 +2610,7 @@ function actualizarHudRpg(dt: number) {
     document.body.appendChild(h);
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
-    acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Clic', 'Atacar: clic izquierdo hacia el ratón (mantén para seguir golpeando)'], ['mano', 'espadas', 'C', 'En la mano: arma, hacha para talar o pico para minerales. Pulsa C para cambiar'], ['esquiva', 'esquiva', 'Espacio', 'Esquiva: Espacio (o toque corto de Mayús). Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Clic D.', 'Guardia: mantén el clic derecho (o Q) para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
+    acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Clic', 'Atacar: clic izquierdo hacia el ratón (mantén para seguir golpeando)'], ['mano', 'espadas', 'C', 'En la mano: arma, hacha para talar o pico para minerales. Pulsa C para cambiar'], ['esquiva', 'esquiva', 'Espacio', 'Esquiva: Espacio (o toque corto de Mayús). Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Clic D.', 'Guardia: mantén el clic derecho (o Q) para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia. Si la levantas justo cuando te van a dar, la parada es perfecta: no te hiere y aturde al enemigo'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
       .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoHab(id) || iconoUI(ico)}" alt=""><i></i>${id === 'cura' || id === 'vigor' ? '<b class="hr-cargas"></b>' : ''}${k === 'Clic' || k === 'Clic D.' ? `<kbd class="raton"><img src="${iconoRaton(k === 'Clic' ? 'izq' : 'der')}" alt="${k}"></kbd>` : `<kbd>${k}</kbd>`}<em>${NOMBRE_ACC[id]}</em></button>`).join('');
     acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') usarMano(); else if (id === 'mano') cambiarMano(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else if (performance.now() - Number(acc.dataset.cubre ?? 0) > 450 && TACTIL) return; else avisar(TACTIL ? 'Deja el dedo en el escudo: mientras aprietas, el Rey se cubre.' : 'Mantén Q para ponerte en guardia.', ''); });
     // con el dedo: la guardia dura mientras se aprieta el escudo (antes en el móvil no había forma de cubrirse)
@@ -2639,7 +2646,7 @@ function actualizarHudRpg(dt: number) {
         for (const m of HRR.MANOS) { const b = h.querySelector<HTMLElement>(`[data-mano="${m}"]`)!; b.classList.toggle('on', m === mo); b.querySelector('img')!.src = iconoMano(m, 32); b.title = `${m === 'arma' ? 'Arma' : m === 'hacha' ? hachaRey().nombre : MI.mejorPico(estado.equipo).nombre}: ${HRR.USO_MANO[m]}`; }
       }
       if (h.dataset.lb !== String(LB)) { h.dataset.lb = String(LB); for (const id of ['esquiva', 'ordenes', 'equipo']) { const im = q(id)?.querySelector('img'); if (im) im.src = iconoHab(id, LB); } }
-      if (bg.dataset.v !== `${esc}${LB}`) { bg.dataset.v = `${esc}${LB}`; bg.querySelector('img')!.src = (esc && urlObjeto(esc, LB,estado.reino.aspecto.estandarte)) || iconoHab('guardia', LB); bg.title = esc ? `Mantén el clic derecho (o Q) para cubrirte con ${EQ.ESCUDO[esc].nombre}. Si llevas el hacha o el pico, los suelta y levanta el escudo` : 'Mantén el clic derecho (o Q) para parar golpes con el arma. Con un escudo pararías más, pero solo va con arma corta o cuchillo'; }
+      if (bg.dataset.v !== `${esc}${LB}`) { bg.dataset.v = `${esc}${LB}`; bg.querySelector('img')!.src = (esc && urlObjeto(esc, LB,estado.reino.aspecto.estandarte)) || iconoHab('guardia', LB); bg.title = esc ? `Mantén el clic derecho (o Q) para cubrirte con ${EQ.ESCUDO[esc].nombre}. Si llevas el hacha o el pico, los suelta y levanta el escudo. Justo al llegar el golpe: parada perfecta` : 'Mantén el clic derecho (o Q) para parar golpes con el arma. Con un escudo pararías más, pero solo va con arma corta o cuchillo. Justo al llegar el golpe: parada perfecta'; }
     }
     for (const que of ['cura', 'vigor'] as const) { // v0.99.221: lo que se usará y cuántos quedan
       const id = FL.mejorPara(estado.mochila, que), n = FL.cuantosPara(estado.mochila, que), b = q(que);
@@ -9708,6 +9715,7 @@ function actualizar(dt: number) {
   }
 
   const r = estado.rey;
+  relojGuardia += dt; RPG.seguirGuardia(guardiaRey, bloqueando(), relojGuardia);
   if (estado.modo === 'rey') { comboT = Math.max(0, comboT - dt); colaGolpe = Math.max(0, colaGolpe - dt); if (colaGolpe > 0 && estado.mil.rey.cd <= 0 && dashT <= 0) atacarRey(haciaRaton()); if (bloqueando()) { const v = haciaDefensa(); if (v) mirarHacia(v); } }
   for (const [id, q] of desliz) if ((q.t -= dt) <= 0) desliz.delete(id);
   if (dashT > 0) { dx = dashX; dy = dashY; } // esquivando: sale disparado hacia donde iba

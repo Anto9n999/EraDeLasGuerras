@@ -37,6 +37,16 @@ export function danoBloqueado(dano: number, bloqueando: boolean, deFrente: boole
   if (!gastar(r, coste)) { r.v = 0; return { dano: dano * 0.7, roto: true } }
   return { dano: dano * (1 - parada), roto: false };
 }
+/** v0.99.494 (H504): PARADA PERFECTA: levantar la guardia justo cuando llega el golpe. Hay que haberla tenido bajada un momento: aporrear la tecla no vale. */
+export const PARADA = { ventana: 0.22, reposo: 0.4, aturde: 0.8, aturdeJefe: 0.3 };
+export interface Guardia { /** cuándo se levantó (s; null = bajada) y cuándo se bajó la última vez */ desde: number | null; soltada: number }
+export const nuevaGuardia = (): Guardia => ({ desde: null, soltada: -99 });
+/** Se llama en cada fotograma: apunta cuándo sube y cuándo baja. */
+export function seguirGuardia(g: Guardia, arriba: boolean, ahora: number) {
+  if (arriba && g.desde === null) g.desde = ahora;
+  else if (!arriba && g.desde !== null) { g.desde = null; g.soltada = ahora; }
+}
+export const esPerfecta = (desde: number | null, soltada: number, ahora: number) => desde !== null && ahora - desde <= PARADA.ventana && desde - soltada >= PARADA.reposo;
 /** Vista desde (dirX,dirY) del Rey: ¿el golpe que viene de (ax,ay) le llega de frente? */
 export function deFrente(rx: number, ry: number, dirX: number, dirY: number, ax: number, ay: number): boolean {
   const dx = ax - rx, dy = ay - ry, m = Math.hypot(dx, dy) * Math.hypot(dirX, dirY);
