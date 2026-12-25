@@ -12366,7 +12366,7 @@ function tickZ4(dt: number) {
     if (res.termina && res.saber === 'forja') { // v0.99.150: la Forja del Ascenso
       A.sonar('victoria', 0.8); JG.confeti(y!.x, y!.y - 1, 60);
       const eco = estado.eco; eco.hallazgos = [...new Set([...(eco.hallazgos ?? []), 'forja'])];
-      avisar(`⚒ ¡«${y!.nombre}»: has descubierto la FORJA DEL ASCENSO de los Antiguos! Ya puedes construir una copia en tu ciudad (Cuarteles · necesita la ${E.ERAS[4].nombre}): reconvierte tus tropas en otras de tier más alto de su misma naturaleza.`, 'bien');
+      avisar(`⚒ ¡«${y!.nombre}»: has descubierto la FORJA DEL ASCENSO de los Antiguos! Ya puedes construir una copia en tu ciudad (Cuarteles · necesita la ${E.ERAS[4].nombre}): reconvierte tus tropas en otras de categoría más alta de su misma naturaleza.`, 'bien');
       yacMarcha = null; firmaPanel = ''; guardar();
     } else if (res.termina && res.saber) {
       const s = res.saber as Z4.Saber, n = z.frag[s]; A.sonar('victoria', 0.7); JG.confeti(y!.x, y!.y - 1, 40);
@@ -12431,9 +12431,9 @@ function dibujarAntiguo(y: Z4.Yacimiento) {
 function tallerAmuletosHtml(): string { // v0.99.313: amuletos y estatuas con los minerales de las cuevas de la Z5
   const z = estado.z5, bz = Z5.bonosZ5(z), pct = (n: number) => `+${Math.round(n * 100)} %`;
   const tengo = Z5.MINERALES.filter((m) => (z.minerales[m.id] ?? 0) > 0);
-  const resumen = Z5.ESTADISTICAS.filter((k) => bz[k] > 0).map((k) => `${k} ${pct(bz[k])}`).join(' · ') || 'ninguno todavía';
-  const am = tengo.map((m) => { const c = Z5.COSTE_AMULETO(m), puesto = z.amuletos.includes(m.id); return `<div class="fila"><span>${esc(m.nombre)} ×${z.minerales[m.id]} (${m.stat})</span> ${puesto ? '<b>✔ puesto</b>' : `<button class="mini" data-acc="z5amuleto" data-v="${m.id}">Amuleto (${c.mineral} min. + ${c.oro} oro)</button>`}</div>`; }).join('');
-  const es = Z5.ESTATUAS.filter((e) => (z.minerales[e.mineral] ?? 0) > 0 || z.estatuas[e.id]).map((e) => `<div class="fila"><span>${esc(e.nombre)} (${e.efecto} ${pct(e.bono)})</span> ${z.estatuas[e.id] ? '<b>✔ en pie</b>' : `<button class="mini" data-acc="z5estatua" data-v="${e.id}">Levantar (${e.cantidad} min.)</button>`}</div>`).join('');
+  const resumen = Z5.ESTADISTICAS.filter((k) => bz[k] > 0).map((k) => `${Z5.NOMBRE_STAT[k]} ${pct(bz[k])}`).join(' · ') || 'ninguno todavía';
+  const am = tengo.map((m) => { const c = Z5.COSTE_AMULETO(m), puesto = z.amuletos.includes(m.id); return `<div class="fila"><span>${esc(m.nombre)} ×${z.minerales[m.id]} (${Z5.NOMBRE_STAT[m.stat]})</span> ${puesto ? '<b>✔ puesto</b>' : `<button class="mini" data-acc="z5amuleto" data-v="${m.id}">Amuleto (${c.mineral} min. + ${c.oro} oro)</button>`}</div>`; }).join('');
+  const es = Z5.ESTATUAS.filter((e) => (z.minerales[e.mineral] ?? 0) > 0 || z.estatuas[e.id]).map((e) => `<div class="fila"><span>${esc(e.nombre)} (${Z5.NOMBRE_STAT[e.efecto]} ${pct(e.bono)})</span> ${z.estatuas[e.id] ? '<b>✔ en pie</b>' : `<button class="mini" data-acc="z5estatua" data-v="${e.id}">Levantar (${e.cantidad} min.)</button>`}</div>`).join('');
   return `<div class="dato">💎 <b>Amuletos</b> (${z.amuletos.length}/${Z5.MAX_AMULETOS}) y 🗿 <b>estatuas</b>: ${resumen}</div>${am || '<p class="sub">Pica filones en las cuevas del sur (E) para conseguir minerales.</p>'}${es ? '<h4>Estatuas</h4>' + es : ''}`;
 }
 /** lo que falta para el rompehielos pesado, la llave de la Z5 (v0.99.440: se consigue en la Z4) */
