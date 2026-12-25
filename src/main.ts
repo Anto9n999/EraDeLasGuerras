@@ -387,6 +387,7 @@ import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
 import * as AH from './juego/ahora';
+import * as DSG from './juego/desglose';
 import * as RC from './juego/recados';
 import * as VC from './juego/vecindario';
 import * as KS from './juego/castillo';
@@ -7726,7 +7727,7 @@ function pintarInterfaz() {
     if (el.hidden) continue; const img = el.querySelector('img')?.src ?? '', b = el.querySelector('b'), sm = el.querySelector('small'); if (!b) continue;
     const cp = b.querySelector('.cap')?.textContent, v = cp ? (b.textContent ?? '').slice(0, -cp.length) : b.textContent ?? '', cap = cp ? +cp.slice(1) : 0, id = b.id;
     let t = (sm?.textContent ?? '').replace('/min', ''); if (id === 'r-pob') { t = `${E.felicidad(estado.eco)} %`; } else if (id === 'r-casa') { t = ''; } else if (id === 'r-pac') t = '';
-    recursos.push({ ico: img, v, cap: cap ? +v / cap : undefined, t, mal: !!sm?.classList.contains('neg'), lleno: b.classList.contains('lleno'), ayuda: id === 'r-pob' ? `Vecinos y ánimo. ${el.title}` : cap ? `${el.title}\nCaben ${cap}.` : el.title });
+    recursos.push({ rec: E.RECURSOS.includes(id.slice(2) as Recurso) ? id.slice(2) : undefined, ico: img, v, cap: cap ? +v / cap : undefined, t, mal: !!sm?.classList.contains('neg'), lleno: b.classList.contains('lleno'), ayuda: id === 'r-pob' ? `Vecinos y ánimo. ${el.title}` : cap ? `${el.title}\nCaben ${cap}.` : el.title });
   }
   const grupos = GRUPOS_CI.map((g) => ({ id: g.id, nombre: g.nombre, ico: g.ico(), que: g.que, botones: g.ids.map((i) => botonCi(i)).filter((x): x is UIC.BotonCi => !!x), extra: g.id === 'ciudad' ? estado.eco.edificios.filter((b) => b.tipo === 'colonia' && b.obra <= 0).map((b, i) => `<button class="ci-f" data-ci-extra="${b.id}"><img src="${iconoUI('aldea')}" alt=""><span>Colonia ${i + 1}</span></button>`).join('') : '' })).filter((g) => g.botones.length || g.extra);
   const aps = c ? MCO.APARTADOS.filter((a) => { const e = MCO.edificiosDe(a); return e.some((t) => visibleEd(t) && disponible(t)) || (a.id === 'defensa' && a.subs.some((x) => x.herramienta === 'muros') && estado.eco.edificios.length >= 6); }).map((a) => ({ id: a.id, nombre: NOMBRE_AP[a.id] ?? a.nombre, ico: icoApartado(a), n: 0, ayuda: `${a.nombre}: ${a.desc}`, nuevo: !apVistos.has(a.id) })) : [];
@@ -7745,7 +7746,7 @@ let iconoCaminoUrl: string | undefined;
 function montarInterfaz() {
   UIC.montar({
     ap: tocarApartado, velocidad: ponerVelocidad, calles: () => { if (!$('tira-ed').hidden) cerrarMenu(); if (['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) && !pintandoCamino) trazo = 'camino'; alternarCaminos(); pintarInterfaz(); }, boton: (id) => { $(id).click(); pintarInterfaz(); },
-    ciudad: () => { if (estado.ciudad) { if (estado.modo === 'rey') cambiarModo('aerea'); verCiudad(); seleccionar('castillo'); } }, recursos: abrirInventarioRec, horda: () => alternarHorda(), icono: iconoUI, sonido: () => A.sonar('clic'),
+    ciudad: () => { if (estado.ciudad) { if (estado.modo === 'rey') cambiarModo('aerea'); verCiudad(); seleccionar('castillo'); } }, recursos: (r) => { if (r) abrirDetalleRec(r as Recurso, true); else abrirInventarioRec(); }, sobre: (r, a) => { if (r) abrirDetalleRec(r as Recurso, false); else if (!detRec?.fijo && !(a && document.getElementById('rec-det')?.contains(a))) cerrarDetalleRec(); }, horda: () => alternarHorda(), icono: iconoUI, sonido: () => A.sonar('clic'),
     extra: (el) => { const b = estado.eco.edificios.find((x) => x.id === +el.dataset.ciExtra!); if (b && camaraLibre()) { cam.x = b.x + 1; cam.y = b.y + 1; if (zoomObjetivo < 16) zoomObjetivo = 24; seleccionar(b.id); } },
   });
 }
@@ -9225,6 +9226,39 @@ function disponibleRec(r: E.Recurso) {
   if (E.RECURSOS_INDUSTRIA.includes(r) && era < 4 && eco.rec[r] < 1) return false;
   return true;
 }
+/** I063: de dónde sale un recurso y en qué se va: al pasar el ratón por él, o fijo al tocarlo. */
+let detRec: { r: Recurso; fijo: boolean; t: number } | null = null;
+function cerrarDetalleRec() { detRec = null; const d = document.getElementById('rec-det'); if (d) d.hidden = true; }
+function abrirDetalleRec(r: Recurso, fijo: boolean) {
+  if (detRec?.fijo && (!fijo || detRec.r === r)) { if (fijo) cerrarDetalleRec(); return; } // tocarlo otra vez lo cierra; con uno fijo, pasar por encima de otro no lo cambia
+  let d = document.getElementById('rec-det');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'rec-det'; d.dataset.test = 'rec-det'; document.body.append(d);
+    d.addEventListener('pointerleave', () => { if (detRec && !detRec.fijo) cerrarDetalleRec(); });
+    d.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement, ed = t.closest<HTMLElement>('[data-det-ed]')?.dataset.detEd;
+      if (t.closest('[data-det-inv]')) { cerrarDetalleRec(); abrirInventarioRec(); return; }
+      if (ed) { const b = estado.eco.edificios.find((x) => x.tipo === ed && x.colonia === undefined); if (b) { cerrarDetalleRec(); irACiudad(b.x, b.y, b.id); } }
+    });
+    document.addEventListener('pointerdown', (e) => { if (detRec && !(e.target as HTMLElement).closest('#rec-det, #ci-rec')) cerrarDetalleRec(); });
+  }
+  detRec = { r, fijo, t: 0 }; if (fijo) A.sonar('clic', 0.5); pintarDetalleRec();
+}
+function pintarDetalleRec() {
+  const d = document.getElementById('rec-det'), c = estado.ciudad; if (!d || !detRec) return;
+  const a = document.querySelector<HTMLElement>(`#ci-rec [data-rec="${detRec.r}"]`); if (!c || !a) { cerrarDetalleRec(); return; }
+  if (performance.now() - detRec.t < 900) return; detRec.t = performance.now();
+  const eco = estado.eco, r = detRec.r, l = DSG.desglose(eco, c)[r], neto = l.reduce((s, p) => s + p.v, 0), tope = Math.max(1, ...l.map((p) => Math.abs(p.v))), cabe = E.capacidad(eco, c);
+  const fila = (p: DSG.Parte) => { const t = p.causa.startsWith('ed:') ? p.causa.slice(3) as TipoEd : null, dentro = `<img src="${t ? fotoEd(t) : IC.urlIcono(ICO_CAUSA[p.causa] ?? 'moneda') ?? ''}" alt=""><span>${p.nombre}${p.n && p.n > 1 ? ` (${p.n})` : ''}</span><i class="${p.v < 0 ? 'mal' : ''}"><i style="width:${Math.max(4, Math.round(Math.abs(p.v) / tope * 100))}%"></i></i><b class="${p.v < 0 ? 'mal' : ''}">${E.textoRitmo(p.v)}</b>`; return t ? `<button data-det-ed="${t}" title="Ver dónde está">${dentro}</button>` : `<div>${dentro}</div>`; };
+  const lista = (t: string, q: DSG.Parte[], nada: string) => `<h5>${t}</h5>${q.length ? q.map(fila).join('') : `<p>${nada}</p>`}`;
+  morfo(d, `<div class="rd-cab"><img src="${iconoRecurso[r]}" alt=""><b>${E.NOMBRE_RECURSO[r]}</b><span>${Math.floor(eco.rec[r])}${r === 'oro' ? '' : ` de ${cabe}`}</span><em class="${neto < 0 ? 'mal' : ''}">${E.textoRitmo(neto)} por minuto</em></div>
+    ${lista('De dónde sale', l.filter((p) => p.v > 0), 'De ningún edificio todavía.')}${lista('En qué se va', l.filter((p) => p.v < 0).reverse(), r === 'oro' || r === 'comida' ? 'No se gasta solo.' : 'Solo en lo que construyes.')}
+    <div class="rd-pie"><button class="mini" data-det-inv>Inventario</button></div>`);
+  d.hidden = false; const q = a.getBoundingClientRect(); d.style.left = Math.round(Math.max(6, Math.min(innerWidth - d.offsetWidth - 6, q.left + q.width / 2 - d.offsetWidth / 2))) + 'px'; d.style.top = Math.round(q.bottom) + 'px';
+}
+const ICO_CAUSA: Record<string, string> = { ganado: 'huella', bonos: 'estrella', clima: 'sol', lena: 'fuego', vecinos: 'gente', tropa: 'espadas', fieras: 'dragon', castillo: 'castillo', impuestos: 'moneda', gastos: 'obrero' };
+/** La cámara a un sitio de la ciudad, con su panel abierto (en el móvil no: taparía justo lo que se va a ver). */
+function irACiudad(x: number, y: number, s: typeof seleccion) { if (estado.modo === 'rey') cambiarModo('aerea'); cam.x = x; cam.y = y; seleccionar(pantallaChica() ? null : s); }
 let invRecT = 0, invPest: 'materiales' | 'minerales' | 'ingredientes' | 'preparados' = 'materiales';
 const ICO_TIPO_ITEM: Record<FL.TipoItem, string> = { ingrediente: 'hoja', comida: 'plato', pocion: 'frasco', mejora: 'pergamino' };
 /** v0.99.206: TODO lo que tiene el reino: materiales, 100 minerales, ingredientes y preparados; «A la vista» fija cualquiera a la izquierda. */
@@ -19074,7 +19108,7 @@ function pintarGuia() {
 /** Lleva la cámara a donde se hace lo que dice la tarjeta (y abre ese edificio); si aún no está levantado, se elige para colocarlo. */
 function irAhora(id: string) {
   const c = estado.ciudad; if (!c) return;
-  const mira = (x: number, y: number, s: typeof seleccion = null) => { if (estado.modo === 'rey') cambiarModo('aerea'); cam.x = x; cam.y = y; seleccionar(s); A.sonar('clic', 0.6); };
+  const mira = (x: number, y: number, s: typeof seleccion = null) => { irACiudad(x, y, s); A.sonar('clic', 0.6); };
   const al = (k: number | 'castillo' | undefined) => { const b = typeof k === 'number' ? estado.eco.edificios.find((q) => q.id === k) : null; if (b) mira(b.x, b.y, b.id); else mira(c.x, c.y, 'castillo'); };
   if (id.startsWith('d:')) { al(AH.edificioDe(id.slice(2) as BL.Diagnostico['id'], estado.eco)); return; }
   if (id === 't:rebelion') { const u = estado.mil.unidades.find((q) => q.rebelde); if (u) { mira(u.x, u.y); return; } }
@@ -19086,6 +19120,23 @@ function irAhora(id: string) {
   const b = q === 'castillo' ? undefined : estado.eco.edificios.find((x) => x.tipo === q);
   if (q === 'castillo' || b) al(b?.id); else if (q) { abrirMenu(); elegirEdificio(q); }
 }
+/** I063: atajos de la cámara: el castillo, los cuarteles y los edificios con problemas (cada toque pasa al siguiente) */
+let saltosT = 0, saltosF = '', saltoUlt: Record<string, number> = {};
+const problemasEd = () => AH.conProblema(estado.eco, sinCalle, (b) => BA.arbolesDe(b).every((a) => a.t < 0));
+function pintarSaltos() {
+  const el = $('ci-saltos'); if (!estado.ciudad || enInicio || enTutorial()) { el.hidden = true; return; }
+  if (performance.now() - saltosT < 1000) return; saltosT = performance.now();
+  const p = problemasEd(), hay = estado.eco.edificios.some((b) => b.tipo === 'cuartel');
+  const h = `<button data-salto="castillo" title="Ir al castillo"><img class="i24" src="${IC.urlIcono('castillo') ?? ''}" alt="Castillo"></button>` + (hay ? `<button data-salto="cuartel" title="Ir al cuartel"><img src="${fotoEd('cuartel')}" alt="Cuartel"></button>` : '') + (p.length ? `<button data-salto="problema" title="Ir a un edificio con problemas"><img class="i24" src="${IC.urlIcono('aviso') ?? ''}" alt="Problemas"><b>${p.length}</b></button>` : '');
+  el.hidden = false; if (h !== saltosF) { saltosF = h; morfo(el, h); }
+}
+$('ci-saltos').addEventListener('click', (e) => {
+  const q = (e.target as HTMLElement).closest<HTMLElement>('[data-salto]')?.dataset.salto, c = estado.ciudad; if (!q || !c) return; A.sonar('clic', 0.6);
+  if (q === 'castillo') { irACiudad(c.x, c.y, 'castillo'); return; }
+  const p = q === 'problema' ? problemasEd() : estado.eco.edificios.filter((b) => b.tipo === 'cuartel').map((b) => ({ id: b.id, que: '' })); if (!p.length) return;
+  const s = p[(p.findIndex((x) => x.id === saltoUlt[q]) + 1) % p.length], b = estado.eco.edificios.find((x) => x.id === s.id)!; saltoUlt[q] = s.id;
+  irACiudad(b.x, b.y, b.id); if (s.que) avisar(`${E.DEF[b.tipo].nombre}: ${s.que}.`);
+});
 $('guia').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, ir = t.closest('[data-ahora]'), ver = t.closest<HTMLElement>('[data-ahora-ver]');
   if (ir) { const c = AH.cual(cosasAhora(), ahoraSel); if (c) irAhora(c.id); ahoraAbierta = false; firmaGuia = ''; return; } // en el móvil se pliega: hay que ver el sitio
@@ -19791,10 +19842,10 @@ $('tut-saltar').onclick = () => { TU.saltar(estado.tutorial); $('tut').hidden = 
 $('b-repetir-tut').onclick = () => { TU.repetir(estado.tutorial); tutPasoMostrado = ''; tutInicio = null; $('dlg-opciones').hidden = true; guardar(); };
 let hudN = 0;
 function hud() {
-  actualizarTutorial();
+  actualizarTutorial(); if (detRec) pintarDetalleRec();
   if (hudN++ % 6 === 0) revisarDesbloqueos(); // v0.99.379: lo pesado, una vez por segundo
   pintarRPG();
-  pintarGuia();
+  pintarGuia(); pintarSaltos();
   pintarHisHud(); revisarCartaHistoria();
   const r = estado.rey;
   const tRey = M.tipoEn(r.x, r.y), arbolRey = AR.especieEn(tRey, Math.floor(r.x), Math.floor(r.y));

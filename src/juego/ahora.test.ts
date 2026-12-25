@@ -27,4 +27,10 @@ describe('qué hago ahora', () => {
   it('todo objetivo de la guía tiene sitio, menos fundar y el campamento (que lo busca el mapa)', () => {
     expect(G.PASOS.map((p) => p.id).filter((id) => !AH.LUGAR_OBJETIVO[id])).toEqual(['fundar', 'campamento']);
   });
+  it('el atajo de problemas va de lo peor a lo menor y no cuenta obras ni puestos cerrados a mano', () => {
+    const e = E.nuevaEconomia(), ed = (id: number, tipo: E.TipoEd, mas: Partial<E.Edificio> = {}) => ({ id, tipo, x: id * 5, y: 0, nivel: 1, obra: 0, obraTotal: 1, factor: 1, asig: 1, ...mas }) as E.Edificio;
+    e.edificios.push(ed(1, 'granja', { asig: 0 }), ed(2, 'granja', { asig: 0, tope: 0 }), ed(3, 'casa'), ed(4, 'aserradero'), ed(5, 'cantera'), ed(6, 'cantera', { obra: 9, asig: 0 })); e.fuegos = [5];
+    expect(AH.conProblema(e, (b) => b.id === 3 || b.id === 6, () => true).map((x) => x.id)).toEqual([5, 3, 4, 1]);
+    e.fuegos = []; expect(AH.conProblema(e, () => false).map((x) => x.que)).toEqual(['no tiene trabajadores']);
+  });
 });

@@ -36,3 +36,15 @@ export function edificioDe(id: Diagnostico['id'], e: Economia): number | 'castil
 }
 /** Edificio al que lleva cada objetivo de la guía cuando ya está levantado; 'rey' = donde esté el Rey. */
 export const LUGAR_OBJETIVO: Record<string, TipoEd | 'castillo' | 'rey'> = { casa: 'casa', granja: 'granja', aserradero: 'aserradero', cuartel: 'cuartel', soldados: 'cuartel', ofrenda: 'castillo', horda: 'castillo', bestia: 'rey', rey3: 'rey', era2: 'plaza', investigar: 'biblioteca', cria: 'incubadora', navegar: 'puerto', reliquia: 'rey' };
+/** I063: los edificios que tienen un problema ahora mismo, de lo peor a lo menor, para ir pasando de uno a otro. */
+export interface Problema { id: number; que: string }
+export function conProblema(e: Economia, sinCalle: (b: E.Edificio) => boolean, sinArboles: (b: E.Edificio) => boolean = () => false): Problema[] {
+  const l: (Problema & { p: number })[] = [];
+  for (const b of e.edificios) {
+    if (b.colonia !== undefined) continue;
+    const q: [number, string] | null = e.fuegos?.includes(b.id) ? [0, 'arde'] : b.obra <= 0 && sinCalle(b) ? [1, 'no tiene calle hasta el castillo']
+      : b.obra <= 0 && b.tipo === 'aserradero' && sinArboles(b) ? [2, 'no tiene árboles que cortar'] : E.activo(b) && b.tope === undefined && b.asig === 0 && E.puestos(b) > 0 ? [3, 'no tiene trabajadores'] : null;
+    if (q) l.push({ id: b.id, p: q[0], que: q[1] });
+  }
+  return l.sort((a, b) => a.p - b.p).map(({ id, que }) => ({ id, que }));
+}

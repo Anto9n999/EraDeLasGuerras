@@ -898,8 +898,9 @@ export function textoRitmo(v: number): string {
   return n < 0 ? `${n}`.replace('.', ',') : `+${Math.abs(n)}`.replace('.', ',');
 }
 /** Variación neta por minuto de cada recurso. */
-export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
+export function tasas(e: Economia, ciudad: Ciudad, /** I063: se le dice de dónde sale cada cambio (desglose.ts) */ anota?: (r: Recurso, causa: string, v: number) => void): Record<Recurso, number> {
   const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 0 };
+  const antes = { ...t }, va = (causa: string) => { if (anota) for (const r of RECURSOS) { if (t[r] !== antes[r]) anota(r, causa, t[r] - antes[r]); antes[r] = t[r]; } };
   const ef = eficiencia(e), bono = bonoBase(e);
   let banco = 0, fundi = 0;
   for (const b of e.edificios) {
@@ -913,28 +914,37 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
     if (b.tipo === 'aceria' && activo(b) && (e.rec.hierro ?? 0) > 0 && (e.rec.carbon ?? 0) > 0) { t.acero += valorEra('aceria', eraDe(e)) * b.nivel * ef; t.hierro -= 6 * b.nivel * ef; t.carbon -= 4 * b.nivel * ef; }
     if (b.tipo === 'latoneria' && activo(b) && (e.rec.cobre ?? 0) > 0 && (e.rec.carbon ?? 0) > 0) { t.laton += valorEra('latoneria', eraDe(e)) * b.nivel * ef; t.cobre -= 8 * b.nivel * ef; t.carbon -= 4 * b.nivel * ef; }
     if (activo(b) && CARBON_MIN[b.tipo]) t.carbon -= CARBON_MIN[b.tipo]! * b.nivel;
+    va('ed:' + b.tipo);
   }
   if ((e.rec.carbon ?? 0) <= 0) for (const b of e.edificios) if (b.tipo === 'fabrica' && activo(b)) t.hierro -= produccionEd(b) * ef * (bono + TC.bonoRecurso(e, 'hierro'));
+  va('ed:fabrica');
   // los animales de las granjas ganaderas dan leche, huevos y lana, y comen; la carne sale al sacrificarlos (simular)
   const gan = ganaderiaDe(e);
-  t.comida += gan.comida * ef * (e.carneMult ?? 1) - gan.pienso; t.oro += gan.oro * ef;
+  t.comida += gan.comida * ef * (e.carneMult ?? 1) - gan.pienso; t.oro += gan.oro * ef; va('ganado');
   { const pm = (e.prodMult ?? 1) * (e.trabajoCiudad ?? 1) * IND.multProd({ rec: e.rec as Record<string, number>, merc: e.merc }) * (1 + IND.bonoUnicas(e.indUnicas, 'prod')); if (pm !== 1) for (const r of RECURSOS) if (r !== 'oro' && t[r] > 0) t[r] *= pm; }
+  va('bonos');
   // v1.4: la despensa vende comida cuando escasea
   { const dn = e.edificios.filter((b) => b.tipo === 'despensa' && activo(b)).reduce((a, b) => a + b.nivel, 0);
     if (dn && e.rec.comida < 60 && e.rec.oro > 80) { const k = valorEra('despensa', eraDe(e)); t.comida += 30 * dn * k; t.oro -= 60 * dn * k; } }
-  t.hierro *= 1 + valorEra('fundicion', eraDe(e)) * fundi;
+  va('ed:despensa');
+  t.hierro *= 1 + valorEra('fundicion', eraDe(e)) * fundi; va('ed:fundicion');
   if (t.comida > 0) t.comida *= 1 + IND.bonoUnicas(e.indUnicas, 'comida'); // v0.99.304
   if (t.comida > 0) t.comida *= climaComida * (1 + (e.comidaMult ?? 0));
-  t.madera -= lenaInvierno(e);
+  va('clima');
+  t.madera -= lenaInvierno(e); va('lena');
   t.comida -= e.poblacion * 0.5 * (1 + (e.consumoMult ?? 0)) + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
+  if (anota) { const tropa = (e.soldados ?? 0) * 0.3, fieras = (e.fieras ?? 0) * 0.4; if (tropa) anota('comida', 'tropa', -tropa); if (fieras) anota('comida', 'fieras', -fieras); antes.comida -= tropa + fieras; va('vecinos'); }
   t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + valorEra('banco', eraDe(e)) * banco + bonoAyuntamiento(e) + efectosClases(e).oro + CF.impuestosExtra(e) + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) * evOro * (e.sueloMult ?? 1) + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
+  if (anota) { anota('oro', 'castillo', ciudad.nivel * 5); antes.oro += ciudad.nivel * 5; va('impuestos'); }
   // v0.99.343: las mansiones pagan su oro (más en cada era y en suelo caro); los bloques de pisos cuestan mantenerlos
   for (const b of e.edificios) if (activo(b) && b.colonia === undefined) {
     if (b.tipo === 'mansion') t.oro += valorEra('mansion', eraDe(e)) * b.nivel * (e.sueloMult ?? 1);
     else if (b.tipo === 'bloque_pisos') t.oro -= 2 * b.nivel;
+    va('ed:' + b.tipo);
   }
   if (t.oro > 0) t.oro *= (1 + IND.bonoUnicas(e.indUnicas, 'oro')) * IND.multRopa({ rec: e.rec as Record<string, number>, merc: e.merc }); // v0.99.304: ropa y fábricas únicas
-  t.oro -= gastosOro(e);
+  va('bonos');
+  t.oro -= gastosOro(e); va('gastos');
   return t;
 }
 
