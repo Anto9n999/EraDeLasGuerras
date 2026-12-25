@@ -6459,6 +6459,12 @@ function mirarHacia(v: [number, number]) {
 function apuntar(v: [number, number], alcance: number): { v: [number, number]; d: number; u: Unidad | null } {
   const r = estado.rey, m = Math.hypot(...v) || 1; let mejor: Unidad | null = null, nota = 1e9, dm = 0;
   for (const u of estado.mil.unidades) { if (!C.hostiles('rey', u) && !(u.bando === 'salvaje' && !(u.agotada! > 0))) continue; const dx = u.x - r.x, dy = u.y - r.y, d = Math.hypot(dx, dy); if (d > alcance + 1.4) continue; const c = d < 0.4 ? 1 : (dx * v[0] + dy * v[1]) / d / m; if (c < 0.4) continue; const n = d * (1.8 - c); if (n < nota) { nota = n; mejor = u; dm = d; } }
+  if (!mejor) { // v0.99.478: sin enemigos delante, apunta a la bestia agotada o al animal más cercano de ese lado
+    let q: { x: number; y: number } | null = null, dq = alcance + 1; const mira = (o: { x: number; y: number }) => { const dx = o.x - r.x, dy = o.y - 0.3 - r.y, d = Math.hypot(dx, dy); if (d < dq && (d < 0.6 || (dx * v[0] + dy * v[1]) / d / m > 0.4)) { q = o; dq = d; } };
+    for (const u of estado.mil.unidades) if (u.bando === 'salvaje' && u.agotada! > 0 && u.vida > 0) mira(u);
+    if (!q) for (const a of faunaViva()) if (!a.dom) mira(a);
+    if (q) { const o = q as { x: number; y: number }; return { v: [o.x - r.x, o.y - 0.3 - r.y], d: dq, u: null }; }
+  }
   return mejor ? { v: [mejor.x - r.x, mejor.y - r.y], d: dm, u: mejor } : { v, d: Infinity, u: null };
 }
 /** v0.99.478: las bestias salvajes agotadas ya se pueden matar (antes eran inmortales): tres golpes la rematan; con E se captura */
@@ -20388,6 +20394,7 @@ IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticono
   cofre: (x: number, y: number, r: number) => soltarCofre(x, y, r as DR.Rareza, 'prueba'),
   encargo: (t: DR.TipoEncargo, n = 1) => encargo(t, n),
   fauna: () => faunaViva(),
+  salon: () => entrarSalon(), // pruebas: el salón que se decora
   balance: () => estado.ciudad ? BL.diagnostico(estado.eco, estado.ciudad) : [],
   gente: () => [...recados, ...habitantes.filter((h) => h.estado === 'anda' || h.sobre)].map((h) => ({ x: h.x, y: h.y })),
   vida: () => ({ fase: faseVida, hora: CL.horaDe(RLJ.ahora()), recados: recados.map((r) => r.fase), hab: habitantes.map((h) => h.estado) }),

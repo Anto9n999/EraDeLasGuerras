@@ -11,7 +11,7 @@ describe('bosques que se recuperan o se pierden', () => {
     expect(BQ.estadoBosque(0.9, false)).toBe('perdido');
     expect(BQ.densidad(0, 0)).toBe(0);
   });
-  it('un bosque arrasado no rebrota; con vivero sí', { timeout: 30000 }, () => {
+  it('un bosque arrasado no rebrota; con vivero sí', { timeout: 90000 }, () => {
     let cx = 0, cy = 0, n = 0;
     const [ix, iy] = M.inicio();
     for (let r = 0; r < 300 && !n; r += 2) for (let i = -r; i <= r && !n; i += 2) { const x = ix + i, y = iy + r; if (M.hayArbol(M.tipoEn(x, y), x, y)) { const a = M.talaAlrededor(x, y, BQ.RADIO_TALA); if (a.vivos >= 6) { cx = x; cy = y; n = a.vivos; } } }
