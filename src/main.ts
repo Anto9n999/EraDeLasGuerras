@@ -15710,6 +15710,8 @@ function costaPropia() {
   for (let y = Math.floor(c.y - c.radio); y <= c.y + c.radio && !costaVal; y++) for (let x = Math.floor(c.x - c.radio); x <= c.x + c.radio; x++) if (Math.hypot(x - c.x, y - c.y) <= c.radio - 1 && MAR.orillaPuerto(x, y, M.tipoEn)) { costaVal = true; break; }
   return costaVal;
 }
+/** v0.99.495 (H018): el Rey, vivo, en su ciudad o a sus puertas */
+const reyEnCasa = () => { const c = estado.ciudad, r = estado.rey; return !!c && estado.mil.rey.muerto <= 0 && !enCueva && !MZV.dentro() && Math.hypot(r.x - c.x, r.y - c.y) < c.radio + 25; };
 function ctxHistoria(): HIS.Ctx {
   const eco = estado.eco;
   return {
@@ -15721,7 +15723,7 @@ function ctxHistoria(): HIS.Ctx {
     tropasEn: (i, d) => { const l = lugarHistoria(i, d); return estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && Math.hypot(u.x - l.x, u.y - l.y) < HIS_RADIO).length; },
     reySoloEn: (i, d) => { const l = lugarHistoria(i, d); return estado.mil.rey.muerto <= 0 && Math.hypot(estado.rey.x - l.pueblo.x, estado.rey.y - l.pueblo.y) < HIS_RADIO + 8 && reySinEscolta(); },
     victorias: (i) => (esReinoH(i) ? estado.reinos.victorias[i.slice(6) as RN.IdReino] ?? 0 : 0), capitalReino: (i) => esReinoH(i) && estado.reinos.capitales.includes(i.slice(6) as RN.IdReino),
-    sinCosta: !costaPropia(),
+    sinCosta: !costaPropia(), reyEnCasa: reyEnCasa(),
     plazas: (i) => (esReinoH(i) ? 0 : IM.poblados_en_influencia(estado.influencia, i)), sometido: (i) => !esReinoH(i) && IM.sometido(estado.influencia, i), capitales: estado.reinos.capitales.length,
   };
 }
@@ -15800,7 +15802,7 @@ function lugarFlecha(): { x: number; y: number; nombre: string } | null {
     case 'entregar': { const al = almacenActivo(); return al ? { x: al.q.x, y: al.q.y, nombre: `📦 Almacén de ${al.nombre} (o manda el convoy desde Imperios)` } : null; }
     case 'rel': { const te = temploActivo(); return te ? { x: te.q.x, y: te.q.y, nombre: `🛕 Templo de ${te.nombre}: haz una ofrenda` } : null; }
     case 'operacion': return ci && p.op === undefined ? { x: ci.x, y: ci.y, nombre: '🕵 Sala del consejo de tu castillo' } : null;
-    case 'asalto': return ci ? { x: ci.x, y: ci.y, nombre: `🛡 Defiende ${ci.nombre}` } : null;
+    case 'asalto': return ci ? { x: ci.x, y: ci.y, nombre: reyEnCasa() || asaltoHis ? `🛡 Defiende ${ci.nombre}` : `🛡 Vuelve a ${ci.nombre}` } : null;
     case 'visita': case 'capitalReino': case 'sometido': { const l = capital(h.imperio); return { ...l, nombre: `${o.t === 'visita' ? '👑' : '⚔'} ${l.nombre}` }; }
     case 'victorias': case 'plazas': { const l = capital(h.imperio); return { ...l, nombre: `⚔ Tierras de ${nombreImpH(h.imperio)}` }; }
     case 'pacto': { const l = capital(o.con ?? h.imperio); return { ...l, nombre: `🤝 ${l.nombre}: en persona, los tratados salen más baratos` }; }
@@ -16185,7 +16187,7 @@ let asaltoHis = false;
 function tickAsaltoHistoria() {
   const k = estado.emerg.his; if (ATQ.cargado.v) return; // recién cargado: aún no se ha recogido el ataque en marcha (E106)
   if (!asaltoHis) HIS.asaltoPerdido(k); // las tropas del asalto ya no están: vuelve a venir
-  const a = HIS.asaltoPendiente(k), ci = estado.ciudad;
+  const a = HIS.asaltoPendiente(k, reyEnCasa()), ci = estado.ciudad;
   if (!a || !ci || hordaActiva || estado.final.asedio) return;
   const era = E.eraDe(estado.eco), m = a.mult * (1 + 0.3 * (era - 1)), l = lugarHistoria(a.imperio, 'capital'), ang = Math.atan2(l.y - ci.y, l.x - ci.x);
   let sx = ci.x, sy = ci.y + ci.radio + 16;

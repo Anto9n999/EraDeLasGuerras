@@ -117,7 +117,24 @@ describe('modos historia', () => {
     H.asaltoAcabado(s, false, c); expect(s.prog.tormenta!.ola).toBe(1);
     H.tick(s, c, H.AVISO_ASALTO); H.asaltoLanzado(s);
     H.asaltoPerdido(s); expect(H.asaltoPendiente(s)).toBeNull(); // recarga: se vuelve a lanzar tras un aviso corto
-    H.tick(s, c, 20); H.asaltoLanzado(s); H.asaltoAcabado(s, false, c); expect(s.prog.tormenta!.cap).toBe(5);
+    H.tick(s, c, 20); expect(H.asaltoPendiente(s)).not.toBeNull(); H.asaltoLanzado(s); H.asaltoAcabado(s, false, c); expect(s.prog.tormenta!.cap).toBe(5);
+  });
+  it('H018: el asalto espera a que el Rey vuelva a casa, y mientras tanto nada reinicia la historia', () => {
+    let vistos = 0; for (const id of H.IDS) H.HISTORIAS[id].caps.forEach((cap, k) => {
+      if (cap.obj.t !== 'asalto') return;
+      const s = H.nuevasHistorias(); descubrir(s); const lejos = { ...todo(), reyEnCasa: false }, casa = { ...todo(), reyEnCasa: true }; expect(H.empezar(s, id, casa)).toBeNull(); vistos++;
+      const p = s.prog[id]!; p.cap = k; H.tick(s, lejos, 1000); H.tick(s, lejos, 1000);
+      expect(H.asaltoPendiente(s, false)).toBeNull(); expect(H.progreso(cap.obj, p, 'x', lejos).texto).toContain('vuelve a tu ciudad con el ejército');
+      expect(H.golpe(s, 'Han saqueado tu ciudad', lejos).avisos).toHaveLength(0); expect(s.prog[id]!.cap).toBe(k);
+      const r = H.tick(s, casa, 1); expect(r.avisos.some((a) => a.texto.includes('ha vuelto a casa'))).toBe(true); expect(H.asaltoPendiente(s)).toBeNull();
+      H.tick(s, casa, H.AVISO_ASALTO); expect(H.asaltoPendiente(s)).not.toBeNull(); expect(H.asaltoPendiente(s, false)).toBeNull();
+    });
+    expect(vistos).toBeGreaterThan(12);
+  });
+  it('H018: una partida guardada a mitad de cuenta, con el Rey lejos, deja al menos el margen al volver', () => {
+    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'tormenta', todo()); s.prog.tormenta!.cap = 4; s.prog.tormenta!.t = 200;
+    const g = H.normalizarHistorias(JSON.parse(JSON.stringify(s))), lejos = { ...todo(), reyEnCasa: false }, casa = todo();
+    H.tick(g, lejos, 1); H.tick(g, casa, H.MARGEN_VUELTA - 1); expect(H.asaltoPendiente(g)).toBeNull(); H.tick(g, casa, 1); expect(H.asaltoPendiente(g)).not.toBeNull();
   });
   it('E106 y E107: guardar a mitad de un asalto lo conserva (rechazarlo cuenta) y no repite la carta leída', () => {
     const s = H.nuevasHistorias(); descubrir(s); const c = todo(); H.empezar(s, 'tormenta', c);

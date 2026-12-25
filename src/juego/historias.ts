@@ -177,7 +177,7 @@ export const HISTORIAS: Record<IdHist, Historia> = {
   ...HIST_MIXTAS,
 };
 
-export interface Prog { cap: number; /** v0.99.135: plan de batalla hecho en la tienda de campaña (enemigo más débil en ese capítulo) */ plan?: { cap: number; v: number }; /** v0.99.135: capítulo en el que ya se hizo la ofrenda del templo */ ofrenda?: number; /** v0.99.134: probabilidad extra de la operación en marcha (informes de la sala del consejo) */ opExtra?: number; /** v0.99.130: último capítulo cuya carta ya vio el jugador */ visto?: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string; /** E109: la carta del final aún no se ha enseñado (se guarda por si se cierra el juego justo entonces) */ porVer?: boolean }
+export interface Prog { cap: number; /** v0.99.135: plan de batalla hecho en la tienda de campaña (enemigo más débil en ese capítulo) */ plan?: { cap: number; v: number }; /** v0.99.135: capítulo en el que ya se hizo la ofrenda del templo */ ofrenda?: number; /** v0.99.134: probabilidad extra de la operación en marcha (informes de la sala del consejo) */ opExtra?: number; /** v0.99.130: último capítulo cuya carta ya vio el jugador */ visto?: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string; /** v0.99.495 (H018): el asalto espera a que el Rey vuelva a casa */ fuera?: boolean; /** E109: la carta del final aún no se ha enseñado (se guarda por si se cierra el juego justo entonces) */ porVer?: boolean }
 export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number; /** v0.99.136: esposas de luto tras la muerte del Rey (clave del harén → segundo en que acaba) */ luto?: Record<string, number>; /** historias descubiertas (el Rey pasó por su reino) */ ofrecidas: IdHist[] }
 export const nuevasHistorias = (): Historias => ({ prog: {}, activa: null, esposas: [], reina: null, cambioReina: 0, ofrecidas: [] });
 export const GOLPES_MAX = 2;
@@ -187,7 +187,7 @@ export function normalizarHistorias(x?: Partial<Historias>): Historias {
     const p = x?.prog?.[id]; if (!p) continue;
     const n = HISTORIAS[id].caps.length;
     prog[id] = { cap: Math.min(n - 1, +p.cap || 0), t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined, ola: +p.ola || 0, golpes: +p.golpes || 0, intento: +p.intento || 0, ...(typeof p.op === 'number' && p.op > 0 ? { op: p.op, ...(typeof p.opExtra === 'number' ? { opExtra: Math.max(0, Math.min(0.15, p.opExtra)) } : {}) } : {}), ...(p.plan && typeof p.plan.v === 'number' ? { plan: { cap: +p.plan.cap || 0, v: Math.max(0, Math.min(PLAN_MAX, p.plan.v)) } } : {}), ...(typeof p.ofrenda === 'number' ? { ofrenda: p.ofrenda } : {}),
-      ...(typeof p.lanzado === 'string' ? { lanzado: p.lanzado } : {}) /* E106: el asalto en marcha sigue siendo el mismo */, ...(typeof p.visto === 'number' ? { visto: p.visto } : {}) /* E107: la carta ya leída no vuelve a salir */, ...(p.fin && p.porVer ? { porVer: true } : {}) };
+      ...(typeof p.lanzado === 'string' ? { lanzado: p.lanzado } : {}), ...(p.fuera ? { fuera: true } : {}) /* E106: el asalto en marcha sigue siendo el mismo */, ...(typeof p.visto === 'number' ? { visto: p.visto } : {}) /* E107: la carta ya leída no vuelve a salir */, ...(p.fin && p.porVer ? { porVer: true } : {}) };
   }
   const ofrecidas = [...new Set([...(x?.ofrecidas ?? []), ...(Object.keys(prog) as IdHist[])])].filter((i) => IDS.includes(i));
   return { ...b, prog, ofrecidas, activa: x?.activa && IDS.includes(x.activa) && !prog[x.activa]?.fin ? x.activa : null, esposas: (x?.esposas ?? []).filter((i) => IDS.includes(i)), reina: x?.reina && IDS.includes(x.reina) ? x.reina : null, cambioReina: x?.cambioReina ?? 0, luto: Object.fromEntries(Object.entries(x?.luto ?? {}).filter(([k, v]) => typeof k === 'string' && typeof v === 'number' && v > 0)) };
@@ -197,6 +197,8 @@ export function normalizarHistorias(x?: Partial<Historias>): Historias {
 export interface Ctx {
   pob: number; soldados: number; eds: (tipo: string) => number; rel: (imp: string) => number; pacto: (imp: string) => string; hordas: number; abatidos: number; era: number; rec: Record<string, number>;
   enPersona: (imp: string) => boolean; hostil: (imp: string) => boolean;
+  /** v0.99.495 (H018): el Rey, vivo, en su ciudad o a sus puertas. La cuenta de los asaltos solo corre así (sin decirlo: sí) */
+  reyEnCasa?: boolean;
   /** v0.99.131: tu ciudad no toca el mar (no puede tener puerto) */
   sinCosta?: boolean;
   /** ¿está el Rey en ese reino o en sus alrededores? (así se descubre la historia) */
@@ -230,7 +232,7 @@ export function empezar(s: Historias, id: IdHist, c: Ctx): string | null {
 export const capituloDe = (s: Historias, id: IdHist) => { const p = s.prog[id]; return p && !p.fin ? HISTORIAS[id].caps[p.cap] : null; };
 
 /** ¿Corre el reloj de este objetivo? (vigilias y guarniciones sólo con las tropas pedidas en su sitio) */
-const corre = (o: Obj, imp: string, c: Ctx) => (o.t === 'asalto' ? true : o.t === 'aguantar' ? !o.soldados || c.soldados >= o.soldados : o.t === 'guarnicion' ? c.tropasEn(imp, o.donde) >= o.soldados : o.t === 'estancia' ? c.reySoloEn(imp, o.donde) : false);
+const corre = (o: Obj, imp: string, c: Ctx) => (o.t === 'asalto' ? c.reyEnCasa !== false : o.t === 'aguantar' ? !o.soldados || c.soldados >= o.soldados : o.t === 'guarnicion' ? c.tropasEn(imp, o.donde) >= o.soldados : o.t === 'estancia' ? c.reySoloEn(imp, o.donde) : false);
 /** ¿Cumplido el objetivo (los automáticos)? `entregar`, `decidir` y `batalla` se cumplen con botones o al vencer. */
 const edsObj = (o: Extract<Obj, { t: 'edificio' }>, c: Ctx) => c.eds(o.tipo) + (o.alt && c.sinCosta ? c.eds(o.alt.tipo) : 0);
 export function cumplido(o: Obj, p: Prog, imp: string, c: Ctx): boolean {
@@ -256,7 +258,10 @@ export function cumplido(o: Obj, p: Prog, imp: string, c: Ctx): boolean {
 /** Probabilidad de éxito de una operación secreta (sube con los edificios que ayudan). */
 export const probOperacion = (o: Extract<Obj, { t: 'operacion' }>, c: Ctx) => Math.min(0.95, o.prob + 0.12 * o.ayuda.filter((a) => c.eds(a.tipo) > 0).length);
 /** Segundos de aviso antes de que un asalto llegue a tu ciudad. */
-export const AVISO_ASALTO = 45;
+export const AVISO_ASALTO = 90;
+/** v0.99.495 (H018): lo mínimo que queda siempre al volver a casa, aunque la cuenta estuviera a medias */
+export const MARGEN_VUELTA = 45;
+const ESPERA_REY = 'No atacarán hasta que el Rey esté en casa: vuelve a tu ciudad con el ejército.';
 const marcaAsalto = (p: Prog) => `${p.cap}:${p.ola}:${p.intento}`;
 const reloj = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 /** v0.99.408: si el capítulo pide algo que tu era aún no tiene, se dice cuándo llega (antes parecía que la historia se había roto). */
@@ -297,6 +302,7 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
         : { texto: `${o.icono} ${o.nombre}: cuesta ${textoRec(o.coste)} · éxito ${pr} %${mejora.length ? ` (sube con: ${mejora.join(', ')})` : ''}${aunNo(o, c)}`, frac: 0 }; }
     case 'asalto': { const lanz = p.lanzado === marcaAsalto(p);
       return lanz ? { texto: `🔥 ${o.nombre}: ¡defiende tu ciudad! Que no lleguen a saquearla${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}`, frac: f(p.ola, o.oleadas) }
+        : c.reyEnCasa === false ? { texto: `🔥 ${o.nombre}: vuelve a tu ciudad con el ejército. No atacarán hasta que llegues`, frac: f(p.ola, o.oleadas) }
         : { texto: `🔥 ${o.nombre}: llegan a tu ciudad en ${reloj(Math.max(0, AVISO_ASALTO - p.t))}${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}: prepara murallas, torres y tropas`, frac: f(p.ola, o.oleadas) }; }
   }
 }
@@ -316,9 +322,9 @@ function terminar(s: Historias, id: IdHist, fin: IdFinal, r: Paso) {
 function avanzar(s: Historias, id: IdHist, c: Ctx, r: Paso) {
   const h = HISTORIAS[id], p = s.prog[id]!, cap = h.caps[p.cap];
   for (const [k, v] of Object.entries(cap.premio ?? {})) r.premio[k as Recurso] = (r.premio[k as Recurso] ?? 0) + (v ?? 0);
-  p.cap++; p.t = 0; p.ola = 0; p.op = undefined; p.lanzado = undefined; p.base = { hordas: c.hordas, abatidos: c.abatidos };
+  p.cap++; p.t = 0; p.ola = 0; p.op = undefined; p.lanzado = undefined; p.fuera = undefined; p.base = { hordas: c.hordas, abatidos: c.abatidos };
   if (p.cap >= h.caps.length) terminar(s, id, finalDe(p), r);
-  else r.avisos.push({ texto: `📖 ${h.titulo} · capítulo ${p.cap + 1}: «${h.caps[p.cap].titulo}».${h.caps[p.cap].obj.t === 'asalto' ? ` ⚠ Atacarán tu ciudad en ${AVISO_ASALTO} s: ¡prepara las defensas!` : ''}`, tipo: h.caps[p.cap].obj.t === 'asalto' ? 'mal' : 'bien' });
+  else r.avisos.push({ texto: `📖 ${h.titulo} · capítulo ${p.cap + 1}: «${h.caps[p.cap].titulo}».${h.caps[p.cap].obj.t === 'asalto' ? c.reyEnCasa === false ? ` ⚠ Irán a por tu ciudad. ${ESPERA_REY}` : ` ⚠ Atacarán tu ciudad en ${AVISO_ASALTO} s: ¡prepara las defensas!` : ''}`, tipo: h.caps[p.cap].obj.t === 'asalto' ? 'mal' : 'bien' });
 }
 /** Descubre historias (el Rey en su reino) y avanza la activa: relojes de vigilias y guarniciones, y objetivos cumplidos.
  *  Si un reino amistoso se vuelve hostil a mitad de su historia, llega el final trágico. */
@@ -335,6 +341,10 @@ export function tick(s: Historias, c: Ctx, dt: number): Paso {
   const h = HISTORIAS[id], p = s.prog[id]; if (!p || p.fin) { s.activa = null; return r; }
   if (!h.hostil && c.hostil(h.imperio)) { terminar(s, id, 'tragico', r); return r; }
   const cap = h.caps[p.cap];
+  if (cap.obj.t === 'asalto' && p.lanzado !== marcaAsalto(p)) {
+    if (c.reyEnCasa === false) { p.fuera = true; p.t = Math.min(p.t, AVISO_ASALTO - MARGEN_VUELTA); }
+    else if (p.fuera) { p.fuera = undefined; r.avisos.push({ texto: `🔥 ${cap.obj.nombre}: el Rey ha vuelto a casa. Atacarán en ${Math.ceil(AVISO_ASALTO - p.t)} s: ¡prepara las defensas!`, tipo: 'mal' }); }
+  }
   if (corre(cap.obj, h.imperio, c)) p.t += dt;
   if (cap.obj.t === 'operacion' && p.op !== undefined) {
     p.op -= dt;
@@ -403,11 +413,11 @@ export function lanzarOperacion(s: Historias, c: Ctx, extra = 0): { coste?: Rec;
 /** Final cuya carta no llegó a verse (se cerró el juego antes). */
 export const finalPorVer = (s: Historias): { id: IdHist; fin: IdFinal } | null => { const id = IDS.find((i) => s.prog[i]?.fin && s.prog[i]?.porVer && s.prog[i]?.final); return id ? { id, fin: s.prog[id]!.final! } : null; };
 /** Asalto de la historia activa listo para lanzarse contra tu ciudad (ya pasó el aviso y no se ha lanzado). */
-export function asaltoPendiente(s: Historias): { imperio: string; nombre: string; tropas: string[]; mult: number; asesinos: boolean } | null {
+export function asaltoPendiente(s: Historias, reyEnCasa = true): { imperio: string; nombre: string; tropas: string[]; mult: number; asesinos: boolean } | null {
   const id = s.activa, cap = id ? capituloDe(s, id) : null;
   if (!id || !cap || cap.obj.t !== 'asalto') return null;
   const p = s.prog[id]!;
-  if (p.lanzado === marcaAsalto(p) || p.t < AVISO_ASALTO) return null;
+  if (!reyEnCasa || p.lanzado === marcaAsalto(p) || p.t < AVISO_ASALTO) return null;
   return { imperio: HISTORIAS[id].imperio, nombre: cap.obj.nombre, tropas: cap.obj.tropas, mult: cap.obj.mult, asesinos: !!cap.obj.asesinos };
 }
 export function asaltoLanzado(s: Historias) { const p = s.activa ? s.prog[s.activa] : undefined; if (p) p.lanzado = marcaAsalto(p); }
@@ -423,7 +433,7 @@ export function asaltoAcabado(s: Historias, saqueado: boolean, c: Ctx): Paso {
   if (saqueado) { p.intento++; r.avisos.push({ texto: `🔥 ${o.nombre}: han llegado a saquear tu ciudad. Se reagrupan y volverán: refuerza las defensas.`, tipo: 'mal' }); return r; }
   p.ola++;
   if (p.ola >= o.oleadas) { r.avisos.push({ texto: `🛡 ${o.nombre}: ¡asalto rechazado!`, tipo: 'bien' }); avanzar(s, id, c, r); }
-  else r.avisos.push({ texto: `🛡 ${o.nombre}: asalto ${p.ola}/${o.oleadas} rechazado. Preparan otro: llegará en ${AVISO_ASALTO} s.`, tipo: 'bien' });
+  else r.avisos.push({ texto: `🛡 ${o.nombre}: asalto ${p.ola}/${o.oleadas} rechazado. Preparan otro: ${c.reyEnCasa === false ? 'vendrá cuando el Rey esté en casa' : `llegará en ${AVISO_ASALTO} s`}.`, tipo: 'bien' });
   return r;
 }
 /** v0.99.147 (pedido del usuario): PERDER = EMPEZAR DE NUEVO. Si te saquean la ciudad o cae el Rey en un capítulo de combate
@@ -433,6 +443,7 @@ export function golpe(s: Historias, motivo: string, c?: Ctx): Paso {
   const r = vacio(), id = s.activa; if (!id) return r;
   const h = HISTORIAS[id], p = s.prog[id], cap = capituloDe(s, id); if (!p || p.fin || !cap) return r;
   if (cap.obj.t !== 'batalla' && cap.obj.t !== 'asalto') return r;
+  if (cap.obj.t === 'asalto' && p.fuera && p.lanzado !== marcaAsalto(p)) return r; // v0.99.495 (H018): el asalto aún no ha empezado; lo que pase por el camino no cuenta
   const n = reinicios(p) + 1;
   s.prog[id] = { ...(c ? nuevoProg(c) : { cap: 0, t: 0, base: { hordas: 0, abatidos: 0 }, marcas: [], fin: false, ola: 0, golpes: 0, intento: 0 }), intento: n * 1000 };
   r.avisos.push({ texto: `💀 ${motivo}: has perdido en «${h.titulo}». La historia empieza de nuevo desde el capítulo 1 (derrotas: ${n}).`, tipo: 'mal' });
