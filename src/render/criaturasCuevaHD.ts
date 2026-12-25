@@ -10,14 +10,15 @@ type Lapiz = (x: number, y: number, c: string, w?: number, h?: number) => void;
 type Tex = Op['textura'];
 /** Lápiz de volumen con escala: todo se dibuja en una rejilla con los pies en el borde de abajo y se agranda o encoge desde ahí. */
 interface Pincel { cap: Modelo['cap']; bola: Modelo['bola']; curva: Modelo['curva']; tri: Modelo['tri']; det: (f: (p: Lapiz) => void) => void }
+const AIRE = 5; // hueco por arriba para coronas, cuernos y armas
 function figura(w: number, h: number, s: number, f: (m: Pincel) => void, z = 2): HTMLCanvasElement {
-  const m = new Modelo(w * s, h * s, z), ds: ((p: Lapiz) => void)[] = [];
+  const m = new Modelo(w * s, (h + AIRE) * s, z), ds: ((p: Lapiz) => void)[] = [];
   f({
-    cap: (a, b, r, c, d, q, col, o) => m.cap(a * s, b * s, r * s, c * s, d * s, q * s, col, o), bola: (x, y, r, c, o) => m.bola(x * s, y * s, r * s, c, o),
-    curva: (p, a, b, c, o, n) => m.curva(p.map(([x, y]) => [x * s, y * s] as P2), a * s, b * s, c, o, n), tri: (a, b, c, col, q, l) => m.tri([a[0] * s, a[1] * s], [b[0] * s, b[1] * s], [c[0] * s, c[1] * s], col, q, l), det: (d) => ds.push(d),
+    cap: (a, b, r, c, d, q, col, o) => m.cap(a * s, (b + AIRE) * s, r * s, c * s, (d + AIRE) * s, q * s, col, o), bola: (x, y, r, c, o) => m.bola(x * s, (y + AIRE) * s, r * s, c, o),
+    curva: (p, a, b, c, o, n) => m.curva(p.map(([x, y]) => [x * s, (y + AIRE) * s] as P2), a * s, b * s, c, o, n), tri: (a, b, c, col, q, l) => m.tri([a[0] * s, (a[1] + AIRE) * s], [b[0] * s, (b[1] + AIRE) * s], [c[0] * s, (c[1] + AIRE) * s], col, q, l), det: (d) => ds.push(d),
   });
   const { c, ctx } = m.pintar();
-  const p: Lapiz = (x, y, col, W = 0.5, H = 0.5) => { ctx.fillStyle = col; ctx.fillRect(Math.round((x * s + 1) * z), Math.round((y * s + 1) * z), Math.max(1, Math.round(W * s * z)), Math.max(1, Math.round(H * s * z))); };
+  const p: Lapiz = (x, y, col, W = 0.5, H = 0.5) => { ctx.fillStyle = col; ctx.fillRect(Math.round((x * s + 1) * z), Math.round(((y + AIRE) * s + 1) * z), Math.max(1, Math.round(W * s * z)), Math.max(1, Math.round(H * s * z))); };
   for (const d of ds) d(p);
   return marcar(sinMotas(c), z);
 }
@@ -38,9 +39,9 @@ function persona(o: Persona, C: string, fr: number): HTMLCanvasElement {
   return figura(34, H, o.s ?? 1, (m) => {
     if (o.capa) { m.curva([[x - 1, hom - 1], [x - 6 * G, hom + 7], [x - 7 * G - a * 0.7, pies - 3]], 4.4 * G, 3.2, o.capa, { z: -2.6 }, 9); m.curva([[x + 2, hom], [x + 1, hom + 8], [x - 1 - a * 0.5, pies - 3]], 4, 3.4, osc(o.capa, -0.2), { z: -3 }, 7); }
     // piernas o faldón
-    const r = hu ? 0.95 : 1.9 * Math.min(1.25, G);
-    for (const [q, z, c] of [[1, -1.2, osc(k, -0.24)], [-1, 0.3, k]] as const) {
-      const X = x + q * 2.5 * G, d = q * a * 1.7, al = q * a > 0 ? 1.2 : 0; m.cap(X, cad - 1, r * 1.25, X + d * 0.4 + 0.6, cad + 5, r, c, { z }); m.cap(X + d * 0.4 + 0.6, cad + 5, r, X + d, pies - 1.8 - al, r * 0.85, c, { z });
+    const pan = hu ? k : osc(ropa, -0.22), r = hu ? 0.95 : 1.9 * Math.min(1.25, G);
+    for (const [q, z, c] of [[1, -1.2, osc(pan, -0.24)], [-1, 0.3, pan]] as const) {
+      const X = x + q * 2.9 * G + 0.3, d = q * a * 1.9 + q * 0.5, al = q * a > 0 ? 1.2 : 0; m.cap(X, cad - 1, r * 1.25, X + d * 0.4 + 0.6, cad + 5, r, c, { z }); m.cap(X + d * 0.4 + 0.6, cad + 5, r, X + d, pies - 1.8 - al, r * 0.85, c, { z });
       const bota = hu ? c : osc(o.peto ?? ropa, -0.5); m.cap(X + d - 0.2, pies - 1.1 - al, hu ? 0.9 : 1.5, X + d + 2, pies - 0.8 - al, hu ? 0.7 : 1.1, bota, { z: z + 0.1 }); if (hu) m.bola(X + d * 0.4 + 0.6, cad + 5, 1.25, c, { z: z + 0.2 });
     }
     if (o.tunica) { m.cap(x, cad - 3, 4.4 * G, x - a * 0.4, pies - 4.6, 5.6 * G, ropa, { z: 0.6 }); for (const q of [-3.4, 0, 3.2]) m.curva([[x + q * 0.5, cad], [x + q * 1.1, pies - 6], [x + q * 1.35 - a * 0.4, pies - 1.8]], 0.7, 0.9, osc(ropa, -0.14), { z: 2.8 }, 6); }
@@ -50,9 +51,9 @@ function persona(o: Persona, C: string, fr: number): HTMLCanvasElement {
       for (let i = 0; i < 4; i++) { const y = hom + 1.8 + i * 1.75, w = 4.2 - Math.abs(i - 1) * 0.5; m.curva([[x - w, y + 0.7], [x + 0.3, y - 1], [x + w + 0.4, y + 0.8]], 0.62, 0.55, piel, { z: 0.7 }, 8); }
       if (o.ropa) { m.curva([[x - 4, cad - 2], [x, cad], [x + 4, cad - 2]], 1.1, 1.1, o.ropa, { z: 1 }, 6); m.curva([[x - 1, cad], [x - 1.5, cad + 3], [x - 2 - a * 0.4, cad + 6]], 1.9, 0.9, o.ropa, { z: 1 }, 6); }
     } else {
-      m.cap(x, cad - 2, 3.7 * G, x + 0.3, hom + 2, 4.7 * G, k, { z: 0.8, suave: 1.6 }); m.cap(x - 3, hom, 2.4 * G, x + 3.6, hom + 0.2, 2.4 * G, k, { z: 0.8, suave: 1.6 });
+      m.cap(x, cad - 3, 3.8 * G, x + 0.3, hom + 2, 4.7 * G, k, { z: 0.8, suave: 1.6 }); if (!o.tunica) for (const q of [-2.6, 2.8]) m.cap(x + q * G, cad - 2, 1.9 * G, x + q * 1.25 * G, cad + 1, 2 * G, k, { z: 0.9, suave: 1.6 }); m.cap(x - 3, hom, 2.4 * G, x + 3.6, hom + 0.2, 2.4 * G, k, { z: 0.8, suave: 1.6 });
       if (o.peto) { m.cap(x - 0.6, hom + 1.6, 4.4 * G, x + 1, hom + 4.4, 3.8 * G, o.peto, { z: 1.8, suave: 1.6 }); m.cap(x - 3.4, cad - 1.8, 1.3, x + 3.6, cad - 1.8, 1.3, osc(o.peto, -0.4), { z: 2.4 }); }
-      else m.cap(x - 3.4 * G, cad - 2, 0.95, x + 3.6 * G, cad - 2, 0.95, osc(k, -0.5), { z: 2 });
+      else { m.curva([[x - 4 * G, cad - 3.4], [x, cad - 2.4], [x + 4.2 * G, cad - 3.4]], 0.85, 0.85, '#4a2e1c', { z: 4.4 * G }, 8); m.det((p) => p(x + 0.4, cad - 3.4, ORO, 1.5, 1.5)); }
     }
     // brazos: el de atrás lleva el arma en alto, el de delante cuelga
     const rb = hu ? 0.85 : 1.55, mx = x + 9.4, my = hom + 6.4 - a * 0.3, manga = hu ? piel : ropa;
@@ -82,7 +83,7 @@ function arma(m: Pincel, q: Persona['arma'], x: number, y: number, C: string) {
 function cabeza(m: Pincel, o: Persona, C: string, x: number, y: number, a: number) {
   const piel = o.piel ?? C, ropa = o.ropa ?? C, t = o.cab ?? 'cara', z = 2.4, luz = o.ojo ?? '#ff5a3a';
   m.cap(x - 0.6, y + 3, 1.6, x - 0.8, y + 6, 1.7, o.huesos ? piel : osc(piel, -0.12), { z: 1.6 });
-  if (o.pelo && t === 'cara') { m.curva([[x - 1.6, y - 2.6], [x - 5, y + 2], [x - 4.4 - a * 0.3, y + 9]], 3, 1, o.pelo, { z: 1.2, textura: 'pelo' }, 9); m.cap(x - 1.4, y - 2.4, 3.6, x + 1.2, y - 3, 2.8, o.pelo, { z: z + 0.9 }); }
+  if (o.pelo && t === 'cara') { m.curva([[x - 1.6, y - 2.6], [x - 5, y + 2], [x - 4.4 - a * 0.3, y + 9]], 3, 1, o.pelo, { z: 1.2, textura: 'pelo' }, 9); m.cap(x - 1.8, y - 2.6, 3.4, x + 1.4, y - 3.7, 2.1, o.pelo, { z: z + 0.9 }); }
   if (t === 'calavera') { m.bola(x - 0.2, y - 0.6, 4.3, piel, { z }); m.cap(x + 0.6, y + 2.6, 2.3, x + 1.6, y + 3, 2, piel, { z }); m.det((p) => { for (const q of [-0.6, 2.4]) { p(x + q - 0.5, y - 1, NEGRO, 2, 2.2); p(x + q, y - 0.5, luz, 1, 1); } p(x + 1.5, y + 1.6, NEGRO, 0.8, 1); p(x - 0.5, y + 3.4, NEGRO, 4, 0.5); for (let i = 0; i < 4; i++) p(x - 0.2 + i, y + 2.9, NEGRO, 0.5, 1.5); }); }
   else if (t === 'yelmo') { const M = o.peto ?? ACERO; m.cap(x, y - 0.8, 4.4, x + 0.2, y + 2, 3.8, M, { z }); m.cap(x - 3.2, y + 0.1, 0.7, x + 4.2, y + 0.1, 0.7, claro(M), { z: z + 2.4 }); m.det((p) => { p(x - 1.2, y + 0.4, NEGRO, 5, 1.5); p(x - 0.4, y + 0.8, luz, 1, 0.6); p(x + 2.2, y + 0.8, luz, 1, 0.6); for (let i = 0; i < 3; i++) p(x + 0.4 + i, y + 3, NEGRO, 0.5, 1.5); }); m.curva([[x, y - 5], [x - 4, y - 6.4], [x - 5.6 - a * 0.3, y - 1]], 1.1, 0.4, o.capa ?? '#a83030', { z: z + 0.4 }, 8); }
   else if (t === 'capucha') { const M = o.capa ?? ropa; m.bola(x - 0.2, y, 4.9, M, { z }); m.curva([[x - 1.6, y - 3.6], [x - 4.6, y - 4.4], [x - 5.8, y + 1]], 2, 0.5, M, { z: z - 0.2 }, 7); m.bola(x + 1.2, y + 0.5, 3, '#1c1620', { z: z + 3.4 }); m.det((p) => { brillo(p, x + 0.2, y, luz); brillo(p, x + 2.6, y, luz); }); }
@@ -119,7 +120,8 @@ function golem(o: Golem, C: string, fr: number): HTMLCanvasElement {
     m.det((p) => { p(cx - 0.8, cy - 0.3, NEGRO, 2, 1.6); p(cx + 2.4, cy - 0.3, NEGRO, 1.8, 1.6); brillo(p, cx - 0.2, cy, luz); brillo(p, cx + 2.8, cy, luz); });
     if (o.laton) { // autómata: caldera con rejilla, remaches y chimenea
       m.cap(x - 5.6, 5.6, 1.5, x - 6, 11, 1.7, osc(C, -0.35), { z: -0.6 }); m.cap(x - 6.6, 5, 0.9, x - 4.4, 5, 0.9, ORO, { z: 0.4 }); m.bola(x + 0.6, 17.6 + y, 4.2, osc(C, -0.45), { z: 5.4 }); m.bola(x + 0.6, 17.6 + y, 3, '#ff7a1a', { z: 7.4 });
-      m.det((p) => { for (let i = 0; i < 3; i++) p(x - 1.9, 15.8 + y + i * 1.6, NEGRO, 5, 0.6); p(x - 0.4, 17 + y, '#ffe890', 2, 0.6); for (const [q, d] of [[-7, 13], [-4.4, 11], [6.6, 11.4], [-3.6, 23], [4.4, 23]]) { p(x + q, d + y, claro(C), 1, 1); p(x + q + 0.5, d + y + 0.5, osc(C, -0.5)); } for (let i = 0; i < 4; i++) p(x - 6.4 + (i % 2) - i * 0.8, 3.4 - i * 1 + (fr ? 0.5 : 0), i < 2 ? '#e8e4dc' : '#b8b4ac', 1.5, 1); });
+      m.det((p) => { for (let i = 0; i < 3; i++) p(x - 1.9, 15.8 + y + i * 1.6, NEGRO, 5, 0.6); p(x - 0.4, 17 + y, '#ffe890', 2, 0.6); for (const [q, d] of [[-7, 13], [-4.4, 11], [6.6, 11.4], [-3.6, 23], [4.4, 23]]) { p(x + q, d + y, claro(C), 1, 1); p(x + q + 0.5, d + y + 0.5, osc(C, -0.5)); }  });
+      for (const [q, d, r] of [[-7, 2.6, 1.5], [-8.4, 0, 1.8]]) m.bola(x + q - (fr ? 0.4 : 0), d, r, '#d8d4cc', { z: -0.4 });
     } else m.det((p) => { const g = o.brillo === 'lava' ? '#ff8a2a' : o.brillo === 'runas' ? luz : osc(C, -0.5), h = o.brillo === 'lava' ? '#ffe070' : o.brillo === 'runas' ? '#ffffff' : osc(C, -0.5); // grietas, lava o runas
       if (o.brillo === 'runas') for (const [q, d] of [[-3, 14], [2.6, 17], [-9.6, 20]]) { p(x + q, d + y, g, 0.6, 3.5); p(x + q, d + y, g, 2, 0.6); p(x + q + 1.5, d + y + 1.5, g, 0.6, 2); p(x + q, d + y + 1.6, h, 1, 0.5); }
       else for (const [q, d, n] of [[-5, 12, 5], [3, 15, 5], [-1.4, 20, 4], [-10, 17, 3], [10.6, 20, 3]]) for (let i = 0; i < n; i++) { p(x + q + (i % 2) * 0.8 + i * 0.3, d + y + i, g, 0.6, 1); if (o.brillo === 'lava' && i % 2) p(x + q + (i % 2) * 0.8 + i * 0.3, d + y + i, h); }
@@ -151,8 +153,8 @@ function espectro(o: Espectro, C: string, fr: number): HTMLCanvasElement {
     }
     if (q === 'gas') { for (const [X, Y, r] of [[8, 22, 6], [19, 23, 6.4], [13, 15, 7.4], [21, 14, 4.6], [6, 14, 4], [14, 26, 6]]) m.bola(X + b * 0.4 * (X > 13 ? 1 : -1), Y, r, C, { z: X * 0.01, suave: 2.4, textura: 'lana' }); m.det((p) => { p(10.5, 15, NEGRO, 2.5, 3); p(16.5, 15, NEGRO, 2.5, 3); brillo(p, 11.5, 16, luz); brillo(p, 17.5, 16, luz); for (let i = 0; i < 5; i++) p(11 + i * 1.6, 21 + (i % 2), NEGRO, 1.6, 0.8); }); return; }
     if (q === 'hada') { for (const s of [-1, 1]) { m.curva([[14, 15], [14 + s * 8, 5 + b], [14 + s * 11, 10 + b]], 1.6, 3, '#e8f4ff', { z: -2 }, 9); m.curva([[14, 17], [14 + s * 6, 21 - b], [14 + s * 8, 24 - b]], 1, 2.2, '#d0e8ff', { z: -2.2 }, 8); }
-      m.cap(14, 16, 2.4, 14, 20, 2.8, C, { z: 0.6 }); m.cap(14, 20, 3, 14, 24, 4.6, C, { z: 0.6 }); for (const s of [-1.3, 1.5]) m.cap(14 + s, 27, 1, 14 + s, 31, 0.8, '#f4d0b8', { z: 0 }); for (const s of [-1, 1]) m.cap(14 + s * 2.4, 15.6, 0.9, 14 + s * 5.4, 19 + b, 0.8, '#f4d0b8', { z: 1 }); m.bola(14.4, 10, 3.7, '#f4d0b8', { z: 2 }); m.cap(11, 7.6, 3, 17.4, 7.4, 3, '#c83a5a', { z: 3.6 });
-      m.det((p) => { p(14, 10.4, NEGRO, 1, 1.4); p(16.6, 10.4, NEGRO, 1, 1.4); for (const [a, c] of [[11, 5.4], [15, 4.8], [18, 6.6]]) p(a, c, '#fff', 1, 1); p(15, 12.4, '#b8506a', 1, 0.5); }); return; }
+      m.cap(14, 16, 2.4, 14, 20, 2.8, C, { z: 0.6 }); m.cap(14, 20, 3, 14, 24, 4.6, C, { z: 0.6 }); for (const s of [-1.3, 1.5]) m.cap(14 + s, 27, 1, 14 + s, 31, 0.8, '#f4d0b8', { z: 0 }); for (const s of [-1, 1]) m.cap(14 + s * 2.4, 15.6, 0.9, 14 + s * 5.4, 19 + b, 0.8, '#f4d0b8', { z: 1 }); m.bola(14.4, 10, 3.7, '#f4d0b8', { z: 2 }); m.cap(10.6, 5.4, 2.6, 18, 5.4, 2.6, '#c83a5a', { z: 3.6 }); m.bola(14.3, 4, 3, '#c83a5a', { z: 3.6 });
+      m.det((p) => { p(14, 10.4, NEGRO, 1, 1.4); p(16.6, 10.4, NEGRO, 1, 1.4); for (const [a, c] of [[10.6, 4.4], [14.6, 2.2], [18, 4.8]]) p(a, c, '#fff', 1.4, 1.4); p(15, 12.4, '#b8506a', 1, 0.5); }); return; }
     // manto: cuerpo de tela que se deshace en jirones
     const pal = q === 'estandarte'; if (pal) { m.cap(6, 2, 0.8, 7, 33, 0.8, MADERA, { z: -2 }); m.cap(4, 4, 0.8, 24, 4, 0.8, MADERA, { z: -1.6 }); m.bola(6, 2, 1.5, ORO, { z: -1 }); }
     m.curva([[x, 13], [x - 1, 20], [x - 2 + b * 1.6, 27]], 6.6, 5, C, { z: 0, suave: 1.8 }, 12);
@@ -271,7 +273,7 @@ function rodante(C: string, fr: number, calavera: boolean): HTMLCanvasElement {
 function mirada(C: string, fr: number, o: { q?: 'ojo' | 'ostra' | 'lente' | 'cristal' | 'boca'; corona?: boolean; s?: number }): HTMLCanvasElement {
   const b = fr ? 0.7 : -0.7, D = osc(C, -0.35), q = o.q ?? 'ojo';
   return figura(32, 31, o.s ?? 1, (m) => {
-    if (q === 'ostra') { for (const s of [-1, 1]) m.cap(16 + s * 6, 26, 1.4, 16 + s * 8 + b * s * 0.4, 30, 1, D, { z: -1 }); m.cap(8, 23.4, 5.4, 24, 23.4, 5.4, C, { z: 0, textura: 'roca' }); m.curva([[5, 13 + b], [16, 4 + b], [28, 12 + b]], 4, 4, C, { z: -1, textura: 'roca' }, 10); m.cap(8, 18, 3, 25, 18, 3, '#d8a0b8', { z: -0.4 }); m.bola(17, 17, 4, '#4a4458', { z: 3 }); m.det((p) => { p(15, 14.6, '#ffffff', 1.5, 1.5); p(17.6, 16.6, '#ff5a7a', 1.4, 2); for (let i = 0; i < 7; i++) p(7 + i * 2.8, 20.4, '#fff4e0', 1, 1.6); }); return; }
+    if (q === 'ostra') { for (const s of [-1, 1]) m.cap(16 + s * 6, 26, 1.4, 16 + s * 8 + b * s * 0.4, 30, 1, D, { z: -1 }); m.cap(8, 23.4, 5.4, 24, 23.4, 5.4, C, { z: 0, textura: 'roca' }); m.curva([[6, 17], [15, 3 + b], [27, 9 + b]], 4, 5.4, C, { z: -2, textura: 'roca', suave: 2 }, 12); m.cap(11, 14, 6, 22, 13 + b * 0.5, 6.4, C, { z: -2, textura: 'roca', suave: 2 }); m.cap(11, 16, 4.4, 22, 15.4, 4.8, '#d8a0b8', { z: 0.4 }); m.bola(17, 17, 4, '#4a4458', { z: 3 }); m.det((p) => { p(15, 14.6, '#ffffff', 1.5, 1.5); p(17.6, 16.6, '#ff5a7a', 1.4, 2); for (let i = 0; i < 7; i++) p(7 + i * 2.8, 20.4, '#fff4e0', 1, 1.6); }); return; }
     const pie = q === 'lente'; if (pie) { for (const s of [-1, 0, 1]) m.cap(16, 20, 1.1, 16 + s * 7, 30 - Math.max(0, b * s), 0.7, ORO, { z: s ? 0.4 : -1 }); }
     else for (let i = 0; i < 6; i++) { const x = 7 + i * 3.6, u = i % 2 ? b : -b; m.curva([[mez(16, x, 0.6), 20], [x + u, 25], [x - u * 1.6, 30 - (i % 2) * 2]], 1.8, 0.4, i % 2 ? D : C, { z: i % 2 ? -1.4 : -0.6 }, 10); }
     m.bola(16, 13, 10.6, pie ? ORO : q === 'cristal' ? tono(C, 0.3) : '#ece2d2', { z: 0, textura: q === 'cristal' ? 'roca' : 'liso' }); if (pie) m.bola(16.6, 13, 8.4, '#fff4d0', { z: 3 }); m.bola(17.8, 13.4, 6, C, { z: 6 }); m.bola(18.6, 13.6, 3.2, '#120a14', { z: 12 });
@@ -306,6 +308,37 @@ function pezLinterna(C: string, fr: number): HTMLCanvasElement {
     m.cap(21, 18.6, 3.4, 26, 20, 1.8, G, { z: 1.6 }); m.det((p) => { p(28, 5.4, '#ffffff', 1.2, 1.2); ojo(p, 19.6, 11, '#fff0a0', 1.8); p(17, 16.8, NEGRO, 10, 2); for (let i = 0; i < 6; i++) { p(17.6 + i * 1.6, 16.4, '#fff8e0', 0.7, 1.8); p(18.2 + i * 1.5, 18.4, '#fff8e0', 0.7, 1.4); } });
   });
 }
+function murcielago(C: string, fr: number, o: { corona?: boolean; panza?: string; hielo?: boolean; s?: number }): HTMLCanvasElement {
+  const b = fr ? 5 : -2, D = osc(C, -0.3), M = tono(C, -0.12); return figura(40, 27, o.s ?? 1, (m) => {
+    for (const s of [-1, 1]) { const H: P2 = [20 + s * 3, 11], K: P2 = [20 + s * 10, 4 + b * 0.8], T: P2 = [20 + s * 18.6, 9 + b * 1.4], q = s < 0 ? 0.9 : 0.1; // ala: tres dedos con la membrana entre ellos
+      const A: P2 = [20 + s * 14, 17 + b * 0.7], B: P2 = [20 + s * 8.6, 18.6 + b * 0.4], E: P2 = [20 + s * 3.4, 17.4]; m.tri(K, T, A, M, -2, q); m.tri(K, A, B, M, -2, q * 0.5); m.tri(K, B, H, M, -2, q * 0.8); m.tri(H, B, E, M, -2, q * 0.3);
+      m.cap(H[0], H[1], 1.3, K[0], K[1], 0.9, D, { z: 0 }); for (const F of [T, A, B]) m.cap(K[0], K[1], 0.7, F[0], F[1], 0.3, D, { z: -0.6 }); m.cap(K[0], K[1], 0.5, K[0] + s * 0.6, K[1] - 2.2, 0.2, HUESO, { z: 0.4 });
+      m.tri([20 + s * 1, 7], [20 + s * 4.4, 0.6], [20 + s * 4.6, 7.4], C, 1.4, 0.7); m.tri([20 + s * 2.2, 6.6], [20 + s * 3.8, 2.6], [20 + s * 4, 7], '#d89a90', 1.6, 0.2); m.cap(20 + s * 1.6, 19, 0.7, 20 + s * 2, 22, 0.5, D, { z: 0.4 }); }
+    m.cap(20, 12, 4, 20, 17, 2.8, C, { z: 0.6, textura: 'pelo' }); m.cap(20.2, 13.4, 2.2, 20.2, 16, 1.6, o.panza ?? tono(C, 0.3), { z: 3.4, textura: 'pelo' }); m.bola(20.2, 8, 3.9, C, { z: 2, textura: o.hielo ? 'roca' : 'liso' }); m.bola(20.6, 9.4, 1.5, tono(C, 0.25), { z: 5.4 });
+    m.det((p) => { p(17.8, 6.8, '#ffd84a', 1.6, 1.4); p(21.4, 6.8, '#ffd84a', 1.6, 1.4); p(18.6, 6.8, NEGRO, 0.6, 1.4); p(22, 6.8, NEGRO, 0.6, 1.4); p(20.2, 8.8, NEGRO, 1, 0.5); p(18.6, 10.8, NEGRO, 3.8, 0.8); p(18.8, 11.2, '#ffffff', 0.6, 1.6); p(21.6, 11.2, '#ffffff', 0.6, 1.6); });
+    if (o.corona) cabezaSolo(m, 'corona', 20, 8.6, C);
+  });
+}
+/** Rata: lomo redondo, hocico en punta, orejas grandes y rabo pelado; con `topo`, zarpas de cavar y sin orejas. */
+function rata(C: string, fr: number, o: { topo?: boolean; laton?: boolean; veta?: string }): HTMLCanvasElement {
+  const b = fr ? 0.7 : -0.7, R = '#e0a098', D = osc(C, -0.25), t: Tex = o.laton ? 'liso' : 'pelo'; return figura(38, 19, 1, (m) => {
+    if (o.topo) m.curva([[8, 14], [5, 14], [3.6, 12]], 1.1, 0.5, R, { z: -1 }, 6); else m.curva([[9, 14], [2, 17], [3, 8], [0.8, 4 + b]], 1.2, 0.35, o.laton ? ACERO : R, { z: -1 }, 16);
+    for (const [x, z, u] of [[12, -2, b], [24, -2, -b], [10, 2.4, -b], [22, 2.4, b]]) { const c = z < 0 ? D : C; m.cap(x, 13.4, o.topo ? 2.4 : 1.8, x + 0.6 + u, 17 - Math.max(0, u), 1, c, { z }); m.cap(x + 0.6 + u, 17.6 - Math.max(0, u), 0.8, x + 3 + u, 18 - Math.max(0, u), 0.6, R, { z }); if (o.topo && x > 20) for (const q of [-0.6, 0.3, 1.2]) m.cap(x + 3 + u, 17.4 + q - Math.max(0, u), 0.5, x + 5.6 + u, 17.6 + q * 0.8 - Math.max(0, u), 0.25, HUESO, { z: z + 0.4 }); }
+    m.curva([[11, 11.4], [16, 7.6], [22, 11]], 5.6, 4.6, C, { z: 0, textura: t, vientre: tono(C, 0.3), suave: 2 }, 10); m.cap(25.4, 10.6, 3.8, 32, 13, 1.4, C, { z: 1, textura: t, suave: 1.8 }); m.bola(33.4, 13, 1, R, { z: 2 });
+    if (!o.topo) { m.bola(25, 6, 2.7, D, { z: 0.6 }); m.bola(22.6, 6.6, 3, C, { z: 3 }); m.bola(22.8, 6.8, 1.9, R, { z: 5 }); }
+    m.det((p) => { if (o.topo) { p(27, 9.6, NEGRO, 1.2, 0.8); } else { p(27.6, 9.4, NEGRO, 1.6, 1.6); p(27.6, 9.4, o.laton ? '#4ae8ff' : '#ff5a4a', 1, 1); p(27.6, 9.4, '#fff'); } p(29.4, 14, NEGRO, 3, 0.5); p(31.4, 14.4, '#fff8e0', 1, 1.6); for (let i = 0; i < 5; i++) { p(32 + i * 0.8, 11.6 - i * 0.4, D); p(32 + i * 0.8, 14.6 + i * 0.3, D); }
+      if (o.laton) for (const [x, y] of [[10, 8], [14, 6.4], [18, 6.6], [12, 12], [18, 12]]) { p(x, y, '#e8ecf0', 1, 1); p(x + 0.5, y + 0.5, D); } if (o.veta) for (const [x, y] of [[9, 9], [13, 6], [17, 8], [14, 11]]) { p(x, y, o.veta, 1.6, 1.2); p(x, y, '#fff4c0'); } });
+    if (o.laton) { m.cap(14, 5, 0.6, 14, 1.6, 0.6, ORO, { z: 1 }); m.cap(11.6, 1.2, 1, 16.4, 1.2, 1, ORO, { z: 1 }); }
+  });
+}
+function tiburon(C: string, fr: number): HTMLCanvasElement {
+  const b = fr ? 1 : -1, D = osc(C, -0.25); return figura(44, 24, 1, (m) => {
+    m.tri([7, 13], [0.6, 4 + b], [4.4, 13.6], C, -0.6, 0.6); m.tri([7, 14], [1.6, 21 + b * 0.6], [4.4, 13], D, -0.6, -0.4); m.tri([17, 8], [18.4, 0.6], [25, 7], C, -0.4, 0.6); m.tri([23, 16], [17, 23.4 - b * 0.4], [28, 17.4], D, 6, 0.2);
+    m.curva([[5, 13.4], [16, 11], [27, 11], [40, 12.6]], 1.6, 3.4, C, { z: 0, vientre: '#eef4f6', suave: 2 }, 14); m.cap(17, 12, 5, 30, 12, 5.8, C, { z: 0, vientre: '#eef4f6', suave: 2.4 }); m.cap(33, 16.4, 2, 37, 16.4, 1.4, '#e4ecee', { z: 1 });
+    for (const [x, y] of [[21, 7.8], [26, 7.2]]) m.cap(x, y, 1.4, x + 3, y, 1.4, '#8a7050', { z: 4 }); // tablas clavadas del casco
+    m.det((p) => { ojo(p, 34.4, 9.4, '#ffe04a', 1.4); for (let i = 0; i < 3; i++) p(27.6 + i * 1.6, 10.6, D, 0.5, 4); p(31.6, 14.6, '#5a1420', 8, 1.8); for (let i = 0; i < 6; i++) { p(31.8 + i * 1.3, 14.4, '#fff', 0.8, 1); p(32.2 + i * 1.3, 15.8, '#fff', 0.6, 0.8); } });
+  });
+}
 function polilla(C: string, fr: number): HTMLCanvasElement {
   const b = fr ? 2.4 : 0, D = osc(C, -0.3); return figura(34, 24, 1, (m) => {
     for (const s of [-1, 1]) { m.curva([[17, 11], [17 + s * 7, 4 + b], [17 + s * 12, 5 + b * 1.6]], 2, 4.2, C, { z: -1.4 }, 9); m.curva([[17, 14], [17 + s * 6, 16 + b * 0.5], [17 + s * 9, 18 + b]], 1.8, 3.2, D, { z: -1.8 }, 8); m.curva([[17.6, 6], [17.6 + s * 2, 2.6], [17.6 + s * 5, 1]], 0.6, 0.8, D, { z: 1 }, 7); }
@@ -328,25 +361,24 @@ function mimico(C: string, fr: number): HTMLCanvasElement {
 type Mods = Partial<Dib>;
 const animal = (base: Dib, C: string, m: Mods = {}) => (fr: number) => dibujarHD({ ...base, c1: C, c2: tono(C, 0.38), c3: tono(C, -0.42), ...m } as Dib, fr);
 const F = FICHAS, B = FICHAS_BESTIAS;
-const rata = (C: string, m: Mods = {}) => animal(F.raton, C, { w: 25, h: 15, largo: 13, alto: 6.5, patas: 3, cab: 6, hocico: 3, cola: 6, c3: '#e0a0a0', r: ['orejas', 'cola-larga', 'pelaje'], ...m });
-const draco = (C: string, r: Dib['r'], m: Mods = {}) => animal(B.dragon_fuego, C, { w: 40, h: 35, largo: 17, alto: 9, patas: 7, cab: 6.5, hocico: 5, cuello: 5, cola: 13, cuerno: HUESO, r, ...m });
+const draco = (C: string, r: Dib['r'], m: Mods = {}) => animal(B.dragon_fuego, C, { w: 42, h: 41, largo: 17, alto: 9, patas: 7, cab: 6.5, hocico: 5, cuello: 5, cola: 13, cuerno: HUESO, r, ...m });
 
 type Hacer = (C: string) => (fr: number) => HTMLCanvasElement;
 const P = (o: Persona): Hacer => (C) => (fr) => persona(o, C, fr), G = (o: Golem): Hacer => (C) => (fr) => golem(o, C, fr), E = (o: Espectro): Hacer => (C) => (fr) => espectro(o, C, fr);
 /** cada criatura, su receta */
 export const RECETAS: Record<string, Hacer> = {
   // voladores
-  murcielago_cueva: (C) => animal(F.murcielago, C), murcielago_vampiro: (C) => animal(F.murcielago, C, { r: ['vuela', 'alas-murcielago', 'orejas', 'colmillos'] }), murcielago_gigante: (C) => animal(F.murcielago_frutero, C, { w: 32, h: 20, largo: 7, alto: 7, cab: 5 }), murcielago_real: (C) => animal(F.murcielago_frutero, C, { w: 30, h: 19, largo: 7, alto: 7, cab: 5, c2: '#e0b050' }), murcielago_cristal: (C) => animal(F.murcielago_frutero, C, { r: ['vuela', 'alas-murcielago', 'orejas', 'hielo'] }),
+  murcielago_cueva: (C) => (f) => murcielago(C, f, { s: 0.8 }), murcielago_vampiro: (C) => (f) => murcielago(C, f, { panza: '#e8c8b0' }), murcielago_gigante: (C) => (f) => murcielago(C, f, {}), murcielago_real: (C) => (f) => murcielago(C, f, { corona: true, panza: '#e0b050' }), murcielago_cristal: (C) => (f) => murcielago(C, f, { hielo: true }),
   polilla_de_carburo: (C) => (f) => polilla(C, f), polilla_de_moho: (C) => (f) => polilla(C, f), pez_linterna: (C) => (f) => pezLinterna(C, f), gaviota_negra: () => animal(F.gaviota, '#3a3a42', { c2: '#6a6a74', c3: '#e8a020' }), cuervo_de_tormenta: (C) => animal(F.cuervo, C, { w: 24, h: 20, largo: 11, alto: 7, cab: 5, r: ['vuela', 'rayos'] }),
   // bichos
-  rata_gigante: (C) => rata(C), rata_de_veta: (C) => rata(C, { c3: '#d8a050' }), rata_de_barco: (C) => rata(C), rata_mecanica: (C) => rata(C, { c3: '#c8963a', r: ['orejas', 'cola-larga'] }), lagarto_ciego: (C) => animal(F.lagartija, C, { w: 26, h: 11, largo: 12, alto: 4.5, patas: 3, cab: 5, hocico: 3, cola: 9 }), salamandra_gris: (C) => animal(F.salamandra, C, { w: 27, h: 12, largo: 12, alto: 4.5, patas: 3, cab: 5.5, cola: 9, r: ['manchas', 'cola-larga'] }),
+  rata_gigante: (C) => (f) => rata(C, f, {}), rata_de_veta: (C) => (f) => rata(C, f, { veta: ORO }), rata_de_barco: (C) => (f) => rata(C, f, {}), rata_mecanica: (C) => (f) => rata(C, f, { laton: true }), lagarto_ciego: (C) => animal(F.lagartija, C, { w: 26, h: 11, largo: 12, alto: 4.5, patas: 3, cab: 5, hocico: 3, cola: 9 }), salamandra_gris: (C) => animal(F.salamandra, C, { w: 27, h: 12, largo: 12, alto: 4.5, patas: 3, cab: 5.5, cola: 9, r: ['manchas', 'cola-larga'] }),
   cangrejo_roca: (C) => (f) => cangrejo(C, f, { roca: true }), cangrejo_ladron: (C) => (f) => cangrejo(C, f, { cofre: true }), grillo_cavernicola: (C) => (f) => grillo(C, f), escarabajo_acero: (C) => (f) => escarabajo(C, f, {}), escarabajo_de_espora: (C) => (f) => escarabajo(C, f, { cuerno: false, esporas: '#c8e86a' }), escarabajo_tumba: (C) => (f) => escarabajo(C, f, {}), mimico_cofre: (C) => (f) => mimico(C, f), estrella_del_abismo: (C) => (f) => estrella(C, f),
   arana_palida: (C) => (f) => arana(C, f, { dibujo: '#8a8478' }), tarantula_cripta: (C) => (f) => arana(C, f, { dibujo: '#c8642a' }), reina_de_las_aranas: (C) => (f) => arana(C, f, { corona: true, dibujo: '#ff8ab0' }), aracnido_de_laton: (C) => (f) => arana(C, f, { laton: true, luz: '#4ae8ff' }), aranha_de_luz: (C) => (f) => arana(C, f, { luz: '#ffffff', dibujo: '#ffffff' }), madre_del_nido: () => (f) => arana('#5a4474', f, { corona: true, dibujo: '#c86ae8', luz: '#ff4a6a' }),
   gusano_cueva: (C) => (f) => gusano(C, f, {}), gusano_de_roca: (C) => (f) => gusano(C, f, { roca: true }), gusano_colosal: (C) => (f) => gusano(C, f, { corona: true, roca: true }), gusano_barrenador: (C) => (f) => gusano(C, f, { taladro: true }), gusano_estelar: (C) => (f) => gusano(C, f, { estrellas: true }),
   // bestias
-  oso_cavernario: (C) => animal(F.oso, C), lobo_sombrio: (C) => animal(F.lobo, C, { c2: '#6a6a88' }), lobo_glaciar: (C) => animal(F.lobo, C, { r: ['orejas', 'pelaje', 'hielo'] }), tejon_minero: (C) => animal(F.tejon, C, { w: 25, h: 15, largo: 14, alto: 6.5, c2: '#f0f0f0', c3: '#22222a' }), topo_ferreo: (C) => animal(F.topo, C, { w: 23, h: 15, largo: 13, alto: 7, patas: 2.4, cab: 6, hocico: 3, c3: '#e8a0a0' }), tortuga_espinosa: (C) => animal(F.tortuga, C, { w: 28, h: 18, largo: 17, alto: 8, patas: 3, cab: 5, r: ['caparazon', 'cresta'] }), perro_de_guerra: (C) => animal(F.perro, C, { w: 26, h: 18, largo: 13, alto: 6, patas: 6, cab: 6 }), tiburon_de_casco: (C) => animal(F.tiburon, C, { c2: '#e8f0f4' }),
+  oso_cavernario: (C) => animal(F.oso, C), lobo_sombrio: (C) => animal(F.lobo, C, { c2: '#6a6a88' }), lobo_glaciar: (C) => animal(F.lobo, C, { r: ['orejas', 'pelaje', 'hielo'] }), tejon_minero: (C) => animal(F.tejon, C, { w: 25, h: 15, largo: 14, alto: 6.5, c2: '#f0f0f0', c3: '#22222a' }), topo_ferreo: (C) => (f) => rata(C, f, { topo: true }), tortuga_espinosa: (C) => animal(F.tortuga, C, { w: 28, h: 18, largo: 17, alto: 8, patas: 3, cab: 5, r: ['caparazon', 'cresta'] }), perro_de_guerra: (C) => animal(F.perro, C, { w: 26, h: 18, largo: 13, alto: 6, patas: 6, cab: 6 }), tiburon_de_casco: (C) => (f) => tiburon(C, f),
   minotauro_laberinto: () => P({ piel: '#8a4a30', ropa: '#5a3420', cab: 'saurio', cuernos: true, arma: 'hacha', gordo: 1.3, ojo: '#ffd84a' })('#8a4a30'), quimera_subterranea: (C) => animal(F.leon, C, { w: 36, h: 27, largo: 17, alto: 8, cab: 7, c3: '#5a2a3a', r: ['melena', 'orejas', 'cuernos', 'cola-serpiente'] }), quimera_de_torre: (C) => animal(F.leon, C, { w: 38, h: 31, largo: 17, alto: 8, cab: 7, r: ['melena', 'orejas', 'alas-murcielago', 'cola-escorpion'] }),
-  yeti_menor: () => P({ piel: '#a8c0d8', ropa: '#eef2f8', cab: 'cara', pelo: '#eef2f8', barba: '#eef2f8', arma: 'garras', gordo: 1.4, ojo: '#3a8ae8' })('#eef2f8'), devorador_polar: (C) => animal(F.oso, C, { c2: '#a8d8f0', r: ['orejas', 'pelaje', 'colmillos', 'hielo'] }),
+  yeti_menor: () => P({ piel: '#a8c0d8', ropa: '#eef2f8', cab: 'cara', orejas: true, barba: '#eef2f8', arma: 'garras', gordo: 1.4, ojo: '#3a8ae8' })('#eef2f8'), devorador_polar: (C) => animal(F.oso, C, { c2: '#a8d8f0', r: ['orejas', 'pelaje', 'colmillos', 'hielo'] }),
   // reptantes
   serpiente_ciega: (C) => (f) => serpiente(C, f, { ciega: true }), ciempies_gigante: (C) => (f) => ciempies(C, f), anguila_electrica: (C) => (f) => serpiente(C, f, { rayos: true, aletas: '#a8f0ff' }), basilisco: (C) => (f) => serpiente(C, f, { cresta: true }), enredadera_viva: (C) => (f) => serpiente(C, f, { planta: true }), anguila_de_sentina: (C) => (f) => serpiente(C, f, { aletas: '#7aa890' }), caballito_arpon: (C) => (f) => serpiente(C, f, { aletas: '#fff0a0', cresta: true }), morena_de_coral: (C) => (f) => serpiente(C, f, { aletas: '#ff8a6a' }), serpiente_de_niebla: (C) => (f) => serpiente(C, f, {}), tentaculo_de_cubeta: (C) => (f) => serpiente(C, f, { tentaculo: true }), gran_sierpe: (C) => (f) => serpiente(C, f, { corona: true, aletas: '#c8a030' }),
   pulpo_abisal: (C) => (f) => pulpo(C, f, {}), pulpo_de_bodega: (C) => (f) => pulpo(C, f, {}), kraken_de_bodega: () => (f) => pulpo('#8a3a62', f, { corona: true }), slime_acido: (C) => (f) => limo(C, f, {}), cieno_verde: (C) => (f) => limo(C, f, { dentro: HUESO }), mezcla_fallida: (C) => (f) => limo(C, f, { dentro: '#6affc8' }), chispa_de_aurora: (C) => (f) => espectro({ q: 'llama', s: 0.85 }, C, f), gas_grisu: E({ q: 'gas' }), calavera_rodante: (C) => (f) => rodante(C, f, true), erizo_rodante: () => (f) => rodante('#5a3a70', f, false),
@@ -363,7 +395,7 @@ export const RECETAS: Record<string, Hacer> = {
   ojo_de_oscuridad: (C) => (f) => mirada(C, f, {}), horror_de_las_profundidades: () => (f) => mirada('#6a3a90', f, { q: 'boca' }), ojo_de_liquen: (C) => (f) => mirada(C, f, {}), ostra_perla_negra: () => (f) => mirada('#5a5664', f, { q: 'ostra' }), lente_viva: () => (f) => mirada('#5ac8d8', f, { q: 'lente' }), ojo_del_faro: (C) => (f) => mirada(C, f, { corona: true }), ojo_de_vidrio: (C) => (f) => mirada(C, f, { q: 'cristal' }), ojo_del_abismo: () => (f) => mirada('#4a3478', f, { q: 'boca' }),
   hongo_explosivo: (C) => (f) => seta(C, f, { mecha: true }), setilla_saltarina: (C) => (f) => seta(C, f, { s: 0.8 }), hongo_escupidor: (C) => (f) => seta(C, f, { boca: true }), madre_seta: (C) => (f) => seta(C, f, { faldas: true }), reina_del_moho: (C) => (f) => seta(C, f, { faldas: true, corona: true }),
   duende_de_cristal: (C) => (f) => cristal(C, f, { s: 0.85 }), elemental_de_hielo: (C) => (f) => cristal(C, f, {}), percebe_gigante: (C) => (f) => cristal(C, f, { q: 'percebe' }), coral_mordedor: (C) => (f) => cristal(C, f, { q: 'coral' }), centinela_tesla: (C) => (f) => cristal(C, f, { q: 'tesla' }), carambano_vivo: (C) => (f) => cristal(C, f, {}), cristal_cantor: (C) => (f) => cristal(C, f, {}),
-  dragon_de_las_gemas: (C) => draco(C, ['alas-grandes', 'cuernos', 'cresta', 'cola-larga']), wyrm_de_lava: (C) => draco(C, ['cuernos', 'cresta', 'llamas', 'cola-larga'], { cuello: 8 }), dragon_menor_boreal: (C) => draco(C, ['alas-grandes', 'cuernos', 'cola-larga', 'hielo'], { w: 34, h: 29, largo: 14, alto: 7, patas: 6, cab: 5.5, cuello: 4, cola: 11 }), devoradora_de_estrellas: (C) => draco(C, ['alas-grandes', 'cuernos', 'cresta', 'cola-larga', 'llamas-eter']), dragon_antiguo: (C) => draco(C, ['alas-grandes', 'cuernos', 'cresta', 'cola-larga', 'llamas'], { c2: '#e8b060' }),
+  dragon_de_las_gemas: (C) => draco(C, ['alas-grandes', 'cuernos', 'cresta', 'cola-larga']), wyrm_de_lava: (C) => draco(C, ['cuernos', 'cresta', 'cola-larga'], { cuello: 8, c2: '#ffd070' }), dragon_menor_boreal: (C) => draco(C, ['alas-grandes', 'cuernos', 'cola-larga'], { w: 36, h: 35, largo: 14, alto: 7, patas: 6, cab: 5.5, cuello: 4, cola: 11 }), devoradora_de_estrellas: (C) => draco(C, ['alas-grandes', 'cuernos', 'cresta', 'cola-larga'], { c2: '#ffb8f0' }), dragon_antiguo: (C) => draco(C, ['alas-grandes', 'cuernos', 'cresta', 'cola-larga'], { c2: '#e8b060' }),
 };
 /** Lo que se haga sin receta propia, según su forma. */
 const POR_FORMA: Record<Criatura['forma'], Hacer> = {
