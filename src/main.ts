@@ -15968,7 +15968,7 @@ function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
   for (const m of r.avisos) if (!(r.nueva && opcionCartas() && m.texto.includes(`Nueva historia: «${HIS.HISTORIAS[r.nueva].titulo}»`))) avisar(m.texto, m.tipo); // la historia nueva sale en su carta
   if (r.nueva) nuevasPendientes.push(r.nueva);
   if (r.final) {
-    finalPendiente = r.final; // v0.99.130: carta del final
+    finalPendiente = r.final; const pf = estado.emerg.his.prog[r.final.id]; if (pf) pf.porVer = true; // v0.99.130: carta del final
     A.sonar(r.final.fin === 'tragico' ? 'derrota' : 'victoria');
     if (r.final.fin === 'tragico') { A.musicaEscena('lamento.mp3'); setTimeout(() => A.musicaEscena(null), 75000); } // v0.99.128: un lamento por la historia perdida
     else if (HIS.HISTORIAS[r.final.id].finales[r.final.fin].esposa) { A.sonar('campana', 0.8); setTimeout(() => A.sonar('aplauso', 0.5), 600); } // boda
@@ -16008,8 +16008,10 @@ function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto
 function revisarCartaHistoria() {
   if (enInicio || enCueva || document.getElementById('carta-his')) return;
   const k = estado.emerg.his;
-  if (!opcionCartas()) { finalPendiente = null; nuevasPendientes.length = 0; const a = k.activa, pa = a ? k.prog[a] : undefined; if (pa) pa.visto = pa.cap; return; }
+  if (!opcionCartas()) { finalPendiente = null; nuevasPendientes.length = 0; for (const i of HIS.IDS) delete k.prog[i]?.porVer; const a = k.activa, pa = a ? k.prog[a] : undefined; if (pa) pa.visto = pa.cap; return; }
+  finalPendiente ??= HIS.finalPorVer(k); // E109
   if (finalPendiente) {
+    delete k.prog[finalPendiente.id]?.porVer;
     const { id, fin } = finalPendiente, h = HIS.HISTORIAS[id], f = h.finales[fin]; finalPendiente = null;
     const tb = HIS.textoBono(HIS.bonoFinal(id, fin));
     // v0.99.138: qué hacer después (ver a la nueva esposa, empezar otra historia o descubrir más)
