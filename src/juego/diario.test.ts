@@ -3,6 +3,11 @@ import * as DR from './diario';
 
 const dia = (a: number, m: number, d: number, h = 12) => new Date(a, m - 1, d, h).getTime();
 describe('v0.95 diario', () => {
+  it('E103: los cofres del suelo se guardan, salvo los caducados o rotos', () => {
+    const c = { id: 9, x: 1, y: 2, rareza: 2 as DR.Rareza, hasta: 1000 + 5000, origen: 'jefe' };
+    expect(DR.normalizarCofres(JSON.parse(JSON.stringify([c, { ...c, hasta: 900 }, { ...c, x: null }, null])), 1000)).toEqual([{ ...c, id: 1 }]);
+    expect(DR.normalizarCofres(undefined, 0)).toEqual([]);
+  });
   it('E100: toda rareza acaba en una que existe (la capital topo pedía la 4 y rompía el dibujo y el premio)', () => {
     for (const n of [-1, 0, 2.4, 3, 4, 9, NaN]) {
       const r = DR.rarezaValida(n); expect(DR.COLOR_RAREZA[r]).toMatch(/^#/); expect(DR.NOMBRE_RAREZA[r]).toBeTruthy();

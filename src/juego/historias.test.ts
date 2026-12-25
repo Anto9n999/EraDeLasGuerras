@@ -119,6 +119,18 @@ describe('modos historia', () => {
     H.asaltoPerdido(s); expect(H.asaltoPendiente(s)).toBeNull(); // recarga: se vuelve a lanzar tras un aviso corto
     H.tick(s, c, 20); H.asaltoLanzado(s); H.asaltoAcabado(s, false, c); expect(s.prog.tormenta!.cap).toBe(5);
   });
+  it('E106 y E107: guardar a mitad de un asalto lo conserva (rechazarlo cuenta) y no repite la carta leída', () => {
+    const s = H.nuevasHistorias(); descubrir(s); const c = todo(); H.empezar(s, 'tormenta', c);
+    s.prog.tormenta!.cap = 4; s.prog.tormenta!.visto = 4; H.tick(s, c, H.AVISO_ASALTO); H.asaltoLanzado(s);
+    const g = H.normalizarHistorias(JSON.parse(JSON.stringify(s)));
+    expect(g.prog.tormenta!.visto).toBe(4); expect(H.asaltoPendiente(g)).toBeNull();
+    H.asaltoAcabado(g, false, c); expect(g.prog.tormenta!.ola).toBe(1);
+  });
+  it('E109: si se cierra el juego antes de ver la carta del final, sale al volver; las antiguas no', () => {
+    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'tormenta', todo()); const p = s.prog.tormenta!;
+    p.fin = true; p.final = 'aa'; const vuelve = () => H.finalPorVer(H.normalizarHistorias(JSON.parse(JSON.stringify(s))));
+    expect(vuelve()).toBeNull(); p.porVer = true; expect(vuelve()).toEqual({ id: 'tormenta', fin: 'aa' });
+  });
   it('perder una batalla o un asalto reinicia la historia desde el capítulo 1', () => {
     const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'laton', todo());
     const k = H.HISTORIAS.laton.caps.findIndex((x) => x.obj.t === 'batalla' || x.obj.t === 'asalto');

@@ -108,6 +108,16 @@ export const minutosRestantes = (m: Mazmorra, ahora: number) => (m.errante ? Mat
 export interface EstadoMazmorras { vencidas: Record<string, number>; jefes: number; cofres: number }
 export const nuevo = (): EstadoMazmorras => ({ vencidas: {}, jefes: 0, cofres: 0 });
 export const normalizar = (e?: Partial<EstadoMazmorras>): EstadoMazmorras => ({ vencidas: e?.vencidas ?? {}, jefes: e?.jefes ?? 0, cofres: e?.cofres ?? 0 });
+/** Lo ganado en una mazmorra (z) o al defender una mina (mina) de la que el Rey aún no ha salido: va en el guardado y se cobra al cargar. */
+export interface Dentro { z?: Mazmorra; mina?: number; oro: number; cofres: number; bajas: number; jefe: boolean; victoria: boolean }
+/** Nulo si no hay nada que cobrar o no se sabe de dónde viene. */
+export function normalizarDentro(d?: Partial<Dentro> | null): Dentro | null {
+  if (!d || typeof d !== 'object') return null;
+  const n = (v: unknown) => (typeof v === 'number' && v > 0 && Number.isFinite(v) ? Math.floor(v) : 0);
+  const r: Dentro = { oro: n(d.oro), cofres: n(d.cofres), bajas: n(d.bajas), jefe: d.jefe === true, victoria: d.victoria === true };
+  if (d.z && typeof d.z.clave === 'string' && d.z.tema in TEMAS && typeof d.z.nivel === 'number') return r.oro || r.cofres || r.jefe ? { ...r, z: d.z } : null;
+  return typeof d.mina === 'number' && r.victoria ? { ...r, mina: d.mina } : null;
+}
 export const veces = (e: EstadoMazmorras, clave: string) => e.vencidas[clave] ?? 0;
 /** Nivel real: el base más una vez por cada jefe ya vencido en ella (máx. 15). */
 export const nivelDe = (e: EstadoMazmorras, m: Mazmorra) => Math.min(15, m.nivel + veces(e, m.clave));

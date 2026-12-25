@@ -45,6 +45,8 @@ export function entrar(l: M3.Lugar, cx: Ajuste, origen: { x: number; y: number }
   const r = cx.rey(), a = aMundo(l.ini); r.x = a.x; r.y = a.y; mirar(); if (l.defensa) for (const id of v.vivos.keys()) { const u = cx.unidad(id); if (u) u.despierto = true; } cx.redibujar(true);
 }
 export const origen = () => v?.origen ?? null;
+/** lo ganado hasta ahora ahí dentro (se cobra al salir; se guarda por si se cierra el juego antes) */
+export const ganado = () => (v ? { oro: v.oro, cofres: v.cofres, bajas: v.bajas, jefe: v.jefe, victoria: !!v.l.defensa && v.vivos.size === 0 } : null);
 /** se acabó: borra el sitio (main.ts lleva al Rey de vuelta) */
 export function cerrar(muerto: boolean) { if (!v) return; const q = v, r: Resultado = { muerto, oro: q.oro, cofres: q.cofres, bajas: q.bajas, jefe: q.jefe, victoria: !!q.l.defensa && q.vivos.size === 0, botin: q.botin, lugar: q.l }; q.cx.quitarUnidades(); v = null; M.ponerHueco(null); q.cx.musica(null); q.cx.redibujar(true); q.cx.salir(r); }
 
