@@ -6403,9 +6403,12 @@ function usarMano(hacia?: [number, number] | null) {
   if (m === 'arma' || estado.modo !== 'rey' || estado.mil.navegando || estado.mil.unidades.some((u) => u.vida > 0 && C.hostiles('rey', u) && Math.hypot(u.x - r.x, u.y - r.y) < 3)) return atacarRey(hacia);
   if (m === 'hacha') { if (presaCerca() && !HRR.arbolAMano(r.x, r.y, miraRey[0], miraRey[1], talable)) return atacarRey(hacia); hachazo(hacia); } else picazo(hacia);
 }
+/** el gesto de dar con el pico (hacia un punto, o hacia donde mira) */
+function tajoPico(x?: number, y?: number) { const r = estado.rey, m = estado.mil.rey; if (x !== undefined && y !== undefined) mirarHacia([x - r.x, y - r.y]); m.tajo = 0.22; m.angulo = Math.atan2(miraRey[1], miraRey[0]); armaRey = 'pico'; armaReyT = performance.now(); }
 /** PICO: arranca mineral del yacimiento (o del filón de las cuevas) que tenga al lado; cada golpe adelanta el trabajo */
 function picazo(hacia?: [number, number] | null) {
   const r = estado.rey, m = estado.mil.rey; if (enInicio || m.muerto > 0 || m.cd > 0 || aturdidoRey() > 0) return;
+  if (MZV.dentro()) { const p = MZV.golpePico(); m.cd = 0.45; if (p) tajoPico(p.x, p.y); else { if (hacia) mirarHacia(hacia); tajoPico(); } return A.sonar(p ? 'golpe' : 'clic', 0.4); }
   const y = yacimientoCercaRey(), f = y ? null : filonCercaRey(); if (y) hacia = [y.x + 0.5 - r.x, y.y + 0.5 - r.y]; else if (f) hacia = [f.x - r.x, f.y - r.y];
   const q = y || f ? null : (hacia && raton && Math.hypot(hacia[0], hacia[1]) < 2.6 && piedraPicable(Math.floor(raton.x), Math.floor(raton.y)) ? [Math.floor(raton.x), Math.floor(raton.y)] as [number, number] : null) ?? HRR.arbolAMano(r.x, r.y, ...(hacia ?? miraRey), (a, b) => !!piedraPicable(a, b));
   if (q) hacia = [q[0] + 0.5 - r.x, q[1] + 0.5 - r.y];
@@ -17873,7 +17876,7 @@ function entrarLugar(l: M3.Lugar, salir: (r: MZV.Resultado) => void, reliquia?: 
   MZV.entrar(l, {
     rey: () => estado.rey, vivo: () => m.rey.muerto <= 0, equipo: () => estado.equipo, soldados: () => m.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - r.x, u.y - r.y) < 8).length,
     crear: (t, x, y, ex) => C.crearUnidad(estado.mil, t as TipoU, 'horda', x, y, ex as Partial<Unidad>).id, unidad: (id) => estado.mil.unidades.find((u) => u.id === id), quitarUnidades: () => { estado.mil.unidades = estado.mil.unidades.filter((u) => u.zona !== MZV.ZONA); },
-    herir: heridas, curar: (f) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * f); JG.flotar(r.x, r.y - 1.8, 'Vida', '#8aff9a'); }, avisar: (t, k) => avisar(t, k as 'bien'), sonar: (n, v) => A.sonar(n as never, v), flotar: JG.flotar, chispas: (x, y, c) => JG.estallido(x, y - 0.3, 8, c, 3, { vida: 0.45, t: 0.14 }),
+    herir: heridas, curar: (f) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * f); JG.flotar(r.x, r.y - 1.8, 'Vida', '#8aff9a'); }, picazo: tajoPico, avisar: (t, k) => avisar(t, k as 'bien'), sonar: (n, v) => A.sonar(n as never, v), flotar: JG.flotar, chispas: (x, y, c) => JG.estallido(x, y - 0.3, 8, c, 3, { vida: 0.45, t: 0.14 }),
     visto: (t) => { if (DS.descubrir(estado.descubierto, IX.claveCriatura(t))) avisar(`Anotado en el Libro: ${CU.CRIATURAS[t].nombre}`, 'bien'); }, reliquia, musica: A.musicaEscena, punto, fuera: () => { const c = estado.ciudad; return c ? m.unidades.filter((u) => u.horda && u.vida > 0 && Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 14).length : 0; },
     luz: luzCastillo, huella: (q, rot) => (en3D() && v3d ? v3d.huella([[q, 0, 0]], rot) : null),
     redibujar: (todo) => { sitios3.t = 0; if (l.clase === 'castillo') v3d?.alumbrarCasa(luzCastillo()); if (todo) { sitios3 = { l: [], t: 0, x: 1e9, y: 0, intentos: 0 }; v3d?.cuevaNueva(); } },
