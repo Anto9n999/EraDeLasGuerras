@@ -7858,6 +7858,7 @@ function abrirGenealogia() {
       <div class="gen-ley"><span><i class="m"></i>hombre</span><span><i class="f"></i>mujer</span><span><i class="r"></i>realeza</span><span><i class="x"></i>fallecido</span><span><i class="s"></i>famoso</span></div>`;
   d.innerHTML = `<div class="caja gen-caja"><h2>La familia real</h2>${cab}${cuerpo}${sel.hist.length ? `<div class="gen-hist">${sel.hist.slice(0, 5).map((t) => `<div>${esc(t)}</div>`).join('')}</div>` : ''}<div class="fila"><button class="primario" id="b-cerrar-gen" data-cerrar-gen>Cerrar</button></div></div>`;
   d.hidden = false; A.sonar('menu-abrir');
+  { const li = d.querySelector<HTMLElement>('.gen-lienzo'), re = d.querySelector<HTMLElement>('.gen-p.esrey'); if (li && re) { const q = li.getBoundingClientRect(), z = re.getBoundingClientRect(); li.scrollLeft += z.left + z.width / 2 - q.left - q.width / 2; } } // v0.99.483: se abre con el Rey a la vista
 }
 function abrirDock(g: string | null) {
   dockAbierto = g;
