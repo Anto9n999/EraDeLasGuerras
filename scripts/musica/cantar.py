@@ -7,6 +7,7 @@ import sys, os, wave, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import orquesta as O
+from estudio import ficha
 def lista(): return sorted(f[:-3] for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'canciones')) if f.endswith('.py') and f[0] != '_')
 def nombre(m): return 'do do# re re# mi fa fa# sol sol# la la# si'.split()[m % 12]+str(m//12-1)
 def prosodia(C, secs):
@@ -37,11 +38,11 @@ def revisa(clave):
     reg = []
     for q in C.N:
         if q['m']:
-            lo, hi = O.INS[q['ins'].split('_')[0]][6:8]
+            lo, hi = ficha(q['ins'])[6:8]
             if not lo <= q['m'] <= hi: reg.append((q['ins'], nombre(q['m']), round(q['t']/C.U, 1)))
     # choques: medio tono (o septima mayor, novena menor) sonando juntos mas de .18 s
     A = sorted([q for q in C.N if q['m'] and q['ins'] != 'timbal'], key=lambda q: q['t']); ch = {}
-    pul = lambda q: q['ins'].endswith(('_c', '_p')) or q['ins'] in ('marimba', 'xilofono', 'laud', 'tubo', 'yunquet')
+    pul = lambda q: q['ins'].endswith(('_c', '_p')) or q['ins'] in ('marimba', 'xilofono', 'laud', 'tubo', 'yunquet', 'clave', 'baston', 'kalimba', 'mbira', 'balafon', 'fm', 'citara', 'arpa_f')
     fin = lambda q: min(C.seg(q['t']+q['d']), C.seg(q['t'])+(.3 if pul(q) else 9))
     for i, a in enumerate(A):
         for b in A[i+1:]:
@@ -61,15 +62,15 @@ def revisa(clave):
 def graba(x, p):
     w = wave.open(p, 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(O.SR); w.writeframes((np.clip(x, -1, 1)*32767).astype('<i2').tobytes()); w.close()
 def toca(clave, raiz, ind, car):
-    C, _ = importlib.import_module('canciones.'+clave).cancion(); y, pistas, inf, rep = O.tocar(C, raiz, ind)
+    C, _ = importlib.import_module('canciones.'+clave).cancion(); y, pistas, inf, rep = getattr(C, 'tocar', lambda *a: O.tocar(C, *a))(raiz, ind)
     k = np.sqrt(np.convolve((y**2).mean(1), np.ones(2205)/2205, 'same')); fin = min(len(y), int(np.nonzero(k > 10**(-58/20))[0][-1])+int(.15*O.SR)); y = y[:fin].copy(); n = int(.4*O.SR); y[-n:] *= np.linspace(1, 0, n)[:, None]
     graba(y*.89, f'{car}/{clave}.wav'); np.savez_compressed(f'{car}/{clave}-pistas.npz', **{p: O.pesoK(x[:fin].mean(1))[::8].astype(np.float16) for p, x in pistas.items()})
-    print(clave, f'{fin/O.SR:.1f} s', 'ajuste de pistas', inf, {i: v[0] for i, v in rep.items()}, flush=True)
+    print(clave, f'{fin/O.SR:.1f} s', 'ajuste de pistas', inf, {i: v[0] if isinstance(v, list) else round(v) for i, v in rep.items()}, flush=True)
 def mp3(clave, wav, dest):
     import subprocess, medir
     M = importlib.import_module('canciones.'+clave).DATOS; g = -16-medir.ebur(f'{wav}/{clave}.wav')[0]; p = f'{dest}/cancion-{clave}.mp3'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{wav}/{clave}.wav', '-map_metadata', '-1', '-af', f'volume={g:.2f}dB,alimiter=limit=0.84:level=false', '-b:a', '128k', '-ar', '44100', '-metadata', f"title={M['titulo']}", '-metadata', 'artist=Era de las Guerras', p], check=True)
-    I, R, P = medir.ebur(p); print(f"'cancion-{clave}.mp3': {I}, pico {P} dBTP, rango {R}, {os.path.getsize(p)/1e6:.1f} MB, TONO {M['tono']}")
+    I, R, P = medir.ebur(p); print(f"'cancion-{clave}.mp3': {I}, pico {P} dBTP, rango {R}, {os.path.getsize(p)/1e6:.1f} MB, TONO {M['tono']}"+(f", TRAMOS [[{importlib.import_module('canciones.'+clave).cancion()[0].seg(M['cambia'][0]*importlib.import_module('canciones.'+clave).cancion()[0].U)+.25:.1f}, {M['cambia'][1]}]]" if 'cambia' in M else ''))
 if __name__ == '__main__':
     o = sys.argv[1] if len(sys.argv) > 1 else 'revisa'
     if o == 'revisa':

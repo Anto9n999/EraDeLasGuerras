@@ -33,6 +33,29 @@ GOLPES = {   # percusion sin nota
  'gong': 'Percussion/*ong*', 'cascabel': V1+'varMetal/various/sleighbell1_hit_[123]*', 'latigo': V1+'varWood/slapstick[123]*', 'cucharas': 'Miscellania Raw/Misc 2/spoons*', 'vibraslap': V1+'varWood/vibraslap[12]*',
  'agogo_a': V1+'varMetal/various/agogoBell3*', 'agogo_g': V1+'varMetal/various/agogoBell2*', 'campanillas': 'Percussion/BellTree*', 'cabasa': V1+'varMetal/various/cabasa_[1-6]*', 'viento_c': V1+'varMetal/various/windchimes_desc1*', 'madera': V1+'varWood/wood_click*',
 }
+# Segunda coleccion, VCSL (Versilian Community Sample Library, CC0, github.com/sgossner/VCSL): (carpeta, patron, se deja sonar). La octava se mide.
+VC = {
+ 'dulce_t': ('Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib', '', 0), 'dulce_t_c': ('Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato', '', 1),
+ 'dulce': ('Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib', '', 0), 'dulce_c': ('Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato', '', 1),
+ 'dulce_s': ('Aerophones/Edge-blown Aerophones/Baroque Soprano Recorder/Sustain', '', 0), 'dulce_s_c': ('Aerophones/Edge-blown Aerophones/Baroque Soprano Recorder/Staccato', '', 1),
+ 'dulce_b': ('Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib', '', 0), 'ocarina': ('Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib', '', 0),
+ 'realejo': ("Aerophones/Edge-blown Aerophones/Renaissance Organ/8'", '', 0), 'didge': ('Aerophones/Lip Aerophones/Didgeridoo', 'Sus', 0),
+ 'arpa_f': ('Chordophones/Composite Chordophones/Folk Harp', '', 1), 'baston': ('Chordophones/Composite Chordophones/Strumstick/Finger', '', 1),
+ 'citara': ('Chordophones/Zithers/Dan Tranh/Normal', '', 1), 'citara_v': ('Chordophones/Zithers/Dan Tranh/Vibrato', '', 1), 'clave': ('Chordophones/Zithers/Harpsichord, French/Sustains', '', 1),
+ 'salterio': ('Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow', '', 0), 'salterio_p': ('Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck', '', 1),
+ 'copas': ('Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow', '', 0), 'kalimba': ('Idiophones/Plucked Idiophones/Kalimba, Kenya', '', 1), 'mbira': ('Idiophones/Plucked Idiophones/Mbira dzaVadzimu Nyamaropa, Zimbabwe, Low B', '', 1),
+ 'balafon': ('Idiophones/Struck Idiophones/Balafon/Traditional Mallet', '', 1), 'chimes': ('Idiophones/Struck Idiophones/Hand Chimes', '', 1), 'campana': ('Idiophones/Struck Idiophones/Tubular Bells 1', '', 1),
+ 'vibra': ('Idiophones/Struck Idiophones/Vibraphone/Soft Mallets', '', 1), 'vibra_a': ('Idiophones/Struck Idiophones/Vibraphone/Bowed', '', 0), 'fm': ('Electrophones/TX81Z/FM Piano', '', 1),
+}
+ID, ME = 'Idiophones/Struck Idiophones/', 'Membranophones/Struck Membranophones/'
+VG = {
+ 'cajon_g': ID+'Cajon/Cajon_hit1_*', 'cajon_a': ID+'Cajon/Cajon_hit2_*', 'cajon_s': ID+'Cajon/Cajon_hit3_*', 'dum': ME+'Darbuka/Darbuka_1_*', 'tek': ME+'Darbuka/Darbuka_3_*', 'ka': ME+'Darbuka/Darbuka_4_*', 'tek2': ME+'Darbuka/Darbuka_5_*', 'dum2': ME+'Darbuka/Darbuka_2_*',
+ 'pandero_g': ME+'Frame Drum/HDrumL_Hit_*', 'pandero_m': ME+'Frame Drum/HDrumL_HitMuted*', 'pandero_a': ME+'Frame Drum/HDrumS_Hit_*', 'pandero_s': ME+'Frame Drum/HDrumS_HitMuted*', 'tom_a': ME+'Tom 1/Mallet/TomH_HitM*', 'tom_g': ME+'Tom 2/Mallet/*HitM*',
+ 'caja_r': ME+'Snare Drum, Rope Tension/Low/RopeSnare_low_sn_*', 'caja_rs': ME+'Snare Drum, Rope Tension/Low/RopeSnare_low_ns_*', 'bombo2': ME+'Bass Drum 2/bassdrum_hit_*', 'charles': ID+'Hi-Hat Cymbal/HiHat_HitC*', 'charles_a': ID+'Hi-Hat Cymbal/HiHat_HitLoose*',
+ 'palma': ID+'Claps/Clap_*', 'palma1': ID+'Claps/SoloClap*', 'freno2': ID+'Brake Drum/BrakeDrum2_Hammer1*', 'freno3': ID+'Brake Drum/BrakeDrum2_Hammer3*', 'freno_s': ID+'Brake Drum/BrakeDrum1_YarnM*', 'freno_arco': ID+'Brake Drum/BrakeDrum1_Bowed*',
+ 'yunque2': ID+'Anvil/Anvil_Hit2*', 'yunque3': ID+'Anvil/Anvil_Hit3*', 'trinquete2': ID+'Ratchet/Ratchet2_Crank*', 'sacudidor': ID+'Shaker, Small/Mid_ShakerLowFaster_Down*', 'sacudidor_a': ID+'Shaker, Small/Mid_ShakerLowFaster_Up*', 'mar_t': 'Membranophones/Other Membranophones/Ocean Drum/*',
+ 'crotalo': ID+'Finger Cymbals/*', 'tibet': ID+'Hand Bells, Nepalese/HB_*', 'didge_g': 'Aerophones/Lip Aerophones/Didgeridoo/*Bark*', 'silbato_tren': 'Aerophones/Edge-blown Aerophones/Train Whistle, Toy/*Med*', 'citara_gs': 'Chordophones/Zithers/Dan Tranh/Gliss/Gliss_Up*', 'citara_gb': 'Chordophones/Zithers/Dan Tranh/Gliss/Gliss_Dwn*',
+}
 def lee(p):
     """WAV de 16, 24 o 32 bits (tambien los que declaran formato extendido) a coma flotante, dos canales."""
     d = open(p, 'rb').read(); i = 12; c = sr = b = 0; dat = b''; fmt = 1
@@ -97,4 +120,38 @@ def principal(raiz, sal):
         l.sort(key=lambda q: q['rms']); out[ins] = l
         print(ins, len(l), 'dur', [q['dur'] for q in l][:4], flush=True)
     json.dump(out, open(sal, 'w'))
-if __name__ == '__main__': principal(sys.argv[1], sys.argv[2])
+def octava(m, sr, ini, nota):
+    """La octava de verdad: la mas grave de las posibles con energia clara en su fundamental."""
+    s = m[ini+int(.05*sr):][:int(.8*sr)]; N = 1 << 18; S = np.abs(np.fft.rfft(s*np.hanning(len(s)), N))
+    f = lambda q: 440*2**((q-69)/12)*N/sr; e = [S[int(f(nota+o)*.97):int(f(nota+o)*1.03)+2].max() if f(nota+o)*1.03 < len(S)-3 and f(nota+o)*sr/N > 38 else 0 for o in (-12, 0, 12, 24)]
+    return next(o for o, v in zip((-12, 0, 12, 24), e) if v > .1*max(e))
+def segunda(raiz, otra, sal):
+    """Anade VCSL al indice."""
+    out = json.load(open(sal)); from collections import Counter
+    for ins, (car, pat, pul) in VC.items():
+        l = []
+        for p in sorted(glob.glob(f'{glob.escape(otra+"/"+car)}/*.wav')):
+            n = os.path.basename(p)[:-4]
+            if pat and pat not in n: continue
+            x, sr = lee(p); m = x.mean(1); ini = arranque(m, sr)
+            if ins == 'didge': S = np.abs(np.fft.rfft(m[ini:ini+2*sr]*np.hanning(len(m[ini:ini+2*sr])), 1 << 18)); f = np.arange(len(S))*sr/(1 << 18); k = (f > 45) & (f < 140); nota = int(round(69+12*np.log2(f[k][S[k].argmax()]/440)))
+            else:
+                g = re.search(r'(?:^|_)([A-Ga-g])(#?)(\d)(?=_|$)', n)
+                if not g: print('sin nota', n); continue
+                nota = NN[g[1].upper()]+(1 if g[2] else 0)+12*(int(g[3])+1)
+            l.append([p, nota, n, m, sr, ini])
+        oc = 0 if ins == 'didge' else Counter(octava(q[3], q[4], q[5], q[1]) for q in l).most_common(1)[0][0]; r = []
+        for p, nota, n, m, sr, ini in l:
+            nota += oc; _, dv = fuerza_afin(m, sr, ini, nota); v = re.search(r'_vl?(\d)', n); capa = int(v[1]) if v else {'pp': 1, 'p': 1, 'mf': 1, 'f': 2, 'ff': 3, 'fff': 3}.get((re.search(r'_(pp|p|mf|fff|ff|f)(_|$)', n) or [0, ''])[1], 1)
+            fin = len(m)-int(np.argmax(np.abs(m[::-1]) > np.abs(m).max()*.02)); z = m[ini:ini+int((.35 if pul else 1.4)*sr)]
+            r.append(dict(p=os.path.relpath(p, raiz), nota=nota, dv=round(dv, 3), capa=capa, sr=sr, ini=ini, dur=round((fin-ini)/sr, 2), rms=round(float(np.sqrt((z*z).mean())), 5), pico=round(float(np.abs(m).max()), 4), pul=pul))
+        out[ins] = r; print(ins, len(r), 'octava', oc, 'notas', sorted({q['nota'] for q in r}), 'desvio', [q['dv'] for q in r if abs(q['dv']) > .25], 'dur', min([q['dur'] for q in r] or [0]), flush=True)
+    for ins, pat in VG.items():
+        l = []
+        for p in sorted(glob.glob(f'{glob.escape(otra)}/{pat}')):
+            if p.endswith('.wav'): x, sr = lee(p); m = x.mean(1); ini = arranque(m, sr); z = m[ini:ini+int(.12*sr)]; l.append(dict(p=os.path.relpath(p, raiz), sr=sr, ini=ini, dur=round((len(m)-ini)/sr, 2), rms=round(float(np.sqrt((z*z).mean())), 5), pico=round(float(np.abs(m).max()), 4)))
+        l.sort(key=lambda q: q['rms']); out[ins] = l; print(ins, len(l), [q['dur'] for q in l][:4])
+    json.dump(out, open(sal, 'w'))
+if __name__ == '__main__':   # python3 banco.py VSCO indice.json [VCSL]
+    if len(sys.argv) < 4: principal(sys.argv[1], sys.argv[2])
+    else: segunda(sys.argv[1], sys.argv[3], sys.argv[2])
