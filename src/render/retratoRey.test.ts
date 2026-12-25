@@ -13,3 +13,15 @@ describe('retrato del Rey por capas (v0.99.436)', () => {
     expect(capasRey({})).toEqual(['pelo:corto', 'corona']); expect(capasRey({ peinado: 'largo', barba: 'barba', marca: 'pecas', complemento: 'parche' })).toEqual(['pelo:largo', 'marca:pecas', 'barba:barba', 'comp:parche', 'corona']); expect(capasRey({ complemento: 'cuernos' })).toEqual(['pelo:corto', 'comp:cuernos']);
   });
 });
+
+describe('la cabeza del Rey para la sala del trono (v0.99.494, H012)', () => {
+  it('se queda con pelo, piel y ojos, y suelta el fondo y la ropa', async () => {
+    const { mascaraCabeza } = await import('./retratoRey'); const T = 32, d = new Uint8ClampedArray(T * T * 4);
+    const pon = (x: number, y: number, c: number[]) => d.set([...c, 255], (y * T + x) * 4);
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) pon(x, y, y > 24 ? [0, 128, 0] : [240, 220, 180]); // cortina y túnica
+    for (let y = 6; y < 16; y++) for (let x = 10; x < 22; x++) pon(x, y, y < 9 ? [0, 0, 128] : [128, 0, 128]);
+    pon(13, 12, [255, 255, 255]); // el blanco del ojo, rodeado de piel
+    const m = mascaraCabeza(d, T), en = (x: number, y: number) => m[y * T + x] > 0;
+    expect([en(12, 7), en(12, 11), en(13, 12)]).toEqual([true, true, true]); expect([en(2, 2), en(5, 12), en(15, 28)]).toEqual([false, false, false]);
+  });
+});

@@ -1,10 +1,11 @@
 /** v0.99.427: las salas del palacio con la gente dentro: esposas y consortes en el salón, hijos en la sala de la familia.
  *  El fondo y cada figura son dibujos de `public/arte/` (figuras.webp, por claves); aquí solo se colocan, se animan un poco y se pinta la corona.
  *  Los hijos están dibujados con el pelo AZUL puro a propósito: se cambia por el color de pelo de su madre. */
-import { figura, figTam, hayFigura, lamina, pintarRetrato, hayRetrato, T } from './arte';
+import { figura, figTam, hayCapasRey, hayFigura, lamina, pintarRetrato, hayRetrato, T } from './arte';
+import { cabezaRey, claveRey, type DatosRetrato } from './retratoRey';
 import type { Hijo } from '../juego/hijos';
 import { BEBE_S, esBebe } from '../juego/hijos';
-export interface Persona { id: string; clave: string; pelo?: string; /** v0.99.436: color de la ropa (dibujada en verde puro) */ ropa?: string; reina?: boolean; luto?: boolean }
+export interface Persona { id: string; clave: string; pelo?: string; /** v0.99.436: color de la ropa (dibujada en verde puro) */ ropa?: string; reina?: boolean; luto?: boolean; /** v0.99.494 (H012): el Rey con la cara que le ha puesto el jugador */ cara?: DatosRetrato }
 type C2 = CanvasRenderingContext2D;
 /** Con la misma rejilla que los retratos a su tamaño (128): la cara de cada figura es la de su retrato, píxel a píxel. */
 export const ANCHO = 1152, ALTO = 600;
@@ -24,7 +25,16 @@ export function claveCorte(origen: string, nombre: string): string {
 }
 /** Bebé el primer tercio de su infancia, luego niño, y mayor a los 18. */
 /** El Rey en persona, si ya hay dibujo: va el primero (en el centro, junto a la Reina). */
-export const elRey = (a: { pelo?: string; ropa?: string }): Persona[] => (hayFigura('rey') ? [{ id: 'rey', clave: 'rey', pelo: a.pelo ?? '#5a3a22', ropa: a.ropa ?? '#b8322e', reina: true }] : []);
+export const elRey = (a: DatosRetrato): Persona[] => (hayFigura('rey') ? [{ id: 'rey', clave: 'rey', pelo: a.pelo ?? '#5a3a22', ropa: a.ropa ?? '#b8322e', reina: true, cara: a }] : []);
+/** Dónde cae el cuadro del retrato (128) sobre la figura del Rey: son el mismo dibujo. */
+const CARA = { x: 64, y: 15 };
+/** Le pone su cabeza y le tiñe las manos. `false` si la hoja del retrato aún no ha llegado. */
+function ponerCara(c: C2, w: number, a: DatosRetrato): boolean {
+  const k = cabezaRey(a); if (!k) return false;
+  const n = parseInt((a.piel ?? '#f0c8a0').slice(1, 7), 16), P = [(n >> 16) & 255, (n >> 8) & 255, n & 255], y0 = 246, im = c.getImageData(0, y0, w, 46), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const x = (i / 4) % w, r = d[i], g = d[i + 1], b = d[i + 2]; if (!d[i + 3] || (x > 82 && x < 172) || r < 90 || r < g || g < b || r - b < 40) continue; const q = (r * 0.3 + g * 0.6 + b * 0.1) / 210; for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, P[j] * Math.pow(q, [0.72, 1.05, 1.15][j])); }
+  c.putImageData(im, 0, y0); c.clearRect(0, 0, w, 78); c.drawImage(k, CARA.x, CARA.y); return true;
+}
 export const etapa = (h: Hijo): 'bebe' | 'nino' | 'mayor' => (!esBebe(h) ? 'mayor' : h.bebe! > (BEBE_S * 2) / 3 ? 'bebe' : 'nino');
 export function claveHijo(h: Hijo): string {
   const e = etapa(h); if (e === 'bebe') return 'hijo:bebe';
@@ -53,10 +63,11 @@ export function retratoHijoArte(h: Hijo, pelo: string): HTMLCanvasElement | null
 const CINTURA = 270;
 const hechas = new Map<string, HTMLCanvasElement>();
 function cuerpo(p: Persona): HTMLCanvasElement | null {
-  const k = p.clave + '|' + (p.pelo ?? '') + (p.ropa ?? '') + (p.luto ? '|l' : ''), y = hechas.get(k); if (y) return y;
+  const k = p.clave + '|' + (p.pelo ?? '') + (p.ropa ?? '') + (p.luto ? '|l' : '') + (p.cara ? claveRey() : ''), y = hechas.get(k); if (y) return y;
   const f = figura(p.clave); if (!f) return null; const z = document.createElement('canvas'); z.width = figTam.w; z.height = figTam.h; const c = z.getContext('2d', { willReadFrequently: true })!;
   c.drawImage(f.hoja, f.x, f.y, figTam.w, figTam.h, 0, 0, figTam.w, figTam.h);
   if (p.pelo || p.ropa || p.luto) { const im = c.getImageData(0, 0, z.width, z.height), d = im.data; if (p.pelo) tenir(p.clave === 'hijo:bebe' ? d : d.subarray(0, z.width * CINTURA * 4), p.pelo); if (p.ropa) tenirRopa(d, p.ropa); if (p.luto) for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; for (let j = 0; j < 3; j++) d[i + j] = (l * 0.62 + d[i + j] * 0.38) * (j === 2 ? 0.88 : 0.78); } c.putImageData(im, 0, 0); }
+  if (p.cara) ponerCara(c, z.width, p.cara);
   hechas.set(k, z); return z;
 }
 /** Cuántas figuras caben a la vez sin taparse las caras; si hay más, se enseñan por grupos. */
@@ -91,7 +102,8 @@ export function pintarSala(lz: HTMLCanvasElement, fondo: string, gente: Persona[
     const z = cuerpo(p); if (!z) return; const x = s.x - (z.width >> 1), y = s.y - z.height, sube = Math.sin(t * 1.6 + k * 1.9) > 0.2 ? 1 : 0, corte = Math.round(z.height * 0.62);
     const an = p.clave.startsWith('hijo:n') ? 60 : 76; c.fillStyle = 'rgba(40,24,40,.28)'; for (let d = -8; d <= 5; d++) { const m = Math.round(an * Math.sqrt(1 - ((d + 1.5) / 7.5) ** 2)); c.fillRect(s.x - m, s.y - 4 + d, m * 2, 1); } // sombra en el suelo
     c.drawImage(z, 0, corte, z.width, z.height - corte, x, y + corte, z.width, z.height - corte); c.drawImage(z, 0, 0, z.width, corte, x, y + sube, z.width, corte); // respiran
-    if (p.reina && !LLEVA_CORONA.has(p.clave)) { const f = figura(p.clave)!; corona(c, s.x + f.cx, y + f.cy + sube, p.clave === 'rey' ? TONO : PLATA); }
+    if (p.reina && !LLEVA_CORONA.has(p.clave) && !(p.cara && hayCapasRey())) { // la suya ya la lleva en el retrato
+      const f = figura(p.clave)!; corona(c, s.x + f.cx, y + f.cy + sube, p.clave === 'rey' ? TONO : PLATA); }
   });
   return true;
 }
