@@ -4,7 +4,7 @@ import * as SAB from './arbolSaber';
 import type { Saber } from './economia';
 
 /** Edificio que nombra cada objetivo de la guía (guia.ts) o paso del tutorial (tutorial.ts). */
-export const EDIFICIO_DE: Record<string, string> = { casa: 'casa', granja: 'granja', aserradero: 'aserradero', cuartel: 'cuartel', era2: 'plaza', investigar: 'biblioteca', cria: 'incubadora', navegar: 'puerto' };
+export const EDIFICIO_DE: Record<string, string> = { casa: 'casa', granja: 'granja', aserradero: 'aserradero', cuartel: 'cuartel', era2: 'plaza', investigar: 'biblioteca', cria: 'incubadora', navegar: 'puerto', era3: 'biblioteca', era4: 'biblioteca', era5: 'biblioteca', maravilla: 'fosil' };
 /** Los primeros pasos no esperan a tener más vecinos; los demás dicen cuántos faltan. */
 const SE_ABREN = new Set(['aserradero', 'cuartel']);
 

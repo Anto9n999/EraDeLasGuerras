@@ -3,9 +3,10 @@
 import type { Economia, Ciudad, TipoEd } from './economia';
 import { activo } from './economia';
 
-export interface Contexto { ciudad: Ciudad | null; eco: Economia; soldados: number; hordasSuperadas: number; campamentos: number; capturas?: number; crias?: number; nivelRey?: number; navegado?: boolean; reliquias?: number; /** false = no hay ningún campamento al que ir andando */ hayCampamento?: boolean }
+export interface Contexto { ciudad: Ciudad | null; eco: Economia; soldados: number; hordasSuperadas: number; campamentos: number; capturas?: number; crias?: number; nivelRey?: number; navegado?: boolean; reliquias?: number; /** false = no hay ningún campamento al que ir andando */ hayCampamento?: boolean;
+  /** v0.99.494: tiene esposa o hijos */ respaldo?: boolean; /** jefes de mazmorra vencidos */ jefes?: number; clanes?: number; maravillas?: number; coronado?: boolean; victoria?: boolean }
 export interface Paso { id: string; titulo: string; texto: string; hecho: (c: Contexto) => boolean }
-export interface EstadoGuia { paso: number; oculta: boolean }
+export interface EstadoGuia { paso: number; oculta: boolean; /** versión de la lista de pasos (el paso se guarda por su número) */ v?: number }
 
 const tiene = (c: Contexto, t: TipoEd, terminado = true) => c.eco.edificios.some((b) => b.tipo === t && (!terminado || activo(b)));
 
@@ -25,12 +26,28 @@ export const PASOS: Paso[] = [
   { id: 'rey3', titulo: 'Sube a tu Rey a nivel 3', texto: 'Tu Rey gana experiencia con cada enemigo abatido. Pulsa Y para verle: equipo, héroes, aspecto y linaje. A nivel 3 aprende el grito de guerra (T o el botón 📣).', hecho: (c) => (c.nivelRey ?? 1) >= 3 },
   { id: 'era2', titulo: 'Entra en la Era del Hierro', texto: 'Construye la Plaza, sube el castillo a nivel 3 y pulsa en ella «Avanzar a la Era del Hierro»: llegan herrerías, espadachines, murallas, el Puerto y la primera mina de hierro.', hecho: (c) => (c.eco.era ?? 1) >= 2 },
   { id: 'investigar', titulo: 'Investiga un avance', texto: 'Construye la Biblioteca (pide mercado y castillo de nivel 2), ábrela y elige un avance del árbol tecnológico. Se investiga solo mientras juegas.', hecho: (c) => (c.eco.tec?.hechas.length ?? 0) >= 1 },
+  { id: 'reliquia', titulo: 'Encuentra una reliquia', texto: 'Busca ruinas antiguas por el mapa (columnas rotas), vence a sus guardianes y llévate su reliquia. Los jefes de mundo guardan las mejores.', hecho: (c) => (c.reliquias ?? 0) >= 1 },
+  // v0.99.494 (H502): en el orden en que se puede hacer de verdad, y con meta hasta el final de la partida
+  { id: 'boda', titulo: 'Asegura la dinastía', texto: 'Si el Rey muere sin esposa ni hijos, se acaba la partida. Con 25 vecinos ya puede cortejar a una dama: cásale y ten hijos.', hecho: (c) => c.respaldo === true },
+  { id: 'castillo5', titulo: 'Sube el castillo a nivel 5', texto: 'Más territorio, más vivienda y más sitio para guardar. Abre el castillo y mira qué pide la siguiente mejora.', hecho: (c) => (c.ciudad?.nivel ?? 1) >= 5 },
   { id: 'cria', titulo: 'Incuba un huevo', texto: 'Coge un huevo de un nido (E), construye una Incubadora de vapor y empóllalo. Las crías pueden salir raras o legendarias.', hecho: (c) => (c.crias ?? 0) >= 1 },
   { id: 'navegar', titulo: 'Hazte a la mar', texto: 'Investiga «Astilleros», construye un Puerto tocando el agua y camina con tu Rey hacia el mar: zarpa con las tropas que le siguen. En las islas hay tesoros.', hecho: (c) => !!c.navegado },
-  { id: 'reliquia', titulo: 'Encuentra una reliquia', texto: 'Busca ruinas antiguas por el mapa (columnas rotas), vence a sus guardianes y llévate su reliquia. Los jefes de mundo guardan las mejores.', hecho: (c) => (c.reliquias ?? 0) >= 1 },
+  { id: 'era3', titulo: 'Entra en la Era del Vapor', texto: 'Sube el castillo a nivel 6, levanta una herrería y avanza desde la Biblioteca: llegan los mosquetes, los autómatas y las forjas de vapor.', hecho: (c) => (c.eco.era ?? 1) >= 3 },
+  { id: 'mazmorra', titulo: 'Vence al jefe de una mazmorra', texto: 'Entra en una mazmorra con tu Rey, busca la llave y abre la sala del guardián. Lleva curas: dentro no hay quien te ayude.', hecho: (c) => (c.jefes ?? 0) >= 1 },
+  { id: 'clan1', titulo: 'Arrasa la fortaleza de un clan', texto: 'Cada clan que os ataca tiene su fortaleza. Ve con un buen ejército y máquinas de asedio: si cae, ese clan no vuelve a mandar hordas.', hecho: (c) => (c.clanes ?? 0) >= 1 },
+  { id: 'era4', titulo: 'Entra en la Era Industrial', texto: 'Sube el castillo a nivel 9, ten una forja de vapor y avanza desde la Biblioteca: llegan los fusiles, las fábricas y los tanques.', hecho: (c) => (c.eco.era ?? 1) >= 4 },
+  { id: 'llama', titulo: 'Captura una Llama de llamas', texto: 'La pide la Era del Éter. Solo vive en el Claro de las Llamas Rosas, en las Tierras Reinadas, muy lejos al este. Allí el miasma quita vida: lleva curas.', hecho: (c) => c.eco.llamaLlamas === true || (c.eco.era ?? 1) >= 5 },
+  { id: 'maravilla', titulo: 'Construye una maravilla', texto: 'El Fósil Sagrado, el Coloso de Latón, el Gran Reloj o el Faro de Éter. Hace falta una para coronarte Emperador.', hecho: (c) => (c.maravillas ?? 0) >= 1 },
+  { id: 'era5', titulo: 'Entra en la Era del Éter', texto: 'Es la última era. Sube el castillo a nivel 12, ten una fábrica y una Llama de llamas, y avanza desde la Biblioteca.', hecho: (c) => (c.eco.era ?? 1) >= 5 },
+  { id: 'corona', titulo: 'Corónate Emperador', texto: 'Pide el castillo a nivel 15, una maravilla y tres clanes arrasados. Abre el panel del Rey (Y) y entra en «El final».', hecho: (c) => !!c.coronado },
+  { id: 'rey_saurio', titulo: 'Vence al Rey Saurio', texto: 'Es la batalla final: tres fases contra todas sus tribus. Repara murallas, llena el cuartel y desafíale desde «El final», en el panel del Rey (Y).', hecho: (c) => !!c.victoria },
 ];
 
-export const nuevaGuia = (): EstadoGuia => ({ paso: 0, oculta: false });
+export const nuevaGuia = (): EstadoGuia => ({ paso: 0, oculta: false, v: VERSION_GUIA });
+/** Al cambiar el orden de PASOS, subir en uno. 2: metas hasta el final. */
+export const VERSION_GUIA = 2;
+/** La guía guardada. Las de antes tenían incubar, navegar y reliquia en los pasos 13 a 15: siguen desde el 13 y lo ya hecho se pasa solo. */
+export const cargarGuia = (d: Partial<EstadoGuia>): EstadoGuia => ({ paso: d.v === VERSION_GUIA ? d.paso ?? 0 : Math.min(d.paso ?? 0, 13), oculta: !!d.oculta, v: VERSION_GUIA });
 export const terminada = (g: EstadoGuia) => g.paso >= PASOS.length;
 
 /** Los que se pueden dejar: a partir de aquí son salidas y aventuras, no lo básico de la ciudad. */
