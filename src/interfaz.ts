@@ -8,7 +8,7 @@ export interface GrupoCi { id: string; nombre: string; ico: string; que: string;
 export interface ApCi { id: string; nombre: string; ico: string; n: number; ayuda: string; nuevo?: boolean }
 export interface VistaCi {
   ciudad: boolean; rey: boolean; nombre: string; sub: string; escudo: string;
-  recursos: { /** recurso con detalle propio (de dónde sale y en qué se va) */ rec?: string; ico: string; v: string; cap?: number; t: string; mal: boolean; lleno: boolean; ayuda: string }[];
+  recursos: { /** recurso con detalle propio (de dónde sale y en qué se va) */ rec?: string; ico: string; v: string; cap?: number; /** lo que cabe en total (castillo y almacenes) */ max?: number; t: string; mal: boolean; lleno: boolean; ayuda: string }[];
   fecha: string; hora: string; /** velocidad del tiempo (solo en «Un jugador») */ tiempo?: number; fechaAyuda: string; horda: { txt: string; clase: string; ayuda: string } | null; red: { clase: string; ayuda: string };
   calles: { ico: string; activo: boolean } | null; aps: ApCi[]; ap: string | null; grupos: GrupoCi[]; elegir: BotonCi | null; vista: BotonCi | null; saber: BotonCi | null;
 }
@@ -44,6 +44,8 @@ export function montar(ac: AccionesCi) {
   document.addEventListener('pointerdown', (e) => { if (abierto && !(e.target as HTMLElement).closest('#ci-barra')) { abierto = null; if (ultima) pintar(ultima); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierto) { abierto = null; if (ultima) pintar(ultima); } });
 }
+/** el tope del almacén, corto cuando es muy grande: 850, 12.5k, 120k */
+export const cabeCorto = (n: number) => (n < 10000 ? `${n}` : `${Math.floor(n / (n < 1e5 ? 100 : 1000)) / (n < 1e5 ? 10 : 1)}k`);
 const boton = (b: BotonCi, clase = '') => `<button class="ci-b ${clase}${b.activo ? ' activo' : ''}${b.nuevo ? ' nuevo' : ''}" data-ci="${b.id}" title="${attr(b.ayuda || b.nombre)}${b.tecla ? ` (${b.tecla})` : ''}"><img src="${b.ico}" alt=""><span>${b.nombre}</span></button>`;
 function grupo(g: GrupoCi): string {
   if (g.botones.length === 1 && !g.extra) return boton(g.botones[0]);
@@ -56,7 +58,7 @@ export function pintar(v: VistaCi) {
   top.classList.toggle('rey', v.rey); bar.classList.toggle('rey', v.rey);
   pon('ci-ciudad', v.ciudad ? `<img src="${v.escudo}" alt=""><span><b>${v.nombre}</b><small>${v.sub}</small></span>` : `<img src="${v.escudo}" alt=""><span><b>Sin reino</b><small>Elige dónde vivir</small></span>`);
   const rec = document.getElementById('ci-rec')!; rec.hidden = !v.ciudad;
-  if (v.ciudad) pon('ci-rec', v.recursos.map((r) => `<span class="ci-r${r.lleno ? ' lleno' : ''}" ${r.rec ? `data-rec="${r.rec}"` : `title="${attr(r.ayuda)}"`}><img src="${r.ico}" alt=""><b>${r.v}</b>${r.t ? `<small class="${r.mal ? 'mal' : ''}">${r.t}</small>` : ''}${r.cap === undefined ? '' : `<i><i style="width:${Math.round(Math.min(1, r.cap) * 50) * 2}%"></i></i>`}</span>`).join(''));
+  if (v.ciudad) pon('ci-rec', v.recursos.map((r) => `<span class="ci-r${r.lleno ? ' lleno' : ''}" ${r.rec ? `data-rec="${r.rec}"` : `title="${attr(r.ayuda)}"`}><img src="${r.ico}" alt=""><b>${r.v}${r.max ? `<span class="ci-max">/${cabeCorto(r.max)}</span>` : ''}</b>${r.t ? `<small class="${r.mal ? 'mal' : ''}">${r.t}</small>` : ''}${r.cap === undefined ? '' : `<i><i style="width:${Math.round(Math.min(1, r.cap) * 50) * 2}%"></i></i>`}</span>`).join(''));
   pon('ci-der', `${v.tiempo === undefined ? '' : `<span class="ci-vel">${[['0', 'M4 2h3v12H4zM9 2h3v12H9z', 'Pausa (Espacio con la vista de ciudad)'], ['1', 'M5 2l8 6-8 6z', 'Velocidad normal'], ['2', 'M2 2l6 6-6 6zM8 2l6 6-6 6z', 'El doble de rápido'], ['4', 'M1 2l5 6-5 6zM6 2l5 6-5 6zM11 2h3v12h-3z', 'Cuatro veces más rápido']].map(([k, d, t]) => `<button data-vel="${k}" class="${v.tiempo === +k ? 'activo' : ''}" title="${t}${v.rey && +k > 1 ? '. Con el Rey a pie el tiempo va siempre normal' : ''}"><svg viewBox="0 0 16 16"><path d="${d}"/></svg></button>`).join('')}</span>`}<span class="ci-hora" title="${attr(v.fechaAyuda)}"><b>${v.hora}</b><small>${v.fecha}</small></span>${v.horda ? `<button class="ci-horda ${v.horda.clase}" data-ci-horda title="${attr(v.horda.ayuda)}"><img src="${A.icono('saurio')}" alt=""><span>Horda</span><b>${v.horda.txt}</b></button>` : ''}<button class="ci-m" data-ci="b-ayuda" title="Ayuda y teclas (H)"><img src="${A.icono('ayuda')}" alt=""></button><button class="ci-m" data-ci="b-opciones" title="Ajustes (O)"><img src="${A.icono('engranaje')}" alt=""><i class="ci-red ${v.red.clase}" title="${attr(v.red.ayuda)}"></i></button>`);
   let h = '';
   if (!v.ciudad) h = v.elegir ? boton(v.elegir, 'grande') : '';

@@ -657,3 +657,9 @@ body.ci #guia > .cab > .bal-av { flex: none; white-space: nowrap; }
 @media (min-width: 1000px) { #hud-rpg.dia .hr-manos { display: flex; } #hud-rpg.dia .hr-acc[data-acc-rpg="mano"] { display: none !important; } }
 @media (min-width: 1300px) { #hud-rpg.dia .hr-mano { width: calc(40px / var(--hre)) !important; height: calc(40px / var(--hre)) !important; } }
 @media (min-width: 1000px) { #hud-rpg.dia #rpg-rapido:empty { display: none !important; } #hud-rpg.dia .hr-manos { gap: 2px; margin: 0; padding: 0 2px; } }
+/* v0.99.477: lo que tienes / lo que cabe, y una barra que se ve llenarse */
+#ci-rec .ci-r .ci-max { font-size: .78em; font-weight: 400; color: #d8c49a; } #ci-rec .ci-r.lleno .ci-max { color: inherit; }
+#ci-rec .ci-r:has(> i) { padding-bottom: 5px; }
+#ci-rec .ci-r > i { left: 2px; right: 2px; bottom: 1px; height: 5px; background: #1a100a; box-shadow: inset 0 0 0 1px #7a5a34; }
+#ci-rec .ci-r > i > i { margin: 1px; height: 3px; max-width: calc(100% - 2px); background: #7fc04a; } #ci-rec .ci-r.lleno > i > i { background: #ff7a3a; }
+@media (max-width: 760px) { #ci-rec .ci-r .ci-max { font-size: 10px; } }
