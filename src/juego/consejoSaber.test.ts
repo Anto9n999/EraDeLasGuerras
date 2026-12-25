@@ -10,7 +10,7 @@ describe('consejos del Árbol del Saber', () => {
     for (const x of l) { expect(x.falta).toBeNull(); expect(x.porque.length).toBeGreaterThan(10); expect(SAB.NODO_S[x.id].desc.length, x.id).toBeGreaterThan(5); }
   });
   it('con cuartel y sin tropas, lo primero es una tropa', () => {
-    const s = SAB.nuevo(); SAB.alcanzarHitos(s, 12, 1);
+    const s = SAB.nuevo(); SAB.alcanzarHitos(s, SAB.HITOS[SAB.HITO_DE['ed:cuartel']].pob, 1);
     expect(consejos(s, { era: 1 }, q({ eds: new Set(['cuartel']) }))[0].tema).toBe('tropa');
   });
   it('si falta comida u oro, lo dice', () => {
