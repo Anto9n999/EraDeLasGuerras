@@ -136,7 +136,7 @@ export function motivoNo(padre?: string, madre?: string): string | null {
   const p = padre ? POR_ID[padre] : undefined, m = madre ? POR_ID[madre] : undefined;
   if (!p || p.mujer) return 'Elige a tu padre.';
   if (!m || !m.mujer) return 'Elige a tu madre.';
-  if (!p.noble && !m.noble) return 'Al menos uno de los dos tiene que ser noble: sin sangre noble no hay corona.';
+  if (!p.noble && !m.noble) return 'Cambia a uno de los dos por un noble: sin sangre noble no hay corona.';
   return null;
 }
 

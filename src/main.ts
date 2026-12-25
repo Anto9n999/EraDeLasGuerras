@@ -19749,7 +19749,7 @@ function elegirPadres() {
     document.body.append(d);
     d.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pad]'); if (!b) return;
-      const que = b.dataset.pad!, v = b.dataset.v ?? '';
+      const que = b.dataset.pad!, v = b.dataset.v ?? '', ladoAntes = padLado;
       if (que === 'lado') padLado = v as 'padre' | 'madre';
       else if (que === 'elige') { const x = PD.POR_ID[v]; if (!x) return; padSel[x.mujer ? 'madre' : 'padre'] = v; if (!x.mujer && !padSel.madre) padLado = 'madre'; else if (x.mujer && !padSel.padre) padLado = 'padre'; }
       else if (que === 'azar') { padSel = PD.alAzar(); }
@@ -19759,7 +19759,7 @@ function elegirPadres() {
         estado.eco.padres = estado.reino.padres; padPaso = 'historia'; A.tintineo('subir', 1); pintarPadres(); return;
       } else if (que === 'volver') { delete estado.reino.padres; padPaso = 'elegir'; }
       else if (que === 'seguir') { d!.hidden = true; A.tintineo('subir', 1.1); if (padFlujo) crearPersonaje(); else guardar(); return; }
-      A.sonar('clic'); pintarPadres();
+      A.sonar('clic'); pintarPadres(); if (padLado !== ladoAntes) d!.querySelector('.pad-galeria')?.scrollTo(0, 0); // otra lista: desde arriba, que las nobles van primero
     });
   }
   padPaso = 'elegir'; pintarPadres(); d.hidden = false; A.sonar('menu-abrir');
@@ -19782,15 +19782,15 @@ function pintarPadres() {
     (d.firstElementChild as HTMLElement).scrollTop = 0; return;
   }
   const lista = padLado === 'padre' ? PD.PADRES_H : PD.MADRES, elegido = padSel[padLado];
-  const no = PD.motivoNo(padSel.padre, padSel.madre), b = PD.bonosDe(padSel.padre, padSel.madre);
+  const no = PD.motivoNo(padSel.padre, padSel.madre), b = PD.bonosDe(padSel.padre, padSel.madre), falta = padSel.padre && padSel.madre ? no : null; // v0.99.494 (H002): el motivo, junto al botón
   morfo(d, `<div class="caja pad-caja elegir"><h2>Tus padres</h2>
     <p class="nota">Elige padre y madre: de cada uno heredas su ventaja. Al menos uno, <b>noble</b>.</p>
     <div class="pad-huecos">${ficha(padSel.padre, 'padre')}<div class="pad-anillo"><img src="${iconoUI('linaje')}" alt=""></div>${ficha(padSel.madre, 'madre')}</div>
     <div class="pad-pestanas"><button class="${padLado === 'padre' ? 'sel' : ''}" data-pad="lado" data-v="padre">Padres (${PD.PADRES_H.length})</button><button class="${padLado === 'madre' ? 'sel' : ''}" data-pad="lado" data-v="madre">Madres (${PD.MADRES.length})</button></div>
     <div class="pad-galeria">${lista.map((x) => `<button class="pad-carta${elegido === x.id ? ' sel' : ''}${x.noble ? ' noble' : ''}" data-pad="elige" data-v="${x.id}" data-test="padre-${x.id}" title="${esc(x.desc)}">
       <div class="pad-foto"><img src="${retratoPadreUrl(x)}" alt="">${x.noble ? `<span class="pad-corona">NOBLE</span>` : ''}</div><b>${x.nombre}</b><i>${x.titulo}</i><em>${PD.textoBonos(x.bonos)}</em></button>`).join('')}</div>
-    <div class="pad-hereda"><small>Heredas</small><b>${Object.keys(b).length ? PD.textoBonos(b) : '—'}</b>${no && padSel.padre && padSel.madre ? `<span class="mal">${no}</span>` : ''}</div>
-    <div class="fila"><button class="grande pad-azar" data-pad="azar" data-test="padres-azar">Al azar</button><button class="primario grande" data-pad="ok" data-test="padres-ok" ${no ? 'disabled' : ''}>Confirmar</button></div></div>`);
+    ${falta ? '' : `<div class="pad-hereda"><small>Heredas</small><b>${Object.keys(b).length ? PD.textoBonos(b) : '—'}</b></div>`}
+    <div class="fila">${falta ? `<p class="pad-no">${falta}</p>` : ''}<button class="grande pad-azar" data-pad="azar" data-test="padres-azar">Al azar</button><button class="primario grande" data-pad="ok" data-test="padres-ok" ${no ? 'disabled' : ''}>Confirmar</button></div></div>`);
 }
 /** v0.99.235: CREADOR DE PERSONAJE al empezar: cara (ojos, marcas, barba), pelo (color y peinado), piel, ropa y ALTURA
  *  (más alto = más vida y fuerza pero más lento; más bajo = más rápido y esquiva antes; RPG.ALTURAS, equilibrado). */
