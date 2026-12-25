@@ -2491,7 +2491,7 @@ function dibujarSegunda(cv: HTMLCanvasElement, el: HTMLElement) {
       if (Math.abs(p.giro) > 1) { g.font = 'bold 7px system-ui'; g.textAlign = 'center'; g.fillText(`×${Math.abs(p.giro)}`, C2 + (dirn > 0 ? 7 : -7), C2 + 3 + i * 0); }
     });
     if (ritmo.ok > 0) { g.globalAlpha = ritmo.ok * 2; g.strokeStyle = '#fff4a0'; g.lineWidth = 3; g.beginPath(); g.arc(C2, C2, 30, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
-    g.globalAlpha = 1; span.textContent = vivo ? pat.nombre : 'En calma';
+    g.globalAlpha = 1; span.textContent = vivo ? pat.nombre : 'Ritmo'; // «En calma» parecía hablar de la horda
   }
   // brillo del vidrio
   g.fillStyle = '#ffffff22'; g.beginPath(); g.ellipse(24, 16, 12, 6, -0.5, 0, Math.PI * 2); g.fill();

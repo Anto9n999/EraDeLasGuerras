@@ -17,7 +17,7 @@ export function loma(x: number, y: number, t: number): number {
   const a = ruido(x / 5.6, y / 5.6, 703), b = ruido(x / 2.9, y / 2.9, 704); return Math.max(0, Math.min(1, (a * 0.84 + b * 0.16 - 0.22) * 1.7 + (ROCOSO.has(t) ? (M.azar(x, y, 705) - 0.5) * 0.24 : 0)));
 }
 /** suelos que en 3D llevan otro color para que se distinga lo que hay encima */
-export const TIERRA: Record<number, number[]> = { [T.BREA]: [94, 74, 122], [T.GEISERES]: [112, 106, 112] };
+export const TIERRA: Record<number, number[]> = { [T.BREA]: [94, 74, 122], [T.GEISERES]: [112, 106, 112], /* I060: cada hielo, su color: agujas violetas, iceberg turquesa, montaña de pizarra azul (el glaciar se queda con el azul claro) */ [T.AGUJAS_HIELO]: [186, 186, 232], [T.ICEBERG]: [160, 220, 226], [T.MONTANA_HIELO]: [146, 162, 190] };
 /** biomas donde crecen arboledas de adorno, y los que las tienen espesas */
 export const FRONDOSOS = new Set<number>([T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.TAIGA, T.SECUOYAS, T.PRADO_MARINO]);
 /** cuánta arboleda hay en un sitio, de 0 (claro) a 1 (espesura): manchas grandes con el borde mordido */

@@ -204,10 +204,10 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 ### I048 · HECHO (0.99.460) · leve · El Rey casi no se distingue de lejos ni entre la gente
 - A zoom normal mide como un vecino y solo lo marca una rayita de vida. **[captura]** **Arreglo:** corona pequeña flotando o un aro dorado en el suelo.
 
-### I049 · PENDIENTE (dibujo lejano: lo lleva la sesión principal) · leve · Color del suelo distinto según la distancia
+### I049 · HECHO (0.99.464) · leve · Color del suelo distinto según la distancia
 - De cerca, verde intenso; a zoom lejano, verde grisáceo con bordes lisos de mancha, y los árboles se quedan muy oscuros con un pie amarillo. Parecen dos juegos. **[capturas a zoom 5 y 1]** **Arreglo:** mismos colores base en el dibujo lejano y árboles más claros. (El usuario ya dijo que la cámara lejana no va fluida.)
 
-### I050 · PENDIENTE (luz y sombras de la vista 3D) · leve · Noche muy oscura en el campo, y sombras largas muy marcadas
+### I050 · HECHO (0.99.464) · leve · Noche muy oscura en el campo, y sombras largas muy marcadas
 - Las sombras de los árboles forman rayas por todo el suelo a zoom medio. **[captura a zoom 12]** **Arreglo:** sombras más suaves cuando la cámara se aleja.
 
 ### I051 · HECHO (0.99.460) · leve · Avisos de «sin calle» encima de cada edificio
@@ -243,7 +243,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 ### I059 · HECHO (0.99.460) · leve · Mensaje flotante que no se entiende
 - «Un hueco en el mapa (25921)» con una flecha: es el título del siguiente capítulo de una historia y los metros que faltan, pero parece un error del juego. **[captura; texto en `src/juego/sagasDatos.ts` 115]** **Arreglo:** «Historia: Un hueco en el mapa · a 25.900 pasos», con el dibujo del libro, y no enseñarlo si está lejísimos.
 
-### I060 · HECHO en parte (0.99.460) · ceniza gris clara, brea morada y chatarral de óxido; faltan los cinco biomas de hielo (arte) · leve · Biomas muy oscuros o muy parecidos
+### I060 · HECHO (0.99.464) · agujas violetas, iceberg turquesa y montaña de hielo gris pizarra; el glaciar se queda con el azul · leve · Biomas muy oscuros o muy parecidos
 - Yermo de ceniza, ciénaga de brea, chatarral y tierra volcánica comparten un marrón casi negro; las criaturas y el Rey se pierden. Glaciar, cascada helada, agujas de hielo, iceberg y montaña de hielo son el mismo azul claro con rayas. **[capturas de unos 50 terrenos a zoom 34]** **Arreglo:** un color propio para cada uno (brea morada, chatarral óxido, ceniza gris clara) y una pieza grande que lo identifique.
 - Muy logrados y fáciles de reconocer: bosque arcano, campos de cristal, tierras rojas, ciénaga, desierto, selva y bosque de pilares.
 
