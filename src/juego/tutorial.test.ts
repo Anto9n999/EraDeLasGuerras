@@ -2,25 +2,29 @@ import { describe, it, expect } from 'vitest';
 import * as TU from './tutorial';
 const base = (): TU.CtxTut => ({ movido: 0, eligiendo: false, ciudad: false, menuConstruir: false, dlgFundar: false, colocando: null, tiene: {}, panelAbierto: false, panelVisto: null, dialogos: {}, caminos: false, modoAerea: false, calle: false, piezas: {}, movil: false });
 describe('tutorial guiado', () => {
-  it('empieza por mover al Rey y avanza al caminar', () => {
-    const e = TU.nuevoTut(), c = base();
-    expect(TU.actual(e, c)?.id).toBe('mover');
-    c.movido = 6; TU.avanzar(e, c); expect(TU.actual(e, c)?.id).toBe('elegir');
+  it('son seis pasos: sitio, calle, casa, granja, madera y cuartel (I061)', () => {
+    expect(TU.NUCLEO.map((p) => p.id)).toEqual(['fundar', 'calle', 'casa', 'granja', 'aserradero', 'cuartel']);
+    expect(TU.NUCLEO.some((p) => p.manual)).toBe(false); // ninguno espera a que se pulse «Entendido»
   });
-  it('salta pasos ya cumplidos y se detiene en los manuales', () => {
-    const e = TU.nuevoTut(), c = { ...base(), movido: 9, ciudad: true };
-    TU.avanzar(e, c); expect(TU.actual(e, c)?.id).toBe('recursos'); // manual
-    TU.siguiente(e); TU.avanzar(e, c); expect(TU.actual(e, c)?.id).toBe('calle'); // v0.99.7: primero una calle
-    TU.avanzar(e, { ...c, calle: true }); expect(TU.actual(e, { ...c, calle: true })?.id).toBe('construir');
+  it('empieza por el sitio y avanza al fundar; salta los pasos ya cumplidos', () => {
+    const e = TU.nuevoTut(), c = base(), p = TU.actual(e, c)!;
+    expect(p.id).toBe('fundar'); expect(p.foco!(c)).toBe('#b-elegir'); expect(p.texto(false, c)).toMatch(/Elegir sitio/);
+    expect(p.foco!({ ...c, eligiendo: true })).toBe('#colocar-castillo');
+    TU.avanzar(e, { ...c, ciudad: true }); expect(TU.actual(e, c)?.id).toBe('calle');
+    TU.avanzar(e, { ...c, ciudad: true, calle: true, tiene: { casa: true } }); expect(TU.actual(e, c)?.id).toBe('granja');
+  });
+  it('una partida guardada con el tutorial largo sigue por el paso que le toca', () => {
+    const v = (paso: number) => TU.ponerAlDia({ paso, saltado: false, vistos: { mochila: 1 } });
+    expect([0, 2, 4, 6, 9, 11, 12, 13].map((n) => v(n).paso)).toEqual([0, 0, 1, 2, 3, 4, 6, 6]);
+    expect(v(13).vistos).toEqual({ mochila: 1, 'p:recursos': 1, 'p:trabajadores': 1 }); expect(TU.nucleoTerminado(v(13))).toBe(true);
+    expect(TU.ponerAlDia({ paso: 3, saltado: true, vistos: {}, v: 2 })).toEqual({ paso: 3, saltado: true, vistos: {}, v: 2 });
   });
   it('señala siempre el edificio (si la tira está cerrada, la interfaz señala su categoría)', () => {
     const casa = TU.NUCLEO.find((p) => p.id === 'casa')!;
     expect(casa.foco!(base())).toBe('[data-ed="casa"]');
   });
   it('recorre todo el núcleo hasta el final', () => {
-    const e = TU.nuevoTut(); const c = { ...base(), movido: 9, ciudad: true, menuConstruir: true, tiene: { casa: true, granja: true, aserradero: true } };
-    for (let i = 0; i < 6; i++) { TU.avanzar(e, { ...c, panelVisto: TU.NUCLEO[e.paso]?.id ?? null }); // en cada paso, el jugador abre el panel que se le pide y lo cierra
- const p = TU.actual(e, c); if (p?.manual) TU.siguiente(e); }
+    const e = TU.nuevoTut(); TU.avanzar(e, { ...base(), ciudad: true, calle: true, tiene: { casa: true, granja: true, aserradero: true, cuartel: true } });
     expect(TU.nucleoTerminado(e)).toBe(true);
   });
   it('tras el núcleo enseña cada menú al desbloquearse, uno a uno', () => {
@@ -30,29 +34,24 @@ describe('tutorial guiado', () => {
     c.dialogos = { mochila: true, rey: true }; TU.avanzar(e, c); expect(TU.actual(e, c)).toBeNull();
   });
   it('con el edificio ya elegido se trabaja en el mapa: no se vuelve a señalar su botón', () => {
-    for (const id of ['granja', 'aserradero']) {
+    for (const id of ['casa', 'granja', 'aserradero', 'cuartel']) {
       const p = TU.NUCLEO.find((q) => q.id === id)!, c = { ...base(), colocando: id };
       expect(p.foco!(c)).toBeNull(); expect(p.mapa!(c)).toBe(true); expect(p.texto(false, c)).toMatch(/calle/);
       expect(p.foco!(base())).toBe(`[data-ed="${id}"]`);
     }
+  });
+  it('el cuartel no se señala mientras no se pueda pagar: dice qué falta y deja jugar', () => {
+    const p = TU.NUCLEO.find((q) => q.id === 'cuartel')!, c = { ...base(), faltaCuartel: '40 de madera' };
+    expect(p.foco!(c)).toBeNull(); expect(p.mapa!(c)).toBe(true); expect(p.texto(false, c)).toContain('40 de madera');
   });
   it('el paso del aserradero no acaba hasta que tiene árboles, y dice qué pulsar', () => {
     const p = TU.NUCLEO.find((q) => q.id === 'aserradero')!, c = (sinArboles: TU.CtxTut['sinArboles']) => ({ ...base(), tiene: { aserradero: true }, sinArboles });
     for (const [q, foco, txt] of [['elegir', '#bca-llenar', /Llenar solo/], ['plantar', '#bca-plantar', /Plantar/], ['cerrada', null, /Elegir parcelas/]] as const) { expect(p.hecho(c(q))).toBe(false); expect(p.foco!(c(q))).toBe(foco); expect(p.texto(true, c(q))).toMatch(txt); }
     expect(p.hecho(c(null))).toBe(true);
   });
-  it('los pasos del panel y de los trabajadores esperan a que se lea el panel', () => {
-    for (const id of ['panel', 'trabajadores']) {
-      const paso = TU.NUCLEO.findIndex((q) => q.id === id), e = { ...TU.nuevoTut(), paso }, c = { ...base(), tiene: { casa: true, granja: true } }, abierto = { ...c, panelAbierto: true };
-      TU.avanzar(e, c); expect(e.paso).toBe(paso); TU.avanzar(e, abierto); expect(e.paso).toBe(paso); // se está leyendo
-      expect(TU.NUCLEO[paso].foco!(abierto)).toBe('#panel-ed'); expect(TU.NUCLEO[paso].entendido!(abierto)).toBe(true);
-      TU.avanzar(e, { ...c, panelVisto: id }); expect(e.paso).toBeGreaterThan(paso);
-    }
-    expect(TU.NUCLEO.find((q) => q.id === 'trabajadores')!.entendido!({ ...base(), granjaEnObras: true })).toBe(false);
-  });
   it('saltar y repetir', () => {
     const e = TU.nuevoTut(); TU.saltar(e); expect(TU.actual(e, base())).toBeNull();
-    TU.repetir(e); expect(TU.actual(e, base())?.id).toBe('mover');
+    TU.repetir(e); expect(TU.actual(e, base())?.id).toBe('fundar');
   });
   it('la tarjeta no tapa lo que señala, en ninguna pantalla', () => {
     const caja = { w: 340, h: 210 };

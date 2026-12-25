@@ -168,7 +168,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 - «tus lagartos (raptores, basiliscos, iguanas…) son más…», «coches blindados y tanques…», «cada nivel da un 12 % más de comida a TODOS tus…», «un radio el doble de…». Se corta justo el dato que importa. **[texto leído: establo, corral, garaje, ahumadero, embajada, posada, central de bomberos, jefatura, hospital general, astillero, colonia, sala de armas, puesto]**
 - **Arreglo:** una frase corta escrita a mano (menos de 90 letras) y el resto en «Más».
 
-### I040 · HECHO en parte (0.99.460) · se pliega lo que no cabe; academia, Casa de Ultramar y sala de armas siguen cerca de 2 pantallas · media · Paneles demasiado largos
+### I040 · HECHO (0.99.463) · media · Paneles demasiado largos
 - Miden más de dos pantallas de su caja: academia 2,4, universidad 2,3, Casa de Ultramar 2,3, colonia 2,2 y sala de armas 2. **[medido]** **Arreglo:** pestañas dentro del panel (Resumen · Mejoras · Módulos).
 
 ### I041 · HECHO en 0.99.460 · leve · El mercado mezcla dos ideas en la misma línea
@@ -259,16 +259,16 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 | Aprender algo | 3 (Saber, árbol, Aprender) | 3 | «Te conviene ahora» ayuda mucho. |
 | Manejar al Rey | 1 (Rey) | 2 (deslizar la barra, Rey) | Ver I029. |
 
-### I061 · media · Demasiado que leer antes de jugar
+### I061 · HECHO (0.99.463) · media · Demasiado que leer antes de jugar
 - Un jugador nuevo pasa por portada, nombre del imperio, padres (30 fichas con ventajas), creador del Rey, elegir sitio y un tutorial de 14 pasos. **[captura]**
 - **Arreglo:** un botón «Empezar ya» que lo elija todo al azar en un toque, y el tutorial en 6 pasos (sitio, calle, casa, granja, madera, cuartel); lo demás, cuando toque.
 - En Kingdoms and Castles se coloca el castillo y se juega; en Cities: Skylines los servicios se abren de uno en uno con el tamaño del pueblo. Aquí ya existen los hitos («Primeras chozas»): falta apoyarse más en ellos y menos en ventanas.
 
-### I062 · media · No hay una lista de «qué hago ahora» que lleve al sitio
+### I062 · HECHO (0.99.463) · media · No hay una lista de «qué hago ahora» que lleve al sitio
 - Hay cuatro voces a la vez: tutorial, objetivo, «Tu ciudad pide» y tarjeta del hito, que pueden pedir cosas distintas (en una captura: «entrena 3 soldados», «181 vecinos sin casa» y «Aserradero»). **[captura]**
 - **Arreglo:** una sola tarjeta, ordenada por urgencia, y que al tocarla la cámara vaya al edificio. En Civilization VI hay un único botón, abajo a la derecha, que siempre dice lo siguiente que falta.
 
-### I063 · idea · Atajos que tienen otros juegos y ayudarían
+### I063 · HECHO (0.99.463) · idea · Atajos que tienen otros juegos y ayudarían
 - Doble clic o botón en la barra para saltar al castillo, al cuartel o al edificio con problemas. No lo he visto.
 - Al pasar el ratón por un recurso, de dónde sale y en qué se va (Civ VI, Cities: Skylines). Hoy se ve el total y el ritmo; el detalle no lo he visto.
 - En modo Rey desaparecen los recursos de arriba: se tala sin ver cuánta madera hay. **[captura]** Dejar al menos cuatro.

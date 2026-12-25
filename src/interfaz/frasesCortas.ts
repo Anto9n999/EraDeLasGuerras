@@ -3,6 +3,7 @@
 import { resumir } from '../juego/colaAvisos';
 export const TOPE_FRASE = 110;
 export const CORTAS: Record<string, string> = {
+  'Los heridos con cama se curan en la mitad': 'Con cama, curan en la mitad de tiempo; sin cama, se amputa. +0,3 % de descontento/min.',
   'Nada llega por arte de magia': 'Lo que compras y lo que cobras llega en caravana.',
   'Aún no tienes bestias': 'Aún no tienes bestias: debilita una en su nido y pulsa E a su lado.',
   'Diplomáticos y espías': 'Dos tratados más por nivel y ves la defensa exacta de los demás reinos.',

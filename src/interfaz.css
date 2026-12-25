@@ -63,7 +63,7 @@ body.ci #horda.abierta, body.ci #lado-der > #horda.abierta { display: block !imp
 #ci-barra.rey .ci-lista { bottom: auto; top: 0; left: auto; right: calc(100% + 12px); transform: none; }
 /* v0.99.430: con un panel de edificio abierto, la barra del Rey se aparta a su izquierda en vez de taparlo */
 @media (min-width: 1000px) and (min-height: 561px) { body:has(#panel-ed:not([hidden])) #ci-barra.rey { right: 372px; } }
-#ci-top.rey #ci-rec { visibility: hidden; }
+#ci-top.rey #ci-rec .ci-r:nth-child(n + 5) { display: none; } /* I063: el Rey ve sus cuatro recursos principales (se tala viendo cuánta madera hay) */
 
 /* ---- la tira de edificios ---- */
 #tira-ed { position: fixed; z-index: 6; left: 50%; bottom: calc(8px + var(--ci-barra) + 6px); transform: translateX(-50%); width: max-content; max-width: min(1120px, calc(100vw - 12px)); padding: 6px 8px 8px; border-radius: 5px; animation: ci-sube .14s ease-out; }
@@ -346,7 +346,6 @@ body.ci #panel-ed .pe-pie .pe-mejora:disabled { color: #5a4a30; background: #e2d
 @media (max-width: 760px), (max-height: 520px) { #colocar-ed .cc-boton, #colocar-castillo .cc-boton { width: 48px; height: 48px; flex: none; } #colocar-ed :is(#ce-rot, #ce-menu), #cc-buscar, #cc-rot { width: 42px !important; height: 42px !important; } #colocar-ed, #colocar-castillo { gap: 7px; } #ce-texto, #cc-texto { flex: 1; font-size: 13px; line-height: 1.2; } }
 @media (max-width: 760px), (max-height: 520px) { body:is(.colocando-ed, .colocando-castillo, .eligiendo-campos) #carta-hito, body:has(#tut:not([hidden])) #carta-hito { display: none !important; } }
 /* móvil: con el Rey no salen los recursos; que no quede su fila en blanco */
-@media (max-width: 760px) { body:has(#ci-top.rey) { --ci-alto: 48px; } #ci-top.rey #ci-rec { display: none; } }
 /* tumbado: el aviso, a la izquierda de la guía; con el Rey, «Ciudad» y «Saber» arriba y el marcador del Rey entero abajo */
 @media (max-height: 520px) and (min-width: 761px) {
   body.ci:has(#tut:not([hidden])) #aviso { left: 8px !important; transform: none; width: auto; max-width: calc(100vw - 290px); top: calc(var(--ci-alto) + 8px) !important; }
@@ -387,7 +386,7 @@ body.ci #panel-ed .pe-pie .pe-mejora:disabled { color: #5a4a30; background: #e2d
   #tira-ed { padding-left: max(8px, var(--sai)); padding-right: max(8px, var(--sad)); }
 }
 @media (max-width: 760px) {
-  :root { --ci-alto: calc(88px + var(--sat)); } body:has(#ci-rec:empty), body:has(#ci-top.rey) { --ci-alto: calc(48px + var(--sat)); } #ci-rec { height: 40px; }
+  :root { --ci-alto: calc(88px + var(--sat)); } body:has(#ci-rec:empty) { --ci-alto: calc(48px + var(--sat)); } #ci-rec { height: 40px; }
   #ci-top:has(.ci-vel) #ci-ciudad span { display: none !important; } #ci-der .ci-vel button { width: 38px; } /* el nombre no cabía ni a medias: está en el mapa */
 }
 @media (max-height: 520px) and (min-width: 761px) {
