@@ -9630,7 +9630,10 @@ function teclasCamara(dt: number) {
 let velTiempo = 1, velAntes = 1;
 const tiempoLibre = () => MODO_JUEGO.modo === 'solo';
 /** con el Rey a pie no se acelera: sería imposible llevarlo */
-const velocidad = () => (!tiempoLibre() || enInicio ? 1 : estado.modo === 'rey' ? Math.min(1, velTiempo) : velTiempo);
+const cines = document.getElementsByClassName('cine') as HTMLCollectionOf<HTMLElement>;
+/** v0.99.493: una escena a pantalla completa tapa el juego: mientras se lee, el mundo espera (antes te podían matar al Rey sin verlo) */
+const enEscena = () => { for (let i = 0; i < cines.length; i++) if (!cines[i].hidden) return true; return false; };
+const velocidad = () => (!tiempoLibre() || enInicio ? 1 : enEscena() ? 0 : estado.modo === 'rey' ? Math.min(1, velTiempo) : velTiempo);
 function ponerVelocidad(v: number) { if (!tiempoLibre()) return; if (v === 0 && velTiempo > 0) velAntes = velTiempo; velTiempo = v; A.sonar('clic', 0.4); hudT = 1; }
 const alternarPausa = () => ponerVelocidad(velTiempo ? 0 : velAntes);
 let dtCam = 0;
@@ -16211,7 +16214,7 @@ function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto
   div.id = 'carta-his'; div.className = 'cine';
   div.innerHTML = htmlCine(htmlEscena('esc_rei_' + id), `<img class="retr" src="${urlDama(id)}" alt="" ${triste ? 'style="filter:grayscale(1) brightness(0.8)"' : ''}><div class="cine-cuerpo"><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
     <div class="sub" style="text-transform:none;letter-spacing:0">${esc(h.dama.nombre)}, ${esc(h.dama.titulo)}</div><p></p><div class="obj">${esc(obj)}</div>
-    <div class="bot">${lista.map((x, i) => `<button data-test="carta-his-extra${i ? i + 1 : ''}" style="margin-right:8px">${esc(x.texto)}</button>`).join('')}<button class="primario" data-test="carta-his-ok">${extra ? 'Más tarde' : 'Continuar'}</button></div></div>`);
+    <div class="bot">${lista.map((x, i) => `<button ${i ? '' : 'class="primario" '}data-test="carta-his-extra${i ? i + 1 : ''}" style="margin-right:8px">${esc(x.texto)}</button>`).join('')}<button ${extra ? '' : 'class="primario" '}data-test="carta-his-ok">${extra ? 'Más tarde' : 'Continuar'}</button></div></div>`);
   document.body.appendChild(div); encajarCine(div.querySelector('canvas')!);
   const pEl = div.querySelector('p')!, btn = div.querySelector<HTMLButtonElement>('[data-test="carta-his-ok"]')!;
   lista.forEach((x, i) => { div.querySelector<HTMLButtonElement>(`[data-test="carta-his-extra${i ? i + 1 : ''}"]`)!.onclick = () => { n = texto.length; cerrar(); x.f(); }; });
@@ -16227,7 +16230,7 @@ function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto
 }
 /** Se llama a menudo: enseña la carta del capítulo nuevo si el jugador aún no la ha visto. */
 function revisarCartaHistoria() {
-  if (enInicio || enCueva || document.getElementById('carta-his')) return;
+  if (enInicio || enCueva || document.getElementById('carta-his') || (estado.modo === 'rey' && enPeligro())) return; // v0.99.493: no en plena pelea
   const k = estado.emerg.his;
   if (!opcionCartas()) { finalPendiente = null; nuevasPendientes.length = 0; for (const i of HIS.IDS) delete k.prog[i]?.porVer; const a = k.activa, pa = a ? k.prog[a] : undefined; if (pa) pa.visto = pa.cap; return; }
   finalPendiente ??= HIS.finalPorVer(k); // E109

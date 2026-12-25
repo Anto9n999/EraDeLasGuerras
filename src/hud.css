@@ -702,3 +702,4 @@ body #panel-ed .seccion > b:first-child, body #panel-ed .seccion > .acciones + b
 @media (min-width: 1000px) { body.m-rey #b-accion { bottom: 150px !important; min-height: 40px; padding: 4px 18px; font-size: 16px; } }
 @media (min-width: 1300px) { body.m-rey #b-accion { bottom: 172px !important; } }
 @media (min-width: 1500px) { body.m-rey #b-accion { bottom: 192px !important; font-size: 18px; } }
+.cine .bot button:not(.primario) { border: 6px solid transparent; border-image: url(./hud/boton_mad.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: none; color: #f4e2b8; text-shadow: 0 1px 0 #1c110b; padding: 4px 12px 7px; image-rendering: pixelated; } .cine .bot button:not(.primario):hover { filter: brightness(1.14); }
