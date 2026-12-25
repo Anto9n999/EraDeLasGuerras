@@ -40,6 +40,7 @@ vapor y engranajes, y que el máximo de música sea propia. Las `cancion-*` NO u
 | tribal | 12/8 | 106 | si menor pentatónico | voz y coro, ocarina, balafón, mbira, didyeridú | fuego de campamento |
 | eter | 4/4 columpiado | 92 | mi bemol lidio, saltos de tercera | voz de mujer, piano eléctrico con eco, vibráfono, bajo de tubo | viaje por el éter |
 | hielo | 6/8 lento | 60 | fa sostenido menor, sube un tono | niños en canon, campanillas, salterio de arco, arpa | nevada |
+| cosecha | 4/4 (3+3+2) | 106 | la mayor | coro contra violín, clarinete, hoces y palmas | siega entre muchos |
 
 # Segunda tanda: `estudio.py` y `cantor.py`
 Las 7 primeras (con `Cancion`) se quedan como están. Las nuevas usan `Obra`, que se escribe igual pero se toca mejor. Lo que faltaba en las primeras y ya tiene:

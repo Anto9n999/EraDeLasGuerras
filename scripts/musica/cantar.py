@@ -66,11 +66,15 @@ def toca(clave, raiz, ind, car):
     k = np.sqrt(np.convolve((y**2).mean(1), np.ones(2205)/2205, 'same')); fin = min(len(y), int(np.nonzero(k > 10**(-58/20))[0][-1])+int(.15*O.SR)); y = y[:fin].copy(); n = int(.4*O.SR); y[-n:] *= np.linspace(1, 0, n)[:, None]
     graba(y*.89, f'{car}/{clave}.wav'); np.savez_compressed(f'{car}/{clave}-pistas.npz', **{p: O.pesoK(x[:fin].mean(1))[::8].astype(np.float16) for p, x in pistas.items()})
     print(clave, f'{fin/O.SR:.1f} s', 'ajuste de pistas', inf, {i: v[0] if isinstance(v, list) else round(v) for i, v in rep.items()}, flush=True)
+def tramos(clave, M):
+    if 'cambia' not in M: return ''
+    C = importlib.import_module('canciones.'+clave).cancion()[0]; l = M['cambia'] if isinstance(M['cambia'][0], tuple) else (M['cambia'],)
+    return f', TRAMOS {[[round(C.seg(c*C.U)+.25, 1), t] for c, t in l]}'
 def mp3(clave, wav, dest):
     import subprocess, medir
     M = importlib.import_module('canciones.'+clave).DATOS; g = -16-medir.ebur(f'{wav}/{clave}.wav')[0]; p = f'{dest}/cancion-{clave}.mp3'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{wav}/{clave}.wav', '-map_metadata', '-1', '-af', f'volume={g:.2f}dB,alimiter=limit=0.84:level=false', '-b:a', '128k', '-ar', '44100', '-metadata', f"title={M['titulo']}", '-metadata', 'artist=Era de las Guerras', p], check=True)
-    I, R, P = medir.ebur(p); print(f"'cancion-{clave}.mp3': {I}, pico {P} dBTP, rango {R}, {os.path.getsize(p)/1e6:.1f} MB, TONO {M['tono']}"+(f", TRAMOS [[{importlib.import_module('canciones.'+clave).cancion()[0].seg(M['cambia'][0]*importlib.import_module('canciones.'+clave).cancion()[0].U)+.25:.1f}, {M['cambia'][1]}]]" if 'cambia' in M else ''))
+    I, R, P = medir.ebur(p); print(f"'cancion-{clave}.mp3': {I}, pico {P} dBTP, rango {R}, {os.path.getsize(p)/1e6:.1f} MB, TONO {M['tono']}"+tramos(clave, M))
 if __name__ == '__main__':
     o = sys.argv[1] if len(sys.argv) > 1 else 'revisa'
     if o == 'revisa':

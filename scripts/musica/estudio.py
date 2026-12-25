@@ -150,7 +150,7 @@ def tocar(C, raiz, indice):
                 else:
                     x = B.nota2(ins, m, dur+cai, v, .05 if q.get('liga') else 0, q.get('viene')); co = corta(ins, B.J)
                     if co and (dur < .36 and not q.get('liga') or q.get('art') == 's') and q.get('art') != 'l':
-                        y = B.nota2(co, m, max(.12, dur+.05), v); mz = 1 if dur < .13 or q.get('art') == 's' else .6; k = min(len(x), len(y)); x = x*(1-mz*.75); x = x.copy(); x[:k] += y[:k]*mz; ade *= .4
+                        y = B.nota2(co, m, max(.12, dur+.05), v).copy(); w = min(len(y), 660); y[-w:] *= np.linspace(1, 0, w)[:, None]; mz = 1 if dur < .13 or q.get('art') == 's' else .6; k = min(len(x), len(y)); x = x*(1-mz*.75); x = x.copy(); x[:k] += y[:k]*mz; ade *= .4
                 n = len(x); tt = np.arange(n)/SR; e = np.ones(n) if pul else np.minimum(1, tt/(at*(1.4 if q.get('liga') else 1))); e = np.where(tt < dur, e, e*np.exp(-4.6*(tt-dur)/cai)); k = min(n, 500); e[-k:] *= np.linspace(1, 0, k); e[:44] = e[:44]*np.linspace(0, 1, min(44, n))
                 if not pul and dur > .6: e *= .82+.24*np.sin(np.pi*np.clip(tt/dur, 0, 1)**.75)
                 if v < .8 and pa == 'mel' and n > 2000: x = x*(1-.5*(.8-v))+pasa(x, 2000, False, 1)*.5*(.8-v)
