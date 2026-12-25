@@ -30,11 +30,23 @@ export function mover(c: C, w: number, h: number, m: Mov, t0: number) {
     case 'estrellas': for (let i = 0; i < 26; i++) if (Math.sin(t * 2.2 + i * 1.9) > 0.3) { c.fillStyle = i % 4 ? '#e8f4ff' : '#ffffff'; c.fillRect(Math.floor(az(i) * w), Math.floor(az(i, 2) * h * 0.45), 1, 1); } return;
   }
 }
+/** v0.99.467 (E112): la novia de `esc_boda` se casa con el pelo que tiene en su retrato. Se tiñe solo lo castaño que asoma bajo el velo (x, y, ancho, alto). */
+export const PELO_NOVIA: Record<string, string> = { escarcha: '#e4e8f2', mamut: '#d8481c', aurora: '#8fe0b8', colmillo: '#262a38' };
+const PELO_EN: Record<string, [number, number, number, number]> = { esc_boda: [310, 54, 22, 38] };
+export function tenirCastano(d: Uint8ClampedArray, color: string) {
+  const n = parseInt(color.slice(1), 16), P = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], l = r * 0.3 + g * 0.59 + b * 0.11; if (l < 24 || l > 108 || r < g * 1.2 || r < b * 1.4) continue; const k = 0.62 + Math.min(0.5, l / 150); for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, P[j] * k); }
+}
+const tenidas = new Map<string, HTMLCanvasElement>();
+function tenida(i: HTMLImageElement | HTMLCanvasElement | ImageBitmap, n: string, color?: string) {
+  const q = PELO_EN[n]; if (!color || !q) return i; const k = n + color, y = tenidas.get(k); if (y) return y;
+  const z = document.createElement('canvas'); z.width = i.width; z.height = i.height; const c = z.getContext('2d')!; c.drawImage(i, 0, 0); const im = c.getImageData(...q); tenirCastano(im.data, color); c.putImageData(im, q[0], q[1]); tenidas.set(k, z); return z;
+}
 /** Pinta la escena `n` en el lienzo (ajusta su tamaño al del dibujo). Devuelve si ya estaba cargada. */
 export function pintarEscena(lz: HTMLCanvasElement, n: string, t: number): boolean {
   const i = lamina(n); if (!i) return false;
   if (lz.width !== i.width || lz.height !== i.height) { lz.width = i.width; lz.height = i.height; }
-  const c = lz.getContext('2d')!; c.imageSmoothingEnabled = false; c.drawImage(i, 0, 0); if (MOV[n]) mover(c, i.width, i.height, MOV[n], t); return true;
+  const c = lz.getContext('2d')!; c.imageSmoothingEnabled = false; c.drawImage(tenida(i, n, lz.dataset.pelo), 0, 0); if (MOV[n]) mover(c, i.width, i.height, MOV[n], t); return true;
 }
 /** El HTML de una escena, o nada si no hay dibujo. */
 export function htmlEscena(n: string, clase = ''): string { if (!hayLamina(n)) return ''; lamina(n); return `<canvas class="lam-esc ${clase}" data-lam="${n}" width="192" height="76" aria-hidden="true"></canvas>`; }

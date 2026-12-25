@@ -328,7 +328,7 @@ import * as RDI from './render/dioses';
 import * as RTR from './render/retratos';
 import * as ART from './render/arte';
 import * as SF from './render/salasFamilia';
-import { animarEscenas, encajarCine, htmlCine, htmlEscena, ponerFranjas } from './render/arteEscenas';
+import { PELO_NOVIA, animarEscenas, encajarCine, htmlCine, htmlEscena, ponerFranjas } from './render/arteEscenas';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
@@ -9111,7 +9111,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'boda-pn': { const id = el.dataset.p as RH.IdHielo, co = estado.emerg.cor, esp = CRT.casarNorte(co, id); if (!esp) break;
       const d = CRT.DEF[esp.origen]; estado.eco.rec.oro += d.dote; if (!estado.emerg.his.reina && !co.reina) co.reina = esp.origen;
       A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 160); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡BODA EN EL NORTE!', '#bfe8ff', true);
-      cartaEscena('esc_boda', 'Boda real', `${esp.nombre}, ${d.titulo}`, 'Las campanas suenan en los dos reinos.');
+      cartaEscena('esc_boda', 'Boda real', `${esp.nombre}, ${d.titulo}`, 'Las campanas suenan en los dos reinos.', PELO_NOVIA[id]);
       avisar(`💍 El Rey se casa con ${esp.nombre}, ${d.titulo}. Dote: +${d.dote} oro. ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
       firmaImperios = ''; firmaHarem = ''; firmaPanel = ''; guardar(); break; }
     case 'campos': if (b?.tipo === 'granja') elegirCampos(b.id); break;
@@ -14403,10 +14403,11 @@ function abrirCeldaArcana() {
   cartaArcana('Imperio topo · la Ciudadela ha caído', 'Una princesa en la celda más honda', PAR.TEXTO_LIBERADA, 'Ve al Pabellón de las Princesas para conocer sus caprichos.');
 }
 /** v0.99.423: carta con una escena ilustrada grande (era nueva, bodas, nacimientos…). Si no hay dibujo, no sale nada. */
-function cartaEscena(n: string, sub: string, titulo: string, texto: string) {
+function cartaEscena(n: string, sub: string, titulo: string, texto: string, pelo?: string) {
   const h = htmlEscena(n); if (!h || document.getElementById('carta-esc')) return;
   const d = document.createElement('div'); d.id = 'carta-esc'; d.className = 'dlg cine';
   d.innerHTML = htmlCine(h, `<div class="cine-cuerpo"><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2><p>${esc(texto)}</p><div class="bot"><button class="primario" data-test="carta-esc-ok">Continuar</button></div></div>`);
+  if (pelo) d.querySelector('canvas')!.dataset.pelo = pelo; // v0.99.467: la novia, con su color de pelo
   document.body.append(d); encajarCine(d.querySelector('canvas')!); d.querySelector('button')!.onclick = () => d.remove(); d.querySelector('button')!.focus();
 }
 function cartaArcana(sub: string, titulo: string, texto: string, obj: string) {

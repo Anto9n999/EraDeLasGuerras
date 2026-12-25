@@ -6,3 +6,4 @@
 - (24-12, v0.99.454) En la portada hay un botón «Música» con todas las piezas numeradas: ¿cuáles te gustan y cuáles quitamos?
 - (24-12) ¿Va fluido en tu PC con la versión actual al alejar mucho la cámara? (en el móvil va bien)
 - (24-12, E054) ¿Máscara obligatoria para capturar la Llama de llamas? Hoy se puede capturar sin ella, perdiendo vida por el miasma, y la pantalla lo avisa.
+- (25-12, E111) Si se acaba tu dinastía, recargar la página parece devolverte la partida. ¿Lo dejamos así (segunda oportunidad) o el final debe ser definitivo? Mientras tanto se queda como está.
