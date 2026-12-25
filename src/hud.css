@@ -602,5 +602,8 @@ body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .cont
 @media (max-width: 480px) {
   body.m-rey #hud-rpg.dia { width: max-content; max-width: none; }
   body.m-rey #hud-rpg.dia > .hr-orbe { position: absolute !important; bottom: calc(100% - 26px) !important; top: auto !important; margin: 0 !important; z-index: 3; }
-  body.m-rey #hud-rpg.dia > .hr-orbe.hr-vida { left: 4px !important; right: auto !important; } body.m-rey #hud-rpg.dia > .hr-orbe.hr-segunda { right: 4px !important; left: auto !important; }
+  body.m-rey #hud-rpg.dia > .hr-orbe.hr-vida { left: 4px !important; right: auto !important; }
+  /* el cinturón, encima de la barra a la derecha: dentro la ensanchaba otra vez; la placa del nombre le deja sitio */
+  body.m-rey #hud-rpg.dia #rpg-rapido:not(:empty) { position: absolute !important; right: 2px; bottom: calc(100% + 2px); margin: 0 !important; z-index: 6; } body.m-rey #hud-rpg.dia :is(.hr-acciones, .hr-slots) { position: static !important; }
+  body.m-rey #hud-rpg.dia .hr-centro:has(#rpg-rapido:not(:empty)) .hr-cab { left: 106px; transform: none; } body.m-rey #hud-rpg.dia .hr-centro:has(#rpg-rapido:not(:empty)) .hr-nom { max-width: 118px; overflow: hidden; }
 }
