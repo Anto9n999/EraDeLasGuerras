@@ -2308,6 +2308,14 @@ function alientoRey(): number {
   avisar(`El Rey aguanta en pie con su último aliento. Huye: ${sinFamiliaTxt()} y el próximo golpe mortal acaba la partida.`, 'mal'); guardar();
   return C.vidaRey(estado.mil) * SV.ALIENTO_VIDA;
 }
+/** v0.99.472: mientras miras la ciudad nadie mueve al Rey: sin familia y malherido junto a casa, se mete en el castillo y se cura. Sale al tomar el mando o cuando está bien. */
+let guarecido = false;
+function guarecerRey(dt: number) {
+  const c = estado.ciudad, m = estado.mil, vm = C.vidaRey(m), lleva = estado.modo === 'rey';
+  if (guarecido) { if (lleva || !c || m.rey.muerto > 0 || (m.rey.vida >= vm && !hordaActiva)) { guarecido = false; return; } Object.assign(estado.rey, frenteCastillo(c, 1.4)); m.rey.vida = Math.min(vm, m.rey.vida + vm * 0.02 * dt); return; }
+  if (!c || !DIFI().fin || m.navegando || enCueva || MZV.dentro() || m.rey.muerto > 0 || !SV.seGuarece({ llevaRey: lleva, respaldo: respaldoRey(), vida: m.rey.vida / vm, dist: Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y), radio: c.radio })) return;
+  guarecido = true; EA.limpiar(estRey, EA.ORDEN_ESTADOS); avisar('El Rey está malherido y se refugia en el castillo hasta curarse. Si tomas el mando, vuelve a salir.', 'mal');
+}
 let avisoSolo = false;
 /** segundos de luto de la esposa que antes quedará libre (0 si no hay ninguna de luto) */
 const lutoEsposa = () => { const l = HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).map((c) => c.luto).filter((x) => x > 0); return l.length ? Math.min(...l) : 0; };
@@ -7250,6 +7258,7 @@ function elegirSitio(on?: boolean) {
   if (eligiendoSitio) {
     estado.modo = 'aerea';
     zoomObjetivo = 20;
+    if (!inicioVisto) { inicioVisto = true; sitioLibre(240, true, true); } // la primera vez se empieza mirando un sitio con piedra
     sitio = { tx: Math.floor(cam.x), ty: Math.floor(cam.y), fijo: false };
     if (!TACTIL) avisar('Haz clic dentro del marco verde para poner tu castillo (R lo gira). En lo rojo no se puede.');
   } else sitio = null;
@@ -7261,25 +7270,41 @@ function ponerSitio(x: number, y: number) {
   A.sonar('clic');
   pintarColocarCastillo();
 }
-/** Busca el sitio válido más cercano a la cámara (en espiral) y lo deja fijado para confirmar. */
-function buscarSitioLibre() {
-  if (estado.ciudad) return;
+/** v0.99.472: ¿cabrá una cantera que rinda dentro del primer territorio? Sin piedra cerca, la Era del Hierro llega media hora más tarde. */
+const piedraK = { k: '', si: false };
+function piedraCerca(tx: number, ty: number) {
+  const k = tx + ',' + ty; if (piedraK.k === k) return piedraK.si; piedraK.k = k;
+  const ts = E.DEF.cantera.produce!.terreno, R = E.CASTILLO[0].radio - 4;
+  for (let j = -R; j <= R; j += 4) for (let i = -R; i <= R; i += 4) {
+    if (i * i + j * j > R * R) continue; let n = 0;
+    for (let b = -4; b <= 5; b += 2) for (let a = -4; a <= 5; a += 2) if (ts.includes(M.tipoEn(tx + i + a, ty + j + b))) n++;
+    if (n >= 3) return (piedraK.si = true); // 3 de 25 muestras: la cantera rinde al 85 % o más
+  }
+  return (piedraK.si = false);
+}
+/** Busca el sitio válido más cercano a la cámara (en espiral) y lo deja fijado para confirmar: antes, uno con piedra que no quede lejos. */
+function buscarSitioLibre() { if (!sitioLibre(240, true)) sitioLibre(1400, false); }
+function sitioLibre(rMax: number, conPiedra: boolean, soloMirar = false): boolean {
+  if (estado.ciudad) return true;
   const cx = Math.floor(cam.x), cy = Math.floor(cam.y), vec = todasVecinas();
-  for (let r = 0; r <= 1400; r += 12) {
+  for (let r = 0; r <= rMax; r += 12) {
     const n = Math.max(1, Math.round((2 * Math.PI * r) / 12));
     for (let a = 0; a < n; a++) {
       const tx = Math.floor(cx + Math.cos((a / n) * Math.PI * 2) * r), ty = Math.floor(cy + Math.sin((a / n) * Math.PI * 2) * r);
       if (tx < 40 || ty < 40 || tx > M.ANCHO - 40 || ty > M.ALTO - 40) continue; // (solo el mundo viejo)
       if (V.ciudadDemasiadoCerca(tx + 0.5, ty - 0.5, vec, miUid())) continue;
-      if (motivoSitio(tx, ty)) continue;
+      if (motivoSitio(tx, ty) || (conPiedra && !piedraCerca(tx, ty))) continue;
+      if (soloMirar) { cam.x = tx + 0.5; cam.y = ty; return true; }
       sitio = { tx, ty, fijo: true }; cam.x = tx + 0.5; cam.y = ty; zoomObjetivo = Math.max(zoomObjetivo, 18); A.sonar('clic');
       avisar(r > 40 ? `Sitio libre a unas ${Math.round(r)} casillas de donde mirabas. Puedes moverlo tocando otro punto.` : 'Sitio válido aquí mismo.');
       pintarColocarCastillo();
-      return;
+      return true;
     }
   }
-  avisar('No encuentro un sitio libre cerca: prueba a mover la cámara a otro continente.', 'mal');
+  if (!conPiedra) avisar('No encuentro un sitio libre cerca: prueba a mover la cámara a otro continente.', 'mal');
+  return false;
 }
+let inicioVisto = false;
 /** v0.99.131: ciudad NPC (de un imperio o de un reino) cuya zona protegida (muralla, arrabales y campos) está a menos de
  *  `margen` casillas de (x, y). Ahí no se funda ciudad ni colonia ni se construye nada. */
 function ciudadNpcEn(x: number, y: number, margen = 0): { nombre: string; dist: number; zona: number } | null {
@@ -7376,7 +7401,7 @@ function pintarColocarCastillo() {
   document.body.classList.toggle('colocando-castillo', on);
   if (!on || !sitio) return;
   const no = motivoSitio(sitio.tx, sitio.ty);
-  $('cc-texto').innerHTML = !sitio.fijo && TACTIL ? 'Toca dentro del marco verde para poner el castillo' : !sitio.fijo && !no ? '<b class="bien">✔ Aquí se puede.</b> Haz clic para elegirlo.' : no ? `<b class="mal">✖ ${no}</b>` : '<b class="bien">✔ Sitio válido</b>. Pulsa ✔ para confirmar.';
+  $('cc-texto').innerHTML = !sitio.fijo && TACTIL ? 'Toca dentro del marco verde para poner el castillo' : !sitio.fijo && !no ? '<b class="bien">✔ Aquí se puede.</b> Haz clic para elegirlo.' : no ? `<b class="mal">✖ ${no}</b>` : piedraCerca(sitio.tx, sitio.ty) ? '<b class="bien">✔ Sitio válido, con piedra cerca</b>. Pulsa ✔ para confirmar.' : '<b class="bien">✔ Sitio válido</b>, pero <b class="mal">sin piedra cerca</b>: la cantera casi no dará. Mejor junto a colinas.';
   $<HTMLButtonElement>('cc-ok').disabled = !sitio.fijo || !!no;
 }
 /** El bioma principal (el terreno de tierra firme más abundante) alrededor del sitio. */
@@ -13707,6 +13732,7 @@ function actualizarCombate(dt: number) {
   cadaRato('figuras', anticiparFiguras);
   const antesJ = new Map<number, Antes>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u)); // v0.94: para ver golpes y bajas
   const reyAntesJ = estado.mil.rey.vida;
+  estado.pueblo.dano = SV.seguirDano(estado.pueblo.dano, SV.multDano(estado.pueblo.popMax, respaldoRey()), dt); guarecerRey(dt);
   C.topeRutas.ms = 2;
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
@@ -13720,7 +13746,7 @@ function actualizarCombate(dt: number) {
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
-    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, golpeAlRey, entreHordas: DIFI().entreHordas, aliento: alientoRey, reduccionRey: SV.multDano(estado.pueblo.popMax, respaldoRey()) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
+    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, golpeAlRey, entreHordas: DIFI().entreHordas, aliento: alientoRey, solo: !respaldoRey(), reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación

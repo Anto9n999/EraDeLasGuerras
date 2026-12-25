@@ -26,6 +26,7 @@ import { DEF_Z4, ORDEN_Z4 } from './vehiculosZ4';
 import { DEF_VEH_Z5, ORDEN_VEH_Z5 } from './armasZ5';
 import * as AG from './armasGuerra';
 import * as NC from './nocturnos';
+import { BESTIA_GRANDE, CERCA_CASA } from './supervivencia';
 import { factorSuministro } from './suministros';
 import { azar, T, esVado, ALCANCE_MESETA, ANCHO_VIEJO, ALTO } from '../mundo/mundo';
 import * as AS2 from './arsenal';
@@ -655,7 +656,7 @@ export interface Entorno {
   reduccionRey?: number;
   /** v0.99.211: esquiva y bloqueo del Rey */ defensaRey?: (dmg: number, desde?: { x: number; y: number }) => number;
   /** v0.99.222: un enemigo acaba de herir al Rey (estados alterados: quemadura, veneno, sangrado…) */ golpeAlRey?: (u: Unidad, dmg: number) => void;
-  /** v0.99.470: el Rey iba a morir: vida con la que se queda en pie (0 = muere). supervivencia.ts */ aliento?: () => number;
+  /** v0.99.470: el Rey iba a morir: vida con la que se queda en pie (0 = muere). supervivencia.ts */ aliento?: () => number; /** el Rey no tiene familia: las bestias grandes de cerca de casa, de una en una */ solo?: boolean;
   /** v0.99.18: miasma de las Tierras Reinadas: vida que pierde el Rey por segundo. */
   miasma?: number;
   /** v0.41: nivel de altura de una casilla (terrazas): desde arriba se pega más fuerte. */
@@ -849,7 +850,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   for (const n of nidos) {
     if ((c.arrasados[n.clave] ?? 0) > env.ahora) continue;
     if (dist(n, rey) >= 45 || c.unidades.some((u) => u.nido === n.clave)) continue;
-    const num = Math.min((B.DEFE[n.especie].guardianes ?? 99) + (g?.manada ?? 0), B.DEFE[n.especie].manada + n.nivel + (env.migracion ? 2 : 0) + (g?.manada ?? 0));
+    const num = Math.min((B.DEFE[n.especie].guardianes ?? 99) + (g?.manada ?? 0), B.DEFE[n.especie].manada + n.nivel + (env.migracion ? 2 : 0) + (g?.manada ?? 0), env.solo && ciudad && DEFU[n.especie].vida >= BESTIA_GRANDE && dist(n, ciudad) < CERCA_CASA ? 1 : 99);
     for (let i = 0; i < num; i++) {
       const a = (i / num) * Math.PI * 2, rareza = B.rarezaSalvaje(Math.random(), g?.rareza ?? 1);
       crear(c, n.especie, 'salvaje', n.x + Math.cos(a) * 2.5, n.y + Math.sin(a) * 2, { nido: n.clave, rareza, mult: B.MULT_RAREZA[rareza] * (g?.fiereza ?? 1) });

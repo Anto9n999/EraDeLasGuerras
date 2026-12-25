@@ -20,7 +20,7 @@ export interface Pueblo {
   /** segundos seguidos con el ánimo por los suelos */
   tristeT: number;
   /** v0.99.470: reloj del último aliento del Rey (supervivencia.ts) y, si la dinastía se ha acabado, por qué (al recargar sigue acabada) */
-  alientoT?: number; fin?: string;
+  alientoT?: number; /** daño que recibe ahora el Rey (×), que sube poco a poco */ dano?: number; fin?: string;
 }
 export const nuevo = (): Pueblo => ({ sinTechoT: 0, manif: false, popMax: 0, reloj: 0, muertes: [], paciencia: 100, avisado: 100, tristeT: 0 });
 export function normalizar(x: Partial<Pueblo> | null | undefined): Pueblo {
@@ -29,8 +29,8 @@ export function normalizar(x: Partial<Pueblo> | null | undefined): Pueblo {
   return { ...n, ...x, muertes: Array.isArray(x.muertes) ? x.muertes.slice(-10) : [] };
 }
 
-/** Vecinos de la primera boda posible (la «hija del pueblo» de cortejo.ts). v0.99.470: 30 en vez de 80 (unos 50 minutos en vez de 130), porque sin familia morir acaba la partida. */
-export const VECINOS_BODA = 30;
+/** Vecinos de la primera boda posible (la «hija del pueblo» de cortejo.ts). Eran 80 (unos 130 minutos). v0.99.472: 25, para poder casarse antes del primer jefe (medido: llega hacia el minuto 46). */
+export const VECINOS_BODA = 25;
 
 /** Días de juego sin casa antes de manifestarse. */
 export const DIAS_MANIF = 2;

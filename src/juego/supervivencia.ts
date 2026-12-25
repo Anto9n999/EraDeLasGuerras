@@ -20,6 +20,15 @@ export const alMorir = (respaldo: boolean, conFin: boolean, tutorial: boolean): 
 export const POP_BLANDO = 20, POP_ENTERO = 60, DANO_INICIAL = 0.5;
 export const multDano = (popMax: number, respaldo: boolean) => (respaldo ? 1 : Math.min(1, DANO_INICIAL + (1 - DANO_INICIAL) * Math.max(0, (popMax - POP_BLANDO) / (POP_ENTERO - POP_BLANDO))));
 
+/** El daño baja al momento, pero solo sube la mitad cada diez minutos: casarse no lo hace de golpe un 60 % más frágil. */
+export const SUBE_S = 1200;
+export const seguirDano = (ahora: number | undefined, meta: number, dt: number) => (ahora === undefined || meta < ahora ? meta : Math.min(meta, ahora + dt / SUBE_S));
+/** Sin familia y con el jugador mirando la ciudad (no lleva al Rey), si está malherido junto a casa se mete solo en el castillo. */
+export const VIDA_CUBIERTO = 0.4;
+export const seGuarece = (o: { llevaRey: boolean; respaldo: boolean; vida: number; dist: number; radio: number }) => !o.llevaRey && !o.respaldo && o.vida > 0 && o.vida < VIDA_CUBIERTO && o.dist <= o.radio + 8;
+/** Sin familia, las bestias grandes que viven cerca de casa van de una en una. */
+export const CERCA_CASA = 60, BESTIA_GRANDE = 200;
+
 /** Último aliento: sin respaldo, el golpe mortal lo deja en pie con un cuarto de la vida. Una vez cada diez minutos de reinado. */
 export const ALIENTO_CADA = 600, ALIENTO_VIDA = 0.25, ALIENTO_INVUL = 2.5;
 export const hayAliento = (reloj: number, ultimo: number | undefined, respaldo: boolean) => !respaldo && (ultimo === undefined || reloj - ultimo >= ALIENTO_CADA);
