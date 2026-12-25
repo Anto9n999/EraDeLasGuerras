@@ -592,3 +592,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.484: Se ve por qué no se puede preparar o fabricar algo; en la cadena de mando, tus compañías arriba y el bagaje usable en el móvil
 - v0.99.485: Paneles del Aserradero y de la Granja ganadera ordenados, con lo que falta para el vivero en rojo
 - v0.99.486: En plena pelea del Rey solo salen los avisos malos o urgentes: los demás esperan a que acabe; el rótulo «En la mano» ya no queda tapado en pantallas medianas
+- v0.99.487: Las 165 criaturas de cuevas y mazmorras, redibujadas al doble de resolución, con volumen y andando: cada una se parece a lo que es (esqueletos, piratas, gólems, medusas, pulpos, dragones) y los jefes imponen
