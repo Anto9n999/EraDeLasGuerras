@@ -2296,7 +2296,7 @@ function moverSaltos(dt: number) {
     salto.t += dt; const f = Math.min(1, salto.t / salto.dur); r.x = salto.x0 + (salto.x1 - salto.x0) * f; r.y = salto.y0 + (salto.y1 - salto.y0) * f;
     if (f >= 1) {
       const d = SAL.danoCaida(salto.caida, !!B.montura(estado.establo)), v = Math.round(C.vidaRey(estado.mil) * d); JG.polvo(r.x, r.y, 14 + salto.caida * 3); A.sonar('golpe', 0.35 + 0.1 * Math.min(4, salto.caida));
-      if (v > 0) { estado.mil.rey.vida = Math.max(1, estado.mil.rey.vida - v); JG.flotar(r.x, r.y - 1.8, '-' + v, '#ff8a70'); } salto = null;
+      if (v > 0) { const q = golpeMontura(v); if (q > 0) { estado.mil.rey.vida = Math.max(1, estado.mil.rey.vida - q); JG.flotar(r.x, r.y - 1.8, '-' + q, '#ff8a70'); } } salto = null;
     }
   }
   for (let i = saltosTropa.length - 1; i >= 0; i--) { const q = saltosTropa[i]; if ((q.espera -= dt) > 0) continue; if (q.u.vida <= 0) { saltosTropa.splice(i, 1); continue; } q.s.t += dt; const f = Math.min(1, q.s.t / q.s.dur); if (q.s.t === dt) { q.s.x0 = q.u.x; q.s.y0 = q.u.y; } q.u.x = q.s.x0 + (q.s.x1 - q.s.x0) * f; q.u.y = q.s.y0 + (q.s.y1 - q.s.y0) * f; q.u.ruta = undefined; if (f >= 1) saltosTropa.splice(i, 1); }
