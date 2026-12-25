@@ -14094,7 +14094,7 @@ function actualizarCombate(dt: number) {
         // v0.99.494 (H010): el relevo, a pantalla completa y con el juego parado; al cerrarla el Rey nuevo ya está en pie, y unos segundos nadie le hiere (antes: invisible y sin explicación)
         estado.mil.rey.muerto = Math.min(estado.mil.rey.muerto, 0.4); invulT = Math.max(invulT, 8);
         const vio = cartaEscena('esc_funeral', `${difunto} ha caído`, `¡Larga vida a ${nuevo}!`, `${regencia ? `La sangre de ${hered!.nombre} salva la dinastía: ${nuevo.split(' de ')[0]} toma la corona en su nombre.` : `Su hijo${hered || madre ? `, nacido de ${hered?.madreNombre ?? madre!.nombre},` : ''} toma la corona.`} Conserva casi toda la experiencia de su padre. Empieza en la puerta de tu castillo.`);
-        if (vio) A.sonar('objetivo', 0.6);
+        if (vio) { A.sonar('objetivo', 0.6); document.querySelector('#carta-esc button')?.addEventListener('click', () => { invulT = Math.max(invulT, 8); }); } // en línea el tiempo corre mientras se lee: los segundos sin daño cuentan desde que se cierra
         else if (regencia) avisar(`👑 El Rey ha caído. La sangre de ${hered!.nombre} salva la dinastía: ${nuevo} toma la corona en su nombre.`, 'mal');
         else avisar(`👑 El Rey ha caído en combate. Su hijo, ${nuevo}${hered || madre ? `, hijo de ${hered?.madreNombre ?? madre!.nombre}` : ''}, toma la corona.`, 'mal'); // v0.99.238: renaces como tu hijo
         JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo.split(" de ")[0]}!`, '#ffe070', true); }
