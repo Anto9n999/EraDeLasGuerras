@@ -82,6 +82,13 @@ describe('terreno y altura (v0.41)', () => {
   });
 });
 describe('informes de batalla (v0.41)', () => {
+  it('E108: vencer a un jefe con más bajas propias que enemigos no es una derrota', () => {
+    const c = C.nuevoCombate();
+    for (let i = 0; i < 16; i++) poner(c, 'lancero', 'rey', 5000 + (i % 8) * 0.4, 5000 + Math.floor(i / 8), i < 4 ? { vida: 1, x: 5002.6 } : {});
+    poner(c, 'jefe', 'horda', 5003, 5000, { campamento: 'princesa:monstruo:escarcha' });
+    correr(c, env(), 60); const inf = c.informes![0], n = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
+    expect(n(inf.caidos)).toBeGreaterThan(n(inf.vencidos)); expect(n(inf.vencidos)).toBe(1); expect(inf.resultado).toBe('victoria');
+  });
   it('al acabar la pelea queda un informe con vencidos y caídos', () => {
     const c = C.nuevoCombate();
     for (let i = 0; i < 6; i++) poner(c, 'lancero', 'rey', 5000 + i * 0.4, 5000);

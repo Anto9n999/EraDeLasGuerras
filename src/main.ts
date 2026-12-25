@@ -14962,9 +14962,9 @@ function panelPabellon() {
     const piezas = PRN.PIEZAS.map((pz) => {
       if (en[pz]) return `<div class="dato">${ICON[pz]} · ✔ entregado</div>`;
       const rs = PRN.renglones(e, p.pedidos[pz], c, nom, nomM), no = PRN.puedeEntregar(e, id, pz, c);
-      return `<div class="dato">${ICON[pz]}<br><small><i>«${esc(p.textos[pz])}»</i></small><br><small>${rs.map(([t, n, k]) => `${n >= k ? '✔' : '·'} ${t} ${Math.min(n, k)}/${k}`).join(' · ')}</small> <button class="mini ${no ? '' : 'primario'}" data-acc="entregar-pn" data-p="${id}" data-pz="${pz}" ${no ? 'disabled' : ''}>Entregar</button></div>`;
+      return `<div class="dato">${ICON[pz]}<br><small><i>«${esc(p.textos[pz])}»</i></small><br><small>${rs.map(([t, n, k]) => `${n >= k ? '✔ ' : ''}${t} ${Math.min(n, k)}/${k}`).join(' · ')}</small> <button class="mini ${no ? '' : 'primario'}" data-acc="entregar-pn" data-p="${id}" data-pz="${pz}" ${no ? 'disabled' : ''}>Entregar</button></div>`;
     }).join('');
-    const lugares = (['jardin', 'monstruo'] as const).map((que) => { const l = p[que], pos = posPN(id, que); return `${que === 'jardin' ? '🌸' : '💀'} <b>${l.nombre}</b> (${que === 'jardin' ? 'guardado por ' + PRN.DEF_PRINCESA_ENEMIGOS[l.guardia[0]].nombre.toLowerCase() + 's' : 'aquí vive el ' + PRN.DEF_PRINCESA_ENEMIGOS[p.monstruo.jefe].nombre}): ${l.desc}${pos ? ` 🧭 ${rumboA(pos.x, pos.y)}` : ''}`; }).join('<br>');
+    const lugares = (['jardin', 'monstruo'] as const).map((que) => { const l = p[que], pos = posPN(id, que); return `${que === 'jardin' ? '🌸' : '💀'} <b>${l.nombre}</b> (${que === 'jardin' ? 'guardado por ' + HO.plural(PRN.DEF_PRINCESA_ENEMIGOS[l.guardia[0]].nombre.toLowerCase()) : (p.monstruo.jefe === 'sierpe_aurora' ? 'aquí vive la ' : 'aquí vive el ') + PRN.DEF_PRINCESA_ENEMIGOS[p.monstruo.jefe].nombre}): ${l.desc}${pos ? ` 🧭 ${rumboA(pos.x, pos.y)}` : ''}`; }).join('<br>');
     const boda = PRN.encargosHechos(e, id) ? `<div class="acciones"><button class="primario" data-acc="boda-pn" data-p="${id}">💍 Celebrar la boda con ${p.nombre}</button></div>` : '';
     return `${cab}</div>${piezas}<div class="dato"><small>${lugares}</small></div>${boda}`;
   }).join('');

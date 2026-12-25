@@ -465,7 +465,7 @@ export interface Combate {
   batalla?: Batalla | null;
   informes?: Informe[];
 }
-export interface Batalla { /** v0.99.438: empezó con el Rey en pie (si cae, se cierra) */ rey?: boolean; inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number }
+export interface Batalla { /** v0.99.438: empezó con el Rey en pie (si cae, se cierra) */ rey?: boolean; inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number; /** E108: se arrasó el campamento (o se venció al monstruo): es victoria aunque cueste más bajas */ arrasado?: boolean }
 export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas' }
 
 /** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
@@ -502,7 +502,7 @@ function cerrarBatalla(c: Combate, ahora: number, reyMuerto: boolean, sucesos: S
   const nv = Object.values(b.vencidos).reduce((a, n) => a + n, 0), nc = Object.values(b.caidos).reduce((a, n) => a + n, 0);
   if (!nv && !nc) return;
   const hordaViva = c.unidades.some((u) => u.horda && u.vida > 0); // v0.99.270: no es victoria si la horda sigue en pie
-  const resultado: Informe['resultado'] = reyMuerto ? 'derrota' : nv > 0 && nv >= nc && !hordaViva ? 'victoria' : nc > nv ? 'derrota' : 'tablas';
+  const resultado: Informe['resultado'] = reyMuerto ? 'derrota' : nv > 0 && (nv >= nc || b.arrasado) && !hordaViva ? 'victoria' : nc > nv ? 'derrota' : 'tablas';
   (c.informes ??= []).unshift({ inicio: b.inicio, fin: ahora, x: b.x, y: b.y, vencidos: b.vencidos, caidos: b.caidos, ascensos: b.ascensos, moralMin: b.moralMin, resultado });
   c.informes.length = Math.min(c.informes.length, 10);
   sucesos.push({ tipo: 'informe', texto: '' });
@@ -1457,6 +1457,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (soldados.length) sucesos.push({ tipo: 'aviso', texto: soldados.length === 1 ? `Ha caído un ${DEFU[soldados[0].tipo].nombre.toLowerCase()}` : `Han caído ${soldados.length} soldados`, bajas: soldados.length });
     for (const clave of new Set(muertos.map((u) => u.campamento).filter(Boolean) as string[])) {
       if (c.unidades.some((u) => u.campamento === clave)) continue;
+      if (c.batalla) c.batalla.arrasado = true;
       const k = camps.find((x) => x.clave === clave);
       const ult = muertos.find((u) => u.campamento === clave), desde = ult ? { x: ult.x, y: ult.y } : undefined; // v0.95: ahí cae el cofre
       if (clave.startsWith('campana:')) { c.arrasados[clave] = env.ahora + 100 * 365 * 24 * 3600 * 1000; sucesos.push({ tipo: 'campana', texto: '', clave, desde }); continue; }
