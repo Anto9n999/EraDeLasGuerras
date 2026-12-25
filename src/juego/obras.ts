@@ -126,7 +126,7 @@ export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel =
     if (o.estado === 'lleva' || o.estado === 'va') {
       if (!s) { o.estado = 'vuelve'; o.ruta = undefined; continue; } // la obra ya no existe: vuelve con lo que llevaba
       const llega = ir(o, s);
-      if (llega === 'no') { (o.noLlega ??= []).push(s.id); o.estado = 'vuelve'; o.ruta = undefined; continue; } // no hay camino por tierra
+      if (llega === 'no') { (o.noLlega ??= []).push(s.id); o.estado = 'vuelve'; o.carga = undefined; o.ruta = undefined; continue; } // no hay camino por tierra. E122: lo que llevaba sigue apuntado en `falta`; si además se devolvía al almacén, salían materiales de la nada
       if (!llega) continue;
       for (const x of ob) if (x.noLlega) x.noLlega = x.noLlega.filter((i) => i !== s.id); // hay paso: que lo sepan todos
       if (o.estado === 'lleva' && o.carga) { quitarFalta(s, o.carga); o.carga = undefined; }

@@ -54,6 +54,7 @@ describe('obras a las que no se puede llegar', () => {
     const b: E.Edificio = { id: 7, tipo: 'casa', x: 113, y: 101, nivel: 1, obra: 10, obraTotal: 10, factor: 1, falta: { madera: 20 } }; e.edificios.push(b);
     const anda = (seg: number) => { for (let t = 0; t < seg; t += 0.25) { e.poblacion = 5; AN.reponer(); O.actualizarObreros(e, c, 0.25, O.VEL_OBRERO, pisable); E.simular(e, c, 0.25); } }; // sin vecinos nuevos: los mismos obreros
     anda(60); expect(b.obra).toBe(10);
+    { const m = e.rec.madera, p = e.rec.piedra; e.poblacion = 0; for (let t = 0; t < 400; t += 0.25) { AN.reponer(); O.actualizarObreros(e, c, 0.25, O.VEL_OBRERO, pisable); } expect(e.rec.madera).toBe(m); expect(e.rec.piedra).toBe(p); expect(b.falta).toEqual({ madera: 20 }); } // E122: intentarlo no crea madera
     for (const o of e.obreros!) { o.estado = 'libre'; o.obj = undefined; o.noLlega = [7]; }
     expect(O.sinCamino(e, 7)).toBe(true);
     muro = false; AN.olvidarRutas(); anda(600); expect(b.obra).toBeLessThanOrEqual(0); expect(O.sinCamino(e, 7)).toBe(false);
