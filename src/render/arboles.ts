@@ -85,14 +85,20 @@ function tono(hex: string, f: number) {
   return '#' + c.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
 }
 
+/** solo llevan fruta en la copa los frutales que dan fruta (manzano, naranjo, higuera…). Los de flor (cerezo, almendro, jacarandá) la llevan en el color de la copa:
+ *  con flores sueltas parecían bolitas pegadas (25-12-2026) */
+const daFruta = (e: Especie) => !!e.acento && parseInt(e.acento.slice(5, 7), 16) < 200;
+/** copas de hojas: lisas, sin puntos de color, salvo la fruta de los frutales */
+const DE_HOJA = new Set<Forma>(['redondo', 'pino', 'abeto', 'acacia', 'paraguas', 'sauce', 'cipres', 'alamo', 'baobab', 'frutal', 'mangle']);
 function paleta(e: Especie): Record<string, string> {
   const p: Record<string, string> = {
     d: tono(e.hoja, -0.42), g: tono(e.hoja, -0.22), G: e.hoja, H: e.nieve ? '#f4f8fb' : tono(e.hoja, 0.3),
     t: tono(e.tronco, -0.25), T: e.tronco, s: 'rgba(0,0,0,0.22)',
   };
   // Sin acento, los frutos se ven como copa (o como rama en los árboles secos).
-  p.a = e.acento ?? (e.forma === 'seco' ? p.t : e.hoja);
-  p.A = e.acento ? tono(e.acento, 0.4) : p.a;
+  const acento = DE_HOJA.has(e.forma) && !(e.forma === 'frutal' && daFruta(e)) ? undefined : e.acento;
+  p.a = acento ?? (e.forma === 'seco' ? p.t : e.hoja);
+  p.A = acento ? tono(acento, 0.4) : p.a;
   return p;
 }
 
@@ -106,7 +112,7 @@ const OTONO = ['#b8682e', '#c0903a', '#a8442e', '#98562e', '#c4a048'];
 /** Cómo es la especie en esa estación: en otoño las caducas amarillean/enrojecen; en invierno se quedan sin hoja
  *  y las coníferas y perennes de sitios fríos llevan nieve. */
 function enEstacion(e: Especie, est: Estacion, i: number): Especie {
-  if (est === 'otono' && esCaduco(e)) return { ...e, hoja: OTONO[i % OTONO.length], acento: e.acento && e.forma === 'frutal' ? e.acento : undefined };
+  if (est === 'otono' && esCaduco(e)) return { ...e, hoja: OTONO[i % OTONO.length], acento: undefined };
   if (est === 'invierno') {
     if (esCaduco(e)) return { ...e, forma: 'seco', acento: '#f4f8fb' };
     if (e.zona === 'frio' || e.zona === 'montana') return { ...e, nieve: true };
@@ -124,7 +130,7 @@ const vistas3D = new Map<string, { m: string; t: [string, string, string] }>();
 export function especie3D(i: number, est: Estacion): { m: string; t: [string, string, string] } {
   const clave = i + est; let q = vistas3D.get(clave); if (q) return q; const b = ESPECIES[i], d = b.pintor ? VARIEDADES[b.pintor] : null;
   if (d) { const pelado = !!d.caduco && est === 'invierno', flor = d.flor && est === 'primavera', c = d.caduco && est === 'otono' ? (d.fantasia ? d.c2 : OTONO[i % OTONO.length]) : flor ? mezclar(d.c1, d.flor!, 0.55) : d.c1; q = { m: 'a_' + (pelado ? 'seco' : FORMA_VAR[d.forma] ?? d.forma), t: [c, d.tronco, pelado ? '#f4f8fb' : d.flor ?? d.c2] }; }
-  else { const e = enEstacion(b, est, i); q = { m: 'a_' + e.forma, t: [e.nieve ? mezclar(e.hoja, '#eef6fc', 0.5) : e.hoja, e.tronco, e.acento ?? (e.forma === 'seco' ? e.tronco : tono(e.hoja, 0.25))] }; }
+  else { const e = enEstacion(b, est, i); q = { m: 'a_' + (e.forma === 'frutal' && !daFruta(e) ? 'redondo' : e.forma), t: [e.nieve ? mezclar(e.hoja, '#eef6fc', 0.5) : e.hoja, e.tronco, e.acento ?? (e.forma === 'seco' ? e.tronco : tono(e.hoja, 0.25))] }; }
   if (b.zona !== 'selva') q = { m: q.m, t: estacionado(q.t, est) }; vistas3D.set(clave, q); return q;
 }
 

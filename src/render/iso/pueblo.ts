@@ -1,7 +1,7 @@
 // MUESTRA (estética isométrica): un trozo de pueblo entero (terrazas, acantilados, calles, agua, casas, molino, puerto) y su gente.
 import { Escena, azar, liso, type Punto, type Tinta, type V3 } from './modelo';
 export { P };
-import { racimoDe } from './follaje';
+import { faldasDe, racimoDe } from './follaje';
 import { P, casaIso, cuerpo, enlucido, fachada, mata, mod, puerta, silleria, tabla, tejas, ventana, viga, type OpcionesCasa } from './casas';
 
 export const T = 48, ESC = 42; export let N = 23, MEDIO = (N * T) / 2; // casilla, casillas por lado, alto de cada terraza
@@ -90,9 +90,8 @@ export function terreno(e: Escena) {
 // ---------------- Árboles y adornos ----------------
 const follaje = (m: string[], s: number): Tinta => (i, j) => { const q = azar(i >> 1, j >> 1, s), p = azar(i, j, s + 1); return { m, t: (q > 0.7 ? 0.8 : q < 0.25 ? -0.9 : 0) + (p > 0.86 ? 0.6 : 0) }; };
 export function pino(e: Escena, x: number, y: number, z: number, s: number, g = 1) {
-  e.objeto(); e.cilindro([x, y, z], 2, 9 * g, () => 2.3, liso(P.madera, -0.3), liso(P.clara), 2); e.objeto(); const m = azar(s, 1) > 0.75 ? P.hoja : P.pino, H = (44 + azar(s, 2) * 16) * g, K = 7;
-  for (let k = 0; k < K; k++) { const f = k / K, R = (14.5 * (1 - f) + 1.6) * g, h = z + 9 * g + f * H, n = Math.max(1, Math.round(R * 0.85)); for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + k * 0.7 + s; e.bola([x + Math.cos(a) * R * 0.62, y + Math.sin(a) * R * 0.62, h + azar(i, k, s) * 1.5], R * 0.42 + 1.1, follaje(m, s)); } e.bola([x, y, h + 3 * g], R * 0.66 + 0.8, follaje(m, s)); }
-  e.bola([x, y, z + 9 * g + H], 1.6, follaje(m, s));
+  e.objeto(); e.cilindro([x, y, z], 2, 9 * g, () => 2.3, liso(P.madera, -0.3), liso(P.clara), 2); e.objeto(); const m = azar(s, 1) > 0.75 ? P.hoja : P.pino, H = (44 + azar(s, 2) * 16) * g, K = 5;
+  faldasDe(e, x, y, z + 7 * g, s, H, 14.5 * g, K, m, true);
 }
 export function arbol(e: Escena, x: number, y: number, z: number, s: number, g = 1) {
   const c: Tinta = (u, v) => ({ m: P.madera, t: azar(u, v / 5, s) > 0.6 ? -0.8 : 0 }), h = 26 * g; e.objeto(); e.cilindro([x, y, z], 2, h, (t) => (t < 0.2 ? 5.2 - t * 9 : 3.4 - t) * g, c, liso(P.clara), 5);
