@@ -10297,6 +10297,14 @@ const celdaLug = new Map<string, LUG.Lugar | null>();
 const hayJefe = (x: number, y: number) => JB.jefeDeBioma(tipoP(x, y)) !== null;
 function lugarCelda(ci: number, cj: number) { const k = ci + ',' + cj; let l = celdaLug.get(k); if (l === undefined) { l = LUG.lugarDe(ci, cj, valeLugar, especialesLug(), hayJefe); celdaLug.set(k, l); } return l; }
 const jefeDeLugar = (l: LUG.Lugar) => (l.tipo === 'guarida' ? JB.jefeDeBioma(M.tipoEn(l.x, l.y)) : null);
+const multJefe = (j: JB.IdJefe, l: LUG.Lugar) => JB.JEFES[j].mult * (1 + 0.25 * (l.zona - 1));
+/** cómo de peligroso es ese jefe para el Rey de ahora, contando a los soldados que lleva cerca */
+function dueloJefe(j: JB.IdJefe, l: LUG.Lugar) {
+  const m = estado.mil, r = estado.rey, f = C.DEFU[JB.JEFES[j].tipo], k = multJefe(j, l), yo = { vida: m.rey.vida, dano: (C.REY.ataque + (m.reyExtra?.ataque ?? 0)) / C.REY.cd };
+  for (const u of m.unidades) if (u.bando === 'rey' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 12) { const d = C.DEFU[u.tipo]; yo.vida += u.vida; yo.dano += d.ataque / Math.max(0.3, d.cd); }
+  return JB.medirDuelo(yo, { vida: f.vida * k, dano: (f.ataque * k) / Math.max(0.3, f.cd) });
+}
+let retoDicho = { clave: '', t: -1e9 }; // el primer toque avisa; el segundo, desafía
 let vistaLug: { k: string; l: LUG.Lugar[] } = { k: '', l: [] };
 /** Lugares que caen en pantalla (con margen para su altura). */
 function lugaresVista(): LUG.Lugar[] {
@@ -10331,7 +10339,7 @@ function textoLugar(l: LUG.Lugar): string {
   const n = LUG.NOMBRE_LUGAR[l.tipo];
   if (l.tipo === 'atalaya') return `Subir a la atalaya (E)`;
   if (l.tipo === 'estatua_rey') return estado.lugares.trozos.includes(l.zona) ? `${n}: ya tienes su trozo de mapa` : `Examinar la ${n.toLowerCase()} (E)`;
-  if (l.tipo === 'guarida') { const j = jefeDeLugar(l); return !j ? '' : estado.lugares.jefes[j] ? `Guarida vacía: ya venciste a ${JB.JEFES[j].nombre}` : jefeTrono !== null ? '' : `Desafiar a ${JB.JEFES[j].nombre} (E)`; }
+  if (l.tipo === 'guarida') { const j = jefeDeLugar(l); return !j ? '' : estado.lugares.jefes[j] ? `Guarida vacía: ya venciste a ${JB.JEFES[j].nombre}` : jefeTrono !== null ? '' : retoDicho.clave === l.clave && performance.now() - retoDicho.t < 8000 ? `¿Seguro? Desafiar a ${JB.JEFES[j].nombre} (E)` : `Desafiar a ${JB.JEFES[j].nombre}: ${JB.TEXTO_DUELO[dueloJefe(j, l)]} (E)`; }
   if (l.tipo === 'trono') return estado.lugares.trono ? `${n}: vencido` : jefeTrono !== null ? '' : LUG.mapaCompleto(estado.lugares) ? `Sentarse en el trono del Primer Rey (E)` : `${n}: hace falta el mapa entero (${estado.lugares.trozos.length}/5)`;
   return estado.lugares.vistos[l.clave] ? '' : `Explorar: ${n.toLowerCase()} (E)`;
 }
@@ -10356,9 +10364,12 @@ function usarLugar(l: LUG.Lugar) {
   if (l.tipo === 'guarida') {
     const j = jefeDeLugar(l); if (!j || jefeTrono !== null) return;
     if (L.jefes[j]) { avisar(`La guarida está vacía: ${JB.JEFES[j].nombre} ya cayó ante el Rey.`, ''); return; }
-    const d = JB.JEFES[j], u = C.crearUnidad(estado.mil, d.tipo, 'horda', l.x, l.y + 2.5, { nombre: d.nombre, mult: d.mult * (1 + 0.25 * (l.zona - 1)), zona: 'guarida', casa: { x: l.x, y: l.y + 2.5 } });
+    if (dueloJefe(j, l) !== 'justo' && !(retoDicho.clave === l.clave && performance.now() - retoDicho.t < 8000)) {
+      retoDicho = { clave: l.clave, t: performance.now() }; avisar(`${JB.JEFES[j].nombre} es mucho para ti ahora: trae soldados o mejor equipo.${DIFI().fin && !respaldoRey() ? ' Sin heredero, si el Rey muere se acaba la partida.' : ''} Pulsa otra vez para desafiar.`, 'mal'); return;
+    }
+    const d = JB.JEFES[j], u = C.crearUnidad(estado.mil, d.tipo, 'horda', l.x, l.y + 2.5, { nombre: d.nombre, mult: multJefe(j, l), zona: 'guarida', casa: { x: l.x, y: l.y + 2.5 } });
     jefeTrono = u.id; jefeLugar = { l, jefe: j }; A.sonar('horda', 1); JG.flotar(l.x, l.y - 6, `¡${d.nombre.toUpperCase()}!`, '#ff6a4a', true);
-    avisar(`De la guarida sale ${d.nombre}, señor de ${d.nombreBioma}. Solo se le vence una vez y guarda su arma: ${d.arma.nombre}. Si huyes lejos, vuelve a su cueva.`, 'mal'); return;
+    avisar(`De la guarida sale ${d.nombre}: manda en ${d.nombreBioma}. Solo se le vence una vez y guarda su arma: ${d.arma.nombre}. Si huyes lejos, vuelve a su cueva.`, 'mal'); return;
   }
   if (l.tipo === 'trono') {
     if (L.trono || jefeTrono !== null) return;

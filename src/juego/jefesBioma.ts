@@ -44,3 +44,10 @@ export const idArma = (id: string) => 'ru_jb_' + id;
 export const ARMAS_JEFE: PiezaRey[] = IDS_JEFE.map((id) => { const a = JEFES[id].arma;
   return { id: idArma(id), hueco: 'arma', nombre: a.nombre, desc: `+${a.ataque} de ataque${a.vel ? ` · +${Math.round(a.vel * 100)} % velocidad` : ''} · ${a.frase}`, nivel: 1, coste: {}, ataque: a.ataque, vel: a.vel, rareza: 5, material: a.material, tipo: a.tipo, soloBotin: true, unica: 'jb:' + id }; });
 export const premioJefe = (zona: number) => ({ oro: 1500 + 700 * zona, xp: 400 + 200 * zona, fama: 10 });
+export interface Fuerza { vida: number; /** daño por segundo */ dano: number }
+/** v0.99.490: ¿a quién le sale mejor la pelea? Compara lo que tarda el Rey (con su escolta) en tumbar al jefe con lo que tarda el jefe en tumbarlos.
+ *  Se cuenta que un buen jugador esquiva y para dos de cada tres golpes. */
+export function medirDuelo(rey: Fuerza, jefe: Fuerza): 'justo' | 'duro' | 'suicida' {
+  const r = jefe.vida / Math.max(1, rey.dano) / ((rey.vida * 3) / Math.max(0.1, jefe.dano)); return r > 2.5 ? 'suicida' : r > 1 ? 'duro' : 'justo';
+}
+export const TEXTO_DUELO = { justo: 'a tu alcance', duro: 'muy duro', suicida: 'te supera con mucho' } as const;
