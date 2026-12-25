@@ -7746,7 +7746,7 @@ let iconoCaminoUrl: string | undefined;
 function montarInterfaz() {
   UIC.montar({
     ap: tocarApartado, velocidad: ponerVelocidad, calles: () => { if (!$('tira-ed').hidden) cerrarMenu(); if (['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) && !pintandoCamino) trazo = 'camino'; alternarCaminos(); pintarInterfaz(); }, boton: (id) => { $(id).click(); pintarInterfaz(); },
-    ciudad: () => { if (estado.ciudad) { if (estado.modo === 'rey') cambiarModo('aerea'); verCiudad(); seleccionar('castillo'); } }, recursos: (r) => { if (r) abrirDetalleRec(r as Recurso, true); else abrirInventarioRec(); }, sobre: (r, a) => { if (r) abrirDetalleRec(r as Recurso, false); else if (!detRec?.fijo && !(a && document.getElementById('rec-det')?.contains(a))) cerrarDetalleRec(); }, horda: () => alternarHorda(), icono: iconoUI, sonido: () => A.sonar('clic'),
+    ciudad: () => { if (estado.ciudad) { if (estado.modo === 'rey') cambiarModo('aerea'); verCiudad(); seleccionar('castillo'); } }, recursos: (r) => { if (r) abrirDetalleRec(r as Recurso, true); else abrirInventarioRec(); }, sobre: (r, a) => { if (!r) detCerrado = null; if (r) abrirDetalleRec(r as Recurso, false); else if (!detRec?.fijo && !(a && document.getElementById('rec-det')?.contains(a))) cerrarDetalleRec(); }, horda: () => alternarHorda(), icono: iconoUI, sonido: () => A.sonar('clic'),
     extra: (el) => { const b = estado.eco.edificios.find((x) => x.id === +el.dataset.ciExtra!); if (b && camaraLibre()) { cam.x = b.x + 1; cam.y = b.y + 1; if (zoomObjetivo < 16) zoomObjetivo = 24; seleccionar(b.id); } },
   });
 }
@@ -9227,10 +9227,11 @@ function disponibleRec(r: E.Recurso) {
   return true;
 }
 /** I063: de dónde sale un recurso y en qué se va: al pasar el ratón por él, o fijo al tocarlo. */
-let detRec: { r: Recurso; fijo: boolean; t: number } | null = null;
+let detRec: { r: Recurso; fijo: boolean; t: number } | null = null, /** el que se acaba de cerrar tocándolo, mientras el ratón siga encima */ detCerrado: Recurso | null = null;
 function cerrarDetalleRec() { detRec = null; const d = document.getElementById('rec-det'); if (d) d.hidden = true; }
 function abrirDetalleRec(r: Recurso, fijo: boolean) {
-  if (detRec?.fijo && (!fijo || detRec.r === r)) { if (fijo) cerrarDetalleRec(); return; } // tocarlo otra vez lo cierra; con uno fijo, pasar por encima de otro no lo cambia
+  if (!fijo && detCerrado === r) return; detCerrado = null; // recién cerrado con el ratón todavía encima: no se vuelve a abrir hasta que salga
+  if (detRec?.fijo && (!fijo || detRec.r === r)) { if (fijo) { cerrarDetalleRec(); detCerrado = r; } return; } // tocarlo otra vez lo cierra; con uno fijo, pasar por encima de otro no lo cambia
   let d = document.getElementById('rec-det');
   if (!d) {
     d = document.createElement('div'); d.id = 'rec-det'; d.dataset.test = 'rec-det'; document.body.append(d);
