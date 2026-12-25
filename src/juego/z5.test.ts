@@ -82,7 +82,7 @@ describe('filones (v0.99.312)', () => {
   });
 });
 
-import { bonosZ5, fabricarAmuleto, quitarAmuleto, MAX_AMULETOS, nuevoZ5, levantarEstatua, ESTATUAS, MINERALES } from './z5';
+import { bonosZ5, fabricarAmuleto, quitarAmuleto, MAX_AMULETOS, levantarEstatua, ESTATUAS, MINERALES } from './z5';
 describe('amuletos y estatuas suman bonos (v0.99.313)', () => {
   it('con los seis huecos llenos se puede quitar uno para poner otro (E096)', () => {
     const z = nuevoZ5(); for (const m of MINERALES) z.minerales[m.id] = 50;
