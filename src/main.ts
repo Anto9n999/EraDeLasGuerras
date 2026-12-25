@@ -682,7 +682,7 @@ function cargar(d: Datos | null) {
     estado.emerg = EM.normalizar(d.emerg);
     estado.minas = MN.normalizar(d.minas);
     estado.desbloqueado = d.desbloqueado ?? {};
-    estado.tutorial = d.tutorial ? TU.ponerAlDia(d.tutorial) : (d.ciudad ? { paso: TU.NUCLEO.length, saltado: false, v: 2, vistos:Object.fromEntries(TU.ORDEN_INTROS.map((i) => [i, 1])) as Record<string, 1> } : TU.nuevoTut());
+    estado.tutorial = d.tutorial ? TU.ponerAlDia(d.tutorial) : (d.ciudad ? { paso: TU.NUCLEO.length, saltado: false, v: 3, vistos:Object.fromEntries(TU.ORDEN_INTROS.map((i) => [i, 1])) as Record<string, 1> } : TU.nuevoTut());
     if (d.desbloqueado?.construir && !d.desbloqueado.v380) for (const p of DB.PIEZAS_380) estado.desbloqueado[p] = 1; // v0.99.380: a las partidas de antes no se les esconde nada
     estado.desbloqueado.v380 = 1;
     migrarDesb = !d.desbloqueado; // partida antigua: se desbloquea lo ya conseguido sin anunciarlo
@@ -5267,13 +5267,19 @@ function dibujarSantuario(z: ET.Santuario) {
   if (Math.floor(t * 2) % 3 === 0) px(8, -24, 2, 2, '#ffffff');
   if (s >= 3) rotulo('Santuario de éter · solo volando', x, y - 30 * k, 11, '#7fe0ff');
 }
+/** móvil tumbado, primera calle: la barra de calles caía justo encima de la puerta y de su flecha. Se sube la vista lo que haga falta para arrastrar desde ahí */
+function subirPuerta() {
+  const a = plano3(innerWidth * dpr / 2, innerHeight * dpr / 2), b = plano3(innerWidth * dpr / 2, (innerHeight / 2 + 85) * dpr);
+  const c = estado.ciudad!;
+  if (a && b) { cam.x = c.x + b[0] - a[0]; cam.y = c.y + b[1] - a[1]; } // desde el castillo, para que abrirla varias veces no la vaya subiendo
+}
 function alternarCaminos(si?: boolean, sinAviso = false) {
   if (si !== false && bloqueada('caminos')) return;
   if (!estado.ciudad) return avisar('Primero funda tu ciudad.', 'mal');
   pintandoCamino = si ?? !pintandoCamino;
   colocando = null;
   if (!pintandoCamino) cancelarPlan(true);
-  if (pintandoCamino) { cerrarMenu(); if (!sinAviso && $('tut').hidden) avisar('Calles y muros: elige abajo qué hacer y arrastra para trazar una línea. Luego pulsa «Construir» (o Enter). Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; }
+  if (pintandoCamino) { cerrarMenu(); if (!sinAviso && $('tut').hidden) avisar('Calles y muros: elige abajo qué hacer y arrastra para trazar una línea. Luego pulsa «Construir» (o Enter). Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; if (innerHeight <= 520 && en3D() && enTutorial() && !callesUnidas().size) subirPuerta(); }
   barraTrazo();
   actualizarBotones();
 }
@@ -8634,7 +8640,7 @@ function barraEd() {
   if (firma === firmaBarraEd) return;
   firmaBarraEd = firma;
   const nom = E.DEF[colocando].nombre;
-  $('ce-texto').innerHTML = !fijoEd ? `Toca el mapa donde quieras <b>${nom.toLowerCase()}</b>` : no ? `<b class="mal">✖ ${no}</b>` : `<b class="bien">✔ ${nom}</b>: pulsa ✔ para construir`;
+  $('ce-texto').innerHTML = !fijoEd ? (enTutorial() && !CA.SIN_CALLE.has(colocando!) ? 'Toca un sitio libre <b>pegado a tu calle</b>, la del borde verde' : `Toca el mapa donde quieras <b>${nom.toLowerCase()}</b>`) : no ? `<b class="mal">✖ ${no}</b>` : `<b class="bien">✔ ${nom}</b>: pulsa ✔ para construir`;
   $<HTMLButtonElement>('ce-ok').disabled = !fijoEd || !!no;
 }
 $('ce-no').onclick = () => { colocando = null; moviendo = null; fijoEd = null; A.sonar('menu-cerrar'); };
@@ -19916,7 +19922,7 @@ function contextoPista(): PI.CtxPista {
 }
 /** El dibujo de cada consejo: un icono o, con «ed:», la foto del edificio. */
 const DIBUJO_TUT: Record<string, string> = { fundar: 'castillo', recursos: 'moneda', calle: 'mapa', caminos: 'mapa', casa: 'ed:casa', granja: 'ed:granja', trabajadores: 'obrero', aserradero: 'ed:aserradero', cuartel: 'ed:cuartel',
-  vista: 'ojo', mochila: 'mochila', ciudadanos: 'gente', rey: 'corona', imperios: 'bandera', hambre: 'pan', parados: 'obrero', sintecho: 'casa', horda: 'espadas', fuego: 'fuego', animo: 'enfadado', muralla: 'ladrillos', castillo: 'castillo', era: 'engranaje', llama: 'fuego', barda: 'escudo', noble: 'daga', reliquia: 'gema', madera: 'tronco', corona: 'corona' };
+  cerrar: 'mapa', vista: 'ojo', mochila: 'mochila', ciudadanos: 'gente', rey: 'corona', imperios: 'bandera', hambre: 'pan', parados: 'obrero', sintecho: 'casa', horda: 'espadas', fuego: 'fuego', animo: 'enfadado', muralla: 'ladrillos', castillo: 'castillo', era: 'engranaje', llama: 'fuego', barda: 'escudo', noble: 'daga', reliquia: 'gema', madera: 'tronco', corona: 'corona' };
 let introT = 0;
 function actualizarTutorial() {
   const caja = $('tut');

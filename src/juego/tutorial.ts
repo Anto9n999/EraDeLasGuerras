@@ -1,5 +1,5 @@
 /** v1.5.2: tutorial guiado. Un paso cada vez, señalando el botón o menú concreto; se avanza solo al hacer lo pedido.
- *  Primero el núcleo (sitio, calle, casa, granja, madera y cuartel) y luego una mini-introducción a cada menú cuando se desbloquea. Sin DOM. */
+ *  Primero el núcleo (sitio, calle, cerrar la barra de calles, casa, granja, madera y cuartel) y luego una mini-introducción a cada menú cuando se desbloquea. Sin DOM. */
 import type { IdPieza } from './desbloqueos';
 
 export interface CtxTut {
@@ -12,13 +12,14 @@ export interface CtxTut {
   piezas: Record<string, 1>; movil: boolean;
 }
 export interface PasoTut { id: string; titulo: string; texto: (movil: boolean, c?: CtxTut) => string; /** se trabaja sobre el mapa: ni se oscurece ni se tapa */ mapa?: (c: CtxTut) => boolean; foco?: (c: CtxTut) => string | null; manual?: boolean; /** avanza solo, pero también se puede pasar con «Entendido» */ entendido?: (c: CtxTut) => boolean; hecho: (c: CtxTut) => boolean }
-export interface EstadoTut { paso: number; saltado: boolean; vistos: Record<string, 1>; /** 2 = el de seis pasos */ v?: number }
-export const nuevoTut = (): EstadoTut => ({ paso: 0, saltado: false, vistos: {}, v: 2 });
+export interface EstadoTut { paso: number; saltado: boolean; vistos: Record<string, 1>; /** 2 = el de seis pasos; 3 = con el de cerrar la barra de calles (25-12-2026) */ v?: number }
+export const nuevoTut = (): EstadoTut => ({ paso: 0, saltado: false, vistos: {}, v: 3 });
 /** Las partidas guardadas con el tutorial de trece pasos siguen por el paso que les toca del corto; lo que ya se les explicó no se repite. */
 const DEL_LARGO = [0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 6];
 export function ponerAlDia(e: Partial<EstadoTut>): EstadoTut {
-  const r = { ...nuevoTut(), ...e, vistos: { ...e.vistos } }; if (e.v === 2) return r;
-  const largo = e.paso ?? 0; r.v = 2; r.paso = DEL_LARGO[largo] ?? 6;
+  const r = { ...nuevoTut(), ...e, vistos: { ...e.vistos }, v: 3 }; if (e.v === 3) return r;
+  const largo = e.paso ?? 0, corto = e.v === 2 ? largo : DEL_LARGO[largo] ?? 6; r.paso = corto >= 2 ? corto + 1 : corto; // el paso nuevo va tras el de la calle
+  if (e.v === 2) return r;
   if (largo > 3) r.vistos['p:recursos'] = 1; if (largo > 10) r.vistos['p:trabajadores'] = 1;
   return r;
 }
@@ -30,10 +31,12 @@ const edif = (tipo: string) => () => `[data-ed="${tipo}"]`; // si la tira está 
 const elegido = (tipo: string) => (c: CtxTut) => c.colocando === tipo;
 const ponlo = (m: boolean) => t(m, 'Toca un sitio libre pegado a tu calle y confirma con ✔.', 'Haz clic en un sitio libre pegado a tu calle.');
 const darArboles = (m: boolean, q: 'elegir' | 'plantar' | 'cerrada') => q === 'elegir' ? `Ahora dale árboles, que sin ellos no hay madera. Pulsa «Llenar solo», o ${m ? 'toca' : 'haz clic en'} las casillas verdes de su lado.` : q === 'plantar' ? 'Esas casillas están vacías: pulsa «Plantar». Los brotes crecen, los leñadores los cortan y los vuelven a plantar.' : `A tu aserradero le faltan árboles: ${m ? 'tócalo' : 'haz clic en él'} y pulsa «Elegir parcelas de árboles».`;
-/** I061: seis pasos, y ya se está jugando. Los recursos, los trabajadores y los menús se explican cuando toca (pistas.ts e INTROS) */
+/** I061: siete pasos cortos, y ya se está jugando. Los recursos, los trabajadores y los menús se explican cuando toca (pistas.ts e INTROS) */
 export const NUCLEO: PasoTut[] = [
   { id: 'fundar', titulo: 'Elige dónde vivir', texto: (m, c) => c?.dlgFundar ? 'Escribe el nombre de tu ciudad y pulsa «Fundar aquí». Con «Cancelar» vuelves a elegir el sitio.' : c?.eligiendo ? t(m, 'Toca dentro del marco verde: lo rojo no vale. Toca otro sitio para moverlo y ↻ para girarlo: la flecha es la puerta. Pulsa el ✔ verde para confirmar. Después pon un nombre.', 'Haz clic dentro del marco verde: lo rojo no vale. Haz clic en otro sitio para moverlo y pulsa R o ↻ para girarlo: la flecha es la puerta. Pulsa el ✔ (o Enter) para confirmar. Después pon un nombre.') : t(m, 'Busca un llano con bosque, piedra y agua cerca (arrastra el mapa y pellizca para el zoom) y toca «Elegir sitio».', 'Busca un llano con bosque, piedra y agua cerca (W A S D o arrastrar, y la rueda para el zoom) y pulsa «Elegir sitio».'), mapa: (c) => !c.dlgFundar, foco: (c) => (c.dlgFundar ? '#dlg-fundar .caja' : c.eligiendo ? '#colocar-castillo' : '#b-elegir'), hecho: (c) => c.ciudad },
   { id: 'calle', titulo: 'Haz una calle', texto: (m, c) => c?.suelta && !c.calle ? 'Esa calle no llega al castillo: arrastra desde la calle hasta tocar la pared del castillo y pulsa ✔ Construir.' : t(m, 'Todo edificio tiene que tocar una calle que llegue al castillo. Toca «Calles» y arrastra el dedo desde la puerta del castillo (la flecha te dice dónde está): verás la línea en verde. Luego toca ✔ Construir.', 'Todo edificio tiene que tocar una calle que llegue al castillo. Pulsa «Calles» y arrastra desde la puerta del castillo (la flecha te dice dónde está): verás la línea en verde. Luego pulsa ✔ Construir (o Enter).'), mapa: (c) => c.caminos, foco: (c) => (c.caminos ? '#bt-plan' : '#b-caminos'), hecho: (c) => c.calle || c.tiene.casa },
+  // 25-12-2026: los testers se atascaban aquí, porque la barra de calles seguía abierta. Se da por hecho en cuanto se cierra, sea como sea (también al volver a cargar)
+  { id: 'cerrar', titulo: 'Cierra la barra de calles', texto: (m) => t(m, 'Tu calle ya está hecha. Antes de seguir, cierra las calles: toca el botón «✖ Cerrar» que está iluminado.', 'Tu calle ya está hecha. Antes de seguir, cierra las calles: pulsa el botón «✖ Cerrar» que está iluminado (o la tecla Esc).'), foco: () => '#bt-salir', hecho: (c) => !c.caminos || c.tiene.casa },
   { id: 'casa', titulo: 'Pon una casa', texto: (m, c) => c?.colocando === 'casa' ? ponlo(m) : 'En cada casa vive una familia: 2 adultos y 2 niños. Está en «Ciudad», en la barra de abajo.', mapa: elegido('casa'), foco: (c) => (elegido('casa')(c) ? null : edif('casa')()), hecho: (c) => c.tiene.casa },
   { id: 'granja', titulo: 'Da de comer a tu gente', texto: (m, c) => c?.eligeCampos ? `Ahora márcale sus campos: pulsa «Llenar solo», o ${m ? 'toca' : 'haz clic en'} las casillas de al lado. Cuantos más campos, más comida. Al acabar, «Listo».` : c?.colocando === 'granja' ? ponlo(m) : 'Construye una Granja en pradera o sabana (el % verde del edificio es su rendimiento). Está en «Recursos», en la barra de abajo.', mapa: (c) => !!c.eligeCampos || elegido('granja')(c), foco: (c) => (c.eligeCampos ? '#barra-campos .ok' : elegido('granja')(c) ? null : edif('granja')()), hecho: (c) => c.tiene.granja && !c.eligeCampos },
   { id: 'aserradero', titulo: 'Consigue madera', texto: (m, c) => c?.tiene.aserradero && c.sinArboles ? darArboles(m, c.sinArboles) : c?.colocando === 'aserradero' ? ponlo(m) : 'La madera se gasta rápido. Construye un Aserradero junto a un bosque y márcale parcelas de árboles a su lado: los que ya están en pie cuentan. Sin árboles no da madera.', mapa: (c) => c.tiene.aserradero || elegido('aserradero')(c), foco: (c) => (c.tiene.aserradero ? (c.sinArboles === 'elegir' ? '#bca-llenar' : c.sinArboles === 'plantar' ? '#bca-plantar' : null) : elegido('aserradero')(c) ? null : edif('aserradero')()), hecho: (c) => c.tiene.aserradero && !c.sinArboles },
@@ -74,7 +77,7 @@ export function siguiente(e: EstadoTut, p: PasoTut | null = null) {
   if (p) e.vistos[p.id] = 1;
 }
 export const saltar = (e: EstadoTut) => { e.saltado = true; };
-export const repetir = (e: EstadoTut) => { e.saltado = false; e.paso = 0; e.vistos = {}; e.v = 2; };
+export const repetir = (e: EstadoTut) => { e.saltado = false; e.paso = 0; e.vistos = {}; e.v = 3; };
 export const nucleoTerminado = (e: EstadoTut) => e.paso >= NUCLEO.length;
 
 /** Dónde va la tarjeta: pegada a lo que señala sin taparlo (encima o debajo; si no cabe, a un lado). Sin nada que señalar,

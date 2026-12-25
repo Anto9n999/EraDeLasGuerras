@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import * as TU from './tutorial';
 const base = (): TU.CtxTut => ({ movido: 0, eligiendo: false, ciudad: false, menuConstruir: false, dlgFundar: false, colocando: null, tiene: {}, panelAbierto: false, panelVisto: null, dialogos: {}, caminos: false, modoAerea: false, calle: false, piezas: {}, movil: false });
 describe('tutorial guiado', () => {
-  it('son seis pasos: sitio, calle, casa, granja, madera y cuartel (I061)', () => {
-    expect(TU.NUCLEO.map((p) => p.id)).toEqual(['fundar', 'calle', 'casa', 'granja', 'aserradero', 'cuartel']);
+  it('son siete pasos: sitio, calle, cerrar las calles, casa, granja, madera y cuartel (I061)', () => {
+    expect(TU.NUCLEO.map((p) => p.id)).toEqual(['fundar', 'calle', 'cerrar', 'casa', 'granja', 'aserradero', 'cuartel']);
     expect(TU.NUCLEO.some((p) => p.manual)).toBe(false); // ninguno espera a que se pulse «Entendido»
   });
   it('empieza por el sitio y avanza al fundar; salta los pasos ya cumplidos', () => {
@@ -15,9 +15,21 @@ describe('tutorial guiado', () => {
   });
   it('una partida guardada con el tutorial largo sigue por el paso que le toca', () => {
     const v = (paso: number) => TU.ponerAlDia({ paso, saltado: false, vistos: { mochila: 1 } });
-    expect([0, 2, 4, 6, 9, 11, 12, 13].map((n) => v(n).paso)).toEqual([0, 0, 1, 2, 3, 4, 6, 6]);
+    expect([0, 2, 4, 6, 9, 11, 12, 13].map((n) => v(n).paso)).toEqual([0, 0, 1, 3, 4, 5, 7, 7]);
     expect(v(13).vistos).toEqual({ mochila: 1, 'p:recursos': 1, 'p:trabajadores': 1 }); expect(TU.nucleoTerminado(v(13))).toBe(true);
-    expect(TU.ponerAlDia({ paso: 3, saltado: true, vistos: {}, v: 2 })).toEqual({ paso: 3, saltado: true, vistos: {}, v: 2 });
+    expect(TU.ponerAlDia({ paso: 3, saltado: true, vistos: {}, v: 3 })).toEqual({ paso: 3, saltado: true, vistos: {}, v: 3 });
+  });
+  it('la guardada con el tutorial de seis pasos no retrocede ni se salta ninguno', () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map((paso) => TU.ponerAlDia({ paso, saltado: false, vistos: {}, v: 2 }).paso)).toEqual([0, 1, 3, 4, 5, 6, 7]);
+  });
+  it('tras la calle pide cerrar la barra de calles, señala su botón y sigue con la casa en cuanto se cierra', () => {
+    const e = { ...TU.nuevoTut(), paso: 1 }, c = { ...base(), ciudad: true, calle: true, caminos: true };
+    TU.avanzar(e, c); const p = TU.actual(e, c)!; expect(p.id).toBe('cerrar'); expect(p.foco!(c)).toBe('#bt-salir'); expect(p.texto(true, c)).not.toMatch(/Esc/);
+    TU.avanzar(e, c); expect(TU.actual(e, c)?.id).toBe('cerrar'); // no se pasa solo mientras siga abierta
+    TU.avanzar(e, { ...c, caminos: false }); expect(TU.actual(e, c)?.id).toBe('casa');
+  });
+  it('si la barra ya está cerrada (al volver a cargar), va directo a la casa', () => {
+    const e = { ...TU.nuevoTut(), paso: 1 }, c = { ...base(), ciudad: true, calle: true }; TU.avanzar(e, c); expect(TU.actual(e, c)?.id).toBe('casa');
   });
   it('señala siempre el edificio (si la tira está cerrada, la interfaz señala su categoría)', () => {
     const casa = TU.NUCLEO.find((p) => p.id === 'casa')!;
