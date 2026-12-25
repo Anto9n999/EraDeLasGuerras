@@ -586,3 +586,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.478: La montura tiene vida, aguante, curación (comida) y ataque propios (X); todos los animales y las bestias agotadas se pueden matar y los disparos les dan; animales y hoguera mucho menos ruidosos; soldados con controlador propio que no atacan por su cuenta explorando; puertas y muebles del castillo que se giran
 - v0.99.479: Árboles, setos, matas, jardineras y huertos sin bolitas (hojas y flores con pétalos); el tutorial pide cerrar la barra de calles antes de la casa; placa de la montura visible en el móvil en vertical
 - v0.99.480: Puesto de guardia y campo de tiro con la valla cerrada y su entrada; refugio y cripta con loma de hierba en vez de bola lisa; las caídas montado las aguanta la montura
+- v0.99.481: Volumen de Ambiente en Ajustes (animales, pájaros, viento, hogueras) y esos sonidos mucho más espaciados; la tarjeta de hito ya no tapa al Rey

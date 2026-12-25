@@ -307,7 +307,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.469: Colarse disfrazado en una plaza mientras sigues otra aventura ya no rompe el dibujo; la cita con Aelira dice quién estorba; nombres de armas y textos corregidos; todas las bodas del norte, Aelira y los catorce finales, jugados
 - v0.99.470: Morir sin esposa ni hijos acaba la partida, para siempre; a cambio el principio es más blando (mitad de daño al Rey sin familia), hay un último aliento para huir y la primera boda se puede hacer con 30 vecinos; tras heredar, el luto de la Reina deja al nuevo Rey sin respaldo; tutorial más claro, el Árbol del Saber explica por qué no se puede aprender algo y las obras sin paso ya no crean materiales
 - v0.99.471: Siete canciones propias con letra en latín, cada una de un estilo: taberna, marcha de la muralla, forja a martillazos, tren de vapor, puerto, horda y vals de boda; suenan en combate, en el mar, en fiestas, tabernas, bodas y en las eras del vapor, y se pueden oír en Música, en la portada
 - v0.99.472: Sobrevivir al principio, ajustado con una partida real: boda desde 25 vecinos, el daño sube poco a poco tras casarse, el Rey malherido se refugia solo en el castillo si estás mirando la ciudad, las bestias grandes de cerca de casa van de una en una hasta tener familia, y al fundar se avisa si no hay piedra cerca. Arreglos E125-E127.
@@ -319,3 +318,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.478: La montura tiene vida, aguante, curación (comida) y ataque propios (X); todos los animales y las bestias agotadas se pueden matar y los disparos les dan; animales y hoguera mucho menos ruidosos; soldados con controlador propio que no atacan por su cuenta explorando; puertas y muebles del castillo que se giran
 - v0.99.479: Árboles, setos, matas, jardineras y huertos sin bolitas (hojas y flores con pétalos); el tutorial pide cerrar la barra de calles antes de la casa; placa de la montura visible en el móvil en vertical
 - v0.99.480: Puesto de guardia y campo de tiro con la valla cerrada y su entrada; refugio y cripta con loma de hierba en vez de bola lisa; las caídas montado las aguanta la montura
+- v0.99.481: Volumen de Ambiente en Ajustes (animales, pájaros, viento, hogueras) y esos sonidos mucho más espaciados; la tarjeta de hito ya no tapa al Rey
