@@ -52,6 +52,14 @@ describe('tutorial guiado', () => {
       expect(p.foco!(base())).toBe(`[data-ed="${id}"]`);
     }
   });
+  it('v0.99.494 (H003): mientras se acaban las obras no manda a un botón que aún no existe', () => {
+    const n = (t: string) => ({ casa: 'Casa', granja: 'Granja', aserradero: 'Aserradero' })[t] ?? t, pide = ['casa', 'granja', 'aserradero'];
+    const eds = [{ tipo: 'casa', obra: 0, obraTotal: 10 }, { tipo: 'granja', obra: 6, obraTotal: 10 }, { tipo: 'aserradero', obra: 10, obraTotal: 10 }];
+    const espera = TU.obrasAntes(eds, pide, n); expect(espera).toBe('Granja (40 %) y Aserradero (en cola)');
+    const p = TU.NUCLEO.find((q) => q.id === 'cuartel')!, c = { ...base(), esperaCuartel: espera };
+    expect(p.texto(false, c)).toContain('Granja (40 %)'); expect(p.foco!(c)).toBeNull(); expect(p.mapa!(c)).toBe(true);
+    expect(TU.obrasAntes(eds.map((b) => ({ ...b, obra: 0 })), pide, n)).toBeNull(); expect(p.foco!({ ...base(), esperaCuartel: null })).toContain('cuartel');
+  });
   it('el cuartel no se señala mientras no se pueda pagar: dice qué falta y deja jugar', () => {
     const p = TU.NUCLEO.find((q) => q.id === 'cuartel')!, c = { ...base(), faltaCuartel: '40 de madera' };
     expect(p.foco!(c)).toBeNull(); expect(p.mapa!(c)).toBe(true); expect(p.texto(false, c)).toContain('40 de madera');

@@ -7,6 +7,7 @@ export interface CtxTut {
   tiene: Record<string, boolean>; panelAbierto: boolean; /** paso en el que ya se ha abierto el panel que pide y se ha vuelto a cerrar */ panelVisto: string | null; dialogos: Record<string, boolean>; caminos: boolean; modoAerea: boolean;
   /** v0.99.7: hay al menos una calle unida al castillo */ calle: boolean; /** v0.99.436: hay calles, pero ninguna llega */ suelta?: boolean; /** v0.99.435: la granja aún está en obras */ granjaEnObras?: boolean;
   /** v0.99.442: hay aserradero, pero sin un solo árbol: 'elegir' (con su barra abierta), 'plantar' (casillas vacías) o 'cerrada' */ sinArboles?: 'elegir' | 'plantar' | 'cerrada' | null;
+  /** v0.99.494 (H003): lo que aún está en obras y hace falta para que salga «Cuarteles» */ esperaCuartel?: string | null;
   /** I061: lo que falta para pagar el cuartel («40 de madera»); nada si ya se puede */ faltaCuartel?: string;
   /** E118: tiene abierta la barra de los campos de la granja (y está eligiéndolos en el mapa) */ eligeCampos?: boolean;
   piezas: Record<string, 1>; movil: boolean;
@@ -27,6 +28,14 @@ export function ponerAlDia(e: Partial<EstadoTut>): EstadoTut {
 const t = (movil: boolean, tactil: string, pc: string) => (movil ? tactil : pc);
 const edif = (tipo: string) => () => `[data-ed="${tipo}"]`; // si la tira está cerrada, se señala su categoría en la barra
 
+/** v0.99.494 (H003): «la Granja (40 %) y el Aserradero (en cola)»: lo pedido que aún no está acabado; null si ya está todo. */
+export function obrasAntes(eds: { tipo: string; obra: number; obraTotal: number }[], pide: string[], nombre: (t: string) => string): string | null {
+  const l = pide.filter((t) => eds.some((b) => b.tipo === t) && !eds.some((b) => b.tipo === t && b.obra <= 0)).map((t) => {
+    const hecho = Math.max(...eds.filter((b) => b.tipo === t).map((b) => 1 - b.obra / Math.max(1, b.obraTotal)));
+    return `${nombre(t)} (${hecho > 0 ? `${Math.floor(hecho * 20) * 5} %` : 'en cola'})`;
+  });
+  return l.length ? l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}` : l[0] : null;
+}
 /** v0.99.436: ya elegido el edificio, toca pulsar en el mapa: ni velo ni volver a señalar su botón (pulsarlo otra vez lo cancela) */
 const elegido = (tipo: string) => (c: CtxTut) => c.colocando === tipo;
 const ponlo = (m: boolean) => t(m, 'Toca un sitio libre pegado a tu calle y confirma con ✔.', 'Haz clic en un sitio libre pegado a tu calle.');
@@ -40,7 +49,7 @@ export const NUCLEO: PasoTut[] = [
   { id: 'casa', titulo: 'Pon una casa', texto: (m, c) => c?.colocando === 'casa' ? ponlo(m) : 'En cada casa vive una familia: 2 adultos y 2 niños. Está en «Ciudad», en la barra de abajo.', mapa: elegido('casa'), foco: (c) => (elegido('casa')(c) ? null : edif('casa')()), hecho: (c) => c.tiene.casa },
   { id: 'granja', titulo: 'Da de comer a tu gente', texto: (m, c) => c?.eligeCampos ? `Ahora márcale sus campos: pulsa «Llenar solo», o ${m ? 'toca' : 'haz clic en'} las casillas de al lado. Cuantos más campos, más comida. Al acabar, «Listo».` : c?.colocando === 'granja' ? ponlo(m) : 'Construye una Granja en pradera o sabana (el % verde del edificio es su rendimiento). Está en «Recursos», en la barra de abajo.', mapa: (c) => !!c.eligeCampos || elegido('granja')(c), foco: (c) => (c.eligeCampos ? '#barra-campos .ok' : elegido('granja')(c) ? null : edif('granja')()), hecho: (c) => c.tiene.granja && !c.eligeCampos },
   { id: 'aserradero', titulo: 'Consigue madera', texto: (m, c) => c?.tiene.aserradero && c.sinArboles ? darArboles(m, c.sinArboles) : c?.colocando === 'aserradero' ? ponlo(m) : 'La madera se gasta rápido. Construye un Aserradero junto a un bosque y márcale parcelas de árboles a su lado: los que ya están en pie cuentan. Sin árboles no da madera.', mapa: (c) => c.tiene.aserradero || elegido('aserradero')(c), foco: (c) => (c.tiene.aserradero ? (c.sinArboles === 'elegir' ? '#bca-llenar' : c.sinArboles === 'plantar' ? '#bca-plantar' : null) : elegido('aserradero')(c) ? null : edif('aserradero')()), hecho: (c) => c.tiene.aserradero && !c.sinArboles },
-  { id: 'cuartel', titulo: 'Levanta un cuartel', texto: (m, c) => c?.colocando === 'cuartel' ? ponlo(m) : c?.faltaCuartel ? `Los saurios atacarán y harán falta soldados. Aún no te llega para el cuartel: te falta ${c.faltaCuartel}. Mientras se junta, pon más casas o mira tu ciudad.` : 'Los saurios atacarán. El cuartel entrena a tus soldados: está en «Cuarteles», en la barra de abajo. Después, sigue lo que pide tu ciudad.', mapa: (c) => !!c.faltaCuartel || elegido('cuartel')(c), foco: (c) => (c.faltaCuartel || elegido('cuartel')(c) ? null : edif('cuartel')()), hecho: (c) => c.tiene.cuartel },
+  { id: 'cuartel', titulo: 'Levanta un cuartel', texto: (m, c) => c?.colocando === 'cuartel' ? ponlo(m) : c?.esperaCuartel ? `Los saurios atacarán y harán falta soldados. Tus obreros están acabando ${c.esperaCuartel}. Cuando terminen, saldrá «Cuarteles» en la barra de abajo: ahí está el cuartel.` : c?.faltaCuartel ? `Los saurios atacarán y harán falta soldados. Aún no te llega para el cuartel: te falta ${c.faltaCuartel}. Mientras se junta, pon más casas o mira tu ciudad.` : 'Los saurios atacarán. El cuartel entrena a tus soldados: está en «Cuarteles», en la barra de abajo. Después, sigue lo que pide tu ciudad.', mapa: (c) => !!c.esperaCuartel || !!c.faltaCuartel || elegido('cuartel')(c), foco: (c) => (c.esperaCuartel || c.faltaCuartel || elegido('cuartel')(c) ? null : edif('cuartel')()), hecho: (c) => c.tiene.cuartel },
 ];
 
 /** Introducciones a cada menú, cuando se desbloquea (después del núcleo). */

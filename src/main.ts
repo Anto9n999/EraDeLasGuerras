@@ -20072,6 +20072,7 @@ function contextoTut(): TU.CtxTut {
     dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0, suelta: !!eco.caminos?.length, granjaEnObras: !eco.edificios.some((b) => b.tipo === 'granja' && b.obra <= 0), sinArboles: sinArboles(),
     eligeCampos: granjaCampos()?.tipo === 'granja',
     faltaCuartel: paso === 'cuartel' && !tipos.cuartel ? Object.entries(E.DEF.cuartel.coste).filter(([k, v]) => eco.rec[k as Recurso] < v!).map(([k, v]) => `${Math.ceil(v! - eco.rec[k as Recurso])} de ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(' y ') : '',
+    esperaCuartel: paso === 'cuartel' && !tipos.cuartel ? TU.obrasAntes(eco.edificios, E.REQUISITO.cuartel?.ed ?? [], (t) => E.DEF[t as TipoEd].nombre) : null,
     piezas: estado.desbloqueado, movil: TACTIL,
   };
 }
