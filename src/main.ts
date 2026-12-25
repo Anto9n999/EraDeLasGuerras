@@ -2705,7 +2705,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { // v0.99.350: cualquier otra ventana abierta se cierra con Esc pulsando su propio botón de cerrar
     const abiertas = [...document.querySelectorAll<HTMLElement>('.dlg:not([hidden])')].filter((d) => !['dlg-fin', 'dlg-modos', 'dlg-cuenta', 'dlg-fundar'].includes(d.id));
     const d = abiertas[abiertas.length - 1];
-    const b = d?.querySelector<HTMLElement>('[id^="b-cerrar"], .cerrar, [data-cerrar], button[aria-label="Cerrar"]')
+    const b = d?.querySelector<HTMLElement>('[id^="b-cerrar"], .cerrar, [data-cerrar], button[aria-label="Cerrar"], [data-pto="cerrar"], [data-itg="cerrar"]')
       ?? [...(d?.querySelectorAll<HTMLElement>('button') ?? [])].find((x) => [...x.attributes].some((a) => a.name.startsWith('data-cerrar')) || /^(cerrar|volver|[×✕✖x])$/i.test(x.textContent?.trim() ?? ''));
     if (b) { e.preventDefault(); b.click(); return; }
   }
@@ -20531,7 +20531,7 @@ function descubrirCerca(dt: number) {
   }
   { const m = RN.pisar(estado.reinos, r.x, r.y); if (m) { avisar(m, 'mal'); A.sonar('horda', 0.6); guardar(); } }
   if (r.y < -M.BANQUISA && !estado.mil.navegando) { const m = RH.pisarHielo(estado.hielo, r.x, r.y, !M.esAgua(M.tipoEn(r.x, r.y))); if (m) { avisar(m, 'mal'); A.sonar('horda', 0.6); guardar(); } } // v0.99.150
-  { const m = IS.pisar(estado.islas, r.x, r.y); if (m) { avisar(m, m.startsWith('🌴') ? 'bien' : 'mal'); guardar(); } }
+  { const m = IS.pisar(estado.islas, r.x, r.y, (l) => (PL.esPuertoLibre(l) ? PL.nombrePuerto(l) : null)); if (m) { avisar(m, /puerto libre|tierra libre/.test(m) ? 'bien' : 'mal'); guardar(); } }
   descubrirLibro(); tickSellos(); tickColecciones();
   for (const p of floraViva()) {
     if (Math.hypot(p.x - r.x, p.y - r.y) > DS.DIST_VISTA) continue;

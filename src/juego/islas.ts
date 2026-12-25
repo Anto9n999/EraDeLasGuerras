@@ -103,7 +103,7 @@ export function vencer(e: EstadoIslas, clave: string, ahora: number): Resultado 
   return { oro, texto: `¡${l.nombre} es tuya${primera ? ' por primera vez' : ' otra vez'}!${s ? ` Encuentras ${n} ${s.icono} ${s.nombre.toLowerCase()}.` : ''}`, saber, n, isla: l, primera, completa: true };
 }
 /** El Rey pisa una isla nueva: aviso de lo que hay. */
-export function pisar(e: EstadoIslas, x: number, y: number): string | null {
+export function pisar(e: EstadoIslas, x: number, y: number, puertoLibre?: (l: Isla) => string | null): string | null {
   if (x >= 0) return null;
   const q = islaCerca(x, y);
   if (!q || q.d > 1.1 || e.vistas.includes(q.isla.clave)) return null;
@@ -117,6 +117,7 @@ export function pisar(e: EstadoIslas, x: number, y: number): string | null {
     santuario: `${l.nombre}: un santuario arcano. Espectros guardan el altar.`,
     virgen: `${l.nombre}: tierra libre y tranquila. Puedes fundar aquí una colonia.`,
   };
+  const pl = puertoLibre?.(l); if (pl) return `${pl}: puerto libre de ${l.nombre}. No se puede colonizar; para comerciar, acércate en barco y pulsa E.`;
   const pu = l.pueblo ? ` Hay ${PUEBLOS[l.pueblo].texto}` : '';
   return `${txt[l.tipo]}${pu}${l.tipo !== 'virgen' || l.pueblo ? ` Peligro: ${t} de 4.` : ''}`;
 }

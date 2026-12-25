@@ -69,6 +69,7 @@ body .dlg > .caja > h2 { width: fit-content; max-width: 100%; box-sizing: border
 body .dlg > .caja > h2::after { display: none; }
 body .dlg > .caja > .lam-franja + h2 { margin-top: -14px; position: relative; z-index: 1; }
 body .dlg > .caja.harem:has(.sala-gente) > .lam-franja + h2 { margin-top: 0; } /* sin cabecera no sube: se cortaba */
+@media (max-height: 640px) { body .dlg > .caja > .lam-franja + h2 { margin-top: 0; } } /* v0.99.491: en pantallas bajas no hay franja: se cortaba el título */
 /* título de apartado: rombo de latón y raya doble */
 body .dlg > .caja h3 { padding: 0 0 5px 24px; border-bottom: 2px solid #b99c6c; box-shadow: 0 2px 0 #fdf6e0; background: url(./hud/rombo.png) no-repeat 0 2px / 18px 18px; image-rendering: pixelated; }
 /* pestañas de la izquierda: tablillas de madera; la elegida, roja */
