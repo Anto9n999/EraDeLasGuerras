@@ -139,7 +139,7 @@ def tocar(C, raiz, indice):
             if suelto:
                 if ins == 'gota': x = B.gota(v)
                 else: x = B.golpe(ins, v, min(9, dur if ins in ('vapor', 'mar_t', 'silbato_tren', 'citara_gs', 'citara_gb', 'trinquete') else 9 if ins in LARGOS else 1.7))
-                x = x*(C.peso.get(ins, 1)*(.1+.9*v**1.5)); k = min(len(x), int(.4*SR) if ins in ('mar_t', 'citara_gs', 'citara_gb') else 600); x = x.copy(); x[-k:] *= np.linspace(1, 0, k)[:, None]; ade = 0
+                x = x*(C.peso.get(ins, 1)*(.1+.9*v**1.5)); k = min(len(x), int(.4*SR) if ins in ('mar_t', 'citara_gs', 'citara_gb') else 600); x = x.copy(); x[-k:] *= np.linspace(1, 0, k)[:, None]; x[:44] *= np.linspace(0, 1, 44)[:, None]; ade = 0   # entrada de 1 ms: sin ella, chasquido digital
             else:
                 fz, _, at, cai, ade, *_ = ficha(ins); pul = ins in B.pul
                 if q.get('gr') is not None:
@@ -151,7 +151,7 @@ def tocar(C, raiz, indice):
                     x = B.nota2(ins, m, dur+cai, v, .05 if q.get('liga') else 0, q.get('viene')); co = corta(ins, B.J)
                     if co and (dur < .36 and not q.get('liga') or q.get('art') == 's') and q.get('art') != 'l':
                         y = B.nota2(co, m, max(.12, dur+.05), v); mz = 1 if dur < .13 or q.get('art') == 's' else .6; k = min(len(x), len(y)); x = x*(1-mz*.75); x = x.copy(); x[:k] += y[:k]*mz; ade *= .4
-                n = len(x); tt = np.arange(n)/SR; e = np.ones(n) if pul else np.minimum(1, tt/(at*(1.4 if q.get('liga') else 1))); e = np.where(tt < dur, e, e*np.exp(-4.6*(tt-dur)/cai)); k = min(n, 500); e[-k:] *= np.linspace(1, 0, k)
+                n = len(x); tt = np.arange(n)/SR; e = np.ones(n) if pul else np.minimum(1, tt/(at*(1.4 if q.get('liga') else 1))); e = np.where(tt < dur, e, e*np.exp(-4.6*(tt-dur)/cai)); k = min(n, 500); e[-k:] *= np.linspace(1, 0, k); e[:44] = e[:44]*np.linspace(0, 1, min(44, n))
                 if not pul and dur > .6: e *= .82+.24*np.sin(np.pi*np.clip(tt/dur, 0, 1)**.75)
                 if v < .8 and pa == 'mel' and n > 2000: x = x*(1-.5*(.8-v))+pasa(x, 2000, False, 1)*.5*(.8-v)
                 x = x*e[:, None]*fz*(.1+.9*v**1.35)*(1+g.normal(0, .03))

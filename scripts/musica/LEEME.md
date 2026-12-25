@@ -18,7 +18,7 @@ vapor y engranajes, y que el máximo de música sea propia. Las `cancion-*` NO u
 4. **Revisar** sin sonido: `python3 cantar.py revisa` (tónicas en su sitio, saltos, registro, notas fuera del acorde, choques, huecos). Letra con notas: `cantar.py letra clave`.
 5. **Tocar**: clonar VSCO 2 CE (rama principal, sin historial), `python3 banco.py VSCO indice.json` (una vez, 30 s) y `python3 cantar.py toca VSCO indice.json CARPETA clave` (1-3 min).
    Solo hace falta numpy; `ffmpeg` para medir y pasar a mp3.
-6. **Medir**, porque no se puede oír: `medir.py sonido`, `equilibrio` (la melodía debe quedar por encima de todo lo demás en casi todas las secciones), `parecido`, `dibujo`.
+6. **Medir**, porque no se puede oír: `medir.py sonido`, `equilibrio` (la melodía debe quedar por encima de todo lo demás en casi todas las secciones), `parecido`, `chasquidos`, `dibujo`.
 7. **Publicar**: `python3 cantar.py mp3 CARPETA ../../public/musica clave`; apuntar lo que diga en `FUERTE` y `TONO`, ponerla en su momento (`CALMA_ERA`, `BATALLA`, `MAR`, `FIESTA`, `ESCENAS`) y en `SALA`.
 - Si una pieza cambia de tono a mitad, apuntarlo en `cambia` (DATOS) y en `TRAMOS_TONO` de `src/juego/musica.ts`: las notas de los menús lo siguen.
 - Máquinas (síntesis en `orquesta.py`): `piston` (bombo), `escape`/`escape_l` (platos y caja), `engrane_a`/`engrane_b` (semicorcheas), `muelle`, `vapor`; afinadas: `tubo`, `yunquet`, `caliope`.
