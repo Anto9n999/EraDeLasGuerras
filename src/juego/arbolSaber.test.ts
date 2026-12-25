@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { segundosHasta } from './economia';
 import { DEFU } from './combate';
 import * as AS from './arbolSaber';
 import { DEF, ORDEN_ED, REQUISITO, motivoNoEdificio, type Economia } from './economia';
@@ -54,7 +55,7 @@ describe('Árbol del Saber', () => {
     const mal: string[] = [];
     for (const [id, k] of Object.entries(AS.HITO_DE)) for (const e of REQUISITO[id.slice(3) as 'casa']?.ed ?? []) if ((AS.HITO_DE['ed:' + e] ?? -1) > k) mal.push(`${id} (${k}) pide ${e} (${AS.HITO_DE['ed:' + e]})`);
     expect(mal).toEqual([]);
-    expect(AS.HITOS[AS.HITO_DE['ed:cuartel']].pob).toBeLessThanOrEqual(12); // antes de la primera horda
+    expect(segundosHasta(AS.HITOS[AS.HITO_DE['ed:cuartel']].pob)).toBeLessThan(13 * 60); // antes de la primera horda (v0.99.494: en minutos, que es lo que importa)
   });
   it('v0.99.380: una partida con los hitos viejos conserva sus edificios y sus puntos', () => {
     const s = AS.nuevo(); delete s.vh; s.hitos = 3; s.pd = 7; s.ap.push('ed:plataforma_secuoya');
@@ -109,9 +110,9 @@ describe('Árbol del Saber', () => {
   it('v0.99.413: las ramas no cuestan y los sectores se abren cuando sirven', () => {
     const s = AS.nuevo(), c = { era: 1 }; s.pd = 50;
     for (const n of AS.NODOS_S) if (n.tipo === 'grupo') expect(n.coste, n.id).toBe(0);
-    expect(AS.motivoNo(s, 'tr:lancero', c)).toMatch(/10 habitantes/); expect(AS.sabido(s, 'sec:ejercito')).toBe(false); expect(AS.sabido(s, 'sec:rey')).toBe(true);
-    AS.alcanzarHitos(s, 10, 1); expect(AS.motivoNo(s, 'tr:lancero', c)).toBeNull(); expect(AS.aprender(s, 'tr:lancero', c)).toBe(true);
-    expect(AS.motivoNo(s, 'tec:doma', c)).toMatch(/30 habitantes/); expect(AS.sabido(s, 'sec:mar')).toBe(false);
+    expect(AS.motivoNo(s, 'tr:lancero', c)).toMatch(/14 habitantes/); expect(AS.sabido(s, 'sec:ejercito')).toBe(false); expect(AS.sabido(s, 'sec:rey')).toBe(true);
+    AS.alcanzarHitos(s, 14, 1); expect(AS.motivoNo(s, 'tr:lancero', c)).toBeNull(); expect(AS.aprender(s, 'tr:lancero', c)).toBe(true);
+    expect(AS.motivoNo(s, 'tec:doma', c)).toMatch(/34 habitantes/); expect(AS.sabido(s, 'sec:mar')).toBe(false);
     for (const k of Object.values(AS.LLAVE_SECTOR)) expect(AS.HITO_DE[k!], k).toBeGreaterThanOrEqual(0);
   });
   it('todas las eras tienen bastante que aprender (sin contar piezas sueltas del Rey)', () => {
@@ -121,9 +122,9 @@ describe('Árbol del Saber', () => {
     for (const n of AS.NODOS_S) expect(n.desc ?? '', n.id).not.toMatch(/\d\.\d/);
   });
   it('el próximo hito no anuncia un edificio que el tutorial ya ha abierto', () => {
-    const s = AS.nuevo(); AS.alcanzarHitos(s, 8, 1); expect(AS.siguienteHito(s)!.eds).toContain('ed:cuartel');
+    const s = AS.nuevo(); AS.alcanzarHitos(s, 9, 1); expect(AS.siguienteHito(s)!.eds).toContain('ed:cuartel');
     s.ap.push('ed:cuartel'); expect(AS.siguienteHito(s)!.eds).toContain('ed:almacen');
-    AS.alcanzarHitos(s, 12, 1); expect(AS.siguienteHito(s)!.eds).toContain('ed:almacen'); // el hito se sigue cobrando igual
+    AS.alcanzarHitos(s, 14, 1); expect(AS.siguienteHito(s)!.eds).toContain('ed:almacen'); // el hito se sigue cobrando igual
   });
   it('lo que baja no lleva un «+» delante', () => {
     expect(AS.NODO_S['rs:defensa:2'].desc).toBe('Recibe menos daño (1,2 % menos de daño con este nivel; 2,4 % menos de daño en total).');

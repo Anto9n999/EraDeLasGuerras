@@ -136,3 +136,24 @@ describe('v0.99.344: ánimo según la vivienda', () => {
     expect(E.animoVivienda(e)).toBe(12);
   });
 });
+
+/** v0.99.494 (H006): el usuario pidió un poco más de gente en el primer rato. La curva de antes, para comparar */
+describe('más vecinos en la primera media hora', () => {
+  const antes = (p: number) => Math.min(118, 17 + 101 * Math.exp((20 - p) / 130));
+  const enMin = (f: (p: number) => number, m: number) => { let p = 4, s = 0; while ((s += f(p)) <= m * 60) p++; return p; };
+  it('entre un cuarto y la mitad más del minuto 5 al 30, y lo mismo que antes desde los 60 vecinos', () => {
+    for (const m of [5, 10, 15, 20, 25, 30]) { const x = enMin(E.ritmoLlegada, m) / enMin(antes, m); expect(x, `min ${m}`).toBeGreaterThanOrEqual(1.25); expect(x, `min ${m}`).toBeLessThanOrEqual(1.5); }
+    expect(enMin(E.ritmoLlegada, 45) / enMin(antes, 45)).toBeLessThan(1.16); expect(enMin(E.ritmoLlegada, 60) / enMin(antes, 60)).toBeLessThan(1.1);
+    let s = 0; for (let p = 4; p < 60; p++) s += antes(p); expect(Math.abs(E.segundosHasta(60) - s)).toBeLessThan(20);
+    for (const p of [60, 80, 200, 640]) expect(E.ritmoLlegada(p)).toBeCloseTo(antes(p), 6);
+  });
+  it('sin saltos bruscos: de un vecino al siguiente cambia menos de 6 segundos', () => {
+    for (let p = 5; p < 120; p++) expect(Math.abs(E.ritmoLlegada(p) - E.ritmoLlegada(p - 1)), `${p}`).toBeLessThan(6);
+  });
+  it('con una granja y casas, media hora de juego no deja sin comida ni con descontento', () => {
+    const eco = E.nuevaEconomia(), c = ciudad(); ed(eco, 'granja', 0.8); ed(eco, 'aserradero', 0.8); ed(eco, 'casa');
+    let comida = 1e9, animo = 100;
+    for (let t = 1; t <= 1800; t++) { E.simular(eco, c, 1); if (t % 10 === 0 && E.vivienda(eco, c) - eco.poblacion < 3) ed(eco, 'casa'); comida = Math.min(comida, eco.rec.comida); if (t > 60) animo = Math.min(animo, E.felicidad(eco)); }
+    expect(eco.poblacion).toBeGreaterThanOrEqual(24); expect(comida).toBeGreaterThan(100); expect(animo).toBeGreaterThan(65);
+  });
+});

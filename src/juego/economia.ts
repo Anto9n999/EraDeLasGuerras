@@ -420,12 +420,16 @@ export const animoLlegada = (animo: number) => 1.25 - 0.5 * animo / 100;
 /** v0.99.458 (D004): desde la Era del Hierro los soldados cobran y los servicios se mantienen (oro por minuto) */
 export const DE_SERVICIO = new Set<TipoEd>(['bomberos', 'comisaria', 'hospital', 'herbolario', 'cuerpo_guardia', 'escuela', 'biblioteca', 'ayuntamiento', 'teatro']);
 export function gastosOro(e: Economia) { const era = eraDe(e); if (era < 2) return 0; let n = 0; for (const b of e.edificios) if (activo(b) && DE_SERVICIO.has(b.tipo)) n++; return era * (n + 0.5 * (e.soldados ?? 0)); }
-export const ritmoLlegada = (pob: number) => Math.min(118, 17 + 101 * Math.exp((20 - pob) / 130));
+/** v0.99.494 (H006, pedido del usuario): UN POCO MÁS DE GENTE EN LA PRIMERA MEDIA HORA, para que haya brazos y qué construir. Los primeros llegan 46 s antes; esos
+ *  minutos se devuelven entre los 24 y los 60 vecinos, así que con 60 se está en el mismo minuto que antes. Los hitos de hasta 59 se movieron para seguir llegando a su hora. */
+export const primerRato = (pob: number) => (pob <= 12 ? -46 : pob < 28 ? -46 + 77.6 * (pob - 12) / 16 : pob < 60 ? 31.6 * (60 - pob) / 32 : 0);
+const llegadaBase = (pob: number) => Math.min(118, 17 + 101 * Math.exp((20 - pob) / 130));
+export const ritmoLlegada = (pob: number) => llegadaBase(pob) + primerRato(pob);
 const segundosPob = [0, 0, 0, 0, 0];
 /** segundos que tarda una ciudad que no se para en llegar a esos vecinos */
 export function segundosHasta(pob: number) { const n = Math.max(4, Math.floor(pob)); for (let p = segundosPob.length; p <= n; p++) segundosPob.push(segundosPob[p - 1] + ritmoLlegada(p - 1)); return segundosPob[n]; }
 /** v0.99.460 (D005): lo que tarda en llegar el siguiente vecino; los soldados cuentan, así que tener ejército no frena la ciudad */
-export const esperaVecino = (e: Economia) => ritmoLlegada(e.poblacion + Math.min(e.poblacion, e.soldados ?? 0));
+export const esperaVecino = (e: Economia) => ritmoLlegada(e.poblacion) * llegadaBase(e.poblacion + Math.min(e.poblacion, e.soldados ?? 0)) / llegadaBase(e.poblacion);
 export function nuevaEconomia(): Economia {
   return { rec: { comida: 200, madera: 350, piedra: 200, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
 }

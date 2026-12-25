@@ -40,10 +40,11 @@ Otros apuntes vigentes: `PREGUNTAS.md` (dudas para el usuario), `HISTORIAS.md` (
 
 
 ## Decisiones ya tomadas (no volver a preguntar)
+- (25-12-2026) **En el primer rato, un poco más de población** (pedido del usuario): `primerRato` en `economia.ts`, un 25-40 % más de vecinos del minuto 5 al 30; desde los 60 vecinos, igual que antes. Los hitos de hasta 51 vecinos subieron unos pocos para seguir abriéndose a su minuto.
 - (25-12-2026) **Las tropas caídas se pierden:** nada de heridos que vuelven. Gestionar la población es parte de la gracia; perder tropas por negligencia debe costar poder.
 - (25-12-2026) **Las 7 canciones en latín (0.99.471) se quedan** en el juego definitivo; las siguientes, subiendo el nivel.
 - (25-12-2026) **Morir sin esposa NI hijos = fin de la partida, definitivo** (también al recargar), sin plazo de gracia. Por eso el principio es fácil, pero siempre debe sentirse que hay que sobrevivir: `src/juego/supervivencia.ts`
-  (mitad de daño sin familia hasta 20 vecinos y entero a los 60, último aliento cada 10 min, boda desde 25 vecinos, y en el luto de la única esposa el nuevo Rey vuelve a no tener respaldo). Solo no se pierde en el tutorial y en Tranquilo.
+  (mitad de daño sin familia hasta 25 vecinos y entero a los 55, último aliento cada 10 min, boda desde 25 vecinos, y en el luto de la única esposa el nuevo Rey vuelve a no tener respaldo). Solo no se pierde en el tutorial y en Tranquilo.
 - (25-12-2026) **Música:** las `era-*` se quedan; las nuevas, cuantas más propias mejor, con más carácter y distintas entre sí: primero se escribe una canción con letra y luego se traduce a música (`scripts/musica/canciones/`). Letras en latín (el idioma) cuando quede bien, varios estilos que encajen con el juego y algunas con vapor, metal y engranajes (pedidos del 25-12).
 - (24-12-2026) **«Mejorar el juego» o «arreglarlo» = arreglar lo apuntado en `apuntes/fallos/`** (primero 00_USUARIO.md; al hacer uno, marcarlo HECHO con su versión). Respuestas del usuario: ampliar también el terreno construible del castillo; vecinos más lentos; con Puerto se zarpa también desde los ríos; piedras que el Rey pueda picar; todo árbol que se vea se debe poder talar.
 - (23-12-2026) Los SOLDADOS NO CUENTAN para desbloquear (respuesta del usuario): los hitos miran solo a los vecinos (`eco.poblacion`). Entrenar resta vecinos y puede retrasar el siguiente hito, pero nunca cierra uno ya alcanzado. No cambiarlo.

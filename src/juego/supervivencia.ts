@@ -17,7 +17,7 @@ export type Final = 'hereda' | 'fin' | 'recupera';
 export const alMorir = (respaldo: boolean, conFin: boolean, tutorial: boolean): Final => (respaldo ? 'hereda' : tutorial || !conFin ? 'recupera' : 'fin');
 
 /** Con pocos vecinos y sin respaldo, al Rey le hacen la mitad de daño; sube poco a poco hasta el daño entero. `popMax`: récord de vecinos (perder gente no lo ablanda). */
-export const POP_BLANDO = 20, POP_ENTERO = 60, DANO_INICIAL = 0.5;
+export const POP_BLANDO = 25, POP_ENTERO = 55, DANO_INICIAL = 0.5;
 export const multDano = (popMax: number, respaldo: boolean) => (respaldo ? 1 : Math.min(1, DANO_INICIAL + (1 - DANO_INICIAL) * Math.max(0, (popMax - POP_BLANDO) / (POP_ENTERO - POP_BLANDO))));
 
 /** El daño baja al momento, pero solo sube la mitad cada diez minutos: casarse no lo hace de golpe un 60 % más frágil. */

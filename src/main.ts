@@ -10199,12 +10199,12 @@ function estratos() {
     else if (b.tipo === 'bloque_pisos') peso.obreros += 5 * b.nivel; else if (b.tipo === 'mansion') peso.ricos += 2 * b.nivel;
   }
   const tot = peso.ricos + peso.media + peso.obreros || 1; for (const k of ES.ESTRATOS) peso[k] /= tot;
-  if (eco.poblacion < 20) peso.obreros = Math.min(peso.obreros, 0.2); // una aldea no hace huelgas
+  if (eco.poblacion < 25) peso.obreros = Math.min(peso.obreros, 0.2); // una aldea no hace huelgas
   const luj = estado.emerg.luj.stock, pres = EM.SERVICIOS.map((sv) => EM.presu(eco, sv));
   const conS = EM.SERVICIOS.filter((sv) => EM.edificiosDe(eco, sv).length);
   const foto: ES.Foto = {
     felicidad: E.felicidad(eco), lujos: (['vino', 'seda', 'joyas'] as const).filter((l) => luj[l] > 0).length, conciencia: estado.conciencia.valor,
-    paro: eco.poblacion >= 15 ? E.libres(eco) / HOG.adultos(eco) : 0, hambre: eco.rec.comida <= 0, infantil: !!estado.sociedad.infantil, esclavos: estado.emerg.coa.esclavos, // paro: al principio todos buscan trabajo y no cuenta
+    paro: eco.poblacion >= 20 ? E.libres(eco) / HOG.adultos(eco) : 0, hambre: eco.rec.comida <= 0, infantil: !!estado.sociedad.infantil, esclavos: estado.emerg.coa.esclavos, // paro: al principio todos buscan trabajo y no cuenta
     servicios: conS.length ? conS.reduce((a, sv) => a + EM.atendidas(eco, sv), 0) / 3 : 0, presuMedio: pres.reduce((a, b) => a + b, 0) / pres.length,
     vocacion: estado.vocacion.actual, mansiones: eco.edificios.filter((b) => (b.tipo === 'mansion' || (b.tipo === 'casa' && CF.categoria(b) >= 3)) && E.activo(b)).length,
   };

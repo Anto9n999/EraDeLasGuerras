@@ -37,7 +37,7 @@ const primerHito = (era: number) => HITOS.find((h) => h.era === era)!;
 /** Una partida corriente con esa población, para saber cuándo aparece cada menú (estimado: un edificio cada 4 vecinos, un soldado cada 4 desde el cuartel; el Rey sube de nivel con la primera horda). */
 function partidaTipica(pob: number): Progreso {
   const hitos = HITOS.filter((h) => h.pob <= pob).length, cu = HITOS[hitoDe('cuartel')].pob, era = HITOS[Math.max(0, hitos - 1)].era, ed = Math.floor(pob / 4);
-  return { ciudad: true, nivelCiudad: 1, edificios: ed, casas: Math.floor(ed / 2), poblacion: pob, era, nivelRey: minutosDe(pob) >= RIT.hordas.min + 5 ? 2 : 1, soldados: Math.max(0, Math.floor((pob - cu) / 3)), imperiosVistos: 0, items: 0, enLinea: false, minerales: 0, hitos, minutos: minutosDe(pob), damas: 0, dioses: 0, fama: 0 };
+  return { ciudad: true, nivelCiudad: 1, edificios: ed, casas: Math.floor(ed / 2), poblacion: pob, era, nivelRey: minutosDe(pob) >= RIT.hordas.min + 5 ? 2 : 1, soldados: Math.max(0, Math.floor((pob - cu) / 4)), imperiosVistos: 0, items: 0, enLinea: false, minerales: 0, hitos, minutos: minutosDe(pob), damas: 0, dioses: 0, fama: 0 };
 }
 
 const TODO: Novedad[] = [], SUELTAS: Novedad[] = [];

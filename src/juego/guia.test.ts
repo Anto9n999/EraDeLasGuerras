@@ -27,7 +27,7 @@ describe('guía de primeros pasos', () => {
 });
 
 describe('la guía llega hasta el final (v0.99.494, H502)', () => {
-  const minuto: Record<string, number> = { era2: 43, era3: 179, era4: 394, era5: 640, boda: PB.VECINOS_BODA }; // vecinos de cada hito, que se pasan a minutos
+  const minuto: Record<string, number> = { era2: 44, era3: 179, era4: 394, era5: 640, boda: PB.VECINOS_BODA }; // vecinos de cada hito, que se pasan a minutos
   const min = (id: string) => { const ed = PD.EDIFICIO_DE[id], h = /^era/.test(id) || !ed ? undefined : AS.HITOS[AS.HITO_DE['ed:' + ed]], pob = minuto[id] ?? h?.pob; return pob === undefined ? undefined : E.segundosHasta(pob) / 60; };
   it('ningún objetivo se queda esperando más de 45 minutos sin otra cosa que hacer', () => {
     let antes = 0, sueltos = 0;

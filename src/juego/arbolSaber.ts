@@ -256,12 +256,12 @@ export interface Hito { pob: number; nombre: string; era: number; eds: string[] 
  *  La forma se mira con `forma()` de lineaTiempo.ts, y su test avisa si un rato trae demasiado o demasiado poco. */
 const LISTA_HITOS: [number, string, string][][] = [
   [ // principio alargado: en la primera media hora, casi solo lo que pide el tutorial; almejas, ganado, fe y domador pasan al Hierro
-    [5, 'Primeras chozas', 'aserradero'], [7, 'Campamento', 'cantera'], [10, 'Campamento en guardia', 'cuartel'], [16, 'Caserío', 'almacen'],
-    [20, 'Campamento cercado', 'torre farola'], [22, 'Caserío con plaza', 'plaza'], [23, 'Caserío de pescadores', 'pesqueria'], [26, 'Caserío con mercado', 'mercado'],
-    [28, 'Aldea', 'despensa'], [30, 'Aldea de criadores', 'criadero'], [33, 'Aldea grande', 'establo corral'], [37, 'Aldea bien guardada', 'foso trampa'],
+    [5, 'Primeras chozas', 'aserradero'], [9, 'Campamento', 'cantera'], [14, 'Campamento en guardia', 'cuartel'], [21, 'Caserío', 'almacen'],
+    [25, 'Campamento cercado', 'torre farola'], [27, 'Caserío con plaza', 'plaza'], [28, 'Caserío de pescadores', 'pesqueria'], [30, 'Caserío con mercado', 'mercado'],
+    [32, 'Aldea', 'despensa'], [34, 'Aldea de criadores', 'criadero'], [36, 'Aldea grande', 'establo corral'], [39, 'Aldea bien guardada', 'foso trampa'],
   ],
   [
-    [43, 'Pueblo', 'mina fuente'], [50, 'Pueblo de los sabios', 'biblioteca bomberos herreria'], [56, 'Pueblo devoto', 'oratorio herbolario'], [59, 'Pueblo alegre', 'taberna cuerpo_guardia'],
+    [44, 'Pueblo', 'mina fuente'], [51, 'Pueblo de los sabios', 'biblioteca bomberos herreria'], [56, 'Pueblo devoto', 'oratorio herbolario'], [59, 'Pueblo alegre', 'taberna cuerpo_guardia'],
     [62, 'Pueblo de ganaderos', 'ganaderia molino campo_tiro'], [69, 'Pueblo de artesanos', 'lavadero escuela puesto'], [74, 'Villa', 'comisaria hospital templo'], [80, 'Villa con historia', 'cementerio parque posada'],
     [86, 'Villa amurallada', 'muralla ballesta dique'], [91, 'Villa de los pescadores', 'almejero mejillonera ahumadero'], [96, 'Villa de los domadores', 'domador refugio'], [99, 'Villa caritativa', 'vertedero hospicio orfanato'],
     [106, 'Villa próspera', 'fundicion telar bodega'], [111, 'Villa mercante', 'cochera laboratorio ayuntamiento'], [118, 'Burgo', 'embajada puerta_ciudad calabozo'], [125, 'Burgo devoto', 'capilla ermita monasterio'],
