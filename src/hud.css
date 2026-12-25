@@ -676,3 +676,6 @@ body.ci #guia > .cab > .bal-av { flex: none; white-space: nowrap; }
 #hud-rpg.dia .hr-mont button em { position: absolute; left: 0; right: 0; bottom: 1px; font: 400 10px/1 var(--f-texto); color: #3a2014; text-align: center; white-space: nowrap; } #hud-rpg.dia .hr-mont button kbd { position: absolute; top: -7px; right: -5px; padding: 0 4px; font: 700 10px/13px system-ui, sans-serif; color: #fff4dc; background: #8a3a1e; border: 1px solid #fff4dc; }
 @media (max-width: 900px) { #hud-rpg.dia .mo-barras { width: 78px; } }
 @media (max-width: 760px) and (orientation: portrait) { #hud-rpg.dia .hr-mont { bottom: calc(100% + 102px); transform: scale(1.35); transform-origin: left bottom; } }
+/* v0.99.481: llevando al Rey, la tarjeta de hito es solo una cinta con el título: no tapa el combate (entera, al volver a la ciudad) */
+body.ci:not(.m-aerea) #carta-hito { min-width: 0; padding: 0; border: 0; border-image: none; box-shadow: none; pointer-events: none; } body.ci:not(.m-aerea) #carta-hito > :not(.ch-cab) { display: none; }
+body.ci:not(.m-aerea) #carta-hito .ch-cab { margin: 0; padding: 3px 12px 5px; } body.ci:not(.m-aerea) #carta-hito h3 { font-size: 16px; }
