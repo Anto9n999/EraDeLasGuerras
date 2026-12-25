@@ -680,3 +680,8 @@ body.ci #guia > .cab > .bal-av { flex: none; white-space: nowrap; }
 /* v0.99.481: llevando al Rey, la tarjeta de hito es solo una cinta con el título: no tapa el combate (entera, al volver a la ciudad) */
 body.ci:not(.m-aerea) #carta-hito { min-width: 0; padding: 0; border: 0; border-image: none; box-shadow: none; pointer-events: none; } body.ci:not(.m-aerea) #carta-hito > :not(.ch-cab) { display: none; }
 body.ci:not(.m-aerea) #carta-hito .ch-cab { margin: 0; padding: 3px 12px 5px; } body.ci:not(.m-aerea) #carta-hito h3 { font-size: 16px; }
+/* v0.99.482: la barra de calles y murallas (y la de campos), con los mismos botones que el resto */
+body.ci #barra-trazo .bt, body.ci #barra-campos .bt { min-height: 34px; padding: 1px 8px 4px; border: 6px solid transparent; border-image: url(./hud/boton.png) 5 fill / 10px; border-radius: 0; background: none; box-shadow: none; color: #3a2416; image-rendering: pixelated; }
+body.ci #barra-trazo .bt:hover, body.ci #barra-campos .bt:hover { background: none; filter: brightness(1.07); }
+body.ci #barra-trazo .bt.activo, body.ci #barra-trazo #bt-salir, body.ci #barra-trazo #bt-quitar.activo { border-image-source: url(./hud/boton_rojo.png); background: none; color: #fff3d2; text-shadow: 0 1px 0 #4a130c; }
+body.ci #barra-trazo #bt-poner.activo, body.ci #barra-trazo .bt.ok, body.ci #barra-campos .bt.ok { border-image-source: url(./hud/boton_lat.png); background: none; color: #2a1a11; text-shadow: none; }
