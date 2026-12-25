@@ -19767,7 +19767,7 @@ function textoMarYPozo(): string {
   const r = estado.rey;
   if (M.enSubt(r.x, r.y) && TOPO.vivo(estado.z5.topo) && !TOPO.enTregua(estado.z5.treguaTopo, RLJ.ahora())) {
     const p = plazasTopo().find((q) => !TOPO.conquistada(estado.z5.topo, q.clave) && Math.hypot(q.x - r.x, q.y - r.y) < TOPO.radio(q) + 10);
-    if (p) return tributoPedido && RLJ.ahora() - tributoPedido <= 6000 ? 'Pagar el tributo a los topos (E)' : 'Hablar con el heraldo de los topos (E)';
+    if (p) { const c = TOPO.costeTributo(estado.z5.topo, plazasTopo().length), k = SG.tributoTopo(estado.sagas); return tributoPedido && RLJ.ahora() - tributoPedido <= 6000 ? `Pagar el tributo: ${Math.round(c.oro * k)} oro y ${Math.round(c.hierro * k)} hierro (E)` : 'Hablar con el heraldo de los topos (E)'; }
   }
   const l = puertoCerca(); if (l) return `Entrar en ${PL.nombrePuerto(l)} (E)`;
   if (estado.mil.navegando) {
