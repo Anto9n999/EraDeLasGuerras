@@ -60,7 +60,7 @@ export function tick(f: Familias, dt: number, pob: number, felicidad: number, ca
     if (v.length < Math.min(MAX_VECINOS, pob)) for (const m of v) if (m.sexo === 'f' && m.pareja && m.edad >= 18 && m.edad <= 42 && azar() < 0.18 + (felicidad > 60 ? 0.1 : 0)) {
       const pa = porId(f, m.pareja); if (!pa || !pa.vivo) continue;
       const h = nueva(f, azar() < 0.5 ? 'm' : 'f', 0, pa.familia, azar, { padres: [pa.id, m.id], realeza: m.realeza || pa.realeza });
-      const t = `👶 Nace ${h.nombre} ${h.familia}, ${h.sexo === 'f' ? 'hija' : 'hijo'} de ${pa.nombre} ${/^H?[IÍ]/i.test(m.nombre) ? 'e' : 'y'} ${m.nombre}${h.realeza ? ' — ¡un heredero para el reino!' : ''}.`; apunta(f, t); r.avisos.push(t); r.animo += h.realeza ? 2 : 0;
+      const t = `👶 Nace ${h.nombre} ${h.familia}, ${h.sexo === 'f' ? 'hija' : 'hijo'} de ${pa.nombre} ${/^H?[IÍ]/i.test(m.nombre) ? 'e' : 'y'} ${m.nombre}${h.realeza ? ' — ¡un heredero para el reino!' : '.'}`; apunta(f, t); r.avisos.push(t); r.animo += h.realeza ? 2 : 0;
     }
     // la dinastía: cuando hay castillo y suficiente gente, el Rey se casa
     if (castillo && pob >= 30 && !f.gente.some((p) => p.realeza) ) {

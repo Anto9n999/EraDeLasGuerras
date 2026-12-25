@@ -211,3 +211,5 @@ export const TEXTO_BODA = [
   '«Azuria se hundió bajo la tierra hace mil años. Los topos excavaron hasta sus ruinas, robaron nuestros cristales… y a mí. Me tenían encerrada para que les abriera las cámaras que solo abre la sangre real. Por eso la piel azul: es la marca de mi linaje.»',
   '«Tú bajaste, venciste a su emperador y cumpliste cada capricho. Ahora Azuria vuelve a tener un rey. Y yo, un hogar.»',
 ].join('\n\n');
+/** E115: quién ha estropeado la cita va delante: al final del aviso largo se recortaba y no se sabía qué quitar. */
+export const textoIntruso = (quien: string) => `Aelira se para en seco: «Te dije a solas.» Cerca hay alguien más: ${quien}. Vuelve a invitarla.`;

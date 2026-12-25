@@ -14376,7 +14376,7 @@ function moverCita(dt: number) {
   const herida = estado.mil.unidades.some((u) => u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - citaComp!.x, u.y - citaComp!.y) < (C.DEFU[u.tipo]?.alcance ?? 1) + 0.6) || estado.mil.rey.muerto > 0;
   const fin = PAR.tickCita(e, dt, dentro, !!intr, herida);
   if (fin === 'hecha') { A.sonar('victoria', 1); JG.confeti(r.x, r.y - 2, 120); JG.flotar(r.x, r.y - 3, '♥', '#ff9ad0', true); avisar('Aelira se ríe por primera vez desde que la conoces. «Ha sido… perfecto.» Capricho cumplido: el paseo a solas.', 'bien'); citaComp = null; firmaPanel = ''; guardar(); return; }
-  if (fin) { A.sonar('clic', 0.7); avisar(PAR.MOTIVO_FIN[fin] + (fin === 'intruso' && intr ? ` (cerca: ${intr})` : ''), 'mal'); citaComp = null; firmaPanel = ''; guardar(); return; }
+  if (fin) { A.sonar('clic', 0.7); avisar(fin === 'intruso' && intr ? PAR.textoIntruso(intr) : PAR.MOTIVO_FIN[fin], 'mal'); citaComp = null; firmaPanel = ''; guardar(); return; }
   if (dentro && ahora > citaFrase) { citaFrase = ahora + 22; citaComp.texto = PAR.FRASES_CITA[Math.floor(Math.random() * PAR.FRASES_CITA.length)]; citaComp.hasta = ahora + AC.DURA; }
   if (!dentro && ahora > citaFrase) { citaFrase = ahora + 40; citaComp.texto = 'Vamos al glaciar rosa. Solos.'; citaComp.hasta = ahora + AC.DURA; }
 }
@@ -14438,7 +14438,7 @@ function panelArcana() {
     let extra = '';
     if (PAR.DE_ENTREGA.includes(cap)) {
       const rs = PAR.renglones(e, cap, c, Z5.MINERALES, nomMatPA, nomItemPA), no = PAR.puedeEntregar(e, cap, rs);
-      extra = `<br><small>${rs.map(([t, n, k]) => `${n >= k ? '✔' : '·'} ${esc(t)} ${Math.min(n, k)}/${k}`).join(' · ')}</small> <button class="mini ${no ? '' : 'primario'}" data-acc="entregar-pa" data-v="${cap}" ${no ? 'disabled' : ''}>Entregar</button>`;
+      extra = `<br><small>${rs.map(([t, n, k]) => `${n >= k ? '✔ ' : ''}${esc(t)} ${Math.min(n, k)}/${k}`).join(' · ')}</small> <button class="mini ${no ? '' : 'primario'}" data-acc="entregar-pa" data-v="${cap}" ${no ? 'disabled' : ''}>Entregar</button>`;
     }
     if (cap === 'montura') extra = `<br><small>Prado de los unicornios: ${rumboA(M.PRADO_UNI.x, M.PRADO_UNI.y)}.${e.alicornio && e.alicornio.hasta > RLJ.ahora() ? ` <b>¡El unicornio pegaso está en el prado ahora, ${rumboA(e.alicornio.x, e.alicornio.y)}!</b>` : ' Pasa tiempo allí: muy de vez en cuando baja uno.'}</small>`;
     if (cap === 'cita') extra = e.cita ? `<br><small>Aelira va contigo: llévala al Glaciar de cristal rosa (${rumboA(M.GLACIAR_ROSA.x, M.GLACIAR_ROSA.y)}) y pasead ${PAR.CITA_T} s solos. Llevas ${Math.floor(e.cita.t)} s.</small> <button class="mini" data-acc="cita-pa" data-v="no">Suspender la cita</button>`
