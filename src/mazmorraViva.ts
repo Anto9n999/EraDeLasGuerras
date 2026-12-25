@@ -102,7 +102,7 @@ export function golpePico(): { x: number; y: number } | null {
   let i = -1, d = 1.7; q.l.menas.forEach((n, k) => { if (!q.picadas.has(k) && dist(n, r) < d) { d = dist(n, r); i = k; } }); if (i < 0) return null; picarVeta(i); return aMundo(q.l.menas[i]);
 }
 function picarVeta(i: number) {
-  const q = v!, { cx } = q, n = q.l.menas[i], eq = cx.equipo(), mi = MI.MINERALES[n.mineral]; if (!MI.puedeMinar(eq, n.mineral)) return cx.avisar(`Necesitas ${MI.PICOS[mi.tier].nombre.toLowerCase()} (nivel ${mi.tier}) para picar ${mi.nombre.toLowerCase()}. Se hace en la Mochila (U).`, ''); q.minando = { i, t: 0, total: MI.tiempoMinado(n.mineral, MI.mejorPico(eq)) };
+  const q = v!, { cx } = q, n = q.l.menas[i], eq = cx.equipo(), mi = MI.MINERALES[n.mineral]; if (!MI.puedeMinar(eq, n.mineral)) return cx.avisar(`Necesitas ${MI.PICOS[mi.tier].nombre.toLowerCase()} (nivel ${mi.tier}) para picar ${mi.nombre.toLowerCase()}. Se hace en la Mochila (U).`, ''); q.minando = { i, t: 0, total: MI.tiempoMinado(n.mineral, MI.mejorPico(eq)) }; const p = aMundo(n); cx.picazo?.(p.x, p.y);
 }
 export function accion(): boolean { if (!v) return false; cerca()?.hacer(); return true; }
 
