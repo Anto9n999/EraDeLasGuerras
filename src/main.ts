@@ -15928,8 +15928,8 @@ function campHistoria(): C.Campamento[] {
 /** v0.99.119: enemistad desde casa: el enemigo de la historia asalta tu ciudad (llega por el lado de su reino). */
 let asaltoHis = false;
 function tickAsaltoHistoria() {
-  const k = estado.emerg.his;
-  if (!asaltoHis) HIS.asaltoPerdido(k); // se recargó la partida a mitad del asalto: vuelve a venir
+  const k = estado.emerg.his; if (ATQ.cargado.v) return; // recién cargado: aún no se ha recogido el ataque en marcha (E106)
+  if (!asaltoHis) HIS.asaltoPerdido(k); // las tropas del asalto ya no están: vuelve a venir
   const a = HIS.asaltoPendiente(k), ci = estado.ciudad;
   if (!a || !ci || hordaActiva || estado.final.asedio) return;
   const era = E.eraDe(estado.eco), m = a.mult * (1 + 0.3 * (era - 1)), l = lugarHistoria(a.imperio, 'capital'), ang = Math.atan2(l.y - ci.y, l.x - ci.x);
