@@ -737,7 +737,7 @@ function boceto(tam: number, cx: number, cy: number, crear: boolean): HTMLCanvas
   const k = verEst + '|' + tam + '|' + cx + '|' + cy, ya = bocetos.get(k); if (ya || !crear) return ya ?? null;
   const { c, ctx } = lienzo(N_BOCETO, N_BOCETO), img = ctx.createImageData(N_BOCETO, N_BOCETO), p = tam / N_BOCETO;
   for (let j = 0, o = 0; j < N_BOCETO; j++) for (let i = 0; i < N_BOCETO; i++, o += 4) { const m = M.muestra(Math.floor(cx * tam + (i + 0.5) * p), Math.floor(cy * tam + (j + 0.5) * p)), [r, g, b] = colorSuelo(m.tipo, m.nivel); img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255; }
-  ctx.putImageData(img, 0, 0); if (bocetos.size > 200) bocetos.clear(); bocetos.set(k, c); return c;
+  ctx.putImageData(img, 0, 0); if (bocetos.size > 1500) bocetos.delete(bocetos.keys().next().value!); bocetos.set(k, c); return c;
 }
 
 const CREAR = [null, crearContinente, crearRegion, crearComarca, crearDetalle];
@@ -863,7 +863,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   const x1 = Math.min(M.ANCHO / tam - 1, Math.floor((cam.x + cam.W / 2 / cam.s) / tam));
   const y0 = Math.max(Math.floor(M.Y_MIN / tam), Math.floor((cam.y - cam.H / 2 / cam.s) / tam));
   const y1 = Math.min(M.Y_MAX / tam - 1, Math.floor((cam.y + cam.H / 2 / cam.s) / tam));
-  const falta: [number, number, number][] = [], huecos = new Set<number>(), tBoc = performance.now(); let gasto = 0; // huecos: sin nada debajo (recién abierto el juego) ni tiempo para su boceto; esos se hacen aquí y enteros
+  const falta: [number, number, number][] = [], huecos = new Set<number>(), tBoc = performance.now(), /** de lejos, un boceto para cada 4 × 4 trozos */ jB = nivel <= NIVEL.REGION && nivel > NIVEL.CONTINENTE ? 4 : 1; let gasto = 0; // huecos: sin nada debajo (recién abierto el juego) ni tiempo para su boceto; esos se hacen aquí y enteros
   const pintar = (l: HTMLCanvasElement, ax: number, ay: number, t: number, sx0 = 0, sy0 = 0, sw = l.width, sh = l.height, wx = ax * t, wy = ay * t, ww = t, wh = t) => {
     const [sx, sy] = aPantalla(cam, wx, wy);
     const [ex, ey] = aPantalla(cam, wx + ww, wy + wh);
@@ -879,7 +879,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
       const d = Math.hypot((cx + 0.5) * tam - cam.x, (cy + 0.5) * tam - cam.y);
       falta.push([d, cx, cy]);
       const r = respaldo(nivel, cx, cy);
-      if (!r && !vista) { const t = performance.now(), b = boceto(tam, cx, cy, t - tBoc < 14); gasto += performance.now() - t; if (b) pintar(b, cx, cy, tam); else huecos.add(clave(cx, cy)); }
+      if (!r && !vista) { const t = performance.now(), b = boceto(tam * jB, Math.floor(cx / jB), Math.floor(cy / jB), t - tBoc < 14); gasto += performance.now() - t; const q = N_BOCETO / jB; if (b) pintar(b, 0, 0, 0, (cx - Math.floor(cx / jB) * jB) * q, (cy - Math.floor(cy / jB) * jB) * q, q, q, cx * tam, cy * tam, tam, tam); else huecos.add(clave(cx, cy)); }
       if (r) {
         // recortar del trozo grande solo la parte de este trozo
         const [l, ax, ay, T2] = r, k = l.width / T2;
