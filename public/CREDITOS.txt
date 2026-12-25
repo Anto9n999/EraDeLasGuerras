@@ -37,8 +37,9 @@ Música
   Zane Little Music — "Hush Hamlet". https://opengameart.org/content/hush-hamlet
 - Piezas propias del juego (era-*.mp3), compuestas con scripts/musica/componer.py y tocadas con grabaciones de Versilian Studios — "VSCO 2 Community Edition", CC0.
   https://github.com/sgossner/VSCO-2-CE
-- Canciones propias del juego (cancion-*.mp3): letra en latín, melodía y arreglo propios (scripts/musica/canciones). Instrumentos: las mismas grabaciones
-  de Versilian Studios, "VSCO 2 Community Edition", CC0; el laúd, el acordeón, el coro, el órgano de vapor y las máquinas son síntesis propia.
+- Canciones propias del juego (cancion-*.mp3): letra en latín, melodía y arreglo propios (scripts/musica/canciones). Instrumentos: las grabaciones
+  de Versilian Studios, "VSCO 2 Community Edition" y "Versilian Community Sample Library" (https://github.com/sgossner/VCSL), CC0; el laúd,
+  el acordeón, el coro, las voces que cantan la letra, el órgano de vapor y las máquinas son síntesis propia.
 
 Efectos (v0.99.128)
 - pwl — "Bell dings/chimes". CC0. https://opengameart.org/content/bell-dingschimes

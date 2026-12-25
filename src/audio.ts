@@ -279,7 +279,7 @@ const musica = new (class {
     }
   }
   /** semitonos que hay que mover las notas de los efectos para que vayan con la pieza que suena */
-  tono() { if (this.enSala) return pieza && !pieza.paused ? MU.TONO[nomPieza] ?? 0 : 0; return this.el && !this.el.paused && opciones.musica > 0 ? MU.TONO[this.nombre] ?? 0 : 0; }
+  tono() { if (this.enSala) return pieza && !pieza.paused ? MU.tonoEn(nomPieza, pieza.currentTime) : 0; return this.el && !this.el.paused && opciones.musica > 0 ? MU.tonoEn(this.nombre, this.el.currentTime) : 0; }
   estado() { return { nombre: this.nombre, suena: !!this.el && !this.el.paused, t: this.el?.currentTime ?? 0, volumen: this.el?.volume ?? 0, saliendo: this.saliendo?.volume ?? 0, silencio: this.silencio, modo: this.modo }; }
 })();
 // ---------------- sala de música de la portada: se elige qué pieza oír ----------------
