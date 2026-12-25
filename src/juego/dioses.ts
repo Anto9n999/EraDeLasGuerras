@@ -6,6 +6,9 @@
  *  ACTIVO (en tu Templo) y le enfadan ciertos hechos. Plan completo: apuntes/PANTEON.md. Lógica pura, sin DOM. */
 import type { Dogma } from './dogmas';
 import { IDS_DOGMAS } from './dogmas';
+import { NOMBRE_RECURSO, type Recurso } from './economia';
+import { ITEMS, type IdItem } from './flora';
+const nombreDe = (k: string) => (ITEMS[k as IdItem]?.nombre ?? NOMBRE_RECURSO[k as Recurso] ?? k).toLowerCase();
 
 export interface Bendicion { prod?: number; oro?: number; comida?: number; ataque?: number; animo?: number; consumo?: number }
 export type Ritual =
@@ -171,7 +174,7 @@ export function motivoNoRitual(p: Panteon, id: IdDios, c: CtxRitual): string | n
   const d = def(id), cu = p.dioses[id]; if (!cu) return 'Ese dios no está en tu panteón.';
   if (faltaRitual(p, id) > d.cada * 1800) return `Todavía no toca: faltan ${Math.ceil((faltaRitual(p, id) - d.cada * 1800) / 60)} min de juego para poder adelantarlo.`;
   if (!c.enTemplo) return 'El Rey tiene que estar en tu Templo.';
-  const r = d.ritual, falta = (need: Record<string, number>, have: Record<string, number>) => Object.entries(need).filter(([k, v]) => (have[k] ?? 0) < v).map(([k, v]) => `${v - Math.floor(have[k] ?? 0)} ${k.replace('_', ' ')}`);
+  const r = d.ritual, falta = (need: Record<string, number>, have: Record<string, number>) => Object.entries(need).filter(([k, v]) => (have[k] ?? 0) < v).map(([k, v]) => `${v - Math.floor(have[k] ?? 0)} ${nombreDe(k)}`);
   switch (r.t) {
     case 'ofrenda': case 'fiesta': { const f = falta(r.rec, c.rec); return f.length ? `Te falta: ${f.join(', ')}.` : null; }
     case 'objetos': { const f = falta(r.items, c.items); return f.length ? `Te falta en la mochila: ${f.join(', ')}.` : null; }
