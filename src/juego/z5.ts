@@ -127,6 +127,8 @@ export const MINERALES: MineralZ5[] = BIOMAS_Z5.flatMap((b, i) => b.minerales.ma
 export const mineral = (id: string) => MINERALES.find((m) => m.id === id);
 /** Valor de un amuleto según la rareza del mineral (porcentaje que sube la estadística). */
 export const BONO_AMULETO = [0, 2, 4, 7, 11, 16];
+/** nombre de cada estadística tal como se escribe en pantalla */
+export const NOMBRE_STAT: Record<Estadistica, string> = { ataque: 'ataque', defensa: 'defensa', vida: 'vida', velocidad: 'velocidad', produccion: 'producción', oro: 'oro', comida: 'comida', suerte: 'suerte' };
 export const MAX_AMULETOS = 6;
 export const COSTE_AMULETO = (m: MineralZ5) => ({ mineral: 3 + m.rareza, oro: 200 * m.rareza });
 export function fabricarAmuleto(z: EstadoZ5, id: string, oro: number): string | null {

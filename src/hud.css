@@ -606,3 +606,12 @@ body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .cont
 @media (max-width: 760px) { #ci-barra .ci-lista { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; } #ci-barra .ci-lista .ci-f { white-space: normal; line-height: 1.15; padding: 6px 4px; gap: 6px; } }
 @media (max-width: 560px) and (orientation: portrait) { #ci-barra:not(.rey):has(> :nth-child(15)) { grid-template-columns: repeat(6, minmax(0, 1fr)); > .ci-b.cambia { grid-column: auto; grid-row: auto; height: 46px; grid-template-rows: 24px auto; } > .ci-b.cambia img { width: 24px; height: 24px; } .ci-b { padding: 0; border-left-width: 2px; border-right-width: 2px; } .ci-b span { font-size: 11px; letter-spacing: -0.2px; text-overflow: clip; } } }
 @media (max-width: 760px), (max-height: 520px) { body:is(.colocando-ed, .colocando-castillo) #ci-barra:not(#x) { display: none; } }
+/* v0.99.463 (E090): móvil en vertical: la bola de vida y la segunda bola van encima de la barra, una en cada esquina; a los lados se salían de la pantalla */
+@media (max-width: 480px) {
+  body.m-rey #hud-rpg.dia { width: max-content; max-width: none; }
+  body.m-rey #hud-rpg.dia > .hr-orbe { position: absolute !important; bottom: calc(100% - 26px) !important; top: auto !important; margin: 0 !important; z-index: 3; }
+  body.m-rey #hud-rpg.dia > .hr-orbe.hr-vida { left: 4px !important; right: auto !important; }
+  /* el cinturón, encima de la barra a la derecha: dentro la ensanchaba otra vez; la placa del nombre le deja sitio */
+  body.m-rey #hud-rpg.dia #rpg-rapido:not(:empty) { position: absolute !important; right: 2px; bottom: calc(100% + 2px); margin: 0 !important; z-index: 6; } body.m-rey #hud-rpg.dia :is(.hr-acciones, .hr-slots) { position: static !important; }
+  body.m-rey #hud-rpg.dia .hr-centro:has(#rpg-rapido:not(:empty)) .hr-cab { left: 106px; transform: none; } body.m-rey #hud-rpg.dia .hr-centro:has(#rpg-rapido:not(:empty)) .hr-nom { max-width: 118px; overflow: hidden; }
+}

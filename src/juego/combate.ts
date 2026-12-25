@@ -705,21 +705,31 @@ export const rutasBuscadas = { n: 0 };
  * Mover hacia (tx, ty) rodeando acantilados: si hay línea recta libre se va directo; si no, se busca un camino
  * (por las escaleras) y se sigue, recalculándolo si el objetivo se mueve mucho o caduca.
  */
+/** E080: sitios a los que se acaba de ver que no se llega (tras una muralla cerrada): las tropas de al lado no repiten la búsqueda, que es carísima. */
+let sinPaso: { x: number; y: number; tx: number; ty: number; hasta: number }[] = [], relojRutas = 0;
+const SIN_PASO_S = 3, LEJOS = 200, TRAMO = 60;
+const noSeLlega = (x: number, y: number, tx: number, ty: number) => sinPaso.some((q) => q.hasta > relojRutas && Math.hypot(q.tx - tx, q.ty - ty) < 10 && Math.hypot(q.x - x, q.y - y) < 16);
 function moverConRuta(u: Unidad, tx: number, ty: number, vel: number, dt: number, pisable: Entorno['transitable'], vale = 0) {
-  if (Math.hypot(tx - u.x, ty - u.y) < 0.05) return false;
+  const lejos = Math.hypot(tx - u.x, ty - u.y);
+  if (lejos < 0.05) return false;
+  if (lejos > LEJOS) { tx = u.x + ((tx - u.x) / lejos) * TRAMO; ty = u.y + ((ty - u.y) / lejos) * TRAMO; } // E080: el Rey se ha ido muy lejos (barco, trineo, cueva): se busca solo el tramo siguiente, no un camino de miles de casillas
   if (lineaLibre(u.x, u.y, tx, ty, pisable)) { u.ruta = undefined; return mover(u, tx, ty, vel, dt, pisable); }
   if (vale && Math.hypot(tx - u.x, ty - u.y) < vale) { u.ruta = undefined; return false; } // C017: ya está al lado de su sitio (que le ha tocado dentro de un muro o tras una esquina): no busca camino
   const r = u.ruta;
   if (r) r.t -= dt;
-  if (!r || r.t <= 0 || Math.hypot(r.tx - tx, r.ty - ty) > 3 || (r.pts.length > 0 && r.i >= r.pts.length)) { // v0.99.457: sin camino (pts vacío) también espera sus 2 s; antes lo buscaba en cada fotograma y dejaba sin turno a los demás
+  if (!r || r.t <= 0 || (lejos <= LEJOS && Math.hypot(r.tx - tx, r.ty - ty) > 3) || (r.pts.length > 0 && r.i >= r.pts.length && !r.fallos)) { // v0.99.457: sin camino (pts vacío) también espera sus 2 s; antes lo buscaba en cada fotograma y dejaba sin turno a los demás
     if (presupuestoRutas <= 0) return mover(u, tx, ty, vel, dt, pisable);
+    if (noSeLlega(u.x, u.y, tx, ty)) { u.ruta = { tx, ty, pts: [], i: 0, t: 1 + Math.random(), fallos: Math.max(1, r?.fallos ?? 0) }; return mover(u, tx, ty, vel, dt, pisable); }
     presupuestoRutas--; rutasBuscadas.n++;
     const t0 = performance.now(); const pts = buscarRuta(u.x, u.y, tx, ty, pisable, topeDe(u.x, u.y, tx, ty)); // v0.99.457 (E061): tope según la distancia; con 5000 fijo no rodeaban un acantilado largo
     if ((topeRutas.gastado += performance.now() - t0) >= topeRutas.ms) presupuestoRutas = 0;
-    u.ruta = pts ? { tx, ty, pts, i: 0, t: 3 + Math.random() } : { tx, ty, pts: [], i: 0, t: Math.min(10, 2 * 2 ** (r?.fallos ?? 0)) + Math.random(), fallos: (r?.fallos ?? 0) + 1 }; // cada vez espera más: buscar sin éxito es lo más caro
+    // E080: si solo se puede llegar a medias (el enemigo está tras una muralla cerrada), y ese camino ya no acerca, también espera; antes lo buscaba otra vez en cada fotograma
+    const fin = pts?.at(-1), quedan = fin ? Math.hypot(fin[0] - tx, fin[1] - ty) : Infinity, entero = quedan < 1.5 || quedan < Math.hypot(u.x - tx, u.y - ty) - 4, n = r?.fallos ?? 0;
+    if (!entero) sinPaso.push({ x: u.x, y: u.y, tx, ty, hasta: relojRutas + SIN_PASO_S });
+    u.ruta = entero ? { tx, ty, pts: pts!, i: 0, t: (lejos > LEJOS ? 12 : 3) + Math.random() } : { tx, ty, pts: pts ?? [], i: 0, t: Math.min(pts ? 6 : 10, 2 * 2 ** n) + Math.random(), fallos: n + 1 }; // cada vez espera más: buscar sin éxito es lo más caro
   }
   const ru = u.ruta!;
-  if (!ru.pts.length) return mover(u, tx, ty, vel, dt, pisable);
+  if (ru.i >= ru.pts.length) return mover(u, tx, ty, vel, dt, pisable);
   const [px, py] = ru.pts[ru.i];
   if (Math.hypot(px - u.x, py - u.y) < 0.35) ru.i++;
   return mover(u, px, py, vel, dt, pisable);
@@ -786,7 +796,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   reduccionRey = env.reduccionRey ?? 1; defensaRey = env.defensaRey; golpeAlRey = env.golpeAlRey;
   resistRey = env.resistRey; espinasRey = env.espinasRey ?? 0;
   escuelasG = env.escuelas ?? escuelasG; arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
-  presupuestoRutas = 6; topeRutas.gastado = 0;
+  presupuestoRutas = 6; topeRutas.gastado = 0; relojRutas += dt; if (sinPaso.length && sinPaso[0].hasta <= relojRutas) sinPaso = sinPaso.filter((q) => q.hasta > relojRutas);
   const sucesos: Suceso[] = [];
   if (c.marcas?.length) { for (const m of c.marcas) m.t -= dt; c.marcas = c.marcas.filter((m) => m.t > -0.25); }
   // v0.99.149: si algo de fuera del combate (el frío de la Z4) ha dejado al Rey sin vida, cae como en batalla
