@@ -307,7 +307,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.476: Castillo de la Zona 1 mas facil de colocar: se corrige la zona verde pintada a trozos, si tocas en rojo se pone en el hueco bueno mas cercano y ya se puede fundar en montana llana, manglar y cienaga. Las partidas nuevas empiezan siempre en primavera. Barra del Rey en PC: arma, hacha y pico a la vista, el boton de accion dice Atacar, Talar o Picar, y con herramienta el escudo va a la espalda. La muralla del cuartel cierra todo el recinto.
 - v0.99.477: Recursos: al lado de cada uno se ve lo que cabe en total (castillo y todos los almacenes), por ejemplo 23/50, con una barra que se llena y se pone naranja al llegar al tope. El oro no tiene tope.
 - v0.99.478: La montura tiene vida, aguante, curación (comida) y ataque propios (X); todos los animales y las bestias agotadas se pueden matar y los disparos les dan; animales y hoguera mucho menos ruidosos; soldados con controlador propio que no atacan por su cuenta explorando; puertas y muebles del castillo que se giran
 - v0.99.479: Árboles, setos, matas, jardineras y huertos sin bolitas (hojas y flores con pétalos); el tutorial pide cerrar la barra de calles antes de la casa; placa de la montura visible en el móvil en vertical
@@ -319,3 +318,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.485: Paneles del Aserradero y de la Granja ganadera ordenados, con lo que falta para el vivero en rojo
 - v0.99.486: En plena pelea del Rey solo salen los avisos malos o urgentes: los demás esperan a que acabe; el rótulo «En la mano» ya no queda tapado en pantallas medianas
 - v0.99.487: Las 165 criaturas de cuevas y mazmorras, redibujadas al doble de resolución, con volumen y andando: cada una se parece a lo que es (esqueletos, piratas, gólems, medusas, pulpos, dragones) y los jefes imponen
+- v0.99.488: Mazmorras de nivel 1 a 3 más suaves; el botón de la acción (picar, entrar, abrir) ya no tapa al Rey y dice de antemano qué pico falta
