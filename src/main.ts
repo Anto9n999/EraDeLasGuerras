@@ -7804,9 +7804,18 @@ function montarDock() {
 /** v0.99.233: ÁRBOL GENEALÓGICO GRÁFICO: elige familia (la Casa Real, la primera) y se ve el árbol entero:
  *  los más antiguos arriba, sus parejas al lado y debajo hijos, nietos… unidos con líneas, cada uno con su retrato pixel. */
 const avataresGen = new Map<string, string>();
+/** El retrato bueno de una esposa del Rey (viva o ya fallecida), o vacío si esa persona no lo es */
+function retratoReinaGen(p: FAM.Persona): string {
+  if (p.sexo !== 'f' || !p.realeza || p.padres) return '';
+  const id = (Object.keys(HIS.HISTORIAS) as HIS.IdHist[]).find((x) => HIS.HISTORIAS[x].dama.nombre === p.nombre && HIS.HISTORIAS[x].dama.titulo === p.familia);
+  const co = id ? undefined : estado.emerg.cor.esposas.find((e) => e.nombre === p.nombre && CRT.DEF[e.origen].titulo === p.familia);
+  const html = id ? retratoDama(id) : co ? retratoCorte(co.origen, co.nombre) : '';
+  return /src="([^"]+)"/.exec(html)?.[1] ?? '';
+}
 function avatarGen(p: FAM.Persona): string {
   const k = `${p.id}|${p.nombre}|${p.vivo}|${p.edad >= 60 ? 'v' : p.edad < 14 ? 'n' : p.edad < 20 ? 'j' : 'a'}|${p.realeza ? 1 : 0}|${p.fueRey ? 1 : 0}|${estado.reino.aspecto.piel}`;
   if (p.esRey) return retratoRey({ ...estado.reino.aspecto }).toDataURL(); // el que reina, con su retrato de verdad
+  const suya = retratoReinaGen(p); if (suya) return suya; // v0.99.483: las reinas, con su retrato de verdad
   let u = avataresGen.get(k); if (u) return u;
   // los demás, con las figuras del mapa: los de su sangre sacan la piel del Rey; llevan corona los que reinaron y las reinas
   const sangre = !!p.realeza && (!!p.padres || !!p.fueRey), reina = !p.padres && p.sexo === 'f' && !!p.realeza;
@@ -7815,7 +7824,7 @@ function avatarGen(p: FAM.Persona): string {
 }
 function tarjetaGen(p: FAM.Persona): string {
   const tr = p.trato ? ` · ${p.trato}` : '';
-  return `<div class="gen-p ${p.sexo}${p.vivo ? '' : ' muerto'}${p.realeza ? ' real' : ''}${p.esRey ? ' esrey' : ''}${p.fueRey ? ' fuerey' : ''}${p.fama >= 25 ? ' famoso' : ''}" title="${esc(p.nombre)} ${esc(p.familia)} · ${p.edad} años · ${esc(p.oficio)}${p.vivo ? '' : ' (fallecido)'}${p.fama >= 25 ? ` · fama ${Math.round(p.fama)}` : ''}${tr}">
+  return `<div class="gen-p ${p.sexo}${p.vivo ? '' : ' muerto'}${p.realeza ? ' real' : ''}${p.esRey ? ' esrey' : ''}${p.fueRey ? ' fuerey' : ''}${retratoReinaGen(p) ? ' conretrato' : ''}${p.fama >= 25 ? ' famoso' : ''}" title="${esc(p.nombre)} ${esc(p.familia)} · ${p.edad} años · ${esc(p.oficio)}${p.vivo ? '' : ' (fallecido)'}${p.fama >= 25 ? ` · fama ${Math.round(p.fama)}` : ''}${tr}">
     <span class="gen-marco"><img src="${avatarGen(p)}" alt="">${p.fama >= 25 ? '<i class="gen-estrella"></i>' : ''}</span><span class="gen-cinta"><b>${p.vivo ? '' : '† '}${esc(p.nombre)}</b><small>${p.edad} años · ${esc(p.oficio)}</small></span></div>`;
 }
 function nodoGen(n: FAM.NodoArbol): string {
