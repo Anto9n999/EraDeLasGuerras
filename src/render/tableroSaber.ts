@@ -199,7 +199,7 @@ export function abrirTablero(o: OpcTablero): () => void {
       ${sab ? `<p class="ok"><b>${SAB.esReal(n) ? 'Ya lo sabes.' : 'Abierta.'}</b></p>` : n.tipo === 'ed' || !SAB.esReal(n) ? `<p class="no">${no}</p>` : `<button class="primario ts-aprender" data-test="saber-aprender" ${no ? 'disabled' : ''}>Aprender</button>${no ? `<p class="no">${no}</p>` : ''}`}`;
     ficha.hidden = false; pintaDib(ficha);
     ficha.querySelector('.ts-aprender')?.addEventListener('click', () => {
-      const err = o.aprender(id); if (err) { o.sonar('error'); ficha.querySelector('.no')?.remove(); ficha.insertAdjacentHTML('beforeend', `<p class="no">${err}</p>`); return; }
+      const err = o.aprender(id); if (err) { o.sonar('ui-error'); ficha.querySelector('.no')?.remove(); ficha.insertAdjacentHTML('beforeend', `<p class="no">${err}</p>`); return; }
       o.sonar('victoria'); mostrar(id); pinta();
     });
     pinta();
@@ -251,7 +251,7 @@ export function abrirTablero(o: OpcTablero): () => void {
   caja.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-apr],[data-sec]'); if (!b) return;
     if (b.dataset.sec) { o.sonar('clic'); secSel = secSel === b.dataset.sec ? '' : b.dataset.sec as SAB.IdSector; pintarGuia(); if (secSel) caja.querySelector('.tg-lista')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
-    const err = o.aprender(b.dataset.apr!); if (err) { o.sonar('error'); b.outerHTML = `<small class="tg-falta">${err}</small>`; return; }
+    const err = o.aprender(b.dataset.apr!); if (err) { o.sonar('ui-error'); b.outerHTML = `<small class="tg-falta">${err}</small>`; return; }
     o.sonar('victoria'); const arr = caja.scrollTop; pintarGuia(); caja.scrollTop = arr;
   });
 

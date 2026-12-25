@@ -8191,6 +8191,14 @@ function textoStock(b: E.Edificio) {
 function botonesPrioridad(p = OB.PRIO_NORMAL) {
   return `<div class="dato prio-obra">Prioridad ${OB.PRIORIDADES.map((n, i) => `<button class="mini${i === p ? ' primario' : ''}" data-acc="prio" data-p="${i}" title="${n}">${['⏸', '▽', '●', '▲'][i]} ${n}</button>`).join('')}</div>`;
 }
+/** E123: una obra sin paso se quedaba a medias para siempre y solo se decía al abrir su panel: se avisa una vez, con el sitio */
+const sinPasoDicho = new Set<number>();
+function avisarSinPaso() {
+  for (const o of estado.eco.obreros ?? []) for (const id of o.noLlega ?? []) {
+    if (sinPasoDicho.has(id) || !OB.sinCamino(estado.eco, id)) continue; const b = estado.eco.edificios.find((e) => e.id === id && e.obra > 0); if (!b) continue;
+    sinPasoDicho.add(id); avisar(`Obra parada (${E.DEF[b.tipo].nombre}): los obreros no llegan a su puerta. Muévela, gírala o hazle paso.`, 'mal');
+  }
+}
 function textoObra(id: number, falta?: Coste) {
   if ((id === OB.ID_CASTILLO ? estado.ciudad?.mejora?.prioridad : estado.eco.edificios.find((b) => b.id === id)?.prioridad) === 0) return '⏸ Obra en pausa: los obreros no vendrán hasta que le quites la pausa.';
   const n = OB.trabajando(estado.eco, id), lleva = (estado.eco.obreros ?? []).filter((o) => o.obj === id && o.estado === 'lleva').length;
@@ -8502,7 +8510,7 @@ function moverA(x: number, y: number) {
   if (arbolesA) { b.arboles = []; for (let v = 0; v < 3; v++) for (const a of arbolesA) { const [i, j] = K.deClave(a.k); if (!motivoNoCampo(b, i, j) && BA.ponCasilla(b, i, j, false)) b.arboles[b.arboles.length - 1] = a; } b.factor = BA.factorArboles(b); } // los árboles no se mudan: se quedan los que siga alcanzando
   else b.factor = E.factorTerreno(b.tipo, x, y, M.tipoEn);
   A.sonar('construir'); if (JG.ajustes.destellos) rebotesEd.set(b.id, performance.now()); JG.polvo(x + 1, y + 2, 18);
-  avisar(`↔ ${E.DEF[b.tipo].nombre} movido (${cm} oro).`, 'bien');
+  avisar(`↔ Mudanza hecha: ${E.DEF[b.tipo].nombre.toLowerCase()} (−${cm} oro).`, 'bien');
   moviendo = null; colocando = null; fijoEd = null; firmaVial = ''; firmaPanel = '';
   guardar();
   return true;
@@ -8874,7 +8882,7 @@ function pintarPanel() {
       if (d.vivienda) cuerpo += `<div class="dato">Caben <b>${HOG.texto(d.vivienda * b.nivel)}</b>${b.tipo === 'casa' ? ` · <b>${b.nivel}</b> ${b.nivel > 1 ? 'familias (una por planta)' : 'familia'}${b.nivel >= E.nivelMax('casa', E.eraDe(eco)) && E.eraDe(eco) < 3 ? ' · la 4.ª planta llega con la Era del Vapor' : ''}` : ''}</div>`;
       if (E.lenaCasa(b) > 0) cuerpo += `<div class="dato" style="color:${E.sinLena(eco) ? 'var(--mal)' : 'var(--agua)'}">❄ Invierno: gasta <b>${coma(E.lenaCasa(b))} madera/min</b> en leña${E.sinLena(eco) ? ' — ¡sin madera pasan frío!' : ''}</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
-      if (b.vial !== undefined) cuerpo += `<div class="dato ch ${b.vial >= K.BONO_CONECTADO ? 'si' : b.vial >= 1 ? 'av' : 'no'}"><img src="${iconoUI('camino')}" alt="">${b.vial === K.CASTIGO_AISLADO ? 'Sin calle al castillo: −50 %' : b.vial >= K.BONO_CONECTADO ? 'Con calle: +25 %' : `Calle atascada: ${Math.round((b.vial - 1) * 100)} %`}</div>`;
+      if (b.vial !== undefined) cuerpo += `<div class="dato ch ${b.vial >= K.BONO_CONECTADO ? 'si' : b.vial >= 1 ? 'av' : 'no'}"><img src="${iconoUI('camino')}" alt="">${b.vial === K.CASTIGO_AISLADO ? 'Sin calle al castillo: −50 %' : b.vial >= K.BONO_CONECTADO ? 'Con calle: +25 %' : `Calle con atasco: ${b.vial > 1 ? '+' : '−'}${Math.abs(Math.round((b.vial - 1) * 100))} % (libre, +25 %)`}</div>`;
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato ch" title="Mejora al subir de era"><img src="${iconoUI('engranajes')}" alt="">${esc(me)}</div>`; }
       if (b.tipo === 'taller_amuletos') cuerpo += tallerAmuletosHtml(); // v0.99.313
       if (b.tipo === 'pozo_mina') cuerpo += pozoHtml(b); // v0.99.334
@@ -9586,6 +9594,7 @@ function actualizar(dt: number) {
     }
     estado.eco.porteo = true;
     if (!alarma) OB.actualizarObreros(estado.eco, estado.ciudad, dt, OB.VEL_OBRERO, transitable); // en alarma, todos dentro
+    avisarSinPaso();
     const co = estado.eco.edificios.filter((b) => b.tipo === 'cochera' && E.activo(b)).reduce((m, b) => Math.max(m, b.nivel), 0);
     const veh = co ? ME.valorEra('cochera', E.eraDe(estado.eco)) * (1 + 0.25 * (co - 1)) : 1;
     if (!ciudadAhorro && estado.ciudad) CAM.actualizarCamiones(estado.eco, estado.ciudad, dt, transitable); // v0.99.304: camiones de la industria
@@ -19842,6 +19851,7 @@ function contextoTut(): TU.CtxTut {
     movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('tira-ed').hidden, dlgFundar: dlg('dlg-fundar'),
     colocando, tiene: tipos, panelAbierto: panel, panelVisto: tutPanel.visto && !panel ? paso : null,
     dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0, suelta: !!eco.caminos?.length, granjaEnObras: !eco.edificios.some((b) => b.tipo === 'granja' && b.obra <= 0), sinArboles: sinArboles(),
+    eligeCampos: granjaCampos()?.tipo === 'granja',
     faltaCuartel: paso === 'cuartel' && !tipos.cuartel ? Object.entries(E.DEF.cuartel.coste).filter(([k, v]) => eco.rec[k as Recurso] < v!).map(([k, v]) => `${Math.ceil(v! - eco.rec[k as Recurso])} de ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(' y ') : '',
     piezas: estado.desbloqueado, movil: TACTIL,
   };

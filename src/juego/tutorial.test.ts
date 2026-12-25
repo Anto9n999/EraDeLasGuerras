@@ -44,6 +44,11 @@ describe('tutorial guiado', () => {
     const p = TU.NUCLEO.find((q) => q.id === 'cuartel')!, c = { ...base(), faltaCuartel: '40 de madera' };
     expect(p.foco!(c)).toBeNull(); expect(p.mapa!(c)).toBe(true); expect(p.texto(false, c)).toContain('40 de madera');
   });
+  it('E118: con los campos de la granja a medias, la tarjeta habla de ellos y no los tapa', () => {
+    const p = TU.NUCLEO.find((q) => q.id === 'granja')!, c = { ...base(), tiene: { granja: true }, eligeCampos: true };
+    expect(p.hecho(c)).toBe(false); expect(p.mapa!(c)).toBe(true); expect(p.foco!(c)).toContain('#barra-campos'); expect(p.texto(false, c)).toContain('Llenar solo');
+    expect(p.hecho({ ...c, eligeCampos: false })).toBe(true);
+  });
   it('el paso del aserradero no acaba hasta que tiene árboles, y dice qué pulsar', () => {
     const p = TU.NUCLEO.find((q) => q.id === 'aserradero')!, c = (sinArboles: TU.CtxTut['sinArboles']) => ({ ...base(), tiene: { aserradero: true }, sinArboles });
     for (const [q, foco, txt] of [['elegir', '#bca-llenar', /Llenar solo/], ['plantar', '#bca-plantar', /Plantar/], ['cerrada', null, /Elegir parcelas/]] as const) { expect(p.hecho(c(q))).toBe(false); expect(p.foco!(c(q))).toBe(foco); expect(p.texto(true, c(q))).toMatch(txt); }
