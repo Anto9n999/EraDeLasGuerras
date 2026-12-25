@@ -336,6 +336,7 @@ import * as FX from './efectos/motor';
 import * as DR from './juego/diario';
 import * as PT from './juego/peticiones';
 import * as PB from './juego/pueblo';
+import * as SV from './juego/supervivencia';
 import * as HO from './juego/hordas';
 import * as MD from './juego/mando';
 import * as DST from './juego/destacamentos';
@@ -2297,6 +2298,23 @@ function dashRey() {
   dashX = ultDX / m; dashY = ultDY / m; dashT = RPG.DASH.dur; invulT = RPG.DASH.invul; dashCd = RPG.DASH.cd * alturaRey().esquiva;
   embiste.t = 0; colaGolpe = 0; miraRey = [dashX, dashY]; A.sonar('clic', 0.5); if (estRey.t.quemadura) { EA.limpiar(estRey, ['quemadura']); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Apagado', '#ffd0a0'); } FX.gesto('esquiva', { x: estado.rey.x, y: estado.rey.y }, dashX, dashY, false); // v0.99.221: nube y estela
 }
+// ---- v0.99.470: morir sin esposa ni hijos acaba la partida (juego/supervivencia.ts) ----
+const respaldoRey = () => SV.hayRespaldo(HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000), estado.hijos);
+/** iba a morir sin nadie que le siga: una vez cada diez minutos se queda en pie, y hay que huir */
+function alientoRey(): number {
+  const pb = estado.pueblo, r = estado.rey; if (finPartida || !SV.hayAliento(pb.reloj, pb.alientoT, respaldoRey())) return 0;
+  pb.alientoT = pb.reloj; invulT = Math.max(invulT, SV.ALIENTO_INVUL); EA.limpiar(estRey, EA.ORDEN_ESTADOS);
+  JG.flotar(r.x, r.y - 2.3, '¡POR LOS PELOS!', '#ffe070', true); JG.anillo(r.x, r.y, '#ffe070', 3, 0.6); JG.sacudir(0.6); JG.paron(0.18); A.sonar('derrota', 0.5);
+  avisar('El Rey aguanta en pie con su último aliento. Huye: no tiene esposa ni hijos y el próximo golpe mortal acaba la partida.', 'mal'); guardar();
+  return C.vidaRey(estado.mil) * SV.ALIENTO_VIDA;
+}
+let avisoSolo = false;
+/** con poca vida y sin familia, se dice una vez por apuro lo que se juega */
+function avisarSinFamilia() {
+  const m = estado.mil, f = m.rey.vida / C.vidaRey(m); if (f > 0.7) { avisoSolo = false; return; }
+  if (avisoSolo || f > SV.VIDA_AVISO || m.rey.muerto > 0 || enTutorial() || !DIFI().fin || respaldoRey()) return;
+  avisoSolo = true; avisar('El Rey está malherido y no tiene esposa ni hijos: si muere, se acaba la partida. Aléjate y cúrate.', 'mal');
+}
 function defensaRey(d: number, desde?: { x: number; y: number }): number {
   if (invulT > 0) return 0; // esquivando: invulnerable
   d *= 1 - Math.min(0.5, SAB.bonoRey(estado.eco.saber).defensa); // v0.99.287: Piel de hierro (Árbol del Saber)
@@ -2406,7 +2424,7 @@ function actualizarConsumibles(dt: number) {
   const vmax = C.vidaRey(estado.mil), perdida = vidaAntes - r.vida;
   if (perdida > 0.5 && r.muerto <= 0) { v.classList.remove('golpe'); void v.offsetWidth; v.classList.add('golpe'); if (perdida > vmax * 0.08) JG.sacudir(Math.min(0.4, 0.1 + perdida / vmax)); }
   v.classList.toggle('bajo', r.muerto <= 0 && r.vida < vmax * 0.25);
-  vidaAntes = r.vida;
+  vidaAntes = r.vida; avisarSinFamilia();
 }
 let vidaAntes = 0, avisoManaT = 0;
 /** v0.99.221: nombre corto bajo cada acción (el usuario no entendía los iconos) */
@@ -2556,7 +2574,7 @@ function actualizarHudRpg(dt: number) {
   const firma = `${Math.round(v)}|${Math.round(vmax)}|${nv}|${estado.reino.linaje.nombre}|${Math.round(f * 300)}|${Math.round(ecoVida * 300)}|${Math.round(fx * 100)}`;
   if (firma === hudRpgFirma) return; hudRpgFirma = firma;
   h.querySelector('.hr-nom b')!.textContent = estado.reino.linaje.nombre;
-  { const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length; const sm = h.querySelector<HTMLElement>('.hr-nom small')!; sm.textContent = H.tituloDe(nv) + (soltero ? ' · sin heredero' : ''); sm.classList.toggle('soltero', soltero); sm.title = soltero ? 'Sin esposa no hay heredero: si el Rey muere, se acaba la partida. Cásate en el Palacio.' : ''; } h.querySelector('.hr-nv')!.textContent = String(nv); // v0.99.232: el nivel, en su insignia
+  { const soltero = !respaldoRey(); const sm = h.querySelector<HTMLElement>('.hr-nom small')!; sm.textContent = H.tituloDe(nv) + (soltero ? ' · sin heredero' : ''); sm.classList.toggle('soltero', soltero); sm.title = soltero ? 'Sin esposa ni hijos no hay heredero: si el Rey muere, se acaba la partida. Cásate en el Palacio.' : ''; } h.querySelector('.hr-nv')!.textContent = String(nv); // v0.99.232: el nivel, en su insignia
   (h.querySelector('.hr-ll') as HTMLElement).style.height = `${f * 100}%`;
   (h.querySelector('.hr-eco') as HTMLElement).style.height = `${ecoVida * 100}%`;
   h.querySelector('.hr-vida span')!.textContent = `${Math.ceil(v)}`;
@@ -13694,7 +13712,7 @@ function actualizarCombate(dt: number) {
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
-    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, golpeAlRey, entreHordas: DIFI().entreHordas, reduccionRey: RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
+    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, golpeAlRey, entreHordas: DIFI().entreHordas, aliento: alientoRey, reduccionRey: SV.multDano(estado.pueblo.popMax, respaldoRey()) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
@@ -13851,29 +13869,32 @@ function actualizarCombate(dt: number) {
       }
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
-      const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length;
-      const gracia = PB.finGracia(estado.pueblo); if (soltero && (estado.pueblo.reloj < gracia || !DIFI().fin)) { // v0.99.268: al principio del reinado no se acaba la dinastía; en Tranquilo, nunca
+      const cons = HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000), final = SV.alMorir(respaldoRey(), DIFI().fin, enTutorial());
+      if (final === 'recupera') { // en el tutorial y en Tranquilo no se pierde la partida
         if (c) Object.assign(estado.rey, frenteCastillo(c, 2.6));
         if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
-        avisar(!DIFI().fin ? 'El Rey ha caído y se recupera en su castillo.' : gracia === Infinity ?`El Rey ha caído y se recupera en su castillo. Podrá casarse cuando tengas ${PB.VECINOS_BODA} vecinos: hazlo entonces, porque más adelante, si muere sin esposa, se acaba la partida.` : `El Rey ha caído y se recupera en su castillo. Cásate antes de ${Math.ceil((gracia - estado.pueblo.reloj) / 60)} min: después, si muere sin esposa, se acaba la partida.`, 'mal');
+        avisar(!DIFI().fin ? 'El Rey ha caído y se recupera en su castillo.' : `El Rey ha caído y se recupera en su castillo. Solo pasa en el tutorial: después, si muere sin esposa ni hijos, se acaba la partida. Podrá casarse con ${PB.VECINOS_BODA} vecinos.`, 'mal');
         continue; // lo demás que haya pasado en este instante también cuenta
       }
-      if (soltero && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
+      if (final === 'fin') {
         const lj = estado.reino.linaje;
-        gameOver(`${H.nombreRey(lj)} ha muerto sin esposa y sin hijos. La Dinastía ${lj.dinastia} se extingue tras ${lj.generacion} ${lj.generacion > 1 ? 'generaciones' : 'generación'}.`, 'dinastia');
+        estado.pueblo.fin = `${H.nombreRey(lj)} ha muerto ${cons.length ? 'sin hijos y con su esposa aún de luto por el Rey anterior' : 'sin esposa y sin hijos'}. La Dinastía ${lj.dinastia} se extingue tras ${lj.generacion} ${lj.generacion > 1 ? 'generaciones' : 'generación'}.`;
+        gameOver(estado.pueblo.fin, 'dinastia'); guardar(); // E111: guardado, para que al recargar siga acabada
         return;
       }
       if (c) Object.assign(estado.rey, frenteCastillo(c, 2.6));
-      { const madre = HR.reina(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000) ?? HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000)[0];
-        const hered = HJ.heredero(estado.hijos); if (hered) { estado.hijos.lista = estado.hijos.lista.filter((h) => h !== hered); firmaHarem = ''; } // reina el mayor de tus hijos crecidos sin destino
-        const nuevo = H.heredar(estado.reino, hered?.nombre);
+      estado.pueblo.alientoT = undefined; // el nuevo Rey tiene su propio último aliento
+      { const madre = cons.find((q) => q.reina && q.luto <= 0) ?? cons.find((q) => q.luto <= 0) ?? cons[0];
+        const { hijo: hered, regencia } = SV.sucesor(cons, estado.hijos); if (hered) { estado.hijos.lista = estado.hijos.lista.filter((h) => h !== hered); firmaHarem = ''; } // reina el mayor de tus hijos crecidos sin destino
+        const nuevo = H.heredar(estado.reino, regencia ? undefined : hered?.nombre);
         FAM.reyMuere(estado.emerg.fam, datosReal().nombre); // v0.99.239: el difunto y su hijo, en el árbol
-        avisar(`👑 El Rey ha caído en combate. Su hijo, ${nuevo}${hered || madre ? `, hijo de ${hered?.madreNombre ?? madre!.nombre}` : ''}, toma la corona.`, 'mal'); // v0.99.238: renaces como tu hijo
+        if (regencia) avisar(`👑 El Rey ha caído. La sangre de ${hered!.nombre} salva la dinastía: ${nuevo} toma la corona en su nombre.`, 'mal');
+        else avisar(`👑 El Rey ha caído en combate. Su hijo, ${nuevo}${hered || madre ? `, hijo de ${hered?.madreNombre ?? madre!.nombre}` : ''}, toma la corona.`, 'mal'); // v0.99.238: renaces como tu hijo
         JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo.split(" de ")[0]}!`, '#ffe070', true); }
       aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117
       { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
         const hr = HR.alMorirRey(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000);
-        if (hr.luto) avisar(`🖤 ${hr.luto.nombre} guarda luto ${HR.LUTO_REINA / 60} min (sin su bono). ${hr.nueva ? `El nuevo Rey reina con ${hr.nueva.nombre}.` : 'No hay otra esposa libre: el nuevo Rey reina sin Reina por ahora.'}`, 'mal');
+        if (hr.luto) avisar(`🖤 ${hr.luto.nombre} guarda luto ${HR.LUTO_REINA / 60} min (sin su bono). ${hr.nueva ? `El nuevo Rey reina con ${hr.nueva.nombre}.` : 'No hay otra esposa libre: el nuevo Rey reina sin Reina por ahora.'}${respaldoRey() || !DIFI().fin ? '' : ' Hasta entonces, si el nuevo Rey muere se acaba la partida: cuídalo o cásate otra vez.'}`, 'mal');
         firmaImperios = ''; firmaHarem = '';
       }
       { const g = PB.reyMuere(estado.pueblo); if (g >= 20) avisar(`⚖️ El pueblo duda de la corona: el Rey ha caído ${PB.muertesRecientes(estado.pueblo)} veces en poco tiempo (paciencia −${g}). ¡Cuidado o te destronarán!`, 'mal'); }
@@ -18738,6 +18759,7 @@ function sugerenciaPosible(d: BL.Diagnostico): TipoEd | null {
 // v0.99.4 «El pueblo»: sin techo a la puerta del castillo, manifestaciones y fin de la partida
 function tickPueblo(dt: number) {
   const c = estado.ciudad, eco = estado.eco, pb = estado.pueblo;
+  if (!enInicio && pb.fin) gameOver(pb.fin, 'dinastia'); // E111
   if (!c || enInicio || finPartida) return;
   const viv = E.vivienda(eco, c), animo = SO.animoTotal(estado.sociedad, eco) + PB.animo(pb, PB.sinTecho(eco.poblacion, viv));
   // en el tutorial no se puede perder
@@ -19015,12 +19037,12 @@ function pideRiada(): PDE.Tarjeta | null {
   return { id: 'riada', ico: '🌊', nombre: 'Se acerca una riada', reloj: PT.reloj(s), f: Math.min(1, s * 1000 / CAL.AVISO_RIADA), prisa: true, cuerpo: '<p>Si nadie lo para, el agua se llevará parte de la comida y de la madera.</p>',
     pie: `<button class="mini primario" data-sacos="1" ${E.puedePagar(estado.eco, coste) ? '' : 'disabled'}>Poner sacos ${costeHtml(coste)}</button>` };
 }
-/** El Rey sin esposa: lo que queda para que morir acabe la partida (o que ya puede pasar). */
+/** El Rey sin esposa ni hijos: si muere, se acaba la partida; cuándo podrá casarse. */
 function pideDinastia(): PDE.Tarjeta | null {
-  const queda = PB.finGracia(estado.pueblo) - estado.pueblo.reloj;
-  if (queda > 1500 || HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length) return null;
-  return { id: 'esposa', ico: '💍', nombre: 'El Rey no tiene esposa', reloj: queda > 0 ? `${Math.ceil(queda / 60)} min` : 'en riesgo', prisa: queda <= 0,
-    cuerpo: `<p>${queda > 0 ? 'Pasado ese tiempo, si muere sin casarse se acaba la partida.' : 'Si muere ahora, no hay heredero y se acaba la partida.'}</p>`, pie: '<button class="mini primario" data-esposa="1">Buscar esposa</button>' };
+  if (!DIFI().fin || respaldoRey()) return null;
+  const falta = PB.VECINOS_BODA - Math.floor(estado.eco.poblacion), corteja = !!estado.emerg.cor.cortejo;
+  return { id: 'esposa', ico: '💍', nombre: 'El Rey no tiene heredero', reloj: 'en riesgo', prisa: falta <= 0 && !corteja,
+    cuerpo: `<p>Si muere sin esposa ni hijos, se acaba la partida. ${corteja ? 'La boda está en marcha: hasta entonces, no te arriesgues.' : falta > 0 ? `Podrá casarse con ${PB.VECINOS_BODA} vecinos (te faltan ${falta}). Hasta entonces, no te arriesgues.` : 'Ya puede cortejar a una dama.'}</p>`, pie: falta > 0 || corteja ? '' : '<button class="mini primario" data-esposa="1">Buscar esposa</button>' };
 }
 /** Una facción pide audiencia: se contesta aquí mismo. */
 function pideAudiencia(): PDE.Tarjeta | null {

@@ -19,8 +19,8 @@ export interface Pueblo {
   avisado: number;
   /** segundos seguidos con el ánimo por los suelos */
   tristeT: number;
-  /** v0.99.438: reloj en que la ciudad llegó a los vecinos que hacen falta para la primera boda */
-  casaT?: number;
+  /** v0.99.470: reloj del último aliento del Rey (supervivencia.ts) y, si la dinastía se ha acabado, por qué (al recargar sigue acabada) */
+  alientoT?: number; fin?: string;
 }
 export const nuevo = (): Pueblo => ({ sinTechoT: 0, manif: false, popMax: 0, reloj: 0, muertes: [], paciencia: 100, avisado: 100, tristeT: 0 });
 export function normalizar(x: Partial<Pueblo> | null | undefined): Pueblo {
@@ -29,11 +29,8 @@ export function normalizar(x: Partial<Pueblo> | null | undefined): Pueblo {
   return { ...n, ...x, muertes: Array.isArray(x.muertes) ? x.muertes.slice(-10) : [] };
 }
 
-/** v0.99.438: vecinos de la primera boda posible (la «hija del pueblo» de cortejo.ts) */
-export const VECINOS_BODA = 80;
-/** Segundos de reinado hasta los que morir soltero no acaba la dinastía: 95 min y, como poco, 15 min desde que hay con quién casarse.
- *  Sin perder a nadie se llega a 80 vecinos hacia el minuto 92, así que con una sola horda mala la partida se acababa sin haber podido casarse. */
-export const finGracia = (p: Pueblo) => (p.popMax < VECINOS_BODA ? Infinity : Math.max(5700, (p.casaT ?? p.reloj) + 900));
+/** Vecinos de la primera boda posible (la «hija del pueblo» de cortejo.ts). v0.99.470: 30 en vez de 80 (unos 50 minutos en vez de 130), porque sin familia morir acaba la partida. */
+export const VECINOS_BODA = 30;
 
 /** Días de juego sin casa antes de manifestarse. */
 export const DIAS_MANIF = 2;
@@ -66,7 +63,6 @@ export function tick(p: Pueblo, i: Info): Evento[] {
   const ev: Evento[] = [];
   p.reloj += i.dt;
   p.popMax = Math.max(p.popMax, Math.floor(i.pop));
-  if (p.popMax >= VECINOS_BODA) p.casaT ??= p.reloj;
   p.tristeT = i.animo < 20 ? p.tristeT + i.dt : 0;
   // sin techo → manifestación
   const sc = sinTecho(i.pop, i.viv);

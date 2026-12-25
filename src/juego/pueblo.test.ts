@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import * as PB from './pueblo';
-import * as CJ from './cortejo';
 const DIA = 1440;
 const info = (o: Partial<PB.Info> = {}): PB.Info => ({ pop: 20, viv: 20, animo: 60, dt: 1, diaS: DIA, ...o });
 
@@ -42,11 +41,7 @@ describe('v0.99.4 el pueblo: sin techo, manifestaciones y game over', () => {
     for (let i = 0; i < 6; i++) ev.push(...PB.tick(p, info({ pop: 10, dt: 60 })));
     expect(ev.filter((e) => e === 'aviso').length).toBeGreaterThanOrEqual(1);
   });
-  it('morir soltero no acaba la dinastía hasta que se ha podido casar', () => {
-    const p = PB.nuevo(); PB.tick(p, info({ pop: 60, viv: 90, dt: 7000 })); expect(PB.finGracia(p)).toBe(Infinity);
-    PB.tick(p, info({ pop: 80, viv: 90 })); expect(PB.finGracia(p)).toBe(7001 + 900);
-    PB.tick(p, info({ pop: 40, viv: 90, dt: 1000 })); expect(PB.finGracia(p)).toBeLessThan(p.reloj);
-    const r = PB.nuevo(); PB.tick(r, info({ pop: 80, viv: 90, dt: 60 })); expect(PB.finGracia(r)).toBe(5700);
-    expect(CJ.DEF.pueblo.cond({ pob: PB.VECINOS_BODA, felicidad: 60, eds: () => 0, nivel: 1, abatidos: 0, oro: 0, extranjera: null })).toBe(true);
+  it('una dinastía acabada sigue acabada al guardar y recargar (E111)', () => {
+    const p = PB.nuevo(); p.fin = 'Ha muerto sin familia.'; expect(PB.normalizar(JSON.parse(JSON.stringify(p))).fin).toBe('Ha muerto sin familia.');
   });
 });
