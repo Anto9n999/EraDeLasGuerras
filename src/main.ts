@@ -4287,7 +4287,7 @@ function pintarPuerto() {
   const filas = PL.OFERTAS.map((o) => {
     const coste = o.id === 'tributo' || o.id === 'patente' ? o.oro : PL.precio(r, o.oro);
     const no = o.id === 'patente' ? PL.motivoNoPatente(r) : o.id === 'capitan' && yaCap ? 'Ya no queda capitán que venda su trozo aquí.' : oro < coste ? 'No tienes oro suficiente.' : null;
-    return `<div class="dato pto-fila"><div><b>${o.nombre}</b> · ${coste} oro<br><small>${o.texto}</small></div><button class="mini${no ? '' : ' primario'}" data-pto="${o.id}" ${no ? `disabled title="${esc(no)}"` : ''}>${no ? esc(no) : 'Comprar'}</button></div>`;
+    return `<div class="dato pto-fila"><div><b>${o.nombre}</b> · ${coste} oro<br><small>${o.texto}</small>${o.id === 'mapa' && valorEscuela() <= 0 ? '<br><small class="mal">Aún no tienes esa Escuela: sin ella no podrás bajar.</small>' : ''}</div><button class="mini${no ? '' : ' primario'}" data-pto="${o.id}" ${no ? `disabled title="${esc(no)}"` : ''}>${no ? esc(no) : 'Comprar'}</button></div>`;
   }).join('');
   d.innerHTML = `<div class="caja pad-caja"><h2>${esc(PL.nombrePuerto(l))}</h2><p class="sub">Ciudad libre: aquí no manda ningún reino. Mercaderes, contrabandistas y piratas comercian en paz.</p>${htmlFamaPirata()}<div class="pto-filas">${filas}</div><div class="fila"><button data-pto="cerrar">Zarpar</button></div></div>`; ponerFranjas();
 }
