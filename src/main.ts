@@ -385,6 +385,7 @@ import './interfaz.css';
 import './hud.css';
 import * as CAV from './juego/colaAvisos';
 import * as PDI from './juego/pedidos';
+import * as PDF from './juego/produccionFicha';
 import { coma } from './juego/numeros';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
@@ -8349,6 +8350,10 @@ function textoTerminal() {
   return `Vende solo lo que sobra (${IND.EXPORTA_MIN} por minuto y nivel). En el almacén de mercancías: ${stock}. Última venta: ${Math.round((inf?.oro ?? 0) * 60)} de oro por minuto.`;
 }
 /** v0.47: lo que espera en la puerta del edificio a que se lo lleve un transportista. */
+/** v0.99.494 (H005): el mismo número que cuenta la barra de arriba, y qué lo sube o lo baja */
+function htmlProduccion(b: E.Edificio) {
+  const p = PDF.produccionDe(estado.eco, estado.ciudad!, b); return p ? `<div class="dato">Da ahora <b>${coma(p.v, 1)} ${E.NOMBRE_RECURSO[p.r].toLowerCase()}/min</b></div><div class="dato">${p.notas.join(' · ')}</div>` : '';
+}
 function textoStock(b: E.Edificio) {
   const r = TP.recursoEd(b); if (!r) return ''; // v0.99.268: al cambiar de un edificio con almacén a otro sin él
   const n = Math.floor(b.stock ?? 0), va = (estado.eco.transportistas ?? []).some((t) => t.obj === b.id && t.estado === 'va');
@@ -9010,9 +9015,8 @@ function pintarPanel() {
   // progreso de obra (sin repintar todo)
   if (estado.ciudad?.mejora) { const m = estado.ciudad.mejora, bar = document.getElementById('obra-barra-c'), oe = document.getElementById('obra-estado-c'); if (bar) bar.style.width = `${Math.round((1 - m.obra / m.obraTotal) * 100)}%`; if (oe) oe.textContent = textoObra(OB.ID_CASTILLO, m.falta); }
   if (b && b.obra <= 0) { const ind = document.getElementById('ed-ind'); if (ind) ind.textContent = IND.esPlanta(b.tipo) ? IND.textoPlanta(b) : IND.esUnica(b.tipo) ? IND.textoUnica(b) : textoTerminal(); }
-  if (b && b.obra <= 0) { const st = document.getElementById('ed-stock'); if (st) st.textContent = textoStock(b); const dg = document.getElementById('ed-desgaste'); if (dg) dg.textContent = textoDesgaste(b); }
+  if (b && b.obra <= 0) { const st = document.getElementById('ed-stock'); if (st) st.textContent = textoStock(b); const pd = document.getElementById('ed-prod'); if (pd) { const h = htmlProduccion(b); if (pd.innerHTML !== h) pd.innerHTML = h; } const dg = document.getElementById('ed-desgaste'); if (dg) dg.textContent = textoDesgaste(b); }
   if (b && b.obra > 0) { const bar = document.getElementById('obra-barra'); if (bar) bar.style.width = `${Math.round((1 - b.obra / b.obraTotal) * 100)}%`; const oe = document.getElementById('obra-estado'); if (oe) oe.textContent = textoObra(b.id, b.falta); }
-  const ef = E.eficiencia(eco);
   let firma: string;
   let html: string;
   if (!b) {
@@ -9038,9 +9042,8 @@ function pintarPanel() {
       ${B.tieneCriadero(eco) ? '' : pliegue('corral', 'Corral del castillo', panelBestias())}`;
   } else {
     const d = E.DEF[b.tipo];
-    const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.tipo === 'ganaderia' ? (b.corral ?? []).map((c) => [c.id, c.n, c.guarda, Math.floor((c.cria ?? 0) / 30)]).join() + Math.floor(eco.rec.oro / 10) + (eco.rec.comida > 5) : ''}${b.arboles ? b.arboles.map((a) => BA.faseDe(a)[0]).join('') + (b.arboles.some((a) => a.m) ? '' : Math.floor(RLJ.ahora() / 10000)) + b.vivero + Math.floor(eco.rec.oro / 10) + (eco.semillas ?? 0) : ''}${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(RLJ.ahora()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'plaza' ? JSON.stringify(piezasPlaza()) : ''}-${b.tipo === 'aserradero' ? Math.round(densidadTala(b.x, b.y) * 20) + ':' + +E.puedePagar(eco, BQ.COSTE_VIVERO) + ':' + !!b.vivero : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
+    firma = `${b.tipo === 'ganaderia' ? (b.corral ?? []).map((c) => [c.id, c.n, c.guarda, Math.floor((c.cria ?? 0) / 30)]).join() + Math.floor(eco.rec.oro / 10) + (eco.rec.comida > 5) : ''}${b.arboles ? b.arboles.map((a) => BA.faseDe(a)[0]).join('') + (b.arboles.some((a) => a.m) ? '' : Math.floor(RLJ.ahora() / 10000)) + b.vivero + Math.floor(eco.rec.oro / 10) + (eco.semillas ?? 0) : ''}${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(RLJ.ahora()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'plaza' ? JSON.stringify(piezasPlaza()) : ''}-${b.tipo === 'aserradero' ? Math.round(densidadTala(b.x, b.y) * 20) + ':' + +E.puedePagar(eco, BQ.COSTE_VIVERO) + ':' + !!b.vivero : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
     else {
@@ -9050,7 +9053,7 @@ function pintarPanel() {
       if (IND.esUnica(b.tipo)) cuerpo += `<div class="dato" id="ed-ind">${IND.textoUnica(b)}</div>`;
       if (b.tipo === IND.TERMINAL) cuerpo += `<div class="dato" id="ed-ind">${textoTerminal()}</div>`;
       if (MT.seGasta(b)) cuerpo += `<div class="dato" id="ed-desgaste">${textoDesgaste(b)}</div>`;
-      if (d.produce) cuerpo += `<div class="dato">Produce <b>${coma(prod, 1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">${b.arboles ? 'Árboles' : 'Terreno'} <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
+      if (d.produce) cuerpo += `<div id="ed-prod">${htmlProduccion(b)}</div>`;
       if (d.vivienda) cuerpo += `<div class="dato">Caben <b>${HOG.texto(d.vivienda * b.nivel)}</b>${b.tipo === 'casa' ? ` · <b>${b.nivel}</b> ${b.nivel > 1 ? 'familias (una por planta)' : 'familia'}${b.nivel >= E.nivelMax('casa', E.eraDe(eco)) && E.eraDe(eco) < 3 ? ' · la 4.ª planta llega con la Era del Vapor' : ''}` : ''}</div>`;
       if (E.lenaCasa(b) > 0) cuerpo += `<div class="dato" style="color:${E.sinLena(eco) ? 'var(--mal)' : 'var(--agua)'}">❄ Invierno: gasta <b>${coma(E.lenaCasa(b))} madera/min</b> en leña${E.sinLena(eco) ? ' — ¡sin madera pasan frío!' : ''}</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;

@@ -117,8 +117,8 @@ export function recursoMasEscaso(e: Economia, t: Record<Recurso, number>): Recur
 export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y: number, factor: number): { bien: string[]; mal: string[]; servidas: number[] } {
   const d = E.DEF[tipo], bien: string[] = [], mal: string[] = [], servidas: number[] = [];
   if (d.produce) {
-    const v = E.produccionEd({ id: -1, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor } as E.Edificio, E.eraDe(e)) * (1 + E.bonoProduccion(e));
-    bien.push(`+${Math.round(v)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min`);
+    const v = E.produccionEd({ id: -1, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor } as E.Edificio, E.eraDe(e)) * (1 + E.bonoProduccion(e)) * (d.produce.r === 'comida' ? E.climaDeComida() : 1); // v0.99.494 (H005): con el tiempo que hace
+    bien.push(`+${Math.round(v)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min${d.trabajadores ? ' con todos sus trabajadores' : ''}`);
   }
   if (d.vivienda) bien.push(`sitio para ${HOG.texto(d.vivienda)}`);
   if (d.almacen) bien.push(`+${d.almacen} de almacén`);

@@ -154,6 +154,7 @@ export const reliq = (e: Economia, id: string) => !!e.reliquias?.includes(id);
 /** v0.26: clima (lo pone la partida cada fotograma; en los tests vale 1). */
 let climaComida = 1;
 export const ponerClima = (comida: number) => { climaComida = comida; };
+export const climaDeComida = () => climaComida;
 /** v1.9: invierno y eventos de temporada. `frio` = multiplicador de la leña que gastan las casas (0 = no es invierno). */
 let frio = 0, evOro = 1, evAnimo = 0;
 export const ponerEstacion = (leña: number, oro = 1, animo = 0) => { frio = leña; evOro = oro; evAnimo = animo; };

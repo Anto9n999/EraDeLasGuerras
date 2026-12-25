@@ -98,6 +98,10 @@ export function avanzar(b: Aserradero, dt: number, ritmo: number): ArbolParcela[
   while (b.tala >= cada) { const a = l.find(listo); if (!a) break; b.tala -= cada; caidos.push({ ...a }); a.t = 0; delete a.s; l.push(l.splice(l.indexOf(a), 1)[0]); } // al final de la cola: se turnan
   return caidos;
 }
+/** v0.99.494 (H005): segundos hasta que caiga el próximo árbol (la madera llega de golpe, con el árbol); null si no hay ninguno para cortar */
+export function proximoCorte(b: Aserradero, ritmo: number): number | null {
+  const n = arbolesDe(b).filter((a) => a.m).length; return !n || ritmo <= 0 ? null : Math.max(0, CICLO / n - (b.tala ?? 0)) / ritmo;
+}
 /** Avisa de cada árbol que cae (main.ts: el golpe, las hojas y la madera de su especie). Se llama antes de limpiar la casilla. */
 export const alCaer: { f: ((b: Aserradero, x: number, y: number, silvestre: boolean, madera: number) => void) | null } = { f: null };
 /** Por qué no da madera (null: va bien). Lo dice la ficha. */
