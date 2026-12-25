@@ -8173,6 +8173,14 @@ function textoStock(b: E.Edificio) {
 function botonesPrioridad(p = OB.PRIO_NORMAL) {
   return `<div class="dato prio-obra">Prioridad ${OB.PRIORIDADES.map((n, i) => `<button class="mini${i === p ? ' primario' : ''}" data-acc="prio" data-p="${i}" title="${n}">${['⏸', '▽', '●', '▲'][i]} ${n}</button>`).join('')}</div>`;
 }
+/** E123: una obra sin paso se quedaba a medias para siempre y solo se decía al abrir su panel: se avisa una vez, con el sitio */
+const sinPasoDicho = new Set<number>();
+function avisarSinPaso() {
+  for (const o of estado.eco.obreros ?? []) for (const id of o.noLlega ?? []) {
+    if (sinPasoDicho.has(id) || !OB.sinCamino(estado.eco, id)) continue; const b = estado.eco.edificios.find((e) => e.id === id && e.obra > 0); if (!b) continue;
+    sinPasoDicho.add(id); avisar(`Obra parada (${E.DEF[b.tipo].nombre}): los obreros no llegan a su puerta. Muévela, gírala o hazle paso.`, 'mal');
+  }
+}
 function textoObra(id: number, falta?: Coste) {
   if ((id === OB.ID_CASTILLO ? estado.ciudad?.mejora?.prioridad : estado.eco.edificios.find((b) => b.id === id)?.prioridad) === 0) return '⏸ Obra en pausa: los obreros no vendrán hasta que le quites la pausa.';
   const n = OB.trabajando(estado.eco, id), lleva = (estado.eco.obreros ?? []).filter((o) => o.obj === id && o.estado === 'lleva').length;
@@ -8484,7 +8492,7 @@ function moverA(x: number, y: number) {
   if (arbolesA) { b.arboles = []; for (let v = 0; v < 3; v++) for (const a of arbolesA) { const [i, j] = K.deClave(a.k); if (!motivoNoCampo(b, i, j) && BA.ponCasilla(b, i, j, false)) b.arboles[b.arboles.length - 1] = a; } b.factor = BA.factorArboles(b); } // los árboles no se mudan: se quedan los que siga alcanzando
   else b.factor = E.factorTerreno(b.tipo, x, y, M.tipoEn);
   A.sonar('construir'); if (JG.ajustes.destellos) rebotesEd.set(b.id, performance.now()); JG.polvo(x + 1, y + 2, 18);
-  avisar(`↔ ${E.DEF[b.tipo].nombre} movido (${cm} oro).`, 'bien');
+  avisar(`↔ Mudanza hecha: ${E.DEF[b.tipo].nombre.toLowerCase()} (−${cm} oro).`, 'bien');
   moviendo = null; colocando = null; fijoEd = null; firmaVial = ''; firmaPanel = '';
   guardar();
   return true;
@@ -9568,6 +9576,7 @@ function actualizar(dt: number) {
     }
     estado.eco.porteo = true;
     if (!alarma) OB.actualizarObreros(estado.eco, estado.ciudad, dt, OB.VEL_OBRERO, transitable); // en alarma, todos dentro
+    avisarSinPaso();
     const co = estado.eco.edificios.filter((b) => b.tipo === 'cochera' && E.activo(b)).reduce((m, b) => Math.max(m, b.nivel), 0);
     const veh = co ? ME.valorEra('cochera', E.eraDe(estado.eco)) * (1 + 0.25 * (co - 1)) : 1;
     if (!ciudadAhorro && estado.ciudad) CAM.actualizarCamiones(estado.eco, estado.ciudad, dt, transitable); // v0.99.304: camiones de la industria
@@ -19807,11 +19816,6 @@ function sinArboles(): TU.CtxTut['sinArboles'] {
   const v = BA.arbolesDe(granjaCampos() ?? l[0]).length; if (v && estado.eco.rec.oro < costeBrotes(v)) return null;
   return granjaCampos()?.tipo !== 'aserradero' ? 'cerrada' : v ? 'plantar' : 'elegir';
 }
-/** tutorial (E119): el aserradero y el cuartel llegan con la gente; mientras no hayan llegado, no se manda a un botón que no existe */
-function faltaGenteTut(paso: string): string {
-  if ((paso !== 'aserradero' && paso !== 'cuartel') || E.sabe(estado.eco, 'ed:' + paso)) return '';
-  const h = SAB.HITOS[SAB.HITO_DE['ed:' + paso]]; return h ? `${h.pob} vecinos (tienes ${estado.eco.poblacion})` : '';
-}
 /** tutorial: si en este paso ya se ha abierto el panel que pide (en el de los trabajadores, el de la granja acabada) */
 let tutPanel = { paso: '', visto: false };
 function contextoTut(): TU.CtxTut {
@@ -19825,7 +19829,7 @@ function contextoTut(): TU.CtxTut {
     movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('tira-ed').hidden, dlgFundar: dlg('dlg-fundar'),
     colocando, tiene: tipos, panelAbierto: panel, panelVisto: tutPanel.visto && !panel ? paso : null,
     dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0, suelta: !!eco.caminos?.length, granjaEnObras: !eco.edificios.some((b) => b.tipo === 'granja' && b.obra <= 0), sinArboles: sinArboles(),
-    eligeCampos: granjaCampos()?.tipo === 'granja', faltaGente: faltaGenteTut(paso),
+    eligeCampos: granjaCampos()?.tipo === 'granja',
     faltaCuartel: paso === 'cuartel' && !tipos.cuartel ? Object.entries(E.DEF.cuartel.coste).filter(([k, v]) => eco.rec[k as Recurso] < v!).map(([k, v]) => `${Math.ceil(v! - eco.rec[k as Recurso])} de ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(' y ') : '',
     piezas: estado.desbloqueado, movil: TACTIL,
   };
