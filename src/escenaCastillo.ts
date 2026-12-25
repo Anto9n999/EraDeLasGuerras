@@ -38,11 +38,13 @@ export interface ContextoCastillo {
   cumplir?(pistas: number): void;
   /** v0.99.180: muebles de TU castillo (se ven en todas las escenas de tu salón). Con `poner`, hay botón «Decorar». */
   deco?: {
-    piezas(): { id: IdMueble; x: number; y: number }[];
+    piezas(): { id: IdMueble; x: number; y: number; e?: 1 }[];
     reservadas?: ReadonlySet<number>;
     catalogo?(): ItemDeco[];
     poner?(id: IdMueble, x: number, y: number): string | null;
     quitar?(x: number, y: number): string | null;
+    /** v0.99.478: que mire al otro lado */
+    girar?(x: number, y: number): string | null;
     /** v0.99.272: fabricar un adorno (paga y lo guarda); devuelve el motivo si no se puede */
     fabricar?(id: string): string | null;
     /** v0.99.272: el plano de tu castillo (crece con el nivel) */
@@ -214,7 +216,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   btnSalir.style.cssText = 'position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));padding:6px 12px;font-size:15px;background:#fbf6ea;color:#8a3a1e;font-weight:600;border:2px solid #c8a24a;border-radius:8px;pointer-events:auto';
   btnSalir.addEventListener('click', () => salir()); ui.appendChild(btnSalir);
   // v0.99.180: modo decorar (solo en tu castillo)
-  let decorando = false, selMueble: IdMueble | null = null, camUlt = { cxm: 0, cym: 0, T: 32 };
+  let decorando = false, girando = false, selMueble: IdMueble | null = null, camUlt = { cxm: 0, cym: 0, T: 32 };
   const barraDeco = document.createElement('div');
   barraDeco.style.cssText = 'position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;gap:6px;width:min(96vw,900px);padding:8px;background:rgba(251,246,234,0.97);border:2px solid #c8a040;border-radius:10px;pointer-events:auto;color:#33281a;font-size:13px';
   ui.appendChild(barraDeco);
@@ -229,7 +231,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     const sel = cat.find((m) => m.id === selMueble);
     barraDeco.style.flexWrap = 'wrap'; barraDeco.style.justifyContent = 'center';
     barraDeco.innerHTML = `<div style="width:100%;display:flex;flex-wrap:${estrecho ? 'nowrap' : 'wrap'};overflow-x:auto;gap:4px;justify-content:${estrecho ? 'flex-start' : 'center'}">${cats.map((c) => `<button data-cat="${c}" style="flex:none;padding:3px 8px;border-radius:5px;border:1px solid #8a6a3a;background:${c === catDeco ? '#e8c874' : '#fffdf6'};color:#33281a;font-size:12px;cursor:pointer">${NOMC[c] ?? c}</button>`).join('')}</div>`
-      + `<div style="width:100%;font-size:12px;text-align:center;color:#5a4a32">${cx.deco?.resumen?.() ?? ''}${sel ? ` · <b>${sel.nombre}</b> x${sel.n}${sel.coste ? ` · fabricar: ${sel.coste}` : ''}${sel.n || !sel.coste ? '' : sel.sabe ? '' : ` · ${sel.como}`}` : ' · Elige una pieza y toca el suelo (o un muro, si es de pared); toca una puesta para quitarla.'}${sel?.sabe && cx.deco?.fabricar ? ` <button data-fab="${sel.id}" style="margin-left:6px;padding:2px 10px;border-radius:5px;border:1px solid #ffd24a;background:${sel.paga ? '#3a7a2a' : '#e8dfc8'};color:${sel.paga ? '#fff' : '#75654c'};cursor:pointer;font-size:12px">Fabricar</button>` : ''}</div>`
+      + `<div style="width:100%;font-size:12px;text-align:center;color:#5a4a32">${cx.deco?.resumen?.() ?? ''}${sel ? ` · <b>${sel.nombre}</b> x${sel.n}${sel.coste ? ` · fabricar: ${sel.coste}` : ''}${sel.n || !sel.coste ? '' : sel.sabe ? '' : ` · ${sel.como}`}` : ' · Elige una pieza y toca el suelo (o un muro, si es de pared); toca una puesta para quitarla.'} <button data-girar style="margin-left:6px;padding:4px 12px;border-radius:5px;border:1px solid #8a6a3a;background:${girando ? '#8a3a1e' : '#fffdf6'};color:${girando ? '#fff' : '#33281a'};cursor:pointer;font-size:13px">${girando ? 'Toca lo que quieras girar' : 'Girar'}</button>${sel?.sabe && cx.deco?.fabricar ? ` <button data-fab="${sel.id}" style="margin-left:6px;padding:2px 10px;border-radius:5px;border:1px solid #ffd24a;background:${sel.paga ? '#3a7a2a' : '#e8dfc8'};color:${sel.paga ? '#fff' : '#75654c'};cursor:pointer;font-size:12px">Fabricar</button>` : ''}</div>`
       + `<div style="width:100%;display:flex;flex-wrap:${estrecho ? 'nowrap' : 'wrap'};overflow-x:auto;gap:4px;justify-content:${estrecho ? 'flex-start' : 'center'};max-height:${estrecho ? 'none' : '132px'};overflow-y:auto">`
       + vis.map((m) => { const sp = spritePiezaDeco(m.id, est.adorno); return `<button data-m="${m.id}" title="${(m.nombre + ' · ' + (m.coste ? 'fabricar: ' + m.coste : m.como)).replace(/"/g, '&quot;')}" style="position:relative;flex:none;width:44px;height:48px;padding:0;border-radius:6px;border:2px solid ${m.id === selMueble ? '#c8842a' : m.n ? '#c8a874' : '#ddd2b8'};background:${m.n ? '#fffdf6' : '#efe7d4'};cursor:pointer"><img src="${miniatura(sp, m.id + est.adorno, 40)}" width="40" height="40" style="image-rendering:pixelated;opacity:${m.n || m.sabe ? 1 : 0.4}"><span style="position:absolute;right:2px;bottom:0;font-size:10px;color:${m.n ? '#fff' : '#a89878'}">${m.n}</span></button>`; }).join('')
       + (ocultos ? `<div style="flex:none;align-self:center;font-size:11px;color:#75654c;padding:0 6px">+${ocultos} planos por aprender (mejora el castillo)</div>` : '') + '</div>';
@@ -238,7 +240,8 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     const t = ev.target as HTMLElement; ev.stopPropagation();
     const c = t.closest<HTMLElement>('[data-cat]'); if (c) { catDeco = c.dataset.cat!; cx.sonar('clic', 0.3); pintarBarra(); return; }
     const f = t.closest<HTMLElement>('[data-fab]'); if (f) { const no = cx.deco?.fabricar?.(f.dataset.fab!); if (no) { dice(no); cx.sonar('derrota', 0.25); } else cx.sonar('construir', 0.5); pintarBarra(); return; }
-    const b = t.closest<HTMLElement>('[data-m]'); if (!b) return; selMueble = b.dataset.m as IdMueble; cx.sonar('clic', 0.3); pintarBarra();
+    if (t.closest('[data-girar]')) { girando = !girando; cx.sonar('clic', 0.3); pintarBarra(); return; }
+    const b = t.closest<HTMLElement>('[data-m]'); if (!b) return; girando = false; selMueble = b.dataset.m as IdMueble; cx.sonar('clic', 0.3); pintarBarra();
   });
   if (cx.deco?.poner) {
     const bd = document.createElement('button'); bd.textContent = 'Decorar';
@@ -250,7 +253,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * (cv.width / r.width), py = (ev.clientY - r.top) * (cv.height / r.height);
     const tx = Math.floor((px + camUlt.cxm) / camUlt.T), ty = Math.floor((py + camUlt.cym) / camUlt.T);
     const hay = cx.deco?.piezas().some((q) => q.x === tx && q.y === ty);
-    const no = hay ? cx.deco?.quitar?.(tx, ty) ?? null : selMueble ? cx.deco?.poner?.(selMueble, tx, ty) ?? null : 'Elige primero un mueble de la barra.';
+    const no = girando ? (hay ? cx.deco?.girar?.(tx, ty) ?? null : 'Ahí no hay nada que girar.') : hay ? cx.deco?.quitar?.(tx, ty) ?? null : selMueble ? cx.deco?.poner?.(selMueble, tx, ty) ?? null : 'Elige primero un mueble de la barra.';
     if (no) { dice(no); cx.sonar('derrota', 0.25); } else cx.sonar(hay ? 'clic' : 'construir', 0.4);
     pintarBarra();
   }
@@ -476,7 +479,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
         g.restore();
       } });
     }
-    for (const q of cx.deco?.piezas() ?? []) { const co = DCO.colocacion(q.id); lista.push({ y: co === 'plano' ? -999 + q.y : co === 'pared' ? q.y + 0.4 : q.y + 0.6, f: () => { const sp = spritePiezaDeco(q.id, est.adorno); g.drawImage(sp, sx(q.x), sy(q.y + 1) - sp.height * Z, sp.width * Z, sp.height * Z); } }); }
+    for (const q of cx.deco?.piezas() ?? []) { const co = DCO.colocacion(q.id); lista.push({ y: co === 'plano' ? -999 + q.y : co === 'pared' ? q.y + 0.4 : q.y + 0.6, f: () => { const sp = spritePiezaDeco(q.id, est.adorno), an = sp.width * Z, yy = sy(q.y + 1) - sp.height * Z; if (!q.e) return void g.drawImage(sp, sx(q.x), yy, an, sp.height * Z); g.save(); g.translate(sx(q.x) + an, yy); g.scale(-1, 1); g.drawImage(sp, 0, 0, an, sp.height * Z); g.restore(); } }); }
     lista.push({ y: rey.y, f: () => { const sp = rey.mov ? cx.rey(rey.dir, [0, 2, 1, 3][Math.floor(rey.paso * 8) % 4]) : ANM.fotograma([cx.rey(rey.dir, 0)], 'reposo', ANM.fotogramaReposo(anim, 0)), w = 16 * Z, h = 16 * Z; /* v0.99.237: el Rey HD (32 px) ocupa lo mismo */ g.drawImage(sp, sx(rey.x) - w / 2, sy(rey.y) - h + 2 * Z, w, h); } });
     lista.sort((a, b) => a.y - b.y).forEach((o) => o.f());
     // efectos

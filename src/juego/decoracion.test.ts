@@ -40,3 +40,8 @@ describe('decoración del salón del trono', () => {
     expect(D.normalizarDeco({ piezas: [{ id: 'nada' as never, x: 1, y: 1 }, { id: 'maceta', x: 2, y: 2 }] }).piezas.length).toBe(1);
   });
 });
+it('un mueble puesto se puede girar y sigue girado al leerlo', () => {
+  const e = D.normalizarDeco({ piezas: [{ id: 'alfombra', x: 3, y: 3 }, { id: 'maceta', x: 3, y: 3 }] });
+  expect(D.girar(e, 9, 9)).toBe(false); expect(D.girar(e, 3, 3)).toBe(true); expect(e.piezas.map((p) => p.e)).toEqual([undefined, 1]);
+  expect(D.normalizarDeco(JSON.parse(JSON.stringify(e))).piezas[1].e).toBe(1); D.girar(e, 3, 3); expect(e.piezas[1].e).toBeUndefined();
+});

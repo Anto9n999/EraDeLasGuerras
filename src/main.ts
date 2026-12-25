@@ -15775,6 +15775,7 @@ function decoCastillo(editar: boolean): NonNullable<Parameters<typeof iniciarCas
       avisar(`Los artesanos del castillo terminan: ${AD.ADORNO[id].nombre}.`, 'bien'); return null;
     },
     poner: (id: string, x: number, y: number) => { const no = DCO.poner(estado.deco, ctxDeco(), pl, id, x, y); if (!no) { A.sonar('construir' as never, 0.4); guardar(); } return no; },
+    girar: (x: number, y: number) => { if (DCO.girar(estado.deco, x, y, pl)) guardar(); return null; },
     quitar: (x: number, y: number) => { const id = DCO.quitar(estado.deco, x, y, pl); if (id) guardar(); return null; } };
 }
 function salonCercaRey() {
