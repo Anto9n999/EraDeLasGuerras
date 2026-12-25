@@ -17653,7 +17653,7 @@ function sonarFondoRey(dt: number) {
   if (fondoSonT > 0) return;
   const noche = esNocheAhora();
   fondoSonT = SNR.esperaFondo(noche, Math.random());
-  A.fondoAmbiente(SNR.fondoDe(M.tipoEn(Math.floor(estado.rey.x), Math.floor(estado.rey.y)), noche), 0.9);
+  A.fondoAmbiente(SNR.fondoDe(M.tipoEn(Math.floor(estado.rey.x), Math.floor(estado.rey.y)), noche), 0.7);
 }
 /** Sonidos ambientales: de vez en cuando algún animal cercano hace su ruido (más flojo cuanto más lejos). */
 function sonarFauna(dt: number) {
@@ -17665,7 +17665,7 @@ function sonarFauna(dt: number) {
   if (!cerca.length) return;
   const a = cerca[Math.floor(Math.random() * cerca.length)];
   const d = Math.hypot(a.x - r.x, a.y - r.y);
-  A.voz(FA.FAUNA[a.id].voz, 0.3 * (1 - d / 10), 1500);
+  A.vozAmbiente(FA.FAUNA[a.id].voz, 0.5 * (1 - d / 10), 1500);
 }
 /** Animal que se puede cazar ahora mismo con E (el más cercano al Rey). */
 function presaCerca(): AnimalVivo | null {
@@ -19886,7 +19886,7 @@ function pestanasAjustes() {
   const caja = document.querySelector('#dlg-opciones .caja'); if (!caja || caja.querySelector('.aj-pest')) return;
   const de = (id: string) => { const e = document.getElementById(id); return e ? (e.closest('label') ?? e) : null; };
   const grupos: [string, (Element | null)[]][] = [
-    ['Sonido', [de('op-musica'), de('op-efectos'), de('op-interfaz')]],
+    ['Sonido', [de('op-musica'), de('op-efectos'), de('op-ambiente'), de('op-interfaz')]],
     ['Pantalla', [de('op-clima'), de('op-calidad'), de('op-fidelidad'), $('op-rendimiento'), de('op-tercera'), caja.querySelector('details.op-visuales'), caja.querySelector('.op-pantalla')]],
     ['Juego', [$('op-dif-fila'), de('op-guia'), de('op-cartas'), de('op-acompana'), $('b-repetir-tut')]],
     ['Cuenta', [$('op-cuenta'), $('op-admin-codigo'), $('b-abrir-trucos'), caja.querySelector('p.creditos')]],
@@ -19917,6 +19917,7 @@ function abrirOpciones() {
   const d = $('dlg-opciones');
   $<HTMLInputElement>('op-musica').value = String(Math.round(A.opciones.musica * 100));
   $<HTMLInputElement>('op-efectos').value = String(Math.round(A.opciones.efectos * 100));
+  $<HTMLInputElement>('op-ambiente').value = String(Math.round(A.opciones.ambiente * 100));
   $<HTMLInputElement>('op-interfaz').value = String(Math.round(A.opciones.interfaz * 100));
   for (const r of document.querySelectorAll<HTMLInputElement & { pon?: () => void }>('#dlg-opciones input[type="range"]')) r.pon?.();
   $<HTMLInputElement>('op-guia').checked = !estado.guia.oculta;
@@ -19944,6 +19945,8 @@ $('b-cerrar-opciones').onclick = cerrarOpciones;
 $('op-musica').addEventListener('input', (e) => A.volumenMusica(+(e.target as HTMLInputElement).value / 100));
 $('op-efectos').addEventListener('input', (e) => A.volumenEfectos(+(e.target as HTMLInputElement).value / 100));
 $('op-efectos').addEventListener('change', () => A.sonar('golpe', 1, 0));
+$('op-ambiente').addEventListener('input', (e) => A.volumenAmbiente(+(e.target as HTMLInputElement).value / 100));
+$('op-ambiente').addEventListener('change', () => A.fondoAmbiente('pajaros', 1));
 $('op-interfaz').addEventListener('input', (e) => A.volumenInterfaz(+(e.target as HTMLInputElement).value / 100));
 $('op-interfaz').addEventListener('change', () => A.sonar('ui-confirmar', 1, 0));
 $('op-guia').addEventListener('change', (e) => { estado.guia.oculta = !(e.target as HTMLInputElement).checked; firmaGuia = ''; guardar(); });

@@ -10,7 +10,7 @@ export type Efecto = EF.Efecto;
 /** v0.28: dónde está el Rey */
 export type Contexto = 'ciudad' | 'campo' | 'mar';
 
-export const opciones = { musica: 0.5, efectos: 0.8, interfaz: 0.8 }; // v0.99.350: volumen propio de los sonidos de menús
+export const opciones = { musica: 0.5, efectos: 0.8, interfaz: 0.8, ambiente: 0.6 }; // v0.99.350: volumen propio de los sonidos de menús
 const CLAVE = 'era-de-las-guerras.opciones';
 try { Object.assign(opciones, JSON.parse(localStorage.getItem(CLAVE) ?? '{}')); } catch { /* sin almacenamiento */ }
 export function guardarOpciones() { try { localStorage.setItem(CLAVE, JSON.stringify(opciones)); } catch { /* sin almacenamiento */ } }
@@ -96,6 +96,10 @@ export function sonar(e: Efecto, vol = 1, minMs = 60) {
 }
 /** v0.99.350: efectos que cuentan como sonidos de la interfaz (los regula su propio deslizador). */
 const UI_EFECTOS = new Set<Efecto>(['girar', 'clic', 'interruptor', 'menu-abrir', 'menu-cerrar', 'ui-tick', 'ui-pestana', 'ui-error', 'ui-confirmar', 'ui-tela', 'ui-cuero', 'ui-cierre']);
+/** v0.99.481: animales de alrededor, pájaros, grillos, viento, olas y hogueras */
+export function volumenAmbiente(v: number) { opciones.ambiente = Math.max(0, Math.min(1, v)); guardarOpciones(); }
+/** la voz de un animal que anda por ahí (no la de un golpe ni la de un ataque) */
+export const vozAmbiente = (v: Voz, vol = 1, minMs = 500) => voz(v, vol * opciones.ambiente, minMs);
 export function volumenInterfaz(v: number) { opciones.interfaz = Math.max(0, Math.min(1, v)); guardarOpciones(); }
 
 
@@ -477,6 +481,7 @@ export function pisada(s: Superficie, vol = 1) {
 }
 /** Un sonido del fondo del bioma (los animales con sus voces, el viento y las olas con ruido). */
 export function fondoAmbiente(f: Fondo, vol = 1) {
+  vol *= opciones.ambiente;
   if (!ac || !salida || opciones.efectos <= 0 || vol <= 0.02) return;
   switch (f) {
     case 'pajaros': voz('trino', 0.5 * vol, 700); break;
