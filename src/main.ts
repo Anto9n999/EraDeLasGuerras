@@ -7328,7 +7328,8 @@ function ciudadNpcEn(x: number, y: number, margen = 0): { nombre: string; dist: 
   if (x > M.ANCHO_VIEJO - 80) { const m = 40 + margen; for (const q of RN.ciudadesEn(x - m, y - m, x + m, y + m)) { const z = CN.zona(q.rango) + margen, dist = Math.hypot(q.x - x, q.y - y); if (dist < z) return { nombre: q.nombre, dist, zona: z }; } }
   return null;
 }
-const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.VOLCAN, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.BOSQUE_ESCARCHA, T.GEISERES, T.TURBERA_HELADA, T.ESTEPA_MAMUT, T.SECUOYAS]);
+/** v0.99.476: el castillo cabe donde caben los demás edificios (también montaña llana, manglar y ciénaga); siguen fuera cumbres, ríos y rampas (PROHIBIDO) */
+const FUNDABLE = new Set<number>([T.MONTANA, T.ALTA_MONTANA, T.MANGLAR, T.CIENAGA, T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.VOLCAN, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.BOSQUE_ESCARCHA, T.GEISERES, T.TURBERA_HELADA, T.ESTEPA_MAMUT, T.SECUOYAS]);
 /** ¿Se puede fundar con la casilla (tx, ty) como centro-abajo del castillo? */
 function motivoSitio(tx: number, ty: number): string | null {
   if (estado.ciudad) return 'Ya eres rey de ' + estado.ciudad.nombre + '.';
