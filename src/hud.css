@@ -621,3 +621,5 @@ body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .cont
   body.ci.m-rey:not(:has(#asedio-hud:not([hidden]))) #aviso:not(#x) { left: calc(50vw + 107px) !important; width: calc(100vw - 452px); }
   body.ci .ch-eds button { width: 90px; }
 }
+/* v0.99.464: en el móvil el menú de cada botón (Vecinos, Tropas, Palacio, Mundo) va fijo en la pantalla; la sombra de la barra lo metía dentro y se quedaba recortado, invisible */
+@media (max-width: 999px), (max-height: 520px) { #ci-barra, #ci-barra.rey { filter: none; } }
