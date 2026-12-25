@@ -289,7 +289,7 @@ export const rarezaSalvaje = (r = Math.random(), x = 1) => (r < 0.04 * x ? 2 : r
 
 // ---------------- Establo del jugador ----------------
 export type Lugar = 'criadero' | 'ejercito' | 'montura';
-export interface Bestia { id: number; especie: Especie; rareza: number; nombre: string; crece: number; lugar: Lugar; /** v0.56: s de adiestramiento con los domadores */ entreno?: number; /** v0.99.45: armadura equipada (bardas.ts) */ barda?: import('./bardas').IdBarda }
+export interface Bestia { id: number; especie: Especie; rareza: number; nombre: string; crece: number; lugar: Lugar; /** v0.56: s de adiestramiento con los domadores */ entreno?: number; /** v0.99.478: vida que le queda, 0-1 (sin poner = entera; monturaViva.ts) */ salud?: number; /** v0.99.45: armadura equipada (bardas.ts) */ barda?: import('./bardas').IdBarda }
 export interface Incubando { especie: Especie; t: number; total: number }
 export interface Establo { lista: Bestia[]; huevos: Especie[]; incubando: Incubando[]; sigId: number; cria: number; montura: number | null }
 

@@ -664,3 +664,13 @@ body.ci #guia > .cab > .bal-av { flex: none; white-space: nowrap; }
 #ci-rec .ci-r > i > i { margin: 1px; height: 3px; max-width: calc(100% - 2px); background: #7fc04a; } #ci-rec .ci-r.lleno > i > i { background: #ff7a3a; }
 @media (max-width: 760px) { #ci-rec .ci-r .ci-max { font-size: 10px; } }
 @media (min-width: 761px) and (max-width: 1300px) { #ci-rec { gap: 2px; } #ci-rec .ci-r { padding: 0 3px 0 2px !important; gap: 3px !important; } #ci-rec .ci-r:has(> i) { padding-bottom: 5px !important; } #ci-rec .ci-r b { font-size: 14px; } #ci-rec .ci-r .ci-max { font-size: 10px; } #ci-rec .ci-r > img { width: 20px; height: 20px; } }
+/* v0.99.478: la placa de la montura, encima de la barra del Rey, a la izquierda del rótulo */
+#hud-rpg.dia .hr-mont { position: absolute; left: 0; bottom: calc(100% + 6px); display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 6px; background: #3a2417; border: 2px solid #d8a848; box-shadow: 0 0 0 2px #1a100a; color: #fff3d2; }
+#hud-rpg.dia .mo-foto { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+#hud-rpg.dia .mo-barras { width: 116px; display: grid; gap: 3px; } #hud-rpg.dia .mo-barras b { font: 400 13px/1 var(--f-titulo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hud-rpg.dia .mo-barras > i { position: relative; display: block; height: 12px; background: #1a100a; box-shadow: inset 0 0 0 1px #7a5a34; } #hud-rpg.dia .mo-barras > .mo-ag { height: 6px; }
+#hud-rpg.dia .mo-barras > i > i { display: block; height: 100%; background: #d8483a; } #hud-rpg.dia .mo-ag > i { background: #f2c93a !important; }
+#hud-rpg.dia .mo-vida span { position: absolute; inset: 0; text-align: center; font: 700 10px/12px var(--f-texto); color: #fff; font-style: normal; text-shadow: 1px 1px 0 #000; }
+#hud-rpg.dia .hr-mont button { position: relative; width: 46px; height: 46px; padding: 0 0 12px; display: grid; place-items: center; background: #f0e2c0; border: 2px solid #8a5a2a; border-radius: 0; cursor: pointer; }
+#hud-rpg.dia .hr-mont button img { width: 24px; height: 24px; image-rendering: pixelated; } #hud-rpg.dia .hr-mont button.mal img { opacity: .4; }
+#hud-rpg.dia .hr-mont button em { position: absolute; left: -4px; right: -4px; bottom: 1px; font: 400 10px/1 var(--f-texto); color: #3a2014; text-align: center; white-space: nowrap; } #hud-rpg.dia .hr-mont button kbd { position: absolute; top: -7px; right: -5px; padding: 0 4px; font: 700 10px/13px system-ui, sans-serif; color: #fff4dc; background: #8a3a1e; border: 1px solid #fff4dc; }

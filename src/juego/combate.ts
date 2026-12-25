@@ -8,7 +8,7 @@ import { esAtacante } from './ataque';
 import { topeDe } from './andar';
 // Ejército, campamentos de saurios, hordas y bestias salvajes. Combate automático: cada unidad busca al enemigo más
 // cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
-// Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
+// Las bestias salvajes, al debilitarlas, quedan agotadas: el Rey puede capturarlas o rematarlas (rematarBestias en main.ts).
 import * as HN from './hordaNueva';
 import * as ASL from './asaltadores';
 import * as MZ3 from './mazmorra3d';

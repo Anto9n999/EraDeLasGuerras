@@ -218,7 +218,7 @@ export const FAUNA = {
   anaconda: A('Anaconda', 'anacondas', 'reptil', 'siseo', 'agua', [RI,LA], 1, true, { comida: 40, oro: 30 }, 1.6, 'La serpiente más pesada.'),
   vibora_nieve: A('Víbora de hielo', 'víboras de hielo', 'reptil', 'siseo', 'tierra', [TU,CU], 1.5, true, { comida: 8, oro: 25 }, 0.6, 'Escamas frías como el cristal.'),
   sapo: A('Sapo', 'sapos', 'reptil', 'croar', 'tierra', [CI,PR,BO], 4, true, { comida: 4 }, 0.3, 'Verrugoso pero inofensivo.'),
-  rana_dardo: A('Rana dardo', 'ranas dardo', 'reptil', 'croar', 'tierra', [SE], 3, true, null, 0.2, 'Tan bonita como venenosa: no se caza.'),
+  rana_dardo: A('Rana dardo', 'ranas dardo', 'reptil', 'croar', 'tierra', [SE], 3, true, null, 0.2, 'Tan bonita como venenosa.'),
   ajolote: A('Ajolote', 'ajolotes', 'reptil', 'chapoteo', 'agua', [LA,RI], 2, true, { comida: 4, oro: 20 }, 0.3, 'Siempre sonríe y le vuelven a crecer las patas.'),
   petirrojo: A('Petirrojo', 'petirrojos', 'ave', 'trino', 'aire', [BO,PR], 5, true, null, 0.3, 'Pecho rojo, canto alegre.'),
   cuervo: A('Cuervo', 'cuervos', 'ave', 'graznido', 'aire', [BO,MO,TU,PR], 4, true, { comida: 4 }, 0.5, 'Listo como un consejero.'),
@@ -269,7 +269,7 @@ export const FAUNA = {
   lagarto_cristal: A('Lagarto de cristal', 'lagartos de cristal', 'reptil', 'cristal', 'tierra', [MO,CU,VO], 0.6, true, { comida: 6, oro: 60 }, 0.5, 'Sus escamas son gemas.'),
   fenix_menor: A('Pájaro de fuego', 'pájaros de fuego', 'ave', 'llama', 'aire', [VO,DE], 0.4, true, null, 0.6, 'Arde sin quemarse.'),
   basilisco: A('Basilisco joven', 'basiliscos jóvenes', 'reptil', 'siseo', 'tierra', [DE,CI], 0.4, true, { comida: 20, oro: 80 }, 1.0, 'No le mires a los ojos.'),
-  unicornio: A('Unicornio', 'unicornios', 'mamifero', 'relincho', 'tierra', [BO,PR,T.PRADO_UNICORNIO], 0.15, true, null, 1.5, 'Muy raro: dicen que trae suerte. No se caza.'),
+  unicornio: A('Unicornio', 'unicornios', 'mamifero', 'relincho', 'tierra', [BO,PR,T.PRADO_UNICORNIO], 0.15, true, null, 1.5, 'Muy raro: dicen que trae suerte a quien lo deja en paz.'),
   // v0.99.332: el prado de los unicornios (Z5) es el único sitio con manadas de unicornios y pegasos juntos
   pegaso: A('Pegaso', 'pegasos', 'mamifero', 'relincho', 'tierra', [T.PRADO_UNICORNIO], 0.15, true, null, 1.5, 'Caballo blanco con alas de plumas. Solo vive en el Prado de los unicornios. No se caza.'),
   sapo_trueno: A('Sapo trueno', 'sapos trueno', 'reptil', 'trueno', 'tierra', [CI,T.MANGLAR], 1, true, { comida: 8, oro: 30 }, 0.4, 'Croa y retumba el cielo.'),
@@ -391,10 +391,12 @@ export const textoCaza = (id: IdFauna) => {
 // ---------------- v0.97: caza a espadazos con animales que se mueven de verdad ----------------
 /** Fieras: si las hieres, se dan la vuelta y atacan al Rey. */
 export const FIERAS = new Set<IdFauna>((Object.keys(FAUNA) as IdFauna[]).filter((id) => FAUNA[id].hab === 'tierra' && (FAUNA[id].voz === 'rugido' || (FAUNA[id].voz === 'gruñido' && FAUNA[id].tam >= 1))));
+/** lo que da un animal al cazarlo. v0.99.478: ya no hay animales inmortales: los que no tenían botín dan algo de carne según su tamaño */
+export const cazaDe = (id: IdFauna): { comida: number; oro?: number } => FAUNA[id].caza ?? { comida: Math.max(1, Math.round(FAUNA[id].tam * 10)) };
 /** Vida de un animal salvaje (el espadazo base quita 10): conejos de un golpe, elefantes de 6-7. */
 export function vidaFauna(id: IdFauna): number {
-  const c = FAUNA[id].caza;
-  return Math.round(6 + (c?.comida ?? 10) * 0.35 + FAUNA[id].tam * 6);
+  const c = cazaDe(id);
+  return Math.round(6 + c.comida * 0.35 + FAUNA[id].tam * 6);
 }
 /** Velocidad al huir (casillas/s). Siempre algo menos que el Rey a pie (3,8), para que se les pueda dar alcance. */
 export function velHuida(id: IdFauna): number {

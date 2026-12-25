@@ -333,6 +333,7 @@ import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
 import * as FX from './efectos/motor';
+import * as MTV from './juego/monturaViva'; // v0.99.478
 import * as DR from './juego/diario';
 import * as PT from './juego/peticiones';
 import * as PB from './juego/pueblo';
@@ -2299,9 +2300,62 @@ function moverSaltos(dt: number) {
   }
   for (let i = saltosTropa.length - 1; i >= 0; i--) { const q = saltosTropa[i]; if ((q.espera -= dt) > 0) continue; if (q.u.vida <= 0) { saltosTropa.splice(i, 1); continue; } q.s.t += dt; const f = Math.min(1, q.s.t / q.s.dur); if (q.s.t === dt) { q.s.x0 = q.u.x; q.s.y0 = q.u.y; } q.u.x = q.s.x0 + (q.s.x1 - q.s.x0) * f; q.u.y = q.s.y0 + (q.s.y1 - q.s.y0) * f; q.u.ruta = undefined; if (f >= 1) saltosTropa.splice(i, 1); }
 }
+// ---- v0.99.478: la montura, con vida, aguante, curación y ataque propios (juego/monturaViva.ts) ----
+const resMont = RPG.nuevaRes(), montV = { sinGolpe: 99, cd: 0, cura: 0 };
+/** la bestia que lleva al Rey ahora mismo (en barco no cuenta) */
+const monturaActiva = () => (estado.mil.navegando || estado.mil.rey.muerto > 0 ? null : B.montura(estado.establo));
+const vidaMaxMont = () => MTV.vidaMaxMontura(B.extrasRey(estado.establo, estado.eco).vida);
+/** el aguante que se gasta al correr y esquivar: el de la montura, si va montado */
+const resPies = () => (monturaActiva() ? resMont : resRey);
+/** un golpe que llega con el Rey montado: lo recibe ella. Devuelve lo que le toca al Rey */
+function golpeMontura(d: number): number {
+  const b = monturaActiva(); if (!b || d <= 0) return d;
+  const r = estado.rey, sobra = MTV.golpear(b, d, vidaMaxMont()); montV.sinGolpe = 0; JG.flotar(r.x + 0.5, r.y - 0.9, `-${Math.max(1, Math.round(d))}`, '#ffb070');
+  if (sobra < 0) return 0;
+  b.lugar = 'criadero'; estado.establo.montura = null; invulT = Math.max(invulT, 0.8); JG.sacudir(0.4); JG.polvo(r.x, r.y, 16); A.voz(B.DEFE[b.especie].voz, 0.7, 0);
+  avisar(`${b.nombre} no puede más y se retira al criadero: sigues a pie. Volverá cuando descanse.`, 'mal'); firmaPanel = ''; guardar(); return 0;
+}
+function curarMontura(): boolean {
+  const b = monturaActiva(), r = estado.rey; if (!b || MTV.salud(b) >= 1 || montV.cura > 0) return false;
+  if (estado.eco.rec.comida < MTV.COMIDA_CURA) { avisar(`Para curar a ${b.nombre} hacen falta ${MTV.COMIDA_CURA} de comida.`, 'mal'); return true; }
+  estado.eco.rec.comida -= MTV.COMIDA_CURA; MTV.curar(b, MTV.CURA); montV.cura = MTV.CURA_CD; JG.flotar(r.x, r.y - 1, `${b.nombre}: +${Math.round(MTV.CURA * 100)} % de vida`, '#8aff9a'); A.sonar('botin', 0.5); return true;
+}
+function ataqueMontura(hacia?: [number, number] | null) {
+  const b = monturaActiva(), m = estado.mil, r = estado.rey; if (!b || enInicio || estado.modo !== 'rey' || montV.cd > 0 || dashT > 0 || aturdidoRey() > 0 || !velocidad()) return;
+  const d = C.DEFU[b.especie], a = MTV.ataque(b, d, volador(b.especie)), q = apuntar(hacia ?? haciaRaton() ?? miraRey, a.golpe.alcance); mirarHacia(q.v); infilAtaca();
+  const antesJ = new Map<number, Antes>(); for (const u of m.unidades) antesJ.set(u.id, comoEstaba(u));
+  const cd = m.rey.cd, mult = a.dano / Math.max(1, C.REY.ataque + m.reyExtra.ataque); m.rey.cd = 0;
+  const n0 = C.espadazo(m, r, r.dir, q.v[0], q.v[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, { ...a.golpe, mult }), ang = m.rey.angulo ?? 0; m.rey.cd = Math.max(cd, 0.25); // su golpe no gasta el del Rey
+  montV.cd = a.golpe.cd; const n = Math.max(0, n0) + espadazoFauna(Math.cos(ang), Math.sin(ang), a.dano, a.golpe.alcance, a.golpe.forma === 'giro' ? -1 : a.golpe.ancho);
+  const hielo = /hielo|escarcha|albo/.test(b.especie), pz = a.estilo === 'aliento' ? AR2.PIEZAS_REY.find((p) => p.tipo === (hielo ? 'vara_escarcha' : 'lanzallamas')) : undefined;
+  FX.golpeRey({ rey: r, ang, pieza: pz, golpe: a.golpe, espejo: ladoTajo < 0, fuerte: true, silla: 0 }); if (a.estilo === 'pisoton') { JG.anillo(r.x, r.y, '#e8d0a0', a.golpe.alcance, 0.35); JG.polvo(r.x, r.y, 18); JG.sacudir(0.25); }
+  A.voz(d2voz(b), 0.6, 400); if (n) { A.sonar('golpe', 0.8); jugoCombate(antesJ, m.rey.vida, true); }
+}
+const d2voz = (b: B.Bestia) => B.DEFE[b.especie].voz;
+/** atacar descubre el disfraz, también con la montura */
+function infilAtaca() { if (infil) infil.ataca = true; if (salvo && !huidaHasta) salvo = ''; }
+function tickMontura(dt: number) {
+  montV.sinGolpe += dt; montV.cd = Math.max(0, montV.cd - dt); montV.cura = Math.max(0, montV.cura - dt);
+  for (const b of MTV.descansar(estado.establo.lista, monturaActiva()?.id ?? null, montV.sinGolpe, dt)) avisar(`${b.nombre} ha descansado: ya la puedes volver a montar.`, 'bien');
+}
+/** la placa de la montura, encima de la barra del Rey: su vida, su aguante, su ataque y darle de comer */
+let montFirma = '';
+function placaMontura(h: HTMLElement) {
+  const b = estado.modo === 'rey' ? monturaActiva() : null; let p = h.querySelector<HTMLElement>('.hr-mont');
+  if (!b) { if (p) { p.remove(); montFirma = ''; } return; }
+  if (!p) {
+    p = document.createElement('div'); p.className = 'hr-mont'; h.appendChild(p);
+    p.addEventListener('click', (e) => { const x = (e.target as HTMLElement).closest<HTMLElement>('[data-mont]')?.dataset.mont; if (x === 'ataque') ataqueMontura(); else if (x === 'cura' && !curarMontura()) JG.flotar(estado.rey.x, estado.rey.y - 1.6, MTV.salud(estado.establo.lista.find((q) => q.id === estado.establo.montura)!) >= 1 ? 'Está sana' : 'Aún está comiendo', '#e8f0ff'); });
+  }
+  const mx = vidaMaxMont(), s = MTV.salud(b), ag = resMont.v / RPG.RES.max, a = MTV.estilo(b, C.DEFU[b.especie].vida, volador(b.especie)), f = [b.id, Math.ceil(s * mx), mx, Math.round(ag * 50), montV.cd > 0, montV.cura > 0].join('|');
+  if (f === montFirma) return; montFirma = f;
+  if (p.dataset.b !== String(b.id)) { p.dataset.b = String(b.id); p.innerHTML = `<img class="mo-foto" src="${imgBestia(b.especie, b.rareza)}" alt=""><div class="mo-barras"><b>${esc(b.nombre)}</b><i class="mo-vida" title="Vida de tu montura: los golpes los recibe ella"><i></i><span></span></i><i class="mo-ag" title="Aguante de tu montura: correr y esquivar"><i></i></i></div><button data-mont="ataque" title="${MTV.NOMBRE_ATAQUE[a]}: el ataque de tu montura (X)"><img src="${iconoUI('garra') || iconoUI('espadas')}" alt=""><kbd>X</kbd><em>${MTV.NOMBRE_ATAQUE[a]}</em></button><button data-mont="cura" title="Dale de comer: cura el ${Math.round(MTV.CURA * 100)} % de su vida (${MTV.COMIDA_CURA} de comida). Con la vida del Rey llena, también con R"><img src="${iconoUI('plato')}" alt=""><em>Dar comida</em></button>`; }
+  p.querySelector<HTMLElement>('.mo-vida > i')!.style.width = `${s * 100}%`; p.querySelector('.mo-vida span')!.textContent = `${Math.ceil(s * mx)}/${mx}`; p.querySelector<HTMLElement>('.mo-ag > i')!.style.width = `${ag * 100}%`;
+  p.querySelector('[data-mont="ataque"]')!.classList.toggle('mal', montV.cd > 0); p.querySelector('[data-mont="cura"]')!.classList.toggle('mal', montV.cura > 0 || s >= 1);
+}
 function dashRey() {
   if (salto || estado.modo !== 'rey' || dashCd > 0 || estado.mil.rey.muerto > 0 || estado.mil.navegando || aturdidoRey() > 0) return;
-  if (!RPG.gastar(resRey, RPG.RES.dash)) { A.sonar('golpe', 0.3); return; }
+  if (!RPG.gastar(resPies(), RPG.RES.dash)) { A.sonar('golpe', 0.3); return; }
   const m = Math.hypot(ultDX, ultDY) || 1;
   dashX = ultDX / m; dashY = ultDY / m; dashT = RPG.DASH.dur; invulT = RPG.DASH.invul; dashCd = RPG.DASH.cd * alturaRey().esquiva;
   embiste.t = 0; colaGolpe = 0; miraRey = [dashX, dashY]; A.sonar('clic', 0.5); if (estRey.t.quemadura) { EA.limpiar(estRey, ['quemadura']); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Apagado', '#ffd0a0'); } FX.gesto('esquiva', { x: estado.rey.x, y: estado.rey.y }, dashX, dashY, false); // v0.99.221: nube y estela
@@ -2338,7 +2392,7 @@ function avisarSinFamilia() {
 function defensaRey(d: number, desde?: { x: number; y: number }): number {
   if (invulT > 0) return 0; // esquivando: invulnerable
   d *= 1 - Math.min(0.5, SAB.bonoRey(estado.eco.saber).defensa); // v0.99.287: Piel de hierro (Árbol del Saber)
-  if (!bloqueando() || !desde) { if (estado.modo === 'rey' && desde && d >= 1) invulT = Math.max(invulT, 0.2); return d; } // un respiro tras cada golpe: una manada no lo clava en el sitio
+  if (!bloqueando() || !desde) { if (estado.modo === 'rey' && desde && d >= 1) invulT = Math.max(invulT, 0.2); return desde ? golpeMontura(d) : d; } // un respiro tras cada golpe: una manada no lo clava en el sitio
   const r = estado.rey, [vx, vy] = miraRey;
   const b = RPG.danoBloqueado(d, true, RPG.deFrente(r.x, r.y, vx, vy, desde.x, desde.y), resRey, paradaRey(), EQ.costeParar(RPG.RES.bloqueo, escudoUsable()));
   if (escudoUsable() && b.dano < d) { // v0.99.226: lo parado lo aguanta el escudo; si se queda sin vida, se rompe un rato
@@ -2347,7 +2401,7 @@ function defensaRey(d: number, desde?: { x: number; y: number }): number {
   }
   if (b.roto) { guardiaRotaT = 1.2; JG.flotar(r.x, r.y - 1.6, '¡Guardia rota!', '#ff8a70', true); A.sonar('golpe', 0.9); JG.sacudir(0.45); JG.paron(0.12); FX.gesto('guardia_rota', r, vx, vy); }
   else if (b.dano < d) { JG.flotar(r.x, r.y - 1.6, 'Parado', '#e8f0ff'); A.sonar('clic', 0.7); FX.gesto(b.dano <= 0 ? 'parada_perfecta' : 'parada', r, vx, vy); JG.paron(0.05); JG.sacudir(0.12); } // v0.99.221: chispas y parón
-  return b.dano;
+  return golpeMontura(b.dano);
 }
 /** cuánto para el bloqueo: sin escudo, con el arma (45 %); con escudo, lo que diga el escudo */
 const paradaRey = () => EQ.paradaDe(escudoUsable());
@@ -2416,7 +2470,7 @@ const LENTO_BEBER = 0.45, DUR_BEBER = 1;
 function motivoLugar(r: FL.Receta): string | null { const ed = FL.ED_LUGAR[r.lugar]; return ed && !edListo(ed) ? `Se prepara en: ${E.DEF[ed].nombre} (constrúyela).` : null; }
 function usarRapido(que: 'cura' | 'vigor') {
   const rr = estado.mil.rey; if (rr.muerto > 0 || usoCd > 0 || bebiendoT > 0) return;
-  if (que === 'cura' && rr.vida >= C.vidaRey(estado.mil)) { JG.flotar(estado.rey.x, estado.rey.y - 1.6, 'Vida llena', '#e8f0ff'); return; }
+  if (que === 'cura' && rr.vida >= C.vidaRey(estado.mil)) { if (curarMontura()) return; JG.flotar(estado.rey.x, estado.rey.y - 1.6, 'Vida llena', '#e8f0ff'); return; }
   const id = FL.mejorPara(estado.mochila, que);
   if (!id) { avisar(que === 'cura' ? 'No llevas nada para curarte. Haz vendas en la mochila o pociones en el Laboratorio alquímico.' : 'No llevas nada para la resistencia. Haz infusiones en la mochila o cecina en la Taberna.', 'mal'); A.sonar('golpe', 0.3); return; }
   const u = FL.usar(estado.mochila, estado.efectos, id, RLJ.ahora(), E.duracionPociones(estado.eco)); if (!u) return;
@@ -2573,7 +2627,7 @@ function actualizarHudRpg(dt: number) {
     const q = (id: string) => h!.querySelector<HTMLElement>(`[data-acc-rpg="${id}"]`)!;
     const pon = (id: string, carga: number, on: boolean, mal: boolean) => { const b = q(id); b.style.setProperty('--cd', `${Math.round(Math.max(0, Math.min(1, carga)) * 360)}deg`); b.classList.toggle('on', on); b.classList.toggle('mal', mal); };
     pon('atacar', estado.mil.rey.cd / C.ESPADA.cd, false, estado.mil.rey.muerto > 0);
-    pon('esquiva', dashCd / RPG.DASH.cd, dashT > 0, resRey.v < RPG.RES.dash);
+    pon('esquiva', dashCd / RPG.DASH.cd, dashT > 0, resPies().v < RPG.RES.dash);
     pon('guardia', guardiaRotaT / 1.2, bloqueando(), guardiaRotaT > 0 || resRey.v < 1);
     { // v0.99.224: Atacar enseña tu arma y Bloquear tu escudo (o el arma con la que paras)
       const LB = ladoBarra(), arma = estado.reino.equipo.arma ?? estado.reino.equipo.corta ?? null, esc = escudoUsable(), ba = q('atacar'), bg = q('guardia'), mo = manoRey(), nm = `${mo}${hachaRey().nivel},${MI.mejorPico(estado.equipo).nivel},${arma},${LB}`, bm = q('mano');
@@ -2693,7 +2747,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space' && !e.repeat) { if (estado.modo === 'rey') { if (velocidad()) dashRey(); } else if (tiempoLibre()) alternarPausa(); else atacarRey(); } // v0.99.222: en modo rey, Espacio = esquivar (atacar = clic)
   if (e.code === 'KeyJ' && !e.repeat) usarMano();
   if (e.code === 'Pause' && !e.repeat) alternarPausa();
-  if (e.code === 'KeyX' && !e.repeat) hachazo();
+  if (e.code === 'KeyX' && !e.repeat) { if (estado.modo === 'rey' && monturaActiva()) ataqueMontura(); else hachazo(); } // montado, X es el ataque de la montura
   if (e.code === 'KeyM') alternarMontura();
   if (e.code === 'KeyL' && !escribiendo()) { abrirLibro(ctxLibro); return; }
   if (e.code === 'KeyC' && estado.modo === 'rey' && estado.ciudad) { if (!e.repeat) cambiarMano(); } else if (e.code === 'KeyC' || e.code === 'Home') irAlRey();
@@ -6407,6 +6461,16 @@ function apuntar(v: [number, number], alcance: number): { v: [number, number]; d
   for (const u of estado.mil.unidades) { if (!C.hostiles('rey', u) && !(u.bando === 'salvaje' && !(u.agotada! > 0))) continue; const dx = u.x - r.x, dy = u.y - r.y, d = Math.hypot(dx, dy); if (d > alcance + 1.4) continue; const c = d < 0.4 ? 1 : (dx * v[0] + dy * v[1]) / d / m; if (c < 0.4) continue; const n = d * (1.8 - c); if (n < nota) { nota = n; mejor = u; dm = d; } }
   return mejor ? { v: [mejor.x - r.x, mejor.y - r.y], d: dm, u: mejor } : { v, d: Infinity, u: null };
 }
+/** v0.99.478: las bestias salvajes agotadas ya se pueden matar (antes eran inmortales): tres golpes la rematan; con E se captura */
+const REMATE = 3, golpesRemate = new Map<number, number>();
+function rematarBestias(ang: number, g: import("./juego/armasGuerra").Golpe, antes: Map<number, Antes>): number {
+  const r = estado.rey, vx = Math.cos(ang), vy = Math.sin(ang), l = estado.mil.unidades.filter((u) => u.bando === 'salvaje' && u.agotada! > 0 && u.vida > 0 && (antes.get(u.id)?.vida ?? 0) <= u.vida + 0.01).map((u) => ({ u, dx: u.x - r.x, dy: u.y - 0.3 - r.y })).filter(({ dx, dy }) => { const d = Math.hypot(dx, dy); return d < g.alcance + 0.4 && (d < 0.6 || (dx * vx + dy * vy) / d > 0.5); }).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
+  const q = l[0]; if (!q || estado.mil.captura?.id === q.u.id) return 0; const u = q.u, n = (golpesRemate.get(u.id) ?? 0) + 1; golpesRemate.set(u.id, n); JG.estallido(u.x, u.y - 0.4, 7, JG.COLOR.sangre, 4, { vida: 0.4, t: 0.15 });
+  if (n < REMATE) { JG.flotar(u.x, u.y - 1.6, `Rematar ${n}/${REMATE} · E: capturar`, '#ffe680'); return 1; }
+  golpesRemate.delete(u.id); u.vida = 0; u.agotada = 0; const mx = C.vidaMax(u), k = 1 + (u.rareza ?? 0), com = Math.round(10 + mx * 0.25) * k, oro = Math.round(mx * 0.08) * k;
+  if (estado.ciudad) { const cap = E.capacidad(estado.eco, estado.ciudad), v = estado.eco.rec.comida; estado.eco.rec.comida = Math.max(v, Math.min(cap, v + com)); estado.eco.rec.oro += oro; }
+  JG.flotar(u.x, u.y - 1.6, `+${com} comida${oro ? ` · +${oro} oro` : ''}`, '#8aff9a', true); JG.estallido(u.x, u.y - 0.4, 14, [...JG.COLOR.polvo, ...JG.COLOR.sangre], 4, { g: 5, vida: 0.6, t: 0.18 }); FX.muere(u); A.sonar('botin'); encargo('cazar'); famaS('bestias', 20); return 1;
+}
 /** ESPADA: golpea a los enemigos y bestias del arco de delante (hacia el ratón si se usa el ratón). */
 /** v0.99.65: lo que para la armadura puesta del Rey (por tipo de daño) y las púas. */
 function resistArmadura(): { resistRey?: Partial<Record<import('./juego/armasGuerra').TipoDano, number>>; espinasRey?: number } {
@@ -6464,7 +6528,7 @@ function atacarRey(hacia?: [number, number] | null) {
     const ang0 = estado.mil.rey.angulo ?? 0, ex = estructurasEnv(), p = ex?.cerca(r.x + Math.cos(ang0) * 0.9, r.y + Math.sin(ang0) * 0.9, 1.6);
     if (ex && p) { ex.golpear(p.x, p.y, 40 + 3 * H.nivelDe(estado.reino.xp)); JG.chispas(p.x, p.y - 0.6, 4); A.sonar('golpe', 0.7); }
   }
-  const ang = estado.mil.rey.angulo ?? 0, n = n0 + (!g || g.forma !== 'disparo' ? espadazoFauna(Math.cos(ang), Math.sin(ang)) : 0); // v0.97: también caza
+  const ang = estado.mil.rey.angulo ?? 0, rem = rematarBestias(ang, gg ?? GOLPE_BASE, antesJ), n = n0 + rem + (disparo ? (n0 ? 0 : espadazoFauna(Math.cos(ang), Math.sin(ang), undefined, g!.alcance, 0.9, true)) : espadazoFauna(Math.cos(ang), Math.sin(ang), undefined, g ? Math.max(C.ESPADA.alcance, g.alcance) : undefined)); // v0.97: también caza
   armaRey = 'espada'; armaReyT = performance.now();
   FX.golpeRey({ rey: r, ang, pieza: pz, golpe: gg ?? GOLPE_BASE, efectos: esp ? esp.efectos : pz?.efectos, espejo: ladoTajo < 0, fuerte: estado.modo === 'rey' && golpeN === 2 && !disparo && !vara, clase: esp ? estado.clase.actual! : undefined, reliquia: reliquiaFX(), silla: !esp && B.montura(estado.establo) && !estado.mil.navegando && performance.now() - sillaFX.t < 1500 ? sillaFX.z : 0 });
   if (C.criticos) FX.criticos(C.criticos, estado.mil.unidades.map((u) => (antesJ.get(u.id)?.vida ?? u.vida) - u.vida).filter((d) => d > 0));
@@ -9615,8 +9679,8 @@ function actualizar(dt: number) {
   r.moviendo = m > 0.1 && estado.mil.rey.muerto <= 0 && !salto;
   if (salto || saltosTropa.length) moverSaltos(dt); const antesX = r.x, antesY = r.y;
   // correr gasta resistencia (como en los souls); sin resistencia, se anda
-  const correrRey = correr && r.moviendo && dashT <= 0 && resRey.v > 1 && !bloqueando() && (shiftT === 0 || performance.now() - shiftT > 220);
-  if (estado.modo === 'rey') { if (correrRey && !estado.mil.navegando) RPG.gastar(resRey, RPG.RES.correr * dt, true); RPG.recuperar(resRey, dt * (1 + SAB.bonoRey(estado.eco.saber).aguante), bloqueando()); actualizarConsumibles(dt); actualizarHudRpg(dt); }
+  const correrRey = correr && r.moviendo && dashT <= 0 && resPies().v > 1 && !bloqueando() && (shiftT === 0 || performance.now() - shiftT > 220);
+  if (estado.modo === 'rey') { if (correrRey && !estado.mil.navegando) RPG.gastar(resPies(), RPG.RES.correr * dt, true); RPG.recuperar(resMont, dt * (monturaActiva() ? 1 : 2)); tickMontura(dt); RPG.recuperar(resRey, dt * (1 + SAB.bonoRey(estado.eco.saber).aguante), bloqueando()); actualizarConsumibles(dt); actualizarHudRpg(dt); { const h = document.getElementById('hud-rpg'); if (h) placaMontura(h); } } else tickMontura(dt);
   reyCorre = correrRey;
   if (r.moviendo && dashT <= 0) { ultDX = dx; ultDY = dy; }
   if (r.moviendo) {
@@ -9704,7 +9768,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { estado.eco.padres = estado.reino.padres; estado.eco.hijosEf = HJ.efectos(estado.hijos, estado.armasMaz); { const ef = estado.eco.hijosEf, br = AM.bonoRey(estado.armasMaz); ef.ataqueRey += br.ataque; ef.vidaRey += br.vida; ef.tropas += br.tropas * 0.01; } /* v0.99.271 */ const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco), sr = SAB.bonoRey(estado.eco.saber); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + sr.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida') + bonoClase('vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + sr.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; const bz = Z5.bonosZ5(estado.z5); rx.vida += (C.REY.vida + rx.vida) * (bz.vida + bz.defensa * 0.5); rx.ataque += (C.REY.ataque + rx.ataque) * bz.ataque; /* v0.99.313 */ } /* v0.99.235: la altura */ }
+  { estado.eco.padres = estado.reino.padres; estado.eco.hijosEf = HJ.efectos(estado.hijos, estado.armasMaz); { const ef = estado.eco.hijosEf, br = AM.bonoRey(estado.armasMaz); ef.ataqueRey += br.ataque; ef.vidaRey += br.vida; ef.tropas += br.tropas * 0.01; } /* v0.99.271 */ const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco), sr = SAB.bonoRey(estado.eco.saber); estado.mil.reyExtra = { vida: nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + sr.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida') + bonoClase('vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + sr.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; const bz = Z5.bonosZ5(estado.z5); rx.vida += (C.REY.vida + rx.vida) * (bz.vida + bz.defensa * 0.5); rx.ataque += (C.REY.ataque + rx.ataque) * bz.ataque; /* v0.99.313 */ } /* v0.99.235: la altura */ }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -17393,7 +17457,7 @@ function tickHogueras(dt: number) {
   if (cura > 0 && estado.mil.rey.vida < vmax) estado.mil.rey.vida = Math.min(vmax, estado.mil.rey.vida + cura);
   if (cura > 0) { RPG.recuperar(resRey, dt * 1.5, false); }
   fuegoSonT -= dt;
-  if (fuegoSonT <= 0 && hogueras.length) { fuegoSonT = 1.6 + Math.random(); const h = hogueras.reduce((a, b) => (Math.hypot(a.x - r.x, a.y - r.y) < Math.hypot(b.x - r.x, b.y - r.y) ? a : b)); const d = Math.hypot(h.x - r.x, h.y - r.y); if (d < 12) A.fondoAmbiente('brasas', 0.8 * (1 - d / 12)); }
+  if (fuegoSonT <= 0 && hogueras.length) { fuegoSonT = 5 + Math.random() * 5; const h = hogueras.reduce((a, b) => (Math.hypot(a.x - r.x, a.y - r.y) < Math.hypot(b.x - r.x, b.y - r.y) ? a : b)); const d = Math.hypot(h.x - r.x, h.y - r.y); if (d < 12) A.fondoAmbiente('brasas', 0.35 * (1 - d / 12)); }
 }
 function dibujarHoguera(h: HG.Hoguera) {
   const [x, y] = aPantalla(cam, h.x, h.y), s = cam.s, t = performance.now() / 1000, fin = Math.min(1, h.t / 8), p = Math.max(1, Math.round(s / 10));
@@ -17449,7 +17513,7 @@ function moverFauna(dt: number) {
       if (dr < 1.1 && a.cd <= 0) {
         a.cd = 1.3;
         const dano = FA.danoFiera(a.id) * (FL.activo(estado.efectos, 'piedra', ms) ? FL.MULT.piedra : 1);
-        estado.mil.rey.vida -= dano;
+        estado.mil.rey.vida -= invulT > 0 ? 0 : golpeMontura(dano);
         A.voz(d.voz, 0.9, 300); A.sonar('golpe', 0.9);
         JG.flotar(r.x, r.y - 1.6, `-${Math.round(dano)}`, '#ff5a48'); JG.estallido(r.x, r.y - 0.6, 6, JG.COLOR.sangre, 3, { vida: 0.4, t: 0.15 }); JG.sacudir(0.3);
         if (JG.ajustes.destellos) reyHerido = 0.35;
@@ -17479,14 +17543,14 @@ function moverFauna(dt: number) {
   }
 }
 /** v0.97: el espadazo también alcanza a los animales del arco de delante. Devuelve cuántos tocó. */
-function espadazoFauna(vx: number, vy: number): number {
-  const r = estado.rey, ataque = (C.REY.ataque + (estado.mil.reyExtra?.ataque ?? 0)) * (FL.activo(estado.efectos, 'fuerza', RLJ.ahora()) ? FL.MULT.fuerza : 1);
-  const alcance = C.ESPADA.alcance * (FL.activo(estado.efectos, 'cazador', RLJ.ahora()) ? 1.25 : 1);
+function espadazoFauna(vx: number, vy: number, dano?: number, llega?: number, ancho = C.ESPADA.angulo, solo = false): number {
+  const r = estado.rey, ataque = dano ?? (C.REY.ataque + (estado.mil.reyExtra?.ataque ?? 0)) * (FL.activo(estado.efectos, 'fuerza', RLJ.ahora()) ? FL.MULT.fuerza : 1);
+  const alcance = llega ?? C.ESPADA.alcance * (FL.activo(estado.efectos, 'cazador', RLJ.ahora()) ? 1.25 : 1);
   let n = 0;
-  for (const a of faunaViva()) {
-    if (a.dom || !FA.FAUNA[a.id].caza) continue;
+  for (const a of solo ? [...faunaViva()].sort((p, q) => Math.hypot(p.x - r.x, p.y - r.y) - Math.hypot(q.x - r.x, q.y - r.y)) : faunaViva()) {
+    if (solo && n) break; if (a.dom) continue;
     const dx = a.x - r.x, dy = a.y - 0.3 - r.y, d = Math.hypot(dx, dy);
-    if (d > alcance + FA.FAUNA[a.id].tam * 0.3 || (d > 0.45 && (dx * vx + dy * vy) / d < C.ESPADA.angulo)) continue;
+    if (d > alcance + FA.FAUNA[a.id].tam * 0.3 || (d > 0.45 && (dx * vx + dy * vy) / d < ancho)) continue;
     n++;
     a.vida -= ataque; a.golpe = 0.14;
     const k = d > 0.01 ? 0.5 / d : 0, ex = a.x + dx * k, ey = a.y + dy * k;
@@ -17571,21 +17635,21 @@ function sonarFondoRey(dt: number) {
 /** Sonidos ambientales: de vez en cuando algún animal cercano hace su ruido (más flojo cuanto más lejos). */
 function sonarFauna(dt: number) {
   faunaVozT -= dt;
-  if (faunaVozT > 0 || cam.s < 3) return;
-  faunaVozT = 0.9 + Math.random() * 1.6;
+  if (faunaVozT > 0 || estado.modo !== 'rey') return;
+  faunaVozT = 25 + Math.random() * 30; // v0.99.478: sonaba uno cada 2-5 segundos, también desde el aire, y cansaba
   const r = estado.rey;
-  const cerca = faunaViva().filter((a) => Math.hypot(a.x - r.x, a.y - r.y) < 13);
+  const cerca = faunaViva().filter((a) => FA.FAUNA[a.id].voz !== 'zumbido' && Math.hypot(a.x - r.x, a.y - r.y) < 8);
   if (!cerca.length) return;
   const a = cerca[Math.floor(Math.random() * cerca.length)];
   const d = Math.hypot(a.x - r.x, a.y - r.y);
-  A.voz(FA.FAUNA[a.id].voz, Math.max(0.12, 0.8 * (1 - d / 13)) * (a.dom ? 0.8 : 1), 1500);
+  A.voz(FA.FAUNA[a.id].voz, 0.3 * (1 - d / 10), 1500);
 }
 /** Animal que se puede cazar ahora mismo con E (el más cercano al Rey). */
 function presaCerca(): AnimalVivo | null {
   const r = estado.rey;
   let mejor: AnimalVivo | null = null, md = C.ESPADA.alcance * (FL.activo(estado.efectos, 'cazador', RLJ.ahora()) ? 1.25 : 1) + 0.4;
   for (const a of faunaViva()) {
-    if (a.dom || !FA.FAUNA[a.id].caza) continue;
+    if (a.dom) continue;
     const d = Math.hypot(a.x - r.x, a.y - r.y);
     if (d < md) { md = d; mejor = a; }
   }
@@ -17646,8 +17710,7 @@ function llevarGanado(dt: number) {
 }
 let avisoDomarT = 0;
 function cazar(a: AnimalVivo): boolean {
-  const c = FA.FAUNA[a.id].caza;
-  if (!c) return false;
+  const c = FA.cazaDe(a.id);
   const doble = FL.activo(estado.efectos, 'cazador', RLJ.ahora());
   const k = doble ? 2 : 1;
   if (estado.ciudad) {
@@ -18574,6 +18637,7 @@ function montar(id: number | null) {
   const b = id === null ? null : est.lista.find((x) => x.id === id);
   if (b) {
     if (b.crece > 0) return avisar('Es una cría: espera a que crezca para montarla.');
+    if (MTV.salud(b) < MTV.SALUD_MONTAR) return avisar(`${b.nombre} está malherida (${Math.round(MTV.salud(b) * 100)} % de vida): deja que descanse en el criadero.`, 'mal');
     if (B.DEFE[b.especie].noMontable) return avisar(`${b.nombre} es demasiado pequeña para montarla: déjala en el criadero.`); // v0.99.297
     if (b.lugar === 'ejercito') C.retirarBestia(estado.mil, b.id);
     b.lugar = 'montura';
@@ -18588,8 +18652,8 @@ function montar(id: number | null) {
 function alternarMontura() {
   const est = estado.establo;
   if (est.montura !== null) return montar(null);
-  const libres = est.lista.filter((b) => b.crece <= 0).sort((a, b) => b.rareza - a.rareza || (a.lugar === 'criadero' ? -1 : 1));
-  if (!libres.length) return avisar(est.lista.length ? 'Tus bestias aún son crías.' : 'No tienes bestias. Debilita una salvaje y captúrala con E.');
+  const libres = est.lista.filter((b) => b.crece <= 0 && MTV.salud(b) >= MTV.SALUD_MONTAR).sort((a, b) => b.rareza - a.rareza || (a.lugar === 'criadero' ? -1 : 1));
+  if (!libres.length) return avisar(est.lista.length ? 'Tus bestias aún son crías o están recuperándose.' : 'No tienes bestias. Debilita una salvaje y captúrala con E.');
   montar(libres[0].id);
 }
 function alistar(id: number) {
@@ -18648,7 +18712,7 @@ function panelBestias() {
   const cap = B.capacidadEstablo(estado.eco);
   const filas = est.lista.map((b) => {
     const d = B.DEFE[b.especie], u = C.DEFU[b.especie], k = B.MULT_RAREZA[b.rareza] * B.multBestia(estado.eco, b), rg = B.rangoBestia(b);
-    const estado_ = b.crece > 0 ? `Cría · crece en ${Math.ceil(b.crece)} s` : b.lugar === 'montura' ? 'Montura del Rey' : b.lugar === 'ejercito' ? 'En el ejército' : 'En el criadero';
+    const estado_ = (b.crece > 0 ? `Cría · crece en ${Math.ceil(b.crece)} s` : b.lugar === 'montura' ? 'Montura del Rey' : b.lugar === 'ejercito' ? 'En el ejército' : 'En el criadero') + (b.salud !== undefined ? ` · salud ${Math.round(MTV.salud(b) * 100)} %` : '');
     const botones = b.crece > 0 ? '' : [
       b.lugar === 'montura' ? `<button data-acc="desmontar">Desmontar</button>` : `<button data-acc="montar" data-b="${b.id}" data-test="montar-${b.id}">Montar</button>`,
       b.lugar === 'ejercito' ? `<button data-acc="retirar" data-b="${b.id}">Al criadero</button>` : `<button data-acc="alistar" data-b="${b.id}" data-test="alistar-${b.id}">Al ejército</button>`,
