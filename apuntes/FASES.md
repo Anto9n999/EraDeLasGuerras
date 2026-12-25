@@ -591,3 +591,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.483: Familia real: el árbol enseña a tus hijos de verdad con su retrato y ya no inventa herederos que no existían; la reina con su cara; equipo del Rey mejor explicado
 - v0.99.484: Se ve por qué no se puede preparar o fabricar algo; en la cadena de mando, tus compañías arriba y el bagaje usable en el móvil
 - v0.99.485: Paneles del Aserradero y de la Granja ganadera ordenados, con lo que falta para el vivero en rojo
+- v0.99.486: En plena pelea del Rey solo salen los avisos malos o urgentes: los demás esperan a que acabe; el rótulo «En la mano» ya no queda tapado en pantallas medianas

@@ -307,7 +307,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.474: Siete canciones propias más: corte, lamento, mazmorra, mercado, tribal, éter y hielo. Suenan en su sitio del juego y están en la zona de música de la portada.
 - v0.99.475: Ocho canciones propias más: cosecha, cuento del bardo, juglar, exploración, vapor, jefe, nana y cortejo. Con un jefe cerca suena su canción. Todas en la zona de música.
 - v0.99.476: Castillo de la Zona 1 mas facil de colocar: se corrige la zona verde pintada a trozos, si tocas en rojo se pone en el hueco bueno mas cercano y ya se puede fundar en montana llana, manglar y cienaga. Las partidas nuevas empiezan siempre en primavera. Barra del Rey en PC: arma, hacha y pico a la vista, el boton de accion dice Atacar, Talar o Picar, y con herramienta el escudo va a la espalda. La muralla del cuartel cierra todo el recinto.
 - v0.99.477: Recursos: al lado de cada uno se ve lo que cabe en total (castillo y todos los almacenes), por ejemplo 23/50, con una barra que se llena y se pone naranja al llegar al tope. El oro no tiene tope.
@@ -319,3 +318,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.483: Familia real: el árbol enseña a tus hijos de verdad con su retrato y ya no inventa herederos que no existían; la reina con su cara; equipo del Rey mejor explicado
 - v0.99.484: Se ve por qué no se puede preparar o fabricar algo; en la cadena de mando, tus compañías arriba y el bagaje usable en el móvil
 - v0.99.485: Paneles del Aserradero y de la Granja ganadera ordenados, con lo que falta para el vivero en rojo
+- v0.99.486: En plena pelea del Rey solo salen los avisos malos o urgentes: los demás esperan a que acabe; el rótulo «En la mano» ya no queda tapado en pantallas medianas
