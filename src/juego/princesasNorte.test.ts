@@ -5,6 +5,8 @@ import * as H from './historias';
 import { ITEMS } from './flora';
 import { MATERIALES } from './confin';
 import { DEFU } from './combate';
+import * as RH from './reinosHielo';
+import * as M from '../mundo/mundo';
 
 const valor = (b: H.Bono) => (b.prod ?? 0) + (b.oro ?? 0) + (b.comida ?? 0) + (b.ataque ?? 0) - (b.consumo ?? 0) + (b.animo ?? 0) * 0.02;
 const ctx = (x: Partial<PRN.CtxPN> = {}): PRN.CtxPN => ({ rendido: () => true, esposasHistoria: 2, casada: () => false, pabellon: true, item: () => 99, mat: () => 99, ...x });
@@ -56,5 +58,18 @@ describe('princesas del norte', () => {
     expect(CO.efectos(co).ataque).toBeCloseTo(0.4);
     const n = CO.normalizarCorte(JSON.parse(JSON.stringify(co)));
     expect(n.reina).toBe('norte_colmillo'); expect(n.norte!.enc.colmillo!.vestido).toBe(true);
+  });
+  it('el jardín y la guarida de las cuatro princesas existen siempre, en tierra y separados (E114)', () => {
+    const pisable = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
+    for (const id of PRN.ORDEN_PRINCESAS) {
+      const c = RH.capitalDe(id)!, j = PRN.posLugar(id, 'jardin', c, pisable), m = PRN.posLugar(id, 'monstruo', c, pisable);
+      expect(j, id + ' jardín').toBeTruthy(); expect(m, id + ' guarida').toBeTruthy();
+      expect(pisable(j!.x, j!.y) && pisable(m!.x, m!.y), id).toBe(true);
+      expect(Math.hypot(j!.x - m!.x, j!.y - m!.y), id).toBeGreaterThan(70);
+    }
+  });
+  it('si alrededor del sitio todo es mar, el lugar se busca hacia la capital (E114)', () => {
+    const isla = (x: number, y: number) => Math.hypot(x, y) < 180;
+    for (const id of PRN.ORDEN_PRINCESAS) for (const q of ['jardin', 'monstruo'] as const) { const p = PRN.posLugar(id, q, { x: 0, y: 0 }, isla)!; expect(p, id + q).toBeTruthy(); expect(isla(p.x, p.y)).toBe(true); }
   });
 });

@@ -224,6 +224,14 @@ export function posLugar(id: IdHielo, que: 'jardin' | 'monstruo', capital: { x: 
     if (transitable(x, y)) return { x: x + 0.5, y: y + 0.5 };
     if (r === 0) break;
   }
+  // E114: si allí todo es mar o acantilado, el lugar se busca en tierra firme, dando la vuelta a la capital. Antes no existía y el encargo no se podía acabar.
+  const lejos = Math.hypot(l.dx, l.dy), rumbo = Math.atan2(l.dy, l.dx);
+  const ancho = (x: number, y: number) => [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].every(([a, b]) => transitable(x + a, y + b));
+  const jardin = que === 'monstruo' ? posLugar(id, 'jardin', capital, transitable) : null;
+  for (const junto of [false, true]) for (let i = 0; i < 24; i++) for (let r = lejos; r >= 120; r -= 12) {
+    const a = rumbo + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, x = Math.round(capital.x + Math.cos(a) * r), y = Math.round(capital.y + Math.sin(a) * r);
+    if (ancho(x, y) && (junto || !jardin || Math.hypot(jardin.x - x, jardin.y - y) > 90)) return { x: x + 0.5, y: y + 0.5 };
+  }
   return null;
 }
 /** ¿Hace falta todavía ir a ese lugar? (si ya tienes lo que da, desaparece). */
