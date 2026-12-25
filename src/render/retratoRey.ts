@@ -31,7 +31,7 @@ function retratoRey128(a: DatosRetrato): HTMLCanvasElement | null {
   const im = g.getImageData(0, 0, T, T); colorearRey(im.data, coloresRey(a));
   g.putImageData(im, 0, 0); return c;
 }
-/** v0.99.494 (H012): qué parte del retrato es cabeza (pelo, piel, barba, corona…) y no fondo ni ropa. `d` va SIN teñir: los colores clave dicen qué es cada cosa. Pura. */
+/** v0.99.494 (H012): qué parte del retrato es cabeza (pelo, piel, barba, corona…) y no fondo ni ropa. `d` = la capa del peinado SIN teñir: los colores clave dicen qué es cada cosa. Pura. */
 export function mascaraCabeza(d: Uint8ClampedArray, T = 128): Uint8Array {
   const N = T * T, m = new Uint8Array(N), de = (i: number) => { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; return (!r && !g && b > 0) || (!g && r > 0 && r === b) || (!b && r > 0 && r === g) || (!r && g > 0 && g === b); };
   const oscuro = (i: number) => d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] < 150, CUELLO = Math.round(T * 0.52);
@@ -41,15 +41,16 @@ export function mascaraCabeza(d: Uint8ClampedArray, T = 128): Uint8Array {
   while (cola.length) { const i = cola.pop()!, x = i % T; if (x) mete(i - 1); if (x < T - 1) mete(i + 1); if (i >= T) mete(i - T); if (i < N - T) mete(i + T); }
   for (let i = 0; i < N; i++) if (de(i)) m[i] = 1;
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const i = y * T + x; if (m[i]) continue; const cerca = (x > 0 && m[i - 1] === 1) || (x < T - 1 && m[i + 1] === 1) || (y > 0 && m[i - T] === 1) || (y < T - 1 && m[i + T] === 1); if (y < CUELLO ? !fuera[i] && (!oscuro(i) || cerca) : oscuro(i) && cerca) m[i] = 2; }
-  // las melenas y barbas que el cuadro cortaba en recto acaban en puntas
-  for (let x = 0; x < T; x++) if (m[N - T + x] === 1) { const fin = T - 3 - Math.abs((x % 9) - 4) * 2 - (x % 2); for (let y = fin; y < T; y++) m[y * T + x] = 0; d[((fin - 1) * T + x) * 4 + 2] = 40; }
   return m;
 }
 /** La cabeza de tu Rey (sin fondo ni ropa), en el mismo cuadro de 128, para ponérsela a su figura de cuerpo entero. */
 export function cabezaRey(a: DatosRetrato): HTMLCanvasElement | null {
   const c = document.createElement('canvas'); c.width = c.height = T; const g = c.getContext('2d', { willReadFrequently: true })!;
-  for (const n of capasRey(a)) if (!capaRey(g, n) && n.startsWith('pelo:')) return null;
+  const [pelo, ...mas] = capasRey(a); if (!capaRey(g, pelo)) return null;
   const im = g.getImageData(0, 0, T, T), m = mascaraCabeza(im.data); for (let i = 0; i < m.length; i++) if (!m[i]) im.data[i * 4 + 3] = 0;
+  g.putImageData(im, 0, 0); for (const n of mas) capaRey(g, n); im.data.set(g.getImageData(0, 0, T, T).data); // barba, corona, cuernos… enteros, encima
+  // las melenas y barbas que el cuadro cortaba en recto acaban en puntas
+  const d = im.data, pie = (T - 1) * T; for (let x = 0; x < T; x++) if (d[(pie + x) * 4 + 3]) { const fin = T - 3 - Math.abs((x % 9) - 4) * 2 - (x % 2); for (let y = fin; y < T; y++) d[(y * T + x) * 4 + 3] = 0; d[((fin - 1) * T + x) * 4 + 2] = 40; }
   colorearRey(im.data, coloresRey(a)); g.putImageData(im, 0, 0); return c;
 }
 /** El Rey que lleva el jugador, para los diálogos: `main.ts` dice de dónde sale su aspecto. */
