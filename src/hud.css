@@ -598,3 +598,9 @@ body #panel-ed .tropas.mini { grid-template-columns: 1fr 1fr; gap: 4px; } body #
 body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .contr.mods .tropa > .cas-h { width: 72px; } #panel-ed .contr.mods .tropa > span:not(.cas-h) small { justify-content: center; }
 .clase-r { grid-template-rows: auto auto auto auto 1fr; } .clase-r > button { align-self: end; }
 #panel-ed .pe-cuerpo > :is(h3, h4) { margin: 6px 0 2px; } #panel-ed .pe-cuerpo > p.nota { margin: 2px 0 5px; line-height: 1.3; }
+/* v0.99.463 (E090): móvil en vertical: la bola de vida y la segunda bola van encima de la barra, una en cada esquina; a los lados se salían de la pantalla */
+@media (max-width: 480px) {
+  body.m-rey #hud-rpg.dia { width: max-content; max-width: none; }
+  body.m-rey #hud-rpg.dia > .hr-orbe { position: absolute !important; bottom: calc(100% - 26px) !important; top: auto !important; margin: 0 !important; z-index: 3; }
+  body.m-rey #hud-rpg.dia > .hr-orbe.hr-vida { left: 4px !important; right: auto !important; } body.m-rey #hud-rpg.dia > .hr-orbe.hr-segunda { right: 4px !important; left: auto !important; }
+}
