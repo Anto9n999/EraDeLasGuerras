@@ -93,7 +93,7 @@ import { reyHD, type AspectoHD } from './render/reyHD';
 import { calentarRey, fichaRey, fotoRey, PIES as PIES_REY, type AnimRey, type ReyFig } from './render/figuras/rey';
 import { deco, crearTodo, rey as spritesRey, PIELES_REY, TS, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as VEC from './render/vecinos';
-import { figuraAnimal, figuraReySaurio, anticipa } from './render/figuras/indice';
+import { figuraAnimal, figuraReySaurio, anticipa, baseLista } from './render/figuras/indice';
 import { busto } from './render/figuras/busto';
 import { pintarFaunaMar } from './render/figuras/mar';
 import * as CRR from './render/figuras/carros';
@@ -10933,6 +10933,7 @@ let celda: { x: number; y: number; ax: number; ay: number; /** puntos de la celd
 let multitud = false;
 /** letreros, bocadillos y demás que van por encima, nítidos; se rehace con las láminas */
 let encima3D: (() => void)[] = [], cielo3D: (() => void)[] = [];
+const FRANJAS = 4; /** la franja de la capa del suelo que toca hacer (-1: ninguna) */ let franja = -1;
 let LADO_CAPA = 48, PX_CAPA = 32; // casillas que cubre la capa del suelo (parcelas, planos) y píxeles que gasta en cada una
 let capa3: { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null = null, lam3: { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null = null, altoLam = 1024;
 function salir3D() { antes3D = false; lienzo3 = ''; lejos3 = false; $('juegolejos').hidden = true; MP.ponerProyeccion(null); $('juego3d').hidden = true; document.body.classList.remove('en3d'); }
@@ -11158,17 +11159,23 @@ function dibujar3D(dt: number) {
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null;
   const ajenas = vecinasEnVista().filter((q) => visto(q.x, q.y));
   const fc = firmaCapa3(c, ajenas.length, !!cr); if (fc !== capaF) { capaF = fc; tCapa3 = 0; }
-  if (ahora > tCapa3 || LADO_CAPA < VE3 * 1.7 || Math.hypot(cam.x - capaXY[0], cam.y - capaXY[1]) > LADO_CAPA * 0.12) {
+  const deGolpe = !!colocando || pintandoCamino || campoDe !== null || !!eligiendoSitio, nueva = (franja < 0 || deGolpe || !tCeldas) && (ahora > tCapa3 || LADO_CAPA < VE3 * 1.7 || Math.hypot(cam.x - capaXY[0], cam.y - capaXY[1]) > LADO_CAPA * 0.12);
+  if (nueva) {
     { const l = [48, 64, 96, 144, 208].find((q) => q >= VE3 * 2) ?? 208; if (l !== LADO_CAPA) { LADO_CAPA = l; PX_CAPA = Math.min(32, Math.floor(2048 / l)); capa3 = null; } }
-    tCapa3 = ahora + (colocando || pintandoCamino || campoDe !== null ? 90 : 4000); capaXY = [Math.floor(cam.x), Math.floor(cam.y)]; capa3 ??= lienzo(LADO_CAPA * PX_CAPA, LADO_CAPA * PX_CAPA) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; const g = capa3.c.getContext('2d')!, L = LADO_CAPA * PX_CAPA;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L); enCapa = true;
-    conCamara(g, { x: capaXY[0], y: capaXY[1], s: PX_CAPA, W: L, H: L }, () => {
+    tCapa3 = ahora + (colocando || pintandoCamino || campoDe !== null ? 90 : 4000); capaXY = [Math.floor(cam.x), Math.floor(cam.y)]; capa3 ??= lienzo(LADO_CAPA * PX_CAPA, LADO_CAPA * PX_CAPA / FRANJAS) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; franja = 0;
+  }
+  // se dibuja y se sube a franjas, una por fotograma (entera, un tirón de 50-100 ms); de golpe solo al colocar algo o recién llegado a esta vista
+  while (franja >= 0) {
+    const g = capa3!.c.getContext('2d')!, L = LADO_CAPA * PX_CAPA;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L / FRANJAS); enCapa = true;
+    conCamara(g, { x: capaXY[0], y: capaXY[1] + ((franja + 0.5) / FRANJAS - 0.5) * LADO_CAPA, s: PX_CAPA, W: L, H: L / FRANJAS }, () => {
       dibujarSuelo(c, PX_CAPA); for (const q of ciudadesCerca) if (q.suelo) { const [x, y] = aPantalla(cam, q.x + q.suelo.x0, q.y + q.suelo.y0), im = q.suelo.img; g.imageSmoothingEnabled = false; if (q.saq) g.globalAlpha = 0.6; g.drawImage(im, x, y, im.width * PX_CAPA / TS, im.height * PX_CAPA / TS); g.globalAlpha = 1; } if (estelaHielo.size) dibujarEstelaHielo(); if (sendas.size) dibujarSendas(); if (estado.z4.trenPolar?.loco && estado.hielo.colonias.length && cam.y < 0) dibujarViaPolar(); dibujarPlan(); dibujarEligeCampos(); dibujarCallesColocar(); dibujarVias(); dibujarConvoyes(); dibujarCarrosHermanas();
       for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista();
       for (const b of eds) if (b.tipo === 'estacion' && b.obra <= 0) dibujarVia(b);
       dibujarCapaInfo(); if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y); dibujarRadios(colocando, cr, x, y, PX_CAPA); }
-    }); enCapa = false; v.ponerCapa(capa3.c, capaXY[0] - LADO_CAPA / 2, capaXY[1] - LADO_CAPA / 2, LADO_CAPA, LADO_CAPA);
-  } else v.ponerCapa(null, capaXY[0] - LADO_CAPA / 2, capaXY[1] - LADO_CAPA / 2, LADO_CAPA, LADO_CAPA);
+    }); enCapa = false; v.ponerCapa(capa3!.c, franja, FRANJAS, [capaXY[0] - LADO_CAPA / 2, capaXY[1] - LADO_CAPA / 2, LADO_CAPA, LADO_CAPA]); if (++franja === FRANJAS) franja = -1; if (!deGolpe && tCeldas) break;
+  }
+  v.ponerCapa(null);
   // 2) personajes, animales y edificios sin modelo: cada uno en su celda, con su dibujo de siempre
   if (ahora > tCeldas) {
     tCeldas = ahora + (adapta.paso > 1 ? 30 : estado.modo === 'rey' ? 0 : 12); lam3 ??= lienzo(2048, altoLam) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; if (lam3.c.height !== altoLam) lam3.c.height = altoLam;
@@ -11222,25 +11229,34 @@ function dibujar3D(dt: number) {
 }
 /** VISTA 3D DE LEJOS (src/tres/lejos.ts): relieve del mundo, ciudades en miniatura y, encima, los iconos y letreros de siempre */
 let fOcup3 = '', tVia3 = 0, viaXY: [number, number, number] = [1e9, 0, 0], via3: { c: HTMLCanvasElement } | null = null;
-function dibujarLejos3D() {
+/** con la cámara quieta y de cerca, un paso cada vez, se deja hecha la maqueta de aquí (terreno, calles, ciudad y sitios): hacerla toda en el primer fotograma al alejarse eran 200-300 ms */
+let ensayo = { f: '', paso: 0, x: 0, y: 0, t: 0 }, viaLista = false;
+function ensayarLejos() {
+  const t = performance.now(), E = ensayo; if (cam.y >= M.Y_SUP || Math.hypot(cam.x - E.x, cam.y - E.y) > 0.5) { ensayo = { f: '', paso: 0, x: cam.x, y: cam.y, t: t + 700 }; viaLista = false; return; } // ha cambiado de sitio: se espera a que pare
+  const f = `${cam.W},${cam.H}|${estado.eco.edificios.length}|${eraVista()}|${caminosSet().size}`; if (f !== E.f) { Object.assign(E, { f, paso: 0 }); viaLista = false; } if (t < E.t || E.paso > 4 || colocando || pintandoCamino) return;
+  const cc = ciudadesCerca, s = zoomMaqueta() * 0.98; lejos3 = true; try { conCamara(ctx, { x: cam.x, y: cam.y, s, W: cam.W, H: cam.H }, () => { if (dibujarLejos3D(E.paso + 1) !== false) { E.paso++; E.t = t + 120; } }); } finally { lejos3 = false; ciudadesCerca = cc; }
+}
+/** solo: hace nada más que ese paso y no pinta (ver ensayarLejos). false = aún no está acabado */
+function dibujarLejos3D(solo = 0): boolean | void {
   const v = v3l!, c = estado.ciudad, s = cam.s, eds = estado.eco.edificios, era = eraVista(), ahora = performance.now(), calles = caminosSet();
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
-  { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round((climaForzado.hora ?? h) * 20) + luz * 1000; v.bajoTierra(cam.y >= M.Y_SUP); if (cam.y >= M.Y_SUP) { sol3 = -1; v.ponerSol([0.21, 0.58, 0.79], 1); } else { if (k !== sol3) { sol3 = k; v3d!.motor.ponerSol(climaForzado.hora ?? (climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h), luz); } v.ponerSol(v3d!.motor.solAhora(), luz); } }
-  if (Math.hypot(cam.x - mira3[0], cam.y - mira3[1]) * v.cam.k > 1.5 || Math.abs(Math.log(s / mira3[2])) > 0.004) { mueve3 = ahora + 160; mira3 = [cam.x, cam.y, s]; }
+  if (!solo) { const luz = luzAhora(), h = CL.horaDe(RLJ.ahora()), k = Math.round((climaForzado.hora ?? h) * 20) + luz * 1000; v.bajoTierra(cam.y >= M.Y_SUP); if (cam.y >= M.Y_SUP) { sol3 = -1; v.ponerSol([0.21, 0.58, 0.79], 1); } else { if (k !== sol3) { sol3 = k; v3d!.motor.ponerSol(climaForzado.hora ?? (climaForzado.luz !== undefined || !estado.ciudad ? (luz > 0.8 ? 11 : 19.5) : h), luz); } v.ponerSol(v3d!.motor.solAhora(), luz); } }
+  if (!solo) if (Math.hypot(cam.x - mira3[0], cam.y - mira3[1]) * v.cam.k > 1.5 || Math.abs(Math.log(s / mira3[2])) > 0.004) { mueve3 = ahora + 160; mira3 = [cam.x, cam.y, s]; }
   MP.ponerProyeccion(null); v.mirar(cam.x, cam.y, s, cam.W, cam.H, dpr);
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null, ajenas = vecinasEnVista().filter((q) => visto(q.x, q.y)), chica = v.cam.k > 2.4;
   // 1) lo que va pintado en el suelo: calles, territorios, planos y mapas de información
   const L = v.ladoVia(), lado = v.VIA;
-  if (ahora > tVia3 || L !== viaXY[2] || Math.hypot(cam.x - viaXY[0], cam.y - viaXY[1]) > L * 0.1) {
+  if (solo ? solo === 3 : ahora > tVia3 || L !== viaXY[2] || Math.hypot(cam.x - viaXY[0], cam.y - viaXY[1]) > L * 0.1) {
     tVia3 = ahora + (colocando || pintandoCamino ? 110 : ahora < mueve3 ? 900 : 420); viaXY = [Math.round(cam.x), Math.round(cam.y), L]; via3 ??= lienzo(lado, lado); const g = via3.c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lado, lado); enCapa = true;
     conCamara(g, { x: viaXY[0], y: viaXY[1], s: lado / L, W: lado, H: lado }, () => {
       callesLejos(calles, era); dibujarSuelo(c, cam.s); dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias(); for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista(); dibujarCapaInfo();
       if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y), [w, h] = HU.tam({ tipo: colocando }, rotNuevo); g.fillStyle = no ? 'rgba(220,60,40,0.7)' : 'rgba(120,220,90,0.7)'; g.fillRect(x, y, w * cam.s, h * cam.s); dibujarRadios(colocando, cr, x, y, cam.s); }
-    }); enCapa = false; v.ponerVia(via3.c, viaXY[0] - L / 2, viaXY[1] - L / 2, L);
+    }); enCapa = false; v.ponerVia(via3.c, viaXY[0] - L / 2, viaXY[1] - L / 2, L); if (solo) viaLista = true;
   }
-  CT.lejos.primero = s <= zoomMaqueta(); if (s <= zoomMaqueta() * 0.6) faltan3 = 1; else if (ahora > mueve3 || s > zoomMaqueta()) preparar3D(0.016, 4); // la vista de cerca se va haciendo con la cámara quieta
+  if (solo === 3) return; if (solo === 2) return v.adelantar(3, niebla.size);
+  if (!solo) CT.lejos.primero = s <= zoomMaqueta(); if (solo) { /* la cámara de cerca no cambia */ } else if (s <= zoomMaqueta() * 0.6) faltan3 = 1; else if (ahora > mueve3 || s > zoomMaqueta()) preparar3D(0.016, 4); // la vista de cerca se va haciendo con la cámara quieta
   // 2) las ciudades en miniatura, con los mismos modelos de cerca
-  if (chica) {
+  if (chica && (!solo || solo === 4)) {
     ciudadesCerca = []; const cerca: SitioMapa[] = [], mete = (l: SitioMapa[]) => { for (const q of l) cerca.push(q); }, ya = RLJ.ahora();
     for (const { d, p } of poblacionesVisibles()) mete(ciudad3D(d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'));
     for (const q of hieloVisibles()) mete(ciudad3D('hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, ya), RH.RADIO_HIELO[q.rango]));
@@ -11250,10 +11266,10 @@ function dibujarLejos3D() {
     v.ponerMini(cam.x, cam.y, firma, () => v3d!.piezas(eds, era, c, muros, [...kc, ...cerca]));
   }
   // campamentos, nidos, minerales, cuevas, torres…: modelos que se agrandan al alejarse. Y tu castillo, que nunca se pierde de vista
-  const lugs = sitiosLejos(Math.hypot(cam.W / 2, cam.H / 2 / Math.sin(v.cam.alto)) / v.cam.k), hito = !!c && !chica;
-  v.ponerSitios(cam.x, cam.y, `${v.cam.q < 9}|${sitiosL.f}|${hito ? trozosC.f + c!.x + ',' + c!.y + ',' + c!.tam : ''}`, () => { const P: import('./tres/lejos').Pieza[] = []; const fichas = v.cam.q < 9 || cam.y >= M.Y_SUP; for (const q of lugs) { const n = fichas ? q.l.map(([m]) => FICHAS3!(m)).find((m) => m) : null; if (n) { P.push({ m: 'f:' + n, x: q.x, y: q.y, z: 0, r: 0, t: q.t, bx: q.x, by: q.y, g: n === 'fortaleza' ? 0.55 : /gema|veta|tesoro|hoguera/.test(n) ? 0.9 : 1 }); continue; } for (const [m, a, b, h, r] of q.l) P.push({ m, x: q.x + a / 48, y: q.y + b / 48, z: h ?? 0, r: r ?? 0, t: q.t, bx: q.x, by: q.y, g: q.rad > 2 ? 0.45 : q.rad ? 0.85 : 0.8 }); } if (hito) for (const p of v3d!.piezas([], era, c, [], castillo3())) P.push({ ...p, bx: c!.x, by: c!.y, g: 0.3 }); return P; });
+  if (solo === 4) return; const lugs = solo === 1 ? [] : sitiosLejos(Math.hypot(cam.W / 2, cam.H / 2 / Math.sin(v.cam.alto)) / v.cam.k), hito = !!c && !chica;
+  if (solo !== 1) v.ponerSitios(cam.x, cam.y, `${v.cam.q < 9}|${sitiosL.f}|${hito ? trozosC.f + c!.x + ',' + c!.y + ',' + c!.tam : ''}`, () => { const P: import('./tres/lejos').Pieza[] = []; const fichas = v.cam.q < 9 || cam.y >= M.Y_SUP; for (const q of lugs) { const n = fichas ? q.l.map(([m]) => FICHAS3!(m)).find((m) => m) : null; if (n) { P.push({ m: 'f:' + n, x: q.x, y: q.y, z: 0, r: 0, t: q.t, bx: q.x, by: q.y, g: n === 'fortaleza' ? 0.55 : /gema|veta|tesoro|hoguera/.test(n) ? 0.9 : 1 }); continue; } for (const [m, a, b, h, r] of q.l) P.push({ m, x: q.x + a / 48, y: q.y + b / 48, z: h ?? 0, r: r ?? 0, t: q.t, bx: q.x, by: q.y, g: q.rad > 2 ? 0.45 : q.rad ? 0.85 : 0.8 }); } if (hito) for (const p of v3d!.piezas([], era, c, [], castillo3())) P.push({ ...p, bx: c!.x, by: c!.y, g: 0.3 }); return P; }); if (solo === 5) return !sitiosL.n || sitiosL.n > 20;
   if (c) { const f = `${calles.size}|${firmaUnidas}|${AZ.firma(estado.eco)}|${c.x},${c.y},${c.tam}|${eds.map((b) => b.id + ',' + b.x + ',' + b.y + (b.rot ?? 0)).join(';')}`; if (f !== fOcup3) { fOcup3 = f; const o = new Set<number>(), r = rectCastillo(c), pon = (x: number, y: number) => { for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) o.add(K.clave(x + i, y + j)); }; for (const k of calles) pon(...K.deClave(k)); for (const m of [...(estado.eco.muros ?? []), ...(estado.eco.alcazar ?? [])]) pon(...K.deClave(m.k)); for (const b of eds) for (const [i, j] of HU.casillas(b)) pon(i, j); for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) pon(i, j); v.ponerOcupado(f, c.x, c.y, c.radio + 8, (x, y) => o.has(K.clave(x, y))); } }
-  v.dibujar(ahora, !!c, cam.y >= M.Y_SUP ? Math.floor(ahora / 500) : c ? niebla.size : -2, chica);
+  if (solo) return; v.dibujar(ahora, !!c, cam.y >= M.Y_SUP ? Math.floor(ahora / 500) : c ? niebla.size : -2, chica);
   // 3) encima, en 2D: personajes, letreros, órdenes y tiempo
   MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H); cargas3 = []; sueltos3 = [];
   const objs = objetosLejos(ajenas, c, chica); objs.sort((a, b) => a.y - b.y);
@@ -17391,6 +17407,7 @@ function dibujarAnimal(a: AnimalVivo) {
   if (x < -60 || y < -60 || x > cam.W + 60 || y > cam.H + 60) return;
   const d = FA.FAUNA[a.id];
   const t = performance.now() / 1000;
+  if (!baseLista('a:' + (a.id === 'caballo' || a.id === 'caballo_salvaje' ? 'caballo:' + pelajeDe(a.semilla) : a.id))) return;
   const baseF = (a.id === 'caballo' || a.id === 'caballo_salvaje') && spriteCaballo.length ? spriteCaballo[pelajeDe(a.semilla)] : spriteF[a.id]; // v0.99.45: 5 pelajes
   if (!baseF) return;
   const vuelaA = FA.FAUNA[a.id].hab === 'aire'; // v0.99.276: anda con 4 fotogramas y, quieto, respira; los que vuelan siguen aleteando
@@ -19991,9 +20008,10 @@ let ultimo = performance.now(), hudT = 0;
 /** v0.99.371: carga por trozos: pide a los otros hilos el terreno que hará falta pronto y fija el de la ciudad y las colonias. */
 let planTrozosT = 0, zonasFijasT = 0;
 function planificarTrozos(dt: number) {
+  // la maqueta, lista antes de alejarse: un poco en cada fotograma con la cámara quieta
+  if (en3D() && !lejos3 && v3l && !faltan3 && estado.ciudad && performance.now() > mueve3) { const eds = estado.eco.edificios; if (v3l.templar(`${eraVista()}|${eds.length}`, zoomMaqueta() * 0.98, dpr, () => v3d!.piezas(eds, eraVista(), estado.ciudad!, tramosMuro(), castillo3()), 2)) ensayarLejos(); }
   if ((planTrozosT -= dt) > 0) return;
   planTrozosT = 0.2; M.adelantarNombres(3);
-  if (en3D() && !lejos3 && v3l && !faltan3 && estado.ciudad && performance.now() > mueve3) { const eds = estado.eco.edificios; v3l.templar(`${eraVista()}|${eds.length}`, zoomMaqueta() * 0.98, dpr, () => v3d!.piezas(eds, eraVista(), estado.ciudad!, tramosMuro(), castillo3()), 3); } // los modelos de la maqueta, listos antes de alejarse
   if ((zonasFijasT -= 0.2) <= 0) {
     zonasFijasT = 3;
     const z: { x: number; y: number; r: number }[] = [];
@@ -20028,7 +20046,7 @@ function bucle(ahora: number) {
   cam.x += shx / cam.s; cam.y += shy / cam.s;
   revisarEscala(dt);
   ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); // v0.99.341
-  CT.lejos.primero = false; if (en3D()) { ajustarCam3D(dt); const l = lejos3 ? 'l' : 'c'; if (l !== lienzo3) { lienzo3 = l; cambiarLienzo(lejos3); tCeldas = tCapa3 = tVia3 = 0; } if (lejos3) dibujarLejos3D(); else dibujar3D(dt); } else if (v3dPide) { if (enInicio) { ctx.fillStyle = '#2a1810'; ctx.fillRect(0, 0, cam.W, cam.H); } else PRT.pintarEspera(ctx, cam.W, cam.H, dpr, performance.now() / 1000, 'Preparando el mundo'); } else { if (antes3D) salir3D(); dibujar(); }
+  CT.lejos.primero = false; if (en3D()) { ajustarCam3D(dt); const l = lejos3 ? 'l' : 'c'; if (l !== lienzo3) { lienzo3 = l; cambiarLienzo(lejos3); tCeldas = tCapa3 = 0; tVia3 = lejos3 && viaLista ? performance.now() + 420 : 0; } if (lejos3) dibujarLejos3D(); else dibujar3D(dt); } else if (v3dPide) { if (enInicio) { ctx.fillStyle = '#2a1810'; ctx.fillRect(0, 0, cam.W, cam.H); } else PRT.pintarEspera(ctx, cam.W, cam.H, dpr, performance.now() / 1000, 'Preparando el mundo'); } else { if (antes3D) salir3D(); dibujar(); }
   pintarAsedio(dt); // v0.99.41
   JG.dibujar(ctx, cam, aPantalla, dpr, en3D() && lejos3);
   if (reyHerido > 0) { // v0.94: bordes rojos al recibir un golpe

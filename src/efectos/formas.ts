@@ -23,11 +23,13 @@ export const PUNTA = 0.7;
 const salida = (u: number) => 0.5 * (1 - Math.sqrt(1 - lim(u)));
 /** a qué distancia va el filo en el punto `u` del barrido (0 = donde empieza, 1 = donde acaba): sale de la punta del arma y se abre hasta el alcance */
 export const radioFilo = (al: number, min: number, u: number, p: number) => { const de = Math.min(al, Math.max(PUNTA, min)); return de + (al - de) * sale(lim((p - salida(u)) / 0.42)); };
+/** las armas sencillas: el tajo sale entero y se deshace de una vez al llegar el filo al final; si la cola lo fuera recogiendo, el último trozo se vería suelto en el aire */
+export const tajoCorto = (a: Tajo) => a.cal <= 1 && a.forma !== 'giro' && a.forma !== 'guadana';
 /** la media luna: barrido por el suelo real del golpe (lo que se ve es lo que alcanza) */
 function mediaLuna(t: Trama, V: Vista, a: Tajo, p: number, o: { half: number; R: Rampa; grueso: number; tonos: number; radio: number; corona: number; E: Rampa; atras: number; alto?: number; banda?: number }) {
-  const inv = aSuelo(V), cab = lim(p / 0.5), h = sale(cab), cola = lim((p - 0.18 - o.atras) / 0.8) ** 1.4, alto = o.alto ?? PECHO, s = a.espejo ? -1 : 1, b: Borde = a.gesto.borde, R = o.R, ciclo = o.half >= 3;
+  const inv = aSuelo(V), cab = lim(p / 0.5), h = sale(cab), corto = tajoCorto(a), cola = corto ? lim((p - 0.2) / 1.4) : lim((p - 0.18 - o.atras) / 0.8) ** 1.4, alto = o.alto ?? PECHO, s = a.espejo ? -1 : 1, b: Borde = a.gesto.borde, R = o.R, ciclo = o.half >= 3;
   const TR = R.map(tono), TE = o.E.map(tono), rM = (o.radio * 1.25) ** 2, rm = (o.radio * 0.2) ** 2, dx = Math.cos(a.dir), dy = Math.sin(a.dir), cm = o.half < 1.5 ? Math.cos(o.half) - 0.05 : -2;
-  const arco = o.half * 2, H = h * arco, C = cola * arco, px = 1 / Math.hypot(V.ux, V.uy), larga = ciclo || o.grueso > px * 8; if (H <= C) return;
+  const arco = o.half * 2, H = h * arco, C = cola * arco, px = 1 / Math.hypot(V.ux, V.uy), larga = ciclo || o.grueso > px * 8, quedan = corto ? 1.5 - Math.max(0, p - 0.28) * 8 : 9; if (H <= C || quedan <= 0) return;
   t.pinta((x, y) => {
     const [gx, gy] = inv(x, y + alto), r2 = gx * gx + gy * gy; if (r2 > rM || r2 < rm) return 0; const r = Math.sqrt(r2); if (gx * dx + gy * dy < cm * r) return 0;
     let an = giroA(Math.atan2(gy, gx) - a.dir) * s; if (ciclo && an < -Math.PI) an += TAU; const d = an + o.half; if (d < C || d > H) return 0;
@@ -40,7 +42,7 @@ function mediaLuna(t: Trama, V: Vista, a: Tajo, p: number, o: { half: number; R:
     if (r > R0) return 0; const q = (R0 - r) / Math.max(1e-4, w); if (q > 1) { const e = (p - salida(d / arco)) / 0.2; return !o.atras && e < 1 && r > 0.28 && Math.floor(r / px / 1.5) % 4 === 0 && cuaja(x & 255, y & 255, 1.25 - e) ? -TR[r > R0 * 0.62 ? 3 : 2] : 0; } // recién cortado, unas rayas de velocidad unen el filo con la mano
     const u = q;
     if (b === 'eslabones' && v < 0.78 && q > 0.3 && Math.floor(an10 / 3) % 2) return 0;
-    const viejo = 1.5 * v + 0.35 - q * 0.45 + (p < 0.5 ? 0.4 : 0); if (!cuaja(x & 255, y & 255, viejo)) return 0;
+    const viejo = 1.5 * v + 0.35 - q * 0.45 + (p < 0.5 ? 0.4 : 0); if (!cuaja(x & 255, y & 255, Math.min(viejo, quedan))) return 0;
     const ton = o.tonos, c = ton <= 2 ? (u < 0.4 ? 3 : 2) : ton === 3 ? (u < 0.25 ? 4 : u < 0.6 ? 3 : 2) : u < 0.22 ? 4 : u < 0.46 ? 3 : u < 0.78 ? 2 : 1, col = o.banda && u > 1 - o.banda && r > o.radio * 0.3 ? TE[u > 1 - o.banda * 0.45 ? 1 : 2] : TR[c]; return viejo < 1 ? -col : col;
   });
 }

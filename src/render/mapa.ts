@@ -236,7 +236,7 @@ export async function generarVista(progreso: (f: number) => void) {
   }
   progreso(1);
   ctx.putImageData(img, 0, 0);
-  vista = c;
+  vista = c; bocetos.clear();
   void guardarVista(img.data);
 }
 
@@ -730,6 +730,16 @@ function spriteEntero(tipo: number, x: number, y: number): HTMLCanvasElement | n
   }
 }
 
+/** BOCETOS: mientras un trozo sin nada debajo (juego recién abierto, el mapa del mundo aún en marcha) se dibuja por partes, se ve una muestra
+ *  rápida de sus colores, más fina que la del mundo entero. Antes se hacía entero en el momento: hasta medio segundo parado al alejar. */
+const N_BOCETO = 16, bocetos = new Map<string, HTMLCanvasElement>();
+function boceto(tam: number, cx: number, cy: number, crear: boolean): HTMLCanvasElement | null {
+  const k = verEst + '|' + tam + '|' + cx + '|' + cy, ya = bocetos.get(k); if (ya || !crear) return ya ?? null;
+  const { c, ctx } = lienzo(N_BOCETO, N_BOCETO), img = ctx.createImageData(N_BOCETO, N_BOCETO), p = tam / N_BOCETO;
+  for (let j = 0, o = 0; j < N_BOCETO; j++) for (let i = 0; i < N_BOCETO; i++, o += 4) { const m = M.muestra(Math.floor(cx * tam + (i + 0.5) * p), Math.floor(cy * tam + (j + 0.5) * p)), [r, g, b] = colorSuelo(m.tipo, m.nivel); img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255; }
+  ctx.putImageData(img, 0, 0); if (bocetos.size > 1500) bocetos.delete(bocetos.keys().next().value!); bocetos.set(k, c); return c;
+}
+
 const CREAR = [null, crearContinente, crearRegion, crearComarca, crearDetalle];
 /** trozos a medio dibujar (por nivel y sitio); si cambia el terreno o la estación, se empiezan otra vez */
 const medios = new Map<string, { g: Dibujo; ver: number }>();
@@ -737,11 +747,11 @@ const medios = new Map<string, { g: Dibujo; ver: number }>();
 export const terreno: { listo: ((cx: number, cy: number, vecinos: boolean) => boolean) | null } = { listo: null };
 /** desde cuándo se espera el terreno de cada trozo: si tarda demasiado, se hace aquí como siempre */
 const esperas = new Map<string, number>(), ESPERA_MAX = 2500;
-function esperaTerreno(nivel: number, cx: number, cy: number, id: string): boolean {
+function esperaTerreno(nivel: number, cx: number, cy: number, id: string, max = ESPERA_MAX): boolean {
   if (nivel < NIVEL.REGION || !terreno.listo || terreno.listo(cx, cy, nivel === NIVEL.DETALLE)) return false;
   const t = performance.now(), d = esperas.get(id);
   if (d === undefined) { if (esperas.size > 3000) esperas.clear(); esperas.set(id, t); return true; }
-  return t - d < ESPERA_MAX;
+  return t - d < max;
 }
 /** Sigue dibujando un trozo hasta la hora dada; null si aún no está acabado. */
 function seguirTrozo(nivel: number, cx: number, cy: number, id: string, hasta: number): HTMLCanvasElement | null {
@@ -794,7 +804,7 @@ export const rgbSuelo = (t: number, nivel: number): number[] => estacional(t, ni
 export const colorAgua = (t: number): number[] => AGUA_COL[t] ?? AGUA_COL[T.COSTA];
 export function invalidar(x: number, y: number) {
   alCambiar.f?.(x, y); alCambiar.lejos?.(x, y);
-  cacheMu.clear(); medios.clear(); // v0.99.78: las máscaras de los caminos también
+  cacheMu.clear(); medios.clear(); bocetos.clear(); // v0.99.78: las máscaras de los caminos también
   // v0.99.4: una casilla se dibuja también en los trozos vecinos (las copas de los árboles asoman hacia arriba y a
   // los lados: ver decorar). Hay que rehacerlos todos o queda medio árbol «fantasma» en el trozo de al lado.
   const N = M.CHUNK;
@@ -853,7 +863,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   const x1 = Math.min(M.ANCHO / tam - 1, Math.floor((cam.x + cam.W / 2 / cam.s) / tam));
   const y0 = Math.max(Math.floor(M.Y_MIN / tam), Math.floor((cam.y - cam.H / 2 / cam.s) / tam));
   const y1 = Math.min(M.Y_MAX / tam - 1, Math.floor((cam.y + cam.H / 2 / cam.s) / tam));
-  const falta: [number, number, number][] = [], huecos = new Set<number>(); // huecos: sin nada debajo (recién abierto el juego); esos se hacen aquí y enteros, como siempre
+  const falta: [number, number, number][] = [], huecos = new Set<number>(), tBoc = performance.now(), /** de lejos, un boceto para cada 4 × 4 trozos */ jB = nivel <= NIVEL.REGION && nivel > NIVEL.CONTINENTE ? 4 : 1; let gasto = 0; // huecos: sin nada debajo (recién abierto el juego) ni tiempo para su boceto; esos se hacen aquí y enteros
   const pintar = (l: HTMLCanvasElement, ax: number, ay: number, t: number, sx0 = 0, sy0 = 0, sw = l.width, sh = l.height, wx = ax * t, wy = ay * t, ww = t, wh = t) => {
     const [sx, sy] = aPantalla(cam, wx, wy);
     const [ex, ey] = aPantalla(cam, wx + ww, wy + wh);
@@ -869,7 +879,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
       const d = Math.hypot((cx + 0.5) * tam - cam.x, (cy + 0.5) * tam - cam.y);
       falta.push([d, cx, cy]);
       const r = respaldo(nivel, cx, cy);
-      if (!r && !vista) huecos.add(clave(cx, cy));
+      if (!r && !vista) { const t = performance.now(), b = boceto(tam * jB, Math.floor(cx / jB), Math.floor(cy / jB), t - tBoc < 14); gasto += performance.now() - t; const q = N_BOCETO / jB; if (b) pintar(b, 0, 0, 0, (cx - Math.floor(cx / jB) * jB) * q, (cy - Math.floor(cy / jB) * jB) * q, q, q, cx * tam, cy * tam, tam, tam); else huecos.add(clave(cx, cy)); }
       if (r) {
         // recortar del trozo grande solo la parte de este trozo
         const [l, ax, ay, T2] = r, k = l.width / T2;
@@ -881,12 +891,13 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   // 3) generar lo que falta, empezando por el centro
   falta.sort((a, b) => a[0] - b[0]);
   stats.pendientes = falta.length;
-  const t0 = performance.now();
-  for (const [, cx, cy] of falta) {
-    if (performance.now() - t0 > presupuestoMs) break;
+  const t0 = performance.now() - gasto;
+  let vez = 0; for (const [, cx, cy] of falta) {
+    if (vez++ && performance.now() - t0 > presupuestoMs) break;
     const m = caches[nivel], k = clave(cx, cy), id = nivel + '|' + k;
-    if (!huecos.has(k) && esperaTerreno(nivel, cx, cy, id)) continue; // mientras llega, se ve la capa de debajo
-    const nuevo = seguirTrozo(nivel, cx, cy, id, huecos.has(k) ? Infinity : t0 + presupuestoMs);
+    const hueco = huecos.has(k);
+    if (!hueco && esperaTerreno(nivel, cx, cy, id, vista ? ESPERA_MAX : 600)) continue; // mientras llega, se ve la capa de debajo
+    const nuevo = seguirTrozo(nivel, cx, cy, id, hueco ? Infinity : t0 + presupuestoMs);
     if (!nuevo) break;
     verDe.set(nuevo, verEst); sucios[nivel].delete(k);
     m.delete(k); m.set(k, nuevo);

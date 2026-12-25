@@ -5,7 +5,7 @@ import { persona, type Obra, type Persona, type Util } from './personas';
 import { fichaVecino, NUM_HABITANTES } from './sprites';
 import { Modelo } from './cuerpos';
 import { tono } from './criaturas';
-import { encarga, recoge } from './figuras/adelanto';
+import { encarga, recoge, espera } from './figuras/adelanto';
 import type { Oficio } from '../juego/habitantes';
 
 /** píxeles por casilla de dibujo: los mayores se ven a 0,85 de su tamaño y los niños a 0,66, así que en la vista de cerca (3 por casilla) salen casi 1 a 1 */
@@ -100,11 +100,12 @@ function obra(t: Tarea, f: number): Obra {
 // ---------------- lo que se pide desde el juego ----------------
 const guardados = new Map<string, HTMLCanvasElement>();
 function guarda(k: string, f: () => HTMLCanvasElement) { let c = guardados.get(k); if (!c) { if (guardados.size > 2500) guardados.clear(); guardados.set(k, (c = f())); } return c; }
-const num = (v: number) => ((v % NUM_HABITANTES) + NUM_HABITANTES) % NUM_HABITANTES, ORDEN = [0, 2, 1, 3];
+const num = (v: number) => ((v % NUM_HABITANTES) + NUM_HABITANTES) % NUM_HABITANTES, ORDEN = [0, 2, 1, 3], ORDEN_OTRA = [0, 4, 1, 2, 3];
 /** De pie o andando (16×VECINO_H casillas). paso 0-3 = andando; -1 = quieto, y respira. */
 export function vecino(v: number, dir: number, paso: number, ropa: Vestir = 'nada', nino = false): HTMLCanvasElement {
   v = num(v); const fr = paso < 0 ? ((performance.now() / 700 + v * 0.37) % 2 < 1 ? 0 : 4) : ORDEN[paso & 3];
-  const p = `${v}|${ropa}|${dir}|${fr}|${nino ? 1 : 0}`; return guarda(p, () => { const q = `v${v}|${ropa}|${nino ? 1 : 0}`, c = recoge(q, p) ?? sacaVecino(p); encarga(q, vistasDe(v, ropa, nino, p), 0); return c; });
+  const p = `${v}|${ropa}|${dir}|${fr}|${nino ? 1 : 0}`; const q = `v${v}|${ropa}|${nino ? 1 : 0}`; if (!guardados.has(p) && espera(q, p)) for (const o of ORDEN_OTRA) { const c = guardados.get(`${v}|${ropa}|${dir}|${o}|${nino ? 1 : 0}`); if (c) return c; } // la pose está al llegar del otro hilo: mientras, la que tenía
+  return guarda(p, () => { const c = recoge(q, p) ?? sacaVecino(p); encarga(q, vistasDe(v, ropa, nino, p), 0); return c; });
 }
 /** dibuja al vecino de esa ficha (también desde el hilo que adelanta las figuras) */
 export function sacaVecino(p: string): HTMLCanvasElement { const [v, ropa, dir, fr, n] = p.split('|'); return persona(vestido(fichaVecino(+v), ropa as Vestir), +dir, +fr, n === '1' ? Z_NINO : Z_MAYOR, undefined, VECINO_H - 16); }
