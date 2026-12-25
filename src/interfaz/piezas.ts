@@ -19,5 +19,7 @@ export const medidores = (l: Parameters<typeof medidor>[0][]) => `<div class="me
 export const fichaDe = (img: string, nombre: string, sub: string, texto: string, pie = '') => `<div class="fic"><span class="fic-h">${img}</span><div><b>${nombre}</b>${sub ? `<small>${sub}</small>` : ''}<p>${texto}</p></div>${pie ? `<div class="fic-pie">${pie}</div>` : ''}</div>`;
 /** algo que se fabrica: dibujo en su casilla, nombre, para qué sirve, botón y lo que pide */
 export const receta = (img: string, nombre: string, sub: string, boton: string, ing: string) => `<div class="rct"><span class="cas-h">${img}</span><div><b>${nombre}</b><small>${sub}</small></div>${boton}${ing ? `<div class="rct-ing">${ing}</div>` : ''}</div>`;
+/** por qué está apagado un botón, a la vista (con el dedo no hay rótulo que lo cuente) */
+export const porque = (no: string | null | undefined) => (no ? `<span class="falta rct-no">${no}</span>` : '');
 /** «dibujo Nombre 1/2», en verde si ya se tiene y en rojo si falta */
 export const pide = (img: string, nombre: string, tiene: number, n: number) => `<span class="${tiene >= n ? 'hay' : 'falta'}">${img} ${nombre} <b>${Math.min(tiene, n)}/${n}</b></span>`;

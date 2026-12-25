@@ -14207,8 +14207,8 @@ function pintarMando() {
     return `<button class="rango" data-nombrar="${r.id}" ${no ? 'disabled' : ''} title="${r.desc}${no ? `\n🔒 ${no}` : ''}">${img(IN.insignia(r.id, 3), 'ins')}<b>${r.nombre}</b><small>manda ${r.mando} · +${Math.round(r.bono * 100)} %<br>${coste}</small>${no ? `<small class="mal">${no}</small>` : ''}</button>`;
   }).join('');
   $('mando-cuerpo').innerHTML = `<p class="dato">Tropas sin compañía: <b>${libres}</b>${selTropas.size ? ` · seleccionadas en modo táctico: <b>${selTropas.size}</b> (el nuevo oficial manda a esas)` : ''}. Elige un oficial: se queda con las tropas más cercanas al Rey que no tengan compañía.</p>
-    <h3>Nombrar oficial</h3><div class="rangos">${rangos}</div>
-    <h3>Compañías</h3>${comps || '<p class="nota">Aún no tienes compañías. Nombra un sargento para empezar.</p>'}`;
+    ${comps ? `<h3>Compañías</h3>${comps}` : ''}<h3>Nombrar oficial</h3><div class="rangos">${rangos}</div>
+    ${comps ? '' : '<h3>Compañías</h3><p class="nota">Aún no tienes compañías. Nombra un sargento para empezar.</p>'}`; // v0.99.484: lo tuyo, arriba
 }
 $('dlg-mando').addEventListener('click', (e) => {
   const t = (e.target as HTMLElement).closest<HTMLElement>('button');
@@ -17273,7 +17273,7 @@ function pintarMochila() {
   const rec = conResto('cocina', FL.RECETAS.map((r, i): [boolean, string] => {
     const d = FL.ITEMS[r.id], no = motivoLugar(r) ?? FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r);
     return [nada ? i < 3 : conAlgo(r), PMN.receta(imgObjeto(r.id), d.nombre, `${d.desc} ${FL.NOMBRE_LUGAR[r.lugar]}`, `<button class="mini ${no ? '' : 'primario'}" data-hacer="${r.id}" ${no ? 'disabled' : ''} title="${no ?? ''}">Preparar${r.oro ? ` (${r.oro} oro)` : ''}</button>`,
-      Object.entries(r.ingredientes).map(([k, n]) => PMN.pide(imgObjeto(k as FL.IdItem, 32), FL.ITEMS[k as FL.IdItem].nombre, FL.cuantos(estado.mochila, k as FL.IdItem), n)).join(''))];
+      PMN.porque(motivoLugar(r) ?? (estado.eco.rec.oro < (r.oro ?? 0) ? 'Te falta oro' : null)) + Object.entries(r.ingredientes).map(([k, n]) => PMN.pide(imgObjeto(k as FL.IdItem, 32), FL.ITEMS[k as FL.IdItem].nombre, FL.cuantos(estado.mochila, k as FL.IdItem), n)).join(''))];
   }), 'recetas de las que aún no tienes nada');
   const eq = estado.equipo, pico = MI.mejorPico(eq), madera = estado.eco.rec.madera;
   const picosHtml = conResto('picos', MI.PICOS.map((p): [boolean, string] => {
@@ -17281,7 +17281,7 @@ function pintarMochila() {
     const mas = (n: number) => `<button class="mini" data-minero="${p.nivel}" data-n="${n}" ${MI.motivoNoCrearMineros(eq, madera, p, n) ? 'disabled' : ''}>+${n}</button>`;
     return [dur > 0 || !no || p.nivel <= pico.nivel + 1 || res > 0, PMN.receta(imgPieza('pico_n' + p.nivel, 64), p.nombre, `Pica minerales hasta el nivel ${p.nivel} (${MI.NOMBRE_TIER[p.nivel].toLowerCase()})${dur > 0 ? PMN.barra(dur / p.durabilidad, PMN.tonoDe(dur / p.durabilidad), `${dur}/${p.durabilidad}`) : ''}`,
       dur > 0 ? '<span></span>' : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`,
-      (p.madera ? PMN.pide('🪵', 'Madera', Math.floor(madera), p.madera) : '') + p.receta.map((r) => PMN.pide(imgMineral(r.mineral!, 32), MI.MINERALES[r.mineral!].nombre, MI.tiene(eq, r.mineral!), r.n)).join('') + `<span title="Uno por minero de tus edificios de mina">Para tus mineros: <b>${res}</b> ${mas(1)} ${mas(5)}</span>`)];
+      PMN.porque(dur > 0 || !no || /falta/i.test(no) ? null : no) + (p.madera ? PMN.pide('🪵', 'Madera', Math.floor(madera), p.madera) : '') + p.receta.map((r) => PMN.pide(imgMineral(r.mineral!, 32), MI.MINERALES[r.mineral!].nombre, MI.tiene(eq, r.mineral!), r.n)).join('') + `<span title="Uno por minero de tus edificios de mina">Para tus mineros: <b>${res}</b> ${mas(1)} ${mas(5)}</span>`)];
   }), 'picos mejores más adelante');
   const mins = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).sort((a, b) => MI.MINERALES[a].tier - MI.MINERALES[b].tier).map((id) => {
     const m = MI.MINERALES[id], n = OFR.nivelQuePideMineral(id, estado.ciudad?.nivel ?? 1);
@@ -17303,7 +17303,7 @@ function pintarMochila() {
 function hachasHtml() {
   const m = manoRey(), t = estado.equipo.hacha ?? 0;
   return `<h3>En la mano</h3><div class="manos">${HRR.MANOS.map((q) => `<button class="${q === m ? 'primario' : ''}" data-mano="${q}"><img src="${iconoMano(q)}" alt="">${HRR.NOMBRE_MANO[q]}</button>`).join('')}</div><p class="nota"><span class="con-teclado">También con la tecla C. </span>Con la herramienta en la mano, el golpe tala o pica; si se acerca un enemigo, el Rey saca el arma solo.</p>
-    <h3>Hachas</h3>${HRR.HACHAS.filter((h) => h.nivel >= t && h.nivel <= t + 2).map((h) => { const no = HRR.motivoNoHacha(t, h, (c) => E.puedePagar(estado.eco, c)); return PMN.receta(imgPieza('hacha_n' + h.nivel, 64), h.nombre, `${h.golpes} golpes por árbol · ${h.madera} de madera · semilla ${Math.round(h.semilla * 100)} %`, h.nivel === t ? '<small>La tuya</small>' : `<button class="mini ${no ? '' : 'primario'}" data-hacha="${h.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`, h.nivel === t ? '' : `<span>Cuesta ${textoCoste(h.coste)}</span>`); }).join('')}`;
+    <h3>Hachas</h3>${HRR.HACHAS.filter((h) => h.nivel >= t && h.nivel <= t + 2).map((h) => { const no = HRR.motivoNoHacha(t, h, (c) => E.puedePagar(estado.eco, c)); return PMN.receta(imgPieza('hacha_n' + h.nivel, 64), h.nombre, `${h.golpes} golpes por árbol · ${h.madera} de madera · semilla ${Math.round(h.semilla * 100)} %`, h.nivel === t ? '<small>La tuya</small>' : `<button class="mini ${no ? '' : 'primario'}" data-hacha="${h.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`, h.nivel === t ? '' : `<span>Cuesta ${textoCoste(h.coste)}</span>${PMN.porque(no)}`); }).join('')}`;
 }
 /** qué dibujo lleva la barra del Rey: el de 48 en pantallas anchas y el de 32 en las demás (hud.css, --hrt), nunca estirado */
 function ladoBarra(): 32 | 48 { return innerWidth >= 1300 ? 48 : 32; }

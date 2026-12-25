@@ -689,3 +689,4 @@ body.ci #barra-trazo #bt-poner.activo, body.ci #barra-trazo .bt.ok, body.ci #bar
 .gen-p.real { width: auto !important; min-width: 96px; } .gen-p.real .gen-cinta { max-width: 170px; }
 .gen-p.conretrato .gen-marco { width: 72px; height: 72px; border-radius: 0; margin-top: -10px; background: #e0a82c !important; box-shadow: 0 0 0 3px #1c110b; } .gen-p.conretrato .gen-marco img { width: 64px !important; height: 64px !important; border-radius: 0; }
 .gen-p.muerto.conretrato .gen-marco { background: #b0a898 !important; } .gen-p.muerto.conretrato .gen-marco img { filter: grayscale(.8); }
+.rct-ing > .rct-no { flex-basis: 100%; min-height: 0; font-weight: 700; }
