@@ -19673,7 +19673,7 @@ function pestanasAjustes() {
   const grupos: [string, (Element | null)[]][] = [
     ['Sonido', [de('op-musica'), de('op-efectos'), de('op-interfaz')]],
     ['Pantalla', [de('op-clima'), de('op-calidad'), de('op-fidelidad'), $('op-rendimiento'), de('op-tercera'), caja.querySelector('details.op-visuales'), caja.querySelector('.op-pantalla')]],
-    ['Juego', [de('op-guia'), de('op-cartas'), de('op-acompana'), $('b-repetir-tut')]],
+    ['Juego', [$('op-dif-fila'), de('op-guia'), de('op-cartas'), de('op-acompana'), $('b-repetir-tut')]],
     ['Cuenta', [$('op-cuenta'), $('op-admin-codigo'), $('b-abrir-trucos'), caja.querySelector('p.creditos')]],
   ];
   const nav = document.createElement('div'); nav.className = 'aj-pest'; nav.setAttribute('role', 'tablist');
