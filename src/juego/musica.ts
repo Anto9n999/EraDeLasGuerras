@@ -10,7 +10,7 @@ export const CALMA_ERA: string[][] = [
 /** de noche, lo más suave: arpa y viento */
 export const NOCHE = ['cancion-nana.mp3', 'cancion-hielo.mp3', 'era-nana.mp3', 'era-estrellas.mp3', 'era-faroles.mp3', 'calma-nomeolvides.mp3', 'calma-margarita.mp3', 'calma-arpa-sola.mp3'];
 /** En combate, en el mar y en las fiestas se turnan las piezas ajenas y las canciones propias (scripts/musica/canciones). */
-export const BATALLA = ['cancion-marcha.mp3', 'cancion-horda.mp3', 'batalla.mp3'];
+export const BATALLA = ['cancion-jefe.mp3', 'cancion-marcha.mp3', 'cancion-horda.mp3', 'batalla.mp3'];
 export const MAR = ['cancion-puerto.mp3', 'mar.mp3'];
 export const FIESTA = ['cancion-amor.mp3', 'cancion-juglar.mp3', 'cancion-boda.mp3', 'fiesta.mp3', 'cancion-taberna.mp3'];
 /** Escenas que tienen más de una pieza: se elige una al entrar. */
@@ -24,12 +24,12 @@ export const TONO: Record<string, number> = {
   'era-alba.mp3': 2, 'era-huerto.mp3': -5, 'era-vega.mp3': 5, 'era-molino.mp3': 0, 'era-camino.mp3': 0, 'era-puente.mp3': -5, 'era-fragua.mp3': 2, 'era-corte.mp3': 5, 'era-torre.mp3': 0, 'era-faroles.mp3': 0, 'era-nana.mp3': 5, 'era-estrellas.mp3': 2,
   'cancion-taberna.mp3': -5, 'cancion-marcha.mp3': 3, 'cancion-forja.mp3': 2, 'cancion-tren.mp3': 5, 'cancion-puerto.mp3': 0, 'cancion-horda.mp3': -2, 'cancion-boda.mp3': -5,
   'cancion-corte.mp3': 5, 'cancion-lamento.mp3': 4, 'cancion-mazmorra.mp3': -2, 'cancion-mercado.mp3': 5, 'cancion-tribal.mp3': 2, 'cancion-eter.mp3': -2, 'cancion-hielo.mp3': -3, 'cancion-cosecha.mp3': -3, 'cancion-bardo.mp3': -2,
-  'cancion-juglar.mp3': -5, 'cancion-explora.mp3': 4, 'cancion-amor.mp3': 3, 'cancion-nana.mp3': 1,
+  'cancion-juglar.mp3': -5, 'cancion-explora.mp3': 4, 'cancion-amor.mp3': 3, 'cancion-nana.mp3': 1, 'cancion-jefe.mp3': 1,
   'calma-arpa-sola.mp3': 0, 'calma-arpa.mp3': -3, 'calma-flauta.mp3': 0, 'calma-flores.ogg': 0, 'calma-pueblo.mp3': -5, 'calma-aria.ogg': -5, 'calma-margarita.mp3': 2, 'calma-junio.ogg': 0, 'calma-nomeolvides.mp3': 5,
   'batalla.mp3': 3, 'fiesta.mp3': -2, 'mar.mp3': 0, 'bards-tale.mp3': -5, 'corte.mp3': 0, 'cosecha.mp3': -5, 'eter.mp3': -2, 'festin.mp3': -2, 'lamento.mp3': -5, 'mercado.mp3': 3, 'noche.mp3': 3, 'old-tower-inn.mp3': 1, 'minstrel-dance.mp3': -5, 'vapor.mp3': 4, 'exploracion.mp3': 2,
 };
 /** Las que suben de tono a mitad: desde qué segundo y a cuál. */
-export const TRAMOS_TONO: Record<string, [segundo: number, tono: number][]> = { 'cancion-corte.mp3': [[81, 7]], 'cancion-mercado.mp3': [[94.8, 7]], 'cancion-hielo.mp3': [[96.2, -1]], 'cancion-juglar.mp3': [[129.4, 4]], 'cancion-explora.mp3': [[47.9, -5], [66.8, 4], [85.6, -5], [123.4, 4]], 'cancion-amor.mp3': [[24.9, 0], [41.2, 3], [75.8, 0]] };
+export const TRAMOS_TONO: Record<string, [segundo: number, tono: number][]> = { 'cancion-corte.mp3': [[81, 7]], 'cancion-mercado.mp3': [[94.8, 7]], 'cancion-hielo.mp3': [[96.2, -1]], 'cancion-juglar.mp3': [[129.4, 4]], 'cancion-explora.mp3': [[47.9, -5], [66.8, 4], [85.6, -5], [123.4, 4]], 'cancion-amor.mp3': [[24.9, 0], [41.2, 3], [75.8, 0]], 'cancion-jefe.mp3': [[115.4, 4]] };
 export const tonoEn = (n: string, seg: number) => (TRAMOS_TONO[n] ?? []).reduce((t, [s, nuevo]) => (seg >= s ? nuevo : t), TONO[n] ?? 0);
 /** cuánto suena cada archivo de fuerte (LUFS, medido): se igualan todos */
 export const FUERTE: Record<string, number> = {
@@ -37,7 +37,7 @@ export const FUERTE: Record<string, number> = {
   'era-alba.mp3': -18.4, 'era-camino.mp3': -22.2, 'era-corte.mp3': -19.8, 'era-estrellas.mp3': -18.7, 'era-faroles.mp3': -18.3, 'era-fragua.mp3': -17.9, 'era-huerto.mp3': -18.7, 'era-molino.mp3': -19, 'era-nana.mp3': -20.4, 'era-puente.mp3': -20.3, 'era-torre.mp3': -20.6, 'era-vega.mp3': -17.1,
   'cancion-taberna.mp3': -16.5, 'cancion-marcha.mp3': -16.4, 'cancion-forja.mp3': -16.4, 'cancion-tren.mp3': -16.4, 'cancion-puerto.mp3': -16.4, 'cancion-horda.mp3': -16.4, 'cancion-boda.mp3': -16.4,
   'cancion-corte.mp3': -16.5, 'cancion-lamento.mp3': -16.5, 'cancion-mazmorra.mp3': -16.5, 'cancion-mercado.mp3': -16.5, 'cancion-tribal.mp3': -16.4, 'cancion-eter.mp3': -16.4, 'cancion-hielo.mp3': -16.5, 'cancion-cosecha.mp3': -16.5,
-  'cancion-bardo.mp3': -16.5, 'cancion-juglar.mp3': -16.4, 'cancion-explora.mp3': -16.4, 'cancion-amor.mp3': -16.5, 'cancion-nana.mp3': -16.5,
+  'cancion-bardo.mp3': -16.5, 'cancion-juglar.mp3': -16.4, 'cancion-explora.mp3': -16.4, 'cancion-amor.mp3': -16.5, 'cancion-nana.mp3': -16.5, 'cancion-jefe.mp3': -16.4,
   'calma-arpa-sola.mp3': -15.7, 'calma-flauta.mp3': -26.2, 'calma-flores.ogg': -21.4, 'calma-aria.ogg': -22.9, 'calma-margarita.mp3': -21.3, 'calma-junio.ogg': -17.9,
   'calma-arpa.mp3': -21.5, 'calma-nomeolvides.mp3': -20.1, 'calma-pueblo.mp3': -20.1,
 };
@@ -68,6 +68,7 @@ export const SALA: { grupo: string; piezas: Pieza[] }[] = [
     pz('cancion-explora.mp3', 'Ultra montes (Más allá de los montes)', 'Era 3 e historias'),
     pz('cancion-amor.mp3', 'Hortus noster (Nuestro jardín)', 'Eras 3 y 4, fiestas y ceremonias'),
     pz('cancion-nana.mp3', 'Dormi, regnum (Duerme, reino)', 'De noche'),
+    pz('cancion-jefe.mp3', 'Solus stabo (Estaré en pie, solo)', 'En combate'),
   ] },
   { grupo: 'Nuevas, hechas para el juego', piezas: [
     pz('era-alba.mp3', 'Alba en el valle', 'Eras 1 y 5'), pz('era-huerto.mp3', 'El huerto', 'Eras 1 y 2'), pz('era-vega.mp3', 'La vega', 'Eras 1 y 2'), pz('era-camino.mp3', 'Camino viejo', 'Eras 1 a 3'),
