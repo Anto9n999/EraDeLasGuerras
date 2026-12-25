@@ -4,6 +4,7 @@
 // Todo es determinista (la misma semilla del mundo): cada celda de CELDA_REINO casillas puede tener una ciudad.
 import { mirarCelda, PC, TERRENO } from './presupuestoCelda';
 import { ANCHO, ANCHO_VIEJO, ALTO, T, VELOCIDAD, azar, esAgua, tipoEn, enReinadas } from '../mundo/mundo';
+import { deArticulo } from './imperios';
 import type { TipoU } from './combate';
 
 export type IdReino = 'laton' | 'eter' | 'brea' | 'ceniza' | 'corona';
@@ -143,7 +144,7 @@ export function saquear(e: EstadoReinos, c: CiudadReino, ahora: number): string 
   const def = DEF_REINO[c.reino];
   if (c.rango === 'capital' && !e.capitales.includes(c.reino)) {
     e.capitales.push(c.reino);
-    return `👑 ¡Has saqueado ${c.nombre}, capital de la ${def.nombre}! Su gente hablará de ti durante generaciones.`;
+    return `👑 ¡Has saqueado ${c.nombre}, capital ${deArticulo(def.nombre)}! Su gente hablará de ti durante generaciones.`;
   }
   return `${def.icono} ¡${c.rango === 'puesto' ? 'Puesto' : 'Ciudad'} de ${c.nombre} (${def.nombre}) saqueado!`;
 }

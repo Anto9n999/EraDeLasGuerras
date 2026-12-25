@@ -1113,7 +1113,8 @@ function enAbismo(x: number, y: number) {
 }
 /** Nivel de una casilla ya clasificada (el agua del mar a 0, los lagos a su superficie, los ríos a su cauce). */
 function nivelClasificado(t: number, x: number, y: number, h: number) {
-  return t <= 1 || t === T.ARRECIFE ? 0 : t === T.LAGO ? nivelDe(Number.isNaN(lagoEn(x, y, h)) ? h : lagoEn(x, y, h)) : t === T.RIO ? nivelRio : nivelDe(h);
+  // I058: el mar bravo y el helado también son mar: con nivel propio asomaban cubos de agua más altos que el mar al pie de las islas
+  return t <= 1 || t === T.ARRECIFE || t === T.MAR_BRAVO || t === T.MAR_HELADO || t === T.HIELO_GRUESO ? 0 : t === T.LAGO ? nivelDe(Number.isNaN(lagoEn(x, y, h)) ? h : lagoEn(x, y, h)) : t === T.RIO ? nivelRio : nivelDe(h);
 }
 /** Casilla "en bruto" (sin acantilados): tipo de suelo y nivel. Para vistas lejanas. */
 export function muestra(x: number, y: number): { tipo: number; nivel: number } {

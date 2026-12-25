@@ -3,6 +3,7 @@
 // Donde hay casas, calles, muros o rampas el suelo queda liso. Solo cambia el dibujo: ninguna regla mira esto.
 import * as M from './terreno';
 import { deObra } from '../mundo/hueco';
+import type { Losa, V3 } from './motor';
 const T = M.T;
 export const LADO = 16, AGUA = -8;
 /** cuánto se ondula cada bioma (en unidades; un nivel son 52) */
@@ -16,7 +17,7 @@ export function loma(x: number, y: number, t: number): number {
   const a = ruido(x / 5.6, y / 5.6, 703), b = ruido(x / 2.9, y / 2.9, 704); return Math.max(0, Math.min(1, (a * 0.84 + b * 0.16 - 0.22) * 1.7 + (ROCOSO.has(t) ? (M.azar(x, y, 705) - 0.5) * 0.24 : 0)));
 }
 /** suelos que en 3D llevan otro color para que se distinga lo que hay encima */
-export const TIERRA: Record<number, number[]> = { [T.BREA]: [92, 78, 62], [T.GEISERES]: [112, 106, 112] };
+export const TIERRA: Record<number, number[]> = { [T.BREA]: [94, 74, 122], [T.GEISERES]: [112, 106, 112] };
 /** biomas donde crecen arboledas de adorno, y los que las tienen espesas */
 export const FRONDOSOS = new Set<number>([T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.TAIGA, T.SECUOYAS, T.PRADO_MARINO]);
 /** cuánta arboleda hay en un sitio, de 0 (claro) a 1 (espesura): manchas grandes con el borde mordido */
@@ -48,3 +49,11 @@ export function relieve(x0: number, y0: number, libre: (x: number, y: number) =>
 }
 /** altura en un punto de dentro de la casilla k (u, v de 0 a 1) */
 export const enCasilla = (r: Relieve, k: number, u: number, v: number): number => { const o = k * 4, a = r.z; return (a[o] * (1 - u) + a[o + 1] * u) * (1 - v) + (a[o + 2] * (1 - u) + a[o + 3] * u) * v; };
+/** Lo que se sale la cuarta esquina de una losa viaja en un número pequeño (de -63,5 a 63,5). Donde el borde de un nivel se tuerce mucho no
+ *  cabía, daba la vuelta y dejaba un triángulo negro en el suelo (I057): esa losa se parte en dos mitades, que juntas son la misma. */
+export function partir(q: Losa): Losa[] {
+  if (!q.e || q.e.every((v) => Math.abs(v) <= 63)) return [q];
+  const e = q.e.map((v) => v / 2) as V3, u = q.u.map((v) => v / 2) as V3, n = q.nn, m = n && [n[0] + n[2], n[1] + n[3], n[4] + n[6], n[5] + n[7]].map((v) => v / 2);
+  return [{ ...q, u, e, nn: n && m && [n[0], n[1], m[0], m[1], n[4], n[5], m[2], m[3]] },
+    { ...q, o: q.o.map((v, i) => v + u[i]) as V3, u, v: q.v.map((v, i) => v + e[i]) as V3, e, nn: n && m && [m[0], m[1], n[2], n[3], m[2], m[3], n[6], n[7]] }];
+}

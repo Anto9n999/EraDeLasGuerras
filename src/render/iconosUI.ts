@@ -1,5 +1,6 @@
 // v0.99.202: iconos de pixel art para la interfaz (barra de mando, menús). El usuario no quiere emoticonos:
 // cada icono es un mapa de 12×12 caracteres; cada letra es un color de la paleta y el punto, transparente.
+import { urlSigno } from './objetos/signos';
 const PALETA: Record<string, string> = {
   k: '#2a1a0c', o: '#2a1a0c', W: '#fbf6e8', M: '#c0642e', m: '#e89a5a', D: '#8a3e1a', y: '#c8901e', Y: '#f0cf7a', b: '#3f6ea8', B: '#86b4dc', g: '#4f8a3a', G: '#8cc06a',
   w: '#f3e7c8', r: '#a8402a', R: '#d4664a', s: '#6e6e78', S: '#c8c8d0', n: '#7a5230', N: '#b07c48', p: '#8a4aa0', P: '#c8a0ff', c: '#d8283a',
@@ -53,6 +54,7 @@ const cache = new Map<string, string>();
 /** dataURL del icono (cada píxel del mapa a 2×2: 12×12 → 24×24, 16×16 → 32×32). */
 export function iconoUI(n: keyof typeof MAPAS | string): string {
   const hit = cache.get(n); if (hit) return hit;
+  const signo = typeof document === 'undefined' ? null : urlSigno(n); if (signo) return signo; // los finos mandan
   const m = MAPAS[n]; if (!m || typeof document === 'undefined') return '';
   const c = document.createElement('canvas'); c.width = m[0].length * 2; c.height = m.length * 2;
   const g = c.getContext('2d'); if (!g) return '';

@@ -6,7 +6,7 @@ export const MARGEN = 1.35; // hasta 1,35 pantallas no merece la pena plegar nad
 export function plegarSecciones(caja: HTMLElement | null, menu: string, abiertas: Set<string>) {
   if (!caja || !caja.clientHeight) return;
   const alto = caja.clientHeight, largo = caja.scrollHeight > alto * MARGEN, tam = `${menu}|${innerWidth}x${Math.round(innerHeight / 60)}|`, arriba = caja.getBoundingClientRect().top - caja.scrollTop;
-  const tit = [...caja.children].filter((e): e is HTMLElement => /^H[34]$/.test(e.tagName)).slice(1), pos = tit.map((h) => h.getBoundingClientRect().top - arriba);
+  const tit = [...caja.children].filter((e): e is HTMLElement => /^H[34]$/.test(e.tagName)), pos = tit.map((h) => h.getBoundingClientRect().top - arriba);
   tit.forEach((h, i) => {
     const nombre = (h.textContent ?? '').replace(/[\d.,/()%+·]+/g, '').replace(/\s+/g, ' ').trim(), k = `sec:${menu}:${nombre.slice(0, 32)}`;
     if (!antes.has(tam + k) && largo) antes.set(tam + k, pos[i] > alto * 0.8);

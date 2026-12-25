@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+// @ts-expect-error los tipos de Node no están instalados (solo se usa en las pruebas)
+import { readdirSync, readFileSync } from 'node:fs';
+import { SIGNOS } from './objetos/signos';
 import * as IC from './iconos';
 
 describe('v0.99.6 iconos propios en pixel art', () => {
@@ -12,7 +15,7 @@ describe('v0.99.6 iconos propios en pixel art', () => {
     }
   });
   it('todos los emojis llevan a un icono que existe', () => {
-    for (const [e, n] of Object.entries(IC._DE_EMOJI)) expect(IC._ARTE[n] ?? IC.ICONOS32[n], e).toBeTruthy();
+    for (const [e, n] of Object.entries(IC._DE_EMOJI)) expect(IC._ARTE[n] ?? IC.ICONOS32[n] ?? SIGNOS.includes(n), e).toBeTruthy();
     expect(Object.keys(IC._ARTE).length).toBeGreaterThanOrEqual(60);
   });
   it('detecta los emojis en un texto', () => {
@@ -39,4 +42,11 @@ describe('v0.99.448: cada material tiene su icono', () => {
 });
 describe('v0.99.449: iconos finos de 32×32', () => {
   it('cada uno es cuadrado (24 o 32) y usa sus colores', () => { for (const [n, [col, d]] of Object.entries(IC.ICONOS32)) { expect([576, 1024], n).toContain(d.length); for (const ch of d) expect(ch === '.' || parseInt(ch, 32) < col.length, n).toBe(true); } });
+});
+describe('I018: ninguna tarjeta sin su dibujo', () => {
+  it('todos los «icono:» de src/juego con un signo tienen el suyo', () => {
+    const sin: string[] = [];
+    for (const f of readdirSync('src/juego')) if (f.endsWith('.ts') && !f.includes('.test.')) for (const m of readFileSync(`src/juego/${f}`, 'utf8').matchAll(/icono: '([^']+)'/g)) { const e = m[1].replace('\uFE0F', ''); if (/^\p{Extended_Pictographic}/u.test(e) && !IC._DE_EMOJI[e]) sin.push(`${f} ${e}`); }
+    expect(sin).toEqual([]);
+  });
 });

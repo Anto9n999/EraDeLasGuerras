@@ -29,7 +29,7 @@ export function pintarEspera(g: CanvasRenderingContext2D, W: number, H: number, 
   if (im) { const k = aumento(W, H, im.width, im.height); g.save(); g.translate(Math.round((W - im.width * k) / 2), Math.round((H - im.height * k) / 2)); g.scale(k, k); g.drawImage(im, 0, 0); if (MOV[n]) mover(g, im.width, im.height, MOV[n], t); g.restore(); }
   const u = Math.max(1, Math.round(dpr)) * 4, w = 76 * u, h = 15 * u, x = Math.round((W - w) / 2), y = Math.round(H / 2 - h / 2);
   for (const [c, m] of [['#1c110b', 3], ['#7a5230', 2], ['#1c110b', 0.5], ['#5a3a20', 0]] as [string, number][]) { g.fillStyle = c; g.fillRect(x - m * u, y - m * u, w + 2 * m * u, h + 2 * m * u); }
-  g.fillStyle = '#ffe9a8'; g.font = `600 ${5.5 * u}px 'Pixelify Sans', ui-monospace, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(texto, W / 2, y + h * 0.4);
+  g.fillStyle = '#ffe9a8'; g.font = `600 ${5.5 * u}px 'Jersey 20', ui-monospace, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(texto, W / 2, y + h * 0.4);
   for (let i = 0; i < 5; i++) { g.fillStyle = Math.floor(t * 3) % 5 === i ? '#f0c040' : '#8a6a3c'; g.fillRect(Math.round(W / 2 + (i - 2) * 4 * u - u), y + h - 4 * u, 2 * u, 2 * u); }
   g.restore();
 }

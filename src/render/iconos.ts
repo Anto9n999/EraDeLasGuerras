@@ -1,6 +1,6 @@
+import { palabrasClaras } from '../interfaz/palabras';
 import FINOS from './iconos32.json';
-import { obraEscudo } from './objetos/escudos';
-import type { Lado } from './objetos/obra';
+import { obraSigno, SIGNOS } from './objetos/signos';
 // v0.99.6 «Iconos propios». Un juego de iconos de 12×12 píxeles dibujados a mano con la paleta del juego (latón, cuero,
 // madera, acero) para que la interfaz no dependa de los emojis del sistema (que cambian de un móvil a otro y no pegan
 // con el pixel art). `iconizar()` cambia los emojis conocidos de un texto por su icono; un observador del DOM lo hace
@@ -150,6 +150,8 @@ const DE_EMOJI: Record<string, string> = {
   '👁': 'ojo', '🔍': 'lupa', '🔬': 'lupa', '🕵': 'espia', '🦹': 'espia', '🐪': 'camello', '🐫': 'camello', '🤝': 'manos', '💬': 'bocadillo', '💭': 'bocadillo', '🗨': 'bocadillo', '⚓': 'ancla', '🌳': 'arbol', '🌲': 'arbol', '🌴': 'arbol',
   '☀': 'sol', '🌞': 'sol', '⏸': 'pausa', '📍': 'alfiler', '📌': 'alfiler', '♥': 'corazon', '💔': 'corazon', '🚨': 'aviso', '😱': 'aviso', '❗': 'aviso', '🚒': 'fuego', '📋': 'pergamino', '📊': 'pergamino', '🎖': 'estrella', '⚜': 'corona', '🏁': 'bandera', '⚒': 'martillo', '🔩': 'engranaje', '🛤': 'tren', '🚉': 'tren', '👤': 'gente', '🚶': 'gente', '💡': 'destello', '🍂': 'hoja',
   '❤': 'corazon', '💚': 'corazon', '💧': 'gota', '🛏': 'cama', '🍺': 'jarra', '🧺': 'cesta', '💤': 'zzz', '🙏': 'oracion', '⚡': 'rayo', '💵': 'dinero', '🧳': 'mochila', '🍽': 'pan', '🌸': 'planta',
+  // I018: ningún signo de src/juego se queda sin dibujo
+  '🎭': 'mascara', '👹': 'mascara', '🤡': 'mascara', '✴': 'destello', '🔮': 'destello', '🌌': 'destello', '🪩': 'destello', '🪞': 'destello', '🦎': 'saurio', '🦖': 'saurio', '🐊': 'saurio', '🦕': 'saurio', '🐍': 'saurio', '🗿': 'roca', '🟫': 'roca', '🌫': 'nube', '🌨': 'nube', '💨': 'nube', '🌬': 'nube', '🌦': 'nube', '⛈': 'nube', '🌪': 'nube', '🌀': 'nube', '🫧': 'nube', '📐': 'pergamino', '🖼': 'pergamino', '🎨': 'pergamino', '🦀': 'huella', '🐀': 'huella', '🦣': 'huella', '🦌': 'huella', '🐄': 'huella', '🐎': 'huella', '🐗': 'huella', '🐕': 'huella', '🐻': 'huella', '🐂': 'huella', '🕷': 'huella', '🐛': 'huella', '🦇': 'huella', '🦉': 'huella', '🦋': 'huella', '🔔': 'campana', '⏰': 'campana', '🎈': 'globo', '🛩': 'globo', '🪽': 'globo', '⛲': 'gota', '🎄': 'arbol', '🕯': 'vela', '⛪': 'vela', '✝': 'vela', '🤖': 'engranaje', '🚙': 'engranaje', '🚜': 'engranaje', '🏮': 'farolillo', '🎹': 'farolillo', '🕰': 'reloj', '⏱': 'reloj', '🏙': 'casas', '🌆': 'casas', '🏛': 'casas', '🪢': 'cadena', '⛓': 'cadena', '🕸': 'cadena', '🧵': 'cadena', '🧶': 'cadena', '🎀': 'cadena', '🤺': 'espadas', '🥊': 'espadas', '🥖': 'pan', '🧊': 'copo', '🧂': 'bolsa', '⛺': 'carpa', '🏕': 'carpa', '🌕': 'luna', '🔴': 'corazon', '🔭': 'lupa', '🪣': 'caja', '🛢': 'caja', '🧰': 'caja', '⛽': 'caja', '🥾': 'bota', '👢': 'bota', '🌊': 'ola', '🏝': 'ola', '🔱': 'ola', '🪚': 'hacha', '🌹': 'planta', '🪻': 'planta', '🥀': 'planta', '🤍': 'corazon', '🜂': 'fuego', '🌋': 'fuego', '🫕': 'fuego', '🔫': 'bomba', '🛳': 'barco', '⚕': 'frasco', '⚗': 'frasco', '🧪': 'frasco', '☕': 'frasco', '🥁': 'megafono', '👂': 'megafono', '🌍': 'mapa', '🌐': 'mapa', '🌡': 'termometro', '🥵': 'termometro', '🤒': 'termometro', '🍄': 'seta', '🚋': 'tren', '🚆': 'tren', '🏭': 'martillo', '🟥': 'bandera', '🔰': 'escudo', '⛰': 'cumbre', '🚦': 'aviso', '🏜': 'sol', '🚫': 'cruz', '🍷': 'copon', '🏅': 'medalla', '🥇': 'medalla',
 };
 const cache = new Map<string, string>();
 /** v0.99.449: iconos finos: 32×32 los materiales y 24×24 los que van dentro de frases (los hace `scripts/arte/iconos_hoja.py --juego`): colores y, por casilla, el número de color (base 32; «.» = nada).
@@ -160,21 +162,20 @@ function lienzoFino([col, d]: [string[], string]): HTMLCanvasElement {
   for (let i = 0; i < d.length; i++) if (d[i] !== '.') { g.fillStyle = '#' + col[parseInt(d[i], 32)]; g.fillRect(i % n, Math.floor(i / n), 1, 1); }
   return c;
 }
-/** Armadura y guardia: un escudo de verdad, con la técnica de los del Rey, a 24×24 como los demás de su hoja */
-function lienzoEscudo(): HTMLCanvasElement | null {
-  const n = 24, o = obraEscudo({ forma: 'heraldico', material: 'acero', color: '#b4bcc8', luz: '#ffffff', borde: '#e0a52c', calidad: 1, emblema: '#2f6fc0' }, n as Lado); if (!o) return null;
-  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d')!;
-  o.fin().forEach((q, i) => { if (q) { g.fillStyle = `rgb(${q.join()})`; g.fillRect(i % n, Math.floor(i / n), 1, 1); } });
+/** Los signos de objetos/signos.ts (y el escudo de Armadura y guardia), a 24×24 como los demás de su hoja */
+function lienzoSigno(id: string): HTMLCanvasElement {
+  const n = 24, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d')!;
+  obraSigno(id).fin().forEach((q, i) => { if (q) { g.fillStyle = `rgb(${q.join()})`; g.fillRect(i % n, Math.floor(i / n), 1, 1); } });
   return c;
 }
 /** clase de la etiqueta <img>: los finos se ven algo más grandes */
-const clase = (n: string) => (!ICONOS32[n] ? 'px-ico' : ICONOS32[n][1].length > 600 ? 'px-ico px-fino' : 'px-ico px-24');
+const clase = (n: string) => (SIGNOS.includes(n) ? 'px-ico px-24' : !ICONOS32[n] ? 'px-ico' : ICONOS32[n][1].length > 600 ? 'px-ico px-fino' : 'px-ico px-24');
 /** Dibuja el icono (canvas) a `escala` píxeles por píxel. */
 export function lienzoIcono(nombre: string, escala = 2): HTMLCanvasElement | null {
-  if (nombre === 'escudo') return lienzoEscudo(); // el de la hoja era un medallón que parecía una gema roja
+  if (nombre === 'escudo') return lienzoSigno('escudo'); // el de la hoja era un medallón que parecía una gema roja
   const fino = ICONOS32[nombre]; if (fino) return lienzoFino(fino);
   const arte = ARTE[nombre];
-  if (!arte) return null;
+  if (!arte) return SIGNOS.includes(nombre) ? lienzoSigno(nombre) : null;
   const c = document.createElement('canvas'); c.width = 12 * escala; c.height = 12 * escala;
   const g = c.getContext('2d')!;
   arte.forEach((fila, y) => { for (let x = 0; x < 12; x++) { const col = PAL[fila[x]]; if (col) { g.fillStyle = col; g.fillRect(x * escala, y * escala, escala, escala); } } });
@@ -204,7 +205,7 @@ const PICTO = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u2
 const FLECHA: Record<string, string> = { '◀': '◂', '▶': '▸', '⬅': '←', '➡': '→' };
 const quitable = (m: string) => m.codePointAt(0)! > 0x2100 && !(m.trim() in FLECHA);
 /** Quita TODOS los emojis (para textos que se escriben en el canvas, donde no se pueden poner iconos). */
-export const quitarEmojis = (t: string) => t.replace(/[\uE100-\uE1FF]\s?/g, '').replace(PICTO, (m) => (quitable(m) ? '' : (FLECHA[m.trim()] ? FLECHA[m.trim()] + (m.endsWith(' ') ? ' ' : '') : m)));
+export const quitarEmojis = (t: string) => palabrasClaras(t).replace(/[\uE100-\uE1FF]\s?/g, '').replace(PICTO, (m) => (quitable(m) ? '' : (FLECHA[m.trim()] ? FLECHA[m.trim()] + (m.endsWith(' ') ? ' ' : '') : m)));
 /** Quita los emojis que no tienen icono pixel art (los que sí lo tienen se cambian por su icono). */
 export const quitarSueltos = (t: string) => t.replace(PICTO, (m) => (FLECHA[m.trim()] ? FLECHA[m.trim()] + (m.endsWith(' ') ? ' ' : '') : !quitable(m) || DE_EMOJI[m.replace(/\uFE0F|\s/g, '')] ? m : ''));
 /** ¿Tiene algún emoji con icono? */
@@ -220,7 +221,7 @@ export const filtrarTexto = (f: (t: string) => string) => { filtro = f; };
 function iconizarTexto(n: Text) {
   const pa = n.parentElement;
   if (!pa || pa.closest('script,style,textarea,input,[data-sin-iconos]')) return;
-  let limpio = quitarSueltos(n.data); if (filtro && !pa.closest('.con-teclado')) limpio = filtro(limpio); if (limpio !== n.data) n.data = limpio;
+  let limpio = palabrasClaras(quitarSueltos(n.data)); if (filtro && !pa.closest('.con-teclado')) limpio = filtro(limpio); if (limpio !== n.data) n.data = limpio;
   const t = n.data;
   if (!tieneEmoji(t)) return;
   if (pa.closest('option,title')) { n.data = quitarEmojis(t); return; }
