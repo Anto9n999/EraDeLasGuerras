@@ -44,6 +44,7 @@ vapor y engranajes, y que el máximo de música sea propia. Las `cancion-*` NO u
 | bardo | 6/4 | 100 | sol dórico, vuelo en si bemol | laúd, oboe, chelos, coro bajo | cuento junto al fuego |
 | juglar | 11/8 (2+2+3+2+2) | 198 | mi menor / sol mayor, acaba en mi mayor | violín, flautín, xilófono, fagot, darbuka | danza loca |
 | explora | 4/4 a paso de marcha | 102 | mi mayor, el valle en sol mayor | trompa, violines, flautas dulces, ocarina | camino abierto |
+| amor | 2/4 de habanera | 59 | do menor / do mayor | violín y clarinete a dúo, salterio, chelos pellizcados | cortejo en el jardín |
 
 # Segunda tanda: `estudio.py` y `cantor.py`
 Las 7 primeras (con `Cancion`) se quedan como están. Las nuevas usan `Obra`, que se escribe igual pero se toca mejor. Lo que faltaba en las primeras y ya tiene:
