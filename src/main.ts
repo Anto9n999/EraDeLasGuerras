@@ -18352,7 +18352,7 @@ function tickSagas(dt: number) {
 function lugarSaga(): { x: number; y: number; nombre: string } | null {
   const id = estado.sagas.seguida, p = id ? estado.sagas.prog[id] : null, ps = id ? SG.pasoDe(estado.sagas, id) : null;
   if (!id || !p?.sitio || !ps || sagaCumplida(id)) return null;
-  if (infil && infil.s.marcas.length > p.vistas.length) { const q = infil.s.marcas.map((m, i) => ({ ...m, i })).filter((m) => !p.vistas.includes(m.i)).sort((a, b) => Math.hypot(a.x - estado.rey.x, a.y - estado.rey.y) - Math.hypot(b.x - estado.rey.x, b.y - estado.rey.y))[0]; return { x: q.x, y: q.y, nombre: (ps.obj as { marcas: SG.Marca[] }).marcas[q.i].nombre }; }
+  if (infil && infil.id === id && infil.s.marcas.length > p.vistas.length) { const q = infil.s.marcas.map((m, i) => ({ ...m, i })).filter((m) => !p.vistas.includes(m.i)).sort((a, b) => Math.hypot(a.x - estado.rey.x, a.y - estado.rey.y) - Math.hypot(b.x - estado.rey.x, b.y - estado.rey.y))[0]; return { x: q.x, y: q.y, nombre: (ps.obj as { marcas: SG.Marca[] }).marcas[q.i].nombre }; }
   return { x: p.sitio.x, y: p.sitio.y, nombre: `Historia: ${ps.titulo}` };
 }
 // --- diario de aventuras (en el Diario, el Calabozo y el Puerto) ---
