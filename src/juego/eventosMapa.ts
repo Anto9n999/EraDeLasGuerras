@@ -1,5 +1,6 @@
 /** v0.99.87: EVENTOS DEL MAPA (lógica pura): caravanas errantes, ferias, meteoritos y dragones migrantes. Aparecen cerca del Rey,
  *  duran un rato y se cobran acercándose. No se guardan: son pasajeros. */
+import { NOMBRE_RECURSO } from './economia';
 export type TipoEv = 'caravana' | 'feria' | 'meteorito' | 'dragon' | 'tesoro' | 'asaltada' | 'manada' | 'cometa' | 'eclipse';
 /** v0.99.354 (idea 17 de PROPUESTA_EXPLORAR): eventos del mundo nuevos.
  *  · asaltada: unos bandidos rodean una caravana; si los vences antes de que acaben con ella, los mercaderes te pagan.
@@ -80,19 +81,19 @@ export function cobrar(e: EventoMapa, era: number, oro: number, azar: () => numb
   if (e.tipo === 'manada') return { ok: true, da: { comida: 80 * k }, trofeos: 2 + Math.floor(azar() * 3), fama: 1, aviso: `Alcanzas la manada y cazas solo lo justo: ${80 * k} de comida y unos trofeos para el registro.` };
   if (e.tipo === 'cometa') {
     const r = era >= 5 ? 'eter' : era >= 3 ? 'cobre' : 'hierro';
-    return { ok: true, da: { oro: 100 * k, [r]: 120 * k }, mineral: true, fama: 1, aviso: `En el cráter del cometa encuentras ${100 * k} de oro, ${120 * k} de ${r} y un mineral raro.` };
+    return { ok: true, da: { oro: 100 * k, [r]: 120 * k }, mineral: true, fama: 1, aviso: `En el cráter del cometa encuentras ${100 * k} de oro, ${120 * k} de ${NOMBRE_RECURSO[r].toLowerCase()} y un mineral raro.` };
   }
   if (e.tipo === 'eclipse') return { ok: true, da: { oro: 80 * k }, xp: 60 * k, fama: 2, aviso: `Tocas el altar en plena oscuridad: ganas ${60 * k} de experiencia y ${80 * k} de oro. El pueblo dirá que su Rey no teme a nada.` };
   if (e.tipo === 'caravana') {
     const coste = 30 * k;
     if (oro < coste) return { ok: false, da: {}, aviso: `🐪 Los mercaderes piden ${coste} de oro por sus mercancías y no los tienes. Vuelve antes de que se vayan.` };
     const r = (['madera', 'piedra', 'hierro', 'comida'] as const)[Math.floor(azar() * 4)];
-    return { ok: true, cuesta: { oro: coste }, da: { [r]: 90 * k }, aviso: `🐪 Compras a la caravana ${90 * k} de ${r} por ${coste} de oro.` };
+    return { ok: true, cuesta: { oro: coste }, da: { [r]: 90 * k }, aviso: `🐪 Compras a la caravana ${90 * k} de ${NOMBRE_RECURSO[r].toLowerCase()} por ${coste} de oro.` };
   }
   if (e.tipo === 'feria') return { ok: true, da: { oro: 70 * k }, aviso: `🎪 La feria te paga ${70 * k} de oro por dejarla instalarse en tu reino. ¡Y el pueblo se divierte!` };
   if (e.tipo === 'meteorito') {
     const r = era >= 5 ? 'eter' : era >= 3 ? 'cobre' : 'hierro';
-    return { ok: true, da: { [r]: 60 * k }, aviso: `☄ Del cráter del meteorito sacas ${60 * k} de ${r}.` };
+    return { ok: true, da: { [r]: 60 * k }, aviso: `☄ Del cráter del meteorito sacas ${60 * k} de ${NOMBRE_RECURSO[r].toLowerCase()}.` };
   }
   if (e.tipo === 'tesoro') return { ok: true, da: { oro: 300 * k, hierro: 60 * k }, aviso: `🗺 ¡Desentierras el cofre del mapa! ${300 * k} de oro y ${60 * k} de hierro.` };
   return { ok: true, da: { oro: 120 * k, comida: 40 * k }, aviso: `🐉 El dragón migrante deja a su paso un tesoro: ${120 * k} de oro y ${40 * k} de comida (restos de su caza).` };

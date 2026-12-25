@@ -75,7 +75,7 @@ export function premioCofre(rareza: Rareza, tier: number, r: () => number): Prem
   rec[otros[Math.floor(r() * otros.length)]] = Math.round((60 + r() * 60) * k);
   const items: [string, number][] = [];
   const pociones = ['pocion_vida', 'pocion_fuerza', 'pocion_celeridad', 'pocion_piedra', 'pocion_vida_mayor', 'pocion_cazador'];
-  for (let i = 0; i < rareza; i++) { const id = pociones[Math.floor(r() * (2 + rareza * 1.4))], ya = items.find((x) => x[0] === id); if (ya) ya[1]++; else items.push([id, 1]); }
+  for (let i = 0; i < rareza; i++) { const id = pociones[Math.min(pociones.length - 1, Math.floor(r() * (2 + rareza * 1.4)))], ya = items.find((x) => x[0] === id); if (ya) ya[1]++; else items.push([id, 1]); }
   return { rec, items, xp: Math.round(15 * k), rareza };
 }
 export const DURA_COFRE = 15 * 60 * 1000; // si no lo recoges en 15 min, se lo llevan los carroñeros
