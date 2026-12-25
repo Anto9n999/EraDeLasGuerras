@@ -623,3 +623,13 @@ body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .cont
 }
 /* v0.99.464: en el móvil el menú de cada botón (Vecinos, Tropas, Palacio, Mundo) va fijo en la pantalla; la sombra de la barra lo metía dentro y se quedaba recortado, invisible */
 @media (max-width: 999px), (max-height: 520px) { #ci-barra, #ci-barra.rey { filter: none; } }
+/* repaso del móvil: dedos de 36 px, y el letrero de cuevas, mazmorras y castillo bajo la barra del Rey (en tumbado la tapaba entera) */
+#maz-info { border: 6px solid transparent; border-image: url(./hud/placa_clara.png) 4 fill / 8px; background: none; border-radius: 0; padding: 4px 10px; image-rendering: pixelated; }
+#inv-rec-lista > :not(.inv-fila) { grid-column: 1 / -1; }
+@media (max-width: 760px), (max-height: 520px) { #ay-guia .gj-secs button { min-height: 38px; } #inv-rec-lista .inv-ver { min-height: 40px; } }
+@media (max-height: 520px) and (min-width: 721px) {
+  #ci-top .ci-vel button, #ci-top #ci-der .ci-vel button { height: 38px; } #maz-info { top: calc(var(--ci-alto) + 72px); left: 8px; padding: 0 6px 2px; gap: 0; } #maz-info b { font-size: 15px; } #maz-info span { font-size: 13px; } #maz-info small { font-size: 12px; opacity: 1; }
+}
+@media (max-height: 520px) and (min-width: 780px) { #ci-top .ci-vel button, #ci-top #ci-der .ci-vel button { width: 38px; } }
+.eqr-mun > div:not(.eqr-figura) { grid-template-columns: 72px !important; } .eqr-mun .eqr-hueco { width: 72px; min-width: 0; padding: 0; } .eqr-hueco small { white-space: nowrap; } /* las casillas medían 96 en un hueco de 72 y las de la derecha pisaban el marco */
+@media (max-height: 520px) and (min-width: 721px) { #dlg-mochila .apt { padding-left: 2px; padding-right: 0; gap: 3px; } #dlg-mochila .apt b { letter-spacing: -.2px; } }
