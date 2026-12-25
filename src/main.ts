@@ -16545,7 +16545,7 @@ function piezasCiudad(objs: Obj[], f: string, x: number, y: number, rango: CN.Ra
     ctx.drawImage(suelo.img, Math.round(px), Math.round(py), Math.round(suelo.img.width * k), Math.round(suelo.img.height * k)); ctx.globalAlpha = 1;
   } });
   c.piezas.forEach((pz, ip) => {
-    const wx = fx + pz.x, wy = fy + pz.y, ia = asl ? asl.dePieza[ip] : -1, vidaF = ia >= 0 ? asl!.vida[ia] / asl!.max[ia] : 1; // v0.99.194: asalto
+    const wx = fx + pz.x, wy = fy + pz.y, ia = asl ? asl.dePieza[ip] : -1, vida0 = ia >= 0 ? asl!.vida[ia] / asl!.max[ia] : 1, vidaF = vida0 > 0 && (saqueada || !asaltosActivos.has(asl?.clave ?? '')) ? 1 : vida0; // v0.99.194: asalto; ya vencida (saqueada o bajo tu influencia), sin barras de vida
     if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 6 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 8) return;
     if (antes3D) { // en 3D las piezas son modelos (ciudad3D): quedan la vida que les falta y sus letreros
       const da = vidaF > 0 && vidaF < 1, letra = !saqueada && (pz.t === 'taberna' || pz.t === 'templo' || pz.t === 'puerto' || pz.t === 'mercado') && Math.hypot(estado.rey.x - wx, estado.rey.y - wy) < 16;
