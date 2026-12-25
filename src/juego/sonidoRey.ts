@@ -35,5 +35,5 @@ export function fondoDe(tipo: number, noche: boolean): Fondo {
     default: return noche ? 'grillos' : 'silencio';
   }
 }
-/** Segundos hasta el próximo sonido del fondo (al azar `r` en 0..1): entre 3 y 9, más seguido de noche. */
+/** Segundos hasta el próximo sonido del fondo (al azar `r` en 0..1): entre 20 y 40, más seguido de noche (cada pocos segundos cansaba). */
 export const esperaFondo = (noche: boolean, r: number) => (noche ? 16 : 20) + r * (noche ? 14 : 20);
