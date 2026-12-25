@@ -12860,7 +12860,7 @@ function pintarEstacionPolar() {
   const t = trenPolar(), eco = estado.eco, d = RH.DEF_HIELO[col.reino];
   RH.producirColonia(col, RLJ.ahora(), multColTot(t) * multCaldera(col));
   const n = Object.values(col.alm).reduce((a, b) => a + (b ?? 0), 0);
-  let h = `<div class="dato">🏘 <b>Colonia del ${esc(d.nombre)}</b>: ${n ? `<b>${IG.textoMat(col.alm)}</b> esperando` : 'produciendo…'} <button class="bt mini" data-tp="recoger" ${n ? '' : 'disabled'}>Recoger</button></div>`;
+  let h = `<div class="dato">🏘 <b>Colonia ${esc(IM.deArticulo(d.nombre))}</b>: ${n ? `<b>${IG.textoMat(col.alm)}</b> esperando` : 'produciendo…'} <button class="bt mini" data-tp="recoger" ${n ? '' : 'disabled'}>Recoger</button></div>`;
   if (!trenPolarDisponible()) h += `<p class="sub">🚆 El tren del sur no funciona aquí: la vía se hiela y la caldera se apaga. Cuando se te rindan dos reinos del norte te enseñarán a hacer el tren polar.</p>`;
   else if (!t.loco) {
     const c = TPL.COSTE_LOCO_POLAR, ok = IG.tienePara(eco, c.mat) && E.puedePagar(eco, c.rec);
@@ -12960,7 +12960,7 @@ function fundarColoniaHielo() {
   IG.gastar(eco, c.mat);
   const col = RH.fundarColonia(estado.hielo, r.x, r.y, RLJ.ahora()), d = RH.DEF_HIELO[col.reino];
   A.sonar('construir'); A.sonar('victoria', 0.6); JG.confeti(r.x, r.y - 1, 80);
-  avisar(`🏘 ¡Colonia fundada en tierras del ${d.nombre}! Cada ${RH.PERIODO_COLONIA / 60} min saca 1 de cada uno de sus materiales (${RH.MAT_HIELO[col.reino].map((m) => IG.MATERIALES[m].icono + ' ' + IG.MATERIALES[m].nombre.toLowerCase()).join(', ')}) y los guarda (hasta ${RH.TOPE_COLONIA}). Ven a por ellos (E). Dentro de la colonia no hace frío.`, 'bien');
+  avisar(`🏘 ¡Colonia fundada en tierras ${IM.deArticulo(d.nombre)}! Cada ${RH.PERIODO_COLONIA / 60} min saca 1 de cada uno de sus materiales (${RH.MAT_HIELO[col.reino].map((m) => IG.MATERIALES[m].icono + ' ' + IG.MATERIALES[m].nombre.toLowerCase()).join(', ')}) y los guarda (hasta ${RH.TOPE_COLONIA}). Ven a por ellos (E). Dentro de la colonia no hace frío.`, 'bien');
   firmaPanel = ''; guardar();
 }
 function recogerColoniaHielo(col: RH.ColoniaHielo) {
@@ -13015,7 +13015,7 @@ function rotulosColonia(col: RH.ColoniaHielo) {
   if (cam.s >= 2) {
     RH.producirColonia(col, RLJ.ahora(), multColTot(estado.z4.trenPolar) * multCaldera(col));
     const n = Object.values(col.alm).reduce((a, b) => a + (b ?? 0), 0);
-    rotulo(`🏘 Colonia del ${d.nombre}`, x, y - (en3D() ? 34 : 40) * k, 12, '#ffe0a0');
+    rotulo(`🏘 Colonia ${IM.deArticulo(d.nombre)}`, x, y - (en3D() ? 34 : 40) * k, 12, '#ffe0a0');
     if (cam.s >= 6) rotulo(n ? `${n} materiales esperando (E)` : 'produciendo…', x, y + 12 * k, 10, n ? '#9fdc7a' : '#c8d0d8');
   }
 }
@@ -20021,13 +20021,18 @@ function planificarTrozos(dt: number) {
   }
   CT.planificar([{ x: cam.x, y: cam.y, ax: cam.W / 2 / cam.s, ay: cam.H / 2 / cam.s }, { x: estado.rey.x, y: estado.rey.y, ax: 20, ay: 14 }]);
 }
-let tMini = 0;
+let tMini = 0, tFalloBucle = -1e9;
+/** E091: un fallo suelto (un dibujo que falta, un dato raro) no puede dejar el juego congelado: se apunta en la consola y se sigue con el fotograma siguiente */
 function bucle(ahora: number) {
+  requestAnimationFrame(bucle);
+  try { unFotograma(ahora); } catch (e) { if (ahora - tFalloBucle > 5000) { tFalloBucle = ahora; console.error('fallo en un fotograma', e); } }
+}
+function unFotograma(ahora: number) {
   RD.registrar(monitor, ahora - ultimo); numFot++;
   const seg = Math.max(0, ahora - ultimo) / 1000, dt = Math.min(0.05, seg);
   ultimo = ahora;
   if (capaInfo && (enCueva || MZV.dentro())) ponerCapaInfo(null); // en un interior (castillo, cueva, mazmorra) no hay mapa que pintar
-  if (enCueva) { requestAnimationFrame(bucle); return; }
+  if (enCueva) return;
   const dtJ = dt * JG.escalaTiempo(); // v0.94: parón de impacto (el mundo casi se detiene un instante)
   JG.actualizar(dt); JG.actualizarRacha(dtJ);
   for (const [id, t] of destelloU) { if (t - dt <= 0) destelloU.delete(id); else destelloU.set(id, t - dt); }
@@ -20063,7 +20068,6 @@ function bucle(ahora: number) {
   if (Math.hypot(cam.x - marcha.x, cam.y - marcha.y) * cam.s > 2 || Math.abs(cam.s / marcha.s - 1) > 0.004) marcha = { x: cam.x, y: cam.y, s: cam.s, t: performance.now() };
   if (balancePend && hudT > 0.06) { balancePend = false; pintarBalance(); } else if (hudT > 0.15) { hudT = 0; hud(); balancePend = true; } // en otro fotograma: los dos juntos daban un tirón
   RD.correr(monitor, 3); // v0.99.89: tareas de fondo solo si el equipo va sobrado
-  requestAnimationFrame(bucle);
 }
 
 // ---------------- Arranque ----------------
