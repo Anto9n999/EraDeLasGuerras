@@ -76,4 +76,9 @@ describe('v0.99.137: el panteón', () => {
     DI.sincronizar(q, ['sin_dulce']); expect(q.dioses.totehl!.favor).toBe(10); // misma religión: no se reinicia
     DI.sincronizar(q, null); expect(Object.keys(q.dioses)).toEqual([]);
   });
+  it('E097: lo que falta para el ritual se dice con el nombre del objeto, no con su identificador', () => {
+    const p = DI.nuevoPanteon(); DI.sincronizar(p, ['vegetariana']);
+    for (const c of Object.values(p.dioses)) c!.ultimo = -1e6;
+    expect(DI.motivoNoRitual(p, 'ixhara', ctx())).toBe('Te falta en la mochila: 3 × margarita.');
+  });
 });

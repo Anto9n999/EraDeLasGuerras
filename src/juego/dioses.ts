@@ -41,7 +41,7 @@ export const DIOSES = {
   totehl: P('Totehl', 'el Que No Prueba la Miel', 'lagarto', ['sin_dulce', 'ayuno'], 'Un lagarto flaco de cuatro ojos con máscara de mimbre. Ayuna desde que el mundo es mundo y bendice los campos de quien no se rinde al azúcar. Odia la carne muerta en su ciudad.',
     { comida: 0.15 }, { comida: -0.12 }, 3, { t: 'sacrificio', comida: 60 }, 'Cebar bien a una bestia de tu establo (60 comida) y sacrificarla en su altar.', { carne: 12, cazar: 8, dulce: 15 }, 8),
   ixhara: P('Ixhara', 'la Cierva de Luna', 'animal', ['vegetariana', 'protectora'], 'Una cierva blanca que camina erguida, con astas de plata floridas. Llora por cada animal cazado.',
-    { animo: 6 }, { animo: -6 }, 2, { t: 'objetos', items: { flor_blanca: 3 } }, 'Tres flores blancas en su altar.', { cazar: 10, carne: 8, cazar_raro: 10 }, 5),
+    { animo: 6 }, { animo: -6 }, 2, { t: 'objetos', items: { flor_blanca: 3 } }, 'Tres margaritas blancas en su altar.', { cazar: 10, carne: 8, cazar_raro: 10 }, 5),
   saydra: P('Saydra', 'la Llama Pura', 'espiritu', ['sin_cerdo', 'sin_alcohol', 'austera'], 'Una mujer de fuego blanco. Arde todo lo impuro: el vino, el cerdo y el lujo.',
     { prod: 0.08 }, { prod: -0.08 }, 2, { t: 'ofrenda', rec: { madera: 150 } }, 'Una hoguera sagrada (150 madera).', { cazar_cerdo: 15, cerdo: 15, comerciar: 4 }, 4),
   ceressa: P('Ceressa', 'la Madre Espiga', 'humano', ['pan_bendito', 'autosuficiente'], 'Su pelo es trigo y su vestido, tierra arada. Mientras la alimentes, los campos no fallan.',
@@ -174,7 +174,7 @@ export function motivoNoRitual(p: Panteon, id: IdDios, c: CtxRitual): string | n
   const d = def(id), cu = p.dioses[id]; if (!cu) return 'Ese dios no está en tu panteón.';
   if (faltaRitual(p, id) > d.cada * 1800) return `Todavía no toca: faltan ${Math.ceil((faltaRitual(p, id) - d.cada * 1800) / 60)} min de juego para poder adelantarlo.`;
   if (!c.enTemplo) return 'El Rey tiene que estar en tu Templo.';
-  const r = d.ritual, falta = (need: Record<string, number>, have: Record<string, number>) => Object.entries(need).filter(([k, v]) => (have[k] ?? 0) < v).map(([k, v]) => `${v - Math.floor(have[k] ?? 0)} ${nombreDe(k)}`);
+  const r = d.ritual, falta = (need: Record<string, number>, have: Record<string, number>) => Object.entries(need).filter(([k, v]) => (have[k] ?? 0) < v).map(([k, v]) => `${v - Math.floor(have[k] ?? 0)} × ${nombreDe(k)}`);
   switch (r.t) {
     case 'ofrenda': case 'fiesta': { const f = falta(r.rec, c.rec); return f.length ? `Te falta: ${f.join(', ')}.` : null; }
     case 'objetos': { const f = falta(r.items, c.items); return f.length ? `Te falta en la mochila: ${f.join(', ')}.` : null; }
