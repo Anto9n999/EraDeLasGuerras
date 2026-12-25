@@ -227,10 +227,10 @@ const musica = new (class {
     if (this.escena || this.modo === 'batalla') this.tocar(); else this.silencio = 3;
   }
   lista(): readonly string[] {
-    if (this.escena) return [this.escena];
-    if (this.modo === 'batalla') return ['batalla.mp3'];
-    if (this.momento === 'fiesta' && this.ctx === 'ciudad') return ['fiesta.mp3'];
-    if (this.ctx === 'mar') return ['mar.mp3'];
+    if (this.escena) return MU.deEscena(this.escena);
+    if (this.modo === 'batalla') return MU.BATALLA;
+    if (this.momento === 'fiesta' && this.ctx === 'ciudad') return MU.FIESTA;
+    if (this.ctx === 'mar') return MU.MAR;
     return this.momento === 'noche' ? MU.NOCHE : MU.CALMA_ERA[this.era - 1];
   }
   soltar() { if (!this.el) return; this.saliendo?.pause(); this.saliendo = this.el; this.vSale = this.el.volume / SALE; this.el = null; }
