@@ -68,6 +68,7 @@ body button.primario:active:not(:disabled) { border-image-source: url(./hud/boto
 body .dlg > .caja > h2 { width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto 12px; padding: 2px 34px 5px; border: 0 solid transparent; border-image: url(./hud/cinta.png) 0 8 fill / 0 16px; background: none; color: #fff3d2; font-size: 22px; line-height: 27px; text-shadow: 0 2px 0 #4a130c; image-rendering: pixelated; }
 body .dlg > .caja > h2::after { display: none; }
 body .dlg > .caja > .lam-franja + h2 { margin-top: -14px; position: relative; z-index: 1; }
+body .dlg > .caja.harem:has(.sala-gente) > .lam-franja + h2 { margin-top: 0; } /* sin cabecera no sube: se cortaba */
 /* título de apartado: rombo de latón y raya doble */
 body .dlg > .caja h3 { padding: 0 0 5px 24px; border-bottom: 2px solid #b99c6c; box-shadow: 0 2px 0 #fdf6e0; background: url(./hud/rombo.png) no-repeat 0 2px / 18px 18px; image-rendering: pixelated; }
 /* pestañas de la izquierda: tablillas de madera; la elegida, roja */
