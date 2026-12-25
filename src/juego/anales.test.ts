@@ -21,5 +21,7 @@ describe('crónica del reino', () => {
   });
   it('contracciones: a el → al, de el → del', () => {
     expect(AN.redactar('horda', 'el clan del Barro', '', () => 0.4)).toContain('Rechazamos al clan del Barro');
+    expect(AN.redactar('horda', 'el clan del Barro', '', () => 0)).toContain('La horda del clan del Barro');
+    expect(AN.redactar('horda', 'el clan del Barro', '', () => 0.9)).toMatch(/^El clan/);
   });
 });

@@ -31,6 +31,9 @@ export const PISTAS: Pista[] = [
   { id: 'reliquia', titulo: 'Busca reliquias', texto: () => 'Las ruinas antiguas (columnas rotas) guardan reliquias con bonos permanentes. Vence a sus guardianes con el Rey y tu ejército.', cuando: (c) => c.era >= 2 && c.reliquias === 0 },
   { id: 'madera', titulo: 'Te quedas sin madera', texto: () => 'Casi todo se construye con madera. Pon un aserradero junto a un bosque, o abre el que tienes y mira si le faltan árboles o trabajadores.', cuando: (c) => c.madera < 40 },
   { id: 'corona', titulo: 'Ya puedes coronarte', texto: () => 'Cumples todo para ser Emperador. En el panel del Rey, «Coronarte Emperador», y después desafía al Rey Saurio.', cuando: (c) => c.puedeCoronar },
+  // I061: lo que antes eran pasos del tutorial, cuando ya hay algo que mirar
+  { id: 'recursos', titulo: 'Tus recursos', texto: () => 'Arriba ves lo que tienes y lo que ganas por minuto: verde es bueno, rojo es que pierdes. Toca uno para ver de dónde sale y en qué se va.', cuando: (c) => c.poblacion >= 4 },
+  { id: 'trabajadores', titulo: 'Tus trabajadores', texto: () => 'Los vecinos buscan trabajo solos. Toca un edificio y, con «+» y «−», decides tú cuántos trabajan en él.', cuando: (c) => c.poblacion >= 8 },
 ];
 
 /** Segundos mínimos entre dos consejos. */

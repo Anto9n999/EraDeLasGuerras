@@ -8,11 +8,11 @@ export interface GrupoCi { id: string; nombre: string; ico: string; que: string;
 export interface ApCi { id: string; nombre: string; ico: string; n: number; ayuda: string; nuevo?: boolean }
 export interface VistaCi {
   ciudad: boolean; rey: boolean; nombre: string; sub: string; escudo: string;
-  recursos: { ico: string; v: string; cap?: number; t: string; mal: boolean; lleno: boolean; ayuda: string }[];
+  recursos: { /** recurso con detalle propio (de dónde sale y en qué se va) */ rec?: string; ico: string; v: string; cap?: number; t: string; mal: boolean; lleno: boolean; ayuda: string }[];
   fecha: string; hora: string; /** velocidad del tiempo (solo en «Un jugador») */ tiempo?: number; fechaAyuda: string; horda: { txt: string; clase: string; ayuda: string } | null; red: { clase: string; ayuda: string };
   calles: { ico: string; activo: boolean } | null; aps: ApCi[]; ap: string | null; grupos: GrupoCi[]; elegir: BotonCi | null; vista: BotonCi | null; saber: BotonCi | null;
 }
-export interface AccionesCi { ap(id: string): void; calles(): void; boton(id: string): void; velocidad(v: number): void; ciudad(): void; recursos(): void; horda(): void; extra(el: HTMLElement): void; icono(n: string): string; sonido(): void }
+export interface AccionesCi { ap(id: string): void; calles(): void; boton(id: string): void; velocidad(v: number): void; ciudad(): void; recursos(rec?: string): void; /** el ratón está encima de un recurso (o ha salido) */ sobre(rec: string | null, a: Node | null): void; horda(): void; extra(el: HTMLElement): void; icono(n: string): string; sonido(): void }
 
 let abierto: string | null = null, firmas: Record<string, string> = {}, A: AccionesCi | null = null, ultima: VistaCi | null = null;
 const attr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -31,7 +31,8 @@ export function montar(ac: AccionesCi) {
     r.addEventListener('wheel', (e) => { if (r.scrollWidth <= r.clientWidth) return; e.preventDefault(); r.scrollLeft += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY); }, { passive: false });
     r.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; pul = true; movido = false; x0 = e.clientX; s0 = r.scrollLeft; });
     addEventListener('pointermove', (e) => { if (!pul) return; if (Math.abs(e.clientX - x0) > 5) movido = true; if (movido) r.scrollLeft = s0 - (e.clientX - x0); }); addEventListener('pointerup', () => { pul = false; });
-    r.addEventListener('scroll', filo); setInterval(filo, 700); r.onclick = () => { if (movido) { movido = false; return; } ac.recursos(); }; }
+    r.addEventListener('scroll', filo); setInterval(filo, 700); const recDe = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>('[data-rec]')?.dataset.rec; r.onclick = (e) => { if (movido) { movido = false; return; } ac.recursos(recDe(e)); };
+    r.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse' && !pul) ac.sobre(recDe(e) ?? null, null); }); r.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') ac.sobre(null, e.relatedTarget as Node | null); }); }
   document.getElementById('ci-der')!.addEventListener('click', (e) => { const w = (e.target as HTMLElement).closest<HTMLElement>('[data-vel]'); if (w) { const v = +w.dataset.vel!, solo = w.classList.contains('activo') && w.parentElement!.querySelectorAll('button').length > 1 && [...w.parentElement!.children].filter((b) => (b as HTMLElement).offsetWidth).length === 1; ac.velocidad(solo ? [1, 2, 4, 0][[0, 1, 2, 4].indexOf(v)] : v); return; } /* en el móvil de pie solo se ve la velocidad puesta: al tocarla pasa a la siguiente */ const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ci],[data-ci-horda]'); if (!b) return; if (b.dataset.ci) ac.boton(b.dataset.ci); else ac.horda(); });
   bar.addEventListener('click', (e) => {
     const t = e.target as HTMLElement, x = t.closest<HTMLElement>('[data-ci-extra],[data-ci],[data-ci-ap],[data-ci-calles],[data-ci-g]'); if (!x) return;
@@ -55,7 +56,7 @@ export function pintar(v: VistaCi) {
   top.classList.toggle('rey', v.rey); bar.classList.toggle('rey', v.rey);
   pon('ci-ciudad', v.ciudad ? `<img src="${v.escudo}" alt=""><span><b>${v.nombre}</b><small>${v.sub}</small></span>` : `<img src="${v.escudo}" alt=""><span><b>Sin reino</b><small>Elige dónde vivir</small></span>`);
   const rec = document.getElementById('ci-rec')!; rec.hidden = !v.ciudad;
-  if (v.ciudad) pon('ci-rec', v.recursos.map((r) => `<span class="ci-r${r.lleno ? ' lleno' : ''}" title="${attr(r.ayuda)}"><img src="${r.ico}" alt=""><b>${r.v}</b>${r.t ? `<small class="${r.mal ? 'mal' : ''}">${r.t}</small>` : ''}${r.cap === undefined ? '' : `<i><i style="width:${Math.round(Math.min(1, r.cap) * 50) * 2}%"></i></i>`}</span>`).join(''));
+  if (v.ciudad) pon('ci-rec', v.recursos.map((r) => `<span class="ci-r${r.lleno ? ' lleno' : ''}" ${r.rec ? `data-rec="${r.rec}"` : `title="${attr(r.ayuda)}"`}><img src="${r.ico}" alt=""><b>${r.v}</b>${r.t ? `<small class="${r.mal ? 'mal' : ''}">${r.t}</small>` : ''}${r.cap === undefined ? '' : `<i><i style="width:${Math.round(Math.min(1, r.cap) * 50) * 2}%"></i></i>`}</span>`).join(''));
   pon('ci-der', `${v.tiempo === undefined ? '' : `<span class="ci-vel">${[['0', 'M4 2h3v12H4zM9 2h3v12H9z', 'Pausa (Espacio con la vista de ciudad)'], ['1', 'M5 2l8 6-8 6z', 'Velocidad normal'], ['2', 'M2 2l6 6-6 6zM8 2l6 6-6 6z', 'El doble de rápido'], ['4', 'M1 2l5 6-5 6zM6 2l5 6-5 6zM11 2h3v12h-3z', 'Cuatro veces más rápido']].map(([k, d, t]) => `<button data-vel="${k}" class="${v.tiempo === +k ? 'activo' : ''}" title="${t}${v.rey && +k > 1 ? '. Con el Rey a pie el tiempo va siempre normal' : ''}"><svg viewBox="0 0 16 16"><path d="${d}"/></svg></button>`).join('')}</span>`}<span class="ci-hora" title="${attr(v.fechaAyuda)}"><b>${v.hora}</b><small>${v.fecha}</small></span>${v.horda ? `<button class="ci-horda ${v.horda.clase}" data-ci-horda title="${attr(v.horda.ayuda)}"><img src="${A.icono('saurio')}" alt=""><span>Horda</span><b>${v.horda.txt}</b></button>` : ''}<button class="ci-m" data-ci="b-ayuda" title="Ayuda y teclas (H)"><img src="${A.icono('ayuda')}" alt=""></button><button class="ci-m" data-ci="b-opciones" title="Ajustes (O)"><img src="${A.icono('engranaje')}" alt=""><i class="ci-red ${v.red.clase}" title="${attr(v.red.ayuda)}"></i></button>`);
   let h = '';
   if (!v.ciudad) h = v.elegir ? boton(v.elegir, 'grande') : '';

@@ -336,6 +336,11 @@ export type PuebloIsla = 'aldea' | 'fortin' | 'nido';
 export interface Isla { clave: string; i: number; j: number; x: number; y: number; rx: number; ry: number; tipo: TipoIsla; nombre: string; pueblo?: PuebloIsla }
 export const CELDA_ISLA = 1500;
 const cacheIsla = new Map<number, Isla | null>();
+/** Junta dos trozos de nombre sin que salgan cosas imposibles de leer («Coralllera», «Anclbla», «Gavvela»). */
+export const unirSilabas = (a: string, b: string) => {
+  if (a.endsWith('l') && b.startsWith('ll')) return a + b.slice(1);
+  return a + (/(v|cl)$/.test(a) && /^[^aeiouáéíóú]/.test(b) ? 'a' : '') + b;
+};
 const SIL_ISLA = [['Tor', 'Mar', 'Esco', 'Gav', 'Nie', 'Cal', 'Bru', 'Pel', 'Ancl', 'Coral'], ['tuga', 'vela', 'llera', 'iota', 'bla', 'cala', 'ma', 'ícano', 'ada', 'ina']];
 const NOMBRE_ISLA: Record<TipoIsla, string> = { fortaleza: 'Bastión de', mazmorra: 'Cripta de', pirata: 'Guarida de', virgen: 'Isla', salvaje: 'Isla salvaje de', santuario: 'Santuario de' };
 /** La isla de una celda (o null). Deterministas: islas pequeñas y medianas, cada una en su celda, lejos de las demás. */
@@ -349,7 +354,7 @@ export function islaDeCelda(i: number, j: number): Isla | null {
     const tam = tipo === 'fortaleza' ? 1.3 : tipo === 'virgen' ? 1.2 : tipo === 'santuario' ? 0.7 : 1;
     const rx = Math.floor((55 + hash(i, j, 8803) * 110) * tam), ry = Math.floor(rx * (0.6 + hash(i, j, 8804) * 0.5));
     const x = Math.floor(x0 + 260 + hash(i, j, 8805) * (CELDA_ISLA - 520)), y = Math.floor(y0 + 260 + hash(i, j, 8806) * (CELDA_ISLA - 520));
-    const nombre = `${NOMBRE_ISLA[tipo]} ${SIL_ISLA[0][Math.floor(hash(i, j, 8807) * 10)]}${SIL_ISLA[1][Math.floor(hash(i, j, 8808) * 10)]}`;
+    const nombre = `${NOMBRE_ISLA[tipo]} ${unirSilabas(SIL_ISLA[0][Math.floor(hash(i, j, 8807) * 10)], SIL_ISLA[1][Math.floor(hash(i, j, 8808) * 10)])}`;
     isla = { clave: `isla:${i},${j}`, i, j, x, y, rx, ry, tipo, nombre };
     if ((tipo === 'virgen' || tipo === 'salvaje') && hash(i, j, 8809) < 0.8) { const p = hash(i, j, 8810); isla.pueblo = p < 0.45 ? 'aldea' : p < 0.78 ? 'fortin' : 'nido'; }
   }

@@ -42,7 +42,7 @@ function lanza(e: Omit<Vivo, 't' | 'sube' | 'suelo'> & { sube?: number; suelo?: 
   vivos.push({ ...e, t: -(e.espera ?? 0), sube: e.sube ?? 0, suelo: e.suelo ?? false }); encarga(e, e.prio, e.espera ?? 0);
 }
 /** pide todos sus fotogramas de una vez, cada uno para cuando toca */
-function encarga(e: { clave: string; obra: Obra; n: number; dur: number; suelo?: boolean }, prio: number, espera = 0) { const t = performance.now() + espera * 1000; for (let i = 0; i < e.n; i++) TA.foto(claveDe(e, i), e.obra, (i + 0.35) / e.n, i, V, prio, e.suelo ? claveV : '', t + ((e.dur * i) / e.n) * 1000); }
+function encarga(e: { clave: string; obra: Obra; n: number; dur: number; suelo?: boolean }, prio: number, espera = 0, de = 0) { const t = performance.now() + espera * 1000; for (let i = de; i < e.n; i++) TA.foto(claveDe(e, i), e.obra, (i + 0.35) / e.n, i, V, prio, e.suelo ? claveV : '', t + ((e.dur * i) / e.n) * 1000); }
 /** dirección en el mapa -> dirección en la pantalla */
 function mira(dx: number, dy: number): [number, number] { const x = V.ux * dx + V.vx * dy, y = V.uy * dx + V.vy * dy, n = Math.hypot(x, y) || 1; return [x / n, y / n]; }
 const enPantalla = (x: number, y: number, m = 60) => { if (!ver) return false; const [X, Y] = ver.a(x, y); return X > -m && Y > -m && X < ver.W + m && Y < ver.H + m; };
@@ -202,8 +202,10 @@ function pon(f: Foto, x: number, y: number) { if (!f.c || !ver) return; const px
 /** prepara la vista del fotograma (se llama antes de `tic` y de `pintar`) */
 export function mirar(p: Pantalla | null, x: number, y: number) {
   ver = p; if (!p) { vivos.length = 0; return; }
-  const [a, b] = p.a(x, y), [c, d] = p.a(x + 1, y), [e, f] = p.a(x, y + 1), r = (v: number) => Math.round((v / p.px) * 2) / 2;
-  V = { ux: r(c - a), uy: r(d - b), vx: r(e - a), vy: r(f - b) }; claveV = `${V.ux},${V.uy},${V.vx},${V.vy}`;
+  const [a, b] = p.a(x, y), [c, d] = p.a(x + 1, y), [e, f] = p.a(x, y + 1), r = (v: number, era: number) => { const n = v / p.px; return Math.abs(n - era) < 0.45 ? era : Math.round(n * 2) / 2; }, antes = claveV;
+  // si solo ha temblado medio punto (en 3D, al andar), sigue siendo la misma vista: con cada cambio hay que dibujar otra vez los golpes, y el que estaba a medias se quedaba parado
+  V = { ux: r(c - a, V.ux), uy: r(d - b, V.uy), vx: r(e - a, V.vx), vy: r(f - b, V.vy) }; claveV = `${V.ux},${V.uy},${V.vx},${V.vy}`;
+  if (claveV !== antes) for (const q of vivos) if (q.suelo) encarga(q, q.prio, -Math.max(0, q.t), Math.max(0, Math.floor((q.t / q.dur) * q.n))); // la vista ha girado de verdad: lo que queda de cada golpe, para la nueva
 }
 /** dónde se ve en la pantalla (una unidad que retrocede se dibuja todavía de camino) */
 function donde(o: P2 & { id?: number }): [number, number] { const c = o.id !== undefined ? ver!.corre?.(o.id) : null; return c ? ver!.a(o.x + c[0], o.y + c[1]) : ver!.a(o.x, o.y); }

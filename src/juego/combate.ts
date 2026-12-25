@@ -436,7 +436,7 @@ export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
   /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
-  horda: { proxima: number; oleada: number; clan?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
+  horda: { proxima: number; oleada: number; /** el clan de la PRÓXIMA */ clan?: string; /** quién trajo la última, para la crónica: «el clan X» o «las Ciudades de Jade» */ quien?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
   /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
   ia?: IA.Memoria;
   /** v0.99.249: avisos en el suelo de los ataques de los jefes (se dibujan en main.ts) */
@@ -676,7 +676,7 @@ export interface Entorno {
 export type TipoSuceso = 'naufragio' | 'topo-tomado' | 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo' | 'historia';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
-  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; /** jefes entre esas bajas (los del mundo se cuentan al abrir su cofre) */ jefes?: number; imperio?: string;
+  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; /** jefes entre esas bajas (los del mundo se cuentan al abrir su cofre) */ jefes?: number; /** de esas bajas, las de quienes venían a por tu ciudad (matarlos es defenderse) */ defensa?: number; imperio?: string;
   /** v0.99.4: horda de un clan (aviso) y saqueo que prende fuego */
   clan?: string; fuego?: boolean;
   /** v0.99.331: tipo de la unidad que golpea o dispara (sonidos propios de los vehículos) */ quien?: TipoU;
@@ -705,21 +705,31 @@ export const rutasBuscadas = { n: 0 };
  * Mover hacia (tx, ty) rodeando acantilados: si hay línea recta libre se va directo; si no, se busca un camino
  * (por las escaleras) y se sigue, recalculándolo si el objetivo se mueve mucho o caduca.
  */
+/** E080: sitios a los que se acaba de ver que no se llega (tras una muralla cerrada): las tropas de al lado no repiten la búsqueda, que es carísima. */
+let sinPaso: { x: number; y: number; tx: number; ty: number; hasta: number }[] = [], relojRutas = 0;
+const SIN_PASO_S = 3, LEJOS = 200, TRAMO = 60;
+const noSeLlega = (x: number, y: number, tx: number, ty: number) => sinPaso.some((q) => q.hasta > relojRutas && Math.hypot(q.tx - tx, q.ty - ty) < 10 && Math.hypot(q.x - x, q.y - y) < 16);
 function moverConRuta(u: Unidad, tx: number, ty: number, vel: number, dt: number, pisable: Entorno['transitable'], vale = 0) {
-  if (Math.hypot(tx - u.x, ty - u.y) < 0.05) return false;
+  const lejos = Math.hypot(tx - u.x, ty - u.y);
+  if (lejos < 0.05) return false;
+  if (lejos > LEJOS) { tx = u.x + ((tx - u.x) / lejos) * TRAMO; ty = u.y + ((ty - u.y) / lejos) * TRAMO; } // E080: el Rey se ha ido muy lejos (barco, trineo, cueva): se busca solo el tramo siguiente, no un camino de miles de casillas
   if (lineaLibre(u.x, u.y, tx, ty, pisable)) { u.ruta = undefined; return mover(u, tx, ty, vel, dt, pisable); }
   if (vale && Math.hypot(tx - u.x, ty - u.y) < vale) { u.ruta = undefined; return false; } // C017: ya está al lado de su sitio (que le ha tocado dentro de un muro o tras una esquina): no busca camino
   const r = u.ruta;
   if (r) r.t -= dt;
-  if (!r || r.t <= 0 || Math.hypot(r.tx - tx, r.ty - ty) > 3 || (r.pts.length > 0 && r.i >= r.pts.length)) { // v0.99.457: sin camino (pts vacío) también espera sus 2 s; antes lo buscaba en cada fotograma y dejaba sin turno a los demás
+  if (!r || r.t <= 0 || (lejos <= LEJOS && Math.hypot(r.tx - tx, r.ty - ty) > 3) || (r.pts.length > 0 && r.i >= r.pts.length && !r.fallos)) { // v0.99.457: sin camino (pts vacío) también espera sus 2 s; antes lo buscaba en cada fotograma y dejaba sin turno a los demás
     if (presupuestoRutas <= 0) return mover(u, tx, ty, vel, dt, pisable);
+    if (noSeLlega(u.x, u.y, tx, ty)) { u.ruta = { tx, ty, pts: [], i: 0, t: 1 + Math.random(), fallos: Math.max(1, r?.fallos ?? 0) }; return mover(u, tx, ty, vel, dt, pisable); }
     presupuestoRutas--; rutasBuscadas.n++;
     const t0 = performance.now(); const pts = buscarRuta(u.x, u.y, tx, ty, pisable, topeDe(u.x, u.y, tx, ty)); // v0.99.457 (E061): tope según la distancia; con 5000 fijo no rodeaban un acantilado largo
     if ((topeRutas.gastado += performance.now() - t0) >= topeRutas.ms) presupuestoRutas = 0;
-    u.ruta = pts ? { tx, ty, pts, i: 0, t: 3 + Math.random() } : { tx, ty, pts: [], i: 0, t: Math.min(10, 2 * 2 ** (r?.fallos ?? 0)) + Math.random(), fallos: (r?.fallos ?? 0) + 1 }; // cada vez espera más: buscar sin éxito es lo más caro
+    // E080: si solo se puede llegar a medias (el enemigo está tras una muralla cerrada), y ese camino ya no acerca, también espera; antes lo buscaba otra vez en cada fotograma
+    const fin = pts?.at(-1), quedan = fin ? Math.hypot(fin[0] - tx, fin[1] - ty) : Infinity, entero = quedan < 1.5 || quedan < Math.hypot(u.x - tx, u.y - ty) - 4, n = r?.fallos ?? 0;
+    if (!entero) sinPaso.push({ x: u.x, y: u.y, tx, ty, hasta: relojRutas + SIN_PASO_S });
+    u.ruta = entero ? { tx, ty, pts: pts!, i: 0, t: (lejos > LEJOS ? 12 : 3) + Math.random() } : { tx, ty, pts: pts ?? [], i: 0, t: Math.min(pts ? 6 : 10, 2 * 2 ** n) + Math.random(), fallos: n + 1 }; // cada vez espera más: buscar sin éxito es lo más caro
   }
   const ru = u.ruta!;
-  if (!ru.pts.length) return mover(u, tx, ty, vel, dt, pisable);
+  if (ru.i >= ru.pts.length) return mover(u, tx, ty, vel, dt, pisable);
   const [px, py] = ru.pts[ru.i];
   if (Math.hypot(px - u.x, py - u.y) < 0.35) ru.i++;
   return mover(u, px, py, vel, dt, pisable);
@@ -786,7 +796,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   reduccionRey = env.reduccionRey ?? 1; defensaRey = env.defensaRey; golpeAlRey = env.golpeAlRey;
   resistRey = env.resistRey; espinasRey = env.espinasRey ?? 0;
   escuelasG = env.escuelas ?? escuelasG; arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
-  presupuestoRutas = 6; topeRutas.gastado = 0;
+  presupuestoRutas = 6; topeRutas.gastado = 0; relojRutas += dt; if (sinPaso.length && sinPaso[0].hasta <= relojRutas) sinPaso = sinPaso.filter((q) => q.hasta > relojRutas);
   const sucesos: Suceso[] = [];
   if (c.marcas?.length) { for (const m of c.marcas) m.t -= dt; c.marcas = c.marcas.filter((m) => m.t > -0.25); }
   // v0.99.149: si algo de fuera del combate (el frío de la Z4) ha dejado al Rey sin vida, cae como en batalla
@@ -917,6 +927,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, puertaC!.x, puertaC!.y, transitable, 8000, false))) { sx = x; sy = y; break; }
       }
       if (EJS.hordaPropia(plan?.imperio)) {
+        c.horda.quien = `el ejército de ${plan!.texto.replace(/ \([^)]*\)$/, '')}`.replace(' de el ', ' del ');
         // v0.99.123: si la manda un imperio o reino con ejército propio, la horda son SUS soldados
         const tipos = EJS.tropa(plan!.imperio, n), m0 = vidaHorda(fuerza, 1, grande) * EJS.escalaEra(era);
         for (const t of tipos) crear(c, t, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan!.imperio, mult: m0 });
@@ -927,7 +938,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       } else {
         // v0.99.4: cada horda la trae un clan (hordas.ts), con su caudillo y su habilidad; si la manda un imperio, lo contrata él
         const ph = HO.planHorda(fuerza, era, n, Math.random, c.horda.clan, IA.pesosPapel(mem));
-        c.horda.clan = HO.siguienteClan(era, Math.random);
+        c.horda.clan = HO.siguienteClan(era, Math.random); c.horda.quien = `el clan ${ph.clan.nombre}`;
         for (const vi of ph.variantes) {
           const v = HO.VARIANTES[vi];
           crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * vidaHorda(fuerza, era, grande) });
@@ -1246,7 +1257,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         // saquea y huye
         if (c.ia) c.ia.saqueo = true; // v0.99.246: la horda recuerda por dónde le salió bien
         const vh = HO.variante(u.var);
-        sucesos.push({ tipo: 'saqueo', texto: vh?.clan.hab === 'incendia' ? '🔥 ¡Los saurios de la Ceniza saquean y prenden fuego a la ciudad!' : '¡Los saurios saquean tus almacenes!', fraccion: 0.06, imperio: u.imperio, fuego: vh?.clan.hab === 'incendia' });
+        sucesos.push({ tipo: 'saqueo', texto: vh?.clan.hab === 'incendia' ? '🔥 ¡Los saurios de la Ceniza saquean y prenden fuego a la ciudad!' : EJS.hordaPropia(u.imperio) ? '¡El enemigo saquea tus almacenes!' : '¡Los saurios saquean tus almacenes!', fraccion: 0.06, imperio: u.imperio, fuego: vh?.clan.hab === 'incendia' });
         u.vida = 0; u.fuera = true;
         continue;
       }
@@ -1437,7 +1448,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     for (const u of muertos) if (u.fuera) salieron.add(u.id); // v0.99.57: saquearon y huyeron (no son bajas)
     c.unidades = c.unidades.filter((u) => u.vida > 0);
     const xp = muertos.filter((u) => u.bando !== 'rey' && !u.fuera).reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);
-    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey' && !u.fuera).length, jefes: muertos.filter((u) => !u.fuera && esJefeU(u) && !JEFES_MUNDO.has(u.tipo)).length });
+    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey' && !u.fuera).length, jefes: muertos.filter((u) => !u.fuera && esJefeU(u) && !JEFES_MUNDO.has(u.tipo)).length, defensa: muertos.filter((u) => u.horda && !u.fuera).length });
     // v0.52: bestias salvajes derrotadas (no las capturadas): dejan trofeos
     for (const u of muertos) if (u.bando === 'salvaje' && !u.capturada && u.tipo in B.DEFE) sucesos.push({ tipo: 'trofeo', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0, desde: { x: u.x, y: u.y } });
     const caidos = muertos.filter((u) => u.bando === 'rey');

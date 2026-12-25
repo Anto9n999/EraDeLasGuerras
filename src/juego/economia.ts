@@ -341,7 +341,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   mansion: { nombre: 'Mansión', desc: 'Casa grande de una familia noble, con alas, pórtico y jardín: 3 adultos y 3 niños, pero pagan mucho oro (más en cada era) y embellecen el barrio. Los nobles quieren buen sitio: junto al río, un lago o el mar, en lo alto de un acantilado o con un parque, una fuente o una plaza cerca.', coste: { piedra: 400, madera: 200, oro: 500 }, obra: 40, trabajadores: 0, vivienda: 6, era: 2 },
   pozo_mina: { nombre: 'Pozo de mina', desc: 'Castillete de hierro con su rueda de cables, un montacargas y una vía de vagonetas: UNE LA CIUDAD DE ARRIBA CON LAS COLONIAS DE LAS CUEVAS (Z5). Pon uno en tu ciudad y otro en una colonia bajo tierra: pulsando E junto a él, el Rey (y las tropas que lleve cerca) baja o sube en el montacargas, y el tren de mina sube la carga, así que esa colonia produce un 30 % más. Uno en la ciudad y uno por colonia subterránea.', coste: { piedra: 400, hierro: 300, madera: 200, oro: 400 }, obra: 26, trabajadores: 3, era: 4 },
   taller_amuletos: { nombre: 'Taller de amuletos y estatuas', desc: 'Taller de joyeros y escultores con un gran portón de piedra: Z5. Con los minerales exclusivos que se pican en las cuevas del sur talla AMULETOS (suben una estadística del Rey o de la ciudad) y levanta ESTATUAS enormes que dan un bono permanente. Se maneja desde su panel.', coste: { piedra: 300, hierro: 150, laton: 80, oro: 500 }, obra: 30, trabajadores: 3, era: 4 },
-  fabrica_bombas: { nombre: 'Fábrica de bombas', desc: 'Búnker de hormigón con silos de pólvora y estanterías de bombas, alejado de las casas: Z5. Con materiales de las colonias del norte (petróleo, antracita azul, gas de las grietas y hierro meteórico) y acero y carbón, fabrica BOMBAS de roca. Una bomba abre una boca de cueva sellada del desierto nevado del sur. Cuantos más niveles y obreros, más deprisa (una por 90 s y nivel).', coste: { piedra: 400, hierro: 250, acero: 120, laton: 60, oro: 700 }, obra: 40, trabajadores: 6, era: 4 },
+  fabrica_bombas: { nombre: 'Fábrica de bombas', desc: 'Búnker de hormigón con silos de pólvora y estanterías de bombas, alejado de las casas: Z5. Con materiales de las colonias del norte (petróleo, antracita azul, gas de las grietas y hierro meteórico) y acero y carbón, fabrica BOMBAS de roca. Una bomba abre una boca de cueva sellada del desierto nevado del sur. Cuantos más niveles y obreros, más deprisa (con todos sus obreros, una cada 90 s por nivel).', coste: { piedra: 400, hierro: 250, acero: 120, laton: 60, oro: 700 }, obra: 40, trabajadores: 6, era: 4 },
   sastreria: { nombre: 'Sastrería industrial', desc: 'Nave de telares y máquinas de coser con una fachada de ventanales y una percha de rótulo: INDUSTRIA TEXTIL, etapa 2. Convierte 8 de tela y 1 de latón en 5 de ropa por minuto y nivel. Con ropa en el almacén la gente paga un 6 % más de impuestos. La tela sale de la hilandería.', coste: { madera: 250, piedra: 200, hierro: 100, laton: 40, oro: 350 }, obra: 24, trabajadores: 5, era: 4 },
   taller_real: { nombre: 'Taller del Mobiliario Real', desc: 'FÁBRICA ÚNICA (solo una por ciudad): palacete de taller con cúpula dorada donde se tapizan y tallan los muebles de la corte. Gasta por minuto 6 de muebles, 4 de tela y 2 de ropa (de las cadenas forestal y textil) y, mientras los tenga, da +10 de ánimo y +8 % de oro.', coste: { madera: 800, piedra: 600, hierro: 300, laton: 150, oro: 2500 }, obra: 60, trabajadores: 8, era: 4, unico: true },
   conserveria_imperial: { nombre: 'Gran Conservería Imperial', desc: 'FÁBRICA ÚNICA (solo una por ciudad): enorme nave de ladrillo con tres silos y una chimenea con el escudo del Imperio. Gasta por minuto 10 de conservas y 6 de harina (cadena agrícola) y, mientras las tenga, da +20 % de comida.', coste: { madera: 600, piedra: 900, hierro: 400, laton: 100, oro: 2500 }, obra: 60, trabajadores: 8, era: 4, unico: true },
@@ -356,7 +356,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   bastion_nieve: { nombre: 'Bastión de las nieves', desc: 'Edificio de la ERA POLAR: fortín redondo de hielo prensado con cúpula de piedra azul y dos torres de vigía. Entrena las TROPAS DE TIERRA DEL NORTE (lanceros del glaciar, hacheros de escarcha, tiradores de la ventisca, guardias de la aurora, osos blancos de guerra y jinetes de mamut), que en los biomas del norte pegan más y van más rápido.', coste: { piedra: 600, acero: 250, laton: 150, eter: 60, oro: 1200 }, obra: 40, trabajadores: 6, era: 5, unico: true },
   invernadero_termal: { nombre: 'Invernadero termal', desc: 'Edificio de la ERA POLAR: bóveda larga de cristal sobre tuberías de agua hirviendo de los géiseres. Da comida en cualquier tierra y con cualquier tiempo (gasta 1 de carbón por minuto para las calderas).', coste: { madera: 300, laton: 200, acero: 100, oro: 600 }, obra: 30, trabajadores: 4, era: 5, produce: { r: 'comida', porMin: 70, terreno: [], radio: 0, modo: 'fijo' } },
   banos_termales: { nombre: 'Baños termales', desc: 'Edificio de la ERA POLAR: pozas humeantes al aire libre bajo una cúpula de cristal y latón, como en los pueblos del norte. +20 de felicidad por nivel, limpian la ciudad y curan a los enfermos.', coste: { piedra: 500, laton: 150, eter: 40, oro: 700 }, obra: 30, trabajadores: 3, era: 5 },
-  forja_ascenso: { nombre: 'Forja del Ascenso', desc: 'Edificio de la ERA POLAR (era 6): copia de la forja de los Antiguos hallada en el continente helado (sólo se puede levantar después de descubrirla allí). Reconvierte una tropa ya hecha en otra de tier más alto de su misma naturaleza (el humano sigue humano, la máquina sigue máquina). También pone estabilizadores polares a tus voladores.', coste: { hierro: 600, acero: 300, carbon: 200, oro: 2500 }, obra: 45, trabajadores: 6, unico: true /* v0.99.159: sin era: es de la Era Polar (sólo la abre el hallazgo de la Z4) */ },
+  forja_ascenso: { nombre: 'Forja del Ascenso', desc: 'Edificio de la ERA POLAR (era 6): copia de la forja de los Antiguos hallada en el continente helado (sólo se puede levantar después de descubrirla allí). Reconvierte una tropa ya hecha en otra de categoría más alta de su misma naturaleza (el humano sigue humano, la máquina sigue máquina). También pone estabilizadores polares a tus voladores.', coste: { hierro: 600, acero: 300, carbon: 200, oro: 2500 }, obra: 45, trabajadores: 6, unico: true /* v0.99.159: sin era: es de la Era Polar (sólo la abre el hallazgo de la Z4) */ },
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 500, acero: 200, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
@@ -898,8 +898,9 @@ export function textoRitmo(v: number): string {
   return n < 0 ? `${n}`.replace('.', ',') : `+${Math.abs(n)}`.replace('.', ',');
 }
 /** Variación neta por minuto de cada recurso. */
-export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
+export function tasas(e: Economia, ciudad: Ciudad, /** I063: se le dice de dónde sale cada cambio (desglose.ts) */ anota?: (r: Recurso, causa: string, v: number) => void): Record<Recurso, number> {
   const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 0 };
+  const antes = { ...t }, va = (causa: string) => { if (anota) for (const r of RECURSOS) { if (t[r] !== antes[r]) anota(r, causa, t[r] - antes[r]); antes[r] = t[r]; } };
   const ef = eficiencia(e), bono = bonoBase(e);
   let banco = 0, fundi = 0;
   for (const b of e.edificios) {
@@ -913,28 +914,37 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
     if (b.tipo === 'aceria' && activo(b) && (e.rec.hierro ?? 0) > 0 && (e.rec.carbon ?? 0) > 0) { t.acero += valorEra('aceria', eraDe(e)) * b.nivel * ef; t.hierro -= 6 * b.nivel * ef; t.carbon -= 4 * b.nivel * ef; }
     if (b.tipo === 'latoneria' && activo(b) && (e.rec.cobre ?? 0) > 0 && (e.rec.carbon ?? 0) > 0) { t.laton += valorEra('latoneria', eraDe(e)) * b.nivel * ef; t.cobre -= 8 * b.nivel * ef; t.carbon -= 4 * b.nivel * ef; }
     if (activo(b) && CARBON_MIN[b.tipo]) t.carbon -= CARBON_MIN[b.tipo]! * b.nivel;
+    va('ed:' + b.tipo);
   }
   if ((e.rec.carbon ?? 0) <= 0) for (const b of e.edificios) if (b.tipo === 'fabrica' && activo(b)) t.hierro -= produccionEd(b) * ef * (bono + TC.bonoRecurso(e, 'hierro'));
+  va('ed:fabrica');
   // los animales de las granjas ganaderas dan leche, huevos y lana, y comen; la carne sale al sacrificarlos (simular)
   const gan = ganaderiaDe(e);
-  t.comida += gan.comida * ef * (e.carneMult ?? 1) - gan.pienso; t.oro += gan.oro * ef;
+  t.comida += gan.comida * ef * (e.carneMult ?? 1) - gan.pienso; t.oro += gan.oro * ef; va('ganado');
   { const pm = (e.prodMult ?? 1) * (e.trabajoCiudad ?? 1) * IND.multProd({ rec: e.rec as Record<string, number>, merc: e.merc }) * (1 + IND.bonoUnicas(e.indUnicas, 'prod')); if (pm !== 1) for (const r of RECURSOS) if (r !== 'oro' && t[r] > 0) t[r] *= pm; }
+  va('bonos');
   // v1.4: la despensa vende comida cuando escasea
   { const dn = e.edificios.filter((b) => b.tipo === 'despensa' && activo(b)).reduce((a, b) => a + b.nivel, 0);
     if (dn && e.rec.comida < 60 && e.rec.oro > 80) { const k = valorEra('despensa', eraDe(e)); t.comida += 30 * dn * k; t.oro -= 60 * dn * k; } }
-  t.hierro *= 1 + valorEra('fundicion', eraDe(e)) * fundi;
+  va('ed:despensa');
+  t.hierro *= 1 + valorEra('fundicion', eraDe(e)) * fundi; va('ed:fundicion');
   if (t.comida > 0) t.comida *= 1 + IND.bonoUnicas(e.indUnicas, 'comida'); // v0.99.304
   if (t.comida > 0) t.comida *= climaComida * (1 + (e.comidaMult ?? 0));
-  t.madera -= lenaInvierno(e);
+  va('clima');
+  t.madera -= lenaInvierno(e); va('lena');
   t.comida -= e.poblacion * 0.5 * (1 + (e.consumoMult ?? 0)) + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
+  if (anota) { const tropa = (e.soldados ?? 0) * 0.3, fieras = (e.fieras ?? 0) * 0.4; if (tropa) anota('comida', 'tropa', -tropa); if (fieras) anota('comida', 'fieras', -fieras); antes.comida -= tropa + fieras; va('vecinos'); }
   t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + valorEra('banco', eraDe(e)) * banco + bonoAyuntamiento(e) + efectosClases(e).oro + CF.impuestosExtra(e) + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) * evOro * (e.sueloMult ?? 1) + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
+  if (anota) { anota('oro', 'castillo', ciudad.nivel * 5); antes.oro += ciudad.nivel * 5; va('impuestos'); }
   // v0.99.343: las mansiones pagan su oro (más en cada era y en suelo caro); los bloques de pisos cuestan mantenerlos
   for (const b of e.edificios) if (activo(b) && b.colonia === undefined) {
     if (b.tipo === 'mansion') t.oro += valorEra('mansion', eraDe(e)) * b.nivel * (e.sueloMult ?? 1);
     else if (b.tipo === 'bloque_pisos') t.oro -= 2 * b.nivel;
+    va('ed:' + b.tipo);
   }
   if (t.oro > 0) t.oro *= (1 + IND.bonoUnicas(e.indUnicas, 'oro')) * IND.multRopa({ rec: e.rec as Record<string, number>, merc: e.merc }); // v0.99.304: ropa y fábricas únicas
-  t.oro -= gastosOro(e);
+  va('bonos');
+  t.oro -= gastosOro(e); va('gastos');
   return t;
 }
 

@@ -1,6 +1,6 @@
 // EFECTOS DE COMBATE, la versión sencilla: unos pocos cuadrados en el sitio justo mientras llega el dibujo bueno del otro hilo. Cuesta casi nada.
 import type { Obra } from './obras';
-import { PECHO, radioFilo, type Vista } from './formas';
+import { PECHO, radioFilo, tajoCorto, type Vista } from './formas';
 import { RAMPA, type Rampa } from './tablas';
 
 /** x, y: dónde va en la pantalla; px: tamaño de un punto de los efectos */
@@ -13,7 +13,7 @@ export function sencillo(c: CanvasRenderingContext2D, o: Obra, p: number, V: Vis
   const f = Math.min(1, p / 0.45);
   switch (o[0]) {
     case 'tajo': {
-      const a = o[1], s = a.espejo ? -1 : 1; if (p > 0.85) return;
+      const a = o[1], s = a.espejo ? -1 : 1; if (p > (tajoCorto(a) ? 0.46 : 0.85)) return;
       if (a.forma === 'arco' || a.forma === 'barrido' || a.forma === 'tajo_corto' || a.forma === 'guadana' || a.forma === 'giro') { const h = a.forma === 'giro' ? Math.PI : Math.acos(Math.max(-0.9, Math.min(0.95, a.ancho))); const d0 = Math.max(0, p - 0.3); luna((u) => radioFilo(a.alcance * 0.92, a.min, d0 + (f - d0) * u, p), a.dir - s * h + s * h * 2 * d0, a.dir - s * h + s * h * 2 * f, a.R); }
       else if (a.forma === 'aplastar') { const [X, Y] = en(a.dir, a.alcance); pt(X, Y - (1 - f) * 24, 6, a.R[0]); pt(X, Y - (1 - f) * 24, 4, a.R[3]); }
       else { const l = a.forma === 'disparo' ? 0.6 : a.alcance; for (let k = 0; k <= 10; k++) { const [X, Y] = en(a.dir, l * f * (0.35 + 0.065 * k)); pt(X, Y - PECHO, k < 9 ? 2 : 1, a.R[3]); } } return;

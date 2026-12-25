@@ -16,6 +16,21 @@ const correr = (c: C.Combate, e: C.Entorno, seg: number) => {
 };
 
 describe('combate', () => {
+  it('matar a quien ataca la ciudad se cuenta aparte, como defensa (E068)', () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999;
+    poner(c, 'raptor', 'horda', 5030, 5000, { horda: true, vida: 0 }); poner(c, 'raptor', 'horda', 5032, 5000, { vida: 0 });
+    const x = correr(c, env(), 0.05).find((q) => q.tipo === 'xp')!;
+    expect([x.bajas, x.defensa]).toEqual([2, 1]);
+  });
+  it('se sabe quién trajo la última horda, no quién traerá la siguiente (E065)', () => {
+    const ciudad = { x: 5000, y: 5000, radio: 8, nivel: 3 }, origen = { x: 9000, y: 5000 };
+    const lanza = (imperio: string, texto: string) => { const c = C.nuevoCombate(); c.horda.proxima = 0.05; c.horda.clan = 'ceniza'; const s = correr(c, env({ ciudad, planOleada: () => ({ mult: 1, origen, imperio, texto }) }), 0.3); return { c, s: s.find((x) => x.tipo === 'horda')! }; };
+    const a = lanza('draconis', 'el Imperio Draconiano (Draconia Magna)');
+    expect(a.c.horda.quien).toBe(`el clan ${HO.CLANES.find((x) => x.id === a.s.clan)!.nombre}`);
+    expect(lanza('marfil', 'el Reino de Marfil (Marfilia)').c.horda.quien).toBe('el ejército del Reino de Marfil');
+    expect(lanza('jade', 'las Ciudades de Jade (Jadeópolis)').c.horda.quien).toBe('el ejército de las Ciudades de Jade');
+  });
+
   it('la horda rodea un acantilado largo aunque haya que buscar mucho (E061)', () => {
     const c = C.nuevoCombate(); c.horda.proxima = 9999;
     const muro = (x: number, y: number) => (x === 5015 && Math.abs(y - 5000) <= 60) || (Math.abs(y - 5000) === 60 && x >= 5015 && x < 5075); // ensenada: hay que salir hacia atrás
@@ -178,6 +193,23 @@ describe('v0.99.438 informes y oleadas de más', () => {
     expect(C.rutasBuscadas.n - n0).toBe(0);
     c.unidades[0].orden = { x: 5006, y: 5000 }; for (let t = 0; t < 600; t++) C.actualizarCombate(c, env({ transitable: muro }), 0.1);
     expect(C.rutasBuscadas.n - n0).toBeGreaterThan(0); expect(Math.hypot(c.unidades[0].x - 5006, c.unidades[0].y - 5000)).toBeLessThan(2.6);
+  });
+  it('ante una muralla cerrada no busca camino en cada fotograma; si se abre brecha, entra (E080)', () => {
+    let brecha = false; const n0 = C.rutasBuscadas.n;
+    const muro = (x: number, y: number) => { const d = Math.max(Math.abs(x - 5020), Math.abs(y - 5000)); return !(d >= 8 && d < 10) || (brecha && x > 5020 && Math.abs(y - 5000) < 1.5); };
+    const c = C.nuevoCombate(); c.horda.proxima = 9999; for (let i = 0; i < 12; i++) C.crearUnidad(c, 'mosquetero', 'rey', 5000.5, 4994 + i, { orden: { x: 5020, y: 5000 } });
+    for (let t = 0; t < 600; t++) C.actualizarCombate(c, env({ transitable: muro }), 0.1); // un minuto
+    expect(C.rutasBuscadas.n - n0).toBeLessThan(60); // antes, 119 entre los doce (y con la muralla grande, cada una unos 100 ms)
+    brecha = true; for (let t = 0; t < 600; t++) C.actualizarCombate(c, env({ transitable: muro }), 0.1);
+    expect(Math.hypot(c.unidades[0].x - 5020, c.unidades[0].y - 5000)).toBeLessThan(3);
+  });
+  it('las tropas que se quedan a miles de casillas del Rey no buscan caminos sin parar, y siguen acercándose (E080)', () => {
+    const c = C.nuevoCombate(), n0 = C.rutasBuscadas.n; c.horda.proxima = 9999;
+    const muro = (x: number, y: number) => !(((x % 40) + 40) % 40 < 2 && ((y % 30) + 30) % 30 > 4); // vallas con huecos: la línea recta nunca está libre
+    for (let i = 0; i < 20; i++) C.crearUnidad(c, 'mosquetero', 'rey', 5010 + i * 0.5, 5000);
+    const rey = { x: 5000, y: -15000 }, d0 = c.unidades[0].y;
+    for (let t = 0; t < 600; t++) C.actualizarCombate(c, env({ transitable: muro, rey }), 0.1);
+    expect(C.rutasBuscadas.n - n0).toBeLessThan(20 * 12); expect(c.unidades[0].y).toBeLessThan(d0 - 40);
   });
   it('los de espada alcanzan al chamán que retrocede: no se escapa para siempre (C024)', () => {
     const c = C.nuevoCombate(); c.horda.proxima = 9999; const vi = HO.VARIANTES.findIndex((v) => v.papel.id === 'chaman');

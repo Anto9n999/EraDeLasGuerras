@@ -168,7 +168,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 - «tus lagartos (raptores, basiliscos, iguanas…) son más…», «coches blindados y tanques…», «cada nivel da un 12 % más de comida a TODOS tus…», «un radio el doble de…». Se corta justo el dato que importa. **[texto leído: establo, corral, garaje, ahumadero, embajada, posada, central de bomberos, jefatura, hospital general, astillero, colonia, sala de armas, puesto]**
 - **Arreglo:** una frase corta escrita a mano (menos de 90 letras) y el resto en «Más».
 
-### I040 · HECHO en parte (0.99.460) · se pliega lo que no cabe; academia, Casa de Ultramar y sala de armas siguen cerca de 2 pantallas · media · Paneles demasiado largos
+### I040 · HECHO (0.99.463) · media · Paneles demasiado largos
 - Miden más de dos pantallas de su caja: academia 2,4, universidad 2,3, Casa de Ultramar 2,3, colonia 2,2 y sala de armas 2. **[medido]** **Arreglo:** pestañas dentro del panel (Resumen · Mejoras · Módulos).
 
 ### I041 · HECHO en 0.99.460 · leve · El mercado mezcla dos ideas en la misma línea
@@ -204,10 +204,10 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 ### I048 · HECHO (0.99.460) · leve · El Rey casi no se distingue de lejos ni entre la gente
 - A zoom normal mide como un vecino y solo lo marca una rayita de vida. **[captura]** **Arreglo:** corona pequeña flotando o un aro dorado en el suelo.
 
-### I049 · PENDIENTE (dibujo lejano: lo lleva la sesión principal) · leve · Color del suelo distinto según la distancia
+### I049 · HECHO (0.99.464) · leve · Color del suelo distinto según la distancia
 - De cerca, verde intenso; a zoom lejano, verde grisáceo con bordes lisos de mancha, y los árboles se quedan muy oscuros con un pie amarillo. Parecen dos juegos. **[capturas a zoom 5 y 1]** **Arreglo:** mismos colores base en el dibujo lejano y árboles más claros. (El usuario ya dijo que la cámara lejana no va fluida.)
 
-### I050 · PENDIENTE (luz y sombras de la vista 3D) · leve · Noche muy oscura en el campo, y sombras largas muy marcadas
+### I050 · HECHO (0.99.464) · leve · Noche muy oscura en el campo, y sombras largas muy marcadas
 - Las sombras de los árboles forman rayas por todo el suelo a zoom medio. **[captura a zoom 12]** **Arreglo:** sombras más suaves cuando la cámara se aleja.
 
 ### I051 · HECHO (0.99.460) · leve · Avisos de «sin calle» encima de cada edificio
@@ -243,7 +243,7 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 ### I059 · HECHO (0.99.460) · leve · Mensaje flotante que no se entiende
 - «Un hueco en el mapa (25921)» con una flecha: es el título del siguiente capítulo de una historia y los metros que faltan, pero parece un error del juego. **[captura; texto en `src/juego/sagasDatos.ts` 115]** **Arreglo:** «Historia: Un hueco en el mapa · a 25.900 pasos», con el dibujo del libro, y no enseñarlo si está lejísimos.
 
-### I060 · HECHO en parte (0.99.460) · ceniza gris clara, brea morada y chatarral de óxido; faltan los cinco biomas de hielo (arte) · leve · Biomas muy oscuros o muy parecidos
+### I060 · HECHO (0.99.464) · agujas violetas, iceberg turquesa y montaña de hielo gris pizarra; el glaciar se queda con el azul · leve · Biomas muy oscuros o muy parecidos
 - Yermo de ceniza, ciénaga de brea, chatarral y tierra volcánica comparten un marrón casi negro; las criaturas y el Rey se pierden. Glaciar, cascada helada, agujas de hielo, iceberg y montaña de hielo son el mismo azul claro con rayas. **[capturas de unos 50 terrenos a zoom 34]** **Arreglo:** un color propio para cada uno (brea morada, chatarral óxido, ceniza gris clara) y una pieza grande que lo identifique.
 - Muy logrados y fáciles de reconocer: bosque arcano, campos de cristal, tierras rojas, ciénaga, desierto, selva y bosque de pilares.
 
@@ -259,16 +259,16 @@ Ciudad de prueba fabricada con `window.era` (un edificio de cada tipo, 900 de ca
 | Aprender algo | 3 (Saber, árbol, Aprender) | 3 | «Te conviene ahora» ayuda mucho. |
 | Manejar al Rey | 1 (Rey) | 2 (deslizar la barra, Rey) | Ver I029. |
 
-### I061 · media · Demasiado que leer antes de jugar
+### I061 · HECHO (0.99.463) · media · Demasiado que leer antes de jugar
 - Un jugador nuevo pasa por portada, nombre del imperio, padres (30 fichas con ventajas), creador del Rey, elegir sitio y un tutorial de 14 pasos. **[captura]**
 - **Arreglo:** un botón «Empezar ya» que lo elija todo al azar en un toque, y el tutorial en 6 pasos (sitio, calle, casa, granja, madera, cuartel); lo demás, cuando toque.
 - En Kingdoms and Castles se coloca el castillo y se juega; en Cities: Skylines los servicios se abren de uno en uno con el tamaño del pueblo. Aquí ya existen los hitos («Primeras chozas»): falta apoyarse más en ellos y menos en ventanas.
 
-### I062 · media · No hay una lista de «qué hago ahora» que lleve al sitio
+### I062 · HECHO (0.99.463) · media · No hay una lista de «qué hago ahora» que lleve al sitio
 - Hay cuatro voces a la vez: tutorial, objetivo, «Tu ciudad pide» y tarjeta del hito, que pueden pedir cosas distintas (en una captura: «entrena 3 soldados», «181 vecinos sin casa» y «Aserradero»). **[captura]**
 - **Arreglo:** una sola tarjeta, ordenada por urgencia, y que al tocarla la cámara vaya al edificio. En Civilization VI hay un único botón, abajo a la derecha, que siempre dice lo siguiente que falta.
 
-### I063 · idea · Atajos que tienen otros juegos y ayudarían
+### I063 · HECHO (0.99.463) · idea · Atajos que tienen otros juegos y ayudarían
 - Doble clic o botón en la barra para saltar al castillo, al cuartel o al edificio con problemas. No lo he visto.
 - Al pasar el ratón por un recurso, de dónde sale y en qué se va (Civ VI, Cities: Skylines). Hoy se ve el total y el ritmo; el detalle no lo he visto.
 - En modo Rey desaparecen los recursos de arriba: se tala sin ver cuánta madera hay. **[captura]** Dejar al menos cuatro.
