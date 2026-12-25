@@ -640,3 +640,7 @@ body.ci #guia > .cab > .bal-av { flex: none; white-space: nowrap; }
 #maz-info { border: 12px solid transparent; border-image: url(./hud/marco_chico.png) 9 fill / 18px; background: none; border-radius: 0; box-shadow: 0 4px 8px #0006; padding: 4px 8px; image-rendering: pixelated; max-width: min(300px, calc(100vw - 48px)); }
 #maz-info b { font-family: var(--f-titulo); color: #9c2f1c; }
 @media (max-width: 760px), (max-height: 520px) { #maz-info { border-width: 7px; border-image-width: 11px; padding: 2px 6px; } }
+/* v0.99.466: los desplegables de la barra (Vecinos, Tropas, Palacio, Mundo), en crema como los demás menús */
+#ci-barra .ci-lista { border: 12px solid transparent; border-image: url(./hud/marco_chico.png) 9 fill / 18px; box-shadow: 0 4px 8px #0006; }
+#ci-barra .ci-lista h5 { color: #9c2f1c; text-shadow: none; }
+#ci-barra .ci-lista .ci-f { color: #3a2416; text-shadow: none; } #ci-barra .ci-lista .ci-f:hover, #ci-barra .ci-lista .ci-f.activo { background: #8a3a1e1f; }
