@@ -79,3 +79,7 @@ export function premioCofre(rareza: Rareza, tier: number, r: () => number): Prem
   return { rec, items, xp: Math.round(15 * k), rareza };
 }
 export const DURA_COFRE = 15 * 60 * 1000; // si no lo recoges en 15 min, se lo llevan los carroñeros
+/** Los cofres que se quedaron por el suelo al guardar: solo los sanos y que no hayan caducado. */
+export const normalizarCofres = (l: unknown, ahora: number): CofreMapa[] => (Array.isArray(l) ? (l as Partial<CofreMapa>[]) : [])
+  .filter((c) => !!c && Number.isFinite(c.x) && Number.isFinite(c.y) && typeof c.hasta === 'number' && c.hasta > ahora && c.hasta <= ahora + DURA_COFRE)
+  .map((c, i) => ({ id: i + 1, x: c.x!, y: c.y!, rareza: rarezaValida(c.rareza ?? 0), hasta: c.hasta!, origen: String(c.origen ?? '') }));

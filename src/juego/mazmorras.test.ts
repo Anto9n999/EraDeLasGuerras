@@ -4,6 +4,14 @@ import * as CU from './cuevas';
 import { T } from '../mundo/mundo';
 
 const pradera = () => T.PRADERA;
+describe('E104: cerrar el juego dentro de una mazmorra no pierde lo ganado', () => {
+  const z = { clave: 'z:1', x: 1, y: 1, tema: 'cripta', nivel: 2, semilla: 3 } as MZ.Mazmorra, g = { oro: 120, cofres: 2, bajas: 4, jefe: false, victoria: false };
+  it('vuelve igual del guardado', () => { expect(MZ.normalizarDentro(JSON.parse(JSON.stringify({ z, ...g })))).toEqual({ z, ...g }); });
+  it('sin nada ganado, con datos rotos o sin saber de dónde, nada', () => {
+    for (const d of [undefined, null, { z, ...g, oro: 0, cofres: 0 }, { ...g }, { z: { ...z, tema: 'nada' as MZ.Tema }, ...g }, { mina: 3, ...g }]) expect(MZ.normalizarDentro(d)).toBeNull();
+    expect(MZ.normalizarDentro({ mina: 3, ...g, victoria: true })?.mina).toBe(3);
+  });
+});
 function alcanzables(i: MZ.Interior, pasar: (t: number) => boolean) {
   const vis = new Uint8Array(i.w * i.h), ini = Math.floor(i.ini.y) * i.w + Math.floor(i.ini.x), cola = [ini]; vis[ini] = 1;
   while (cola.length) { const k = cola.pop()!; for (const d of [1, -1, i.w, -i.w]) { const j = k + d; if (!vis[j] && pasar(i.t[j])) { vis[j] = 1; cola.push(j); } } }
