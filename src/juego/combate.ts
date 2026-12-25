@@ -436,7 +436,7 @@ export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
   /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
-  horda: { proxima: number; oleada: number; clan?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
+  horda: { proxima: number; oleada: number; /** el clan de la PRÓXIMA */ clan?: string; /** quién trajo la última, para la crónica: «el clan X» o «las Ciudades de Jade» */ quien?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
   /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
   ia?: IA.Memoria;
   /** v0.99.249: avisos en el suelo de los ataques de los jefes (se dibujan en main.ts) */
@@ -676,7 +676,7 @@ export interface Entorno {
 export type TipoSuceso = 'naufragio' | 'topo-tomado' | 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo' | 'historia';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
-  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; /** jefes entre esas bajas (los del mundo se cuentan al abrir su cofre) */ jefes?: number; imperio?: string;
+  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; /** jefes entre esas bajas (los del mundo se cuentan al abrir su cofre) */ jefes?: number; /** de esas bajas, las de quienes venían a por tu ciudad (matarlos es defenderse) */ defensa?: number; imperio?: string;
   /** v0.99.4: horda de un clan (aviso) y saqueo que prende fuego */
   clan?: string; fuego?: boolean;
   /** v0.99.331: tipo de la unidad que golpea o dispara (sonidos propios de los vehículos) */ quien?: TipoU;
@@ -917,6 +917,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, puertaC!.x, puertaC!.y, transitable, 8000, false))) { sx = x; sy = y; break; }
       }
       if (EJS.hordaPropia(plan?.imperio)) {
+        c.horda.quien = `el ejército de ${plan!.texto.replace(/ \([^)]*\)$/, '')}`.replace(' de el ', ' del ');
         // v0.99.123: si la manda un imperio o reino con ejército propio, la horda son SUS soldados
         const tipos = EJS.tropa(plan!.imperio, n), m0 = vidaHorda(fuerza, 1, grande) * EJS.escalaEra(era);
         for (const t of tipos) crear(c, t, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan!.imperio, mult: m0 });
@@ -927,7 +928,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       } else {
         // v0.99.4: cada horda la trae un clan (hordas.ts), con su caudillo y su habilidad; si la manda un imperio, lo contrata él
         const ph = HO.planHorda(fuerza, era, n, Math.random, c.horda.clan, IA.pesosPapel(mem));
-        c.horda.clan = HO.siguienteClan(era, Math.random);
+        c.horda.clan = HO.siguienteClan(era, Math.random); c.horda.quien = `el clan ${ph.clan.nombre}`;
         for (const vi of ph.variantes) {
           const v = HO.VARIANTES[vi];
           crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * vidaHorda(fuerza, era, grande) });
@@ -1246,7 +1247,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         // saquea y huye
         if (c.ia) c.ia.saqueo = true; // v0.99.246: la horda recuerda por dónde le salió bien
         const vh = HO.variante(u.var);
-        sucesos.push({ tipo: 'saqueo', texto: vh?.clan.hab === 'incendia' ? '🔥 ¡Los saurios de la Ceniza saquean y prenden fuego a la ciudad!' : '¡Los saurios saquean tus almacenes!', fraccion: 0.06, imperio: u.imperio, fuego: vh?.clan.hab === 'incendia' });
+        sucesos.push({ tipo: 'saqueo', texto: vh?.clan.hab === 'incendia' ? '🔥 ¡Los saurios de la Ceniza saquean y prenden fuego a la ciudad!' : EJS.hordaPropia(u.imperio) ? '¡El enemigo saquea tus almacenes!' : '¡Los saurios saquean tus almacenes!', fraccion: 0.06, imperio: u.imperio, fuego: vh?.clan.hab === 'incendia' });
         u.vida = 0; u.fuera = true;
         continue;
       }
@@ -1437,7 +1438,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     for (const u of muertos) if (u.fuera) salieron.add(u.id); // v0.99.57: saquearon y huyeron (no son bajas)
     c.unidades = c.unidades.filter((u) => u.vida > 0);
     const xp = muertos.filter((u) => u.bando !== 'rey' && !u.fuera).reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);
-    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey' && !u.fuera).length, jefes: muertos.filter((u) => !u.fuera && esJefeU(u) && !JEFES_MUNDO.has(u.tipo)).length });
+    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey' && !u.fuera).length, jefes: muertos.filter((u) => !u.fuera && esJefeU(u) && !JEFES_MUNDO.has(u.tipo)).length, defensa: muertos.filter((u) => u.horda && !u.fuera).length });
     // v0.52: bestias salvajes derrotadas (no las capturadas): dejan trofeos
     for (const u of muertos) if (u.bando === 'salvaje' && !u.capturada && u.tipo in B.DEFE) sucesos.push({ tipo: 'trofeo', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0, desde: { x: u.x, y: u.y } });
     const caidos = muertos.filter((u) => u.bando === 'rey');

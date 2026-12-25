@@ -20,7 +20,7 @@ const FRASES: Record<TipoHecho, string[]> = {
   fundacion: ['Aquí empieza la historia de {a}: el Rey clavó su estandarte en tierra virgen y juró defenderla.', 'Un puñado de valientes levantó la empalizada de {a}. Nadie sabía aún lo lejos que llegaría.'],
   era: ['El reino entró en la {a}. Los viejos dijeron que nada volvería a ser igual.', 'Con la {a} llegaron oficios nuevos, humo nuevo y nuevos peligros.'],
   castillo: ['El castillo creció hasta ser {a}. Desde sus muros se veía más lejos que nunca.', 'Los canteros terminaron la obra: el castillo es ahora {a}.'],
-  horda: ['La horda {a} chocó contra nuestras defensas y huyó. Esa noche hubo cerveza para todos.', 'Rechazamos a {a}. Los bardos ya cantan la batalla.', '{a} vino a por nosotros y se llevó una lección.'],
+  horda: ['La horda de {a} chocó contra nuestras defensas y huyó. Esa noche hubo cerveza para todos.', 'Rechazamos a {a}. Los bardos ya cantan la batalla.', '{a} vino a por nosotros y se llevó una lección.'],
   saqueo: ['{a} rompió nuestras defensas y saqueó la ciudad. Fue un día negro.', 'Ardieron graneros cuando {a} entró en la ciudad. No lo olvidaremos.'],
   crisis: ['Llegó la desgracia: {a}. El pueblo miró al Rey esperando respuestas.', 'Año difícil: {a}. Se oían lamentos en los barrios.'],
   crisis_fin: ['Pasó {a}. El reino salió más fuerte.', 'Terminó {a}; {b}.'],
@@ -44,7 +44,7 @@ const FRASES: Record<TipoHecho, string[]> = {
 
 export function redactar(tipo: TipoHecho, a = '', b = '', azar: () => number = Math.random): string {
   const l = FRASES[tipo];
-  return l[Math.floor(azar() * l.length) % l.length].replace('{a}', a).replace('{b}', b).replace(/\b([Aa]) el /g, '$1l ').replace(/\b([Dd]e) el /g, '$1l ');
+  return l[Math.floor(azar() * l.length) % l.length].replace('{a}', a).replace('{b}', b).replace(/\b([Aa]) el /g, '$1l ').replace(/\b([Dd]e) el /g, '$1l ').replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 }
 
 /** Anota un hecho. Evita duplicados exactos el mismo día. */

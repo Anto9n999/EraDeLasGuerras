@@ -135,6 +135,12 @@ export const nuevaCronica = (): Cronica => ({ vencidos: {}, racha: 0, mejor: 0, 
 export const normalizarCronica = (x: Partial<Cronica> | null | undefined): Cronica => ({ ...nuevaCronica(), ...(x ?? {}), vencidos: { ...(x?.vencidos ?? {}) } });
 /** Anota un enemigo vencido. true si es la primera vez (entra en el bestiario). */
 export function anotar(cr: Cronica, vi: number): boolean { const nuevo = !cr.vencidos[vi]; cr.vencidos[vi] = (cr.vencidos[vi] ?? 0) + 1; return nuevo; }
+/** El clan que está atacando ahora mismo (el que más guerreros tiene en pie), o null si quien ataca no es un clan. */
+export function clanQueAtaca(us: readonly { horda?: boolean; var?: number; vida: number }[]): Clan | null {
+  const n = new Map<Clan, number>();
+  for (const u of us) { const c = u.horda && u.vida > 0 ? variante(u.var)?.clan : null; if (c) n.set(c, (n.get(c) ?? 0) + 1); }
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
 export const conocidos = (cr: Cronica) => Object.keys(cr.vencidos).length;
 /** Clanes de los que ya has vencido a sus 10 tipos. */
 export const clanesCompletos = (cr: Cronica) => CLANES.filter((_, ci) => PAPELES.every((_, pi) => cr.vencidos[ci * PAPELES.length + pi])).length;

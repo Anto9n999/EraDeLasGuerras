@@ -16,6 +16,21 @@ const correr = (c: C.Combate, e: C.Entorno, seg: number) => {
 };
 
 describe('combate', () => {
+  it('matar a quien ataca la ciudad se cuenta aparte, como defensa (E068)', () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999;
+    poner(c, 'raptor', 'horda', 5030, 5000, { horda: true, vida: 0 }); poner(c, 'raptor', 'horda', 5032, 5000, { vida: 0 });
+    const x = correr(c, env(), 0.05).find((q) => q.tipo === 'xp')!;
+    expect([x.bajas, x.defensa]).toEqual([2, 1]);
+  });
+  it('se sabe quién trajo la última horda, no quién traerá la siguiente (E065)', () => {
+    const ciudad = { x: 5000, y: 5000, radio: 8, nivel: 3 }, origen = { x: 9000, y: 5000 };
+    const lanza = (imperio: string, texto: string) => { const c = C.nuevoCombate(); c.horda.proxima = 0.05; c.horda.clan = 'ceniza'; const s = correr(c, env({ ciudad, planOleada: () => ({ mult: 1, origen, imperio, texto }) }), 0.3); return { c, s: s.find((x) => x.tipo === 'horda')! }; };
+    const a = lanza('draconis', 'el Imperio Draconiano (Draconia Magna)');
+    expect(a.c.horda.quien).toBe(`el clan ${HO.CLANES.find((x) => x.id === a.s.clan)!.nombre}`);
+    expect(lanza('marfil', 'el Reino de Marfil (Marfilia)').c.horda.quien).toBe('el ejército del Reino de Marfil');
+    expect(lanza('jade', 'las Ciudades de Jade (Jadeópolis)').c.horda.quien).toBe('el ejército de las Ciudades de Jade');
+  });
+
   it('la horda rodea un acantilado largo aunque haya que buscar mucho (E061)', () => {
     const c = C.nuevoCombate(); c.horda.proxima = 9999;
     const muro = (x: number, y: number) => (x === 5015 && Math.abs(y - 5000) <= 60) || (Math.abs(y - 5000) === 60 && x >= 5015 && x < 5075); // ensenada: hay que salir hacia atrás

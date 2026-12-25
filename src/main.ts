@@ -5272,7 +5272,7 @@ let vialPaso: Generator<void, K.Analisis> | null = null, firmaVialL = -1;
 function aplicarVial() {
   if (!servicioLinea) return;
   for (const b of estado.eco.edificios) { b.vial = analisisVial.vial.get(b.id) ?? 1; const n = servicioLinea.viajeros.get(b.id); if (servicioLinea.activa && n) b.vial = LN.vialConLinea(b.vial, b, n); }
-  for (const b of estado.eco.edificios) if (b.colonia !== undefined) b.vial = 1; // v0.78: en la colonia se trabaja a pie de mina
+  for (const b of estado.eco.edificios) if (b.colonia !== undefined || CA.SIN_CALLE.has(b.tipo)) b.vial = undefined; // v0.78: en la colonia se trabaja a pie de mina, y lo que no necesita calle no la pide (E074)
   rutaConvoy.clear();
   for (const [id, col] of Object.entries(estado.eco.colonias ?? {})) { const r = analisisVial.rutas.get(+id); col.camino = !!r?.length; if (r?.length) rutaConvoy.set(+id, r); } // v0.78: con camino, el convoy va más rápido
   barraTrazo();
@@ -8617,7 +8617,7 @@ function elegirEdificio(t: TipoEd) {
   { const w = MCO.dondeEsta(t); if (w && !menuBusca) { menuAp = w.ap.id; menuSub = w.sub.id; firmaMenu = ''; } } // v0.99.9
   if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
   if (colocaMovil()) { $('tira-ed').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
-  avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} dentro de tu territorio · Esc para cancelar`);
+  avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} ${t === 'colonia' ? 'lejos de tu ciudad y cerca del Rey' : t === 'puesto' ? 'donde quieras' : 'dentro de tu territorio'} · Esc para cancelar`);
 }
 let firmaMenu = '';
 let edDetalle: TipoEd | null = null;
@@ -12630,6 +12630,10 @@ function puestoPosible() {
   if (FP.motivoPuesto(z.puestos, r.x, r.y, !M.esAgua(M.tipoEn(r.x, r.y)))) return false;
   return !estado.mil.unidades.some((u) => u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 14);
 }
+/** E077: el puesto cabe casi en cualquier casilla del norte, así que solo se ofrece si no hay otra cosa que hacer aquí
+ *  (antes tapaba las cuevas, las mazmorras, los minerales, los templos y los lugares de todo el continente helado). */
+const puestoLibre = () => puestoPosible() && !esposaCercaRey() && !temploCercaRey() && !tabernaLibreCerca() && !temploLibreCerca() && !salonCercaRey()
+  && !cuevaCercaRey() && !rarezaCerca() && !lugarCercaRey() && !mazmorraCercaRey() && !yacimientoCercaRey();
 function montarPuesto() {
   const r = estado.rey, z = estado.z4, eco = estado.eco;
   if (!IG.tienePara(eco, FP.COSTE_PUESTO.mat)) return avisar(`Hace falta ${IG.textoMat(FP.COSTE_PUESTO.mat)} (caza mamuts y morsas).`, 'mal');
@@ -13702,7 +13706,7 @@ function actualizarCombate(dt: number) {
     if (asaltoHis) { asaltoHis = false; aplicarPasoHistoria(HIS.asaltoAcabado(estado.emerg.his, saqueoJ, ctxHistoria())); } // v0.99.119
     TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : 6); if (!saqueoJ) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40
     hazana('horda');
-    { const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan), quien = cl ? `el clan ${cl.nombre}` : 'una horda de saurios'; anotarCronica(saqueoJ ? 'saqueo' : 'horda', quien); } // v0.99.36
+    anotarCronica(saqueoJ ? 'saqueo' : 'horda', estado.mil.horda.quien ?? 'una horda de saurios'); // v0.99.36 (E065: horda.clan ya es el de la siguiente)
     { // v0.99.4: premio por defender y racha de defensas perfectas
       const oro = Math.round(HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco)) * (1 + ED.efectos(estado.edictos).premioHorda));
       if (oro) { finDicho = true; estado.eco.rec.oro += oro; avisar(`🛡 ¡Horda rechazada${muertosHorda ? `! Pero han muerto ${muertosHorda === 1 ? 'un vecino' : `${muertosHorda} vecinos`}: más torres y soldados los habrían salvado` : ', defensa perfecta!'}${muertosHorda ? '.' : ''} El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${coma(1 + 0.25 * Math.min(8, estado.cronica.racha - 1))})` : ''}.`, 'bien'); }
@@ -13741,7 +13745,7 @@ function actualizarCombate(dt: number) {
       if (Object.keys(t).length) { avisar(`🦴 Trofeos de ${C.DEFU[s.especie].nombre.toLowerCase()}: ${(Object.entries(t) as [FL.IdItem, number][]).map(([id, n]) => `${n} ${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre.toLowerCase()}`).join(', ')}.`); firmaMochila = ''; }
       continue;
     }
-    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) { hechoSoc({ t: 'matar' }); DIO.abatir(estado.panteon, s.bajas ?? 0); encargo('abatir', s.bajas ?? 0); } ganarXp(Math.round((s.xp ?? 0) * JG.multRacha(JG.racha.n))); estado.logros.abatidos += s.bajas ?? 0; estado.logros.jefes += s.jefes ?? 0; hazana('abatido', s.bajas ?? 0); bajasComarca(s.bajas ?? 0); continue; }
+    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) { if (s.bajas! > (s.defensa ?? 0)) hechoSoc({ t: 'matar' }); DIO.abatir(estado.panteon, s.bajas ?? 0); encargo('abatir', s.bajas ?? 0); } ganarXp(Math.round((s.xp ?? 0) * JG.multRacha(JG.racha.n))); estado.logros.abatidos += s.bajas ?? 0; estado.logros.jefes += s.jefes ?? 0; hazana('abatido', s.bajas ?? 0); bajasComarca(s.bajas ?? 0); continue; }
     if (s.tipo === 'jefe' || s.tipo === 'ruina') {
       if (s.desde) soltarCofre(s.desde.x, s.desde.y, DR.rarezaCofre(s.tipo, 1, Math.random()), s.tipo);
       if (s.tipo === 'jefe' && red.enLinea) { red.enviar({ tipo: 'jefe-muerto', texto: '', datos: [s.clave] }); vidaJefeAvisada.delete(s.clave!); jefeCompartido.delete(s.clave!); }
@@ -15132,8 +15136,8 @@ function pintarHorda(t: number, atacando: boolean) {
   // v0.99.4: se sabe qué clan viene: así se puede preparar el ejército adecuado
   const era = E.eraDe(estado.eco);
   if (!estado.mil.horda.clan || HO.clanCaido(estado.mil.horda.clan) || !HO.CLANES.some((x) => x.id === estado.mil.horda.clan && x.era <= era)) estado.mil.horda.clan = HO.siguienteClan(era, Math.random);
-  const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan)!;
-  const pista = `Cada pocos minutos llega una horda de saurios a saquear tu ciudad.\nPróxima: clan ${cl.nombre}. ${cl.texto.charAt(0).toUpperCase() + cl.texto.slice(1)}.\nContra ellos: ${cl.contra}.\nBestiario de hordas: ${HO.conocidos(estado.cronica)}/${HO.CLANES.length} clanes conocidos · racha de defensas perfectas: ${estado.cronica.racha}`;
+  const prox = HO.CLANES.find((x) => x.id === estado.mil.horda.clan)!, aqui = atacando ? HO.clanQueAtaca(estado.mil.unidades) : prox, cl = aqui ?? prox; // E073: mientras atacan, el clan que está atacando (o ninguno), no el de la próxima
+  const pista = `Cada pocos minutos llega una horda de saurios a saquear tu ciudad.\nPróxima: clan ${prox.nombre}. ${prox.texto.charAt(0).toUpperCase() + prox.texto.slice(1)}.\nContra ellos: ${prox.contra}.\nBestiario de hordas: ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos · racha de defensas perfectas: ${estado.cronica.racha}`;
   const df = estadoDefensa(), colDef = ['#ff8a70', '#ffcf9a', '#d8f0a0', '#9fdc7a'][df.nivel];
   h.title = pista + `\n\nDefensa: ${AS.TEXTO_DEFENSA[df.nivel]}.\nMuralla ${df.cerrada ? 'cerrada' : 'ABIERTA (entran por el hueco)'} · ${df.fosos} fosos · ${df.torres} torres.\nLos escaladores saltan las murallas (un foso al lado los frena mucho); los globos las cruzan por el aire: derríbalos con torres.`;
   // v0.99.208: recuadro de la horda rehecho: retrato del clan, cuenta atrás grande con barra, defensas y desplegable
@@ -15141,7 +15145,7 @@ function pintarHorda(t: number, atacando: boolean) {
   const pct = atacando ? 100 : Math.max(0, Math.min(100, 100 - (t / Math.max(1, hordaIni)) * 100));
   ponerHTML(h, `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
     + `<div class="hd-barra"><i style="width:${pct}%"></i></div>`
-    + (hordaAbierta ? `<div class="hd-mas"><div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div><div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.CLANES.length} clanes conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : ''));
+    + (hordaAbierta ? `<div class="hd-mas">${aqui ? `<div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div>` : ''}<div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : ''));
   void colDef;
 }
 let hordaIni = 0, hordaAbierta = false;
@@ -16258,17 +16262,17 @@ function pintarImperios() {
   };
   const tarjeta = (d: IM.ImperioDef) => {
     const r = estado.imperios[d.id], cap = IM.capital(d), dist = Math.round(Math.hypot(cap.x - r0.x, cap.y - r0.y)), pers = enPersona(d);
-    const act = IM.actitud(d, r), tregua = r.treguaHasta > ahora ? ` · 🕊 tregua ${Math.ceil((r.treguaHasta - ahora) / 60000)} min` : '';
+    const vencido = IM.sometido(estado.influencia, d.id), act = IM.actitud(d, r), tregua = r.treguaHasta > ahora ? ` · 🕊 tregua ${Math.ceil((r.treguaHasta - ahora) / 60000)} min` : '';
     const acciones = (['regalo', 'paz', 'comercio', 'alianza', 'tributo', 'romper', 'guerra'] as IM.AccionImp[]).map((a) => {
       const no = IM.motivoNo(a, d, r, ahora, pers);
-      if (d.actitud === 'hostil' && a !== 'tributo') return '';
+      if ((d.actitud === 'hostil' && a !== 'tributo') || (a === 'tributo' && vencido)) return ''; // E066: sin capital no ataca, no hay nada que pagar
       if (no && (a === 'guerra' || a === 'romper' || a === 'tributo' || (a === 'alianza' && r.pacto === 'ninguno') || (a === 'comercio' && r.pacto === 'ninguno'))) return '';
       const coste = IM.costeAccion(a, d, nv, r, pers), falta = !no && estado.eco.rec.oro < coste ? 'Te falta oro.' : '';
       return `<button class="mini ${no || falta || a === 'guerra' || a === 'romper' ? '' : 'primario'}" data-imp="${d.id}" data-acc="${a}" ${no || falta ? 'disabled' : ''} title="${no || falta || ''}">${NOMBRE_ACCION[a]}${coste ? ` (${coste} oro)` : ''}</button>`;
     }).join(' ');
     const boda = MAT.casada(estado.emerg.mat, d.id); // v0.99.121: ya no hay botón de boda (las esposas salen de los modos historia); las bodas de partidas antiguas se siguen viendo
     const bodaTxt = boda ? `<span class="nota">💍 Boda real${boda.heredero ? ' · 👶 heredero' : ` · heredero en ${Math.max(1, Math.ceil((MAT.NACE_T - boda.desde) / 60))} min`}</span>` : '';
-    const resp = d.oleadas ? `<div class="nota" style="color:var(--mal)">☠ Responsable de las oleadas que atacan tu ciudad · poder ${Math.round(r.poder)} %. Recházalas para debilitarlo; o págale tributo / pide la paz.</div>` : '';
+    const resp = !d.oleadas ? '' : vencido ? '<div class="nota" style="color:var(--bien)">Has tomado su capital: ya no puede enviarte oleadas.</div>' : `<div class="nota" style="color:var(--mal)">☠ Responsable de las oleadas que atacan tu ciudad · poder ${Math.round(r.poder)} %. Rechaza ${IM.RECHAZOS_TREGUA} seguidas y pedirá una tregua; también puedes pagarle tributo o tomar su capital.</div>`;
     const mios = IM.poblados_en_influencia(estado.influencia, d.id), tot = IM.poblados(d).length;
     return `<div class="imp-ficha"><div class="imp-cab"><span class="cas-h">${BLI.imgBlason(d.id, d.color, 64)}</span><div><b>${d.nombre}</b><p>«${d.lema}»</p><div class="causas"><span class="${act === 'hostil' ? 'no' : act === 'amistoso' ? 'si' : 'gris'}">${EMOJI_ACTITUD[act].replace(/^\S+ /, '')}</span><span class="gris">${d.vocacion === 'militar' ? 'Militar' : 'Comercial'}</span><span class="${r.pacto === 'ninguno' ? 'gris' : 'si'}">${IM.NOMBRE_PACTO[r.pacto]}</span></div></div></div>
       ${PMN.medidores([
@@ -16355,6 +16359,8 @@ $('dlg-imperios').addEventListener('click', (e) => {
   if (no) return avisar(no, 'mal');
   const coste = IM.costeAccion(a, d, E.tierCastillo(estado.ciudad.nivel), r, pers);
   if (estado.eco.rec.oro < coste) return avisar('Te falta oro.', 'mal');
+  if (a === 'guerra' && !confirm(`¿Declarar la guerra a ${d.nombre}? La relación baja a -100${r.pacto === 'ninguno' ? '' : ' y se rompe vuestro tratado'}, y podrá atacarte.`)) return; // E067
+  if (a === 'romper' && !confirm(`¿Romper el tratado con ${IM.conArticulo(d.nombre)}? La relación baja 30 puntos.`)) return;
   estado.eco.rec.oro -= coste;
   A.sonar('botin');
   avisar(IM.hacer(a, d, r, RLJ.ahora(), pers), a === 'romper' ? 'mal' : 'bien');
@@ -18387,7 +18393,7 @@ function accion() {
   { const col = coloniaCercaRey(); if (col) return abrirConcejo(col); } // v0.99.178: concejo (recoger, estación polar, horario, enfermería)
   { const tp = trompapalaCercaRey(); if (tp) return domarTrompapala(tp); }
   if (coloniaPosible()) return fundarColoniaHielo();
-  if (puestoPosible()) return montarPuesto(); // v0.99.151
+  if (puestoLibre()) return montarPuesto(); // v0.99.151
   if (temploCercaRey()) return entrarTemplo();
   if (tabernaLibreCerca()) return entrarTabernaLibre();
   if (temploLibreCerca()) return entrarTemploLibre();
@@ -19869,6 +19875,23 @@ function hud() {
 
 /** Botón contextual (E) y barra de captura. */
 let textoAccion = '';
+/** Texto del botón de acción para el puerto libre, el pecio, la fauna del mar, el tributo de los topos y el pozo de mina:
+ *  sin él, en el móvil no había forma de usarlos (el botón no salía o decía «Pescar»). */
+function textoMarYPozo(): string {
+  const r = estado.rey;
+  if (M.enSubt(r.x, r.y) && TOPO.vivo(estado.z5.topo) && !TOPO.enTregua(estado.z5.treguaTopo, RLJ.ahora())) {
+    const p = plazasTopo().find((q) => !TOPO.conquistada(estado.z5.topo, q.clave) && Math.hypot(q.x - r.x, q.y - r.y) < TOPO.radio(q) + 10);
+    if (p) return tributoPedido && RLJ.ahora() - tributoPedido <= 6000 ? 'Pagar el tributo a los topos (E)' : 'Hablar con el heraldo de los topos (E)';
+  }
+  const l = puertoCerca(); if (l) return `Entrar en ${PL.nombrePuerto(l)} (E)`;
+  if (estado.mil.navegando) {
+    const p = NF.cerca(estado.nauf, r.x, r.y); if (p) return estado.nauf.buceo ? `Los buzos bajan: ${Math.ceil(estado.nauf.buceo.t)} s` : `Bajar los buzos al pecio de ${p.nombre} (E)`;
+    const a = faunaCercaRey(FM.RADIO_E).find((x) => FM.ESPECIES[x.especie].cazable);
+    if (a) { const d = FM.ESPECIES[a.especie]; return `${d.domable && !FM.motivoNoDomar(estado.fauna, a, B.hayPlaza(estado.establo, estado.eco)) ? 'Domar' : 'Cazar'}: ${d.nombre.toLowerCase()} (E)`; }
+  }
+  const pz = pozosListos().find((b) => Math.hypot(r.x - (b.x + 1.5), r.y - (b.y + 1.5)) <= 3.5);
+  return pz ? (pz.colonia === undefined ? 'Bajar en el montacargas (E)' : 'Subir en el montacargas (E)') : '';
+}
 function pintarAccion() {
   const m = estado.mil, r = estado.rey, btn = $('b-accion'), cap = $('captura');
   if (m.captura) {
@@ -19889,6 +19912,7 @@ function pintarAccion() {
     const chs = charlaCerca();
     if (hordaActiva && salonCercaRey()) t = 'Refugiarte en el castillo (E)';
     else if (chs) t = `Hablar con ${SGD.NOMBRE_ACTOR[ACTOR_NPC(chs.ps)]} (E)`; // v0.99.376
+    else if (textoMarYPozo()) t = textoMarYPozo(); // E075: antes que «Pescar», igual que en accion()
     else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()} (E)`;
     else if (al) t = '🚨 Defender la mina (E)';
     else if (cas) t = cas.e.enCasa ? `👑 Entrar en tu salón del trono: audiencia con ${cas.h.dama.nombre} (E)` : `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
@@ -19905,7 +19929,7 @@ function pintarAccion() {
     else if (coloniaCercaRey()) t = '🏘 Concejo de la colonia: recoger, horario, enfermería' + (trenPolarDisponible() ? ', estación polar' : '') + ' (E)';
     else if (trompapalaCercaRey()) t = `🐘 Domar la trompapala (E · ${textoCoste(FP.COSTE_DOMAR_TP)}): abre sendas en la nieve para tus tropas`;
     else if (coloniaPosible()) t = `🏘 Fundar aquí la colonia que te concede ${IM.conArticulo(RH.DEF_HIELO[RH.reinoHieloEn(estado.rey.x)].nombre)} (E · ${IG.textoMat(RH.COSTE_COLONIA.mat)}, ${textoCoste(RH.COSTE_COLONIA.rec)})`;
-    else if (puestoPosible()) t = `🔥 Montar un puesto avanzado con hoguera aquí (E · ${IG.textoMat(FP.COSTE_PUESTO.mat)}, ${textoCoste(FP.COSTE_PUESTO.rec)}): dentro no hace frío ni frena la ventisca`;
+    else if (puestoLibre()) t = `🔥 Montar un puesto avanzado con hoguera aquí (E · ${IG.textoMat(FP.COSTE_PUESTO.mat)}, ${textoCoste(FP.COSTE_PUESTO.rec)}): dentro no hace frío ni frena la ventisca`;
     else if (esposaCercaRey()) t = `💍 Visitar a ${HIS.HISTORIAS[esposaCercaRey()!.id].dama.nombre} en tu salón del trono (E)`;
     else if (temploCercaRey()) t = '🕯 Entrar en el templo y hacer una ofrenda (E)';
     else if (tabernaLibreCerca()) t = `🍺 Entrar en la taberna (E)`;

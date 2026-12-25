@@ -118,7 +118,7 @@ export function pisar(e: EstadoIslas, x: number, y: number): string | null {
     virgen: `${l.nombre}: tierra libre y tranquila. Puedes fundar aquí una colonia.`,
   };
   const pu = l.pueblo ? ` Hay ${PUEBLOS[l.pueblo].texto}` : '';
-  return `${txt[l.tipo]}${pu}${l.tipo !== 'virgen' || l.pueblo ? ` Peligro: ${t} de 5.` : ''}`;
+  return `${txt[l.tipo]}${pu}${l.tipo !== 'virgen' || l.pueblo ? ` Peligro: ${t} de 4.` : ''}`;
 }
 
 // ---------------- Saberes (se guardan con la economía: los usan los árboles) ----------------
