@@ -9702,7 +9702,8 @@ function actualizar(dt: number) {
   if (k.has('KeyD') || k.has('ArrowRight')) dx += 1;
   const correr = k.has('ShiftLeft') || k.has('ShiftRight');
   [dx, dy] = giro3D(dx, dy); const [jx, jy] = giro3D(joy.x, joy.y);
-  if (estado.modo === 'rey') { dashT = Math.max(0, dashT - dt); dashCd = Math.max(0, dashCd - dt); invulT = Math.max(0, invulT - dt); guardiaRotaT = Math.max(0, guardiaRotaT - dt); }
+  if (estado.modo === 'rey') { dashT = Math.max(0, dashT - dt); dashCd = Math.max(0, dashCd - dt); guardiaRotaT = Math.max(0, guardiaRotaT - dt); }
+  invulT = Math.max(0, invulT - dt); // también desde el aire: si no, no se acababa nunca
   // sin castillo no hay Rey: solo se mira el mundo con la cámara libre
   if (!estado.ciudad && estado.modo !== 'aerea') { estado.modo = 'aerea'; actualizarBotones(); }
 
@@ -14064,7 +14065,7 @@ function actualizarCombate(dt: number) {
       if (final === 'recupera') { // en el tutorial y en Tranquilo no se pierde la partida
         if (c) Object.assign(estado.rey, frenteCastillo(c, 2.6));
         if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
-        avisar(!DIFI().fin ? 'El Rey ha caído y se recupera en su castillo.' : `El Rey ha caído y se recupera en su castillo. Solo pasa en el tutorial: después, si muere sin esposa ni hijos, se acaba la partida. Podrá casarse con ${PB.VECINOS_BODA} vecinos.`, 'mal');
+        avisar(!DIFI().fin ? `El Rey ha caído: se recupera en su castillo y sale en ${Math.ceil(estado.mil.rey.muerto)} segundos.` : `El Rey ha caído: se recupera en su castillo y sale en ${Math.ceil(estado.mil.rey.muerto)} segundos. Solo pasa en el tutorial: después, si muere sin esposa ni hijos, se acaba la partida. Podrá casarse con ${PB.VECINOS_BODA} vecinos.`, 'mal');
         continue; // lo demás que haya pasado en este instante también cuenta
       }
       if (final === 'fin') {
@@ -14077,9 +14078,13 @@ function actualizarCombate(dt: number) {
       estado.pueblo.alientoT = undefined; // el nuevo Rey tiene su propio último aliento
       { const madre = cons.find((q) => q.reina && q.luto <= 0) ?? cons.find((q) => q.luto <= 0) ?? cons[0];
         const { hijo: hered, regencia } = SV.sucesor(cons, estado.hijos); if (hered) { estado.hijos.lista = estado.hijos.lista.filter((h) => h !== hered); firmaHarem = ''; } // reina el mayor de tus hijos crecidos sin destino
-        const nuevo = H.heredar(estado.reino, regencia ? undefined : hered?.nombre);
+        const difunto = H.nombreRey(estado.reino.linaje), nuevo = H.heredar(estado.reino, regencia ? undefined : hered?.nombre);
         FAM.reyMuere(estado.emerg.fam, datosReal().nombre, Math.random, regencia ? undefined : hered?.id); // v0.99.239: el difunto y su hijo, en el árbol
-        if (regencia) avisar(`👑 El Rey ha caído. La sangre de ${hered!.nombre} salva la dinastía: ${nuevo} toma la corona en su nombre.`, 'mal');
+        // v0.99.494 (H010): el relevo, a pantalla completa y con el juego parado; al cerrarla el Rey nuevo ya está en pie, y unos segundos nadie le hiere (antes: invisible y sin explicación)
+        estado.mil.rey.muerto = Math.min(estado.mil.rey.muerto, 0.4); invulT = Math.max(invulT, 8);
+        const vio = cartaEscena('esc_funeral', `${difunto} ha caído`, `¡Larga vida a ${nuevo}!`, `${regencia ? `La sangre de ${hered!.nombre} salva la dinastía: ${nuevo.split(' de ')[0]} toma la corona en su nombre.` : `Su hijo${hered || madre ? `, nacido de ${hered?.madreNombre ?? madre!.nombre},` : ''} toma la corona.`} Conserva casi toda la experiencia de su padre. Empieza en la puerta de tu castillo.`);
+        if (vio) A.sonar('objetivo', 0.6);
+        else if (regencia) avisar(`👑 El Rey ha caído. La sangre de ${hered!.nombre} salva la dinastía: ${nuevo} toma la corona en su nombre.`, 'mal');
         else avisar(`👑 El Rey ha caído en combate. Su hijo, ${nuevo}${hered || madre ? `, hijo de ${hered?.madreNombre ?? madre!.nombre}` : ''}, toma la corona.`, 'mal'); // v0.99.238: renaces como tu hijo
         JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo.split(" de ")[0]}!`, '#ffe070', true); }
       aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117
@@ -14633,13 +14638,17 @@ function abrirCeldaArcana() {
   A.sonar('victoria', 0.8); firmaPanel = '';
   cartaArcana('Imperio topo · la Ciudadela ha caído', 'Una princesa en la celda más honda', PAR.TEXTO_LIBERADA, 'Ve al Pabellón de las Princesas para conocer sus caprichos.');
 }
+/** v0.99.494 (H011): escenas que esperan a que acabe la pelea o se cierre la ventana abierta, para no perderlas */
+const escenasEspera: (() => void)[] = [];
+const hayVentana = () => !!document.querySelector('.dlg:not([hidden]), #carta-his');
+function tickEscenas() { if (escenasEspera.length && !enCueva && !enPeligro() && !hayVentana()) escenasEspera.shift()!(); }
 /** v0.99.423: carta con una escena ilustrada grande (era nueva, bodas, nacimientos…). Si no hay dibujo, no sale nada. */
-function cartaEscena(n: string, sub: string, titulo: string, texto: string, pelo?: string) {
-  const h = htmlEscena(n); if (!h || document.getElementById('carta-esc')) return;
+function cartaEscena(n: string, sub: string, titulo: string, texto: string, pelo?: string): boolean {
+  const h = htmlEscena(n); if (!h || document.getElementById('carta-esc')) return false;
   const d = document.createElement('div'); d.id = 'carta-esc'; d.className = 'dlg cine';
   d.innerHTML = htmlCine(h, `<div class="cine-cuerpo"><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2><p>${esc(texto)}</p><div class="bot"><button class="primario" data-test="carta-esc-ok">Continuar</button></div></div>`);
   if (pelo) d.querySelector('canvas')!.dataset.pelo = pelo; // v0.99.467: la novia, con su color de pelo
-  document.body.append(d); encajarCine(d.querySelector('canvas')!); d.querySelector('button')!.onclick = () => d.remove(); d.querySelector('button')!.focus();
+  document.body.append(d); encajarCine(d.querySelector('canvas')!); d.querySelector('button')!.onclick = () => d.remove(); d.querySelector('button')!.focus(); return true;
 }
 function cartaArcana(sub: string, titulo: string, texto: string, obj: string) {
   const div = document.createElement('div'); div.id = 'carta-his'; div.className = 'cine';
@@ -20859,7 +20868,7 @@ function vidaSocial(dt: number) {
         const k = estado.emerg.his;
         aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
         tickAsaltoHistoria(); // v0.99.119
-        tickRival(paso); // v0.99.369
+        tickRival(paso); tickEscenas(); // v0.99.369
         { // v0.99.122: esposas de la corte
           const co = estado.emerg.cor, rc = CRT.tick(co, ctxCorte(), paso);
           if (rc.boda) {
@@ -20868,6 +20877,7 @@ function vidaSocial(dt: number) {
             estado.eco.rec.oro += rc.dote;
             avisar(`💍 El Rey se casa con ${rc.boda.nombre}, ${d.titulo}${rc.dote ? `. Dote: +${rc.dote} oro` : ''}. ${co.reina === rc.boda.origen ? 'Es tu Reina.' : 'Es consorte (un tercio de su bono).'}`, 'bien');
             A.sonar('victoria'); JG.confeti(estado.rey.x, estado.rey.y - 2, 60); firmaImperios = ''; guardar();
+            const bd = rc.boda, reina = co.reina === bd.origen; escenasEspera.push(() => cartaEscena('esc_boda', 'Boda real', `${bd.nombre}, ${d.titulo}`, `Las campanas suenan por toda la ciudad${reina ? ' y el pueblo saluda a su nueva Reina' : ''}. Si el Rey cae, un hijo suyo llevará la corona.`)); // H011
           }
           { const habiaLuto = Object.keys(k.luto ?? {}).length > 0, nr = HR.revisar(k, co, RLJ.ahora() / 1000); if (nr && habiaLuto) { avisar(`👑 ${nr.nombre} vuelve a ser la Reina.`, 'bien'); firmaImperios = ''; firmaHarem = ''; } } // v0.99.136 (y sólo hay una Reina)
           if (co.esposas.length) {
