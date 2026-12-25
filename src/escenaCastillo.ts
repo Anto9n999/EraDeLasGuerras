@@ -251,8 +251,9 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   }
   function tocarDeco(ev: MouseEvent) {
     const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * (cv.width / r.width), py = (ev.clientY - r.top) * (cv.height / r.height);
-    const tx = Math.floor((px + camUlt.cxm) / camUlt.T), ty = Math.floor((py + camUlt.cym) / camUlt.T);
-    const hay = cx.deco?.piezas().some((q) => q.x === tx && q.y === ty);
+    const tx = Math.floor((px + camUlt.cxm) / camUlt.T), en = (y: number) => cx.deco?.piezas().some((q) => q.x === tx && q.y === y);
+    let ty = Math.floor((py + camUlt.cym) / camUlt.T); if (girando && !en(ty) && en(ty + 1)) ty++; // las piezas altas se tocan por arriba, no solo por los pies
+    const hay = en(ty);
     const no = girando ? (hay ? cx.deco?.girar?.(tx, ty) ?? null : 'Ahí no hay nada que girar.') : hay ? cx.deco?.quitar?.(tx, ty) ?? null : selMueble ? cx.deco?.poner?.(selMueble, tx, ty) ?? null : 'Elige primero un mueble de la barra.';
     if (no) { dice(no); cx.sonar('derrota', 0.25); } else cx.sonar(hay ? 'clic' : 'construir', 0.4);
     pintarBarra();
