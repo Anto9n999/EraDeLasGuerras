@@ -1,0 +1,27 @@
+// v0.99.470 (regla del usuario, 25-12-2026): SI EL REY MUERE SIN ESPOSA NI HIJOS, SE ACABA LA PARTIDA. Sin plazos de gracia.
+// Como al principio no hay respaldo, el comienzo es más blando y hay un último aliento para huir; y después de heredar, el nuevo Rey
+// vuelve a estar solo mientras la Reina guarda luto, así que siempre merece la pena sobrevivir. Lógica pura (sin DOM).
+import { esBebe, heredero, type EstadoHijos, type Hijo } from './hijos';
+
+/** ¿Quién seguiría la dinastía? Una esposa que no esté de luto o cualquier hijo, aunque sea un bebé. */
+export const hayRespaldo = (consortes: readonly { luto: number }[], hijos: EstadoHijos) => consortes.some((c) => c.luto <= 0) || hijos.lista.length > 0;
+/** El hijo que salva la corona: el mayor sin destino; si no hay y tampoco hay esposa libre, cualquiera (reina por él un regente). */
+export function sucesor(consortes: readonly { luto: number }[], hijos: EstadoHijos): { hijo: Hijo | null; regencia: boolean } {
+  const h = heredero(hijos); if (h) return { hijo: h, regencia: false };
+  if (consortes.some((c) => c.luto <= 0)) return { hijo: null, regencia: false };
+  const l = hijos.lista, otro = l.find((x) => !x.mujer && !esBebe(x)) ?? l.find((x) => !esBebe(x)) ?? l[0] ?? null;
+  return { hijo: otro, regencia: !!otro };
+}
+export type Final = 'hereda' | 'fin' | 'recupera';
+/** Qué pasa al morir. Solo se recupera sin más en el tutorial y en la dificultad que promete que la partida nunca se acaba. */
+export const alMorir = (respaldo: boolean, conFin: boolean, tutorial: boolean): Final => (respaldo ? 'hereda' : tutorial || !conFin ? 'recupera' : 'fin');
+
+/** Con pocos vecinos y sin respaldo, al Rey le hacen la mitad de daño; sube poco a poco hasta el daño entero. `popMax`: récord de vecinos (perder gente no lo ablanda). */
+export const POP_BLANDO = 20, POP_ENTERO = 60, DANO_INICIAL = 0.5;
+export const multDano = (popMax: number, respaldo: boolean) => (respaldo ? 1 : Math.min(1, DANO_INICIAL + (1 - DANO_INICIAL) * Math.max(0, (popMax - POP_BLANDO) / (POP_ENTERO - POP_BLANDO))));
+
+/** Último aliento: sin respaldo, el golpe mortal lo deja en pie con un cuarto de la vida. Una vez cada diez minutos de reinado. */
+export const ALIENTO_CADA = 600, ALIENTO_VIDA = 0.25, ALIENTO_INVUL = 2.5;
+export const hayAliento = (reloj: number, ultimo: number | undefined, respaldo: boolean) => !respaldo && (ultimo === undefined || reloj - ultimo >= ALIENTO_CADA);
+/** Por debajo de esta parte de la vida, sin respaldo, se avisa de lo que se juega. */
+export const VIDA_AVISO = 0.4;
