@@ -407,11 +407,16 @@ function conVis(c: HTMLCanvasElement): HTMLCanvasElement {
   const w = c.width, h = c.height, d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; }
   return x1 > x0 ? marcarVis(c, [(x1 - x0 + 1) / 2, (h - y0) / 2]) : c;
 }
+/** los que no pisan el suelo: aire por debajo, para que se vean volando */
+const VUELAN: Partial<Record<string, number>> = { medusa_flotante: 6, medusa_celeste: 6, tiburon_de_casco: 6, hada_de_las_setas: 5, llama_fatua: 4, chispa_de_aurora: 4 };
+function enAlto(c: HTMLCanvasElement, n: number): HTMLCanvasElement { if (!n) return c; const o = document.createElement('canvas'); o.width = c.width; o.height = c.height + n * 2; o.getContext('2d')!.drawImage(c, 0, 0); return marcar(o, 2); }
 const hechas: Record<string, HTMLCanvasElement[]> = {};
+/** Estos dibujos llevan más detalle que los de antes: se encogen para que cada criatura ocupe en el mundo lo mismo que ocupaba. */
+export const ESCALA_CUEVA = 0.82;
 /** los dos pasos de una criatura por su id (lienzo vacío si no existe) */
 export function fotogramasCriatura(id: string): HTMLCanvasElement[] {
   if (hechas[id]) return hechas[id]; const c = CRIATURAS[id];
   if (!c) { const v = document.createElement('canvas'); v.width = v.height = 32; return (hechas[id] = [v, v]); }
-  const f = (RECETAS[id] ?? POR_FORMA[c.forma])(c.color); return (hechas[id] = [conVis(f(0)), conVis(f(1))]);
+  const f = (RECETAS[id] ?? POR_FORMA[c.forma])(c.color), n = VUELAN[id] ?? (c.forma === 'murcielago' ? 9 : 0); return (hechas[id] = [conVis(enAlto(f(0), n)), conVis(enAlto(f(1), n))]);
 }
 export const spriteCriatura = (id: string) => fotogramasCriatura(id)[0];

@@ -281,7 +281,7 @@ import * as CU from './juego/cuevas';
 import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
-import { spriteCriatura } from './render/criaturasCueva';
+import { ESCALA_CUEVA, fotogramasCriatura } from './render/criaturasCuevaHD';
 import * as MZV from './mazmorraViva'; import * as ICA from './juego/interiorCastillo'; // v0.99.410: las mazmorras y las cuevas son sitios de verdad
 import * as SAL from './juego/salto';
 import * as M3 from './juego/mazmorra3d';
@@ -301,7 +301,7 @@ import { DAMA_H, spriteDama, spriteFicha } from './render/acompanante';
 import * as ANM from './render/animar';
 import * as SAB from './juego/arbolSaber';
 import { abrirTablero } from './render/tableroSaber';
-import { an as anS, al as alS, anV, alV, foto as fotoFig, fotoEnCaja, hereda, asientoDe, densidad, fino as finoHD } from './render/hd';
+import { an as anS, al as alS, anV, alV, foto as fotoFig, fotoEnCaja, hereda, asientoDe, densidad } from './render/hd';
 import { figuraClan } from './render/figuras/indice';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
@@ -17865,7 +17865,7 @@ function entrarLugar(l: M3.Lugar, salir: (r: MZV.Resultado) => void, reliquia?: 
   const m = estado.mil, r = estado.rey, o = { x: r.x, y: r.y }; if (m.rey.muerto > 0 || m.captura || MZV.dentro()) return;
   if (m.navegando) return avisar('Baja primero del barco.');
   minando = null; lance = null; colocando = null; A.sonar('puerta', 0.8);
-  for (const b of l.bichos) { const c = CU.CRIATURAS[b.tipo], k = (M3.PREFIJO + b.tipo) as TipoU; if (!spriteU[k]) { const f = finoHD(spriteCriatura(b.tipo), M3.tamano(c) > 1.3 ? 2 : 1); spriteU[k] = [f, f]; } ESCALA_BESTIA[k] = M3.tamano(c); }
+  for (const b of l.bichos) { const c = CU.CRIATURAS[b.tipo], k = (M3.PREFIJO + b.tipo) as TipoU; spriteU[k] ??= fotogramasCriatura(b.tipo); ESCALA_BESTIA[k] = M3.tamano(c) * ESCALA_CUEVA; }
   const van = l.clase === 'castillo' ? [] : m.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && !C.DEFU[u.tipo].vuela && !ARD.esBarco(u.tipo) && (ESCALA_BESTIA[u.tipo] ?? 1) < 2.3 && Math.hypot(u.x - o.x, u.y - o.y) < 8);
   estado.modo = 'rey'; actualizarBotones();
   const heridas = (n: number) => { if (invulT > 0 || trucos.dios) return; m.rey.vida -= n; reyHerido = 0.25; JG.sacudir(0.15); JG.flotar(r.x, r.y - 1.8, `-${Math.round(n)}`, '#ff8a7a'); };

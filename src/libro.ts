@@ -7,7 +7,7 @@ import { spriteP } from './render/flora';
 import { spriteU, spriteB } from './render/unidades';
 import { foto } from './render/hd';
 import { spriteEd } from './render/edificios';
-import { spriteCriatura } from './render/criaturasCueva';
+import { spriteCriatura } from './render/criaturasCuevaHD';
 import * as MI from './juego/minerales';
 import { urlObjeto } from './render/objetos/indice';
 import * as IM from './juego/imperios';
