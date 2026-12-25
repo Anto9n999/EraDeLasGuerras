@@ -196,3 +196,11 @@ describe('repaso de contenidos: nada pide algo que no existe', () => {
     for (const h of Object.values(SAB.NODO_S)) if (h.id.startsWith('ed:') && !esEd(h.ref as string)) mal(`Saber: ${h.id}`);
   }));
 });
+
+describe('código atrapado en un comentario', () => {
+  it('E110: ninguna instrucción se queda detrás de // al juntar líneas (así dejó de robar la horda)', () => {
+    const todo = import.meta.glob(['../**/*.ts', '!../**/*.test.ts'], { eager: true, query: '?raw', import: 'default' }) as Record<string, string>, mal: string[] = [];
+    for (const [f, t] of Object.entries(todo)) t.split('\n').forEach((l, i) => { if (/[^:]\/\/ .*\b(for|if|while|const|let|return)\b.*[=(].*;\s*$/.test(l)) mal.push(`${f}:${i + 1}`); });
+    expect(Object.keys(todo).length).toBeGreaterThan(100); expect(mal).toEqual([]);
+  });
+});
