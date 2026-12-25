@@ -594,3 +594,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.486: En plena pelea del Rey solo salen los avisos malos o urgentes: los demás esperan a que acabe; el rótulo «En la mano» ya no queda tapado en pantallas medianas
 - v0.99.487: Las 165 criaturas de cuevas y mazmorras, redibujadas al doble de resolución, con volumen y andando: cada una se parece a lo que es (esqueletos, piratas, gólems, medusas, pulpos, dragones) y los jefes imponen
 - v0.99.488: Mazmorras de nivel 1 a 3 más suaves; el botón de la acción (picar, entrar, abrir) ya no tapa al Rey y dice de antemano qué pico falta
+- v0.99.489: En las cuevas el Rey pica las vetas con el pico en la mano (antes, con la espada) y también vale el clic con el pico, no solo la tecla E
