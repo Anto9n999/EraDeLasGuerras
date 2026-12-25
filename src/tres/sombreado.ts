@@ -4,10 +4,11 @@ import { ALTO_MAR, CALMA, ENTERO, GLSL_OLAS } from './oleaje';
 export const RAD = Math.PI / 180, R2 = Math.SQRT2, ZF = 0.751; // ZF: las alturas se acortan un poco, para que las casas no parezcan torres
 export const COMUN = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
-uniform sampler2DArray atlas; uniform vec3 R,U,V,foco; uniform vec2 med; uniform mat3 giro; uniform vec3 pos; uniform float t,grupo,fz;
+uniform sampler2DArray atlas; uniform sampler2D tabla; uniform vec3 R,U,V,foco; uniform vec2 med; uniform mat3 giro; uniform vec3 pos; uniform float t,grupo,fz;
 uniform vec3 sR,sU,S,dC,cS; uniform vec2 sM; uniform int modo;
 const float Q=32.,ZF=${ZF},FON=8000.;
-vec4 dibujo(ivec2 p){return texelFetch(atlas,ivec3(p.x,p.y&2047,p.y>>11),0);}
+// cada punto del atlas es un número de color dentro de la tabla de su bloque de 512x512 (paleta y tono)
+vec4 dibujo(ivec2 p){return texelFetch(tabla,ivec2(int(texelFetch(atlas,ivec3(p.x,p.y&2047,p.y>>11),0).r*255.+.5),(p.y>>9)*8+(p.x>>9)),0);}
 vec3 esc3(vec3 p){return vec3(p.xy,p.z*ZF);}
 vec4 vista(vec3 e){vec3 d=e-foco;return vec4(dot(d,R)/med.x,dot(d,U)/med.y,-dot(d,V)/FON,1.);}
 vec4 sombra(vec3 p,vec3 c,float m){vec3 d=p-c;return vec4(dot(d,sR)/m,dot(d,sU)/m,-dot(d,S)/FON,1.);}

@@ -633,3 +633,7 @@ body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .cont
 @media (max-height: 520px) and (min-width: 780px) { #ci-top .ci-vel button, #ci-top #ci-der .ci-vel button { width: 38px; } }
 .eqr-mun > div:not(.eqr-figura) { grid-template-columns: 72px !important; } .eqr-mun .eqr-hueco { width: 72px; min-width: 0; padding: 0; } .eqr-hueco small { white-space: nowrap; } /* las casillas medían 96 en un hueco de 72 y las de la derecha pisaban el marco */
 @media (max-height: 520px) and (min-width: 721px) { #dlg-mochila .apt { padding-left: 2px; padding-right: 0; gap: 3px; } #dlg-mochila .apt b { letter-spacing: -.2px; } }
+/* v0.99.466: en pantallas medianas «Avisos (10)» quedaba debajo del botón de plegar */
+body.ci #guia > .cab > .bal-av { flex: none; white-space: nowrap; }
+@media (min-width: 761px) and (min-height: 521px) { body.ci #guia > .cab > .bal-av:not(#x) { width: auto; height: auto; } }
+@media (min-width: 761px) and (max-width: 1250px) and (min-height: 521px) { body.ci #lado-izq { width: 262px; } body.ci #guia > .cab { gap: 5px; } }

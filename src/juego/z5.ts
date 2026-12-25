@@ -141,6 +141,8 @@ export function fabricarAmuleto(z: EstadoZ5, id: string, oro: number): string | 
   if (oro < c.oro) return 'Falta oro.';
   z.minerales[id] -= c.mineral; z.amuletos.push(id); return null;
 }
+/** E096: quitarse un amuleto para poner otro mejor (se rompe: el mineral no vuelve) */
+export function quitarAmuleto(z: EstadoZ5, id: string): boolean { const i = z.amuletos.indexOf(id); if (i < 0) return false; z.amuletos.splice(i, 1); return true; }
 /** Suma de bonos de los amuletos puestos, por estadística (fracción: 0.04 = +4%). */
 export function bonoAmuletos(z: EstadoZ5): Record<Estadistica, number> {
   const o = Object.fromEntries(ESTADISTICAS.map((s) => [s, 0])) as Record<Estadistica, number>;

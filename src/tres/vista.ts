@@ -78,7 +78,7 @@ export const partesDe = (tipo: string, era: number, id: number, nivel = 1): Part
 /** altura del suelo de la plataforma de secuoya (h_plataforma_secuoya): lo que se construye encima sube eso */
 const SOBRE_PLATAFORMA = 61;
 export async function crearVista(lienzo: HTMLCanvasElement) {
-  const motor: Motor = await crearMotor(lienzo, './mundo3d.bin'), hechos = new Map<string, { t: Trozo; f: string; cx: number; cy: number }>(), sucios = new Set<string>(), datos = new Uint16Array(256 * 256 * 4), tesela = new Uint16Array(16 * 16 * 4), nieb = new Uint8Array(256);
+  const motor: Motor = await crearMotor(lienzo, './mundo3d.bin?f=2' /* súbele el número si cambia el formato: así no se usa uno viejo guardado por el navegador */), hechos = new Map<string, { t: Trozo; f: string; cx: number; cy: number }>(), sucios = new Set<string>(), datos = new Uint16Array(256 * 256 * 4), tesela = new Uint16Array(16 * 16 * 4), nieb = new Uint8Array(256);
   const ocupado = new Map<string, number>(); let planta = '', O: [number, number] = [1e9, 1e9], estacion = '', subidos = new Set<number>(), marcas = new Map<number, number>(), zSuave = 0;
   MP.alCambiar.f = (x, y) => { for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) sucios.add(Math.floor((x + a) / LADO) + ',' + Math.floor((y + b) / LADO)); for (const a of [-2, 2]) for (const b of [-2, 2]) puesta[hueco(Math.floor((x + a) / LADO), Math.floor((y + b) / LADO))] = -1; };
   // el mapa del suelo que lee la tarjeta va por teselas de 16x16 casillas, cada una siempre en el mismo hueco: al moverse solo se rellenan las nuevas
