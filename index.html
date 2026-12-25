@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <!-- móviles pequeños tumbados (740x360, 667x375): se dibuja a 780 de ancho y el navegador lo ajusta; por debajo se mezclaban las reglas de vertical y de tumbado y la barra tapaba los mandos del Rey -->
-  <script>(function () { var v = document.querySelector('meta[name=viewport]'), n = v.content, t = matchMedia('(orientation: landscape)'); function p() { var c = t.matches && Math.max(screen.width, screen.height) < 780 ? 'width=780, user-scalable=no, viewport-fit=cover' : n; if (v.content !== c) v.content = c; } p(); if (t.addEventListener) t.addEventListener('change', p); })();</script>
+  <script>(function () { var v = document.querySelector('meta[name=viewport]'), n = v.content, t = matchMedia('(orientation: landscape)'); function p() { var c = t.matches && Math.max(screen.width, screen.height) < 780 ? 'width=780, user-scalable=no, viewport-fit=cover' : n; if (v.content !== c) v.content = c; } p(); if (t.addEventListener) t.addEventListener('change', p); addEventListener('resize', p); })();</script>
   <meta name="theme-color" content="#f6f1e4" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
