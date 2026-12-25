@@ -228,6 +228,7 @@ const musica = new (class {
   }
   lista(): readonly string[] {
     if (this.escena) return MU.deEscena(this.escena);
+    if (this.jefe) return MU.JEFE;
     if (this.modo === 'batalla') return MU.BATALLA;
     if (this.momento === 'fiesta' && this.ctx === 'ciudad') return MU.FIESTA;
     if (this.ctx === 'mar') return MU.MAR;
@@ -243,7 +244,7 @@ const musica = new (class {
     el.loop = !!this.escena;
     el.volume = 0;
     el.addEventListener('playing', () => { this.fallos = 0; });
-    el.addEventListener('ended', () => { if (el !== this.el) return; this.el = null; this.silencio = MU.descanso(this.modo === 'batalla'); });
+    el.addEventListener('ended', () => { if (el !== this.el) return; this.el = null; this.silencio = this.jefe ? 2 : MU.descanso(this.modo === 'batalla'); });
     el.addEventListener('error', () => { if (el !== this.el) return; this.el = null; this.silencio = ++this.fallos > 6 ? 600 : 2; }); // un formato que el navegador no sabe leer: a la siguiente
     void el.play().catch(() => { /* bloqueado hasta un gesto */ });
     this.el = el;
@@ -263,6 +264,9 @@ const musica = new (class {
     this.modo = m;
     this.cambiar(m === 'batalla' ? 1.5 : 20); // tras el combate, un buen rato de calma
   }
+  /** hay un jefe delante: su canción manda; al caer, vuelve la de combate o un rato de calma */
+  jefe = false;
+  ponerJefe(si: boolean) { if (si === this.jefe) return; this.jefe = si; this.cambiar(si ? 0.6 : this.modo === 'batalla' ? 3 : 20); }
   aplicarVolumen() {
     if (opciones.musica <= 0) { this.el?.pause(); this.saliendo?.pause(); this.el = this.saliendo = null; return; }
     const el = this.el; if (!el) { if (this.activa && this.silencio <= 0) this.tocar(); return; }
@@ -298,6 +302,7 @@ export function tocarPieza(n: string, alAcabar: () => void, alFallar: () => void
 /** para las pruebas: qué suena ahora */
 export const estadoMusica = () => musica.estado();
 
+export const musicaJefe = (si: boolean) => musica.ponerJefe(si);
 export const musicaBatalla = (si: boolean) => musica.cambiarModo(si ? 'batalla' : 'calma');
 /** v0.99.128: música propia de una escena (p. ej. «corte.mp3» dentro de un castillo); null para volver a la normal. */
 export const musicaEscena = (n: string | null) => musica.ponerEscena(n);

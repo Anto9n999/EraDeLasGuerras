@@ -10,7 +10,9 @@ export const CALMA_ERA: string[][] = [
 /** de noche, lo más suave: arpa y viento */
 export const NOCHE = ['cancion-nana.mp3', 'cancion-hielo.mp3', 'era-nana.mp3', 'era-estrellas.mp3', 'era-faroles.mp3', 'calma-nomeolvides.mp3', 'calma-margarita.mp3', 'calma-arpa-sola.mp3'];
 /** En combate, en el mar y en las fiestas se turnan las piezas ajenas y las canciones propias (scripts/musica/canciones). */
-export const BATALLA = ['cancion-jefe.mp3', 'cancion-marcha.mp3', 'cancion-horda.mp3', 'batalla.mp3'];
+/** con un jefe delante, solo esta */
+export const JEFE = ['cancion-jefe.mp3'];
+export const BATALLA = ['cancion-marcha.mp3', 'cancion-horda.mp3', 'batalla.mp3'];
 export const MAR = ['cancion-puerto.mp3', 'mar.mp3'];
 export const FIESTA = ['cancion-amor.mp3', 'cancion-juglar.mp3', 'cancion-boda.mp3', 'fiesta.mp3', 'cancion-taberna.mp3'];
 /** Escenas que tienen más de una pieza: se elige una al entrar. */
@@ -42,7 +44,7 @@ export const FUERTE: Record<string, number> = {
   'calma-arpa.mp3': -21.5, 'calma-nomeolvides.mp3': -20.1, 'calma-pueblo.mp3': -20.1,
 };
 /** por cuánto se multiplica cada archivo para que todos suenen igual (las de combate, algo por debajo) */
-export const ganancia = (n: string) => 10 ** (((BATALLA.includes(n) ? -23 : -21) - (FUERTE[n] ?? -20)) / 20);
+export const ganancia = (n: string) => 10 ** (((BATALLA.includes(n) || JEFE.includes(n) ? -23 : -21) - (FUERTE[n] ?? -20)) / 20);
 /** la siguiente pieza: ninguna de las últimas que han sonado */
 export function elegir(lista: readonly string[], ultimas: readonly string[], azar = Math.random()): string {
   const evita = new Set(ultimas.slice(-Math.min(3, lista.length - 1))), l = lista.filter((n) => !evita.has(n));
@@ -68,7 +70,7 @@ export const SALA: { grupo: string; piezas: Pieza[] }[] = [
     pz('cancion-explora.mp3', 'Ultra montes (Más allá de los montes)', 'Era 3 e historias'),
     pz('cancion-amor.mp3', 'Hortus noster (Nuestro jardín)', 'Eras 3 y 4, fiestas y ceremonias'),
     pz('cancion-nana.mp3', 'Dormi, regnum (Duerme, reino)', 'De noche'),
-    pz('cancion-jefe.mp3', 'Solus stabo (Estaré en pie, solo)', 'En combate'),
+    pz('cancion-jefe.mp3', 'Solus stabo (Estaré en pie, solo)', 'Contra un jefe'),
     pz('cancion-vapor.mp3', 'Urbs surgit (La ciudad se levanta)', 'Era 4 e historias'),
   ] },
   { grupo: 'Nuevas, hechas para el juego', piezas: [

@@ -837,6 +837,14 @@ function compartirJefes(dt: number) {
     if (LY.avisarVidaJefe(vidaJefeAvisada.get(u.campamento), frac)) { vidaJefeAvisada.set(u.campamento, frac); red.enviar({ tipo: 'jefe-vida', texto: '', datos: [u.campamento, frac] }); }
   }
 }
+/** v0.99.475: con un jefe cerca del Rey suena su canción; se calla cuando lleva 6 segundos lejos o muerto. */
+let mirarJefeT = 0, sinJefeT = 99;
+function mirarJefe(dt: number) {
+  sinJefeT += dt; if ((mirarJefeT -= dt) > 0) return; mirarJefeT = 0.5;
+  const r = estado.rey, d = sinJefeT < 6 ? 38 : 24;
+  if (estado.mil.rey.muerto <= 0 && estado.mil.unidades.some((u) => u.vida > 0 && Math.abs(u.x - r.x) < d && Math.abs(u.y - r.y) < d && C.esJefeU(u) && C.hostiles('rey', u))) sinJefeT = 0;
+  A.musicaJefe(sinJefeT < 6);
+}
 /** v0.26: los árboles talados se comparten con los demás reyes conectados. */
 function avisarTala(x: number, y: number) { if (red.enLinea) red.enviar({ tipo: 'tala', texto: '', datos: [x, y] }); }
 // ---------------- v0.26: día y noche, estaciones y clima ----------------
@@ -13807,7 +13815,7 @@ function actualizarCombate(dt: number) {
     if (!saqueoJ && estado.ciudad) { const c = estado.ciudad; JG.confeti(c.x, c.y - 2, 70); JG.flotar(c.x, c.y - 3, '¡HORDA REPELIDA!', '#ffe680', true); JG.sacudir(0.3); A.tintineo('subir'); }
     A.musicaBatalla(false);
   }
-  compartirJefes(dt);
+  compartirJefes(dt); mirarJefe(dt);
   for (const s of sucesos) {
     if (s.tipo === 'rechazada' && finDicho) { s.texto = ''; if (!estado.cronica.racha) continue; } // si hubo saqueo, ni «rechazada» ni música de victoria
     if (s.tipo === 'aviso' && s.bajas) estado.emerg.sit.caidos += s.bajas; // v0.99.102: bajas propias (monumento)
