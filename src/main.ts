@@ -7704,7 +7704,7 @@ function revisarPiezasUI(dt: number) {
   if (yaMismo.length) nv = yaMismo; else if (nv.length && ya - ultPieza > 12000 && !document.querySelector('#carta-hito:not(.fuera)')) { nv = nv.slice(0, 1); ultPieza = ya; } else nv = [];
   if (!nv.length) return;
   for (const i of nv) { estado.desbloqueado[i] = 1; nuevoHasta[i] = RLJ.ahora() + 45000; if (!DB.AL_FUNDAR.includes(i) && i !== 'minimapa' && i !== 'guia_mina') avisar(`🔓 Nuevo: ${DB.PIEZAS[i].icono} ${DB.PIEZAS[i].nombre} — ${DB.PIEZAS[i].pista}`, 'bien'); }
-  if (nv.length) A.sonar('terminado', 0.6);
+  if (nv.length) A.sonar('terminado', 0.25);
   actualizarBotones(); guardar();
 }
 function actualizarBotones() {

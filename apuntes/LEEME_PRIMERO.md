@@ -307,7 +307,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.466: Más rápido y más firme: las ciudades enemigas y las sombras se dibujan con la mitad de esfuerzo y menos memoria; las hordas vuelven a robar al llegar al castillo; recargar la página ya no pierde cofres ni botín de mazmorra ni obliga a repetir un asalto de historia; vencer a un jefe cuenta como victoria; repaso automático de todos los premios, historias y sagas; móvil repasado botón por botón (pantallas pequeñas tumbadas, cuevas, equipo del Rey y ajustes); desplegables y recuadro de cuevas en crema
 - v0.99.467: Las princesas del norte se casan con su propio color de pelo en la escena de la boda, y la pantalla se reajusta sola en móviles plegables
 - v0.99.468: Los encargos de las princesas del norte ya se pueden acabar siempre: su jardín y su guarida salen en tierra firme aunque alrededor sea mar; en móvil de pie, el número del aguante ya no lo corta el borde
 - v0.99.469: Colarse disfrazado en una plaza mientras sigues otra aventura ya no rompe el dibujo; la cita con Aelira dice quién estorba; nombres de armas y textos corregidos; todas las bodas del norte, Aelira y los catorce finales, jugados
@@ -319,3 +318,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.475: Ocho canciones propias más: cosecha, cuento del bardo, juglar, exploración, vapor, jefe, nana y cortejo. Con un jefe cerca suena su canción. Todas en la zona de música.
 - v0.99.476: Castillo de la Zona 1 mas facil de colocar: se corrige la zona verde pintada a trozos, si tocas en rojo se pone en el hueco bueno mas cercano y ya se puede fundar en montana llana, manglar y cienaga. Las partidas nuevas empiezan siempre en primavera. Barra del Rey en PC: arma, hacha y pico a la vista, el boton de accion dice Atacar, Talar o Picar, y con herramienta el escudo va a la espalda. La muralla del cuartel cierra todo el recinto.
 - v0.99.477: Recursos: al lado de cada uno se ve lo que cabe en total (castillo y todos los almacenes), por ejemplo 23/50, con una barra que se llena y se pone naranja al llegar al tope. El oro no tiene tope.
+- v0.99.478: La montura tiene vida, aguante, curación (comida) y ataque propios (X); todos los animales y las bestias agotadas se pueden matar y los disparos les dan; animales y hoguera mucho menos ruidosos; soldados con controlador propio que no atacan por su cuenta explorando; puertas y muebles del castillo que se giran
