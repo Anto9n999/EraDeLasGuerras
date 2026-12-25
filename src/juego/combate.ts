@@ -437,11 +437,14 @@ export interface Unidad {
   arma?: string;
 }
 export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean; /** solo para pintarlo (src/efectos): quién dispara y a qué altura sale */ de?: string; h?: number }
+/** v0.99.494: por dónde viene la próxima horda y quién la manda, decidido al avisar */
+export interface PrepHorda { oleada: number; x: number; y: number; lado: number; /** era tu lado flojo al decidirlo */ flojo: boolean; plan?: PlanHorda; avisado: boolean }
+export interface PlanHorda { pospone?: number; mult: number; origen: { x: number; y: number }; imperio: string; texto: string }
 export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
   /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
-  horda: { proxima: number; oleada: number; /** el clan de la PRÓXIMA */ clan?: string; /** quién trajo la última, para la crónica: «el clan X» o «las Ciudades de Jade» */ quien?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
+  horda: { proxima: number; oleada: number; /** el clan de la PRÓXIMA */ clan?: string; /** quién trajo la última, para la crónica: «el clan X» o «las Ciudades de Jade» */ quien?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.494 (H501, H503): lo que ya se ha decidido de la próxima; se borra al salir */ prep?: PrepHorda; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
   /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
   ia?: IA.Memoria;
   /** v0.99.249: avisos en el suelo de los ataques de los jefes (se dibujan en main.ts) */
@@ -520,6 +523,8 @@ export const ALCANCE_TORRE = 11;
 export const PRIMERA_HORDA = 1800, ENTRE_HORDAS = 1080;
 /** v0.99.459 (D012): desde la Era del Vapor una de cada cuatro hordas es grande: más dura y anunciada cinco minutos antes */
 export const hordaGrande = (oleada: number, era: number) => era >= 3 && oleada % 4 === 0;
+/** v0.99.494 (H503): cuánto antes se sabe el lado del ataque, con torre que vigile y sin ella */
+export const AVISO_LADO = 120, AVISO_LADO_SIN = 45;
 export const AVISO_GRANDE = 300, VIDA_GRANDE = 1.6;
 /** vida de los enemigos de una horda (×): sube con la fuerza y un 12 % por era */
 export const vidaHorda = (fuerza: number, era: number, grande = false) => (1 + 0.04 * Math.max(0, fuerza - 5)) * (1 + 0.12 * (era - 1)) * (grande ? VIDA_GRANDE : 1);
@@ -540,6 +545,35 @@ export function seCansa(u: Unidad, dt: number): boolean {
   if (u.huye && (u.huyeT = (u.huyeT ?? 0) + dt) > SE_CANSA_S) return true;
   const p = u.parado; if (!p || u.golpe > 0 || Math.hypot(u.x - p.x, u.y - p.y) > 1.5) { u.parado = { x: u.x, y: u.y, t: 0 }; return false; }
   return (p.t += dt) > SE_CANSA_S;
+}
+type Pisa = (x: number, y: number) => boolean;
+interface Sitio { x: number; y: number }
+/** v0.99.494: un sitio fuera del reino desde el que se llega andando a la puerta, alrededor del ángulo `a` */
+function buscarSalida(ciudad: Sitio & { radio: number }, puerta: Sitio, a: number, abre: number, pisa: Pisa, veces = 10, llega = true): Sitio | null {
+  for (let i = 0; i < veces; i++) {
+    const b = a + (Math.random() - 0.5) * abre, r = ciudad.radio + 16, x = ciudad.x + Math.cos(b) * r, y = ciudad.y + Math.sin(b) * r;
+    if (pisa(x, y) && (!llega || buscarRuta(x, y, puerta.x, puerta.y, pisa, 8000, false))) return { x, y };
+  }
+  return null;
+}
+const sirveSalida = (p: Sitio, ciudad: Sitio & { radio: number }, puerta: Sitio, pisa: Pisa) => Math.hypot(p.x - ciudad.x, p.y - ciudad.y) > ciudad.radio + 6 && pisa(p.x, p.y) && !!buscarRuta(p.x, p.y, puerta.x, puerta.y, pisa, 8000, false);
+/** v0.99.494 (H501): por dónde vendrá la próxima horda. Un ejército de reino, desde su capital; un clan, las primeras veces igual y luego por tu lado flojo. */
+function prepararHorda(c: Combate, ciudad: Sitio & { radio: number }, puerta: Sitio, torres: Entorno['torres'], plan: PlanHorda | undefined, pisa: Pisa): PrepHorda {
+  const mem = (c.ia ??= IA.nuevaMemoria()), oleada = c.horda.oleada + 1;
+  if (mem.ultimoLado !== undefined) { IA.asentarHorda(mem); mem.ultimoLado = undefined; } // cómo les fue la última vez, contado una sola vez
+  const porLado = [0, 0, 0, 0]; for (const t of torres) porLado[IA.ladoDe(t.x - ciudad.x, t.y - ciudad.y)]++;
+  const cerrado = [false, false, false, false], capital = plan && (EJS.hordaPropia(plan.imperio) || Math.random() >= IA.listeza(oleada)) ? Math.atan2(plan.origen.y - ciudad.y, plan.origen.x - ciudad.x) : null;
+  let s = capital !== null ? buscarSalida(ciudad, puerta, capital, 1.2, pisa) : null;
+  for (let i = 0; i < 4 && !s && capital === null; i++) { const l = IA.elegirLado(mem, porLado, Math.random, cerrado); s = buscarSalida(ciudad, puerta, IA.ANGULO_LADO[l], 1.4, pisa); if (!s) cerrado[l] = true; }
+  s ??= buscarSalida(ciudad, puerta, capital ?? 0, 6.28, pisa, 20) ?? buscarSalida(ciudad, puerta, 0, 6.28, pisa, 10, false) ?? { x: ciudad.x, y: ciudad.y };
+  const lado = IA.ladoDe(s.x - ciudad.x, s.y - ciudad.y);
+  return { oleada, ...s, lado, flojo: capital === null && IA.esFlojo(lado, porLado, cerrado), plan, avisado: false };
+}
+/** v0.99.494 (H503): el aviso del lado, y qué hacer */
+export function avisoLado(p: PrepHorda, falta: number, vigila: boolean): string {
+  const propio = EJS.hordaPropia(p.plan?.imperio), lado = IA.NOMBRE_LADO[p.lado], s = Math.ceil(falta), t = s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` y ${s % 60} s` : ''}` : `${s} s`;
+  return vigila ? `Tus torres ven ${propio ? 'un ejército' : 'una horda'} por el ${lado}${p.flojo ? ', tu lado más flojo' : ''}: llega en ${t}. Lleva allí a tu tropa.`
+    : `Se oye ${propio ? 'un ejército' : 'una horda'} por el ${lado}: llega en ${t}. Con una torre lo sabrías ${AVISO_LADO / 60} min antes.`;
 }
 export const CAPTURA_S = 2.5, AGOTADA_S = 15, DIST_CAPTURA = 2.2, DIST_HUEVO = 2.6;
 
@@ -653,7 +687,8 @@ export interface Entorno {
   tipoEn?: (x: number, y: number) => number;
   /** v0.26b: migraciones (primavera y otoño): más bestias en cada nido. */
   /** v1.2: el imperio que ataca decide la oleada (fuerza, de dónde viene) o la pospone (segundos). */
-  planOleada?: (oleada: number) => { pospone?: number; mult: number; origen: { x: number; y: number }; imperio: string; texto: string };
+  planOleada?: (oleada: number) => PlanHorda;
+  /** v0.99.494: ¿sigue en guerra contigo quien iba a atacar? (si has hecho las paces tras el aviso, no viene) */ sigueHostil?: (imperio: string) => boolean;
   migracion?: boolean;
   /** v1.3: multiplicador del daño que recibe el Rey (poción de piel de piedra: 0,6). */
   reduccionRey?: number;
@@ -920,9 +955,19 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.horda.avisada = c.horda.oleada + 1;
       sucesos.push({ tipo: 'aviso', texto: `Los vigías ven una gran horda: llega en ${Math.ceil(c.horda.proxima / 60)} min y es más dura que las demás. Prepara murallas, torres y tropas.` });
     }
-    const plan = c.horda.proxima <= 0 ? env.planOleada?.(c.horda.oleada + 1) : undefined;
-    if (plan?.pospone) c.horda.proxima = plan.pospone;
-    else if (c.horda.proxima <= 0) {
+    // v0.99.494 (H501, H503): el lado se decide y se avisa antes de que salga (con torres, dos minutos; sin ellas, 45 s)
+    const suyas = env.torres.filter((t) => !t.id), antes = suyas.some((t) => !t.trampa && !t.foso) ? AVISO_LADO : AVISO_LADO_SIN, h = c.horda; // con id: las del barco
+    if (h.prep && (h.prep.oleada !== h.oleada + 1 || (h.prep.plan && env.sigueHostil?.(h.prep.plan.imperio) === false))) { h.prep = undefined; h.proxima = Math.max(h.proxima, antes); }
+    if (!h.prep && h.proxima <= antes) {
+      const plan = env.planOleada?.(h.oleada + 1);
+      if (plan?.pospone) h.proxima = antes + plan.pospone;
+      else h.prep = prepararHorda(c, ciudad, puertaC!, suyas, plan, transitable);
+    }
+    const prep = h.prep, deGolpe = !!prep && !prep.avisado && h.proxima <= 0;
+    if (prep && h.proxima > AVISO_LADO) prep.avisado = false; // se ha retrasado: se volverá a avisar
+    else if (prep && !prep.avisado && h.proxima > 0) { prep.avisado = true; sucesos.push({ tipo: 'aviso', texto: avisoLado(prep, h.proxima, antes === AVISO_LADO), desde: { x: prep.x, y: prep.y } }); }
+    if (prep && h.proxima <= 0) {
+      const plan = prep.plan; h.prep = undefined;
       c.horda.proxima = ENTRE_HORDAS * (env.entreHordas ?? 1);
       c.horda.oleada++;
       const fuerza = Math.min(c.horda.oleada, env.topeOleada ?? Infinity);
@@ -934,19 +979,12 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (!pedida) c.horda.ultTam = cuantos(n);
       // v0.99.246: antes de salir, la horda mira tu ejército y tus defensas, y recuerda cómo le fue la última vez
       const mem = (c.ia ??= IA.nuevaMemoria());
-      IA.asentarHorda(mem);
       IA.observarEjercito(mem, c.unidades.filter((u) => u.bando === 'rey' && u.vida > 0).map((u) => ({ distancia: !!DEFU[u.tipo].distancia, montada: NECESITA_CRIADERO.has(u.tipo), maquina: MAQUINAS.has(u.tipo) })));
-      const torresLado = [0, 0, 0, 0]; for (const t of env.torres) torresLado[IA.ladoDe(t.x - ciudad.x, t.y - ciudad.y)]++;
       IA.observarTorres(mem, env.torres.length, n);
-      const lado = IA.elegirLado(mem, torresLado, Math.random); mem.ultimoLado = lado;
-      const aprendido = IA.lecciones(mem, lado, torresLado), notaIA = aprendido.length ? ` 🧠 Tus espías avisan: han aprendido de ti y ${aprendido.join('; ')}.` : '';
-      let sx = ciudad.x, sy = ciudad.y;
-      for (let intento = 0; intento < 40; intento++) {
-        // si ataca un imperio, la horda llega por el lado donde está su capital
-        const a = plan ? Math.atan2(plan.origen.y - ciudad.y, plan.origen.x - ciudad.x) + (Math.random() - 0.5) * (intento > 20 ? 6 : 1.2) : IA.ANGULO_LADO[lado] + (Math.random() - 0.5) * (intento > 20 ? 6 : 1.4), r = ciudad.radio + 16;
-        const x = ciudad.x + Math.cos(a) * r, y = ciudad.y + Math.sin(a) * r;
-        if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, puertaC!.x, puertaC!.y, transitable, 8000, false))) { sx = x; sy = y; break; }
-      }
+      if (!sirveSalida(prep, ciudad, puertaC!, transitable)) Object.assign(prep, buscarSalida(ciudad, puertaC!, IA.ANGULO_LADO[prep.lado], 1.4, transitable) ?? {}); // en estos minutos se ha tapado ese sitio
+      const { x: sx, y: sy } = prep; mem.ultimoLado = IA.ladoDe(sx - ciudad.x, sy - ciudad.y); mem.saqueo = false; // el lado de verdad, no el que querían
+      const aprendido = IA.lecciones(mem); if (deGolpe && prep.flojo) aprendido.push(`atacan por el ${IA.NOMBRE_LADO[prep.lado]}, tu lado más flojo`);
+      const notaIA = aprendido.length ? ` 🧠 Tus espías avisan: han aprendido de ti y ${aprendido.join('; ')}.` : '';
       if (EJS.hordaPropia(plan?.imperio)) {
         c.horda.quien = `el ejército de ${plan!.texto.replace(/ \([^)]*\)$/, '')}`.replace(' de el ', ' del ');
         // v0.99.123: si la manda un imperio o reino con ejército propio, la horda son SUS soldados

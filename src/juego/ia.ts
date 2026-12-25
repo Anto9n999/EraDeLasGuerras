@@ -64,12 +64,23 @@ export function asentarHorda(m: Memoria) {
   if (m.ultimoLado !== undefined) m.fallos[m.ultimoLado] = m.saqueo ? Math.max(0, m.fallos[m.ultimoLado] - 1) : m.fallos[m.ultimoLado] + 1;
   m.saqueo = false;
 }
-/** Elige lado: el más flojo (menos torres y menos derrotas allí). Un 30 % de las veces, al azar: que no sean previsibles. */
-export function elegirLado(m: Memoria, torresPorLado: number[], r: () => number): number {
-  if (m.vistas < 2 || r() < 0.3) return Math.floor(r() * 4) % 4;
-  let mejor = 0, pMejor = Infinity;
-  for (let i = 0; i < 4; i++) { const p = (torresPorLado[i] ?? 0) + 2 * m.fallos[i] + r() * 0.5; if (p < pMejor) { pMejor = p; mejor = i; } }
+/** Elige lado: el más flojo (menos torres y menos derrotas allí). Un 30 % de las veces, al azar: que no sean previsibles.
+ *  v0.99.494: `cerrado` = lados por los que no se llega andando (mar, montaña). */
+export function elegirLado(m: Memoria, torresPorLado: number[], r: () => number, cerrado: readonly boolean[] = []): number {
+  const libres = [0, 1, 2, 3].filter((i) => !cerrado[i]), L = libres.length ? libres : [0, 1, 2, 3];
+  if (m.vistas < 2 || r() < 0.3) return L[Math.floor(r() * L.length) % L.length];
+  let mejor = L[0], pMejor = Infinity;
+  for (const i of L) { const p = (torresPorLado[i] ?? 0) + 2 * m.fallos[i] + r() * 0.5; if (p < pMejor) { pMejor = p; mejor = i; } }
   return mejor;
+}
+/** v0.99.494 (H501): las primeras hordas vienen siempre de casa de quien las manda; desde esta eligen el lado ellas, cada vez más a menudo. */
+export const HORDA_LISTA = 4;
+export const listeza = (oleada: number) => (oleada < HORDA_LISTA ? 0 : Math.min(1, 0.25 * (oleada - HORDA_LISTA + 1)));
+export const NOMBRE_LADO = ['norte', 'este', 'sur', 'oeste'] as const;
+/** ¿Es ese el lado flojo? (el que menos torres tiene de los que se pueden atacar, con diferencia de verdad) */
+export function esFlojo(lado: number, torresPorLado: number[], cerrado: readonly boolean[] = []) {
+  const v = torresPorLado.filter((_, i) => !cerrado[i]), min = Math.min(...v);
+  return Math.max(...v) - min >= 2 && torresPorLado[lado] === min;
 }
 
 /** Lo que te cuentan tus espías al llegar la horda: qué han aprendido de ti. */
@@ -80,10 +91,7 @@ export function lecciones(m: Memoria, ladoElegido?: number, torresPorLado?: numb
   if ((m.torres ?? 0) > UMBRAL + 0.15) t.push('traen escuderos y colosos que aguantan tus torres');
   if (m.maquinas > UMBRAL) t.push('traen berserkers para destrozar tus máquinas');
   if (m.reyDelante > UMBRAL + 0.1) t.push('saben que tu Rey pelea en primera fila e irán a por él');
-  if (ladoElegido !== undefined && torresPorLado && m.vistas >= 2) {
-    const min = Math.min(...torresPorLado), max = Math.max(...torresPorLado);
-    if (max - min >= 2 && torresPorLado[ladoElegido] === min) t.push(`atacan por el ${['norte', 'este', 'sur', 'oeste'][ladoElegido]}, tu lado más flojo`);
-  }
+  if (ladoElegido !== undefined && torresPorLado && m.vistas >= 2 && esFlojo(ladoElegido, torresPorLado)) t.push(`atacan por el ${NOMBRE_LADO[ladoElegido]}, tu lado más flojo`);
   return t;
 }
 

@@ -236,6 +236,8 @@ export function deriva(e: EstadoImperios, dtSeg: number) {
 // ---------------- Oleadas: quién ataca y con qué fuerza ----------------
 export interface PlanOleada { pospone?: number; mult: number; origen: { x: number; y: number }; imperio: string; texto: string }
 const apaciguado = (r: RelImperio, ahora: number) => r.pacto !== 'ninguno' || r.treguaHasta > ahora;
+/** v0.99.494: ¿sigue pudiendo atacar quien ya había mandado la horda? (con paz, tregua o su capital en tu mano, no) */
+export const sigueHostil = (e: EstadoImperios, id: string, ahora: number, influencia: Influencia = {}) => !!e[id] && !apaciguado(e[id], ahora) && !sometido(influencia, id);
 /** Decide qué imperio envía la siguiente oleada (o la pospone si todos los hostiles están apaciguados). */
 export function planOleada(e: EstadoImperios, ciudad: { x: number; y: number }, ahora: number, oleada: number, azar = Math.random(), influencia: Influencia = {}): PlanOleada {
   const hostiles = IMPERIOS.filter((d) => {

@@ -142,6 +142,7 @@ import { vigilarTeclado } from './interfaz/teclado';
 import { plegarSecciones } from './interfaz/plegarSecciones';
 import { fraseCorta } from './interfaz/frasesCortas';
 import * as IM from './juego/imperios';
+import * as IAC from './juego/ia';
 import * as FL from './juego/flora';
 import { crearFlora, spriteP } from './render/flora';
 import { crearFauna, spriteF, spriteCaballo } from './render/criaturas';
@@ -7918,7 +7919,7 @@ function pintarInterfaz() {
   UIC.pintar({
     ciudad: !!c, rey, nombre: c ? esc(c.nombre) : '', sub: c ? `Nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}` : '', escudo: iconoCorona, recursos,
     fecha: `${CL.NOMBRE_ESTACION[CL.estacionDe(ahora)]} · ${CL.NOMBRE_TIEMPO[tiempoRey]}`, hora: dirHora, tiempo: tiempoLibre() ? velTiempo : undefined, fechaAyuda: `${$('i-terreno').textContent} ${$('i-altura').textContent}`,
-    horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: ho.className, ayuda: ho.title } : null, red: { clase: $('red').className, ayuda: $('red').title },
+    horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: ho.className, ayuda: ho.title, lado: estado.mil.horda.prep?.avisado && !ho.classList.contains('ataque') ? IAC.NOMBRE_LADO[estado.mil.horda.prep.lado] : undefined } : null, red: { clase: $('red').className, ayuda: $('red').title },
     calles: c && !$('b-caminos').hidden ? { ico: iconoCaminoUrl ??= iconoCamino(), activo: pintandoCamino && !['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) } : null, aps, ap: tiraAb ? menuAp : null, grupos,
     elegir: c ? null : botonCi('b-elegir'), vista: vb, saber: botonCi('b-arbol', 'Saber'),
   });
@@ -13905,6 +13906,7 @@ function actualizarCombate(dt: number) {
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => !RTM.activa(estado.eco, 'hordas') ? { pospone: 30 } as ReturnType<typeof IM.planOleada> : IM.planOleada(estado.imperios, estado.ciudad!, RLJ.ahora(), o, Math.random(), estado.influencia),
+    sigueHostil: (id) => IM.sigueHostil(estado.imperios, id, RLJ.ahora(), estado.influencia),
     estructuras: (actualizarAsaltos(), estructurasEnv()), // v0.99.194
     pasos: cadaRato('pasos', () => filtrarIncognito([...cazaSaga(), ...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...guarnicionesTopo(), ...arcanasCerca(), ...guarnicionesTerr(), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, RLJ.ahora()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, RLJ.ahora(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, RLJ.ahora()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)])),
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(RLJ.ahora())),
@@ -14086,7 +14088,7 @@ function actualizarCombate(dt: number) {
       if (s.clan) { const cl = HO.CLANES.find((x) => x.id === s.clan)!; JG.flotar(estado.rey.x, estado.rey.y - 2.6, `⚔ CLAN ${cl.nombre.toUpperCase()}`, cl.adorno, true); JG.sacudir(0.25); }
       if (s.desde) hordaVista = { ...s.desde, hasta: performance.now() + 8000 };
       { const d = estadoDefensa(); if (estado.eco.muros?.length && !d.torres) avisar('Tu muralla no tiene torres detrás: sola, solo los retrasa unos segundos. En cuanto rompan un tramo entrarán todos por ahí.', 'mal'); } // C015
-    } else avisar(s.texto);
+    } else { avisar(s.texto, s.desde ? 'mal' : ''); if (s.desde) A.sonar('horda', 0.35); } // con lado: la horda que viene (H503)
   }
   pintarEjercito();
 }
@@ -15396,8 +15398,9 @@ function pintarHorda(t: number, atacando: boolean) {
   h.title = pista + `\n\nDefensa: ${AS.TEXTO_DEFENSA[df.nivel]}.\nMuralla ${df.cerrada ? 'cerrada' : 'ABIERTA (entran por el hueco)'} · ${df.fosos} fosos · ${df.torres} torres.\nLos escaladores saltan las murallas (un foso al lado los frena mucho); los globos las cruzan por el aire: derríbalos con torres.`;
   // v0.99.208: recuadro de la horda rehecho: retrato del clan, cuenta atrás grande con barra, defensas y desplegable
   if (!atacando && t > hordaIni) hordaIni = t;
+  const prep = estado.mil.horda.prep, lado = !atacando && prep?.avisado ? IAC.NOMBRE_LADO[prep.lado] : ''; // H503
   const pct = atacando ? 100 : Math.max(0, Math.min(100, 100 - (t / Math.max(1, hordaIni)) * 100));
-  ponerHTML(h, `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
+  ponerHTML(h, `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : lado ? `Por el ${lado}` : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
     + `<div class="hd-barra"><i style="width:${pct}%"></i></div>`
     + (hordaAbierta ? `<div class="hd-mas">${aqui ? `<div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div>` : ''}<div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : ''));
   void colDef;
@@ -18896,7 +18899,7 @@ function flechaBorde(l: { x: number; y: number; nombre: string }, x: number, y: 
 }
 function flechasHorda() {
   const hordas = estado.mil.unidades.filter((u) => u.horda);
-  const objetivos = hordas.length ? [hordas[0]] : hordaVista && performance.now() < hordaVista.hasta ? [hordaVista] : [];
+  const objetivos = hordas.length ? [hordas[0]] : hordaVista && performance.now() < hordaVista.hasta ? [hordaVista] : estado.mil.horda.prep?.avisado ? [estado.mil.horda.prep] : []; // H503: desde que se avisa del lado
   for (const o of objetivos) {
     const [x, y] = aPantalla(cam, o.x, o.y);
     const m = 40 * dpr;
@@ -19069,7 +19072,7 @@ function lanzarFaseFinal(f: number) {
 }
 function tickAsedioFinal(dt: number) {
   const fi = estado.final;
-  if (fi.asedio) estado.mil.horda.proxima = Math.max(estado.mil.horda.proxima, 120); // sin hordas normales durante el asedio
+  if (fi.asedio) estado.mil.horda.proxima = Math.max(estado.mil.horda.proxima, C.AVISO_LADO + 30); // sin hordas normales durante el asedio
   if (!reySaurio) reySaurio = estado.mil.unidades.find((u) => u.reySaurio) ?? null; // tras cargar la partida
   if (reySaurio && !estado.mil.unidades.includes(reySaurio)) {
     const llego = !!reySaurio.fuera, vidaJefe = reySaurio.vida / C.vidaMax(reySaurio); reySaurio = null;
