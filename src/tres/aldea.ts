@@ -3,6 +3,7 @@
 import { Escena, azar, liso, type Tinta, type V3 } from '../render/iso/modelo';
 import { FUEGOS, P, arbol, barro, calavera, cono, entrada, lenos, paja, palo, pino, ruido, secadero, techoPaja, tipi, vasija } from '../render/iso/tribal';
 import { EPOCA, mata, silleria, tabla, viga } from '../render/iso/casas';
+import { racimoDe } from '../render/iso/follaje';
 
 type E = Escena; type Pal = string[];
 const PI2 = Math.PI * 2, roca = (s: number, t = 0): Tinta => (u, v) => ({ m: P.piedra, t: t + (azar(u >> 1, v >> 1, s) > 0.76 ? -0.7 : azar(u, v, s + 1) > 0.9 ? 0.7 : 0.1) });
@@ -69,7 +70,7 @@ const piramide = (e: E, x: number, y: number, r: number, n: number, h: number, s
 function surcos(e: E, X: number, Y: number, s: number, tipo: number) {
   e.objeto(); e.cara([-X, -Y, 0.7], [2 * X, 0, 0], [0, 2 * Y, 0], [0, 0, 1], (u, v) => ({ m: P.madera, t: (v % 9.6 < 3 ? -1.1 : v % 9.6 > 7 ? 0.5 : -0.2) + (azar(u >> 1, v >> 1, s) > 0.85 ? 0.5 : 0) })); if (tipo < 0) return;
   for (let y = -Y + 5.4, f = 0; y < Y; y += 9.6, f++) {
-    if (tipo === 1) { for (let x = -X + 4.8; x < X; x += 9.6) { e.objeto(); const c = azar(x, y, s); e.bola([x, y, 2.4], 3.7, (u, v) => ({ m: f % 2 ? P.hoja : P.hierba, t: azar(u, v >> 1, s) > 0.6 ? -0.6 : 0.6 })); if (c > 0.4) e.bola([x + 1, y + 1.6, 4.8], 1.5, liso(f % 2 ? P.roja : P.oro, 0.8), false); } continue; }
+    if (tipo === 1) { for (let x = -X + 4.8; x < X; x += 9.6) { e.objeto(); const c = azar(x, y, s); racimoDe(e, x, y, 1.9, 3.2, s + x, f % 2 ? P.hoja : P.hierba, 0, true); if (c > 0.4) e.bola([x + 1, y + 1.6, 4.8], 1.5, liso(f % 2 ? P.roja : P.oro, 0.8), false); } continue; }
     const H = tipo === 0 ? 15 : 23, tallo = tipo === 0 ? P.paja : tipo === 2 ? P.hierba : P.hoja, fruto = tipo === 3 ? P.azul : P.oro; for (const n of [1, -1]) { e.objeto(); e.cara([-X, y + n * 0.6, H], [2 * X, 0, 0], [0, 0, -H], [0, n * 0.6, 0.8], (u, v) => { const c = Math.floor(u / (tipo ? 6 : 3)), alto = azar(c, f, s) * 4.5, w = u % (tipo ? 6 : 3); if (v < alto) return null; const z = v - alto; if (tipo === 0) return z < 5 ? (w < 2.4 ? { m: P.oro, t: azar(c, z, 3) > 0.5 ? 1 : 0.2 } : null) : w < 1.6 || z > 8 ? { m: tallo, t: z > 10 ? -1 : w < 1 ? 0.3 : -0.5 } : null; if (z < 3) return Math.abs(w - 3) < 1 ? { m: fruto, t: 1 } : null; if (z > 6 && z < 11 && w > 3.4 && w < 5.4) return { m: fruto, t: 0.7 }; return Math.abs(w - 3) < 1.1 + ((z * 1.7) % 5) * 0.4 ? { m: tallo, t: (z | 0) % 3 ? 0 : 0.7 } : null; }, false); }
   }
 }

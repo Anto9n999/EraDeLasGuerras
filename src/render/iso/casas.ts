@@ -91,9 +91,13 @@ export const enlucido = (q: Muro): Tinta => { const ladr = silleria(P.parda, q.s
 interface Fachada { largo: number; en: (u: number, z: number, d: number) => V3 }
 export const fachada = (a: [number, number], dir: [number, number], n: [number, number], largo: number): Fachada => ({ largo, en: (u, z, d) => [a[0] + dir[0] * u + n[0] * d, a[1] + dir[1] * u + n[1] * d, z] });
 
+/** una florecita con pétalos, tumbada mirando arriba (antes eran bolitas de color) */
+export function florecita(e: Escena, x: number, y: number, z: number, r: number, m: string[]) {
+  const R = r * 1.9; e.cara([x - R, y - R, z], [2 * R, 0, 0], [0, 2 * R, 0], [0, 0, 1], (u, v) => { const a = (u - R) / R, b = (v - R) / R, d = Math.hypot(a, b); return d < 0.3 ? { m: m === P.oro ? P.clara : P.oro, t: 1 } : d < 1 && (Math.abs(a) < 0.4 || Math.abs(b) < 0.4) ? { m, t: 1.1 } : null; }, false);
+}
 export function mata(e: Escena, c: V3, r: number, s: number, flores = 0, m = P.hoja) {
   racimoDe(e, c[0], c[1], c[2] + r * 0.62, r * 0.92, s, m, 0, r < 9); if (r > 7) for (const k of [1, -1]) racimoDe(e, c[0] + k * r * 0.7, c[1] + r * 0.35, c[2] + r * 0.4, r * 0.55, s + k + 3, m, -0.2, true);
-  for (let i = 0; i < flores; i++) { const a = azar(i, 3, s) * 6.3, d = r * (0.3 + azar(i, 4, s) * 0.6), col = [P.flor, P.oro, P.cal][Math.floor(azar(i, 5, s) * 3)]; e.bola([c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d, c[2] + r * (1.75 - d / r * 0.75)], 1.25, liso(col, 1.2), false); }
+  for (let i = 0; i < flores; i++) { const a = azar(i, 3, s) * 6.3, d = r * (0.3 + azar(i, 4, s) * 0.6), col = [P.flor, P.oro, P.cal][Math.floor(azar(i, 5, s) * 3)]; florecita(e, c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d, c[2] + r * (1.85 - d / r * 0.75), 1.25, col); }
 }
 export function ventana(e: Escena, f: Fachada, u: number, z: number, w: number, h: number, s: number, post: string[], jardinera: boolean) {
   const C = (u0: number, z0: number, d0: number, u1: number, z1: number, d1: number, t: Tinta) => e.caja(f.en(u0, z0, d0), f.en(u1, z1, d1), () => t);
@@ -107,7 +111,7 @@ export function ventana(e: Escena, f: Fachada, u: number, z: number, w: number, 
   if (EPOCA.n >= 3) { e.objeto(); C(u - w / 2 - 3, z + h - 1, 0, u + w / 2 + 3, z + h + 1.4, 2.2, liso(post, 0.4)); } // sin contraventanas: dintel de latón
   else for (const k of [-1, 1]) { const a = u + k * (w / 2 + 1.6), an = w * 0.52; e.objeto(); C(a, z - 1, 0, a + k * an, z + h + 1, 2, (x, y) => ({ m: post, t: mod(y, 3) < 1 ? -1 : x < 1 || x > an - 1 || y < 1 || y > h + 1 ? 0.5 : 0 })); }
   e.objeto(); C(u - w / 2 - 3, z - 3.4, 0, u + w / 2 + 3, z - 1.8, 3, liso(P.piedra, 0.6));
-  if (jardinera) { e.objeto(); C(u - w / 2 - 1.5, z - 5, 1, u + w / 2 + 1.5, z - 0.8, 5, tabla(P.madera, s, 4)); e.objeto(); for (let i = 0; i <= w + 1; i += 1.7) { const p = f.en(u - w / 2 - 0.5 + i, z - 0.2 + azar(i * 3, 1, s) * 1.4, 2 + azar(i * 3, 2, s) * 2.4); e.bola(p, 1.7, (a, b) => ({ m: P.hoja, t: azar(a, b, s) > 0.6 ? 0.8 : -0.3 })); if (azar(i * 5, 3, s) > 0.3) e.bola([p[0], p[1], p[2] + 1.5], 1.1, liso([P.flor, P.oro, P.cal][Math.floor(azar(i * 7, 4, s) * 3)], 1), false); } }
+  if (jardinera) { e.objeto(); C(u - w / 2 - 1.5, z - 5, 1, u + w / 2 + 1.5, z - 0.8, 5, tabla(P.madera, s, 4)); e.objeto(); C(u - w / 2 - 1, z - 1, 1.4, u + w / 2 + 1, z + 1.2, 4.6, (a, b) => ({ m: P.hoja, t: azar(a >> 1, b, s) > 0.6 ? 0.8 : -0.3 })); for (let i = 0; i <= w; i += 3.2) if (azar(i * 5, 3, s) > 0.2) { const p = f.en(u - w / 2 + i, z + 1.6 + azar(i, 1, s) * 0.8, 3); florecita(e, p[0], p[1], p[2], 1.1, [P.flor, P.oro, P.cal][Math.floor(azar(i * 7, 4, s) * 3)]); } }
 }
 export function puerta(e: Escena, f: Fachada, u: number, z: number, w: number, h: number, s: number, tej: string[]) {
   const C = (u0: number, z0: number, d0: number, u1: number, z1: number, d1: number, t: Tinta) => e.caja(f.en(u0, z0, d0), f.en(u1, z1, d1), () => t), arco = (a: number, b: number, W: number, k: number) => { const r = W / 2; return b < r * k ? Math.hypot(a - r, (r * k - b) / k) <= r : true; };
@@ -237,7 +241,7 @@ function parcela(e: Escena, ax: number, ix: number, ay: number, camino: number, 
   const X = ax - 5, x1 = x0 + 5, y1 = -ay + 5, n = 6; // cerca por detrás, por la derecha y un trozo por la izquierda
   for (let i = 0; i <= n; i++) { const x = x1 + ((X - x1) * i) / n; poste(x, y1); if (i < n) tr([x, y1, 0], [x1 + ((X - x1) * (i + 1)) / n, y1, 0]); }
   for (const [xx, k] of [[X, 5], [x1, 3]]) for (let i = 1; i <= k; i++) { const p = (j: number) => y1 + (ay * 2 - 14) * (j / 6); poste(xx, p(i)); tr([xx, p(i - 1), 0], [xx, p(i), 0]); }
-  for (let i = 0; i < 26; i++) { const x = x0 + 5 + azar(i, 1, s + 80) * (W - 10), y = -ay + 5 + azar(i, 2, s + 80) * (2 * ay - 10); if (Math.abs(x - camino) < 12 && y > 0) continue; e.objeto(); if (i % 3) for (const d of [-1.2, 0, 1.2]) e.caja([x + d, y - d, 0], [x + d + 0.7, y - d + 0.7, d ? 2.4 : 3.6], () => liso(P.hierba, 0.9)); else { e.caja([x, y, 0], [x + 0.7, y + 0.7, 3], () => liso(P.hoja, 0)); e.bola([x + 0.4, y + 0.4, 3.6], 1.2, liso([P.flor, P.oro, P.cal][i % 9 / 3], 1), false); } }
+  for (let i = 0; i < 26; i++) { const x = x0 + 5 + azar(i, 1, s + 80) * (W - 10), y = -ay + 5 + azar(i, 2, s + 80) * (2 * ay - 10); if (Math.abs(x - camino) < 12 && y > 0) continue; e.objeto(); if (i % 3) for (const d of [-1.2, 0, 1.2]) e.caja([x + d, y - d, 0], [x + d + 0.7, y - d + 0.7, d ? 2.4 : 3.6], () => liso(P.hierba, 0.9)); else { e.caja([x, y, 0], [x + 0.7, y + 0.7, 3], () => liso(P.hoja, 0)); florecita(e, x + 0.4, y + 0.4, 3.4, 1.2, [P.flor, P.oro, P.cal][i % 9 / 3]); } }
 }
 /** Casa al azar a partir de una semilla */
 export function casaAlAzar(s: number, extra: OpcionesCasa = {}): Escena {

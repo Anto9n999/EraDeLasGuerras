@@ -88,7 +88,6 @@ export function terreno(e: Escena) {
 }
 
 // ---------------- Árboles y adornos ----------------
-const follaje = (m: string[], s: number): Tinta => (i, j) => { const q = azar(i >> 1, j >> 1, s), p = azar(i, j, s + 1); return { m, t: (q > 0.7 ? 0.8 : q < 0.25 ? -0.9 : 0) + (p > 0.86 ? 0.6 : 0) }; };
 export function pino(e: Escena, x: number, y: number, z: number, s: number, g = 1) {
   e.objeto(); e.cilindro([x, y, z], 2, 9 * g, () => 2.3, liso(P.madera, -0.3), liso(P.clara), 2); e.objeto(); const m = azar(s, 1) > 0.75 ? P.hoja : P.pino, H = (44 + azar(s, 2) * 16) * g, K = 5;
   faldasDe(e, x, y, z + 7 * g, s, H, 14.5 * g, K, m, true);
@@ -155,7 +154,7 @@ function mina(e: Escena, x: number, y: number) { const f = fachada([x, y], [1, 0
 export function trigal(e: Escena, i0: number, j0: number, w: number, h: number, z: number, tipo: 'trigo' | 'huerta', s: number) {
   const x0 = W(i0) + 7, y0 = W(j0) + 7, X = w * T - 14, Y = h * T - 14; e.objeto(); e.cara([x0, y0, z + 0.4], [X, 0, 0], [0, Y, 0], [0, 0, 1], (u, v) => ({ m: P.madera, t: -0.3 + (mod(v, 11) < 4 ? -0.9 : 0) + (azar(u / 2, v / 2, s) > 0.85 ? 0.5 : 0) }));
   if (tipo === 'trigo') { e.objeto(); for (let y = 4; y < Y - 2; y += 4.6) for (let x = 3; x < X - 2; x += 4) { const h2 = 9 + ruido(x / 30, y / 30, s) * 5 + azar(x, y, s) * 2; e.caja([x0 + x - 0.6, y0 + y - 0.6, z], [x0 + x + 0.6, y0 + y + 0.6, z + h2], () => liso(P.clara, 0)); e.bola([x0 + x + azar(x, y, 2) * 1.5, y0 + y, z + h2], 2.2, (i, j) => ({ m: P.clara, t: azar(i, j, s) > 0.6 ? 1.2 : 0.2 })); } }
-  else for (let y = 5.5; y < Y; y += 11) for (let x = 4; x < X - 2; x += 7) { e.objeto(); const c = azar(x, y, s); e.bola([x0 + x, y0 + y, z + 2], 3.1, follaje(P.hoja, s + x)); if (c > 0.55) e.bola([x0 + x + 1, y0 + y + 1.5, z + 4.6], 1.2, liso(Math.floor(y / 11) % 2 ? P.flor : P.oro, 0.8), false); }
+  else for (let y = 5.5; y < Y; y += 11) for (let x = 4; x < X - 2; x += 7) { e.objeto(); const c = azar(x, y, s); racimoDe(e, x0 + x, y0 + y, z + 1.6, 2.7, s + x, P.hoja, 0, true); if (c > 0.55) e.bola([x0 + x + 1, y0 + y + 1.5, z + 4.6], 1.2, liso(Math.floor(y / 11) % 2 ? P.flor : P.oro, 0.8), false); }
   const a = x0 - 4, b = y0 - 4, c = x0 + X + 4, d = y0 + Y + 4; cerca(e, a, b, c, b, z); cerca(e, a, d, c - 24, d, z); cerca(e, a, b, a, d, z); cerca(e, c, b, c, d, z);
 }
 
