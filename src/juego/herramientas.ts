@@ -7,6 +7,13 @@ import type { Coste } from './economia';
 export type Mano = 'arma' | 'hacha' | 'pico';
 export const MANOS: readonly Mano[] = ['arma', 'hacha', 'pico'];
 export const NOMBRE_MANO: Record<Mano, string> = { arma: 'Arma', hacha: 'Hacha', pico: 'Pico' };
+/** lo que hace el clic con cada cosa en la mano, para el botón de la barra y su explicación */
+export const ACCION_MANO: Record<Mano, string> = { arma: 'Atacar', hacha: 'Talar', pico: 'Picar' };
+export const USO_MANO: Record<Mano, string> = {
+  arma: 'golpea a los enemigos hacia donde apuntas.',
+  hacha: 'ponte junto a un árbol y golpéalo para sacar madera.',
+  pico: 'ponte junto a una piedra o una veta y golpéala para sacar piedra y mineral.',
+};
 export const siguienteMano = (m: Mano): Mano => MANOS[(MANOS.indexOf(m) + 1) % MANOS.length];
 
 export interface Hacha { nivel: number; nombre: string; color: string; luz: string; /** golpes que aguanta un árbol */ golpes: number; madera: number; /** probabilidad de semilla */ semilla: number; coste: Coste }

@@ -2553,6 +2553,11 @@ function actualizarHudRpg(dt: number) {
     // con el dedo: la guardia dura mientras se aprieta el escudo (antes en el móvil no había forma de cubrirse)
     acc.addEventListener('contextmenu', (e) => e.preventDefault());
     acc.addEventListener('pointerdown', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg="guardia"]'); if (!b || e.pointerType === 'mouse') return; b.setPointerCapture(e.pointerId); teclas.add('KeyQ'); acc.dataset.cubre = String(performance.now()); const fin = () => { teclas.delete('KeyQ'); b.removeEventListener('pointerup', fin); b.removeEventListener('pointercancel', fin); }; b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', fin); });
+    { // v0.99.476: en PC se ven a la vez el arma, el hacha y el pico, con lo elegido marcado (en el móvil, el botón de cambiar)
+      const g = document.createElement('div'); g.className = 'hr-manos'; g.innerHTML = `<b>En la mano <kbd>C</kbd></b>${HRR.MANOS.map((m) => `<button class="hr-acc hr-mano" data-mano="${m}"><img alt=""><em>${HRR.NOMBRE_MANO[m]}</em></button>`).join('')}`;
+      g.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-mano]'); if (b) { e.stopPropagation(); cambiarMano(b.dataset.mano as HRR.Mano); } });
+      acc.insertBefore(g, acc.querySelector('[data-acc-rpg="mano"]'));
+    }
     h.querySelector('.hr-slots')!.appendChild(acc);
     h.querySelector('.hr-retrato')!.addEventListener('click', abrirEquipoRey); (h.querySelector('.hr-retrato') as HTMLElement).title = 'Equipo del Rey (Tab)';
     h.querySelector('.hr-nom')!.appendChild($('rpg-efectos')); acc.insertBefore($('rpg-rapido'), acc.children[2]); // efectos y cinturón de objetos rápidos (1-9)
@@ -2573,9 +2578,12 @@ function actualizarHudRpg(dt: number) {
     { // v0.99.224: Atacar enseña tu arma y Bloquear tu escudo (o el arma con la que paras)
       const LB = ladoBarra(), arma = estado.reino.equipo.arma ?? estado.reino.equipo.corta ?? null, esc = escudoUsable(), ba = q('atacar'), bg = q('guardia'), mo = manoRey(), nm = `${mo}${hachaRey().nivel},${MI.mejorPico(estado.equipo).nivel},${arma},${LB}`, bm = q('mano');
       if (bm.dataset.v !== nm) { bm.dataset.v = nm; const u = iconoMano(mo, LB), s = iconoMano(HRR.siguienteMano(mo)); bm.querySelector('img')!.src = u; bm.querySelector('em')!.textContent = HRR.NOMBRE_MANO[mo]; $('b-espada').innerHTML = `<img src="${u}" alt="Golpear">`; $('b-hacha').innerHTML = `<img src="${s}" alt=""><small>${HRR.NOMBRE_MANO[HRR.siguienteMano(mo)]}</small>`; $('b-hacha').title = 'Cambiar lo que lleva en la mano (C)'; }
-      if (ba.dataset.v !== `${arma}${LB}`) { ba.dataset.v = `${arma}${LB}`; ba.querySelector('img')!.src = (arma && urlObjeto(arma, LB)) || iconoHab('atacar', LB); }
+      if (ba.dataset.v !== nm) { // el botón de acción dice y enseña lo que va a hacer el clic
+        ba.dataset.v = nm; ba.querySelector('img')!.src = mo === 'arma' ? iconoHab('atacar', LB) : iconoMano(mo, LB); ba.querySelector('em')!.textContent = HRR.ACCION_MANO[mo]; ba.title = `Clic izquierdo: ${HRR.USO_MANO[mo]}`;
+        for (const m of HRR.MANOS) { const b = h.querySelector<HTMLElement>(`[data-mano="${m}"]`)!; b.classList.toggle('on', m === mo); b.querySelector('img')!.src = iconoMano(m, LB); b.title = `${m === 'arma' ? 'Arma' : m === 'hacha' ? hachaRey().nombre : MI.mejorPico(estado.equipo).nombre}: ${HRR.USO_MANO[m]}`; }
+      }
       if (h.dataset.lb !== String(LB)) { h.dataset.lb = String(LB); for (const id of ['esquiva', 'ordenes', 'equipo']) { const im = q(id)?.querySelector('img'); if (im) im.src = iconoHab(id, LB); } }
-      if (bg.dataset.v !== `${esc}${LB}`) { bg.dataset.v = `${esc}${LB}`; bg.querySelector('img')!.src = (esc && urlObjeto(esc, LB,estado.reino.aspecto.estandarte)) || iconoHab('guardia', LB); bg.title = esc ? `Bloquear con ${EQ.ESCUDO[esc].nombre} (clic derecho o Q)` : 'Bloquear con el arma (para menos; el escudo solo va con arma corta o cuchillo)'; }
+      if (bg.dataset.v !== `${esc}${LB}`) { bg.dataset.v = `${esc}${LB}`; bg.querySelector('img')!.src = (esc && urlObjeto(esc, LB,estado.reino.aspecto.estandarte)) || iconoHab('guardia', LB); bg.title = esc ? `Mantén el clic derecho (o Q) para cubrirte con ${EQ.ESCUDO[esc].nombre}. Si llevas el hacha o el pico, los suelta y levanta el escudo` : 'Mantén el clic derecho (o Q) para parar golpes con el arma. Con un escudo pararías más, pero solo va con arma corta o cuchillo'; }
     }
     for (const que of ['cura', 'vigor'] as const) { // v0.99.221: lo que se usará y cuántos quedan
       const id = FL.mejorPara(estado.mochila, que), n = FL.cuantosPara(estado.mochila, que), b = q(que);
@@ -6312,10 +6320,12 @@ let armaRey: 'espada' | 'hacha' | 'pico' = 'espada', armaReyT = -1e9;
 const manoRey = (): HRR.Mano => estado.equipo.mano ?? 'arma';
 const hachaRey = () => HRR.hachaDe(estado.equipo.hacha);
 /** lo que se le ve en la mano: lo último que ha usado y, al rato, lo que tiene elegido */
-const enMano = () => (minando ? 'pico' : performance.now() - armaReyT < 1800 ? armaRey : manoRey() === 'arma' ? 'espada' : (manoRey() as 'hacha' | 'pico'));
+const enMano = () => (bloqueando() ? 'espada' : minando ? 'pico' : performance.now() - armaReyT < 1800 ? armaRey : manoRey() === 'arma' ? 'espada' : (manoRey() as 'hacha' | 'pico'));
+const manoDicha = new Set<HRR.Mano>();
 function cambiarMano(m = HRR.siguienteMano(manoRey())) {
   if (!estado.ciudad || estado.mil.rey.muerto > 0) return; estado.equipo.mano = m; armaReyT = -1e9; A.sonar('clic', 0.6);
   JG.flotar(estado.rey.x, estado.rey.y - 2, m === 'arma' ? 'Arma en mano' : m === 'hacha' ? hachaRey().nombre : MI.mejorPico(estado.equipo).nombre, '#fff3c4');
+  if (m !== 'arma' && !manoDicha.has(m)) { manoDicha.add(m); avisar(`${m === 'hacha' ? 'Hacha' : 'Pico'} en la mano: ${HRR.USO_MANO[m]} ${TACTIL ? '' : 'Pulsa C para volver al arma.'}`.trim(), ''); } // la primera vez de cada partida se dice para qué es
 }
 /** golpear con lo que lleva en la mano. Con la herramienta y un enemigo encima, el Rey saca el arma solo */
 function usarMano(hacia?: [number, number] | null) {
@@ -11895,6 +11905,8 @@ function dibujarRey() {
       ctx.save(); for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.3 / i; ponRey(-dashX * i * 5 * k, -dashY * i * 5 * k); } ctx.restore();
     }
     if (D === 1 && guarda && escudoUsable()) dibujarGuardia(rx, ry - alto - k, k * e, 1); // de espaldas, el escudo asoma por detrás de él
+    const espalda = enMano() === 'hacha' || enMano() === 'pico', colgado = () => { const ec = spriteEscudo(escudoUsable()!, estado.reino.aspecto.estandarte), t = 8 * k * e; ctx.drawImage(ec, Math.round(rx + (D === 0 ? 0.6 : D === 2 ? -3.4 : 3.4) * k * e - t / 2), Math.round(ry - alto + (jinete ? 4.2 * k * e : 0) - 7 * k * e - t / 2), Math.round(t), Math.round(t)); }; // v0.99.476: con el hacha o el pico, el escudo va colgado detrás y no se pone delante de la herramienta
+    if (espalda && D !== 1 && !guarda && escudoUsable() && !nada && !nav) colgado();
     if (nada) { // v0.99.211: nadando: solo asoma de cintura para arriba, brazadas y ondas
       const t = performance.now() / 1000, br = Math.sin(t * 7), hund = Math.round((5 + (br > 0 ? 1 : 0)) * k);
       const corte = 5.5 * k * e, vis = fh - pie - corte; ctx.drawImage(spr, 0, 0, spr.width, Math.round((vis / fh) * spr.height), Math.round(rx - fw / 2), Math.round(ry - 5 * k + hund - vis), Math.round(fw), Math.round(vis));
@@ -11904,7 +11916,7 @@ function dibujarRey() {
       if (r.moviendo) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(rx + (br > 0 ? 6 : -8) * k), Math.round(ry - 8 * k + hund), Math.round(k), Math.round(k)); }
     } else ponRey(0, 0);
     if (guarda && escudoUsable()) { if (D !== 1) dibujarGuardia(rx, ry - alto - k, k * e, D); }
-    else if (escudoUsable() && !nada && !nav) { // v0.99.212: el escudo, en el brazo libre o a la espalda
+    else if (escudoUsable() && !nada && !nav && (!espalda || D === 1)) { // v0.99.212: el escudo, en el brazo libre o a la espalda
       const ec = spriteEscudo(escudoUsable()!, estado.reino.aspecto.estandarte), t = 8 * k * e, sy = jinete ? 4.2 * k * e : 0, ox = D === 0 ? 3.6 : D === 1 ? 0 : D === 2 ? -3 : 3, oy = D === 1 ? 6.6 : 5;
       ctx.drawImage(ec, Math.round(rx + ox * k * e - t / 2), Math.round(ry - alto + sy - oy * k * e - t / 2), Math.round(t), Math.round(t));
     }
