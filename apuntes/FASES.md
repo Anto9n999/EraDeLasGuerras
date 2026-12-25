@@ -580,3 +580,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.472: Sobrevivir al principio, ajustado con una partida real: boda desde 25 vecinos, el daño sube poco a poco tras casarse, el Rey malherido se refugia solo en el castillo si estás mirando la ciudad, las bestias grandes de cerca de casa van de una en una hasta tener familia, y al fundar se avisa si no hay piedra cerca. Arreglos E125-E127.
 - v0.99.473: Los engranajes de la pantalla de carga encajan de verdad: mismo tamaño de diente, separación justa y vueltas a juego, sin pisarse.
 - v0.99.474: Siete canciones propias más: corte, lamento, mazmorra, mercado, tribal, éter y hielo. Suenan en su sitio del juego y están en la zona de música de la portada.
+- v0.99.475: Ocho canciones propias más: cosecha, cuento del bardo, juglar, exploración, vapor, jefe, nana y cortejo. Con un jefe cerca suena su canción. Todas en la zona de música.
