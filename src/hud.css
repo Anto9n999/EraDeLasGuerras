@@ -615,3 +615,9 @@ body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .cont
   body.m-rey #hud-rpg.dia #rpg-rapido:not(:empty) { position: absolute !important; right: 2px; bottom: calc(100% + 2px); margin: 0 !important; z-index: 6; } body.m-rey #hud-rpg.dia :is(.hr-acciones, .hr-slots) { position: static !important; }
   body.m-rey #hud-rpg.dia .hr-centro:has(#rpg-rapido:not(:empty)) .hr-cab { left: 106px; transform: none; } body.m-rey #hud-rpg.dia .hr-centro:has(#rpg-rapido:not(:empty)) .hr-nom { max-width: 118px; overflow: hidden; }
 }
+/* móvil tumbado: los avisos caben entre la tarjeta «Qué hago ahora» (o la barra del Rey y el minimapa) y el borde, sin pisar el «+4» */
+@media (min-width: 761px) and (max-height: 520px) {
+  body.ci:not(.m-rey):has(#guia:not([hidden])):not(:has(#asedio-hud:not([hidden]))) #aviso:not(#x) { left: calc(50vw + 150px) !important; width: calc(100vw - 316px); }
+  body.ci.m-rey:not(:has(#asedio-hud:not([hidden]))) #aviso:not(#x) { left: calc(50vw + 107px) !important; width: calc(100vw - 452px); }
+  body.ci .ch-eds button { width: 90px; }
+}
