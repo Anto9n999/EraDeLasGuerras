@@ -307,7 +307,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.470: Morir sin esposa ni hijos acaba la partida, para siempre; a cambio el principio es más blando (mitad de daño al Rey sin familia), hay un último aliento para huir y la primera boda se puede hacer con 30 vecinos; tras heredar, el luto de la Reina deja al nuevo Rey sin respaldo; tutorial más claro, el Árbol del Saber explica por qué no se puede aprender algo y las obras sin paso ya no crean materiales
 - v0.99.471: Siete canciones propias con letra en latín, cada una de un estilo: taberna, marcha de la muralla, forja a martillazos, tren de vapor, puerto, horda y vals de boda; suenan en combate, en el mar, en fiestas, tabernas, bodas y en las eras del vapor, y se pueden oír en Música, en la portada
 - v0.99.472: Sobrevivir al principio, ajustado con una partida real: boda desde 25 vecinos, el daño sube poco a poco tras casarse, el Rey malherido se refugia solo en el castillo si estás mirando la ciudad, las bestias grandes de cerca de casa van de una en una hasta tener familia, y al fundar se avisa si no hay piedra cerca. Arreglos E125-E127.
 - v0.99.473: Los engranajes de la pantalla de carga encajan de verdad: mismo tamaño de diente, separación justa y vueltas a juego, sin pisarse.
@@ -319,3 +318,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.479: Árboles, setos, matas, jardineras y huertos sin bolitas (hojas y flores con pétalos); el tutorial pide cerrar la barra de calles antes de la casa; placa de la montura visible en el móvil en vertical
 - v0.99.480: Puesto de guardia y campo de tiro con la valla cerrada y su entrada; refugio y cripta con loma de hierba en vez de bola lisa; las caídas montado las aguanta la montura
 - v0.99.481: Volumen de Ambiente en Ajustes (animales, pájaros, viento, hogueras) y esos sonidos mucho más espaciados; la tarjeta de hito ya no tapa al Rey
+- v0.99.482: Barra de calles con los botones del juego e iconos propios de camino, calzada y parada; título del harén sin cortar; un menú que ya cumples se abre al tocarlo

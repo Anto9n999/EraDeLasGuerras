@@ -587,3 +587,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.479: Árboles, setos, matas, jardineras y huertos sin bolitas (hojas y flores con pétalos); el tutorial pide cerrar la barra de calles antes de la casa; placa de la montura visible en el móvil en vertical
 - v0.99.480: Puesto de guardia y campo de tiro con la valla cerrada y su entrada; refugio y cripta con loma de hierba en vez de bola lisa; las caídas montado las aguanta la montura
 - v0.99.481: Volumen de Ambiente en Ajustes (animales, pájaros, viento, hogueras) y esos sonidos mucho más espaciados; la tarjeta de hito ya no tapa al Rey
+- v0.99.482: Barra de calles con los botones del juego e iconos propios de camino, calzada y parada; título del harén sin cortar; un menú que ya cumples se abre al tocarlo
