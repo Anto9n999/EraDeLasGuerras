@@ -275,6 +275,8 @@ export function capituloLejos(s: Historias, flechaLejos = false): boolean {
 const RESPIRO = 450;
 /** el asalto del capítulo activo aún no ha empezado a contar */
 export const asaltoSinContar = (s: Historias): boolean => { const p = s.activa ? s.prog[s.activa] : undefined, cap = s.activa ? capituloDe(s, s.activa) : null; return !!p && cap?.obj.t === 'asalto' && p.t <= 0 && p.lanzado !== marcaAsalto(p); };
+/** v0.99.500: el asalto del capítulo ya tiene la cuenta atrás en marcha: ningún guía se lleva al Rey (volver a casa, sí) */
+export const asaltoEnCamino = (s: Historias): boolean => { const p = s.activa ? s.prog[s.activa] : undefined, cap = s.activa ? capituloDe(s, s.activa) : null; return !!p && cap?.obj.t === 'asalto' && !p.espera && p.t > 0 && p.lanzado !== marcaAsalto(p); };
 /** v0.99.499 (H053): segundos de guardia del capítulo activo, si es de los de quedarse en un sitio (−1 si no) */
 export const guardiaT = (s: Historias): number => { const p = s.activa ? s.prog[s.activa] : undefined, cap = s.activa ? capituloDe(s, s.activa) : null; return p && (cap?.obj.t === 'guarnicion' || cap?.obj.t === 'estancia') ? p.t : -1; };
 /** capítulos completados de cada historia */

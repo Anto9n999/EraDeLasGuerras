@@ -66,7 +66,11 @@ describe('v0.99.500: gente donde hace falta y piedra al principio', () => {
   });
   it('si no está lleno, o se puso a mano, no se mueve a nadie', () => {
     const { e, cap } = con(); e.poblacion = 5; e.rec.piedra = cap / 2; expect(E.pasarTrabajador(e, cap)).toBeNull(); expect(E.puestosUtiles(e, cap)).toBe(E.trabajadoresNecesarios(e));
-    e.rec.piedra = cap; e.edificios[0].tope = 5; expect(E.pasarTrabajador(e, cap)).toBeNull();
+    e.rec.piedra = cap; e.edificios[0].tope = 5; expect(E.pasarTrabajador(e, cap)).toBeNull(); e.edificios[0].tope = 99; expect(E.pasarTrabajador(e, cap)).toBeNull(); expect(E.limitados(e)).toEqual([]);
+  });
+  it('si se pasa hambre, el que cede va antes al campo', () => {
+    const { e, cap } = con(); e.edificios.push({ ...ed(3, 'granja', 9, 9), asig: 2 }); e.rec.piedra = cap; const n = E.puestos(e.edificios[0]); e.edificios[0].asig = n; e.poblacion = n + 2; e.ninos = 0;
+    expect(E.pasarTrabajador(e, cap, -3)?.tipo).toBe('granja');
   });
   it('avisa de la cantera mal puesta y, con lo que sobra, de comprar piedra', () => {
     const { e, c } = con(); e.edificios[0].factor = 0.12; e.rec.piedra = 20; expect(BL.diagnostico(e, c).find((x) => x.id === 'piedra')!.texto).toContain('12 %');
