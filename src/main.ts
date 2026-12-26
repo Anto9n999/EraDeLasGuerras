@@ -7683,7 +7683,7 @@ function ponerToast(a: CAV.Aviso) {
       avisosParados = false; for (const v of caja.children) (v as Toast).contar?.();
     }, 60));
   }
-  el.addEventListener('click', () => { avisosParados = false; el.quitar!(); if (!TACTIL) abrirAvisos(); });
+  el.addEventListener('click', () => { if (document.body.classList.contains('en-pelea')) return; avisosParados = false; el.quitar!(); if (!TACTIL) abrirAvisos(); });
   if (avisosParados) parar(); else el.contar();
 }
 /** Los últimos avisos, por si alguno se fue sin leer (se abre pulsando un aviso o desde «Tu ciudad pide»). */
@@ -7733,6 +7733,7 @@ function actualizarBotones() {
   barraTrazo();
   document.body.classList.toggle('sin-castillo', !c);
   document.body.classList.toggle('m-rey', estado.modo === 'rey');
+  { const pelea = estado.modo === 'rey' && !enInicio && enPeligro(); if (pelea && avisosParados) { avisosParados = false; for (const v of $('aviso').children) (v as Toast).contar?.(); } document.body.classList.toggle('en-pelea', pelea); } // v0.99.495 (H024): peleando, los avisos no recogen el ratón
   document.body.classList.toggle('m-aerea', estado.modo === 'aerea');
   $('b-vista').querySelector('span')!.textContent = estado.modo === 'rey' ? 'Vista aérea' : 'Modo Rey';
   $('b-vista').classList.toggle('activo', estado.modo === 'aerea');
