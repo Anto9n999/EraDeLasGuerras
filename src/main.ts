@@ -4185,11 +4185,11 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
     ganarTerritorio(clave, q.nombre, q.x, q.y);
     const r = RH.saquearHielo(estado.hielo, q, RLJ.ahora()), primera = ASLT.daBotin(estado.botinDado, clave); ASLT.marcarBotin(estado.botinDado, clave); // v0.99.194: el botín, una sola vez
     texto = r.texto + ' Botín:';
-    botin = primera ? RH.botinHielo(q) : {};
+    botin = primera ? RH.botinHielo(q, c ? E.tasas(eco, c) : {}) : {};
     if (primera) { const mt = RH.materialesHielo(q); IG.dar(eco, mt); texto = texto.replace(' Botín:', ` Materiales: ${IG.textoMat(mt)}. Botín:`); } // v0.99.151
     else texto = texto.replace(' Botín:', ' (Ya la saqueaste antes: no queda nada de valor.)');
     A.sonar('victoria'); JG.confeti(q.x, q.y - 2, q.rango === 'capital' ? 120 : 50); JG.flotar(q.x, q.y - 3, q.rango === 'capital' ? '¡CAPITAL SAQUEADA!' : '¡SAQUEADA!', '#bfe8ff', true);
-    if (desde && primera) soltarCofre(desde.x, desde.y, DR.rarezaCofre('campamento', q.rango === 'capital' ? 3 : q.rango === 'ciudad' ? 2 : 1, Math.random()), 'campamento');
+    if (desde && primera) soltarCofre(desde.x, desde.y, DR.rarezaCofre(q.rango === 'capital' ? 'jefe' : q.rango === 'ciudad' ? 'ciudad' : 'campamento', 1, Math.random()), 'campamento');
     estado.logros.campamentos++; hazana('campamento');
     if (r.vuelo) { // las cuatro capitales: la tecnología de vuelo polar
       estado.z4.vuelo = true; A.sonar('victoria', 1, 0); JG.confeti(estado.rey.x, estado.rey.y - 2, 160);
@@ -4201,11 +4201,11 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
     ganarTerritorio(clave, q.nombre, q.x, q.y);
     const primera = ASLT.daBotin(estado.botinDado, clave); ASLT.marcarBotin(estado.botinDado, clave); // v0.99.194: el botín, una sola vez
     texto = RN.saquear(estado.reinos, q, RLJ.ahora()) + ' Botín:'; moral('saquear');
-    botin = primera ? RN.botinCiudad(q) : {};
+    botin = primera ? RN.botinCiudad(q, c ? E.tasas(eco, c) : {}) : {};
     if (primera) { const mt = IG.botinCiudad(q.reino, q.rango, q.tier); IG.dar(eco, mt); texto = texto.replace(' Botín:', ` Materiales: ${IG.textoMat(mt)}. Botín:`); }
     else texto = texto.replace(' Botín:', ' (Ya la saqueaste antes: no queda nada de valor.)');
     A.sonar('victoria'); JG.confeti(q.x, q.y - 2, q.rango === 'capital' ? 120 : 50); JG.flotar(q.x, q.y - 3, q.rango === 'capital' ? '¡CAPITAL SAQUEADA!' : '¡SAQUEADA!', '#ffe680', true);
-    if (desde && primera) soltarCofre(desde.x, desde.y, DR.rarezaCofre('campamento', q.rango === 'capital' ? 3 : q.rango === 'ciudad' ? 2 : 1, Math.random()), 'campamento');
+    if (desde && primera) soltarCofre(desde.x, desde.y, DR.rarezaCofre(q.rango === 'capital' ? 'jefe' : q.rango === 'ciudad' ? 'ciudad' : 'campamento', 1, Math.random()), 'campamento');
     estado.logros.campamentos++; hazana('campamento');
   } else {
     if (clave.startsWith('arcana:')) { botinArcana(clave); return; } // v0.99.332

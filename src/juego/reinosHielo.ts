@@ -8,7 +8,7 @@ import { mirarCelda, PC, TERRENO } from './presupuestoCelda';
 import { ANCHO, X_MIN, NORTE, BANQUISA, VELOCIDAD, azar, esAgua, tipoEn } from '../mundo/mundo';
 import { deArticulo } from './imperios';
 import type { TipoU } from './combate';
-import { multTier, type Rango } from './reinos';
+import { MINUTOS_BOTIN, multTier, type Rango } from './reinos';
 import type { IdMat, Materiales } from './confin';
 
 export type IdHielo = 'escarcha' | 'mamut' | 'aurora' | 'colmillo';
@@ -144,9 +144,10 @@ export function guarnicionHielo(c: CiudadHielo): TipoU[] {
   return [...base, ...base.slice(0, Math.ceil(base.length / 2))]; // v0.99.459 (D016): ciudad doble, guarnición y media (con el doble no había quien pudiera)
 }
 export const REPOBLAR_MIN: Record<Rango, number> = { puesto: 25, ciudad: 50, capital: 150 };
-export function botinHielo(c: CiudadHielo): { oro: number; hierro: number; carbon: number; comida: number } {
+export function botinHielo(c: CiudadHielo, porMin: Partial<Record<'oro' | 'hierro' | 'carbon' | 'comida', number>> = {}): { oro: number; hierro: number; carbon: number; comida: number } {
   const k = { puesto: 1, ciudad: 2.5, capital: 7 }[c.rango] * (1 + 0.5 * (c.tier - 1));
-  return { oro: Math.round(220 * k), hierro: Math.round(70 * k), carbon: Math.round(50 * k), comida: Math.round(60 * k) };
+  const v = (r: keyof typeof porMin, base: number) => Math.round(Math.max(base * k, (porMin[r] ?? 0) * MINUTOS_BOTIN[c.rango])); // v0.99.495 (H017)
+  return { oro: v('oro', 220), hierro: v('hierro', 70), carbon: v('carbon', 50), comida: v('comida', 60) };
 }
 
 /** v0.99.152: los 5 materiales de cada reino del hielo (4 reinos → los 20 materiales del norte). */
@@ -229,7 +230,7 @@ export function saquearHielo(e: EstadoHielo, c: CiudadHielo, ahora: number): { t
     return { texto: `🏳 ¡${c.nombre} ha caído! El ${d.nombre} se rinde ante tu fuerza: no es una conquista, es respeto. Sus ciudades ya no te atacarán, te dejan fundar UNA colonia en sus tierras (pulsa E en tierra firme, lejos de sus ciudades) y su princesa sabrá quién eres.`
       + (rc ? ` Por ser el ${n}.º reino que se te rinde: ${rc.icono} ${rc.nombre}.` : '') + (faltan ? ` Quedan ${faltan} reino${faltan === 1 ? '' : 's'} del hielo.` : ''), vuelo: !antes && todosVencidos(e) };
   }
-  return { texto: `${d.icono} ¡${c.rango === 'puesto' ? 'Puesto' : 'Ciudad'} de ${c.nombre} (${d.nombre}) saqueado!`, vuelo: false };
+  return { texto: `${d.icono} ¡${c.rango === 'puesto' ? 'Puesto' : 'Ciudad'} de ${c.nombre} (${d.nombre}) ${c.rango === 'puesto' ? 'saqueado' : 'saqueada'}!`, vuelo: false };
 }
 /** Ciudades con guarnición cerca (para el combate: como campamentos). */
 export function hostilesHielo(e: EstadoHielo, cerca: { x: number; y: number }, radio: number, ahora: number) {

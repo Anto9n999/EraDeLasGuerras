@@ -125,9 +125,12 @@ export function guarnicion(c: CiudadReino): TipoU[] {
 export const REPOBLAR_MIN: Record<Rango, number> = { puesto: 20, ciudad: 40, capital: 120 };
 
 // ---------------- Botín ----------------
-export function botinCiudad(c: CiudadReino): { oro: number; hierro: number; piedra: number; madera: number } {
+/** v0.99.495 (H017): minutos de tus propios ingresos que vale como poco un saqueo (el botín se cobra una sola vez por ciudad) */
+export const MINUTOS_BOTIN: Record<Rango, number> = { puesto: 4, ciudad: 7, capital: 10 };
+export function botinCiudad(c: CiudadReino, porMin: Partial<Record<'oro' | 'hierro' | 'piedra' | 'madera', number>> = {}): { oro: number; hierro: number; piedra: number; madera: number } {
   const k = { puesto: 1, ciudad: 2.5, capital: 6 }[c.rango] * (1 + 0.5 * (c.tier - 1));
-  return { oro: Math.round(160 * k), hierro: Math.round(60 * k), piedra: Math.round(50 * k), madera: Math.round(40 * k) };
+  const v = (r: keyof typeof porMin, base: number) => Math.round(Math.max(base * k, (porMin[r] ?? 0) * MINUTOS_BOTIN[c.rango]));
+  return { oro: v('oro', 160), hierro: v('hierro', 60), piedra: v('piedra', 50), madera: v('madera', 40) };
 }
 
 // ---------------- Saqueos del jugador ----------------
@@ -146,7 +149,7 @@ export function saquear(e: EstadoReinos, c: CiudadReino, ahora: number): string 
     e.capitales.push(c.reino);
     return `👑 ¡Has saqueado ${c.nombre}, capital ${deArticulo(def.nombre)}! Su gente hablará de ti durante generaciones.`;
   }
-  return `${def.icono} ¡${c.rango === 'puesto' ? 'Puesto' : 'Ciudad'} de ${c.nombre} (${def.nombre}) saqueado!`;
+  return `${def.icono} ¡${c.rango === 'puesto' ? 'Puesto' : 'Ciudad'} de ${c.nombre} (${def.nombre}) ${c.rango === 'puesto' ? 'saqueado' : 'saqueada'}!`;
 }
 export const arrasada = (e: EstadoReinos, clave: string, ahora: number) => (e.arrasadas[clave] ?? 0) > ahora;
 /** Ciudades con guarnición cerca de un punto (para el combate: se comportan como campamentos). */

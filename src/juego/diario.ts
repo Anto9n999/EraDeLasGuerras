@@ -63,8 +63,8 @@ export const todosHechos = (d: Diario) => d.encargos.length > 0 && d.encargos.ev
 // ---------------- Cofres de botín ----------------
 export interface CofreMapa { id: number; x: number; y: number; rareza: Rareza; hasta: number; origen: string }
 /** Rareza del cofre: campamentos según su nivel; jefes y ruinas mejor. `r` es un número al azar 0..1. */
-export function rarezaCofre(origen: 'campamento' | 'jefe' | 'ruina', nivel: number, r: number): Rareza {
-  const base = origen === 'jefe' ? 2 : origen === 'ruina' ? 1 : nivel >= 3 ? 1 : 0;
+export function rarezaCofre(origen: 'campamento' | 'jefe' | 'ruina' | 'ciudad', nivel: number, r: number): Rareza { // v0.99.495 (H017): el cofre de una ciudad de reino, raro como poco
+  const base = origen === 'jefe' ? 2 : origen === 'ruina' || origen === 'ciudad' ? 1 : nivel >= 3 ? 1 : 0;
   const sube = r < 0.08 ? 2 : r < 0.3 ? 1 : 0;
   return Math.min(3, base + sube) as Rareza;
 }

@@ -38,6 +38,11 @@ describe('Reinos del Confín (v0.99.14)', () => {
     expect(RN.hostilesCerca(e, c, 30, 60_000).some((h) => h.clave === c.clave)).toBe(false);
     expect(RN.hostilesCerca(RN.nuevoEstado(), c, 30, 0).some((h) => h.clave === c.clave)).toBe(true);
   });
+  it('H017: el botín de una ciudad vale 4-10 minutos de tus ingresos, nunca menos que antes', () => {
+    const c = todas.find((q) => q.rango === 'ciudad')!, antes = RN.botinCiudad(c), rico = RN.botinCiudad(c, { oro: 450, madera: -20 });
+    expect(rico.oro).toBe(450 * RN.MINUTOS_BOTIN.ciudad); expect(rico.madera).toBe(antes.madera); expect(RN.botinCiudad(c, { oro: 5 })).toEqual(antes);
+    expect(RN.saquear(RN.nuevoEstado(), c, 0)).toContain('saqueada!'); expect(RN.saquear(RN.nuevoEstado(), todas.find((q) => q.rango === 'puesto')!, 0)).toContain('saqueado!');
+  });
   it('descubrir un reino solo avisa la primera vez y nunca en el mapa viejo', () => {
     const e = RN.nuevoEstado(), c = todas[0];
     expect(RN.pisar(e, 100, 100)).toBeNull();
