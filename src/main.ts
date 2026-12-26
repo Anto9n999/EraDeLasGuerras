@@ -2391,19 +2391,20 @@ let guarecido = false, /** v0.99.502 (H078): hay un heredero por meter en el cas
 /** H078: hay quien ataque la ciudad ahora mismo: una horda o las criaturas de la noche a sus puertas */
 const casaAtacada = () => { const c = estado.ciudad; return !!c && (hordaActiva || estado.mil.unidades.some((u) => u.horda && u.vida > 0 && Math.hypot(u.x - c.x, u.y - c.y) <= c.radio + 14)); };
 /** H084: mirando la ciudad, el Rey avisa si le pegan, se defiende y a media vida vuelve andando a casa */
-const reySolo = RSO.nuevo(); let rutaSolo: [number, number][] | null = null, rutaSoloT = 0, golpeSoloT = 0;
+const reySolo = RSO.nuevo(); let rutaSolo: [number, number][] | null = null, rutaSoloT = 0, golpeSoloT = 0, anclaSolo: { x: number; y: number } | null = null;
 function tickReySolo(dt: number) {
   const c = estado.ciudad, m = estado.mil, r = estado.rey, vm = C.vidaRey(m), casa = c ? frenteCastillo(c, 1.4) : r, dentro = enCueva || MZV.dentro() || !!m.navegando;
-  const q = RSO.tick(reySolo, { atendido: !c || estado.modo === 'rey' || guarecido || enTutorial() || leyendo() || m.rey.muerto > 0, vida: m.rey.vida, max: vm, enCasa: Math.hypot(r.x - casa.x, r.y - casa.y) < 2.5 }, dt);
+  const malos = m.unidades.filter((u) => u.bando !== 'rey' && u.vida > 0 && !u.dormido && Math.hypot(u.x - r.x, u.y - r.y) < 9); // los dormidos, ni tocarlos
+  const q = RSO.tick(reySolo, { cerca: malos.length, sabido: !!hordaActiva && !!c && Math.hypot(r.x - c.x, r.y - c.y) < c.radio + 6, atendido: !c || estado.modo === 'rey' || guarecido || enTutorial() || leyendo() || m.rey.muerto > 0, vida: m.rey.vida, max: vm, enCasa: Math.hypot(r.x - casa.x, r.y - casa.y) < 2.5 }, dt);
   document.body.classList.toggle('rey-atacado', reySolo.peligro);
-  if (!q.anda) rutaSolo = null; if (!c) return;
-  if (q.avisa) { avisar(`¡Atacan al Rey, ${RSO.donde(r.x - c.x, r.y - c.y)}! Pulsa «Ir con él» en «Qué hago ahora» o el botón «Rey».`, 'mal'); A.sonar('campana', 1); firmaGuia = ''; guiaT = 0; ahoraSel = null; }
+  if (!q.anda) rutaSolo = null; if (!q.pelea) anclaSolo = null; if (!c) return;
+  if (q.avisa) { avisar(`${reySolo.vuelve ? 'El Rey está malherido y se retira al castillo' : '¡Atacan al Rey'}, ${RSO.donde(r.x - c.x, r.y - c.y)}${reySolo.vuelve ? '.' : '!'} Pulsa «Ir con él» en «Qué hago ahora» o el botón «Rey».`, 'mal'); A.sonar('campana', 1); firmaGuia = ''; guiaT = 0; ahoraSel = null; }
   if (dentro) return;
   if (q.llega) { guarecido = true; EA.limpiar(estRey, EA.ORDEN_ESTADOS); avisar('El Rey ha llegado malherido al castillo y se cura a cubierto. Si tomas el mando, vuelve a salir.'); return; }
   const anda = (x: number, y: number) => { const dx = x - r.x, dy = y - r.y; r.x = x; r.y = y; if (dx || dy) { r.moviendo = true; r.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1; } };
   if (q.pelea) {
-    golpeSoloT -= dt; let e: Unidad | null = null, d = 9; for (const u of m.unidades) if (u.bando !== 'rey' && u.vida > 0) { const k = Math.hypot(u.x - r.x, u.y - r.y); if (k < d) { d = k; e = u; } }
-    if (e && d > C.ESPADA.alcance * 0.8 && !q.anda) { const k = (VEL_REY * dt) / d, x = r.x + (e.x - r.x) * k, y = r.y + (e.y - r.y) * k; if (transitable(x, y)) anda(x, y); } // a los que tiran de lejos, a por ellos
+    golpeSoloT -= dt; let e: Unidad | null = null, d = 9; anclaSolo ??= { x: r.x, y: r.y }; for (const u of malos) { const k = Math.hypot(u.x - r.x, u.y - r.y); if (k < d) { d = k; e = u; } }
+    if (e && d > C.ESPADA.alcance * 0.8 && !q.anda && malos.length < RSO.MUCHOS) { const k = (VEL_REY * dt) / d, x = r.x + (e.x - r.x) * k, y = r.y + (e.y - r.y) * k; if (transitable(x, y) && Math.hypot(x - anclaSolo.x, y - anclaSolo.y) < RSO.CORREA) anda(x, y); } // a los que tiran de lejos, a por ellos, sin alejarse ni meterse entre muchos
     if (e && d <= C.ESPADA.alcance + 0.4 && golpeSoloT <= 0) { C.espadazo(m, r, r.dir, e.x - r.x, e.y - 0.3 - r.y, (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0); golpeSoloT = 0.8; }
   }
   if (!q.anda) return;
@@ -3959,6 +3960,29 @@ function moral(m: CNC.Motivo) {
 function anotarCronica(tipo: ANL.TipoHecho, a = '', b = '') { if (ANL.anotar(estado.anales, { dia: diaReino(), era: E.eraDe(estado.eco), tipo, a, b })) firmaRey = ''; }
 /** Guardias que debería tener cada Cuerpo de guardia (por nivel y era). */
 const guardiasDe = (b: Edificio) => ME.valorEra('cuerpo_guardia', E.eraDe(estado.eco)) * b.nivel;
+/** Las criaturas de la noche salen de los alrededores de la ciudad; devuelve cuántas. */
+function soltarNoche(lista: [NC.TipoNoc, number][]): number {
+  const c = estado.ciudad!, eco = estado.eco;
+  let total = 0;
+  for (const [t, k] of lista) for (let i = 0; i < k; i++) {
+    const a = Math.random() * Math.PI * 2, R0 = c.radio + 10 + Math.random() * 6;
+    let x = c.x + Math.cos(a) * R0, y = c.y + Math.sin(a) * R0;
+    for (let p = 0; p < 12 && !transitable(x, y); p++) { x += Math.cos(a); y += Math.sin(a); }
+    if (t === 'coloso_marea') { // v0.99.321: solo con puerto, y sale del mar junto a él
+      const pu = eco.edificios.find((b) => b.tipo === 'puerto' && b.obra <= 0); if (!pu) continue;
+      x = pu.x + 1; y = pu.y + 1; JG.flotar(x, y - 1, '¡Sale del mar!', '#7ad8c0');
+    }
+    if (t === 'desenterrador' && !sismoHoy) { // v0.99.319: sale de debajo de la muralla, junto a un almacén o una fábrica
+      if (i >= NC.cuantosDesenterradores(k, eco.muros?.length ?? 0)) continue;
+      const objs = eco.edificios.filter((b) => b.obra <= 0 && /almacen|fabrica|despensa|silo/.test(b.tipo)), b = objs.length ? objs[Math.floor(Math.random() * objs.length)] : eco.edificios[Math.floor(Math.random() * eco.edificios.length)];
+      if (b) { x = b.x + 1; y = b.y + 2.5; JG.flotar(x, y - 1, '¡Sale de la tierra!', '#c8a070'); }
+    }
+    if (lunaHoy) lunaIds.push(estado.mil.sigId);
+    estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x, y, vida: C.DEFU[t].vida * (lunaHoy ? NC.VIDA_LUNA : 1), cd: 0, flip: false, paso: 0, golpe: 0, ...(t === 'bruma' && !lechuzaHoy ? { fd: NC.ESQUIVA_BRUMA } : {}) } as C.Unidad);
+    if (t !== 'polilla') verNoc(t); total++;
+  }
+  return total;
+}
 function cicloNoche(dt: number) {
   const c = estado.ciudad, eco = estado.eco;
   if (!c) return;
@@ -3974,6 +3998,8 @@ function cicloNoche(dt: number) {
     }
   }
   const noche = esNocheAhora();
+  // las que la tregua dejó fuera llegan si el Rey vuelve (o se queda quieto) antes del amanecer: salir un momento al anochecer no salva la noche
+  if (estado.noche.resto) { if (!noche) estado.noche.resto = undefined; else if (treguaAhora !== TRG.NADA && !treguaAhora.derecho && noche === eraNoche) { const k = soltarNoche(Object.entries(estado.noche.resto) as [NC.TipoNoc, number][]); estado.noche.resto = undefined; if (k) avisar(`Se acaba la tregua en plena noche: se acercan ${k} criaturas más.`, 'mal'); } }
   if (noche === eraNoche) return;
   eraNoche = noche;
   const n = estado.noche, dia = diaReino();
@@ -4025,24 +4051,7 @@ function cicloNoche(dt: number) {
     }
     // la incursión de esta noche
     const lista = Object.entries(treguaAhora.congela ? NC.nocheDeTregua(inc) : inc) as [NC.TipoNoc, number][];
-    let total = 0;
-    for (const [t, k] of lista) for (let i = 0; i < k; i++) {
-      const a = Math.random() * Math.PI * 2, R0 = c.radio + 10 + Math.random() * 6;
-      let x = c.x + Math.cos(a) * R0, y = c.y + Math.sin(a) * R0;
-      for (let p = 0; p < 12 && !transitable(x, y); p++) { x += Math.cos(a); y += Math.sin(a); }
-      if (t === 'coloso_marea') { // v0.99.321: solo con puerto, y sale del mar junto a él
-        const pu = eco.edificios.find((b) => b.tipo === 'puerto' && b.obra <= 0); if (!pu) continue;
-        x = pu.x + 1; y = pu.y + 1; JG.flotar(x, y - 1, '¡Sale del mar!', '#7ad8c0');
-      }
-      if (t === 'desenterrador' && !sismoHoy) { // v0.99.319: sale de debajo de la muralla, junto a un almacén o una fábrica
-        if (i >= NC.cuantosDesenterradores(k, eco.muros?.length ?? 0)) continue;
-        const objs = eco.edificios.filter((b) => b.obra <= 0 && /almacen|fabrica|despensa|silo/.test(b.tipo)), b = objs.length ? objs[Math.floor(Math.random() * objs.length)] : eco.edificios[Math.floor(Math.random() * eco.edificios.length)];
-        if (b) { x = b.x + 1; y = b.y + 2.5; JG.flotar(x, y - 1, '¡Sale de la tierra!', '#c8a070'); }
-      }
-      if (lunaHoy) lunaIds.push(estado.mil.sigId);
-      estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x, y, vida: C.DEFU[t].vida * (lunaHoy ? NC.VIDA_LUNA : 1), cd: 0, flip: false, paso: 0, golpe: 0, ...(t === 'bruma' && !lechuzaHoy ? { fd: NC.ESQUIVA_BRUMA } : {}) } as C.Unidad);
-      if (t !== 'polilla') verNoc(t); total++;
-    }
+    const total = soltarNoche(lista); n.resto = treguaAhora.congela ? NC.restoDeTregua(inc) : undefined;
     sacarGuardianes();
     if (lunaHoy) {
       const h = estado.mil.horda, s = RSP.adelantar(h, RSP.TRAS_LUNA, grandeSigue()); if (s !== null) h.extra = Math.max(h.extra ?? 0, 2); // H071
@@ -10304,7 +10313,7 @@ function tickRival(paso: number) {
     else avisar(`${r.nombre} cae herido y huye: «${RV.FRASE_CAE[r.vencido - 1]}» (+${oro} oro). Volverá más fuerte (vencido ${r.vencido} de ${RV.VECES_PARA_CAPTURAR}).`, 'bien');
     guardar(); return;
   }
-  const s = RV.tick(r, paso, !hordaActiva && !estado.final.asedio && !treguaAhora.congela && RSP.hayHueco(estado.mil.horda)); // H082: con el mismo respiro que los demás ataques
+  const s = RV.tick(r, paso, !casaAtacada() && !estado.final.asedio && !treguaAhora.congela && RSP.hayHueco(estado.mil.horda)); // H082: con el mismo respiro que los demás ataques
   if (s === 'carta') { r.carta = RV.carta(r, ctxRival()); avisar(`Llega una carta: «${r.carta}»`, 'mal'); A.sonar('menu-abrir', 0.8); guardar(); }
   else if (s === 'asalto') lanzarRival();
 }
@@ -15605,10 +15614,12 @@ function estadoDefensa() {
 }
 /** v0.99.503: qué falta para poder entrenar esta tropa (null = ya se puede) */
 function bloqueoTropa(t: TipoU): CH.Bloqueo | null {
-  const d = C.DEFU[t], eco = estado.eco, s = !E.sabe(eco, 'tr:' + t) ? 'tr:' + t : d.tec && !TC.tiene(eco, d.tec) ? 'tec:' + d.tec : '', m = MOD.moduloDe(t), sm = !!m && !MOD.modulosHechos(eco.edificios).has(m), ed = d.en ?? 'cuartel';
-  if (!eco.edificios.some((b) => b.tipo === ed && b.obra <= 0)) return { texto: `Antes construye: ${E.DEF[ed].nombre.toLowerCase()}.` };
-  const pide = [s ? `aprende «${s.startsWith('tec:') ? TC.TEC[d.tec!].nombre : d.nombre}» en el Árbol del Saber` : '', sm ? `añade el módulo «${MOD.MODULOS[m!].nombre}» al ${E.DEF[MOD.MODULOS[m!].ed].nombre.toLowerCase()}` : ''].filter(Boolean).join(' y ');
-  return pide ? { texto: pide[0].toUpperCase() + pide.slice(1) + '.', saber: s || undefined } : null;
+  const d = C.DEFU[t], eco = estado.eco, m = MOD.moduloDe(t), sm = !!m && !MOD.modulosHechos(eco.edificios).has(m), ed = d.en ?? 'cuartel';
+  if (!eco.edificios.some((b) => b.tipo === ed && b.obra <= 0)) return { texto: `Antes construye: ${E.DEF[ed].nombre.toLowerCase()}.`, cuesta: 9 };
+  const ids = [...(E.sabe(eco, 'tr:' + t) ? [] : ['tr:' + t]), ...(d.tec && !TC.tiene(eco, d.tec) ? ['tec:' + d.tec] : [])], q = eco.saber && ids.length ? SAB.camino(eco.saber, ids, { era: E.eraDe(eco) }) : { faltan: ids, puntos: 0, espera: false }, tengo = eco.saber?.pd ?? 0;
+  const nom = q.faltan.map((id) => `«${SAB.NODO_S[id]?.nombre ?? d.nombre}»`), lista = nom.length > 1 ? `${nom.slice(0, -1).join(', ')} y ${nom.at(-1)}` : nom[0];
+  const pide = [nom.length ? `aprende ${lista} en el Árbol del Saber (${q.puntos} ${q.puntos === 1 ? 'punto' : 'puntos'}, tienes ${tengo})` : '', sm ? `añade el módulo «${MOD.MODULOS[m!].nombre}» al ${E.DEF[MOD.MODULOS[m!].ed].nombre.toLowerCase()}` : ''].filter(Boolean).join(' y ');
+  return pide ? { texto: pide[0].toUpperCase() + pide.slice(1) + '.', saber: q.faltan[0], cuesta: q.puntos + (sm ? 2 : 0), lejos: q.espera || q.puntos > tengo } : null;
 }
 /** v0.99.503: la preparación para la próxima horda (null: aún no toca decirlo) */
 let prepT = 0, prepCache: CH.Punto[] | null = null;
@@ -19861,7 +19872,7 @@ function cosasAhora(): CosaAhora[] {
   }
   { const q = l.find((x) => x.id === 'obj'); if (q && edObj && obj && PDI.enObras(edObj, estado.eco.edificios)) { q.titulo = `${E.DEF[edObj].nombre}: en obras`; q.cuerpo = '<p>Ya lo están levantando. Cuando esté, sale lo siguiente.</p>'; } } // v0.99.496 (H009e)
   const pr = pide && !hordaActiva && !treguaAhora.congela && hordaT > 0 ? prepHorda() : null, rg = pr ? CH.riesgo(pr) : 0, p1 = pr && rg ? CH.primero(pr) : null; // v0.99.503: mal preparado para la horda, y qué hacer; si falta poco y va muy mal, delante del objetivo
-  if (pr && p1) l.push({ id: 'prep', peso: rg === 2 && hordaT < 420 ? AH.PESO.grave : AH.PESO.aviso, ico: imgUI('escudo'), titulo: rg === 2 ? 'No estás preparado para la horda' : 'Prepárate para la horda', nivel: rg === 2 ? 'mal' : 'aviso', cuerpo: `<p>${p1.consejo}</p>${listaPrep(pr)}`, pie: botonPrep(p1), lleva: true });
+  if (pr && p1) l.push({ id: 'prep', peso: rg === 2 && hordaT < 420 ? AH.PESO.horda : AH.PESO.aviso, ico: imgUI('escudo'), titulo: rg === 2 ? 'No estás preparado para la horda' : 'Prepárate para la horda', nivel: rg === 2 ? 'mal' : 'aviso', cuerpo: `<p>${p1.consejo}</p>${listaPrep(pr)}`, pie: botonPrep(p1), lleva: true });
   if (pide && estado.final.victoria) { const m = metasFinal()[0]; if (m) l.push({ id: 'meta', peso: obj ? AH.PESO.hito : AH.PESO.objetivo, ico: `<img src="${IC.urlIcono(m.boton === 'diario' ? 'pergamino' : 'espadas') ?? ''}" alt="">`, titulo: m.titulo, cuerpo: `<p>${esc(m.texto)}</p>`, pie: `<button class="mini primario" data-guia="${m.boton}">${m.boton === 'diario' ? 'Abrir el Diario' : 'Ver las fortalezas'}</button>`, lleva: false }); } // H032
   if (pide) { const h = htmlProximo(); if (h) l.push({ id: 'hito', peso: AH.PESO.hito, ico: `<img src="${IC.urlIcono('estrella') ?? ''}" alt="">`, titulo: 'Lo próximo que se abre', cuerpo: h, pie: '', lleva: false }); }
   return AH.ordenar(l);
