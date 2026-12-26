@@ -2935,7 +2935,7 @@ function barraTrazo() {
     + (dsel ? `<br><b>${esc(dsel.nombre)}</b> · ${dsel.casillas.length} casillas · normas (máx. ${DI.MAX_NORMAS}): ${DI.IDS_NORMAS.map((n) => `<button class="bt mini${dsel.normas.includes(n) ? ' activo' : ''}" data-norma="${n}" title="${esc(DI.NORMAS[n].desc)}">${DI.NORMAS[n].nombre}</button>`).join('')}<br><small>${dsel.normas.map((n) => `${DI.NORMAS[n].nombre}: ${DI.NORMAS[n].desc}`).join(' · ') || 'Sin normas: elige hasta 2 (pasa el ratón por encima para ver qué hacen).'}</small>` : '<br>Crea un distrito y píntalo arrastrando sobre el mapa.');
   const am = ARD.amarres(estado.eco.muelles?.length ?? 0);
   $('bt-castillo').hidden = !estado.ciudad || !AZ.abierto(era, estado.ciudad.nivel);
-  const txt = trazo === 'castillo' ? barraCastillo() : trazo === 'muelle' ? `⚓ Muelle · ${cs(ARD.costeMuelle(era))} por casilla · arrastra sobre el agua desde la orilla (cerca de tu ciudad) · cada ${ARD.CASILLAS_AMARRE} casillas, un amarre para un barco de guerra · tienes ${am} amarre${am === 1 ? '' : 's'}` : trazo === 'rampa' ? `⛰ Rampa · ${cs(M.COSTE_RAMPA)} · toca el borde recto de un acantilado para tallar una rampa: tu gente, tus tropas y tú podréis subir y bajar por ahí` : trazo === 'distrito' ? `🗺 Distritos · gratis · arrastra para pintar el distrito elegido (sobre él, lo borra) · ${distrito}` : trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
+  const txt = trazo === 'castillo' ? barraCastillo() : trazo === 'muelle' ? `⚓ Muelle · ${cs(ARD.costeMuelle(era))} por casilla · arrastra sobre el agua desde la orilla (cerca de tu ciudad o de una colonia) · cada ${ARD.CASILLAS_AMARRE} casillas, un amarre para un barco de guerra · tienes ${am} amarre${am === 1 ? '' : 's'}` : trazo === 'rampa' ? `⛰ Rampa · ${cs(M.COSTE_RAMPA)} · toca el borde recto de un acantilado para tallar una rampa: tu gente, tus tropas y tú podréis subir y bajar por ahí` : trazo === 'distrito' ? `🗺 Distritos · gratis · arrastra para pintar el distrito elegido (sobre él, lo borra) · ${distrito}` : trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
   $('bt-modo').hidden = trazo === 'parada' || trazo === 'rampa' || trazo === 'castillo'; $('bt-girar').hidden = trazo !== 'puerta' || trazoQuita; $('bt-poner').classList.toggle('activo', !trazoQuita); $('bt-quitar').classList.toggle('activo', trazoQuita);
   { const def = ['muro', 'puerta', 'torreon'].includes(trazo), pob = estado.eco.poblacion, ve: Record<string, boolean> = { camino: !def, calzada: !def && era >= K.ERA_TRAZO.calzada, rampa: !def, parada: !def && (era >= K.ERA_TRAZO.parada || !!estado.eco.lineas?.length), distrito: !def && (pob >= 40 || era >= 2), muelle: !def && (era >= K.ERA_TRAZO.muelle || !!estado.eco.muelles?.length), muro: def, puerta: def, torreon: def }; b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => { if (x.id !== 'bt-castillo') x.hidden = ve[x.dataset.trazo!] === false && x.dataset.trazo !== trazo; }); }
   b.classList.toggle('de-castillo', trazo === 'castillo'); // solo las estancias: así tapa menos
@@ -3299,7 +3299,7 @@ function veredicto(x: number, y: number, quitar: boolean, tz: TrazoPlan = trazo 
     }
     case 'muelle': { // v0.99.60: los muelles del puerto, sobre el agua y pegados a tierra o a otro muelle
       if (hayMuelle(x, y)) return 'ya';
-      if (!MAR.navegable(M.tipoEn(x, y)) || !c || Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.radio + 6) return 'no';
+      if (!MAR.navegable(M.tipoEn(x, y)) || !c || (Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.radio + 6 && !enColonia(x + 0.5, y + 0.5))) return 'no';
       return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const t = M.tipoEn(x + dx, y + dy); return (M.VELOCIDAD[t] > 0 && !MAR.navegable(t)) || hayMuelle(x + dx, y + dy); }) ? 'ok' : 'no';
     }
     case 'calzada': return hayCalzada(x, y) ? 'ya' : hayCamino(x, y) || (!motivoNoCamino(x, y) && !MU.bloquea(estado.eco, x, y, false) && !hayPuente(x, y)) ? 'ok' : 'no';
@@ -7562,12 +7562,17 @@ function biomaSitio(cx: number, cy: number): string {
   const t = [...cuenta.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? M.tipoEn(cx, cy);
   return M.NOMBRE_TIPO[t] ?? '—';
 }
+/** v0.99.496 (H037): a cuánto está el agua, y si aquí habrá puerto o no */
+function aguaSitio(x: number, y: number) {
+  const q = MAR.textoAgua(MAR.aguaCerca(x, y, M.tipoEn), E.CASTILLO[0].radio, Math.max(...E.CASTILLO.map((n) => n.radio)));
+  return `<span>Agua</span><b>${q.corto}</b></span>${q.aviso ? `<span class="nota">${q.aviso}</span>` : ''}`;
+}
 async function abrirFundar() {
   if (N.nubeConfigurada && performance.now() - vecinasT > 3000) await refrescarVecinas();
   const no = motivoNoFundable();
   if (no) return avisar(no);
   // v0.99.4: al elegir dónde vivir solo se ve el bioma: descubrir lo que hay alrededor es parte del juego
-  $('dlg-lugar').innerHTML = `<span class="valoracion"><span>Bioma</span><b>${biomaSitio(sitio!.tx, sitio!.ty)}</b></span>`;
+  $('dlg-lugar').innerHTML = `<span class="valoracion"><span>Bioma</span><b>${biomaSitio(sitio!.tx, sitio!.ty)}</b>${aguaSitio(sitio!.tx, sitio!.ty)}`;
   $('dlg-fundar').hidden = false;
   const inp = $<HTMLInputElement>('nombre-ciudad');
   if (estado.reino.linaje.capital && (!inp.value || inp.value === 'Nueva Corona')) inp.value = estado.reino.linaje.capital; // v0.99.234: la capital elegida al empezar
@@ -8113,7 +8118,7 @@ const rectEd = (b: { tipo: string; x: number; y: number; rot?: number }): Rect =
 const solapan = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const PROHIBIDO = new Set<number>([T.RIO, T.CUMBRE, T.ESCALERA]);
 
-const EN_COLONIA = new Set<string>(['pozo_mina', 'casa', 'almacen', 'granja', 'aserradero', 'cantera', 'pesqueria', 'almejero', 'mejillonera', 'langostera', 'plaza', 'fuente', 'parque', 'taberna', 'templo', 'despensa', 'torre', 'mina_yac', 'cochera', 'hospital', 'comisaria', 'bomberos', 'cuartel', 'trampa', 'teatro', 'banos']);
+const EN_COLONIA = new Set<string>(['pozo_mina', 'casa', 'almacen', 'granja', 'aserradero', 'cantera', 'pesqueria', 'almejero', 'mejillonera', 'langostera', 'plaza', 'fuente', 'parque', 'taberna', 'templo', 'despensa', 'torre', 'mina_yac', 'cochera', 'hospital', 'comisaria', 'bomberos', 'cuartel', 'trampa', 'teatro', 'banos', 'puerto', 'astillero']); // v0.99.496 (H037): con la ciudad lejos del agua, el puerto va en una colonia
 const radioColonia = () => valorEra('colonia', E.eraDe(estado.eco));
 /** ¿Está el punto dentro del castillo o (para edificios permitidos) de una colonia? */
 /** v0.99.7: ¿en la ciudad principal (donde llegan las calles)? Las colonias y puestos lejanos no necesitan calle. */
@@ -8121,7 +8126,9 @@ const dentroCiudad = (px: number, py: number) => { const c = estado.ciudad; retu
 function dentroTerritorio(px: number, py: number, tipo: string): boolean {
   const c = estado.ciudad;
   if (c && Math.hypot(px - c.x, py - c.y) <= c.radio - 0.5) return true;
-  if (!EN_COLONIA.has(tipo)) return false;
+  return EN_COLONIA.has(tipo) && enColonia(px, py);
+}
+function enColonia(px: number, py: number): boolean {
   const rc = radioColonia();
   return estado.eco.edificios.some((b) => b.tipo === 'colonia' && b.obra <= 0 && Math.hypot(px - (b.x + 1), py - (b.y + 1)) <= rc);
 }
@@ -8138,11 +8145,12 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   const r = rectEd({ tipo, x, y, rot });
   for (let j = 0; j < fh; j++)
     for (let i = 0; i < fw; i++) {
-      if (tipo !== 'colonia' && tipo !== 'puesto' && !dentroTerritorio(x + i + 0.5, y + j + 0.5, tipo)) return 'Fuera de tu territorio (el círculo amarillo del castillo o el de una colonia).';
+      if (tipo !== 'colonia' && tipo !== 'puesto' && !dentroTerritorio(x + i + 0.5, y + j + 0.5, tipo)) return !EN_COLONIA.has(tipo) && enColonia(x + i + 0.5, y + j + 0.5) ? `${E.DEF[tipo].nombre}: solo se puede construir en tu ciudad, no en una colonia.` : 'Fuera de tu territorio (el círculo amarillo del castillo o el de una colonia).';
       const t = M.tipoEn(x + i, y + j);
       if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No se puede construir sobre ' + M.NOMBRE_TIPO[t].toLowerCase() + '.';
     }
   if (tipo === 'faro_costa' && estado.eco.edificios.filter((b) => b.tipo === 'faro_costa').length >= 4) return 'Como mucho 4 faros de señales.';
+  if ((tipo === 'puerto' || tipo === 'astillero') && !MAR.orillaPuerto(x, y, M.tipoEn) && !costaPropia() && !enColonia(x + 1, y + 1)) return `Tu ciudad queda lejos del agua: funda una colonia junto a la orilla y haz allí ${tipo === 'puerto' ? 'el puerto' : 'el astillero'}.`; // v0.99.496 (H037)
   if ((tipo === 'puerto' || E.DEL_MAR.has(tipo) || tipo === 'astillero' || tipo === 'faro_costa') && !MAR.orillaPuerto(x, y, M.tipoEn)) return `${tipo === 'puerto' ? 'El puerto' : tipo === 'astillero' ? 'El astillero' : tipo === 'faro_costa' ? 'El faro' : E.DEF[tipo].nombre} tiene que tocar el agua (mar, lago o río).`;
   if (tipo === 'colonia') {
     if (Math.hypot(x + 1 - c.x, y + 1 - c.y) < c.radio + 25) return 'Una colonia se funda lejos de tu ciudad (a más de 25 casillas de tu territorio).';
@@ -8150,7 +8158,8 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
     if (isla && PL.esPuertoLibre(isla.isla)) return `${PL.nombrePuerto(isla.isla)} es un puerto libre: nadie puede colonizarlo.`;
     if (isla && isla.isla.tipo !== 'virgen') return `${isla.isla.nombre} no es tierra libre: solo se fundan colonias en las islas vírgenes del Poniente.`;
     const bajoTierra = y >= M.Y_SUP; // v0.99.315: colonias en las grandes cavernas de la Z5 (a salvo de las ventiscas)
-    if (!isla && !bajoTierra && Math.hypot(x - c.x, y - c.y) > 400) return 'Demasiado lejos de tu ciudad (máx. 400 casillas).';
+    { const d = isla || bajoTierra ? 0 : Math.hypot(x - c.x, y - c.y); // v0.99.496 (H037): sin puerto, la colonia de la orilla puede ir más lejos
+      if (d > MAR.COLONIA_LEJOS && (hayPuerto() || d > MAR.COLONIA_ORILLA || MAR.aguaCerca(x + 1, y + 1, M.tipoEn, radioColonia() - 3) === null)) return `Demasiado lejos de tu ciudad (máx. ${MAR.COLONIA_LEJOS} casillas${hayPuerto() ? '' : `, o ${MAR.COLONIA_ORILLA} si es junto al agua y aún no tienes puerto`}).`; }
     if (bajoTierra) {
       const n0 = M.nivelEn(x, y);
       for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (!M.esSueloSubt(M.tipoEn(x + i, y + j)) || M.nivelEn(x + i, y + j) !== n0) return 'Bajo tierra la colonia necesita suelo de cueva llano y a un solo nivel (una caverna grande, lejos de los acantilados).';
@@ -18315,6 +18324,7 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
     const primeraSellada = LL.sellada(z) && MZ.veces(mz, z.clave) === 0; // v0.99.357
     MZ.vencerJefe(mz, z.clave);
     if (primeraSellada) { const p = LL.premioSellada(nivel); estado.eco.rec.oro += p.oro; famaComarca(z.x, z.y, p.fama); avisar(`La cámara sellada guardaba un tesoro antiguo: ${p.oro} de oro más.`, 'bien'); }
+    { const s = MZ.saberDe(z.tema); if (s) { IS.darSaber(estado.eco, s, 1); avisar(`Entre sus cosas hay escritos antiguos: +1 de ${IS.SABERES[s].nombre.toLowerCase()} para el Árbol del Saber.`, 'bien'); } } // v0.99.496 (H037)
     soltarLlave(MI.zonaMin(z.x, z.y), LL.PROB_JEFE, 'el guardián');
     { const ar = AE.armaDeMazmorra(z.tema, nivel, E.eraDe(estado.eco), Math.random); if (ar && AE.suelta('mazmorra', Math.random()) && !(estado.reino.forjadas ?? []).includes(ar.id)) avisar(`El guardián blandía un arma y ahora es tuya: ${darPiezaRey(ar.id)}`, 'bien'); } // v0.99.76
     anotarCronica('mazmorra', tm.nombre, CU.CRIATURAS[tm.jefe]?.nombre ?? 'guardián');

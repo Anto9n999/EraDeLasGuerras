@@ -3,7 +3,7 @@
 // En alta mar aparecen barcos piratas saurios; el barco del Rey dispara solo (como una torre). En las playas de las
 // islas hay tesoros que se recogen al pasar (vuelven a los 30 min).
 import { fuera } from '../mundo/despejado';
-import { azar, T, ALTO } from '../mundo/mundo';
+import { azar, T, ALTO, VELOCIDAD } from '../mundo/mundo';
 import type { Recurso } from './economia';
 import { mirarCelda, registrar, centroCelda } from './presupuestoCelda';
 
@@ -29,6 +29,32 @@ export function orillaPuerto(x: number, y: number, tipoEn: (x: number, y: number
       if (navegable(tipoEn(x + i, y + j))) n++;
     }
   return n >= 3;
+}
+
+/** v0.99.496 (H037): a cuántas casillas está la orilla más cercana donde cabe un puerto (null = ninguna hasta `max`). */
+export function aguaCerca(x: number, y: number, tipoEn: (x: number, y: number) => number, max = 160): number | null {
+  for (let r = 0; r <= max; r += 2) {
+    const n = Math.max(1, Math.ceil(r * 3));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2, px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r);
+      if (!navegable(tipoEn(px, py))) continue;
+      for (let j = -3; j <= 2; j++) for (let i = -3; i <= 2; i++) if (cabePuerto(px + i, py + j, tipoEn)) return r;
+    }
+  }
+  return null;
+}
+/** Una colonia va a 400 casillas como mucho; la primera orilla de un reino sin puerto puede ir más lejos, para que nadie se quede sin mar. */
+export const COLONIA_LEJOS = 400, COLONIA_ORILLA = 900;
+const cabePuerto = (x: number, y: number, tipoEn: (x: number, y: number) => number) => {
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const t = tipoEn(x + i, y + j); if (navegable(t) || !(VELOCIDAD[t] > 0)) return false; }
+  return orillaPuerto(x, y, tipoEn);
+};
+/** Lo que se cuenta al elegir dónde fundar: `ya` es el territorio de un castillo recién puesto y `tope` el mayor que tendrá. */
+export function textoAgua(d: number | null, ya: number, tope: number, max = 160): { corto: string; aviso: string } {
+  if (d === null) return { corto: `a más de ${max} casillas`, aviso: 'Aquí tu ciudad no podrá tener puerto. Más adelante tendrás que fundar una colonia junto al agua y hacerlo allí.' };
+  if (d < ya - 1) return { corto: `a ${d} casillas`, aviso: '' };
+  if (d < tope - 1) return { corto: `a ${d} casillas`, aviso: 'Podrás hacer un puerto cuando tu ciudad crezca hasta el agua.' };
+  return { corto: `a ${d} casillas`, aviso: 'Aquí tu ciudad no podrá tener puerto: queda lejos del agua. Más adelante podrás hacerlo en una colonia junto a la orilla.' };
 }
 
 /** ¿Está en alta mar? (ninguna casilla de tierra en un radio). Se mira en una cruz + diagonales para ir rápido. */
