@@ -61,6 +61,10 @@ describe('v0.99.135: tienda de campaña, almacén y templo', () => {
     s2.prog[id]!.cap++; s2.prog[id]!.ofrenda = 0;
     const { s: b } = en('batalla'); expect(H.puedeOfrenda(b)).toBe(false);
   });
+  it('H019: en la boda hay gente en los bancos y flores, sin tapar el pasillo', () => {
+    const e = EL.bodaDe(H.IDS[0], 'C', 'D'), pl = EC.planta('templo'); expect(e.publico!.length).toBeGreaterThan(15); expect(e.flores!.length).toBeGreaterThan(5);
+    for (const q of e.publico!) expect(pl.t[Math.floor(q.y) * pl.w + Math.floor(q.x)]).toBe(EC.BANCO); for (const q of [...e.publico!, ...e.flores!]) expect(Math.floor(q.x)).not.toBe(9);
+  });
   it('v0.99.143: cada protagonista tiene sus votos de boda y la boda va por puntos alcanzables', () => {
     const { PT, idx, vis } = alcanzables('templo');
     for (const id of H.IDS) {

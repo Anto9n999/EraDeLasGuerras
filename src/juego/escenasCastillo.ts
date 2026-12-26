@@ -168,6 +168,8 @@ export interface Pista { en: Punto; nombre: string; x: string }
 export interface Escena { id: IdHist; cap: number; sala: string; actores: Actor[]; guion: Paso[]; tras: { a: Paso[]; b: Paso[] }; pistas: Pista[];
   /** v0.99.133: interior (castillo si falta) y dónde espera la protagonista al entrar (vestíbulo si falta) */
   lugar?: Lugar; damaEn?: Punto;
+  /** v0.99.496 (H019): casillas con gente en los bancos (solo miran) y con ramos de flores */
+  publico?: { x: number; y: number }[]; flores?: { x: number; y: number }[];
   /** v0.99.133: visita libre (sin la protagonista de ninguna historia) */
   sinDama?: boolean;
   /** v0.99.138: audiencia en el salón del trono de TU castillo (se entra junto a tu ciudad, con los colores de tu reino) */
@@ -289,7 +291,7 @@ export const ESCENAS: Record<IdHist, Escena> = {
   laton: { id: 'laton', cap: 3, sala: 'Taller prohibido del Palacio de Latón', actores: [...guardias('Guardia autómata'),
     { id: 'herrero', nombre: 'Maese Tuercas', retrato: '🔧', aspecto: 'criado', en: 'der' },
     { id: 'capataz', nombre: 'Capataz mayor', retrato: '⛓️', aspecto: 'villano', en: 'izq2' }],
-    guion: [{ t: 'dice', q: 'narr', x: 'El taller prohibido huele a aceite y a metal caliente. Ferra está tumbada sobre la mesa de trabajo, con el pecho abierto.' }, ...llegar('Entra en el taller.'),
+    guion: [{ t: 'dice', q: 'narr', x: 'El taller prohibido huele a aceite y a metal caliente. Ferra te espera al fondo, de pie, con la placa del pecho abierta: dentro, algo late.' }, ...llegar('Entra en el taller.'),
       { t: 'dice', q: 'herrero', x: 'Majestad, mirad: un muelle real. Con esto vuestras fábricas no pararían nunca. Pero si se lo quito, tendré que ponerle uno peor.' },
       { t: 'dice', q: 'capataz', x: 'Es una máquina. Las máquinas sirven.' },
       { t: 'habla', q: 'dama', x: 'Habla con Ferra.' },

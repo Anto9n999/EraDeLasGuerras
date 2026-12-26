@@ -291,7 +291,7 @@ import * as M3 from './juego/mazmorra3d';
 import type { SitioMapa } from './tres/sitioMapa';
 import { ICONO_HUECO } from './render/objetos/signos';
 import { iconoUI, iconoAyuda, iconoEngranajes, iconoClan } from './render/iconosUI'; // v0.99.202: iconos pixel art (sin emoticonos)
-import { iniciarCastillo as iniciarCastilloBase, luzSalon } from './escenaCastillo';
+import { iniciarCastillo as iniciarCastilloBase, luzSalon, deIncognito } from './escenaCastillo';
 /** v0.99.180: toda escena en TU salón del trono (visitas, audiencias, consejo) muestra tus muebles. */
 const iniciarCastillo = (cx: Parameters<typeof iniciarCastilloBase>[0]) => iniciarCastilloBase(cx.escena.enCasa && (cx.escena.lugar ?? 'castillo') === 'castillo' && !cx.deco ? { ...cx, deco: decoCastillo(false) } : cx);
 import * as EC from './juego/escenasCastillo';
@@ -16103,12 +16103,12 @@ function entrarTabernaLibre() {
   const t = tabernaLibreCerca(); if (!t) return;
   if (t.hostil && !reySinEscolta()) { avisar('🍺 Es una ciudad hostil: con soldados cerca te reconocerían. Aléjalos y entra solo, de incógnito.', 'mal'); return; }
   const idH = HIS.IDS.find((id) => HIS.HISTORIAS[id].imperio === t.f) ?? 'marfil', clave = `${Math.round(t.x)},${Math.round(t.y)}`;
-  const intro = t.hostil ? 'Entras con la capucha calada. Si alguien te reconoce aquí, no sales vivo.' : 'Risas, humo y olor a guiso. Por un rato, nadie es rey de nada.';
+  const intro = t.hostil ? 'Entras con una capa parda y la cabeza baja. Si alguien te reconoce aquí, no sales vivo.' : 'Risas, humo y olor a guiso. Por un rato, nadie es rey de nada.';
   enCueva = true; minando = null; teclas.clear(); A.musicaEscena('old-tower-inn.mp3'); A.sonar('gente', 0.5);
   iniciarCastillo({
     escena: ETB.tabernaLibre(idH, ETB.nombreTaberna(CN.semillaDe(t.x, t.y)), intro, rumoresTaberna(t.f, t.nombre)), faccion: t.f, reino: t.nombre,
     dama: HIS.HISTORIAS[idH].dama, opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
-    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
+    rey: t.hostil ? (d, f) => deIncognito(spriteReyActual(d, f)) : spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
     cumplir: () => { // la ronda para todos: 10 de oro; si no es enemiga, +2 de relación (una vez cada 10 min por ciudad)
       const rec = estado.eco.rec as Record<string, number>, ya = rondasPagadas.get(clave) ?? 0;
       if ((rec.oro ?? 0) < 10 || RLJ.ahora() - ya < 600000) return;

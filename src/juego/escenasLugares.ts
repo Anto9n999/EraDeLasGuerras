@@ -121,9 +121,12 @@ export const VOTOS: Record<IdHist, string> = {
   draconis: 'Los dragones se emparejan una vez en la vida. Mi padre lo olvidó. Yo no lo olvidaré nunca.',
   corona: 'Odio saber la hora. Pero esta la recordaré siempre: el minuto exacto en que dejó de importarme el reloj.',
 };
+/** v0.99.496 (H019): los bancos del templo, con gente, y un ramo en cada punta que da al pasillo. */
+const FILAS = [7, 11, 15], LLENOS = [[2, 4, 5, 7, 11, 13, 14, 16], [3, 4, 6, 12, 14, 15], [2, 3, 5, 6, 11, 13, 15, 16]];
+export const PUBLICO_BODA = FILAS.flatMap((y, k) => LLENOS[k].map((x) => ({ x: x + 0.5, y: y + 0.45 }))), FLORES_BODA = [...FILAS.flatMap((y) => [8, 10].map((x) => ({ x, y }))), { x: 7, y: 2 }, { x: 11, y: 2 }];
 /** Ceremonia de boda en el templo de tu ciudad: un paseo hasta el altar, los votos, campanas. */
 export function bodaDe(id: IdHist, ciudad: string, dama: string): Escena {
-  return { id, cap: -2, lugar: 'templo', sala: 'La boda del Rey', enCasa: true, damaEn: 'izq',
+  return { id, cap: -2, lugar: 'templo', sala: 'La boda del Rey', enCasa: true, damaEn: 'izq', publico: PUBLICO_BODA, flores: FLORES_BODA,
     actores: [{ ...SACERDOTE, nombre: 'Tu sacerdote' },
       { id: 'inv1', nombre: 'Invitada', retrato: '👒', aspecto: 'noble', en: 'izq2' }, { id: 'inv2', nombre: 'Invitado', retrato: '🎩', aspecto: 'noble', en: 'der2' },
       { id: 'inv3', nombre: 'Tu capitán', retrato: '🎖️', aspecto: 'guardia', en: 'g1' }, { id: 'inv4', nombre: 'Vecina', retrato: '🧺', aspecto: 'criado', en: 'g2' }],
