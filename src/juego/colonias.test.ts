@@ -137,3 +137,14 @@ describe('v0.99.329: incursiones topo contra colonias bajo tierra', () => {
   });
   it('con muchas torres los rechaza', () => { const c = col(); let av: string[] = []; for (let t = 0; t < CT.TOPOS_T * 1.4; t += 10) av = av.concat(CT.incursionTopos(c, 'la colonia 1', 10, 1, 10, () => 0.5)); expect(av.some((a) => a.includes('rechaza'))).toBe(true); expect(c.alm.oro).toBe(400); });
 });
+describe('v0.99.496: una colonia se paga sola en un rato razonable', () => {
+  it('básica y con sus colonos: entre 25 y 55 min según la era', () => {
+    const valor = (o: Partial<Record<E.Recurso, number>>) => (Object.entries(o) as [E.Recurso, number][]).reduce((s, [r, v]) => s + E.PRECIO[r] * v, 0), tipos: E.TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'almacen'];
+    for (const era of [1, 2, 3, 4, 5]) {
+      const e = E.nuevaEconomia(); e.era = era; e.poblacion = 60; e.edificios = [ed(1, 'colonia', 100), ...tipos.map((t, i) => ed(i + 2, t, 103 + (i % 3) * 2, 100 + Math.floor(i / 3) * 3))];
+      E.marcarColonias(e, ciudad); const c = e.colonias![1]; c.colonos = E.plazasColonia(e, 1); E.marcarColonias(e, ciudad);
+      const neto = valor(E.produccionColonias(e, ciudad).get(1)!.prod) - c.colonos * CO.COME_COLONO, coste = valor(E.DEF.colonia.coste) + tipos.reduce((s, t) => s + valor(E.DEF[t].coste), 0), min = coste / neto;
+      expect(min).toBeGreaterThan(25); expect(min).toBeLessThan(55);
+    }
+  });
+});

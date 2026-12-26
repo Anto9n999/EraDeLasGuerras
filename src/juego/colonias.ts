@@ -45,7 +45,9 @@ export interface Colonia {
 /** Comida por minuto de cada colono y de cada soldado (igual que en la capital). */
 export const COME_COLONO = 0.5, COME_TROPA = 0.3;
 /** Plazas para colonos que da el núcleo de la colonia (más las casas de su territorio). */
-export const PLAZAS_NUCLEO = 4;
+export const PLAZAS_NUCLEO = 8;
+/** v0.99.496: tierra virgen: lo que rinde de más una colonia. Con los colonos que pide, una básica se paga en unos 30-50 min de juego (antes 42-68, y con solo los 4 colonos del núcleo, más de 3 horas). */
+export const TIERRA_VIRGEN = 1.35;
 /** Soldados de escolta para que los bandidos no asalten el convoy. */
 export const ESCOLTA = 3;
 /** Parte de la carga que roban los bandidos en un asalto. */
