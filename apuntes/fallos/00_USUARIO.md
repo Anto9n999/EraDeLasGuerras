@@ -12,4 +12,5 @@
 - **U010 · PENDIENTE (dicho el 26-12-2026) · Cuando ponga que te faltan habitantes para algo, decir CUÁNTOS más hacen falta.** En todos los avisos, carteles y menús donde salga (edificios, eras, hitos, tropas…), no solo en uno. Ya hay un cálculo que sirve de base: `PDI.vecinosQueFaltan` (`src/juego/pedidos.ts`).
 - **U011 · HECHO en 0.99.505 (dicho el 26-12-2026) · La casa de la esposa, el castillo.** La campesina o similar sigue trabajando; la princesa se queda en el castillo o da paseos.
 - **U012 · HECHO en 0.99.505 (dicho el 26-12-2026) · Al mejorar el castillo, «Llévame» a veces no enseñaba nada.** La veta no se dibujaba hasta que el Rey pasaba a su lado, aunque la niebla ya estuviera levantada.
+- **U013 · HECHO en 0.99.506 (dicho el 26-12-2026) · Avisos falsos del almacén.** Solo avisa cuando un recurso no cabe en ningún lado; sin trabajadores ya no es un problema. Sin calle hasta el castillo, sí avisa.
 - **V001 · HECHO (0.99.460) · leve ·** En la portada, el texto «Reinos en el mundo: N» sale azul oscuro sobre madera y casi no se lee (visto en captura, 1366×768).

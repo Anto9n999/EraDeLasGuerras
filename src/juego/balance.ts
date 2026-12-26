@@ -84,12 +84,12 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   }
   // 🔥 leña en invierno
   if (E.lenaInvierno(e) > 0 && t.madera < 0 && e.rec.madera < 60) out.push({ id: 'lena', icono: '🔥', nivel: e.rec.madera < 1 ? 'mal' : 'aviso', barra: Math.min(1, e.rec.madera / 60), texto: `Leña: ${Math.floor(e.rec.madera)} y bajando`, consejo: 'En invierno las casas queman madera. Sin leña la gente se congela y se enfada mucho.', sugiere: productoresDe('madera') });
-  // 📦 almacén lleno: se pierde lo que sobra
+  // 📦 almacén lleno: se pierde lo que sobra. v0.99.506: solo cuando de verdad no cabe más (castillo y almacenes juntos), no al 97 %
   {
     let peor: Recurso | null = null, fr = 0;
     for (const r of E.RECURSOS) if (r !== 'oro' && t[r] > 0 && e.rec[r] / cap > fr) { fr = e.rec[r] / cap; peor = r; }
     const guarda = (['almacen', 'mercado'] as TipoEd[]).some((x) => !E.motivoNoEdificio(e, x, c.nivel)), faltan = E.trabajadoresNecesarios(e) > pob;
-    if (peor && fr >= 0.97) out.push({ id: 'almacen', icono: '📦', nivel: 'aviso', barra: 1 - fr, texto: `Almacén lleno de ${E.NOMBRE_RECURSO[peor].toLowerCase()}`, consejo: `${faltan ? 'Te sobra: quita ahí trabajadores (tócalo y usa −) y ponlos donde falten' : 'Lo que no cabe se pierde: gástalo en obras'}${guarda ? ', amplía con un almacén o véndelo en el mercado' : ''}.`, sugiere: faltan && peor === 'comida' ? ['mercado'] : ['almacen', 'mercado'] });
+    if (peor && e.rec[peor] >= cap - 1) out.push({ id: 'almacen', icono: '📦', nivel: 'aviso', barra: 1 - fr, texto: `No cabe más ${E.NOMBRE_RECURSO[peor].toLowerCase()}`, consejo: `${faltan ? 'Te sobra: quita ahí trabajadores (tócalo y usa −) y ponlos donde falten' : 'Lo que no cabe se pierde: gástalo en obras'}${guarda ? ', amplía con un almacén o véndelo en el mercado' : ''}.`, sugiere: faltan && peor === 'comida' ? ['mercado'] : ['almacen', 'mercado'] });
   }
   // v0.99.500: la piedra es lo que frena el principio: o la cantera está mal puesta, o se compra con lo que sobra
   {

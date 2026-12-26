@@ -6,6 +6,14 @@ const ciudad = (): E.Ciudad => ({ nombre: 'Prueba', x: 0, y: 0, radio: 14, nivel
 const ed = (id: number, tipo: E.TipoEd, x: number, y: number): E.Edificio => ({ id, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 } as E.Edificio);
 
 describe('v0.98 balance de la ciudad', () => {
+  it('avisa de falta de sitio solo cuando un recurso ya no cabe en ningún lado', () => {
+    const e = E.nuevaEconomia(), c = ciudad(), sale = () => BL.diagnostico(e, c).some((d) => d.id === 'almacen');
+    e.edificios = [ed(1, 'aserradero', 5, 0)]; e.edificios[0].asig = 2; e.poblacion = 4; for (const r of E.RECURSOS) e.rec[r] = 0;
+    const cap = E.capacidad(e, c); expect(E.tasas(e, c).madera).toBeGreaterThan(0);
+    e.rec.madera = cap * 0.98; expect(sale()).toBe(false);
+    e.rec.madera = cap; expect(sale()).toBe(true);
+    e.edificios.push(ed(2, 'almacen', 8, 0)); expect(sale()).toBe(false); // en el almacén nuevo sí cabe
+  });
   it('sin comida es lo más urgente y sugiere granjas', () => {
     const e = E.nuevaEconomia(), c = ciudad();
     e.poblacion = 20; e.rec.comida = 0;

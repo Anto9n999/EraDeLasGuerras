@@ -33,4 +33,9 @@ describe('qué hago ahora', () => {
     expect(AH.conProblema(e, (b) => b.id === 3 || b.id === 6, () => true).map((x) => x.id)).toEqual([5, 3, 4, 1]);
     e.fuegos = []; expect(AH.conProblema(e, () => false).map((x) => x.que)).toEqual(['no tiene trabajadores']);
   });
+  it('un almacén sin trabajadores guarda igual: no es un problema', () => {
+    const e = E.nuevaEconomia(); e.edificios = [{ id: 1, tipo: 'almacen', x: 0, y: 0, nivel: 1, obra: 0, obraTotal: 1, factor: 1, asig: 0 } as E.Edificio];
+    expect(AH.conProblema(e, () => false)).toEqual([]);
+    expect(AH.conProblema(e, () => true).map((x) => x.id)).toEqual([1]);
+  });
 });
