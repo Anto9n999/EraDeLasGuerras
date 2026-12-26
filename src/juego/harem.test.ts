@@ -48,4 +48,11 @@ describe('v0.99.136: el harén del Rey', () => {
     const his = HIS.nuevasHistorias(), cor = CRT.nuevaCorte();
     expect(HR.alMorirRey(his, cor, 1)).toEqual({ luto: null, nueva: null });
   });
+  it('v0.99.502 (H079): la madre del Rey nuevo es Reina Madre: ni reina con él ni vuelve a serlo al acabar el luto', () => {
+    const { his, cor } = harem(), l = HR.consortes(his, cor, 100), otra = l.find((c) => !c.reina)!, vieja = l.find((c) => c.reina)!;
+    HR.anotarMadre(his, otra.clave); expect(HR.anotarMadre(his, otra.clave)).toBe(false);
+    expect(HR.alMorirRey(his, cor, 100).nueva?.clave).not.toBe(otra.clave); expect(HR.coronar(his, cor, otra.clave, 1e6)).toContain('Reina Madre');
+    for (const c of l) HR.anotarMadre(his, c.clave); HR.revisar(his, cor, 1e6); expect(HR.reina(his, cor, 1e6)).toBeNull(); expect(vieja.madre).toBeUndefined();
+    expect(HIS.normalizarHistorias(JSON.parse(JSON.stringify(his))).madres).toEqual(his.madres);
+  });
 });
