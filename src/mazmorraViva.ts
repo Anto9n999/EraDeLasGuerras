@@ -44,6 +44,12 @@ export function entrar(l: M3.Lugar, cx: Ajuste, origen: { x: number; y: number }
   for (const b of l.bichos) { const c = CU.CRIATURAS[b.tipo], p = aMundo(b), id = cx.crear(M3.PREFIJO + b.tipo, p.x, p.y, { zona: ZONA, casa: { ...p }, mult: b.mult, ...(b.jefe ? { nombre: c.nombre } : {}) }); v.vivos.set(id, b); if (b.jefe) v.idJefe = id; }
   const r = cx.rey(), a = aMundo(l.ini); r.x = a.x; r.y = a.y; mirar(); if (l.defensa) for (const id of v.vivos.keys()) { const u = cx.unidad(id); if (u) u.despierto = true; } cx.redibujar(true);
 }
+/** v0.99.508: el castillo ha cambiado por dentro (un adorno, una cuna) sin salir de él: mismo tamaño y el Rey donde estaba */
+export function rehacer(l: Interior) {
+  const q = v; if (!q || q.l.clase !== 'castillo') return; if (l.capa.t.length !== q.l.capa.t.length) return;
+  q.l = l; q.solidos = new Set(l.tapas); for (let k = 0; k < l.capa.t.length; k++) if (l.capa.t[k] === M3.SALIDA) q.solidos.add(k);
+  l.capa.quieto = new Set([...q.solidos, ...l.muebles.map((m) => Math.floor(m.y) * l.capa.w + Math.floor(m.x))]); q.macizo = q.cx.huella ? macizoDe(l, q.cx.huella) : null; M.ponerHueco(l.capa); q.ver++; q.cx.redibujar(true);
+}
 export const origen = () => v?.origen ?? null;
 /** lo ganado hasta ahora ahí dentro (se cobra al salir; se guarda por si se cierra el juego antes) */
 export const ganado = () => (v ? { oro: v.oro, cofres: v.cofres, bajas: v.bajas, jefe: v.jefe, victoria: !!v.l.defensa && v.vivos.size === 0 } : null);
@@ -110,7 +116,7 @@ export function accion(): boolean { if (!v) return false; cerca()?.hacer(); retu
 /** los modelos 3D de lo que hay dentro, alrededor de un punto */
 export function sitios(cx: number, cy: number, alc: number): SitioMapa[] {
   const q = v; if (!q) return []; const l = q.l, L: SitioMapa[] = [], [C, R, F] = l.tinte, MAD: [string, string, string] = ['#8a5a30', '#2a1c14', '#f2c230'], pon = (k: string, m: SitioMapa['l'], c: { x: number; y: number }, t = [C, R, F] as [string, string, string], alto = 0, rot?: SitioMapa['rot']) => { const p = aMundo(c); if (Math.abs(p.x - cx) < alc && Math.abs(p.y - cy) < alc) L.push({ k: `mz${k}`, l: m, x: p.x, y: p.y, t, rad: 0, alto, rot }); };
-  if (l.clase === 'castillo') { const z = q.cx.luz?.(), v3 = z?.vidrio ?? '#d8f0ff'; l.muebles.forEach((m, i) => { const c = m.m, k = 'm' + i; if (c === 'haz') { if (z?.haz) pon(k + z.fase, [['en_haz' + z.haz, 0, 0, 0, m.r]], m, [C, R, z.color]); } else if (c === 'ventana') pon(k + (z?.fase ?? ''), [['en_ventana', 0, 0, 0, m.r]], m, [C, R, v3]); else pon(k, [[c[0] === '!' ? c.slice(1) : 'en_' + c, 0, 0, 0, m.r]], m); }); return L; }
+  if (l.clase === 'castillo') { const z = q.cx.luz?.(), v3 = z?.vidrio ?? '#d8f0ff'; l.muebles.forEach((m, i) => { const c = m.m, k = 'm' + i; if (c === 'haz') { if (z?.haz) pon(k + z.fase, [['en_haz' + z.haz, 0, 0, 0, m.r]], m, [C, R, z.color]); } else if (c === 'ventana') pon(k + (z?.fase ?? ''), [['en_ventana', 0, 0, 0, m.r]], m, [C, R, v3]); else pon(k, [[c[0] === '!' ? c.slice(1) : 'en_' + c, 0, 0, 0, m.r]], m, m.t ?? [C, R, F]); }); return L; }
   l.muebles.forEach((m, i) => { if (m.m === 'fuente') { const f = l.fuentes.findIndex((o) => o.x === m.x && o.y === m.y); pon('f' + i + (q.bebidas.has(f) ? 'x' : ''), [[q.bebidas.has(f) ? 'q_fuenteseca' : 'q_fuente', 0, 0]], m); } else pon('m' + i, [['q_' + m.m, 0, 0, 0, m.r]], m); });
   l.cofres.forEach((c, i) => { const w = l.capa.w, x = Math.floor(c.x), y = Math.floor(c.y), r = l.capa.t[(y - 1) * w + x] === 0 ? 0 : l.capa.t[y * w + x + 1] === 0 ? 1 : l.capa.t[(y + 1) * w + x] === 0 ? 2 : 3; pon('c' + i + (q.hechos.has(i) ? 'a' : ''), [[q.hechos.has(i) ? 'q_cofreabierto' : 'q_cofre', 0, 0, 0, r]], c, MAD); });
   l.puertas.forEach((p, i) => { const xs = p.c.map((c) => (p.ns ? c[0] : c[1])), an = Math.max(...xs) - Math.min(...xs) + 1, n = Math.max(1, Math.round(an / 4)); for (let k = 0; k < n; k++) { const d = ((k + 0.5) / n - 0.5) * an, c = { x: p.x + (p.ns ? d : 0), y: p.y + (p.ns ? 0 : d) }, r = p.ns ? 0 : 1; pon(`p${i}.${k}` + (q.abiertas.has(i) ? 'a' : ''), [['q_puerta', 0, 0, 0, r], ...(q.abiertas.has(i) ? [] : [['q_reja', 0, 0, 0, r] as SitioMapa['l'][0]])], c); } });

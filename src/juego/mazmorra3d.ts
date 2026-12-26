@@ -33,7 +33,7 @@ const MUEBLES: Record<MZ.Tema, { sala: string[]; jefe: string }> = {
 /** muebles que cortan el paso: medio lado del cuadro que ocupan, en casillas (0 = solo la suya) */
 export const SOLIDO: Record<string, number> = { columna: 0, columnarota: 0, sarcofago: 1, estatua: 0, altar: 0, trono: 1, caldera: 1, yunque: 0, engranaje: 0, barriles: 0, vagoneta: 1, coral: 0, farol: 0, estandarte: 0, oro: 1, capullo: 0, brasero: 0, fuente: 1, cofre: 0, /* v0.99.415: los del castillo */ mesa: 1, cama: 1, estante: 0, armero: 0, chimenea: 0, lampara: 0 };
 
-export interface Mueble { m: string; x: number; y: number; /** cuartos de vuelta */ r: number }
+export interface Mueble { m: string; x: number; y: number; /** cuartos de vuelta */ r: number; /** colores propios (adornos) */ t?: [string, string, string] }
 export interface Cosa { x: number; y: number }
 export interface Puerta extends Cosa { /** casillas que cierra */ c: [number, number][]; /** corta un pasillo que va de norte a sur */ ns: boolean }
 export interface Bicho3 extends Cosa { tipo: string; mult: number; jefe?: boolean }

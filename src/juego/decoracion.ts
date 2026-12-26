@@ -30,7 +30,7 @@ export const MUEBLES: Record<IdMueble, Mueble> = {
 };
 export const IDS_MUEBLE = Object.keys(MUEBLES) as IdMueble[];
 /** v0.99.272: una pieza puede ser un mueble ganado (MUEBLES) o un adorno fabricado (adornosCastillo). */
-export interface Pieza { id: string; x: number; y: number; /** v0.99.478: girada (mira al otro lado) */ e?: 1 }
+export interface Pieza { id: string; x: number; y: number; /** v0.99.478: girada (mira al otro lado); v0.99.508: cuartos de vuelta */ e?: 1 | 2 | 3 }
 /** `hechos`: adornos fabricados (id -> cuántos). Las piezas se guardan en coordenadas del castillo de siempre. */
 export interface EstadoDeco { piezas: Pieza[]; hechos: Record<string, number> }
 export const MAX_PIEZAS = 40;
@@ -100,10 +100,10 @@ export function motivoPoner(e: EstadoDeco, c: CtxDeco, pl: Planta, id: string, x
 export function poner(e: EstadoDeco, c: CtxDeco, pl: Planta, id: string, x: number, y: number): string | null {
   const m = motivoPoner(e, c, pl, id, x, y), [ox, oy] = desp(pl); if (!m) e.piezas.push({ id, x: x - ox, y: y - oy }); return m;
 }
-/** Gira lo que hay en (x, y): mira al otro lado. Devuelve si había algo. */
-export function girar(e: EstadoDeco, x: number, y: number, pl?: Planta): boolean {
+/** Gira lo que hay en (x, y): mira al otro lado (`vueltas` = 4: de cuarto en cuarto, en 3D). Devuelve si había algo. */
+export function girar(e: EstadoDeco, x: number, y: number, pl?: Planta, vueltas = 2): boolean {
   const [ox, oy] = pl ? desp(pl) : [0, 0], aqui = e.piezas.filter((p) => p.x === x - ox && p.y === y - oy), q = aqui.find((p) => colocacion(p.id) !== 'plano') ?? aqui[0];
-  if (!q) return false; if (q.e) delete q.e; else q.e = 1; return true;
+  if (!q) return false; const n = ((q.e ?? 0) + 1) % vueltas; if (!n || (vueltas === 2 && q.e)) delete q.e; else q.e = n as 1 | 2 | 3; return true;
 }
 /** Quita lo que hay en (x, y) del plano: primero lo de encima (suelo o pared), luego la alfombra. */
 export function quitar(e: EstadoDeco, x: number, y: number, pl?: Planta): string | null {

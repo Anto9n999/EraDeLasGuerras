@@ -290,7 +290,7 @@ import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
 import { ESCALA_CUEVA, fotogramasCriatura } from './render/criaturasCuevaHD';
-import * as MZV from './mazmorraViva'; import * as ICA from './juego/interiorCastillo'; // v0.99.410: las mazmorras y las cuevas son sitios de verdad
+import * as MZV from './mazmorraViva'; import * as ICA from './juego/interiorCastillo'; import * as S3 from './juego/salon3d'; import * as DC3 from './decorar3d'; import { spriteCuna } from './render/cuna'; // v0.99.410: las mazmorras y las cuevas son sitios de verdad
 import * as SAL from './juego/salto';
 import * as M3 from './juego/mazmorra3d';
 import type { SitioMapa } from './tres/sitioMapa';
@@ -2741,6 +2741,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (escSaga) { teclaSaga(e); return; } // v0.99.376
+  if (DC3.activo() && e.code === 'Escape') { DC3.cerrar(); return; }
   if (!$('dlg-musica').hidden) { if (e.code === 'Escape') $('b-sala-cerrar').click(); return; }
   if (!$('dlg-ciudadania').hidden) { if (e.code === 'Escape' || (e.code === 'KeyN' && !escribiendo())) cerrarCiudadania(); return; }
   if (!$('dlg-fin').hidden) return; // fin de la partida: solo vale el botón
@@ -7032,6 +7033,7 @@ canvas.addEventListener('pointerdown', (e) => {
   dedoUltimo = e.pointerType !== 'mouse'; canvas.setPointerCapture(e.pointerId); ratonPx = [e.clientX, e.clientY];
   punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
   raton = aMundo(e.clientX, e.clientY);
+  if (DC3.activo() && punteros.size === 1 && e.button === 0) { DC3.tocar(raton.x - M.HUECO_XY.x, raton.y - M.HUECO_XY.y); arrastre = null; return; } // v0.99.508
   if (campoDe !== null && punteros.size === 1 && e.button === 0) { campoPone = null; tocarCampo(Math.floor(raton.x), Math.floor(raton.y)); arrastre = null; return; }
   if (punteros.size === 1 && pintandoCamino && e.button === 0) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
@@ -11156,6 +11158,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   const objs: Obj[] = [], v3 = en3D() && !lejos3, m3 = en3D(); // m3: estos sitios ya son modelos, de cerca y de lejos
   // v0.99.339: solo se dibuja lo que cae en pantalla (con margen: los dibujos crecen hacia arriba desde su base)
   const vR = lejos3 ? Math.hypot(cam.W, cam.H * 1.8) / 2 / s : 0, vW = (vR || cam.W / 2 / s) + 16, vT = cam.y - (vR || cam.H / 2 / s) - 3, vB = cam.y + (vR || cam.H / 2 / s) + 22;
+  if (MZV.dentro()) { genteCastillo(objs); if (DC3.activo()) objs.push({ y: 1e9, f: dibujarCasillaDeco }); }
   if (MZV.dentro()) for (const q of MZV.pinchosVisibles(cam.x, cam.y, Math.min(26, VE3))) if (q.f > 0.05) objs.push({ y: q.y, f: () => dibujarPinchos(q) });
   const enV = (x: number, y: number) => (v3 ? Math.abs(x - cam.x) < VE3 && Math.abs(y - cam.y) < VE3 : Math.abs(x - cam.x) < vW && y > vT && y < vB);
   const letrero = (y: number, f: () => void, g = true) => { if (v3) encima3D.push(f); else objs.push({ y, g, f }); }; // en 3D el edificio es un modelo (buscarSitios3D) y aquí queda su letrero
@@ -16341,16 +16344,56 @@ function salonCercaRey() {
 /** v0.99.415: E junto a tu castillo: el Rey entra y se queda dentro todo lo que quiera. Nadie puede hacerle daño y se va curando. */
 function entrarMiCastillo() {
   const c = estado.ciudad; if (!c) return;
-  const l = ICA.interior(eraVista(), c.nivel, nucleoCastillo().size + (estado.eco.alcazar?.length ?? 0), c.nombre), trono = l.puntos.find((q) => q.id === 'trono')!, salonT = trono.texto; let visita = !!esposaEnCasa();
-  if (visita) trono.texto = `Visitar a ${HIS.HISTORIAS[esposaEnCasa()!.id].dama.nombre} (E)`;
-  entrarLugar(l, (r) => { if (!r.muerto) avisar('Sales del castillo.', ''); }, undefined, null, (id) => {
+  { const z = montarCastillo(c).zonas, van = S3.sinSitio(estado.deco.piezas, z); if (van.length) { estado.deco.piezas = estado.deco.piezas.filter((p) => !van.includes(p)); avisar(`${van.length} ${van.length > 1 ? 'adornos vuelven' : 'adorno vuelve'} a tu baúl: el salón tiene salas nuevas. Colócalos con «Decorar».`, ''); } }
+  firmaCuna = firmaCunas(); const l = montarCastillo(c);
+  entrarLugar(l, (r) => { DC3.cerrar(); if (!r.muerto) avisar('Sales del castillo.', ''); }, undefined, null, (id) => {
     const m = estado.mil;
-    if (id === 'trono') { if (visita) { visita = false; trono.texto = salonT; return entrarVisita(); } return entrarSalon(); }
+    if (id === 'visita') return entrarVisita();
+    if (id.startsWith('bebe:')) return acunar(+id.slice(5));
+    if (id === 'trono') return en3D() ? decorarSalon() : entrarSalon();
     if (id === 'descansar') { m.rey.vida = C.vidaRey(m); A.sonar('ui-tela', 0.8); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Descansado', '#8aff9a'); if (esperaNoche()) abrirDormitorio(); return; } // H063: la cama también lleva al dormitorio
     if (id === 'comer') { if (estado.eco.rec.comida < 2) return avisar('La despensa está vacía.', 'mal'); estado.eco.rec.comida -= 2; m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * 0.4); A.sonar('objetivo', 0.5); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Buen bocado', '#ffe8a0'); return; }
     if (id === 'equipo') return abrirEquipoRey();
     if (id === 'saber') return abrirSaber();
   });
+}
+/** v0.99.508: el castillo por dentro con lo de ahora: los adornos del salón, las cunas y las esposas que están en casa */
+function montarCastillo(c: Ciudad): ICA.Interior {
+  const l = ICA.interior(eraVista(), c.nivel, nucleoCastillo().size + (estado.eco.alcazar?.length ?? 0), c.nombre, estado.deco.piezas), pon = l.puntos as { x: number; y: number; r: number; id: string; texto: string }[];
+  bebes().forEach((h, i) => pon.push({ ...l.cunas[i], r: 0.9, id: 'bebe:' + h.id, texto: `Mecer a ${h.nombre} (E)` }));
+  const v = esposaEnCasa(); if (v) pon.push({ ...l.damas[0], r: 1.3, id: 'visita', texto: `Visitar a ${HIS.HISTORIAS[v.id].dama.nombre} (E)` });
+  return l;
+}
+const bebes = () => estado.hijos.lista.filter((h) => HJ.esBebe(h)).slice(0, 6);
+let firmaCuna = ''; const firmaCunas = () => bebes().map((h) => h.id).join();
+/** la gente de la casa: los bebés en su cuna, en la alcoba, y las esposas que no han salido, en el salón */
+function genteCastillo(objs: Obj[]) {
+  const l = MZV.lugar(), c = estado.ciudad; if (l?.clase !== 'castillo' || !c) return; const q = l as ICA.Interior, O = M.HUECO_XY;
+  if (firmaCunas() !== firmaCuna) { firmaCuna = firmaCunas(); MZV.rehacer(montarCastillo(c)); }
+  bebes().forEach((h, i) => { const x = q.cunas[i].x + O.x, y = q.cunas[i].y + O.y; objs.push({ y, p: true, f: () => dibujarCuna(h, x, y) }); });
+  const v = esposaEnCasa(), k = v ? HR.claveHis(v.id) : '', casa = damas.filter((d) => d.estado === 'castillo' || d.clave === k).map((d) => ({ ...d, estado: 'castillo' as const })).sort((a, b) => +(b.clave === k) - +(a.clave === k)); let n = v && casa[0]?.clave !== k ? 1 : 0;
+  for (const d of casa) { const s = q.damas[n++]; if (!s) break; const p = { ...d, x: s.x + O.x, y: s.y + O.y }; objs.push({ y: p.y, p: true, f: () => dibujarDama(p) }); }
+}
+function dibujarCuna(h: HJ.Hijo, x: number, y: number) {
+  const [sx, sy] = aPantalla(cam, x, y), k = Math.max(1, cam.s / TS) * 0.8, t = performance.now() / 1000, mece = mecidoT > performance.now() ? Math.sin(t * 5) * 0.14 : Math.sin(t * 1.3 + h.id) * 0.035, sp = spriteCuna(fichaMadre(h), h.mujer, Math.sin(t * 0.9 + h.id * 2) > -0.4);
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.fillStyle = 'rgba(0,0,0,0.24)'; ctx.fillRect(Math.round(sx - 9 * k), Math.round(sy - k), Math.round(18 * k), Math.round(2 * k));
+  ctx.translate(sx, sy); ctx.rotate(mece); ctx.drawImage(sp, Math.round(-sp.width * k / 2), Math.round(-sp.height * k), Math.round(sp.width * k), Math.round(sp.height * k)); ctx.restore();
+  if (cam.s >= 16) rotulo(h.nombre, sx, sy + 6 * k, 11, '#ffe6a8');
+}
+let mecidoT = 0;
+function acunar(id: number) { const h = bebes().find((q) => q.id === id); if (!h) return; mecidoT = performance.now() + 3500; A.sonar('ui-tela', 0.6); JG.flotar(estado.rey.x, estado.rey.y - 1.9, ['Ajó', 'Se ríe', 'Se ha dormido', 'Te agarra un dedo'][Math.floor(Math.random() * 4)], '#ffd8e8'); }
+/** v0.99.508: decorar el salón del trono en 3D, con el Rey dentro */
+function decorarSalon() {
+  const c = estado.ciudad, d = decoCastillo(true); if (!c) return; const pl = S3.planta(c.nivel), ox = pl.ox ?? 0, oy = pl.oy ?? 0, inte = () => MZV.lugar() as ICA.Interior; teclas.clear();
+  DC3.abrir({ catalogo: () => d.catalogo!(), fabricar: (id) => d.fabricar!(id), resumen: () => d.resumen!(), piezas: () => estado.deco.piezas, zonas: () => inte().zonas,
+    poner: (id, x, y) => (S3.HUECOS.some(([a, b]) => a === x && b === y) && DCO.colocacion(id) === 'pared' && inte().zonas.length > 3 ? 'Por ahí se pasa a la otra sala.' : DCO.poner(estado.deco, ctxDeco(), pl, id, x + ox, y + oy)),
+    quitar: (x, y) => { DCO.quitar(estado.deco, x + ox, y + oy, pl); }, girar: (x, y) => { DCO.girar(estado.deco, x + ox, y + oy, pl, 4); }, fijo: (x, y) => inte().tapas.includes(y * inte().capa.w + x),
+    cambia: () => { MZV.rehacer(montarCastillo(c)); guardar(); }, avisar: (t) => avisar(t, ''), sonar: (n, v) => A.sonar(n as never, v), cerrado: () => guardar() });
+}
+/** la casilla que se va a tocar al decorar */
+function dibujarCasillaDeco() {
+  if (!raton || !DC3.eligiendo()) return; const O = M.HUECO_XY, c = DC3.casilla(raton.x - O.x, raton.y - O.y), p = S3.aPlano((MZV.lugar() as ICA.Interior).zonas, c.x, c.y), l = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => aPantalla(cam, c.x + O.x + i, c.y + O.y + j));
+  ctx.save(); ctx.beginPath(); l.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fillStyle = p ? 'rgba(120,220,90,0.35)' : 'rgba(210,60,40,0.35)'; ctx.fill(); ctx.strokeStyle = p ? '#d8ffc0' : '#ffb0a0'; ctx.lineWidth = 2 * dpr; ctx.stroke(); ctx.restore();
 }
 function entrarSalon() {
   const ci = estado.ciudad; if (!ci) return;
@@ -21080,7 +21123,7 @@ IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticono
   fauna: () => faunaViva(),
   salon: () => entrarSalon(), // pruebas: el salón que se decora
   balance: () => estado.ciudad ? BL.diagnostico(estado.eco, estado.ciudad) : [],
-  damas: () => damas, senal: () => senal, vetasCastillo: () => (estado.ciudad ? vetasOfrenda(estado.ciudad) : []),
+  damas: () => damas, adornos: () => AD.ADORNOS, tocarDeco: (x: number, y: number) => DC3.tocar(x, y), entrarCastillo: () => entrarMiCastillo(), senal: () => senal, vetasCastillo: () => (estado.ciudad ? vetasOfrenda(estado.ciudad) : []),
   gente: () => [...recados, ...habitantes.filter((h) => h.estado === 'anda' || h.sobre)].map((h) => ({ x: h.x, y: h.y })),
   vida: () => ({ fase: faseVida, hora: CL.horaDe(RLJ.ahora()), recados: recados.map((r) => r.fase), hab: habitantes.map((h) => h.estado) }),
   peticion: () => { const st = estado.peticiones; st.actual = null; st.espera = 0; tickPeticiones(0.1); return st.actual; },

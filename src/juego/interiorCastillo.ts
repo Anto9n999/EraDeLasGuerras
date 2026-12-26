@@ -6,6 +6,9 @@
 import type { Capa } from '../mundo/hueco';
 import type { Lugar, Mueble } from './mazmorra3d';
 import { SALIDA, SUELO } from './mazmorra3d';
+import * as EC from './escenasCastillo';
+import * as DCO from './decoracion';
+import * as S3 from './salon3d';
 
 export type IdSala = 'alcoba' | 'cocina' | 'armeria' | 'tesoro' | 'biblioteca' | 'taller';
 export const NOMBRE_SALA: Record<IdSala, string> = { alcoba: 'Alcoba real', cocina: 'Cocina', armeria: 'Armería', tesoro: 'Cámara del tesoro', biblioteca: 'Biblioteca', taller: 'Taller de los sabios' };
@@ -36,15 +39,15 @@ export function luzDeCasa(luz: number, hora: number): LuzCasa {
 /** cuánto alumbra lo de dentro (velas y chimeneas): de día casi no se nota */
 export const lamparas = (l: LuzCasa) => 1.05 - l.dia * 0.8;
 
-export interface Interior extends Lugar { puntos: PuntoCastillo[]; salas: { id: IdSala; x: number; y: number; w: number; h: number }[]; /** casillas de muebles que cortan el paso (y * w + x) */ tapas: number[]; /** huecos de paso entre salas y la calle */ pasos: { x: number; y: number; ns: boolean }[] }
+export interface Interior extends Lugar { puntos: PuntoCastillo[]; salas: { id: IdSala; x: number; y: number; w: number; h: number }[]; /** casillas de muebles que cortan el paso (y * w + x) */ tapas: number[]; /** huecos de paso entre salas y la calle */ pasos: { x: number; y: number; ns: boolean }[]; /** v0.99.508: el salón del trono y sus alas */ zonas: S3.Zona[]; /** dónde se ponen las cunas y las esposas que están en casa */ cunas: { x: number; y: number }[]; damas: { x: number; y: number }[] }
 /** los que no estorban: se pisan o van en la pared */
-const PLANOS = new Set(['tira', 'alfombra', 'ventana', 'tapiz', 'cuadro', 'aplique', 'haz', 'arco', 'porton', 'silla', 'sillas']);
+const PLANOS = new Set(['tira', 'alfombra', 'ventana', 'tapiz', 'cuadro', 'aplique', 'haz', 'arco', 'porton', 'silla', 'sillas', 'ad_cesped', 'ad_estanque', 'ad_bordillo', 'ad_alfombra_rica']);
 const ALTOS = new Set(['armario', 'alacena', 'estante', 'armero', 'chimenea', 'fogon', 'trono', 'pizarra', 'estandarte', 'estatua', 'columna', 'maniqui']);
 /** jardín que se ve al otro lado de las ventanas */
 const JARDIN = 10;
-export function interior(era: number, nivel: number, modulos: number, ciudad: string): Interior {
+export function interior(era: number, nivel: number, modulos: number, ciudad: string, piezas: readonly DCO.Pieza[] = []): Interior {
   const e = ERAS[Math.max(0, Math.min(5, era - 1))], tam = tamano(nivel, modulos), ids = salasDe(tam), filas = Math.ceil(ids.length / 2), AS = 5, HS = 4;
-  const an = tam <= 2 ? 5 : tam <= 5 ? 7 : 9, al = Math.max(7 + tam, filas * (HS + 1) + 2), X0 = JARDIN + 1 + AS + 1, Y0 = JARDIN + 1, w = X0 * 2 + an, h = Y0 + al + 1 + JARDIN, t = new Uint8Array(w * h), luz: Capa['luz'] = new Map(), muebles: Mueble[] = [], ocupa = new Set<number>(), tapas = new Set<number>(), pasos: Interior['pasos'] = [], alto = new Set<number>();
+  const an = tam <= 2 ? 5 : tam <= 5 ? 7 : 9, al = Math.max(7, filas * (HS + 1) + 2), hueco = S3.mide(nivel), X0 = Math.max(JARDIN + 1 + AS + 1, JARDIN + 1 + hueco.lado - (an >> 1)), Y0 = JARDIN + 1 + hueco.alto + 1, w = X0 * 2 + an, h = Y0 + al + 1 + JARDIN, t = new Uint8Array(w * h), luz: Capa['luz'] = new Map(), muebles: Mueble[] = [], ocupa = new Set<number>(), tapas = new Set<number>(), pasos: Interior['pasos'] = [], alto = new Set<number>();
   const abre = (x: number, y: number, a: number, b: number) => { for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) t[(y + j) * w + x + i] = SUELO; };
   /** pone un mueble en su casilla (dx, dy: un poco corrido) si está libre */
   const pon = (m: string, x: number, y: number, r = 0, dx = 0, dy = 0) => { const X = Math.floor(x), Y = Math.floor(y), k = Y * w + X; if (!PLANOS.has(m)) { if (t[k] !== SUELO || ocupa.has(k)) return false; ocupa.add(k); tapas.add(k); if (ALTOS.has(m)) alto.add(k); } muebles.push({ m, x: X + 0.5 + dx, y: Y + 0.5 + dy, r }); return true; };
@@ -52,8 +55,32 @@ export function interior(era: number, nivel: number, modulos: number, ciudad: st
   abre(X0, Y0, an, al); const cx = X0 + (an >> 1), fin = Y0 + al, puntos: PuntoCastillo[] = [];
   // la puerta de la calle, al sur: una casilla, un poco más alta que el Rey
   t[fin * w + cx] = SALIDA; const salida = { x: cx + 0.5, y: fin + 0.4 }, ini = { x: cx + 0.5, y: fin - 1.2 }; pon('porton', cx, fin); alumbra(cx, fin - 1, 0.5);
-  // el trono al fondo, con su alfombra y sus estandartes
-  pon('trono', cx, Y0, 0, 0, 0.1); puntos.push({ x: cx + 0.5, y: Y0 + 1.7, r: 1.5, id: 'trono', texto: 'Audiencia y adornos del salón (E)' }); for (const s of [-1, 1]) { pon('estandarte', cx + s, Y0, 0, 0, -0.2); if (an > 5) pon('planta', cx + s * (an >> 1), Y0); }
+  // al fondo, el salón del trono con sus alas (salon3d.ts): lo que es de obra sale del plano y encima van los adornos del jugador
+  const pl = S3.planta(nivel), zs = S3.zonas(nivel, cx, Y0 - 1), en = (z: S3.Zona, x: number, y: number) => [x + z.dx, y + z.dy] as const, NORTE = new Map<number, number>();
+  for (let i = -1; i <= 1; i++) { t[(Y0 - 1) * w + cx + i] = SUELO; ocupa.add((Y0 - 1) * w + cx + i); } pon('tira', cx, Y0 - 1);
+  for (const z of zs) {
+    for (let y = z.y0; y <= z.y1; y++) for (let x = z.x0; x <= z.x1; x++) { const [a, b] = en(z, x, y); t[b * w + a] = SUELO; }
+    for (let x = z.x0; x <= z.x1; x++) { const [a, b] = en(z, x, z.y0); NORTE.set(b * w + a, S3.casilla(pl, x, z.y0 - 1)); }
+  }
+  for (const z of zs) if (z.id !== 'trono') { // los pasos: a la galería y al banquete, un arco; al jardín y al tesoro, un hueco en su muro
+    const lado = z.id === 'galeria' || z.id === 'banquetes'; if (lado) { const x = z.id === 'galeria' ? z.x1 + 1 : z.x0 - 1, [a, b] = en(z, x, 8); t[b * w + a] = SUELO; pon('arco', a, b); pasos.push({ x: a + 0.5, y: b + 0.5, ns: false }); }
+    else { const x = z.id === 'jardin' ? -7 : 31, [a, b] = en(z, x, z.y1 + 1); t[b * w + a] = SUELO; NORTE.delete((b + 1) * w + a); }
+  }
+  for (const z of zs) for (let y = z.y0; y <= z.y1; y++) for (let x = z.x0; x <= z.x1; x++) {
+    const c = S3.casilla(pl, x, y), [a, b] = en(z, x, y), v = (i: number, j: number) => S3.casilla(pl, x + i, y + j);
+    if (c === EC.TRONO) { pon('trono', a, b); puntos.push({ x: a + 0.5, y: b + 1.7, r: 1.8, id: 'trono', texto: 'Decorar el salón del trono (E)' }); }
+    else if (c === EC.ALFOMBRA) { const r = v(0, 1) === EC.ALFOMBRA || v(0, -1) === EC.ALFOMBRA || v(0, -1) === EC.TRONO ? 0 : 1; pon('tira', a, b, r); }
+    else if (c === EC.COLUMNA) pon('columna', a, b); else if (c === EC.BRASERO) fuego(a, b); else if (c === EC.ESTANDARTE) pon('estandarte', a, b, 0, 0, -0.2);
+    else if (c === EC.MESA) pon('mesa', a, b); else if (c === EC.BANCO) pon('sillas', a, b, v(0, 1) === EC.MESA ? 0 : 2, 0, v(0, 1) === EC.MESA ? 0.35 : -0.35);
+    else if (c === EC.BARRIL) pon('barriles', a, b); else if (c === EC.ESTANTE) pon('estante', a, b); else if (c === EC.TESORO) pon('oro', a, b); else if (c === EC.VITRINA) pon('vitrina', a, b);
+    else if (c === EC.ARRIATE) { if (pon('ad_arriate', a, b)) muebles[muebles.length - 1].t = [(x + y) & 1 ? '#e8506a' : '#f2c81a', '#8a5a34', '#f0c040']; }
+    else if (c === EC.ESTANQUE) { pon('ad_estanque', a, b); tapas.add(b * w + a); ocupa.add(b * w + a); [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([i, j], r) => { if (v(i, j) !== EC.ESTANQUE) muebles.push({ m: 'ad_bordillo', x: a + 0.5, y: b + 0.5, r }); }); }
+    if (z.id === 'jardin' && c === EC.CESPED) pon('ad_cesped', a, b);
+    if (y === z.y0 && v(0, -1) === EC.CHIMENEA && v(-1, -1) !== EC.CHIMENEA) { pon('chimenea', a, b, 0, 0.5, 0); alumbra(a, b + 0.8, 0.9); tapas.add(b * w + a + 1); ocupa.add(b * w + a + 1); }
+  }
+  for (const p of piezas) { const z = S3.zonaDe(zs, p); if (!z) continue; const como = DCO.colocacion(p.id), [a, b] = en(z, p.x, p.y), q = S3.modelo(p.id);
+    if (como === 'pared') { if (t[b * w + a] || t[(b + 1) * w + a] !== SUELO) continue; muebles.push({ m: q.m, x: a + 0.5, y: b + 1.02, r: 0, t: q.t }); if (S3.daLuz(p.id)) alumbra(a, b + 1, 0.6); continue; }
+    if (t[b * w + a] !== SUELO) continue; if (!pon(q.m, a, b, p.e ?? 0)) continue; const u = muebles[muebles.length - 1]; if (q.t) u.t = q.t; if (como === 'suelo') { tapas.add(b * w + a); ocupa.add(b * w + a); } if (S3.daLuz(p.id)) alumbra(a, b, 0.8); }
   for (let y = Y0 + 1; y < fin; y++) pon('tira', cx, y);
   // las salas, a izquierda y derecha, de atrás hacia la entrada
   const salas = ids.map((id, n) => {
@@ -76,12 +103,15 @@ export function interior(era: number, nivel: number, modulos: number, ciudad: st
   // las paredes: ventanas donde da al jardín; tapices, cuadros y apliques en las de dentro. Nada detrás de un mueble alto
   const VEC: [number, number, number][] = [[0, -1, 0], [1, 0, 1], [0, 1, 2], [-1, 0, 3]]; // la pared que hay al norte mira a +y (0), la del este a -x (1)…
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const k = y * w + x; if (t[k] !== SUELO) continue;
-    for (const [i, j, r] of VEC) { if (t[(y + j) * w + x + i] || alto.has(k) || (r === 0 && ocupa.has(k) && tapas.has(k) && muebles.some((q) => ALTOS.has(q.m) && Math.floor(q.x) === x && Math.floor(q.y) === y))) continue;
-      const fuera = !t[(y + 2 * j) * w + x + 2 * i] && !t[(y + 3 * j) * w + x + 3 * i], n = r & 1 ? y : x, cara = (m: string, h2 = 0.02) => muebles.push({ m, x: x + 0.5 + i * (0.5 - h2), y: y + 0.5 + j * (0.5 - h2), r });
+    for (const [i, j, r] of VEC) {
+      const n0 = r === 0 ? NORTE.get(k) : undefined; if (n0 !== undefined && n0 !== EC.VENTANA) continue; // ese muro es para los cuadros del jugador
+      if (t[(y + j) * w + x + i] || alto.has(k) || (r === 0 && ocupa.has(k) && tapas.has(k) && muebles.some((q) => ALTOS.has(q.m) && Math.floor(q.x) === x && Math.floor(q.y) === y))) continue;
+      const fuera = !t[(y + 2 * j) * w + x + 2 * i] && !t[(y + 3 * j) * w + x + 3 * i], n = n0 !== undefined ? 0 : r & 1 ? y : x, cara = (m: string, h2 = 0.02) => muebles.push({ m, x: x + 0.5 + i * (0.5 - h2), y: y + 0.5 + j * (0.5 - h2), r });
       if (fuera ? n % 2 === 0 : false) { cara('ventana'); cara('haz'); const a = x - i, b = y - j, c = t[b * w + a] === SUELO ? b * w + a : k, q = luz.get(c) ?? [0, 0]; luz.set(c, [q[0], Math.max(q[1], 0.8)]); }
       else if (n % 2) cara(n % 4 === 1 ? 'tapiz' : fuera ? 'aplique' : 'cuadro'); } }
   // el jardín
   let sem = tam * 97 + era * 13; const az = () => (sem = (sem * 1103515245 + 12345) >>> 0) / 4294967296, dentro = (x: number, y: number) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (t[(y + j) * w + x + i]) return true; return Math.abs(x - cx) < 2 && y > fin; };
   for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { if (dentro(x, y)) continue; const v = az(); if (v < 0.045) muebles.push({ m: v < 0.02 ? '!arbol' + Math.floor(az() * 4) : '!pino' + Math.floor(az() * 4), x: x + 0.5, y: y + 0.5, r: Math.floor(az() * 4) }); else if (v < 0.13) muebles.push({ m: '!mata' + Math.floor(az() * 4), x: x + az(), y: y + az(), r: Math.floor(az() * 4) }); }
-  return { clase: 'castillo', clave: 'castillo', nombre: `${e.nombre} de ${ciudad}`, capa: { w, h, t, bioma: e.bioma, obra: true, piso: e.piso, limpio: true, luz, casa: e.casa }, tinte: e.tinte, ini, salida, muebles, cofres: [], menas: [], llave: null, puertas: [], pinchos: [], fuentes: [], bichos: [], jefe: null, nivel, mult: 1, puntos, salas, tapas: [...tapas], pasos };
+  return { clase: 'castillo', clave: 'castillo', nombre: `${e.nombre} de ${ciudad}`, capa: { w, h, t, bioma: e.bioma, obra: true, piso: e.piso, limpio: true, luz, casa: e.casa }, tinte: e.tinte, ini, salida, muebles, cofres: [], menas: [], llave: null, puertas: [], pinchos: [], fuentes: [], bichos: [], jefe: null, nivel, mult: 1, puntos, salas, tapas: [...tapas], pasos, zonas: zs,
+    cunas: [0, 1, 2, 3, 4, 5].map((i) => ({ x: salas[0].x + 1.7 + (i % 3) * 0.95, y: salas[0].y + 2.75 + (i > 2 ? 0.95 : 0) })), damas: S3.SITIOS_DAMA.map((p) => ({ x: p.x + zs[0].dx, y: p.y + zs[0].dy })) };
 }
