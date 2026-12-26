@@ -756,3 +756,8 @@ body.con-frio::after { content: ''; position: fixed; inset: 0; pointer-events: n
 @media (max-width: 480px) { .premios { grid-template-columns: 1fr; } #carta-premio h2 { font-size: 15px; } }
 /* v0.99.496 (H509) */ .vic-falta { display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 6px auto; } .vic-falta > span > b { margin-left: 6px; color: #8a2a1a; }
 #dlg-saga .cine-cuerpo p { white-space: pre-line; } /* H044: las reglas, una por renglón */
+/* v0.99.499 (H046): en las tarjetas de Aventuras, cada dibujo encuadrado en quien sale, con la cabeza entera */
+.sg .par-foto > canvas[data-lam="esc_premio_mar"] { left: calc(50% - 260px); top: -66px; } .sg .par-foto > canvas[data-lam="esc_premio_hielo"] { left: calc(50% - 320px); top: -30px; } .sg .par-foto > canvas[data-lam="esc_premio_topo"] { left: calc(50% - 305px); top: -24px; }
+/* (H046) Fin de la partida: el texto, más junto, para que se vea la tumba; tumbado y bajito, el dibujo va al lado */
+.cine > .cine-txt.fin-partida > :is(h2, #fin-cuerpo), .fin-partida :is(p, .fin-dat) { margin-top: 4px; margin-bottom: 4px; }
+@media (max-height: 520px) and (orientation: landscape) { #dlg-fin.cine:not([hidden]) { flex-direction: row; align-items: stretch; } #dlg-fin.cine > .cine-esc { background: #a3b8d2; flex: 0 0 38%; max-height: none !important; min-height: 100%; } #dlg-fin.cine > .cine-txt { flex: 1 1 0; width: auto; min-height: 0; max-height: 100dvh; } #dlg-fin .cine-esc > canvas { top: auto !important; bottom: 0; } }

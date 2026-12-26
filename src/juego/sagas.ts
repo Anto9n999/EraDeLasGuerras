@@ -10,8 +10,8 @@ export const IDS_SAGA: IdSaga[] = ['mar', 'hielo', 'topo'];
 export type Rec = Partial<Record<Recurso, number>>;
 /** `q`: quién habla (clave de ACTORES_SAGA, 'rey' o 'nar' = narrador). `si`: sólo si elegiste esa marca antes. */
 export interface Linea { q: string; t: string; si?: string }
-export interface Opcion { texto: string; respuesta: Linea[]; marca: string; coste?: Rec; premio?: Rec }
-export interface Escena { lineas: Linea[]; opciones?: Opcion[] }
+export interface Opcion { texto: string; respuesta: Linea[]; marca: string; coste?: Rec; premio?: Rec; /** el dibujo de su final (el de ese capítulo); si no, sigue el mismo */ lam?: number }
+export interface Escena { /** v0.99.499 (H046): dibujo de otro capítulo, si el de este cuenta el final antes de elegir */ lam?: number; lineas: Linea[]; opciones?: Opcion[] }
 export interface Marca { nombre: string; texto: string }
 export type Obj =
   | { t: 'confesiones'; n: number; rumores: string[] }

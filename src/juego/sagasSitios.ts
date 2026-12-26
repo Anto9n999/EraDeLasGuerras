@@ -64,7 +64,7 @@ export function resolver(clave: string, c: CtxSitio): Sitio | null {
     case 'fuera': {
       if (/^\d$/.test(arg)) { // cuevas: en los túneles, lejos de las murallas
         const p = cercano(c.topo().filter((q) => q.anillo === Number(arg)), r); if (!p) return null;
-        const s = llano(p, TOPO.radio(p) + 16, TOPO.radio(p) + 60, c.pisable, c.azar, (q) => q.y >= M.Y_SUP && c.topo().every((o) => dist(o, q) > TOPO.radio(o) + 14)); return s && { ...s, nombre: `los túneles cerca de ${p.nombre}`, r: 5 };
+        const s = llano(p, TOPO.radio(p) + 16, TOPO.radio(p) + 60, c.pisable, c.azar, (q) => q.y >= M.Y_SUP && c.topo().every((o) => dist(o, q) > TOPO.radio(o) + 14)); return s && { ...s, nombre: `los túneles cerca de ${cercano(c.topo(), s)!.nombre}`, r: 5 }; /* H046: el nombre, de la plaza que de verdad queda más cerca */
       }
       const q = ciudadHielo(arg as RH.IdHielo, r); if (!q) return null;
       const s = llano(q, RH.RADIO_HIELO[q.rango] + 24, RH.RADIO_HIELO[q.rango] + 70, c.pisable, c.azar); return s && { ...s, nombre: `la nieve, cerca de ${q.nombre}`, r: 5 };

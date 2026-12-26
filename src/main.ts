@@ -202,7 +202,7 @@ import * as RNM from './juego/renombre'; // v0.99.355: fama por comarca
 import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
 import * as VU from './juego/vuelta';
-import * as TRG from './juego/tregua'; import * as PLE from './juego/pelea';
+import * as TRG from './juego/tregua'; import * as PLE from './juego/pelea'; import * as FLE from './juego/flechaBorde';
 import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
 import * as NC from './juego/nocturnos';
@@ -16455,7 +16455,7 @@ const lejania = (d: number) => (d < 80 ? 'cerca' : d < 250 ? 'a un buen paseo' :
 function rumboA(x: number, y: number): string {
   const dx = x - estado.rey.x, dy = y - estado.rey.y, d = Math.round(Math.hypot(dx, dy) / 10) * 10;
   const pts = ['Este', 'Sureste', 'Sur', 'Suroeste', 'Oeste', 'Noroeste', 'Norte', 'Noreste'], i = Math.round(Math.atan2(dy, dx) / (Math.PI / 4) + 8) % 8;
-  return d < 20 ? 'está muy cerca de ti' : `<span title="unas ${d} casillas">${lejania(d)}, al ${pts[i]}</span>`;
+  return d < 20 ? 'muy cerca de ti' : `<span title="unas ${d} casillas">${lejania(d)}, al ${pts[i]}</span>`;
 }
 const filaEsposa = (img: string, nombre: string, titulo: string, reina: boolean, bono: string, data: string) => `<div class="gente-fila boda"><span class="cas-h cara g">${img}</span><div><b>${esc(nombre)}</b> <small>${esc(titulo)}</small><div class="causas"><span class="${reina ? 'no' : 'gris'}">${reina ? 'Reina' : 'Consorte: un tercio del bono'}</span>${bono ? `<span class="si">${bono}</span>` : ''}</div></div>${reina ? '' : `<button class="mini" ${data}>Hacerla Reina</button>`}</div>`;
 function panelHistorias() {
@@ -16483,6 +16483,8 @@ function panelHistorias() {
     const guar = HIS.lejos(cap.obj) ? `<div class="nota" data-test="deja-guarnicion"><b>${HIS.DEJA_GUARNICION}</b></div>` : '';
     cuerpo = `<div class="carta"><div class="gente-fila"><span class="cas-h cara g">${retratoDama(act.id, 128)}</span><div><b>${esc(act.titulo)}</b> <small>${HIS.NOMBRE_DINAMICA[act.dinamica]}</small>${PMN.barra(p.cap / act.caps.length, 'oro', `Capítulo ${p.cap + 1} de ${act.caps.length}`)}<p>${esc(cap.titulo)}</p></div></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${guar}${aviso}${diarioHistoria(act.id, p)}</div>`;
   }
+  // v0.99.499 (H046): las aventuras también se ven aquí, con su nombre y el botón de seguir; enteras, en el Diario
+  const aventuras = SG.IDS_SAGA.filter((id) => estado.sagas.prog[id] && !estado.sagas.prog[id]!.fin).map((id) => { const p = estado.sagas.prog[id]!, ps = SG.pasoDe(estado.sagas, id)!, si = estado.sagas.seguida === id; return `<div class="dato"><b>${esc(SGD.SAGAS[id].titulo)}</b> <small>capítulo ${p.paso + 1} de ${SGD.SAGAS[id].pasos.length}: ${esc(ps.titulo)}</small><br><small>${esc(SG.queHacer(id, ps, p))}</small> <button class="mini ${si ? '' : 'primario'}" data-saga="seguir:${id}">${si ? 'Dejar de seguir' : 'Seguir (flecha azul)'}</button></div>`; }).join('');
   const lista = conResto('historias', HIS.IDS.map((id): [boolean, string] => {
     const h = HIS.HISTORIAS[id], p = k.prog[id], imp = { nombre: nombreImpH(h.imperio) };
     if (!conocidoImpH(h.imperio)) return [true, ''];
@@ -16501,7 +16503,7 @@ function panelHistorias() {
     return filaEsposa(retratoDama(id, 128), h.dama.nombre, h.dama.titulo, reina, HIS.textoBono(b), `data-his="reina:${id}"`);
   }).join('');
   const hechas = HIS.IDS.filter((i) => k.prog[i]?.fin).length, resumenMapa = `${PMN.medidores([{ ico: IC.urlIcono('mapa') ?? '', nombre: 'Historias descubiertas', valor: `${k.ofrecidas.length}/${HIS.IDS.length}`, v: k.ofrecidas.length / HIS.IDS.length, tono: 'oro' }, { ico: IC.urlIcono('libro') ?? '', nombre: 'Terminadas', valor: `${hechas}/${HIS.IDS.length}`, v: hechas / HIS.IDS.length, tono: 'bien' }, { ico: IC.urlIcono('corazon') ?? '', nombre: 'Esposas', valor: String(k.esposas.length + co.esposas.length), nota: 'La Reina da su bono entero; las demás, un tercio' }])}<p class="nota">${k.ofrecidas.length < HIS.IDS.length ? (ocultas ? ` ${ocultas > 1 ? `${ocultas} son` : 'Una es'} de reinos que aún no has encontrado.` : ' Las que faltan salen abajo con su rumbo.') : ' ¡Las has descubierto todas!'}</p>`;
-  return { boda: esposas + panelCorte(), historias: `${cuerpo ? '<h3>Tu historia en curso</h3>' + cuerpo : ''}<h3>Historias de los reinos</h3>${resumenMapa}<p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${lista}` };
+  return { boda: esposas + panelCorte(), historias: `${cuerpo ? '<h3>Tu historia en curso</h3>' + cuerpo : ''}${aventuras ? `<h3>Aventuras</h3>${aventuras}` : ''}<h3>Historias de los reinos</h3>${resumenMapa}<p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${lista}` };
 }
 // ---------------- v0.99.136: TU HARÉN ----------------
 let firmaHarem = '', relojHarem = 0, relojGente = 0;
@@ -18575,7 +18577,7 @@ function seguirEscenaSaga(que: string) {
     escSaga = null; document.getElementById('dlg-saga')!.hidden = true; e.fin(); return;
   }
   const i = Number(que), o = e.opciones?.[i]; if (!elegir || !o || (o.coste && !E.puedePagar(estado.eco, o.coste))) return;
-  e.op = i; e.lineas = o.respuesta; e.i = 0; A.sonar('objetivo', 0.6); pintarEscenaSaga();
+  e.op = i; if (o.lam !== undefined) e.esc = o.lam; e.lineas = o.respuesta; e.i = 0; A.sonar('objetivo', 0.6); pintarEscenaSaga();
 }
 function teclaSaga(ev: KeyboardEvent) {
   if (ev.repeat) return; ev.preventDefault();
@@ -18585,7 +18587,7 @@ function teclaSaga(ev: KeyboardEvent) {
 /** La escena del paso cumplido: al acabarla se cobra y se pasa al siguiente. */
 function escenaPasoSaga(id: SG.IdSaga) {
   const ps = SG.pasoDe(estado.sagas, id); if (!ps || escSaga) return;
-  abrirEscenaSaga(id, `${SGD.SAGAS[id].titulo} · ${ps.titulo}`, ps.escena.lineas, () => {}, ps.escena.opciones, estado.sagas.prog[id]!.paso);
+  abrirEscenaSaga(id, `${SGD.SAGAS[id].titulo} · ${ps.titulo}`, ps.escena.lineas, () => {}, ps.escena.opciones, ps.escena.lam ?? estado.sagas.prog[id]!.paso);
   const este = escSaga!; este.fin = () => finPasoSaga(id, este.op);
 }
 function finPasoSaga(id: SG.IdSaga, op?: number) {
@@ -18793,7 +18795,7 @@ function accSaga(que: string) {
   else if (a === 'trineo') { const s = e.prog.hielo?.sitio; if (!s || !trineoPuede()) return;
     const c = ctxSitio('hielo'); for (let k = 0; k < 400; k++) { const an = Math.random() * Math.PI * 2, d = s.r + 25 + Math.random() * (20 + k / 4), x = Math.floor(s.x + Math.cos(an) * d) + 0.5, y = Math.floor(s.y + Math.sin(an) * d) + 0.5; if (y > -M.BANQUISA || !c.pisable(x, y) || !c.pisable(x + 1, y) || !c.pisable(x, y + 1)) continue;
       estado.rey.x = x; estado.rey.y = y; irAlRey(); $('dlg-diario').hidden = true; A.sonar('objetivo', 0.5); avisar('Ilse conoce los caminos que no salen en los mapas. Te deja cerca y se va sin mirar atrás. Tus soldados se han quedado donde estaban.', 'bien'); break; } }
-  A.sonar('clic', 0.5); firmaDiario = ''; firmaPanel = ''; guardar(); if (!$('dlg-diario').hidden) pintarDiario();
+  A.sonar('clic', 0.5); firmaDiario = ''; firmaPanel = ''; guardar(); if (!$('dlg-diario').hidden) pintarDiario(); firmaImperios = ''; if (!$('dlg-imperios').hidden) pintarImperios();
 }
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-saga]'); if (b) accSaga(b.dataset.saga!); });
 function accion() {
@@ -19051,17 +19053,25 @@ function lugarLlama() {
 function flechaLlama() {
   const l = lugarLlama(); if (!l) return;
   const [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr;
-  if (x > m && y > m && x < cam.W - m && y < cam.H - m) rotulo(l.nombre, x, y, 13, '#ffb8e0'); else flechaBorde(l, x, y, m, '#ff7ac0', '#ffb8e0');
+  if (flechaSobra(x, y, m)) rotulo(l.nombre, x, y, 13, '#ffb8e0'); else flechaBorde(l, x, y, m, '#ff7ac0', '#ffb8e0');
 }
+/** v0.99.499 (H046): lo que la interfaz tapa ahora mismo, para que las flechas no se metan debajo (se mira dos veces por segundo) */
+let cajasC: { t: number; l: FLE.Caja[] } = { t: -1e9, l: [] };
+function cajasHud(): FLE.Caja[] {
+  const t = performance.now(); if (t - cajasC.t < 500) return cajasC.l; const k = canvas.width / (canvas.clientWidth || innerWidth);
+  return (cajasC = { t, l: ['ci-top', 'ci-barra', 'mapa-caja', 'hud-rpg', 'guia', 'his-hud', 'joystick', 'b-espada', 'b-grito', 'b-hacha'].flatMap((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return r && r.width > 4 && r.height > 4 ? [{ x0: r.left * k, y0: r.top * k, x1: r.right * k, y1: r.bottom * k }] : []; }) }).l;
+}
+const flechaSobra = (x: number, y: number, m: number) => FLE.seVe(x, y, cam.W, cam.H, m, cajasHud());
+const letreroFlecha = (t: string, p: { x: number; y: number; ang: number }, tam: number, color: string) => { const q = FLE.letrero(p, letrero(t, tam, color, false).width, (tam + 6) * dpr, cam.W, cam.H, cajasHud(), 30 * dpr); rotulo(t, q.x, q.y, tam, color); };
 function flechaSaga() {
   const l = lugarSaga(); if (!l || !estado.ciudad) return;
-  const [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr; if (x > m && y > m && x < cam.W - m && y < cam.H - m) return;
+  const [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr; if (flechaSobra(x, y, m)) return;
   flechaBorde(l, x, y, m, '#7fd8ff', '#bfeaff');
 }
 function flechaHistoria() {
   const lu = lugarFlecha(); if (!lu || !estado.ciudad) return;
   const l = lu, [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr;
-  if (x > m && y > m && x < cam.W - m && y < cam.H - m) {
+  if (flechaSobra(x, y, m)) {
     // v0.99.131: la zona de la guarnición (o el punto de encuentro) se ve en el suelo, con el progreso
     const k = estado.emerg.his, id = k.activa, cap = id ? HIS.capituloDe(k, id) : null;
     if (id && cap && (cap.obj.t === 'guarnicion' || cap.obj.t === 'estancia')) {
@@ -19076,15 +19086,13 @@ function flechaHistoria() {
   flechaBorde(l, x, y, m, '#ffd24a', '#ffe08a');
 }
 function flechaBorde(l: { x: number; y: number; nombre: string }, x: number, y: number, m: number, color: string, letra: string) {
-  const cx = cam.W / 2, cy = cam.H / 2, ang = Math.atan2(y - cy, x - cx);
-  const t = Math.min((cam.W / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (cam.H / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
-  const ax = cx + Math.cos(ang) * t, ay = cy + Math.sin(ang) * t;
+  const { x: ax, y: ay, ang } = FLE.punta(x, y, cam.W, cam.H, m, cajasHud(), 18 * dpr);
   ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
   ctx.fillStyle = color; ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 2 * dpr;
   ctx.beginPath(); ctx.moveTo(14 * dpr, 0); ctx.lineTo(-8 * dpr, -10 * dpr); ctx.lineTo(-8 * dpr, 10 * dpr); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
   const d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y));
-  rotulo(`${l.nombre} (${d})`, ax - Math.cos(ang) * 30 * dpr, ay - Math.sin(ang) * 24 * dpr, 12, letra);
+  letreroFlecha(`${l.nombre} (${d})`, { x: ax, y: ay, ang }, 12, letra);
 }
 function flechasHorda() {
   const hordas = estado.mil.unidades.filter((u) => u.horda);
@@ -19092,10 +19100,8 @@ function flechasHorda() {
   for (const o of objetivos) {
     const [x, y] = aPantalla(cam, o.x, o.y);
     const m = 40 * dpr;
-    if (x > m && y > m && x < cam.W - m && y < cam.H - m) continue;
-    const cx = cam.W / 2, cy = cam.H / 2, ang = Math.atan2(y - cy, x - cx);
-    const t = Math.min((cam.W / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (cam.H / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
-    const ax = cx + Math.cos(ang) * t, ay = cy + Math.sin(ang) * t;
+    if (flechaSobra(x, y, m)) continue;
+    const { x: ax, y: ay, ang } = FLE.punta(x, y, cam.W, cam.H, m, cajasHud(), 18 * dpr);
     ctx.save();
     ctx.translate(ax, ay);
     ctx.rotate(ang);
@@ -19106,7 +19112,7 @@ function flechasHorda() {
     ctx.moveTo(14 * dpr, 0); ctx.lineTo(-8 * dpr, -10 * dpr); ctx.lineTo(-8 * dpr, 10 * dpr); ctx.closePath();
     ctx.fill(); ctx.stroke();
     ctx.restore();
-    rotulo('Horda', ax - Math.cos(ang) * 26 * dpr, ay - Math.sin(ang) * 22 * dpr, 13, '#ffb4a0');
+    letreroFlecha('Horda', { x: ax, y: ay, ang }, 13, '#ffb4a0');
   }
 }
 
@@ -19165,7 +19171,7 @@ function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   A.sonar('derrota'); A.musicaBatalla(false);
   const c = estado.ciudad, pb = estado.pueblo, min = Math.round(pb.reloj / 60);
   $('dlg-fin').querySelector('h2')!.textContent = tipo === 'dinastia' ? 'Fin de la dinastía' : 'Has perdido el trono'; // v0.99.238
-  { const df = $('dlg-fin'), z = document.createElement('div'); df.querySelector('.cine-esc')?.remove(); df.classList.add('cine'); z.className = 'cine-esc'; z.innerHTML = htmlEscena(tipo === 'dinastia' ? 'esc_funeral' : 'esc_derrota'); df.prepend(z); z.nextElementSibling!.className = 'cine-txt fin-partida'; } // v0.99.435: a pantalla completa
+  { const df = $('dlg-fin'), z = document.createElement('div'); df.querySelector('.cine-esc')?.remove(); df.classList.add('cine'); z.className = 'cine-esc'; z.innerHTML = htmlEscena(tipo === 'dinastia' ? 'esc_funeral' : 'esc_derrota'); df.prepend(z); z.nextElementSibling!.className = 'cine-txt fin-partida'; if (tipo === 'dinastia') z.querySelector('canvas')!.dataset.foco = '0.62'; } // v0.99.435: a pantalla completa
   $('fin-cuerpo').innerHTML = `<p class="fin-motivo">${motivo}</p>
     <p>${tipo === 'dinastia' ? `Sin nadie que herede la corona, <b>${esc(estado.reino.linaje.imperio ?? c?.nombre ?? 'tu reino')}</b> se deshace en luchas por el trono.` : `El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.`}</p>
     <div class="fin-dat"><div><img src="${IC.urlIcono('gente') ?? ''}" alt=""><b>${pb.popMax}</b>vecinos, tu récord</div><div><img src="${IC.urlIcono('corona') ?? ''}" alt=""><b>${c?.nivel ?? 1}</b>nivel del castillo</div><div><img src="${iconoUI('reloj')}" alt=""><b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b>de reinado</div></div>

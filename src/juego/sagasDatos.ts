@@ -241,13 +241,13 @@ const TOPO: Saga = {
         { q: 'voz', t: 'El segundo día ya no supe cómo parar.' }] }, premio: { oro: 4000, hierro: 800 } },
     { titulo: 'Quién enciende la próxima', diario: 'Madre Cuatromil y Rezongo me esperan. Hay un trono libre y demasiada gente que sabe obedecer.',
       obj: { t: 'charla', sitio: 'fuera:3' },
-      escena: { lineas: [
+      escena: { lam: 3, lineas: [
         { q: 'madre', t: 'Los fortines siguen con sus capitanes, que tardarán en fiarse de ti. Pero los de abajo te escuchan. Es una cosa peligrosa que te escuchen. Mira cómo acabó el último.' },
         { q: 'rezongo', t: 'Yo sólo digo que hay miles de lámparas y alguien tiene que venderlas. Devolverlas, quería decir. Qué cosas digo.' }],
         opciones: [
-          { texto: 'Contarlo todo y devolver las lámparas', marca: 'topo_verdad', respuesta: [
+          { texto: 'Contarlo todo y devolver las lámparas', marca: 'topo_verdad', lam: 7, respuesta: [
             { q: 'nar', t: 'Se reparten una por una, con el nombre de su dueño. Tardan once días. En el entierro del Emperador alguien cuenta el chiste del túnel. Se ríen hasta los guardias.' }, { q: 'madre', t: 'Cuando quieras pasar, pasa. Los capitanes te cobrarán algo, por orgullo. Será poco.' }] },
-          { texto: 'Quedarte con el secreto de la caja fuerte de la Voz', marca: 'topo_oro', premio: { oro: 12000 }, respuesta: [
+          { texto: 'Quedarte con el secreto de la caja fuerte de la Voz', marca: 'topo_oro', lam: 0, premio: { oro: 12000 }, respuesta: [
             { q: 'nar', t: 'Nueve años de multas por encender velas. Pesa mucho. Rezongo te ayuda a cargarlo sin decir nada, que en él es decir bastante.' }, { q: 'madre', t: 'Es tuyo si lo quieres. Pero no me pidas que me siente a tu lado en la fiesta.' }] }] }, premio: { oro: 3000 } },
   ],
   epilogos: [

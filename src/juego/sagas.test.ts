@@ -33,6 +33,11 @@ describe('sagas v0.99.376', () => {
     for (const id of ['hielo', 'topo'] as const) expect(SAGAS[id].pasos.filter((p) => p.obj.t === 'infiltra').length).toBeGreaterThanOrEqual(3);
   });
   it('cada capítulo tiene su ilustración y cada saga su pieza única', () => { for (const id of SG.IDS_SAGA) { expect(LAMINAS[id]).toHaveLength(SAGAS[id].pasos.length); expect(unicaDe('saga_' + id)?.rareza).toBe(5); } });
+  it('H046: el dibujo del último capítulo no enseña el final antes de elegir, y el nombre de los túneles es el de la plaza más cercana', () => {
+    const u = SAGAS.topo.pasos.at(-1)!; expect(u.escena.lam).not.toBe(7); expect(u.escena.opciones!.find((o) => o.marca === 'topo_verdad')!.lam).toBe(7); expect(u.escena.opciones!.find((o) => o.marca === 'topo_oro')!.lam).not.toBe(7);
+    const topo = TOPO.plazas(subterraneo(M.SEMILLA).imperio, M.Y_SUP); let n = 3; const azar = () => ((n = (n * 16807) % 2147483647) / 2147483647);
+    for (let k = 0; k < 12; k++) { const s = SGS.resolver(`fuera:${2 + (k % 2)}`, { rey: topo[k % topo.length], usados: [], pisable: () => true, navega: () => false, topo: () => topo, azar })!, c = [...topo].sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0]; expect(s.nombre).toContain(c.nombre); }
+  });
   it('la de piratas avanza interrogando', () => {
     const e = SG.nuevo(), a = SG.confesion(e)!; expect(a.empieza).toBe(true); expect(a.cumple).toBe(false);
     expect(SG.confesion(e)!.cumple).toBe(true); expect(SG.confesionesListas(e)).toBe(true);

@@ -60,10 +60,10 @@ export function escalaCine(W: number, H: number, aw = 576, ah = 228, dpr = 1): n
 /** Coloca el lienzo en su hueco (arriba y al centro). Se llama en cada fotograma: si la ventana cambia, se recoloca solo. */
 export function encajarCine(z: HTMLCanvasElement) {
   const caja = z.parentElement; if (!caja || !caja.classList.contains('cine-esc')) return;
-  const txt = caja.nextElementSibling as HTMLElement | null, base = txt ? parseFloat(getComputedStyle(txt).minHeight) || 0 : 0, W = caja.clientWidth, H = window.innerHeight - base; if (!W) return;
-  const aw = z.width > 300 ? z.width : 576, ah = z.width > 300 ? z.height : 228, k = escalaCine(W, H, aw, ah, window.devicePixelRatio), w = Math.round(aw * k), h = Math.round(ah * k), firma = `${W},${H},${w},${h}`;
+  const txt = caja.nextElementSibling as HTMLElement | null, base = txt ? parseFloat(getComputedStyle(txt).minHeight) || 0 : 0, W = caja.clientWidth, H = window.innerHeight - base, foco = Number(z.dataset.foco) || 0, ve = foco ? caja.clientHeight : 0; if (!W) return;
+  const aw = z.width > 300 ? z.width : 576, ah = z.width > 300 ? z.height : 228, k = escalaCine(W, H, aw, ah, window.devicePixelRatio), w = Math.round(aw * k), h = Math.round(ah * k), firma = `${W},${H},${w},${h},${ve}`;
   if (z.dataset.cine === firma) return; z.dataset.cine = firma;
-  z.style.width = w + 'px'; z.style.height = h + 'px'; z.style.left = Math.round((W - w) / 2) + 'px'; z.style.top = Math.min(0, Math.round((H - h) * 0.45)) + 'px';
+  z.style.width = w + 'px'; z.style.height = h + 'px'; z.style.left = Math.round((W - w) / 2) + 'px'; z.style.top = (foco && ve < h ? Math.round(Math.max(ve - h, Math.min(0, ve / 2 - h * foco))) : Math.min(0, Math.round((H - h) * 0.45))) + 'px'; // v0.99.499 (H046): con `foco`, lo que importa del dibujo (0 arriba, 1 abajo) queda en el centro de lo que se ve
   caja.style.maxHeight = h + 'px'; // en una pantalla alta y estrecha, el recuadro crece hasta tocar la escena
 }
 /** Anima todas las que haya a la vista (la lista es «viva»: si no hay ninguna, no cuesta nada). */
