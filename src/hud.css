@@ -788,3 +788,5 @@ body.con-frio::after { content: ''; position: fixed; inset: 0; pointer-events: n
 /* v0.99.503: preparación para la horda */
 .prep { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 1px; font-size: 13px; line-height: 1.3; } .prep li { padding-left: 16px; position: relative; } .prep li::before { content: ''; position: absolute; left: 2px; top: 4px; width: 9px; height: 9px; background: #5a9a3a; border: 1px solid #2a4a1a; box-sizing: border-box; } .prep li.no::before { background: #c8452e; border-color: #6a1a10; }
 body #panel-ed .tropa small.reco { color: #2f6a1e; font-weight: 700; }
+/* v0.99.503 (H084): el botón «Rey» late mientras lo atacan */
+body.rey-atacado [data-ci="b-vista"] { animation: rey-late 0.45s ease-in-out infinite alternate; } @keyframes rey-late { to { background-color: #c8301e; box-shadow: 0 0 0 3px #ffb09a, 0 0 14px 4px rgba(255, 60, 30, 0.8); filter: brightness(1.35); } }

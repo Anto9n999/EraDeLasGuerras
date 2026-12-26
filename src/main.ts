@@ -217,6 +217,7 @@ import * as VZ from './juego/vehiculosZ4';
 import * as AZ5 from './juego/armasZ5';
 import * as AZN from './juego/armadurasZona';
 import * as VZN from './juego/vidaZonas';
+import * as RSO from './juego/reySolo'; // H084
 import * as CH from './juego/consejoHorda'; // v0.99.503
 import * as ASL from './juego/asaltadores'; // v0.99.348
 import { montarSonidosUI } from './sonidosUI';
@@ -2389,6 +2390,29 @@ function alientoRey(): number {
 let guarecido = false, /** v0.99.502 (H078): hay un heredero por meter en el castillo, en cuanto se cierre la escena del relevo */ herederoDentro = false;
 /** H078: hay quien ataque la ciudad ahora mismo: una horda o las criaturas de la noche a sus puertas */
 const casaAtacada = () => { const c = estado.ciudad; return !!c && (hordaActiva || estado.mil.unidades.some((u) => u.horda && u.vida > 0 && Math.hypot(u.x - c.x, u.y - c.y) <= c.radio + 14)); };
+/** H084: mirando la ciudad, el Rey avisa si le pegan, se defiende y a media vida vuelve andando a casa */
+const reySolo = RSO.nuevo(); let rutaSolo: [number, number][] | null = null, rutaSoloT = 0, golpeSoloT = 0;
+function tickReySolo(dt: number) {
+  const c = estado.ciudad, m = estado.mil, r = estado.rey, vm = C.vidaRey(m), casa = c ? frenteCastillo(c, 1.4) : r, dentro = enCueva || MZV.dentro() || !!m.navegando;
+  const q = RSO.tick(reySolo, { atendido: !c || estado.modo === 'rey' || guarecido || enTutorial() || leyendo() || m.rey.muerto > 0, vida: m.rey.vida, max: vm, enCasa: Math.hypot(r.x - casa.x, r.y - casa.y) < 2.5 }, dt);
+  document.body.classList.toggle('rey-atacado', reySolo.peligro);
+  if (!q.anda) rutaSolo = null; if (!c) return;
+  if (q.avisa) { avisar(`¡Atacan al Rey, ${RSO.donde(r.x - c.x, r.y - c.y)}! Pulsa «Ir con él» en «Qué hago ahora» o el botón «Rey».`, 'mal'); A.sonar('campana', 1); firmaGuia = ''; guiaT = 0; ahoraSel = null; }
+  if (dentro) return;
+  if (q.llega) { guarecido = true; EA.limpiar(estRey, EA.ORDEN_ESTADOS); avisar('El Rey ha llegado malherido al castillo y se cura a cubierto. Si tomas el mando, vuelve a salir.'); return; }
+  const anda = (x: number, y: number) => { const dx = x - r.x, dy = y - r.y; r.x = x; r.y = y; if (dx || dy) { r.moviendo = true; r.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1; } };
+  if (q.pelea) {
+    golpeSoloT -= dt; let e: Unidad | null = null, d = 9; for (const u of m.unidades) if (u.bando !== 'rey' && u.vida > 0) { const k = Math.hypot(u.x - r.x, u.y - r.y); if (k < d) { d = k; e = u; } }
+    if (e && d > C.ESPADA.alcance * 0.8 && !q.anda) { const k = (VEL_REY * dt) / d, x = r.x + (e.x - r.x) * k, y = r.y + (e.y - r.y) * k; if (transitable(x, y)) anda(x, y); } // a los que tiran de lejos, a por ellos
+    if (e && d <= C.ESPADA.alcance + 0.4 && golpeSoloT <= 0) { C.espadazo(m, r, r.dir, e.x - r.x, e.y - 0.3 - r.y, (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0); golpeSoloT = 0.8; }
+  }
+  if (!q.anda) return;
+  if (!rutaSolo?.length || (rutaSoloT -= dt) <= 0) { rutaSoloT = 5; rutaSolo = buscarRuta(r.x, r.y, casa.x, casa.y, transitable, 9000); }
+  let paso = VEL_REY * 1.5 * dt, X = r.x, Y = r.y;
+  while (paso > 0 && rutaSolo?.length) { const [x, y] = rutaSolo[0], k = Math.hypot(x - X, y - Y); if (k <= paso) { X = x; Y = y; paso -= k; rutaSolo.shift(); } else { X += ((x - X) / k) * paso; Y += ((y - Y) / k) * paso; paso = 0; } }
+  anda(X, Y);
+}
+document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest?.('[data-ir-rey]')) cambiarModo('rey'); });
 function guarecerRey(dt: number) {
   const c = estado.ciudad, m = estado.mil, vm = C.vidaRey(m), lleva = estado.modo === 'rey';
   if (reyCaidoAtaque && !casaAtacada()) reyCaidoAtaque = false; // ataque acabado: la siguiente caída ya es otra
@@ -14070,7 +14094,7 @@ function actualizarCombate(dt: number) {
   cadaRato('figuras', anticiparFiguras);
   const antesJ = new Map<number, Antes>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u)); // v0.94: para ver golpes y bajas
   const reyAntesJ = estado.mil.rey.vida;
-  estado.pueblo.dano = SV.seguirDano(estado.pueblo.dano, SV.multDano(estado.pueblo.popMax, respaldoRey()), dt); guarecerRey(dt);
+  estado.pueblo.dano = SV.seguirDano(estado.pueblo.dano, SV.multDano(estado.pueblo.popMax, respaldoRey()), dt); guarecerRey(dt); tickReySolo(dt);
   C.topeRutas.ms = 2;
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
@@ -19809,6 +19833,7 @@ interface CosaAhora extends AH.Cosa { /** dibujo de la casilla */ ico: string; /
 function cosasAhora(): CosaAhora[] {
   const l: CosaAhora[] = [], g = estado.guia, imgUI = (n: string) => `<img src="${iconoUI(n) || IC.urlIcono(n) || IC.urlIcono('huella') || ''}" alt="">`, botonEd = (t: TipoEd) => `<button class="mini primario" data-bal-ed="${t}"><img src="${fotoEd(t)}" alt="">Construir ${E.DEF[t].nombre.toLowerCase()}</button>`;
   const pide = !!estado.ciudad && !enTutorial() && !$('balance').hidden, obj = G.terminada(g) ? null : G.PASOS[G.actual(g)], edObj = obj ? PDI.EDIFICIO_DE[obj.id] as TipoEd | undefined : undefined, pt = estado.peticiones.actual;
+  if (reySolo.peligro && estado.ciudad) { const vm = C.vidaRey(estado.mil), v = Math.max(0, Math.round(estado.mil.rey.vida)), c = estado.ciudad; l.push({ id: 'rey', peso: AH.PESO.rey, ico: `<img src="${urlDe(spritesRey[0][0])}" alt="">`, titulo: '¡Atacan al Rey!', nivel: 'mal', f: v / vm, lleva: true, cuerpo: `<p>Está ${RSO.donde(estado.rey.x - c.x, estado.rey.y - c.y)}, con ${v} de ${Math.round(vm)} de vida. ${reySolo.vuelve ? 'Intenta volver a casa.' : 'Se defiende como puede.'}</p>`, pie: '<button class="mini primario" data-ir-rey data-test="ir-rey">Ir con él</button>' }); } // H084
   if (pide) for (const d of diagUlt) if (d.nivel !== 'bien') {
     const s = sugerenciaPosible(d); if (d.nivel !== 'mal' && (pt?.diag === d.id || (s && (s === edObj || pt?.tipos.includes(s))))) continue; // lo que ya piden el objetivo o una petición no se repite
     l.push({ id: 'd:' + d.id, peso: AH.pesoDe(d), ico: d.icono, foto: s ? fotoEd(s) : undefined, titulo: d.texto, nivel: d.nivel, f: d.barra, cuerpo: `<p>${d.consejo}</p>`, pie: (s ? botonEd(s) : '') + (d.arregla === 'limites' ? '<button class="mini primario" data-bal-limites data-test="quitar-limites">Quitar los límites</button>' : ''), lleva: true });
@@ -19883,6 +19908,7 @@ function irAhora(id: string) {
   if (id.startsWith('d:')) { al(AH.edificioDe(id.slice(2) as BL.Diagnostico['id'], estado.eco)); return; }
   if (id.startsWith('p:')) { al(+id.slice(2)); return; } // H704
   if (id === 'era') { irEra(); return; } // H081
+  if (id === 'rey') { cambiarModo('rey'); return; } // H084
   if (id === 'prep') { const p = prepCache && CH.primero(prepCache); if (p?.saber) abrirSaber(p.saber); else if (p) irPrep(p.ir); return; }
   if (id === 't:rebelion') { const u = estado.mil.unidades.find((q) => q.rebelde); if (u) { mira(u.x, u.y); return; } }
   if (id === 't:madera') { al(estado.eco.edificios.find((b) => b.tipo === 'aserradero')?.id); return; }
