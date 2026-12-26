@@ -45,7 +45,7 @@ const TODO: Novedad[] = [], SUELTAS: Novedad[] = [];
   const ini = nuevaEconomia().poblacion;
   const edificio = (t: TipoEd, x: Pick<Novedad, 'era' | 'pob' | 'min' | 'como'>) => TODO.push({ id: 'ed:' + t, clase: 'edificio', ref: t, nombre: DEF[t].nombre, desc: DEF[t].desc, ed: t, ...x });
   for (const id of nuevo().ap) if (id.startsWith('ed:')) edificio(NODO_S[id].ref as TipoEd, { era: 1, pob: ini, min: 0, como: 'Desde el principio.' });
-  for (const h of HITOS) for (const id of h.eds) edificio(NODO_S[id].ref as TipoEd, { era: h.era, pob: h.pob, min: minutosDe(h.pob), como: `Llega con ${h.pob} habitantes${eraTxt(h.era)}.` });
+  for (const h of HITOS) for (const id of h.eds) edificio(NODO_S[id].ref as TipoEd, { era: h.era, pob: h.pob, min: Math.min(h.min ?? Infinity, minutosDe(h.pob)), como: `Llega con ${h.pob} habitantes${eraTxt(h.era)}${h.min ? `, o hacia el minuto ${h.min} de juego` : ''}.` });
   // tropas: las de cada edificio y era van juntas; se pueden aprender desde que existe el edificio y se está en su era
   const G = new Map<string, TipoU[]>();
   for (const t of ENTRENABLES) { const k = `${esZ4(t) ? ERA_POLAR : NODO_S['tr:' + t].era}:${DEFU[t].en ?? 'cuartel'}`; G.set(k, [...(G.get(k) ?? []), t]); }

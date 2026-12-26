@@ -224,6 +224,7 @@ import * as TR2 from './juego/tiers';
 import * as PTI from './render/paletaTier';
 import * as MQ from './render/maquinas';
 import * as APR from './juego/aprender';
+import * as BUH from './juego/buhonero';
 import * as IG from './juego/confin';
 import * as IS from './juego/islas';
 import * as GA from './juego/arboles';
@@ -8657,7 +8658,7 @@ function cartaHito(hs: SAB.Hito[], regalo: { madera: number; piedra: number } | 
   const u = hs[hs.length - 1], eds = hs.flatMap((h) => h.eds).map((id) => SAB.NODO_S[id].ref as TipoEd), pts = hs.reduce((a, h) => a + SAB.puntosHito(h), 0), ver = eds.slice(-8);
   const nuevos = ver.filter((t) => !estado.eco.edificios.some((b) => b.tipo === t)); // H004
   el.innerHTML = `<button class="ch-x" title="Cerrar">x</button><div class="ch-cab"><img src="${IC.urlIcono('casas') ?? ''}" alt=""><h3>${esc(u.nombre)}</h3></div>
-    <div class="ch-pts"><span><img src="${IC.urlIcono('gente') ?? ''}" alt="">${u.pob} habitantes</span>${pts ? `<span class="oro"><img src="${IC.urlIcono('libro') ?? ''}" alt="">+${pts} de saber</span>` : ''}</div>
+    <div class="ch-pts"><span><img src="${IC.urlIcono('gente') ?? ''}" alt="">${Math.min(u.pob, Math.floor(estado.eco.poblacion))} habitantes</span>${pts ? `<span class="oro"><img src="${IC.urlIcono('libro') ?? ''}" alt="">+${pts} de saber</span>` : ''}</div>
     <div class="ch-eds">${ver.map((t) => `<button data-hito-ed="${t}" title="${esc(E.DEF[t].desc)}"><img src="${fotoEd(t)}" alt=""><b>${esc(E.DEF[t].nombre)}</b></button>`).join('')}</div>
     <p>${eds.length > ver.length ? `Y ${eds.length - ver.length} más en el menú de construir. ` : ''}${regalo ? `Ya ${ver.length > 1 ? 'los' : 'lo'} tienes. Tus vecinos te regalan ${regalo.madera} de madera y ${regalo.piedra} de piedra.` : nuevos.length ? `Toca ${ver.length > 1 ? 'uno' : 'el dibujo'} para construirlo.` : ''}</p>`;
   el.classList.remove('fuera'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -8668,7 +8669,7 @@ function cartaHito(hs: SAB.Hito[], regalo: { madera: number; piedra: number } | 
 function htmlProximo(): string {
   const s = estado.eco.saber, h = s && SAB.siguienteHito(s); if (!h) return '';
   const pob = Math.floor(estado.eco.poblacion), era = E.eraDe(estado.eco), falta = Math.max(0, h.pob - pob), r = RTM.siguiente(estado.eco);
-  const txt = h.era > era ? `en la ${E.ERAS[h.era - 1].nombre}` : !falta ? 'enseguida' : falta === 1 ? 'falta 1 vecino' : `faltan ${falta} vecinos`;
+  const txt = h.era > era ? `en la ${E.ERAS[h.era - 1].nombre}` : !falta ? 'enseguida' : h.min && h.min * 60 - (estado.eco.tActivo ?? 0) < 300 && pob >= h.pob * SAB.SUELO_MIN ? `en ${Math.max(1, Math.ceil(h.min - (estado.eco.tActivo ?? 0) / 60))} min` : falta === 1 ? 'falta 1 vecino' : `faltan ${falta} vecinos`;
   return `<div class="bal-prox"><div><b>Próximo: ${esc(h.nombre)}</b><span>${txt}</span></div><i class="barra"><i style="width:${Math.round(Math.min(1, pob / h.pob) * 100)}%"></i></i>
     <div class="bp-eds">${h.eds.slice(0, 6).map((id) => `<img src="${fotoEd(SAB.NODO_S[id].ref as TipoEd)}" alt="" title="${esc(SAB.NODO_S[id].nombre)}">`).join('')}</div>${r && r.faltan <= 10 ? `<small>Se acerca: ${esc(r.d.nombre.toLowerCase())}</small>` : ''}</div>`;
 }
@@ -8679,7 +8680,7 @@ function mirarHitos(dt: number) {
     const nv = PDI.abrir(s, PDI.hayQueAbrir(G.PASOS[G.actual(estado.guia)]?.id, estado.tutorial.saltado ? undefined : TU.NUCLEO[estado.tutorial.paso]?.id, eco.edificios.some((b) => b.tipo === 'cuartel' && b.obra <= 0)));
     if (nv.length) { firmaMenu = ''; firmaPanel = ''; guardar(); }
   }
-  const hechos = hitoEspera > 0 ? [] : SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco), 1); // de uno en uno: al entrar en una era con mucha gente no llegan todos de golpe
+  const hechos = hitoEspera > 0 ? [] : SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco), 1, (eco.tActivo ?? 0) / 60); // de uno en uno: al entrar en una era con mucha gente no llegan todos de golpe
   if (hechos.length) hitoEspera = SAB.ESPERA_HITO_S;
   const tengo = new Set<string>(eco.edificios.map((b) => b.tipo)), regalo = hechos.length ? SAB.regaloHito(hechos[0], tengo) : null;
   if (regalo) { const tope = E.capacidad(eco, estado.ciudad); for (const r of ['madera', 'piedra'] as const) eco.rec[r] = Math.max(eco.rec[r], Math.min(tope, eco.rec[r] + regalo[r])); }
@@ -19555,6 +19556,12 @@ function pideMadera(): PDE.Tarjeta | null {
   const no = l.map((b) => BA.porQueNo(b, b.asig ?? 1)); if (no.some((x) => !x)) return null;
   return { id: 'madera', ico: '🌲', nombre: 'Sin madera', reloj: '', prisa: true, cuerpo: `<p>${no[0]}</p><p>Mientras tanto, el Rey puede talar con el hacha.</p>`, pie: `<button class="mini primario" data-ver-ed="${l[0].id}">Ver el aserradero</button>` };
 }
+/** v0.99.501: sin Mercado y con los almacenes llenos, el buhonero cambia madera y comida por piedra */
+function pideBuhonero(): PDE.Tarjeta | null {
+  const o = estado.ciudad && !enTutorial() ? BUH.oferta(estado.eco, estado.ciudad) : null; if (!o) return null;
+  return { id: 'buhonero', ico: '', nombre: 'Ha llegado un buhonero', cuerpo: `<p>«Os sobra género y os falta piedra. ¿Hacemos un trato?»</p>${PDE.trueque(costeHtml(o.da), costeHtml(o.recibe).replace(/ falta/g, ''))}`,
+    pie: '<button class="mini primario" data-buhonero="si">Cambiar</button><button class="mini" data-buhonero="no">Ahora no</button>' };
+}
 /** v0.99.459: se ve venir una riada: se para con sacos de arena */
 function pideRiada(): PDE.Tarjeta | null {
   const k = estado.emerg.cal; if (!k.riada || k.sacos) return null; const coste = CAL.costeSacos(E.eraDe(estado.eco)), s = Math.max(0, (k.riada - RLJ.ahora()) / 1000);
@@ -19593,8 +19600,8 @@ function edObjetivo(): TipoEd | null { const g = estado.guia; return g.oculta ||
 let petAbierta: string | null = null, balancePend = false;
 /** dónde estaba la cámara y cuándo se movió por última vez */
 let marcha = { x: 0, y: 0, s: 1, t: -1e9 };
-const ICO_PIDE: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', recado: 'pergamino', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
-const peticiones = (): PDE.Tarjeta[] => [pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo(), pideRecado()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(ICO_PIDE[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; });
+const ICO_PIDE: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', recado: 'pergamino', buhonero: 'monedas', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
+const peticiones = (): PDE.Tarjeta[] => [pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo(), pideRecado(), pideBuhonero()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(ICO_PIDE[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; });
 /** el último repaso de la ciudad, para la tarjeta «Qué hago ahora» */
 let diagUlt: BL.Diagnostico[] = [];
 function pintarBalance() {
@@ -19641,6 +19648,7 @@ function clicBalance(e: Event) {
   if (t.closest('[data-avisos]')) { abrirAvisos(); return; }
   if (t.closest('[data-bal-limites]')) { E.quitarLimites(estado.eco); avisar('Límites quitados: los que estaban libres ya tienen trabajo.', 'bien'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); return; }
   const pc = t.closest<HTMLElement>('[data-pet]'); if (pc) { petAbierta = pc.dataset.pet!; firmaBalance = ''; balanceT = 0; pintarBalance(); return; }
+  { const bu = t.closest<HTMLElement>('[data-buhonero]'); if (bu && estado.ciudad) { if (BUH.responder(estado.eco, estado.ciudad, bu.dataset.buhonero === 'si')) { A.sonar('ui-confirmar', 1); avisar('Trato hecho: ya tienes la piedra.', 'bien'); } firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); return; } }
   if (t.closest('[data-dormitorio]')) { abrirDormitorio(); return; }
   if (t.closest('[data-esposa]')) { estado.desbloqueado.imperios = 1; actualizarBotones(); aptImp = 'boda'; abrirImperios(); return; }
   { const ab = t.closest<HTMLElement>('[data-aud]'); if (ab) { responderAudiencia(ab.dataset.aud === 'si'); firmaBalance = ''; balanceT = 0; pintarBalance(); return; } }

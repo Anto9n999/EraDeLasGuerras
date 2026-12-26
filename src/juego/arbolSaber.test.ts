@@ -143,3 +143,10 @@ describe('v0.99.496 (H014): la pantalla de la era dice qué llega', () => {
     const mucha = AS.textoEra(s, h2[0].pob, 2); expect(mucha).toMatch(/^Ahora llegan: /); expect(mucha).toContain('Lo siguiente: '); expect(mucha).not.toContain('Mejora'); expect(AS.textoEra(s, 1e6, 2)).not.toContain('Lo siguiente');
   });
 });
+describe('los primeros hitos llegan también por tiempo (v0.99.501)', () => {
+  it('con 20 vecinos el mercado se abre en el minuto 32; con muy poca gente, no; y sin tiempo, como siempre', () => {
+    const h = AS.HITOS.findIndex((x) => x.eds.includes('ed:mercado')), con = (pob: number, min: number) => { const s = AS.nuevo(); AS.alcanzarHitos(s, pob, 1, Infinity, min); return s.ap.includes('ed:mercado'); };
+    expect(AS.HITOS[h].pob).toBe(25); expect(con(20, 31)).toBe(false); expect(con(20, 32)).toBe(true); expect(con(12, 60)).toBe(false); expect(con(24, 0)).toBe(false); expect(con(25, 0)).toBe(true);
+    const l = AS.HITOS.filter((x) => x.min).map((x) => x.min!); expect(l).toEqual([...l].sort((a, b) => a - b)); expect(l.length).toBe(5);
+  });
+});

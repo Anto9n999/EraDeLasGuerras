@@ -244,7 +244,7 @@ export function antepasados(id: string): string[] {
    - Lo demás (tropas, armas y armaduras del Rey, arsenal, tecnologías, habilidades, mejoras) se compra con PUNTOS, que se ganan
      al SUBIR DE NIVEL: todo lo que haces (construir, crecer, pelear, entrenar, cazar, navegar) da experiencia al reino.
    - Cada hito de población da además unos puntos. El árbol se dibuja en anillos, uno por era. */
-export interface Hito { pob: number; nombre: string; era: number; eds: string[] }
+export interface Hito { /** v0.99.501: minuto de juego en que se abre aunque falten vecinos (con al menos `SUELO_MIN` de los que pide) */ min?: number; pob: number; nombre: string; era: number; eds: string[] }
 /* v0.99.380: antes eran 26 hitos de hasta 9 edificios de golpe; ahora son más del doble, de 3 o 4 edificios que van JUNTOS (madera y
    piedra, fuego y saneamiento, fe, espectáculos...), para que cada poco llegue algo y dé tiempo a probarlo. */
 /** LOS HITOS, de era en era: habitantes, nombre y qué edificios llegan (van juntos los que tienen que ver). Un edificio nuevo se apunta aquí;
@@ -254,10 +254,10 @@ export interface Hito { pob: number; nombre: string; era: number; eds: string[] 
  *  Nada llega antes que lo que pide, ni que el edificio del que cuelga en el árbol, ni después del suceso que previene (`antes` en ritmo.ts).
  *  Los habitantes de cada hito están puestos para que cada media hora de reloj (con `ritmoLlegada`) traiga pocas cosas al principio y algo más después.
  *  La forma se mira con `forma()` de lineaTiempo.ts, y su test avisa si un rato trae demasiado o demasiado poco. */
-const LISTA_HITOS: [number, string, string][][] = [
+const LISTA_HITOS: [number, string, string, number?][][] = [
   [ // principio alargado: en la primera media hora, casi solo lo que pide el tutorial; almejas, ganado, fe y domador pasan al Hierro
-    [5, 'Primeras chozas', 'aserradero'], [9, 'Campamento', 'cantera'], [14, 'Campamento en guardia', 'cuartel'], [21, 'Caserío', 'almacen'],
-    [25, 'Caserío con mercado', 'mercado'] /* v0.99.500: antes 30; así el oro, la madera y la comida que sobran sirven ya para comprar piedra */, [26, 'Campamento cercado', 'torre farola'], [27, 'Caserío con plaza', 'plaza'], [30, 'Caserío de pescadores', 'pesqueria'],
+    [5, 'Primeras chozas', 'aserradero'], [9, 'Campamento', 'cantera'], [14, 'Campamento en guardia', 'cuartel'], [21, 'Caserío', 'almacen', 24],
+    [25, 'Caserío con mercado', 'mercado', 32] /* v0.99.500: antes 30; así el oro, la madera y la comida que sobran sirven ya para comprar piedra */, [26, 'Campamento cercado', 'torre farola', 34], [27, 'Caserío con plaza', 'plaza', 37], [30, 'Caserío de pescadores', 'pesqueria', 43],
     [32, 'Aldea', 'despensa'], [34, 'Aldea de criadores', 'criadero'], [36, 'Aldea grande', 'establo corral'], [39, 'Aldea bien guardada', 'foso trampa'],
   ],
   [
@@ -288,7 +288,7 @@ const LISTA_HITOS: [number, string, string][][] = [
 /** la era en que de verdad se puede levantar: la suya o la del edificio que pide (la aduana pide muralla) */
 const llega = (n: NodoS) => Math.max(n.era, ...(REQUISITO[n.ref as TipoEd]?.ed ?? []).map((t) => DEF[t].era ?? 1));
 export const HITOS: Hito[] = (() => {
-  const L: Hito[] = LISTA_HITOS.flatMap((l, i) => l.map(([pob, nombre, eds]) => ({ pob, nombre, era: i + 1, eds: eds.split(' ').map((t) => 'ed:' + t) })));
+  const L: Hito[] = LISTA_HITOS.flatMap((l, i) => l.map(([pob, nombre, eds, min]) => ({ ...(min ? { min } : {}), pob, nombre, era: i + 1, eds: eds.split(' ').map((t) => 'ed:' + t) })));
   const puestos = new Set(L.flatMap((h) => h.eds)), N = new Map(NODOS_S.map((n) => [n.id, n]));
   for (const id of puestos) { const n = N.get(id), h = L.find((x) => x.eds.includes(id))!; if (!n || h.era < llega(n)) throw new Error(`Hito «${h.nombre}»: ${id} no existe o es de una era posterior`); }
   for (const n of NODOS_S) if (n.tipo === 'ed' && !INI.has(n.id) && !puestos.has(n.id) && llega(n) <= LISTA_HITOS.length) L.filter((h) => h.era === llega(n)).reduce((a, b) => (b.eds.length <= a.eds.length ? b : a)).eds.push(n.id);
@@ -373,11 +373,14 @@ export function ganar(s: Saber, pool: string, n: number): number {
 /** Abre los hitos de población alcanzados (en la era que toca): sus edificios se saben solos y dan puntos. */
 /** Segundos entre dos hitos atrasados (al cambiar de era con mucha gente): llegan de uno en uno, no todos de golpe. */
 export const ESPERA_HITO_S = 120;
-export function alcanzarHitos(s: Saber, pob: number, era: number, max = Infinity): Hito[] {
+/** v0.99.501: una ciudad que crece despacio no se queda media hora sin nada nuevo: los primeros hitos llegan también por tiempo de juego. */
+export const SUELO_MIN = 0.7;
+export const cumple = (h: Hito, pob: number, minutos = 0) => pob >= h.pob || (!!h.min && minutos >= h.min && pob >= h.pob * SUELO_MIN);
+export function alcanzarHitos(s: Saber, pob: number, era: number, max = Infinity, minutos = 0): Hito[] {
   normalizar(s); ponerAlDia(s, pob, era);
   const nuevos: Hito[] = [], ap = new Set(s.ap);
   while ((s.hitos ?? 0) < HITOS.length && nuevos.length < max) {
-    const h = HITOS[s.hitos ?? 0]; if (pob < h.pob || era < h.era) break;
+    const h = HITOS[s.hitos ?? 0]; if (!cumple(h, pob, minutos) || era < h.era) break;
     for (const id of h.eds) for (const a of antepasados(id)) ap.add(a);
     s.pd = (s.pd ?? 0) + puntosHito(h); s.hitos = (s.hitos ?? 0) + 1; nuevos.push(h);
   }
