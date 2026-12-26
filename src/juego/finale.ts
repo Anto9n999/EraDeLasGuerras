@@ -3,7 +3,7 @@
 // ASEDIO FINAL de 3 fases (vanguardia de todos los clanes → colosos y bestias de guerra → el propio Rey Saurio con
 // su guardia). Si el Rey Saurio llega a la ciudad, el asedio fracasa y se puede reintentar. Si cae: VICTORIA, con
 // pantalla de estadísticas. Después se puede seguir jugando. Lógica pura (sin DOM).
-import type { TipoU } from './combate';
+import { DEFU, type TipoU } from './combate';
 
 export const NIVEL_FINAL = 15, CLANES_FINAL = 3, MARAVILLAS_FINAL = 1, ERA_FINAL = 5;
 export const MARAVILLAS = ['fosil', 'coloso', 'reloj', 'faro'] as const;
@@ -21,30 +21,36 @@ export function requisitos(f: FotoFinal): Requisito[] {
 export const puedeCoronarse = (f: FotoFinal) => requisitos(f).every((r) => r.hecho);
 
 /** Una tropa del asedio. papel = índice en HO.PAPELES (se combina con un clan para tener su variante). */
-export interface Tropa { tipo: TipoU; n: number; mult: number; papel?: number; rey?: boolean }
+export interface Tropa { tipo: TipoU; n: number; mult: number; /** más vida sin pegar más fuerte */ aguante?: number; papel?: number; rey?: boolean }
 export interface Fase { nombre: string; texto: string; tropas: Tropa[] }
 export const FASES: Fase[] = [
   { nombre: 'La vanguardia de las tribus', texto: 'Guerreros de todos los clanes a la vez, con sus escaladores.',
     tropas: [{ tipo: 'saqueador', n: 10, mult: 3, papel: 0 }, { tipo: 'lanzador', n: 6, mult: 3, papel: 1 }, { tipo: 'raptor', n: 5, mult: 3, papel: 2 }, { tipo: 'saqueador', n: 4, mult: 3, papel: 3 }, { tipo: 'bruto', n: 4, mult: 3, papel: 4 }, { tipo: 'chaman', n: 3, mult: 3, papel: 5 }] },
+  // v0.99.496 (H029): eran 7 voladores de 17 y se perdía solo por ellos; ahora todos juntos no llegan al tope de saqueos
   { nombre: 'Los colosos', texto: 'Bestias de guerra y colosos que derriban murallas.',
-    tropas: [{ tipo: 'bruto', n: 5, mult: 2.6, papel: 8 }, { tipo: 'triceratops', n: 3, mult: 2.4 }, { tipo: 'trex', n: 2, mult: 2.2 }, { tipo: 'wyvern', n: 3, mult: 2.5 }, { tipo: 'pterodactilo', n: 4, mult: 2.5 }] },
+    tropas: [{ tipo: 'bruto', n: 5, mult: 2.8, papel: 8 }, { tipo: 'triceratops', n: 4, mult: 2.8 }, { tipo: 'trex', n: 3, mult: 2.3 }, { tipo: 'wyvern', n: 2, mult: 2.5 }, { tipo: 'pterodactilo', n: 2, mult: 2.5 }] },
   { nombre: 'El Rey Saurio', texto: 'El propio Rey Saurio, con su guardia de caudillos y un dragón ancestral.',
-    tropas: [{ tipo: 'jefe', n: 1, mult: 45, rey: true }, { tipo: 'jefe', n: 4, mult: 3, papel: 9 }, { tipo: 'dragon_ancestral', n: 1, mult: 2 }, { tipo: 'chaman', n: 4, mult: 2.5, papel: 5 }] },
+    // v0.99.496: pegaba tres veces más y mataba al Rey de un golpe: casi la misma vida, menos daño
+    tropas: [{ tipo: 'jefe', n: 1, mult: 15, aguante: 2.7, rey: true }, { tipo: 'jefe', n: 4, mult: 3, papel: 9 }, { tipo: 'dragon_ancestral', n: 1, mult: 0.8, aguante: 1.4 }, { tipo: 'chaman', n: 4, mult: 2.5, papel: 5 }] },
 ];
 /** Pausa entre fases (s): para recolocar tropas y reparar. */
 export const PAUSA_S = 25;
 export const totalTropas = (f: number) => FASES[f]?.tropas.reduce((a, t) => a + t.n, 0) ?? 0;
+/** Los que vuelan en una fase: pasan por encima de murallas y fosos (H029). */
+export const voladores = (f: number) => FASES[f]?.tropas.reduce((a, t) => a + (DEFU[t.tipo].vuela ? t.n : 0), 0) ?? 0;
+/** Lo que se dice antes de que lleguen, o nada si no vuela ninguno. */
+export const avisoVuelo = (f: number): string => { const n = voladores(f); return !n ? '' : n === 1 ? 'Uno vuela y se salta la muralla: lo paran las torres, los cañones y las tropas que disparan.' : `${n} vuelan y se saltan la muralla: los paran las torres, los cañones y las tropas que disparan.`; };
 
 export interface EstadoFinal {
   coronado: number | null;
   /** tropas: las que tenías al empezar; caidas: veces que cayó el Rey; saqueos: los que han saqueado y se han ido en esta fase; repetida: cuántas veces se ha repetido */
-  asedio: { fase: number; espera: number; lanzada: boolean; tropas?: number; caidas?: number; caido?: boolean; saqueos?: number; repetida?: number } | null;
+  asedio: { fase: number; espera: number; lanzada: boolean; tropas?: number; caidas?: number; caido?: boolean; saqueos?: number; /** de esos, los que volaban */ vuelan?: number; repetida?: number } | null;
   victoria: number | null;
   intentos: number;
   /** cómo acabó el último intento perdido (para explicarlo) */
   ultimo?: Perdido;
 }
-export interface Perdido { /** se perdió por los saqueos, no por el jefe */ saqueo?: number; fase: number; /** vida que le quedaba al Rey Saurio (0–1) */ jefe: number; caidas: number; tropas: number; quedan: number }
+export interface Perdido { /** se perdió por los saqueos, no por el jefe */ saqueo?: number; /** cuántos saquearon y cuántos de ellos volaban */ salidos?: number; vuelan?: number; fase: number; /** vida que le quedaba al Rey Saurio (0–1) */ jefe: number; caidas: number; tropas: number; quedan: number }
 export const nuevo = (): EstadoFinal => ({ coronado: null, asedio: null, victoria: null, intentos: 0 });
 export const normalizar = (e?: Partial<EstadoFinal>): EstadoFinal => {
   const r = { ...nuevo(), ...(e ?? {}) };
@@ -69,20 +75,23 @@ export function empezar(e: EstadoFinal, tropas = 0): boolean {
 export type Suceso = { t: 'fase'; fase: number } | { t: 'victoria' } | { t: 'repite' } | { t: 'fracaso' } | null;
 /** Más de este trozo de la fase saqueando la ciudad = no la has defendido (C007): se repite una vez y, si vuelve a pasar, el asedio fracasa. */
 export const SAQUEO_MAX = 0.3;
+/** Con cuántos saqueos se pierde la fase (el «5» de «Saqueos 3 de 5»). */
+export const topeSaqueos = (f: number) => Math.floor(totalTropas(f) * SAQUEO_MAX) + 1;
+export const saqueada = (a: { fase: number; saqueos?: number } | null): boolean => !!a && (a.saqueos ?? 0) >= topeSaqueos(a.fase);
 /** salidos = los que han saqueado y se han ido desde la última vez. vivos = enemigos del asedio que quedan en el campo. Al recibir 'fase', main saca las tropas y llama a lanzar(). */
-export function tick(e: EstadoFinal, vivos: number, dt: number, ahora: number, salidos = 0): Suceso {
+export function tick(e: EstadoFinal, vivos: number, dt: number, ahora: number, salidos = 0, x: { /** de los que se van, los que vuelan */ vuelan?: number; /** tropas tuyas en pie */ tropas?: number } = {}): Suceso {
   const a = e.asedio; if (!a) return null;
   if (!a.lanzada) { a.espera -= dt; if (a.espera <= 0) return { t: 'fase', fase: a.fase }; return null; }
-  a.saqueos = (a.saqueos ?? 0) + salidos;
+  a.saqueos = (a.saqueos ?? 0) + salidos; a.vuelan = (a.vuelan ?? 0) + (x.vuelan ?? 0);
+  if (saqueada(a) && a.repetida) { const { saqueos, vuelan } = a; fracasar(e, 1, x.tropas ?? 0); Object.assign(e.ultimo!, { saqueo: 1, salidos: saqueos, vuelan }); return { t: 'fracaso' }; } // en el momento, no al matar al último (H029)
   if (vivos > 0) return null;
-  if (a.saqueos > totalTropas(a.fase) * SAQUEO_MAX) {
-    if (a.repetida) { fracasar(e); e.ultimo!.saqueo = 1; return { t: 'fracaso' }; }
+  if (saqueada(a)) {
     a.repetida = 1; a.saqueos = 0; a.espera = PAUSA_S; a.lanzada = false; return { t: 'repite' };
   }
   if (a.fase >= FASES.length - 1) { e.asedio = null; if (!e.victoria) e.victoria = ahora; return { t: 'victoria' }; }
   a.fase++; a.repetida = 0; a.espera = PAUSA_S; a.lanzada = false; return null;
 }
-export function lanzar(e: EstadoFinal): void { if (e.asedio) { e.asedio.lanzada = true; e.asedio.saqueos = 0; } }
+export function lanzar(e: EstadoFinal): void { if (e.asedio) { e.asedio.lanzada = true; e.asedio.saqueos = 0; e.asedio.vuelan = 0; } }
 /** El Rey Saurio llegó a la ciudad: el asedio fracasa. */
 export function fracasar(e: EstadoFinal, jefe = 1, quedan = 0): void {
   const a = e.asedio; if (a) e.ultimo = { fase: a.fase, jefe: Math.max(0, Math.min(1, jefe)), caidas: a.caidas ?? 0, tropas: Math.max(a.tropas ?? 0, quedan), quedan };
@@ -98,7 +107,11 @@ export function explicar(u: Perdido): { causa: string; consejos: string[] } {
   else if (perdidas > u.tropas / 2) l.push(`Perdiste ${perdidas} de ${u.tropas} tropas: mejora sus armas y armaduras en el cuartel.`);
   if (u.jefe > 0.5) l.push('Al Rey Saurio le quedaba más de la mitad de la vida: pon más torres y cañones junto al castillo.');
   else l.push('Estuviste cerca: con unas pocas torres o tropas más, cae.');
-  if (u.saqueo) return { causa: 'Los saqueadores entraron dos veces y se llevaron demasiado.', consejos: ['Cierra la ciudad con murallas, fosos y torres junto al castillo.', ...l.filter((q) => !q.includes('Rey Saurio') && !q.startsWith('Estuviste cerca'))] };
+  if (u.saqueo) {
+    const n = u.salidos ?? 0, v = u.vuelan ?? 0, aire = v > 0 && v * 2 >= n; // quién ha saqueado manda en el consejo (H029)
+    return { causa: `${n ? `${n} enemigos` : 'Demasiados enemigos'} entraron a saquear${v ? ` (${v} volando)` : ''}, y era la segunda vez en la misma fase.`,
+      consejos: [...(aire ? ['Los que vuelan se saltan murallas y fosos: pon torres y cañones junto al castillo y lleva tropas que disparen.'] : ['Cierra la ciudad con murallas, fosos y torres junto al castillo.', ...(v ? ['Contra los que vuelan, torres y tropas que disparen.'] : [])]), ...l.filter((q) => !q.includes('Rey Saurio') && !q.startsWith('Estuviste cerca'))] };
+  }
   l.push(`Entre fase y fase tienes ${PAUSA_S} segundos: repara las murallas y junta a las tropas.`);
   return { causa: `El Rey Saurio llegó al castillo con el ${pct} % de su vida.`, consejos: l };
 }

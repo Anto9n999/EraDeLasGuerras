@@ -13967,7 +13967,7 @@ function actualizarCombate(dt: number) {
     refugios: eco.edificios.filter((b) => b.tipo === 'puesto' && E.activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 1.5 })),
     ahora: RLJ.ahora(),
   }, dt);
-  for (const id of C.salieron) { if (id === rivalId) rivalSalio = true; if (asedioIds.delete(id)) asedioSalidos++; } // antes de jugoCombate, que vacía la lista
+  for (const id of C.salieron) { if (id === rivalId) rivalSalio = true; if (asedioIds.has(id)) { asedioSalidos++; if (asedioIds.get(id)) asedioVuelan++; asedioIds.delete(id); } } // antes de jugoCombate, que vacía la lista
   jugoCombate(antesJ, reyAntesJ);
   actualizarMar(dt); tickSagas(dt);
   { const subs = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'submarino'); if (subs.length) { estado.mil.abordo = [...(estado.mil.abordo ?? []), ...subs]; estado.mil.unidades = estado.mil.unidades.filter((u) => !subs.includes(u)); avisar('🌊 El submarino espera a bordo: acompañará a tu barco cuando navegues.', ''); } }
@@ -19125,8 +19125,8 @@ function tickPeticiones(dt: number) {
 }
 /** v0.99.41: el final de la partida (coronación, asedio final y victoria). */
 let reySaurio: Unidad | null = null;
-let asedioSalidos = 0;
-const asedioIds = new Set<number>(); // los de la fase en marcha, para saber cuántos se van tras saquear (C007)
+let asedioSalidos = 0, asedioVuelan = 0;
+const asedioIds = new Map<number, boolean>(); // id -> si vuela; los de la fase en marcha, para saber cuántos se van tras saquear (C007)
 const fotoFinal = (): FN.FotoFinal => ({ era: E.eraDe(estado.eco), nivelCastillo: estado.ciudad?.nivel ?? 1, maravillas: estado.eco.edificios.filter((b) => (FN.MARAVILLAS as readonly string[]).includes(b.tipo) && E.activo(b)).length, clanesCaidos: estado.clanesCaidos.length });
 function puntoAsedio(): { x: number; y: number } {
   const ci = estado.ciudad!; let mejor = { x: ci.x, y: ci.y + 18 };
@@ -19142,12 +19142,12 @@ function lanzarFaseFinal(f: number) {
   for (const t of fase.tropas) for (let i = 0; i < t.n; i++, k++) {
     const x = p.x + (Math.random() - 0.5) * 5, y = p.y + (Math.random() - 0.5) * 5;
     const vi = t.papel !== undefined ? (k % clanes) * HO.PAPELES.length + t.papel : undefined;
-    const u = C.crearUnidad(c, t.tipo, 'horda', x, y, { horda: true, asedioFinal: true, mult: t.mult, ...(vi !== undefined ? { var: vi } : {}), ...(t.rey ? { reySaurio: true } : {}) });
+    const u = C.crearUnidad(c, t.tipo, 'horda', x, y, { horda: true, asedioFinal: true, mult: t.mult, ...(t.aguante ? { aguante: t.aguante } : {}), ...(vi !== undefined ? { var: vi } : {}), ...(t.rey ? { reySaurio: true } : {}) });
     if (t.rey) reySaurio = u;
-    if (u) asedioIds.add(u.id);
+    if (u) asedioIds.set(u.id, !!C.DEFU[t.tipo].vuela);
   }
   FN.lanzar(estado.final); empezarAtaque(); A.musicaBatalla(true); A.sonar('horda');
-  avisar(`🏰 Asedio final · fase ${f + 1} de 3: ${fase.nombre}. ${fase.texto}`, 'mal');
+  avisar(`🏰 Asedio final · fase ${f + 1} de 3: ${fase.nombre}. ${fase.texto} ${FN.avisoVuelo(f)}`.trim(), 'mal');
 }
 function tickAsedioFinal(dt: number) {
   const fi = estado.final;
@@ -19164,11 +19164,12 @@ function tickAsedioFinal(dt: number) {
   FN.anotarCaida(fi, estado.mil.rey.muerto > 0);
   const deAsedio = estado.mil.unidades.filter((u) => u.asedioFinal), vivos = deAsedio.length;
   if (fi.asedio && estado.ciudad) SGA.vigilar(deAsedio, dt, estado.ciudad, { pisable: transitable, muro: (x, y) => !!MU.muroEn(estado.eco, x, y) }); // nadie atascado puede parar la fase
-  const salidos = asedioSalidos; asedioSalidos = 0;
-  const r = FN.tick(fi, vivos, dt, RLJ.ahora(), salidos);
+  const salidos = asedioSalidos, vuelan = asedioVuelan, antesSaq = FN.saqueada(fi.asedio); asedioSalidos = asedioVuelan = 0;
+  const r = FN.tick(fi, vivos, dt, RLJ.ahora(), salidos, { vuelan, tropas: tropasAsedio() });
+  if (!r && !antesSaq && FN.saqueada(fi.asedio)) { avisar('Han saqueado demasiado: esta fase habrá que repetirla. Acaba con los que quedan.', 'mal'); A.sonar('derrota', 0.5); } // H029: en el momento
   if (r?.t === 'fase') lanzarFaseFinal(r.fase);
   else if (r?.t === 'repite') avisar(`Han saqueado demasiado: «${FN.FASES[fi.asedio!.fase].nombre}» vuelve en ${FN.PAUSA_S} s. Si vuelven a entrar tantos, el asedio fracasa.`, 'mal');
-  else if (r?.t === 'fracaso') { A.sonar('derrota'); avisar('El asedio fracasa: han vuelto a saquear la ciudad.', 'mal'); anotarCronica('asedio', `Fue el intento número ${fi.intentos}.`); guardar(); setTimeout(mostrarAsedioPerdido, 1200); }
+  else if (r?.t === 'fracaso') { for (const u of deAsedio) { u.vida = 0; u.fuera = true; } A.sonar('derrota'); avisar('El asedio fracasa: han vuelto a saquear la ciudad.', 'mal'); anotarCronica('asedio', `Fue el intento número ${fi.intentos}.`); guardar(); setTimeout(mostrarAsedioPerdido, 1200); }
   else if (r?.t === 'victoria') {
     estado.eco.rec.oro += FN.PREMIO_VICTORIA.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + FN.PREMIO_VICTORIA.esquirlas;
     anotarCronica('victoria', estado.ciudad?.nombre ?? 'tu reino'); A.sonar('victoria'); A.musicaBatalla(false);
@@ -19185,7 +19186,7 @@ function pintarAsedio(dt: number) {
   const el = (asedioHud ??= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'asedio-hud' }))), l = estado.mil.unidades.filter((u) => u.asedioFinal), u = reySaurio && l.includes(reySaurio) ? reySaurio : null;
   const f = u ? Math.max(0, u.vida / C.vidaMax(u)) : 0;
   el.hidden = false;
-  ponerHTML(el, `<small>Asedio final · fase ${a.fase + 1} de ${FN.FASES.length}</small><b>${FN.FASES[a.fase].nombre}</b>${u ? PMN.barra(f, 'rojo', `${Math.ceil(u.vida)} de ${Math.round(C.vidaMax(u))}`) : ''}<span>${a.lanzada ? FN.quedan(l, estado.ciudad ?? estado.rey) : `Llegan en ${Math.ceil(Math.max(0, a.espera))} s`}</span>`);
+  ponerHTML(el, `<small>Asedio final · fase ${a.fase + 1} de ${FN.FASES.length}</small><b>${FN.FASES[a.fase].nombre}</b>${u ? PMN.barra(f, 'rojo', `${Math.ceil(u.vida)} de ${Math.round(C.vidaMax(u))}`) : ''}<span>${a.lanzada ? `${FN.quedan(l, estado.ciudad ?? estado.rey)} · Saqueos ${a.saqueos ?? 0} de ${FN.topeSaqueos(a.fase)}` : `Llegan en ${Math.ceil(Math.max(0, a.espera))} s`}</span>`);
   const h = `${el.offsetHeight}px`; if (document.body.style.getPropertyValue('--as-h') !== h) document.body.style.setProperty('--as-h', h);
 }
 /** Al perder el asedio: por qué ha sido y qué mejorar (E060). */
@@ -19193,7 +19194,7 @@ function mostrarAsedioPerdido() {
   const u = estado.final.ultimo; if (!u) return;
   document.getElementById('dlg-asedio')?.remove();
   const x = FN.explicar(u), I = iconoUI, d = document.createElement('div'); d.id = 'dlg-asedio'; d.className = 'dlg';
-  d.innerHTML = `<div class="caja"><h2>El asedio se ha perdido</h2><p>${x.causa} Saquea la ciudad y se retira: puedes desafiarle otra vez desde el panel del Rey.</p>
+  d.innerHTML = `<div class="caja"><h2>El asedio se ha perdido</h2><p>${x.causa} El ejército saurio saquea la ciudad y se retira. Puedes desafiarle otra vez desde el panel del Rey.</p>
     ${PMN.medidores([{ ico: IC.urlIcono('corazon') ?? '', nombre: 'Vida del Rey Saurio', valor: `${Math.round(u.jefe * 100)} %`, v: u.jefe, tono: 'rojo' }, { ico: I('espadas'), nombre: 'Fase', valor: `${u.fase + 1} de ${FN.FASES.length}` }, { ico: I('bandera'), nombre: 'Tropas en pie', valor: `${u.quedan} de ${u.tropas}`, v: u.quedan / Math.max(1, u.tropas) }, { ico: I('cura'), nombre: 'Caídas del Rey', valor: String(u.caidas) }])}
     <h3>Para la próxima</h3><ul class="as-consejos">${x.consejos.map((t) => `<li>${t}</li>`).join('')}</ul>
     <div class="fila"><button class="primario">Entendido</button></div></div>`;

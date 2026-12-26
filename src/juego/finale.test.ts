@@ -37,6 +37,21 @@ describe('final de la partida', () => {
     F.tick(e, 0, F.PAUSA_S + 1, 2); F.lanzar(e); expect(F.tick(e, 0, 1, 2, 20)).toEqual({ t: 'fracaso' }); expect(e.asedio).toBeNull();
     F.empezar(e); F.tick(e, 0, 1, 2); F.lanzar(e); F.tick(e, 0, 1, 2, 3); expect(e.asedio!.fase).toBe(1); // unos pocos que se cuelan no estropean la defensa
   });
+  it('H029: los voladores solos no hacen perder una fase, y se avisa de ellos', () => {
+    F.FASES.forEach((_, f) => expect(F.voladores(f)).toBeLessThan(F.topeSaqueos(f)));
+    expect(F.avisoVuelo(0)).toBe(''); expect(F.avisoVuelo(1)).toMatch(/^4 vuelan.*torres.*disparan/); expect(F.avisoVuelo(2)).toMatch(/^Uno vuela y se salta/);
+  });
+  it('H029: la segunda vez se pierde en el momento, y el consejo mira quién ha saqueado', () => {
+    const pierde = (vuelan: number) => { const e = F.nuevo(), n = F.topeSaqueos(0); F.coronar(e, lista, 1); F.empezar(e, 34); F.tick(e, 0, 1, 2); F.lanzar(e); F.tick(e, 0, 1, 2, n); F.tick(e, 0, F.PAUSA_S + 1, 2); F.lanzar(e);
+      expect(F.tick(e, 20, 1, 2, n - 1, { vuelan: Math.min(vuelan, n - 1), tropas: 20 })).toBeNull(); expect(F.tick(e, 19, 1, 2, 1, { vuelan: Math.max(0, vuelan - n + 1), tropas: 12 })).toEqual({ t: 'fracaso' }); return e.ultimo!; };
+    const u = pierde(F.topeSaqueos(0)), x = F.explicar(u); expect(u.quedan).toBe(12); // H030: las tropas de verdad
+    expect(x.causa).toContain(`${F.topeSaqueos(0)} volando`); expect(x.consejos[0]).toMatch(/vuelan.*torres/); expect(x.consejos.join(' ')).toContain('22 de 34');
+    expect(F.explicar(pierde(0)).consejos[0]).toMatch(/murallas/);
+  });
+  it('la última fase no pega mucho más que las otras', () => {
+    const d = F.FASES.map((f) => f.tropas.reduce((a, t) => a + (t.n * DEFU[t.tipo].ataque * t.mult) / DEFU[t.tipo].cd, 0));
+    expect(d[2]).toBeLessThan(d[1] * 1.2); expect(d[2]).toBeGreaterThan(d[1] * 0.5);
+  });
   it('si fracasa se puede reintentar', () => {
     const e = F.nuevo(); F.coronar(e, lista, 1); F.empezar(e); F.fracasar(e);
     expect(F.empezar(e)).toBe(true); expect(e.intentos).toBe(2);
