@@ -9140,7 +9140,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'aserradero') cuerpo += b.arboles ? panelArboles(b) : panelBosque(b); // v0.99.181
     if (b.obra <= 0 && b.tipo === 'plaza') cuerpo += (E.eraDe(eco) < 2 ? panelBiblioteca() : '') + panelPlaza(); // v0.99.188; v0.99.388: de la Tribal se sale aquí
     if (b.obra <= 0 && b.tipo === 'astillero') cuerpo += panelAstillero() + panelCuartel('astillero'); // v0.99.60
-    if (b.obra <= 0 && b.tipo === 'puerto') { if (puertoDeRio(b.x, b.y)) cuerpo += '<div class="pista">Puerto de río: mete a tu Rey en el agua y pulsa E para zarpar. Al mar o a un lago se zarpa solo con entrar.</div>'; } // U004
+    if (b.obra <= 0 && b.tipo === 'puerto') { if (puertoDeRio(b.x, b.y)) cuerpo += '<div class="pista">Puerto de río: con tu Rey junto al puerto, o dentro del río, pulsa E para zarpar.</div>'; } // U004
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 2) cuerpo += panelCuartel('puerto'); // v0.99.21: tropas de mar desde la era 2
     if (b.obra <= 0 && b.tipo === 'puerto') { const m = MO.elegido('barco', E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada('barco', b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">⛵ Barco mercante: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo('barco')}</div>`; } // v0.99.54: modelos
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelTren(b); // v0.99.57: locomotora y vagones
@@ -13418,6 +13418,13 @@ function cambiarAguaTierra(x: number, y: number) {
       if (performance.now() - avisoPuertoT > 8000) { avisoPuertoT = performance.now(); avisar(TC.tiene(estado.eco, 'astilleros') ? '⛵ Construye un Puerto en la orilla para poder navegar.' : '⛵ Para navegar hace falta un Puerto (aprende «Astilleros» en el Árbol del Saber).'); }
       return;
     }
+/** v0.99.498 (H705): de pie junto a tu puerto, la E zarpa: el agua navegable más cercana al Rey (antes había que meterse en el río, y cualquier planta o trofeo de al lado se llevaba la E). */
+const aguaDelPuerto = (): [number, number] | null => {
+  const r = estado.rey; if (estado.modo !== 'rey' || estado.mil.navegando || estado.mil.rey.muerto > 0 || monturaVuela()) return null; if (enRioConPuerto()) return [r.x, r.y];
+  if (!estado.eco.edificios.some((b) => { const [w, h] = HU.tam(b); return b.tipo === 'puerto' && b.obra <= 0 && r.x > b.x - 3 && r.x < b.x + w + 3 && r.y > b.y - 3 && r.y < b.y + h + 3; })) return null;
+  let q: [number, number] | null = null, md = 7; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = Math.floor(r.x) + i + 0.5, y = Math.floor(r.y) + j + 0.5, d = Math.hypot(x - r.x, y - r.y); if (d < md && MAR.navegable(M.tipoEn(x, y)) && !hayPuente(x, y)) { md = d; q = [x, y]; } }
+  return q;
+};
     const m = estado.mil;
     // v0.99.60: la flota de guerra limita cuántos suben (y las máquinas solo con un transporte)
     const gav = estado.sagas.gaviota && SG.tieneGaviota(estado.sagas), fl = gav ? [] : (m.flota ?? []).map((u) => u.tipo); // v0.99.376: en la Gaviota Negra, ni escolta ni máquinas
@@ -18819,10 +18826,10 @@ function accion() {
   const pl = plantaCerca();
   if (pl && recogerPlanta(pl)) return;
   { const hs = huecoSemilla(); if (hs) return plantarRey(hs); }
+  { const q = aguaDelPuerto(); if (q) return cambiarAguaTierra(...q); } // v0.99.458 (U004), H705: antes que plantas, trofeos y vetas
   const presa = presaCerca();
   if (presa && intentarDomar(presa)) return; // v0.99.64: domesticar al antepasado salvaje del ganado
   if (presa) { atacarRey([presa.x - r.x, presa.y - 0.3 - r.y]); return; } // v0.97: se caza a espadazos
-  if (enRioConPuerto()) { cambiarAguaTierra(r.x, r.y); return; } // v0.99.458 (U004)
   if (aguaPesca()) { lanzarSedal(); return; } // v0.99.358
   { const q = vecinoDelRey(); if (q) return hablarVecino(q); }
   if (estado.eco.arreo?.length) { avisar('Llevas animales detrás: acércate a los corrales de tu granja ganadera para dejarlos.'); return; }
@@ -20411,11 +20418,11 @@ function pintarAccion() {
       if (n && C.huevosEn(m, n, RLJ.ahora()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
       else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (huecoSemilla()) t = `Plantar una semilla (E · te ${Math.floor(estado.eco.semillas!) === 1 ? 'queda 1' : `quedan ${Math.floor(estado.eco.semillas!)}`})`; else if (pr) t = sitioGanado(pr.id) ? `Capturar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E · ${GN.COMIDA_DOMAR} de comida)` : `🗡 Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
     }
-    if (!t && enRioConPuerto()) t = 'Zarpar por el río (E)';
     if (!t) {
       // v1.0: también las acciones nuevas, para poder jugar sin teclado
       const p = pasosCerca(12).find((x) => Math.hypot(x.x - r.x, x.y - r.y) < 6);
       const d = p && duenosPasos.get(p.clave);
+    else if (aguaDelPuerto()) t = 'Zarpar con tu barco (E)'; // H705
       if (p && d?.dueno && d.dueno !== yoUid() && !mismaAlianza(d.dueno)) t = asedios.has(p.clave) ? 'Levantar el asedio (E)' : `Asediar ${p.nombre} (E)`;
       else if (maravillaCerca()) { const mc = maravillaCerca()!; t = estadoMaravilla(mc.clave).dueno ? '' : `Aportar a la ${MV.TIPOS[mc.tipo].nombre} (E)`; }
       else if (miEstacion() && (estado.eco.vias ?? []).some((q) => Math.hypot(q.x - r.x, q.y - r.y) <= 3)) t = 'Volver en tren (E)';
