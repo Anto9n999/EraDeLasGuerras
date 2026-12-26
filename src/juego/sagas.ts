@@ -97,6 +97,15 @@ const VOLVER: Record<IdSaga, string> = {
 };
 export const queHacer = (id: IdSaga, ps: Paso, p: Prog): string => (!p.sitio && ps.obj.t !== 'confesiones' ? VOLVER[id] : objetivo(ps, p));
 
+/** v0.99.499 (H041): el capítulo de la aventura que sigues se juega lejos de casa (`dist` es del sitio al centro de la ciudad; sin sitio, hay que
+ *  volver a esa parte del mundo). Las confesiones son en tu calabozo. Con esto, la tregua de historia vale también para las aventuras. */
+export function capituloLejos(e: EstadoSagas, dist: (s: Sitio) => number, desde: number): boolean {
+  const p = e.seguida ? e.prog[e.seguida] : undefined, ps = e.seguida ? pasoDe(e, e.seguida) : null;
+  return !!p && !!ps && ps.obj.t !== 'confesiones' && p.n < 1 && (!p.sitio || dist(p.sitio) > desde);
+}
+/** capítulos cumplidos, con nombres que no chocan con los de las historias: gastan y recargan el MISMO tiempo de tregua */
+export const capsHechos = (e: EstadoSagas): Record<string, number> => Object.fromEntries(Object.entries(e.prog).map(([id, p]) => ['saga:' + id, p!.paso]));
+
 // ---------------- recompensas de cada saga ----------------
 export const tieneGaviota = (e: EstadoSagas) => !!e.prog.mar?.fin;
 /** LA GAVIOTA NEGRA: el barco más rápido del juego, sólo de transporte. No rompe hielo, no lleva escolta ni máquinas, cabe poca

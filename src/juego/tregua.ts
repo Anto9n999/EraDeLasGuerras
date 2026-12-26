@@ -1,5 +1,5 @@
 /** v0.99.495 (H018, regla del usuario): TREGUA DE HISTORIA. Los ataques empiezan aunque el Rey no esté en casa, menos mientras
- *  está lejos por el capítulo de una historia. Para que no se abuse: congela el reloj de la horda (no lo reinicia), no para
+ *  está lejos por el capítulo de una historia o de la aventura que sigue (H041: el mismo tiempo para todas). Para que no se abuse: congela el reloj de la horda (no lo reinicia), no para
  *  una horda ya anunciada, tiene un tope que solo se recarga al completar un capítulo NUEVO, y quieto no vale. */
 export const SALE = 60, VUELVE = 45; // casillas más allá de la ciudad: empieza a los 60 y acaba a los 45 (así no parpadea en el borde)
 /** 40 min por capítulo: la capital más lejana está a unas 32.000 casillas, 38 min en el barco más rápido (a pie, 2 h) */
@@ -7,7 +7,7 @@ export const TOPE = 2400;
 export const QUIETO = 180, MINIMO = 120, AVISO_FIN = 120;
 
 export interface Tregua {
-  /** segundos gastados desde el último capítulo nuevo (de cualquier historia: cambiar de historia no recarga) */ g: number;
+  /** segundos gastados desde el último capítulo nuevo (de cualquier historia o aventura: cambiar de una a otra no recarga ni suma) */ g: number;
   /** capítulos completados alguna vez en cada historia: reiniciarla no los borra */ hechos: Record<string, number>;
   lejos: boolean; /** segundos que lleva el Rey sin moverse ni pelear, y dónde */ quieto: number; x: number; y: number;
   /** ya se explicó qué es · ya se avisó de que se acaba */ vista?: boolean; fin?: boolean;
@@ -38,7 +38,7 @@ export function tick(t: Tregua, c: Ctx, dt: number): Estado {
   if (!derecho || (!congela && !c.asaltoEspera)) return { derecho, congela, quieto };
   t.g = Math.min(TOPE, t.g + dt);
   if (!t.fin && t.g >= TOPE - AVISO_FIN) { t.fin = true; return { derecho, congela, quieto, aviso: 'La tregua se acaba en 2 min: tu ciudad vuelve a estar en peligro.' }; }
-  if (!t.vista) { t.vista = true; return { derecho, congela, quieto, aviso: `Tregua de historia: mientras el Rey está lejos por la historia, las hordas esperan. Dura ${TOPE / 60} min por capítulo y no para a las que ya vienen.` }; }
+  if (!t.vista) { t.vista = true; return { derecho, congela, quieto, aviso: `Tregua de historia: mientras el Rey está lejos por una historia o una aventura, las hordas esperan. Dura ${TOPE / 60} min por capítulo y no para a las que ya vienen.` }; }
   return { derecho, congela, quieto };
 }
 export const queda = (t: Tregua) => Math.max(0, TOPE - t.g);

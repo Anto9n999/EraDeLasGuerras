@@ -15808,9 +15808,9 @@ let treguaAhora: TRG.Estado = TRG.NADA;
 let capLejosAhora = false; // el capítulo de ahora se juega lejos
 function tickTregua(dt: number) {
   const k = estado.emerg.his, ci = estado.ciudad, r = estado.rey; if (!ci) { treguaAhora = TRG.NADA; return; }
-  const t = (k.tregua ??= TRG.nueva()), fl = k.activa ? lugarFlecha() : null, antes = treguaAhora;
-  capLejosAhora = HIS.capituloLejos(k, !!fl && Math.hypot(fl.x - ci.x, fl.y - ci.y) > ci.radio + TRG.SALE);
-  treguaAhora = TRG.tick(t, { hechos: HIS.capsHechos(k), capituloLejos: capLejosAhora, asaltoEspera: HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: Math.hypot(r.x - ci.x, r.y - ci.y), radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
+  const t = (k.tregua ??= TRG.nueva()), fl = k.activa ? lugarFlecha() : null, antes = treguaAhora, dc = (q: { x: number; y: number }) => Math.hypot(q.x - ci.x, q.y - ci.y), desde = ci.radio + TRG.SALE;
+  const hisLejos = HIS.capituloLejos(k, !!fl && dc(fl) > desde); capLejosAhora = hisLejos || SG.capituloLejos(estado.sagas, dc, desde); // H041: las aventuras también
+  treguaAhora = TRG.tick(t, { hechos: { ...HIS.capsHechos(k), ...SG.capsHechos(estado.sagas) }, capituloLejos: capLejosAhora, asaltoEspera: hisLejos && HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: Math.hypot(r.x - ci.x, r.y - ci.y), radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
   if (treguaAhora.aviso) avisar(treguaAhora.aviso, TRG.queda(t) <= TRG.AVISO_FIN ? 'mal' : 'bien');
   else if (treguaAhora.quieto && !antes.quieto) avisar('El Rey lleva un rato quieto: la tregua se para hasta que se mueva.', 'mal');
 }
@@ -18735,7 +18735,7 @@ function lugarSaga(): { x: number; y: number; nombre: string } | null {
   const id = estado.sagas.seguida, p = id ? estado.sagas.prog[id] : null, ps = id ? SG.pasoDe(estado.sagas, id) : null;
   if (!id || !p?.sitio || !ps || sagaCumplida(id)) return null;
   if (infil && infil.id === id && infil.s.marcas.length > p.vistas.length) { const q = infil.s.marcas.map((m, i) => ({ ...m, i })).filter((m) => !p.vistas.includes(m.i)).sort((a, b) => Math.hypot(a.x - estado.rey.x, a.y - estado.rey.y) - Math.hypot(b.x - estado.rey.x, b.y - estado.rey.y))[0]; return { x: q.x, y: q.y, nombre: (ps.obj as { marcas: SG.Marca[] }).marcas[q.i].nombre }; }
-  return { x: p.sitio.x, y: p.sitio.y, nombre: `Historia: ${ps.titulo}` };
+  return { x: p.sitio.x, y: p.sitio.y, nombre: `Aventura: ${ps.titulo}` };
 }
 // --- diario de aventuras (en el Diario, el Calabozo y el Puerto) ---
 function seccionSagas(): string {
@@ -18746,7 +18746,7 @@ function seccionSagas(): string {
     if (!p) { h += `<div class="sg oculta">${foto}<div><b>${esc(s.zona)}</b><p>${esc(s.comoEmpieza)}</p></div></div>`; continue; }
     const hechos = SG.recorrido(e, id), d = p.sitio ? Math.round(Math.hypot(p.sitio.x - estado.rey.x, p.sitio.y - estado.rey.y)) : 0;
     h += `<div class="sg ${e.seguida === id ? 'seguida' : ''}">${foto}<div><b>${esc(s.titulo)}</b><span class="cine-pts" title="Capítulo ${Math.min(p.paso + 1, s.pasos.length)} de ${s.pasos.length}">${s.pasos.map((_, i) => `<i class="${i < p.paso || p.fin ? 'si' : i === p.paso ? 'ya' : ''}"></i>`).join('')}</span>`;
-    if (ps) h += `<p><b>${esc(ps.titulo)}.</b> ${esc(ps.diario)}</p><p class="nota">${esc(sagaCumplida(id) ? 'Hecho: la historia sigue en cuanto haya calma.' : SG.queHacer(id, ps, p))}${p.sitio ? ` Está ${rumboA(p.sitio.x, p.sitio.y)}.` : ''}</p>
+    if (ps) h += `<p><b>${esc(ps.titulo)}.</b> ${esc(ps.diario)}</p><p class="nota">${esc(sagaCumplida(id) ? 'Hecho: la historia sigue en cuanto haya calma.' : SG.queHacer(id, ps, p))}${p.sitio ? ` Está ${rumboA(p.sitio.x, p.sitio.y)}.` : ''}${e.seguida === id && capLejosAhora && estado.ciudad ? ` Mientras la sigas y estés lejos de casa, las hordas esperan (quedan ${textoTregua()} de tregua hasta el próximo capítulo).` : ''}</p>
       <button class="mini ${e.seguida === id ? '' : 'primario'}" data-saga="seguir:${id}">${e.seguida === id ? 'Dejar de seguir' : 'Seguir (flecha azul)'}</button>${id === 'hielo' && p.paso > 0 && p.sitio && d > 300 && trineoPuede() ? ' <button class="mini primario" data-saga="trineo">Ir en el trineo de Ilse (tú solo)</button>' : ''}`;
     else h += `<p>${esc(SG.epilogo(e, id))}</p><p class="nota">${esc(s.recompensa)}</p>${id === 'mar' ? botonGaviota() : ''}`;
     if (hechos.length) h += `<details><summary class="nota">Capítulos vividos (${hechos.length})</summary><div class="nota">${hechos.map(esc).join(' · ')}</div></details>`;
