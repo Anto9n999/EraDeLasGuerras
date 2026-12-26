@@ -4698,8 +4698,8 @@ function htmlDormitorio(l: HR.Consorte[]): string {
   const carta = (c: HR.Consorte) => {
     const ret = c.tipo === 'historia' ? retratoDama(c.id as HIS.IdHist, 84) : retratoCorte(c.id, c.nombre, 84);
     const emb = estado.hijos.emb[c.clave], no = HJ.motivoNoNoche(estado.hijos, c.clave), hechos = HJ.suyos(estado.hijos, c.clave).length;
-    const est = c.luto > 0 ? `De luto · ${Math.ceil(c.luto / 60)} min` : emb !== undefined ? `<b>Espera un hijo</b> · nace en ${Math.ceil(emb / 60)} min` : hechos >= 2 ? 'Te ha dado un hijo y una hija' : `${hechos} de 2 hijos`;
-    const boton = c.luto > 0 || no ? '' : `<button class="mini primario" data-noche="${c.clave}">Pasar la noche</button>`;
+    const est = c.luto > 0 ? `De luto · ${Math.ceil(c.luto / 60)} min` : c.madre && emb === undefined ? 'Reina Madre' : emb !== undefined ? `<b>Espera un hijo</b> · nace en ${Math.ceil(emb / 60)} min` : hechos >= 2 ? 'Te ha dado un hijo y una hija' : `${hechos} de 2 hijos`;
+    const boton = c.luto > 0 || c.madre || no ? '' : `<button class="mini primario" data-noche="${c.clave}">Pasar la noche</button>`;
     return `<div data-quien="${c.clave}" class="consorte${c.luto > 0 ? ' luto' : ''}"><div class="corona"></div><div class="ret">${ret}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(c.nombre)}</div><div class="tit">${esc(c.titulo)}</div><div class="est">${est}</div>${boton}</div></div>`;
   };
@@ -6532,7 +6532,7 @@ const REMATE = 3, golpesRemate = new Map<number, number>();
 function rematarBestias(ang: number, g: import("./juego/armasGuerra").Golpe, antes: Map<number, Antes>): number {
   const r = estado.rey, vx = Math.cos(ang), vy = Math.sin(ang), l = estado.mil.unidades.filter((u) => u.bando === 'salvaje' && u.agotada! > 0 && u.vida > 0 && (antes.get(u.id)?.vida ?? 0) <= u.vida + 0.01).map((u) => ({ u, dx: u.x - r.x, dy: u.y - 0.3 - r.y })).filter(({ dx, dy }) => { const d = Math.hypot(dx, dy); return d < g.alcance + 0.4 && (d < 0.6 || (dx * vx + dy * vy) / d > 0.5); }).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
   const q = l[0]; if (!q || estado.mil.captura?.id === q.u.id) return 0; const u = q.u, n = (golpesRemate.get(u.id) ?? 0) + 1; golpesRemate.set(u.id, n); JG.estallido(u.x, u.y - 0.4, 7, JG.COLOR.sangre, 4, { vida: 0.4, t: 0.15 });
-  if (n < REMATE) { JG.flotar(u.x, u.y - 1.6, `Rematar ${n}/${REMATE}${B.rotuloAgotada(...puedeCapturar(u)).startsWith('E') ? ' · E: capturar' : ''}`, '#ffe680'); return 1; }
+  if (n < REMATE) { JG.flotar(u.x, u.y - 1.6, `Rematar ${n}/${REMATE}${B.rotuloAgotada(...puedeCapturar(u)).startsWith('E') ? (TACTIL ? ' · o captúrala' : ' · E: capturar') : ''}`, '#ffe680'); return 1; }
   golpesRemate.delete(u.id); u.vida = 0; u.agotada = 0; const mx = C.vidaMax(u), k = 1 + (u.rareza ?? 0), com = Math.round(10 + mx * 0.25) * k, oro = Math.round(mx * 0.08) * k;
   if (estado.ciudad) { const cap = E.capacidad(estado.eco, estado.ciudad), v = estado.eco.rec.comida; estado.eco.rec.comida = Math.max(v, Math.min(cap, v + com)); estado.eco.rec.oro += oro; }
   JG.flotar(u.x, u.y - 1.6, `+${com} comida${oro ? ` · +${oro} oro` : ''}`, '#8aff9a', true); JG.estallido(u.x, u.y - 0.4, 14, [...JG.COLOR.polvo, ...JG.COLOR.sangre], 4, { g: 5, vida: 0.6, t: 0.18 }); FX.muere(u); A.sonar('botin'); encargo('cazar'); famaS('bestias', 20); return 1;
@@ -7934,8 +7934,12 @@ function sincronizarFamiliaReal() {
   FAM.sincronizarRey(estado.emerg.fam, datosReal());
   FAM.sincronizarHijos(estado.emerg.fam, estado.hijos.lista.map((h) => ({ id: h.id, nombre: h.nombre, mujer: h.mujer, madreNombre: h.madreNombre, crecido: 1 - (h.bebe ?? 0) / HJ.BEBE_S })));
 }
+/** v0.99.502 (H079): la madre del Rey (o de uno anterior) sigue en palacio como Reina Madre: ni se casa con su hijo ni vuelve a ser su Reina */
+function apuntarMadres() {
+  const k = estado.emerg.his; for (const p of estado.emerg.fam.gente) { if (!p.madre || !(p.esRey || p.fueRey)) continue; const c = HR.consortes(k, estado.emerg.cor, 0).find((q) => q.nombre === p.madre); if (c && HR.anotarMadre(k, c.clave)) firmaHarem = firmaImperios = ''; }
+}
 function datosReal(): FAM.DatosReal {
-  const lj = estado.reino.linaje, ahora = RLJ.ahora() / 1000, es = HR.reina(estado.emerg.his, estado.emerg.cor, ahora) ?? HR.consortes(estado.emerg.his, estado.emerg.cor, ahora)[0];
+  const lj = estado.reino.linaje, ahora = RLJ.ahora() / 1000, es = HR.reina(estado.emerg.his, estado.emerg.cor, ahora) ?? HR.consortes(estado.emerg.his, estado.emerg.cor, ahora).find((c) => !c.madre);
   return { nombre: H.nombreRey(lj).replace(` de ${lj.dinastia}`, ''), dinastia: lj.dinastia, esposa: es ? { nombre: es.nombre, titulo: es.titulo } : null };
 }
 function abrirGenealogia() {
@@ -12481,7 +12485,7 @@ function rotuloCiudad(c: Ciudad) {
   rotulo(t, x, y, 15, '#fff3c4');
 }
 function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
-  if (enCapa) return;
+  if (enCapa) return; if (TACTIL) t = t.replace(/^E: (.)/, (_, l: string) => l.toUpperCase()); // v0.99.502 (H077): en el móvil no hay tecla E
   if (celda) { const q = celda, dx = (x - q.ax) / q.f, dy = (y - q.ay) / q.f; encima3D.push(() => { const [X, Y] = aPantalla(cam, q.x, q.y), e = esc3(); rotulo(t, X + dx * e, Y + dy * e, tam, color, cursiva); }); return; } // VISTA 3D: los letreros, nítidos y por encima
   const im = letrero(t, tam, color, cursiva), w = im.width; if (x > 0 && x < ctx.canvas.width) { const m = Math.min(ctx.canvas.width / 2, w / 2); x = Math.max(m, Math.min(ctx.canvas.width - m, x)); } // lo que se ve no se corta por el borde
   ctx.drawImage(im, Math.round(x - w / 2), Math.round(y - im.height / 2));
@@ -14273,6 +14277,7 @@ function actualizarCombate(dt: number) {
       { const l = destinosViaje().find((q) => q.clave !== 'casa' && VJ.conocido(estado.viajes, q.clave) && (q.clave.startsWith('s:') || q.clave.startsWith('h:'))); estado.viajes.espera = 0; if (l) avisar(`Tu tropa sigue allí. Un guía te lleva de vuelta: Imperios, «Historias», «Viajar con guía».`); } // v0.99.499 (H057)
       aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117
       { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
+        apuntarMadres();
         const hr = HR.alMorirRey(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000);
         if (hr.luto) avisar(`🖤 ${hr.luto.nombre} guarda luto ${HR.LUTO_REINA / 60} min (sin su bono). ${hr.nueva ? `El nuevo Rey reina con ${hr.nueva.nombre}.` : 'No hay otra esposa libre: el nuevo Rey reina sin Reina por ahora.'}${respaldoRey() || !DIFI().fin ? '' : ' Hasta entonces, si el nuevo Rey muere se acaba la partida: cuídalo o cásate otra vez.'}`, 'mal');
         firmaImperios = ''; firmaHarem = '';
@@ -16669,8 +16674,8 @@ function pintarHarem() {
   const carta = (c: HR.Consorte) => {
     const bono = c.tipo === 'historia' ? HIS.bonoFinal(c.id as HIS.IdHist, k.prog[c.id as HIS.IdHist]!.final!) : CRT.DEF[c.id as CRT.Origen].bono;
     const ret = c.tipo === 'historia' ? retratoDama(c.id as HIS.IdHist, 84) : retratoCorte(c.id, c.nombre, 84);
-    const estadoTxt = c.luto > 0 ? `De luto · ${Math.ceil(c.luto / 60)} min` : c.reina ? '<b>Reina</b> · bono entero' : 'Consorte · ⅓ del bono';
-    const boton = c.reina || c.luto > 0 ? '' : `<button class="mini" data-harem="${c.clave}" ${espera > 0 && re ? `title="Espera ${Math.ceil(espera / 60)} min"` : ''}>Hacerla Reina</button>`;
+    const estadoTxt = c.luto > 0 ? `De luto · ${Math.ceil(c.luto / 60)} min` : c.reina ? '<b>Reina</b> · bono entero' : c.madre ? 'Reina Madre · ⅓ del bono' : 'Consorte · ⅓ del bono';
+    const boton = c.reina || c.madre || c.luto > 0 ? '' : `<button class="mini" data-harem="${c.clave}" ${espera > 0 && re ? `title="Espera ${Math.ceil(espera / 60)} min"` : ''}>Hacerla Reina</button>`;
     return `<div data-quien="${c.clave}" class="consorte${c.reina ? ' reina' : ''}${c.luto > 0 ? ' luto' : ''}">
       <div class="corona">${c.reina ? `<img src="${SF.coronaReina()}" alt="Corona de plata" width="50" height="20">` : ''}</div>
       <div class="ret">${ret}</div><div class="cojin"></div>
@@ -16684,7 +16689,7 @@ function pintarHarem() {
       <p class="nota"><b>${esc(f.titulo)}</b>: ${esc(f.texto)}</p><p class="nota">«${esc(EL.VOTOS[rid])}»</p><p class="nota">Su estandarte ondea sobre tu castillo.</p>${diarioHistoria(rid, p)}
       <button class="mini primario" data-boda="${rid}">Revivir la boda</button> <button class="mini" data-epilogo="${rid}">Revivir el epílogo</button> <button class="mini" data-recuerdo="">Cerrar</button></div></div>`; })() : '';
   const pest = `<div class="harem-pest">${([['sala', 'Sala del trono'], ['dormitorio', 'Dormitorio'], ['comedor', `Comedor (${estado.hijos.lista.length})`]] as const).map(([id, n]) => `<button class="mini${salaHarem === id ? ' primario' : ''}" data-sala="${id}">${n}</button>`).join('')}</div>`;
-  if (salaHarem !== 'sala') { $('harem-cuerpo').innerHTML = pest + (salaHarem === 'dormitorio' ? htmlDormitorio(l) : htmlComedor()); return; }
+  if (salaHarem !== 'sala') { $('harem-cuerpo').innerHTML = pest + (salaHarem === 'dormitorio' ? htmlDormitorio(l.filter((c) => !c.madre || estado.hijos.emb[c.clave] !== undefined)) : htmlComedor()); return; }
   $('harem-cuerpo').innerHTML = pest + salaConGente('sala_trono', [...SF.elRey(estado.reino.aspecto), ...gente(l)]) + `<p class="nota">${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
     La Reina da su bono entero; las demás, un tercio. Puedes turnarlas${espera > 0 && re ? ` (próximo cambio en ${Math.ceil(espera / 60)} min)` : ''}.
     Si el Rey muere, su Reina guarda <b>luto ${HR.LUTO_REINA / 60} min</b> (sin bono ni corona) y el heredero reina con la siguiente de la fila.</p>
@@ -19649,7 +19654,7 @@ function pideRiada(): PDE.Tarjeta | null {
 }
 /** El Rey sin esposa ni hijos: si muere, se acaba la partida; cuándo podrá casarse. */
 /** v0.99.499 (H063): ¿hay una esposa con la que aún se puede tener un hijo? */
-const esperaNoche = () => HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).some((c) => c.luto <= 0 && !HJ.motivoNoNoche(estado.hijos, c.clave));
+const esperaNoche = () => HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).some((c) => c.luto <= 0 && !c.madre && !HJ.motivoNoNoche(estado.hijos, c.clave));
 function abrirDormitorio() { salaHarem = 'dormitorio'; pagSala = 0; firmaHarem = ''; abrirHarem(); }
 function pideDinastia(): PDE.Tarjeta | null {
   if (DIFI().fin && respaldoRey() && !estado.hijos.lista.length && !Object.keys(estado.hijos.emb).length && esperaNoche()) return { id: 'esposa', ico: '💍', nombre: 'Aún no tienes hijos', reloj: '', prisa: false,
@@ -21339,6 +21344,7 @@ function vidaSocial(dt: number) {
             A.sonar('victoria'); JG.confeti(estado.rey.x, estado.rey.y - 2, 60); firmaImperios = ''; guardar();
             const bd = rc.boda, reina = co.reina === bd.origen; escenasEspera.push(() => cartaEscena('esc_boda', 'Boda real', `${bd.nombre}, ${d.titulo}`, `Las campanas suenan por toda la ciudad${reina ? ' y el pueblo saluda a su nueva Reina' : ''}. Si el Rey cae, un hijo suyo llevará la corona.`)); // H011
           }
+          apuntarMadres();
           { const habiaLuto = Object.keys(k.luto ?? {}).length > 0, nr = HR.revisar(k, co, RLJ.ahora() / 1000); if (nr && habiaLuto) { avisar(`👑 ${nr.nombre} vuelve a ser la Reina.`, 'bien'); firmaImperios = ''; firmaHarem = ''; } } // v0.99.136 (y sólo hay una Reina)
           if (co.esposas.length) {
             const b = CRT.efectos(co, (o) => HR.deLuto(k, HR.claveCorte(o), RLJ.ahora() / 1000));
