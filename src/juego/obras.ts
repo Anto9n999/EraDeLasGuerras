@@ -48,12 +48,16 @@ export function sitios(e: Economia, ciudad: Ciudad): Sitio[] {
 /** Donde se cargan los materiales y descansan los obreros: el castillo y los almacenes terminados. */
 /** v0.99.498 (H706): más lejos que esto, a una obra no se va andando desde la ciudad (el camino ni se encontraba: las colonias lejanas o de otra isla no se acababan nunca con el juego abierto). */
 export const LEJOS = 120;
-/** la obra de una colonia lejana la hace su gente: salen de su núcleo; la del propio núcleo, quienes vinieron con el Rey */
+/** a las obras de una colonia no van andando desde la ciudad aunque esté a menos de `LEJOS`: a 118 casillas el núcleo tardaba más de 15 min, y a 121, minuto y medio */
+export const CERCA_COLONIA = 30;
+/** la obra de una colonia la hace su gente: salen de su núcleo; la del propio núcleo, quienes vinieron con el Rey */
 export function cuadrilla(e: Economia, ciudad: Ciudad, s: Punto & { id: number }): Punto | null {
-  const casa = frenteCastillo(ciudad, 1, 0.5); if (dist(casa, s) <= LEJOS) return casa;
   const b = e.edificios.find((q) => q.id === s.id); if (b?.tipo === 'colonia') return { x: s.x, y: s.y };
+  const m = b?.colonia !== undefined && e.edificios.find((q) => q.id === b.colonia && q.obra <= 0); if (m) return HU.puertaPunto(m, 0.2);
+  const casa = frenteCastillo(ciudad, 1, 0.5); if (dist(casa, s) <= LEJOS) return casa;
   const n = nucleos(e).filter((q) => dist(q, s) <= LEJOS); return n.length ? cercana(n, s) : null;
 }
+const deColonia = (e: Economia, id: number) => { const b = e.edificios.find((q) => q.id === id); return b?.tipo === 'colonia' || b?.colonia !== undefined; };
 const nucleos = (e: Economia) => e.edificios.filter((b) => b.tipo === 'colonia' && b.obra <= 0).map((b) => HU.puertaPunto(b, 0.2));
 export function bases(e: Economia, ciudad: Ciudad): Punto[] {
   return [frenteCastillo(ciudad, 1, 0.5), ...e.edificios.filter((b) => b.tipo === 'almacen' && activo(b)).map((b) => (HU.puertaPunto(b, 0)))];
@@ -81,7 +85,7 @@ export const sinCamino = (e: Economia, id: number) => (e.obreros ?? []).some((o)
 export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel = VEL_OBRERO, pisable?: Pisable) {
   const ob = (e.obreros ??= []);
   const bs = bases(e, ciudad), casa = bs[0], vuelven = [...bs, ...nucleos(e).filter((q) => dist(q, casa) > LEJOS)];
-  const acercar = (o: Obrero, s: Sitio) => { if (dist(o, s) <= LEJOS) return; const q = cuadrilla(e, ciudad, s); if (q) { o.x = q.x; o.y = q.y; o.ruta = undefined; o.dest = undefined; } };
+  const acercar = (o: Obrero, s: Sitio) => { if (dist(o, s) <= (deColonia(e, s.id) ? CERCA_COLONIA : LEJOS)) return; const q = cuadrilla(e, ciudad, s); if (q) { o.x = q.x; o.y = q.y; o.ruta = undefined; o.dest = undefined; } };
   // tantos como toque (los que sobran se van cuando están libres)
   for (let n = numObreros(e); ob.length < n;) ob.push({ id: (ob.reduce((m, o) => Math.max(m, o.id), 0) + 1), x: casa.x + (ob.length % 3) * 0.6, y: casa.y + 0.4, estado: 'libre' });
   while (ob.length > numObreros(e)) { const i = ob.findIndex((o) => o.estado === 'libre'); if (i < 0) break; ob.splice(i, 1); }
@@ -155,7 +159,9 @@ export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel =
       continue;
     }
     // vuelve: a la base más cercana; si traía material (obra cancelada) lo devuelve al almacén
-    const vuelta = ir(o, cercana(vuelven, o));
+    // en la obra de una colonia, el material está allí mismo (lo trajo la expedición): no vuelven a la ciudad a por cada carga
+    const campo = s && s.obra > 0 && deColonia(e, s.id) ? cuadrilla(e, ciudad, s) : null;
+    const vuelta = ir(o, campo && dist(campo, o) <= CERCA_COLONIA ? campo : cercana(vuelven, o));
     if (vuelta === 'no') { o.x = casa.x; o.y = casa.y; o.ruta = undefined; }
     if (vuelta) {
       if (o.carga) { for (const r of RECURSOS) if (o.carga[r]) e.rec[r] += o.carga[r]!; o.carga = undefined; }

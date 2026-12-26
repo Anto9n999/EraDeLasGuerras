@@ -99,6 +99,10 @@ describe('v0.99.498 (H706): las obras de una colonia lejana se acaban', () => {
     const { e, anda } = con([ed(7, 'colonia', 210, 10)]); anda(120); expect(e.edificios.find((b) => b.id === 7)!.obra).toBe(0);
     e.edificios.push({ ...ed(8, 'casa', 214, 10), colonia: 7 }); anda(200); expect(e.edificios.find((b) => b.id === 8)!.obra).toBe(0);
   });
+  it('a 90 casillas y con paso, tarda lo mismo que lejos (no van y vienen de la ciudad)', () => {
+    const e = E.nuevaEconomia(), c = ciudad(); e.obreros = []; e.edificios.push({ ...ed(7, 'colonia', 190, 10), falta: { madera: 1500, piedra: 2000, hierro: 400 } });
+    for (let t = 0; t < 180; t += 0.25) { e.poblacion = 5; AN.reponer(); O.actualizarObreros(e, c, 0.25, O.VEL_OBRERO, () => true); E.simular(e, c, 0.25); } expect(e.edificios.find((b) => b.id === 7)!.obra).toBe(0);
+  });
   it('lo demás, los colonos desde el núcleo, sin dejar de atender la ciudad', () => {
     const { e, anda } = con([ed(7, 'colonia', 400, 0), ed(8, 'puerto', 415, 10), ed(9, 'casa', 112, 10)]); anda(200); for (const id of [8, 9]) expect(e.edificios.find((b) => b.id === id)!.obra).toBe(0); expect(O.sinCamino(e, 8)).toBe(false);
   });
