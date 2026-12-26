@@ -35,4 +35,11 @@ describe('el Rey y sus héroes (v0.27)', () => {
     r.heroes[0].caido = 5000;
     expect(H.heroeActivo(r, 'general', 1000)).toBe(false);
   });
+  it('H027: sabe qué guardas mejor que lo que llevas', () => {
+    const r = H.nuevoRey(); r.forjadas = ['espada_hierro', 'espada_laton', 'cota', 'amuleto_viento']; const larga = () => 'larga' as const;
+    expect(H.mejorGuardado(r, larga)).toEqual([{ hueco: 'larga', id: 'espada_laton' }, { hueco: 'armadura', id: 'cota' }, { hueco: 'amuleto', id: 'amuleto_viento' }]);
+    r.equipo.arma = 'espada_laton'; r.equipo.armadura = 'cota'; r.equipo.amuleto = 'amuleto_viento'; expect(H.mejorGuardado(r, larga)).toEqual([]);
+    r.equipo.arma = null; r.equipo.escudo = 'x'; expect(H.mejorGuardado(r, larga)).toEqual([]); // no le quita el escudo
+    expect(H.mejorGuardado(r, () => 'corta')[0]).toEqual({ hueco: 'larga', id: 'espada_laton' });
+  });
 });

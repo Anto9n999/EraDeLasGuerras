@@ -132,7 +132,7 @@ export const PREMIO_VICTORIA = { oro: 20000, esquirlas: 10 };
 /** La Paz del Emperador: para siempre desde la victoria. entreHordas = cada cuánto vienen (×). */
 export const PAZ = { oro: 0.1, animo: 5, entreHordas: 1.5 };
 export const paz = (e: EstadoFinal): typeof PAZ => (e.victoria ? PAZ : { oro: 0, animo: 0, entreHordas: 1 });
-export const TEXTO_PAZ = `La Paz del Emperador, para siempre: +${Math.round(PAZ.oro * 100)} % de impuestos, +${PAZ.animo} de ánimo y la mitad más de tiempo entre una horda y la siguiente.`;
+export const TEXTO_PAZ = `La Paz del Emperador, para siempre: +${Math.round(PAZ.oro * 100)} % de impuestos, +${PAZ.animo} de ánimo y un 50 % más de tiempo entre una horda y la siguiente.`;
 export interface Meta { id: string; titulo: string; texto: string; boton: 'guerras' | 'diario' }
 /** Lo que queda por hacer tras vencer, lo primero delante: la aventura empezada, los clanes en pie y las tierras lejanas. */
 export function metas(f: { clanes: number; sagas: { id: string; titulo: string; zona: string; como: string; estado: 'nueva' | 'curso' | 'fin'; paso?: string }[] }): Meta[] {

@@ -2663,7 +2663,8 @@ function actualizarHudRpg(dt: number) {
   if (f >= ecoVida - 0.001) ecoEspera = 0.6;
   const nv = H.nivelDe(estado.reino.xp), xa = H.xpPara(nv), xb = H.xpPara(Math.min(H.NIVEL_MAX, nv + 1)), fx = nv >= H.NIVEL_MAX ? 1 : (estado.reino.xp - xa) / Math.max(1, xb - xa);
   const firma = `${Math.round(v)}|${Math.round(vmax)}|${nv}|${estado.reino.linaje.nombre}|${Math.round(f * 300)}|${Math.round(ecoVida * 300)}|${Math.round(fx * 100)}`;
-  if (firma === hudRpgFirma) return; hudRpgFirma = firma;
+  const mejora = mejoresRey().length > 0; if (`${firma}|${tituloRey(nv)}|${mejora}` === hudRpgFirma) return; hudRpgFirma = `${firma}|${tituloRey(nv)}|${mejora}`;
+  h.classList.toggle('con-mejora', mejora); (h.querySelector('.hr-retrato') as HTMLElement).title = mejora ? 'Guardas una pieza mejor que la que llevas: ábrelo con Tab o en el panel del Rey (Y).' : '';
   h.querySelector('.hr-nom b')!.textContent = estado.reino.linaje.nombre;
   { const soltero = !respaldoRey(); const sm = h.querySelector<HTMLElement>('.hr-nom small')!; sm.textContent = tituloRey(nv) + (soltero ? ' · sin heredero' : ''); sm.classList.toggle('soltero', soltero); sm.title = soltero ? 'Sin esposa ni hijos no hay heredero: si el Rey muere, se acaba la partida. Cásate en el Palacio.' : ''; } h.querySelector('.hr-nv')!.textContent = String(nv); // v0.99.232: el nivel, en su insignia
   (h.querySelector('.hr-ll') as HTMLElement).style.height = `${f * 100}%`;
@@ -5140,7 +5141,7 @@ function pintarRey() {
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? TACTIL ? 'Ya sabes dar el grito de guerra: tus tropas atacan un 30 % más fuerte durante 12 segundos.' : 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>` },
-    { id: 'equipo', ico: I('espadas'), nombre: 'Equipo', dato: r.equipo.arma ? H.EQUIPO[r.equipo.arma]?.nombre : 'sin arma', html: () => `<h3 class="tec-titulo">Lo que lleva</h3><button class="mini primario" data-rey="hueco" data-v="larga">Cambiar arma, escudo y armadura</button><h3 class="tec-titulo">Lo que puedes forjar</h3><div class="arbol-tec">${huecos}</div>${arsenalReyHtml(nv)}` },
+    { id: 'equipo', ico: I('espadas'), nombre: 'Equipo', ojo: mejoresRey().length > 0, dato: r.equipo.arma ? H.EQUIPO[r.equipo.arma]?.nombre : 'sin arma', html: () => `<h3 class="tec-titulo">Lo que lleva</h3><button class="mini primario" data-rey="hueco" data-v="larga">Cambiar arma, escudo y armadura</button>${mejoresRey().length ? ' <button class="mini primario" data-rey="mejor">Ponerte lo mejor</button><p class="sub">Guardas piezas mejores que las que llevas.</p>' : ''}<h3 class="tec-titulo">Lo que puedes forjar</h3><div class="arbol-tec">${huecos}</div>${arsenalReyHtml(nv)}` },
     { id: 'heroes', ico: I('escudo'), nombre: 'Héroes', dato: `${r.heroes.length} de ${H.ORDEN_HEROES.length}`, html: () => `<h3 class="tec-titulo">Héroes</h3>${heroes}${(noche.guardianes ?? []).length || (noche.esquirlas ?? 0) > 0 || diaReino() >= 10 ? leg.slice(0, corte) : '<p class="sub">Los guardianes legendarios llegan con la primera luna roja (día 10).</p>'}` },
     { id: 'gobierno', ico: I('pergamino'), nombre: 'Corte y leyes', dato: `${estado.edictos.activos.length} de ${ED.maxEdictos(era)} edictos`, ojo: !!estado.traiciones.conjura, html: () => edictosHtml() + corteHtml() },
     { id: 'guerras', ico: I('bandera'), nombre: 'Campañas', dato: estado.campanas.activa ? 'una en marcha' : `${estado.campanas.hechas.length} hechas`, html: () => campanasHtml() + pliegue('fortalezas', `Fortalezas de los clanes · ${estado.clanesCaidos.length}/${HO.CLANES.length}`, sinTitulo(fortalezasHtml())) + pliegue('retos', 'Modo reto', sinTitulo(retosHtml())) },
@@ -5209,6 +5210,7 @@ $('dlg-rey').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const r = estado.reino, que = b.dataset.rey!, v = b.dataset.v ?? '';
   if (que === 'arbol') { cerrarRey(); abrirArbol('hab'); return; }
+  if (que === 'mejor') { ponerMejores(); abrirRey(); return; } // H027
   if (que === 'hueco') { eqHueco = v as EQ.HuecoRey; eqVer = null; cerrarRey(); abrirEquipoRey(); return; }
   if (que === 'coronar') { // v0.99.41
     if (!FN.coronar(estado.final, fotoFinal(), RLJ.ahora())) return avisar('Aún no cumples todo para coronarte.', 'mal');
@@ -12302,6 +12304,7 @@ function abrirEquipoRey() {
     d.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (e.target === d || t.closest('[data-eqr-cerrar]')) { d!.hidden = true; A.sonar('menu-cerrar'); return; }
+      if (t.closest('[data-eqr-mejor]')) { ponerMejores(); pintarEquipoRey(); return; }
       const hb = t.closest<HTMLElement>('[data-eqr-hueco]'); if (hb) { eqHueco = hb.dataset.eqrHueco as EQ.HuecoRey; eqVer = null; A.sonar('clic'); pintarEquipoRey(); return; }
       const it = t.closest<HTMLElement>('[data-eqr-item]'); if (it) { usarItemEquipo(it.dataset.eqrItem!); return; }
     });
@@ -12309,6 +12312,13 @@ function abrirEquipoRey() {
     document.body.append(d);
   }
   d.hidden = false; A.sonar('menu-abrir'); pintarEquipoRey();
+}
+/** v0.99.496 (H027): lo que guardas y es mejor que lo que llevas */
+const mejoresRey = () => H.mejorGuardado(estado.reino, claseDe);
+function ponerMejores() {
+  const e = estado.reino.equipo, l = mejoresRey(); if (!l.length) return;
+  for (const { hueco: h, id } of l) { if (e.corta === id) e.corta = null; if (e.cuchillo === id) e.cuchillo = null; if (h === 'larga') e.arma = id; else if (h === 'armadura') e.armadura = id; else if (h === 'amuleto') e.amuleto = id; else e[h] = id; }
+  avisar(`Tu Rey se pone: ${l.map((q) => datosItem(q.id, q.hueco).nombre).join(', ')}.`, 'bien'); A.sonar('entrenar'); firmaRey = ''; eqVer = null; guardar();
 }
 function usarItemEquipo(id: string) {
   const r = estado.reino, e = r.equipo, h = eqHueco;
@@ -12347,7 +12357,7 @@ function pintarEquipoRey() {
     <div class="eqr-grid">
       <div class="eqr-pj"><div class="eqr-mun"><div>${huecos.slice(0, 3).join('')}</div><div class="eqr-figura">${pj}</div><div>${huecos.slice(3).join('')}</div></div><b>${esc(H.nombreRey(r.linaje))}</b><small>Nivel ${nv} · ${tituloRey(nv)}</small><small>${estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : 'Sin clase (Sala de armas)'} · ${esc(CNC.titulo(estado.conciencia))}</small>
         <div class="eqr-sts">${st('corazon', String(Math.round(C.vidaRey(estado.mil))), 'Vida')}${st('espadas', `+${b.ataque}`, 'Ataque')}${st('escudo', `${Math.round(paradaRey() * 100)} %`, 'Guardia')}${st('rayo', `${b.vel >= 0 ? '+' : ''}${Math.round(b.vel * 100)} %`, 'Velocidad')}</div></div>
-      <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><div class="eqr-detalle"></div><div class="eqr-lista">${lista}</div></div>
+      <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><div class="eqr-detalle"></div><p class="eqr-como"><span>${TACTIL ? 'Toca' : 'Haz clic en'} una pieza para ponértela.</span>${mejoresRey().length ? '<button class="mini primario" data-eqr-mejor data-test="eqr-mejor">Ponerte lo mejor</button>' : ''}</p><div class="eqr-lista">${lista}</div></div>
     </div>
     <p class="eqr-pie con-teclado"><kbd>Tab</kbd> abrir/cerrar · <kbd>Espacio</kbd> o toque de <kbd>Mayús</kbd>: esquivar · <kbd>Q</kbd> mantener: guardia · <kbd>T</kbd> mantener: órdenes</p>
     <div class="fila"><button class="primario" id="b-cerrar-equipo" data-eqr-cerrar>Cerrar</button></div></div>`);
@@ -20299,7 +20309,7 @@ function pintarAccion() {
   }
   cap.hidden = true;
   let t = '';
-  if (MZV.dentro()) { t = MZV.texto(); if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); btn.hidden = !t; } $('b-grito').hidden = true; return; } // v0.99.410
+  if (MZV.dentro()) { t = MZV.texto(); btn.classList.remove('sin-clic'); if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); btn.hidden = !t; } $('b-grito').hidden = true; return; } // v0.99.410
   if (m.rey.muerto <= 0) {
     const u = C.capturable(m, r);
     const al = alertaCercaRey(), cuv = cuevaCercaRey(), yac = yacimientoCercaRey(), mzc = cuv ? null : mazmorraCercaRey();
@@ -20357,7 +20367,11 @@ function pintarAccion() {
   if (!t && m.rey.muerto <= 0) { const q = vecinoDelRey(); if (q) t = `Hablar con ${VC.nombre(q.id)} (E)`; }
   $('b-grito').hidden = H.nivelDe(estado.reino.xp) < H.GRITO.nivel;
   $('b-grito').classList.toggle('espera', estado.reino.gritoCd > 0);
-  if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); btn.hidden = !t; }
+  if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); }
+  { // v0.99.496 (H028): peleando, el botón no se come el clic (queda la E); en táctil solo salen capturar y refugiarse
+    const pelea = estado.modo === 'rey' && enPeligro(), captura = t.startsWith('Capturar'), lucha = captura || t.startsWith('Refugiarte') || t.includes('Defender');
+    btn.hidden = !t || (pelea && TACTIL && !lucha); btn.classList.toggle('sin-clic', pelea && !TACTIL && !captura);
+  }
   // primera vez cerca de un nido: explicar la domesticación
   if (!estado.logros.nidoVisto && !enInicio && E.tiene(estado.eco, 'criadero')) { // v0.99.413: capturar no sirve de nada sin criadero
     const n = nidosFuera(r.x - 14, r.y - 14, r.x + 14, r.y + 14)[0];

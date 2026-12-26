@@ -5,7 +5,7 @@ import type { Coste } from './economia';
 import type { Mochila } from './flora';
 import { PIEZAS } from './armeria';
 import { PIEZAS_REY } from './arsenalRey';
-import { ESCUDO, PARTE_CORTA, PARTE_CUCHILLO } from './equipoRey';
+import { ESCUDO, PARTE_CORTA, PARTE_CUCHILLO, type HuecoRey } from './equipoRey';
 
 export interface Aspecto extends Blason { capa: string; corona: 'oro' | 'hierro' | 'laton' | 'eter'; estandarte: string; /** v0.99.235: creador de personaje */ peinado?: string; barba?: string; marca?: string; ojos?: string; complemento?: string; /** -2 (muy bajo) … 2 (muy alto) */ altura?: number }
 export interface Linaje { dinastia: string; nombre: string; generacion: number; /** el número que lleva su nombre, cuando un hijo con nombre propio heredó la corona (si no, la generación) */ orden?: number; /** v0.99.234: nombre del imperio y de la capital elegidos al empezar */ imperio?: string; capital?: string; bautizado?: boolean }
@@ -58,6 +58,21 @@ const EQUIPO_BASE: Record<string, DefEquipo> = {
 };
 export const EQUIPO: Record<IdEquipo, DefEquipo> = { ...EQUIPO_BASE, ...Object.fromEntries(PIEZAS.map((p) => [p.id, p])), ...Object.fromEntries(PIEZAS_REY.map((p) => [p.id, p])) }; // v0.99.64: arsenal del Rey
 export const ORDEN_EQUIPO = Object.keys(EQUIPO).sort((a, b) => EQUIPO[a].nivel - EQUIPO[b].nivel) as IdEquipo[];
+/** v0.99.496 (H027): lo mejor de lo que ya tiene guardado, hueco a hueco, si gana a lo que lleva (nunca le quita el escudo que lleva puesto; el amuleto, solo si no lleva ninguno). */
+export function mejorGuardado(r: DatosRey, clase: (id: string) => 'larga' | 'corta' | 'cuchillo'): { hueco: HuecoRey; id: string }[] {
+  const e = r.equipo, f = (r.forjadas ?? []).filter((id) => EQUIPO[id]), out: { hueco: HuecoRey; id: string }[] = [], usa = new Set<string>();
+  const poner = (hueco: HuecoRey, puesto: string | null | undefined, vale: (id: string) => boolean, v: (id: string) => number) => {
+    const m = f.filter((id) => !usa.has(id) && vale(id)).sort((a, b) => v(b) - v(a))[0], base = puesto && EQUIPO[puesto] && !usa.has(puesto) ? v(puesto) : 0;
+    if (m && m !== puesto && v(m) > base) { out.push({ hueco, id: m }); usa.add(m); } else if (puesto) usa.add(puesto);
+  };
+  const at = (id: string) => EQUIPO[id].ataque ?? 0, arma = (id: string) => EQUIPO[id].hueco === 'arma';
+  poner('larga', e.arma, (id) => arma(id) && clase(id) !== 'cuchillo' && !(e.escudo && clase(id) === 'larga'), at);
+  poner('corta', e.corta, (id) => arma(id) && clase(id) === 'corta', at);
+  poner('cuchillo', e.cuchillo, (id) => arma(id) && clase(id) === 'cuchillo', at);
+  poner('armadura', e.armadura, (id) => EQUIPO[id].hueco === 'armadura', (id) => EQUIPO[id].vida ?? 0);
+  if (!e.amuleto) poner('amuleto', null, (id) => EQUIPO[id].hueco === 'amuleto', (id) => EQUIPO[id].nivel + 1);
+  return out;
+}
 /** Suma de bonos del equipo puesto. */
 export function bonoEquipo(r: DatosRey) {
   const b = { ataque: 0, vida: 0, vel: 0, oro: 0 };
