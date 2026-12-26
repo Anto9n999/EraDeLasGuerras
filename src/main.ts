@@ -10313,7 +10313,7 @@ function tickRival(paso: number) {
     else avisar(`${r.nombre} cae herido y huye: «${RV.FRASE_CAE[r.vencido - 1]}» (+${oro} oro). Volverá más fuerte (vencido ${r.vencido} de ${RV.VECES_PARA_CAPTURAR}).`, 'bien');
     guardar(); return;
   }
-  const s = RV.tick(r, paso, !hordaActiva && !estado.final.asedio && !treguaAhora.congela && RSP.hayHueco(estado.mil.horda)); // H082: con el mismo respiro que los demás ataques
+  const s = RV.tick(r, paso, !casaAtacada() && !estado.final.asedio && !treguaAhora.congela && RSP.hayHueco(estado.mil.horda)); // H082: con el mismo respiro que los demás ataques
   if (s === 'carta') { r.carta = RV.carta(r, ctxRival()); avisar(`Llega una carta: «${r.carta}»`, 'mal'); A.sonar('menu-abrir', 0.8); guardar(); }
   else if (s === 'asalto') lanzarRival();
 }
