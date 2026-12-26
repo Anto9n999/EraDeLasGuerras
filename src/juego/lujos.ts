@@ -11,9 +11,9 @@ export const INFO: Record<Lujo, { nombre: string; icono: string; ed: 'bodega' | 
 export interface Lujos { stock: Record<Lujo, number>; falta: Record<Lujo, number>; vendidos: number }
 export const nuevosLujos = (): Lujos => ({ stock: { vino: 0, seda: 0, joyas: 0 }, falta: { vino: 0, seda: 0, joyas: 0 }, vendidos: 0 });
 export const normalizarLujos = (x?: Partial<Lujos>): Lujos => { const b = nuevosLujos(); return { stock: { ...b.stock, ...(x?.stock ?? {}) }, falta: { ...b.falta, ...(x?.falta ?? {}) }, vendidos: x?.vendidos ?? 0 }; };
-export interface EntLujos { /** casas de categoría 3 (acomodada) y 4 (mansión), ya multiplicadas por nivel */ acomodadas: number; mansiones: number; /** niveles de bodega, telar, joyería (ya escalados por era) */ niv: Record<Lujo, number>; recursos: Record<string, number>; era: number }
+export interface EntLujos { /** v0.99.499 (H058): ¿se puede levantar ya su edificio? Si no, nadie lo echa de menos */ puede?: Record<Lujo, boolean>; /** casas de categoría 3 (acomodada) y 4 (mansión), ya multiplicadas por nivel */ acomodadas: number; mansiones: number; /** niveles de bodega, telar, joyería (ya escalados por era) */ niv: Record<Lujo, number>; recursos: Record<string, number>; era: number }
 /** Lujos por minuto que piden entre todas las casas ricas (la mansión pide el doble; las joyas solo desde la Era 2). */
-export const demanda = (e: EntLujos, l: Lujo) => (l === 'joyas' && e.era < 2 ? 0 : (e.acomodadas * 0.15 + e.mansiones * 0.4) * (l === 'vino' ? 1 : l === 'seda' ? 0.8 : 0.5));
+export const demanda = (e: EntLujos, l: Lujo) => ((l === 'joyas' && e.era < 2) || (e.niv[l] <= 0 && e.puede && !e.puede[l]) ? 0 : (e.acomodadas * 0.15 + e.mansiones * 0.4) * (l === 'vino' ? 1 : l === 'seda' ? 0.8 : 0.5));
 export interface EfectosLujos { gasto: Record<string, number>; animo: number; oroMult: number; descontento: number; aviso?: string }
 /** Pasa `dt` segundos: fabrica lo que pueda con los recursos disponibles y la nobleza consume. */
 export function tick(s: Lujos, e: EntLujos, dt: number): EfectosLujos {

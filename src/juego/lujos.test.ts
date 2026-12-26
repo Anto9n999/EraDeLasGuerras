@@ -12,4 +12,8 @@ describe('lujos', () => {
     for (let i = 0; i < 200; i++) tick(s, base({ mansiones: 0, niv: { vino: 5, seda: 0, joyas: 0 } }), 60); expect(s.stock.vino).toBeLessThanOrEqual(60);
   });
   it('sin recursos no se fabrica', () => { const s = nuevosLujos(); tick(s, base({ mansiones: 0, niv: { vino: 5, seda: 0, joyas: 0 }, recursos: { comida: 0 } }), 60); expect(s.stock.vino).toBe(0); });
+  it('v0.99.499 (H058): lo que aún no se puede fabricar no se pide; si el edificio ya está, sí', () => {
+    const no = { vino: false, seda: false, joyas: false }, b = base({ mansiones: 3 }); b.niv = { vino: 0, seda: 0, joyas: 0 };
+    expect(demanda({ ...b, puede: no }, 'vino')).toBe(0); expect(demanda({ ...b, puede: { ...no, vino: true } }, 'vino')).toBeGreaterThan(0); expect(demanda({ ...b, niv: { ...b.niv, vino: 1 }, puede: no }, 'vino')).toBeGreaterThan(0);
+  });
 });

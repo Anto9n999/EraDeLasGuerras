@@ -21290,7 +21290,7 @@ function vidaSocial(dt: number) {
       if (estado.ciudad && !enInicio) {
         const niv = nivEra(eco), casasR = eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b));
         const acom = casasR.filter((b) => CF.categoria(b) === 3).reduce((a, b) => a + b.nivel, 0), mans = casasR.filter((b) => CF.categoria(b) >= 4).reduce((a, b) => a + b.nivel, 0);
-        const r = LUJ.tick(k, { acomodadas: acom, mansiones: mans, niv: { vino: niv.bodega ?? 0, seda: niv.telar ?? 0, joyas: niv.joyeria ?? 0 }, recursos: { comida: eco.rec.comida, madera: eco.rec.madera, piedra: eco.rec.piedra, oro: eco.rec.oro }, era: E.eraDe(eco) }, paso);
+        const r = LUJ.tick(k, { acomodadas: acom, mansiones: mans, niv: { vino: niv.bodega ?? 0, seda: niv.telar ?? 0, joyas: niv.joyeria ?? 0 }, puede: { vino: puedeLujo('vino'), seda: puedeLujo('seda'), joyas: puedeLujo('joyas') }, recursos: { comida: eco.rec.comida, madera: eco.rec.madera, piedra: eco.rec.piedra, oro: eco.rec.oro }, era: E.eraDe(eco) }, paso);
         for (const [rr, v] of Object.entries(r.gasto)) eco.rec[rr as Recurso] = Math.max(0, eco.rec[rr as Recurso] - v);
         if (r.aviso) { avisar(r.aviso, 'mal'); firmaCiu = ''; }
         eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + r.animo; eco.oroMult = (eco.oroMult ?? 0) + r.oroMult;
@@ -21500,6 +21500,8 @@ function panelLujos() {
 function panelSitio() {
   const k = estado.emerg.sit;
   return `<h3>Defensa de la ciudad</h3>
+/** H058: el edificio que da ese lujo se puede construir ya (aprendido y con lo que pide) */
+const puedeLujo = (l: LUJ.Lujo) => { const t = LUJ.INFO[l].ed; return E.sabe(estado.eco, 'ed:' + t) && E.desbloqueado(estado.eco, t, estado.ciudad?.nivel); };
     <div class="dato">${SIT.sitiada(k) ? '🏰 <b>¡Ciudad sitiada!</b>' : '🛡 Sin asedio'} · asedios sufridos ${k.sitios} · <button class="mini" data-sitio="racion">🍞 Racionamiento: <b>${k.racion ? 'ACTIVADO' : 'apagado'}</b></button></div>
     <p class="nota">Si una horda te rodea mucho rato, la gente pasa miedo y hambre. Se previene con muralla cerrada, 3 torres, cuerpo de guardia y despensas. El racionamiento gasta un 25 % menos de comida a cambio de ${SIT.costeRacion} de ánimo: actívalo antes de que lleguen.</p>`;
 }
