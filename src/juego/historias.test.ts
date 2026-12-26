@@ -140,6 +140,11 @@ describe('modos historia', () => {
       expect(H.tick(s, c, 1).avisos[0].texto).toContain('2:30'); H.tick(s, T, H.AVISO_ASALTO); expect(H.asaltoPendiente(s)).not.toBeNull(); // empezada la cuenta, volver a irse no la para
     }
   });
+  it('H018: el primer reintento de un asalto perdido llega a los 2:30 y los demás a los 10:00', () => {
+    const s = H.nuevasHistorias(); descubrir(s); const c = todo(); H.empezar(s, 'tormenta', c); const p = s.prog.tormenta!; p.cap = 4;
+    const pierde = () => { H.tick(s, c, H.AVISO_ASALTO - p.t); expect(H.asaltoPendiente(s)).not.toBeNull(); H.asaltoLanzado(s); return H.asaltoAcabado(s, true, c).perdida!.sigue; };
+    expect(pierde()).toContain('2:30'); expect(pierde()).toContain('10:00'); H.tick(s, c, 599); expect(H.asaltoPendiente(s)).toBeNull(); H.tick(s, c, 1); expect(H.asaltoPendiente(s)).not.toBeNull();
+  });
   it('H018: una partida guardada a mitad de cuenta carga y sigue; una de antes de la tregua, con el aviso entero', () => {
     const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'tormenta', todo()); s.prog.tormenta!.cap = 4; s.prog.tormenta!.t = 34; expect(H.normalizarHistorias(JSON.parse(JSON.stringify(s))).prog.tormenta!.t).toBe(0); s.tregua = H.normalizarHistorias({}).tregua;
     const g = H.normalizarHistorias(JSON.parse(JSON.stringify(s))); H.tick(g, todo(), H.AVISO_ASALTO - 35); expect(H.asaltoPendiente(g)).toBeNull(); H.tick(g, todo(), 1); expect(H.asaltoPendiente(g)).not.toBeNull();

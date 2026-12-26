@@ -168,7 +168,7 @@ export const DEFE: Record<Especie, DefEsp> = {
   // v0.99.44: solo vive salvaje en las Tierras Reinadas (donde no se puede fundar) y hace falta para la Era del Éter.
   // v0.99.64: muy difícil de encontrar: SIN NIDOS, siempre legendaria y solo en un claro concreto (guaridaLlama)
   llama_llamas: {
-    nombre: 'Llama de llamas', plural: 'llamas de llamas', bioma: `solo en ${'el Claro de las Llamas Rosas'}, un claro de cristales escondido en el corazón de las Tierras Reinadas (sin nidos; siempre legendaria)`, terreno: [T.BOSQUE_ARCANO, T.CRISTALES], sinNido: true, captura: 0.5, manada: 0, peso: 0.5, guardianes: 2, familia: 'mitico', voz: 'llama',
+    nombre: 'Llama de llamas', plural: 'llamas de llamas', bioma: `solo en ${'el Claro de las Llamas Rosas'}, un claro de cristales escondido en el corazón de las Tierras Reinadas (sin nidos; siempre legendaria). Solo se captura con la Máscara de éter`, terreno: [T.BOSQUE_ARCANO, T.CRISTALES], sinNido: true, captura: 0.5, manada: 0, peso: 0.5, guardianes: 2, familia: 'mitico', voz: 'llama',
     montura: { vel: 1.7, vida: 70, ataque: 9, sinFreno: [T.MONTANA, T.COLINA, T.TUNDRA, T.BOSQUE_ARCANO, T.CRISTALES], desc: 'Arde con fuego de éter rosa, azul y morado sin quemarse. Sube montañas como si nada.' },
     tropa: 'Escupe fuego de éter: quema a los que tiene delante.',
   },

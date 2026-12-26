@@ -271,8 +271,10 @@ export function capituloLejos(s: Historias, flechaLejos = false): boolean {
   if (!p || !cap) return false;
   return cap.obj.t === 'asalto' ? p.cap > 0 && lejos(caps[p.cap - 1].obj) : lejos(cap.obj) || flechaLejos;
 }
+/** el primer reintento llega a los 2:30; desde el segundo, a los 10 min: con el Rey a media hora de casa te saqueaban la ciudad cada 3 min */
+const RESPIRO = 450;
 /** el asalto del capítulo activo aún no ha empezado a contar */
-export const asaltoSinContar = (s: Historias): boolean => { const p = s.activa ? s.prog[s.activa] : undefined, cap = s.activa ? capituloDe(s, s.activa) : null; return !!p && cap?.obj.t === 'asalto' && p.t === 0 && p.lanzado !== marcaAsalto(p); };
+export const asaltoSinContar = (s: Historias): boolean => { const p = s.activa ? s.prog[s.activa] : undefined, cap = s.activa ? capituloDe(s, s.activa) : null; return !!p && cap?.obj.t === 'asalto' && p.t <= 0 && p.lanzado !== marcaAsalto(p); };
 /** capítulos completados de cada historia */
 export const capsHechos = (s: Historias): Record<string, number> => Object.fromEntries(Object.entries(s.prog).map(([id, p]) => [id, p!.fin ? HISTORIAS[id as IdHist].caps.length : p!.cap]));
 const marcaAsalto = (p: Prog) => `${p.cap}:${p.ola}:${p.intento}`;
@@ -315,7 +317,7 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
         : { texto: `${o.icono} ${o.nombre}: cuesta ${textoRec(o.coste)} · éxito ${pr} %${mejora.length ? ` (sube con: ${mejora.join(', ')})` : ''}${aunNo(o, c)}`, frac: 0 }; }
     case 'asalto': { const lanz = p.lanzado === marcaAsalto(p);
       return lanz ? { texto: `🔥 ${o.nombre}: ¡defiende tu ciudad! Que no lleguen a saquearla${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}`, frac: f(p.ola, o.oleadas) }
-        : p.espera ? { texto: `🔥 ${o.nombre}: hay tregua. Atacarán tu ciudad ${reloj(AVISO_ASALTO)} después de que vuelvas o de que se acabe`, frac: f(p.ola, o.oleadas) }
+        : p.espera ? { texto: `🔥 ${o.nombre}: hay tregua. Atacarán tu ciudad ${reloj(AVISO_ASALTO - p.t)} después de que vuelvas o de que se acabe`, frac: f(p.ola, o.oleadas) }
         : { texto: `🔥 ${o.nombre}: llegan a tu ciudad en ${reloj(Math.max(0, AVISO_ASALTO - p.t))}${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}: prepara murallas, torres y tropas`, frac: f(p.ola, o.oleadas) }; }
   }
 }
@@ -356,7 +358,7 @@ export function tick(s: Historias, c: Ctx, dt: number): Paso {
   const cap = h.caps[p.cap];
   if (cap.obj.t === 'asalto' && p.lanzado !== marcaAsalto(p) && p.t < AVISO_ASALTO - 60 && p.t + dt >= AVISO_ASALTO - 60) r.avisos.push({ texto: `🔥 ${cap.obj.nombre}: atacarán tu ciudad en un minuto. ${SOLA}`, tipo: 'mal' }); // H018
   const espera = !!c.tregua && asaltoSinContar(s) && capituloLejos(s);
-  if (p.espera && !espera && asaltoSinContar(s)) r.avisos.push({ texto: `🔥 ${cap.obj.t === 'asalto' ? cap.obj.nombre : ''}: atacarán tu ciudad en ${reloj(AVISO_ASALTO)}. ${SOLA}`, tipo: 'mal' });
+  if (p.espera && !espera && asaltoSinContar(s)) r.avisos.push({ texto: `🔥 ${cap.obj.t === 'asalto' ? cap.obj.nombre : ''}: atacarán tu ciudad en ${reloj(AVISO_ASALTO - p.t)}. ${SOLA}`, tipo: 'mal' });
   p.espera = espera || undefined;
   if (!espera && corre(cap.obj, h.imperio, c)) p.t += dt;
   if (cap.obj.t === 'operacion' && p.op !== undefined) {
@@ -443,7 +445,7 @@ export function asaltoAcabado(s: Historias, saqueado: boolean, c: Ctx): Paso {
   const p = s.prog[id]!, o = cap.obj;
   if (p.lanzado !== marcaAsalto(p)) return r;
   p.t = 0; p.lanzado = undefined;
-  if (saqueado) { p.intento++; p.ola = 0; r.avisos.push({ texto: `🔥 ${o.nombre}: han saqueado tu ciudad. Repites este capítulo: volverán en ${reloj(AVISO_ASALTO)}. Refuerza las defensas.`, tipo: 'mal' }); r.perdida = { id, titulo: 'Han saqueado tu ciudad', texto: `${o.nombre}: han entrado en tu ciudad y se han llevado lo que han podido. No pierdes la historia: solo se repite este capítulo.`, sigue: `Repites el capítulo ${p.cap + 1}, «${cap.titulo}». Volverán en ${reloj(AVISO_ASALTO)}: refuerza murallas, torres y tropa.` }; return r; }
+  if (saqueado) { p.intento++; p.ola = 0; if (p.intento % 1000 > 1) p.t = -RESPIRO; r.avisos.push({ texto: `🔥 ${o.nombre}: han saqueado tu ciudad. Repites este capítulo: volverán en ${reloj(AVISO_ASALTO - p.t)}. Refuerza las defensas.`, tipo: 'mal' }); r.perdida = { id, titulo: 'Han saqueado tu ciudad', texto: `${o.nombre}: han entrado en tu ciudad y se han llevado lo que han podido. No pierdes la historia: solo se repite este capítulo.`, sigue: `Repites el capítulo ${p.cap + 1}, «${cap.titulo}». Volverán en ${reloj(AVISO_ASALTO - p.t)}: refuerza murallas, torres y tropa.` }; return r; }
   p.ola++;
   if (p.ola >= o.oleadas) { r.avisos.push({ texto: `🛡 ${o.nombre}: ¡asalto rechazado!`, tipo: 'bien' }); avanzar(s, id, c, r); }
   else r.avisos.push({ texto: `🛡 ${o.nombre}: asalto ${p.ola}/${o.oleadas} rechazado. Preparan otro: llegará en ${reloj(AVISO_ASALTO)}.`, tipo: 'bien' });

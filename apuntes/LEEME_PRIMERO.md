@@ -40,6 +40,7 @@ Otros apuntes vigentes: `PREGUNTAS.md` (dudas para el usuario), `HISTORIAS.md` (
 
 
 ## Decisiones ya tomadas (no volver a preguntar)
+- **E054 (decidido por el usuario, v0.99.495):** la Máscara de éter es OBLIGATORIA para capturar la Llama de llamas (`GA.motivoNoCaptura`). En la guía es un paso antes de la Llama, sin «Dejarlo». Quien ya tiene la Llama o pasó de era no la necesita. Con ella el miasma del Claro no hace daño.
 - (26-12-2026) **Los ataques y oleadas empiezan aunque el Rey no esté** (usuario), «a no ser que estés haciendo modo historia: entonces, mientras dure, que se paren las oleadas siempre que estés lejos de la ciudad», sin que se pueda abusar: `src/juego/tregua.ts` (congela, no reinicia; 40 min por capítulo nuevo, lo que tarda el viaje más largo en barco; ni quieto ni con la horda ya anunciada).
 - (25-12-2026) **En el primer rato, un poco más de población** (pedido del usuario): `primerRato` en `economia.ts`, un 25-40 % más de vecinos del minuto 5 al 30; desde los 60 vecinos, igual que antes. Los hitos de hasta 51 vecinos subieron unos pocos para seguir abriéndose a su minuto.
 - (25-12-2026) **Las tropas caídas se pierden:** nada de heridos que vuelven. Gestionar la población es parte de la gracia; perder tropas por negligencia debe costar poder.

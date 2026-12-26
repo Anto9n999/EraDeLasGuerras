@@ -55,7 +55,7 @@ const RAMAS: Record<IdArbol, Rama[]> = {
 const NODOS_PONIENTE: Nodo[] = [
   // Arcano: el miasma de las Tierras Reinadas
   { id: 'po_velo', arbol: 'poniente', rama: 'Éter', fila: 0, nombre: 'Velo de los ahogados', icono: '🌫', ef: { rey_vida: 20 }, puntos: 1, saberes: { arcano: 2 }, desc: '+20 de vida del Rey.' },
-  { id: 'po_mascara', arbol: 'poniente', rama: 'Éter', fila: 1, nombre: 'Máscara de éter', icono: '🎭', ef: { mascara: 1 }, puntos: 2, saberes: { arcano: 6, antiguo: 2 }, llave: true, desc: 'LLAVE: el miasma de las Tierras Reinadas ya no daña a tu Rey (salvo en la tierra de la Corona).' },
+  { id: 'po_mascara', arbol: 'poniente', rama: 'Éter', fila: 1, nombre: 'Máscara de éter', icono: '🎭', ef: { mascara: 1 }, puntos: 2, saberes: { arcano: 6, antiguo: 2 }, llave: true, desc: 'LLAVE: el miasma de las Tierras Reinadas ya no daña a tu Rey (salvo en la tierra de la Corona). Sin ella no se puede capturar la Llama de llamas.' },
   { id: 'po_mascara_mayor', arbol: 'poniente', rama: 'Éter', fila: 2, nombre: 'Máscara del archimago', icono: '🔮', ef: { miasma_mayor: 1 }, puntos: 3, saberes: { arcano: 14, antiguo: 6 }, mat: { eter: 10 }, llave: true, desc: 'LLAVE: también resistes el miasma de la Corona del Confín (el extremo este).' },
   { id: 'po_eter_puro', arbol: 'poniente', rama: 'Éter', fila: 3, nombre: 'Éter puro', icono: '✦', ef: { investigacion: 0.1, rey_ataque: 4 }, puntos: 4, saberes: { arcano: 20 }, mat: { eter: 15, cristal: 10 }, desc: '+10 % de investigación y +4 de ataque del Rey.' },
   // Táctica: guarniciones del Confín
@@ -142,7 +142,11 @@ export function renombre(o: { nivelRey: number; islas: number; capitales: number
 
 // ---------------- Las llaves de las Tierras Reinadas ----------------
 /** v0.99.495 (H023): lo mismo en la guía, en el consejo y en el aviso */
-export const LLEVA_MIASMA = 'Allí el miasma quita vida: conviene llevar la Máscara de éter (Árbol del Poniente, con saberes de las islas del oeste). Sin ella, lleva muchas curas y no te entretengas.';
+export const DONDE_MASCARA = 'se hace en el Árbol del Saber, rama del Mar, con saberes de las islas del oeste (criptas y santuarios)';
+export const LLEVA_MIASMA = `Allí el miasma quita vida, y sin la Máscara de éter la Llama no se deja capturar: ${DONDE_MASCARA}.`;
+/** v0.99.495 (E054, decisión del usuario): la Llama de llamas solo se captura con la Máscara de éter (la del archimago va detrás, así que también vale). Texto de lo que falta, o null. */
+export const FALTA_MASCARA = `Te falta la Máscara de éter: ${DONDE_MASCARA}.`;
+export const motivoNoCaptura = (e: ConArboles, especie: string): string | null => (especie === 'llama_llamas' && !ef(e, 'mascara') ? FALTA_MASCARA : null);
 /** Daño por segundo del miasma (fracción de la vida del Rey) según la dureza de la zona del Confín. */
 export function miasma(e: ConArboles, tier: number, enCorona: boolean): number {
   if (tier <= 1) return 0; // la frontera del Estrecho es respirable

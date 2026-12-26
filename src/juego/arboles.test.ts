@@ -1,3 +1,9 @@
+import * as BS from './bestias';
+import * as IS from './islas';
+import * as MU from '../mundo/mundo';
+import * as RN from './reinos';
+import * as SAB from './arbolSaber';
+import { TEC } from './tecnologia';
 import { describe, it, expect } from 'vitest';
 import * as GA from './arboles';
 
@@ -38,5 +44,17 @@ describe('Grandes árboles (v0.99.18)', () => {
   it('renombre', () => {
     expect(GA.renombre({ nivelRey: 1, islas: 0, capitales: 0, saqueos: 0, tecnologias: 0 })).toBe(0);
     expect(GA.renombre({ nivelRey: 6, islas: 2, capitales: 1, saqueos: 4, tecnologias: 9 })).toBe(10 + 6 + 5 + 2 + 3);
+  });
+  it('E054: la Llama de llamas pide la Máscara; las demás bestias no; con ella no hay miasma en todo el Claro', () => {
+    expect(GA.motivoNoCaptura({}, 'llama_llamas')).toContain('Máscara de éter'); expect(GA.motivoNoCaptura({}, 'grifo')).toBeNull(); expect(GA.motivoNoCaptura({ arboles: ['po_velo'] }, 'llama_llamas')).not.toBeNull();
+    const con = { arboles: ['po_mascara'] }; expect(GA.motivoNoCaptura(con, 'llama_llamas')).toBeNull();
+    const g = BS.guaridaLlama(MU.tipoEn)!; for (let a = 0; a < 6.28; a += 0.2) for (let r = 0; r <= 150; r += 15) { const x = g.x + Math.cos(a) * r, y = g.y + Math.sin(a) * r; expect(GA.miasma(con, RN.tierEn(x), RN.reinoEn(x, y) === 'corona')).toBe(0); }
+  }, 200000);
+  it('E054: la Máscara se puede hacer siempre: antes de la Era del Éter, sin materiales de más allá, y las islas dan saber de sobra una y otra vez', () => {
+    for (const id of ['arb:po_velo', 'arb:po_mascara']) { const n = SAB.NODO_S[id]; expect(n.era).toBeLessThanOrEqual(3); expect(n.mat).toBeUndefined(); expect(n.recursos).toBeUndefined(); }
+    expect(TEC.casco_vapor.era).toBeLessThanOrEqual(3); expect(SAB.HITOS[SAB.HITO_DE['ed:puerto']].era).toBeLessThanOrEqual(3);
+    const st = IS.nuevo(), e: IS.ConSaberes = {}; let t = 1;
+    for (let v = 0; v < 2; v++, t += (IS.REARME_MIN + 1) * 60000) for (const l of MU.islas().filter((l) => IS.tierIsla(l) <= 2 && (l.tipo === 'mazmorra' || l.tipo === 'santuario'))) for (const g of IS.gruposDe(l)) { const r = IS.vencer(st, g.clave, t); if (r?.saber) IS.darSaber(e, r.saber, r.n); if (!v) continue; if (r?.completa) expect(r.n).toBeGreaterThan(0); }
+    expect(IS.saberes(e, 'arcano')).toBeGreaterThan(8 * 3); expect(IS.saberes(e, 'antiguo')).toBeGreaterThan(2 * 3);
   });
 });
