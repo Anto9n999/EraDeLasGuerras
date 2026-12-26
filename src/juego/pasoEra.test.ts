@@ -4,7 +4,7 @@ import * as PE from './pasoEra';
 import * as AH from './ahora';
 
 const ed = (id: number, tipo: E.TipoEd): E.Edificio => ({ id, tipo, x: 0, y: 0, nivel: 1, obra: 0, obraTotal: 1, factor: 1 } as E.Edificio);
-const eco = (era: number, eds: E.TipoEd[], rec: E.Coste = {}) => { const e = E.nuevaEconomia(); e.era = era; e.edificios = [...eds.map((t, i) => ed(i + 1, t)), ...Array.from({ length: 70 }, (_, i) => ed(100 + i, 'casa'))]; for (const r of E.RECURSOS) e.rec[r] = rec[r] ?? 0; return e; };
+const eco = (era: number, eds: E.TipoEd[], rec: E.Coste = {}) => { const e = E.nuevaEconomia(); e.era = era; e.edificios = [...eds.map((t, i) => ed(i + 1, t)), ...E.SERVICIOS_ERA.flat().map((t, i) => ed(100 + i, t))]; for (const r of E.RECURSOS) e.rec[r] = rec[r] ?? 0; return e; };
 const cd = (nivel: number) => ({ nivel, x: 0, y: 0, radio: 20 } as E.Ciudad);
 
 describe('v0.99.502 (H081): el paso de era', () => {
