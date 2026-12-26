@@ -141,6 +141,11 @@ export function metas(f: { clanes: number; sagas: { id: string; titulo: string; 
     ...(f.clanes > 0 ? [{ id: 'clanes', boton: 'guerras' as const, titulo: f.clanes === 1 ? 'Acaba con el último clan' : `Acaba con los ${f.clanes} clanes que quedan`, texto: 'Las hordas que aún llegan son restos del ejército del Rey Saurio. Arrasa sus fortalezas y ese clan no volverá.' }] : []),
     ...f.sagas.filter((s) => s.estado === 'nueva').map(de)];
 }
+/** v0.99.496 (H509): las tres cuentas grandes que quedan tras la victoria; las acabadas no salen. */
+export function cuentas(f: { trozos: number; trozosTotal: number; trono: boolean; clanesCaidos: number; clanes: number; sagas: number; sagasTotal: number }): { texto: string; n: number; de: number }[] {
+  const l = f.trono ? [] : [f.trozos < f.trozosTotal ? { texto: 'Mapa del Primer Rey', n: f.trozos, de: f.trozosTotal } : { texto: 'Vence al Primer Rey en su trono', n: 0, de: 1 }];
+  return [...l, { texto: 'Clanes arrasados', n: f.clanesCaidos, de: f.clanes }, { texto: 'Aventuras terminadas', n: f.sagas, de: f.sagasTotal }].filter((q) => q.n < q.de);
+}
 export function duracion(ms: number): string {
   const min = Math.max(0, Math.floor(ms / 60000)), h = Math.floor(min / 60), m = min % 60;
   return h ? `${h} h ${m} min` : `${m} min`;

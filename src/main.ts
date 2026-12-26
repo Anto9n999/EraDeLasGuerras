@@ -291,7 +291,7 @@ import * as M3 from './juego/mazmorra3d';
 import type { SitioMapa } from './tres/sitioMapa';
 import { ICONO_HUECO } from './render/objetos/signos';
 import { iconoUI, iconoAyuda, iconoEngranajes, iconoClan } from './render/iconosUI'; // v0.99.202: iconos pixel art (sin emoticonos)
-import { iniciarCastillo as iniciarCastilloBase, luzSalon } from './escenaCastillo';
+import { iniciarCastillo as iniciarCastilloBase, luzSalon, deIncognito } from './escenaCastillo';
 /** v0.99.180: toda escena en TU salón del trono (visitas, audiencias, consejo) muestra tus muebles. */
 const iniciarCastillo = (cx: Parameters<typeof iniciarCastilloBase>[0]) => iniciarCastilloBase(cx.escena.enCasa && (cx.escena.lugar ?? 'castillo') === 'castillo' && !cx.deco ? { ...cx, deco: decoCastillo(false) } : cx);
 import * as EC from './juego/escenasCastillo';
@@ -9027,7 +9027,7 @@ function menuArriba() {
   mc.addEventListener('contextmenu', (e) => { if ((e.target as HTMLElement).closest('[data-ed]')) e.preventDefault(); });
   mc.addEventListener('click', (e) => {
     if (largo) { largo = false; e.preventDefault(); return; } // fue una pulsación larga: solo la ficha
-    if ((e.target as HTMLElement).closest('[data-cerrar]')) return cerrarMenu();
+    if ((e.target as HTMLElement).closest('[data-cerrar]')) { const t = colocando, m = moviendo; cerrarMenu(); colocando = t; moviendo = m; return; } // v0.99.496 (H035): la × cierra el panel; lo que llevas en la mano lo suelta Esc
     if ((e.target as HTMLElement).closest('[data-resto]')) { menuTodo = !menuTodo; localStorage.setItem('era.menuTodo', menuTodo ? '1' : '0'); firmaMenu = ''; A.sonar('menu-abrir'); return pintarMenu(); }
     const sbB = (e.target as HTMLElement).closest<HTMLElement>('[data-sub]');
     if (sbB) {
@@ -9315,7 +9315,7 @@ $('panel-ed').addEventListener('click', (e) => {
         A.sonar('victoria');
         avisar(`¡Tu pueblo entra en la ${E.ERAS[E.eraDe(eco) - 1].nombre}! ${E.ERAS[E.eraDe(eco) - 1].lema}`, 'bien');
         anotarCronica('era', E.ERAS[E.eraDe(eco) - 1].nombre);
-        cartaEscena(`esc_era${E.eraDe(eco)}`, 'Nueva era', E.ERAS[E.eraDe(eco) - 1].nombre, E.ERAS[E.eraDe(eco) - 1].lema);
+        cartaEscena(`esc_era${E.eraDe(eco)}`, 'Nueva era', E.ERAS[E.eraDe(eco) - 1].nombre, `${E.ERAS[E.eraDe(eco) - 1].lema} ${eco.saber ? SAB.textoEra(eco.saber, eco.poblacion, E.eraDe(eco), new Set(eco.edificios.filter((b) => b.obra <= 0 && ME.tieneMejoraEra(b.tipo)).map((b) => b.tipo)).size) : ''}`.trim());
         avisar('🧭 Nueva era, nuevo camino: elige en el castillo si tu reino crece como ciudad, ejército o comercio.', 'bien');
         firmaMenu = ''; firmaPanel = '';
       }
@@ -16103,12 +16103,12 @@ function entrarTabernaLibre() {
   const t = tabernaLibreCerca(); if (!t) return;
   if (t.hostil && !reySinEscolta()) { avisar('🍺 Es una ciudad hostil: con soldados cerca te reconocerían. Aléjalos y entra solo, de incógnito.', 'mal'); return; }
   const idH = HIS.IDS.find((id) => HIS.HISTORIAS[id].imperio === t.f) ?? 'marfil', clave = `${Math.round(t.x)},${Math.round(t.y)}`;
-  const intro = t.hostil ? 'Entras con la capucha calada. Si alguien te reconoce aquí, no sales vivo.' : 'Risas, humo y olor a guiso. Por un rato, nadie es rey de nada.';
+  const intro = t.hostil ? 'Entras con una capa parda y la cabeza baja. Si alguien te reconoce aquí, no sales vivo.' : 'Risas, humo y olor a guiso. Por un rato, nadie es rey de nada.';
   enCueva = true; minando = null; teclas.clear(); A.musicaEscena('old-tower-inn.mp3'); A.sonar('gente', 0.5);
   iniciarCastillo({
     escena: ETB.tabernaLibre(idH, ETB.nombreTaberna(CN.semillaDe(t.x, t.y)), intro, rumoresTaberna(t.f, t.nombre)), faccion: t.f, reino: t.nombre,
     dama: HIS.HISTORIAS[idH].dama, opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
-    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
+    rey: t.hostil ? (d, f) => deIncognito(spriteReyActual(d, f)) : spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
     cumplir: () => { // la ronda para todos: 10 de oro; si no es enemiga, +2 de relación (una vez cada 10 min por ciudad)
       const rec = estado.eco.rec as Record<string, number>, ya = rondasPagadas.get(clave) ?? 0;
       if ((rec.oro ?? 0) < 10 || RLJ.ahora() - ya < 600000) return;
@@ -19292,17 +19292,22 @@ function mostrarVictoria() {
     <div class="vic-dat">${datos.map(([k, v]) => `<div><b>${v}</b>${k.replace(/^\S+ /, '')}</div>`).join('')}</div>
     <p><b>${CNC.finalDe(estado.conciencia.valor).titulo}.</b> ${CNC.finalDe(estado.conciencia.valor).texto}</p>
     <p><b>Premio:</b> ${FN.PREMIO_VICTORIA.oro} de oro y ${FN.PREMIO_VICTORIA.esquirlas} esquirlas de luna. ${FN.TEXTO_PAZ}</p>
-    ${metasFinal().length ? `<p><b>Y ahora:</b> ${metasFinal().slice(0, 3).map((m) => esc(m.titulo)).join(' · ')}.</p>` : ''}
+    ${cuentasFinal()}
     <div class="fila"><button class="primario" data-test="victoria-seguir">Seguir jugando</button></div></div>`;
   d.querySelector('button')!.addEventListener('click', () => d.remove());
   document.body.appendChild(d); encajarCine(d.querySelector('canvas')!);
+}
+/** v0.99.496 (H509): «Aún te espera…», con su cuenta */
+function cuentasFinal(): string {
+  const L = estado.lugares, l = FN.cuentas({ trozos: L.trozos.length, trozosTotal: LUG.TROZOS, trono: L.trono === 1, clanesCaidos: estado.clanesCaidos.length, clanes: HO.CLANES.length, sagas: SG.IDS_SAGA.filter((id) => estado.sagas.prog[id]?.fin).length, sagasTotal: SG.IDS_SAGA.length });
+  return l.length ? `<div class="vic-falta" data-test="aun-espera"><b>Aún te espera…</b>${l.map((q) => `<span>${esc(q.texto)}<b>${q.n}/${q.de}</b></span>`).join('')}</div>` : '';
 }
 /** H032: qué queda por hacer tras vencer al Rey Saurio */
 const metasFinal = (): FN.Meta[] => FN.metas({ clanes: HO.CLANES.length - estado.clanesCaidos.length, sagas: SG.IDS_SAGA.map((id) => { const s = SGD.SAGAS[id], p = estado.sagas.prog[id]; return { id, titulo: s.titulo, zona: s.zona, como: s.comoEmpieza, estado: !p ? 'nueva' as const : p.fin ? 'fin' as const : 'curso' as const, paso: SG.pasoDe(estado.sagas, id)?.titulo }; }) });
 function finalHtml(): string {
   const fi = estado.final, req = FN.requisitos(fotoFinal());
   let cuerpo: string;
-  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString('es')}. La guerra ha terminado: las hordas que aún llegan son clanes sueltos, restos de su ejército.</p><p>${FN.TEXTO_PAZ}</p>${metasFinal().slice(0, 3).map((m) => `<div class="dato"><b>${esc(m.titulo)}</b><br>${esc(m.texto)}</div>`).join('')}<div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
+  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString('es')}. La guerra ha terminado: las hordas que aún llegan son clanes sueltos, restos de su ejército.</p><p>${FN.TEXTO_PAZ}</p>${cuentasFinal()}${metasFinal().slice(0, 3).map((m) => `<div class="dato"><b>${esc(m.titulo)}</b><br>${esc(m.texto)}</div>`).join('')}<div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
   else if (fi.asedio) cuerpo = `<p>🏰 <b>Asedio en marcha</b> · fase ${fi.asedio.fase + 1} de 3: ${FN.FASES[fi.asedio.fase].nombre}.${fi.asedio.lanzada ? '' : ` Llegan en ${Math.ceil(fi.asedio.espera)} s.`}</p>`;
   else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p>${fi.ultimo ? ((x) => `<p><b>El último asedio se perdió.</b> ${x.causa}</p><ul class="as-consejos">${x.consejos.map((t) => `<li>${t}</li>`).join('')}</ul>`)(FN.explicar(fi.ultimo)) : ''}${respaldoRey() || !DIFI().fin ? '' : '<p><b>Tu Rey no tiene esposa ni hijos: si muere en el asedio, se acaba la partida.</b> Cásate antes.</p>'}<div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
   else cuerpo = req.map((r) => `<div class="dato">${r.hecho ? '✅' : '⬜'} ${r.texto} <small>(${r.prog})</small></div>`).join('') +
@@ -19524,6 +19529,7 @@ function cosasAhora(): CosaAhora[] {
       cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${noEra ? `<small>${noEra} </small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${faltan ? `<small>${E.DEF[edObj!].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
       pie: (pideBoda?.pie ?? '') + (edObj && estado.ciudad && !faltan && !estado.eco.edificios.some((b) => b.tipo === edObj) && !E.motivoNoEdificio(estado.eco, edObj, estado.ciudad.nivel) ? botonEd(edObj) : '') + (obj.id === 'mascara' ? '<button class="mini primario" data-guia="mascara">Ver la Máscara</button>' : '') + (G.sePuedeDejar(g) ? '<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button>' : '') });
   }
+  { const q = l.find((x) => x.id === 'obj'); if (q && edObj && obj && PDI.enObras(edObj, estado.eco.edificios)) { q.titulo = `${E.DEF[edObj].nombre}: en obras`; q.cuerpo = '<p>Ya lo están levantando. Cuando esté, sale lo siguiente.</p>'; } } // v0.99.496 (H009e)
   if (pide && estado.final.victoria) { const m = metasFinal()[0]; if (m) l.push({ id: 'meta', peso: obj ? AH.PESO.hito : AH.PESO.objetivo, ico: `<img src="${IC.urlIcono(m.boton === 'diario' ? 'pergamino' : 'espadas') ?? ''}" alt="">`, titulo: m.titulo, cuerpo: `<p>${esc(m.texto)}</p>`, pie: `<button class="mini primario" data-guia="${m.boton}">${m.boton === 'diario' ? 'Abrir el Diario' : 'Ver las fortalezas'}</button>`, lleva: false }); } // H032
   if (pide) { const h = htmlProximo(); if (h) l.push({ id: 'hito', peso: AH.PESO.hito, ico: `<img src="${IC.urlIcono('estrella') ?? ''}" alt="">`, titulo: 'Lo próximo que se abre', cuerpo: h, pie: '', lleva: false }); }
   return AH.ordenar(l);
@@ -19532,6 +19538,7 @@ let ahoraSel: AH.Elegida | null = null, ahoraAbierta = false, guiaT = 0;
 const pantallaChica = () => innerWidth <= 760 || innerHeight <= 520;
 /** v0.99.495 (H024): peleando, los avisos no recogen el ratón */
 function marcarPelea() {
+  document.body.classList.toggle('en-colocar', !!colocando); // v0.99.496 (H035): colocando, los avisos dejan pasar el clic al mapa
   const pelea = estado.modo === 'rey' && !enInicio && enPeligro(); if (pelea === document.body.classList.contains('en-pelea')) return;
   document.body.classList.toggle('en-pelea', pelea);
   if (pelea && avisosParados) { avisosParados = false; for (const v of $('aviso').children) (v as Toast).contar?.(); }

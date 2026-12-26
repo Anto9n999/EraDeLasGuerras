@@ -24,3 +24,6 @@ describe('lo que se pide se puede hacer', () => {
   });
   it('los pasos que se nombran existen', () => { const ids = new Set([...G.PASOS, ...TU.NUCLEO].map((p) => p.id)); for (const k of Object.keys(PD.EDIFICIO_DE)) expect(ids.has(k), k).toBe(true); });
 });
+describe('v0.99.496 (H009e)', () => { it('un edificio pedido que ya está en obras no se vuelve a pedir', () => {
+  const b = (obra: number, nivel = 1) => ({ tipo: 'cuartel', obra, nivel }); expect(PD.enObras('cuartel', [])).toBe(false); expect(PD.enObras('cuartel', [b(5)])).toBe(true); expect(PD.enObras('cuartel', [b(0)])).toBe(false); expect(PD.enObras('cuartel', [b(5), b(0)])).toBe(false); expect(PD.enObras('cuartel', [b(9, 2)])).toBe(false);
+}); });

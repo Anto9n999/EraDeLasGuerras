@@ -53,6 +53,11 @@ describe('final de la partida', () => {
     expect(F.tick(e, 0, 1, 2)).toBeNull(); expect(F.yaMismo(e)).toBe(true); expect(F.tick(e, 0, 0.1, 2)).toEqual({ t: 'fase', fase: 0 }); F.lanzar(e); expect(F.yaMismo(e)).toBe(false);
     F.tick(e, 0, 1, 2); expect(e.asedio!.fase).toBe(1); expect(e.asedio!.punto).toBeUndefined();
   });
+  it('H509: lo que queda tras la victoria, con su cuenta; con todo hecho no sale nada', () => {
+    const f = { trozos: 0, trozosTotal: 5, trono: false, clanesCaidos: 3, clanes: 10, sagas: 1, sagasTotal: 4 };
+    expect(F.cuentas(f).map((q) => `${q.n}/${q.de}`)).toEqual(['0/5', '3/10', '1/4']); expect(F.cuentas({ ...f, trozos: 5 })[0]).toMatchObject({ n: 0, de: 1 });
+    expect(F.cuentas({ ...f, trozos: 5, trono: true, clanesCaidos: 10, sagas: 4 })).toEqual([]);
+  });
   it('H032: tras vencer hay premio duradero y una meta siguiente, y sin vencer nada cambia', () => {
     const e = F.nuevo(); expect(F.paz(e)).toEqual({ oro: 0, animo: 0, entreHordas: 1 }); e.victoria = 5; expect(F.paz(e).entreHordas).toBeGreaterThan(1);
     const s = (id: string, estado: 'nueva' | 'curso' | 'fin') => ({ id, titulo: id, zona: 'Z', como: 'Ve.', estado });
