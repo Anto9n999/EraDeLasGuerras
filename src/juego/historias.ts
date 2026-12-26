@@ -264,7 +264,7 @@ export const AVISO_ASALTO = 150; // v0.99.495 (H018): 2 min y medio de aviso, es
 const SOLA = 'Tu ciudad se defiende con sus torres, sus murallas y la tropa que dejaste: tú decides si vuelves.';
 /** capítulos que se juegan lejos: conviene dejar guarnición en casa */
 export const lejos = (o: Obj) => ['batalla', 'estancia', 'guarnicion', 'visita', 'capitalReino', 'victorias', 'plazas', 'sometido', 'capitales'].includes(o.t);
-export const DEJA_GUARNICION = `Se juega lejos: las hordas esperan ${TRG.TOPE / 60} min como mucho. Deja tropa y torres en casa.`;
+export const DEJA_GUARNICION = `Se juega lejos: las hordas esperan ${TRG.TOPE / 60} min como mucho. Deja tropa y torres en casa. Un guía te acerca: «Viajar con guía», en Historias.`;
 /** el capítulo activo se juega lejos, o es el asalto en casa que sigue a uno lejano */
 export function capituloLejos(s: Historias, flechaLejos = false): boolean {
   const p = s.activa ? s.prog[s.activa] : undefined, caps = s.activa ? HISTORIAS[s.activa].caps : [], cap = p && !p.fin ? caps[p.cap] : undefined;

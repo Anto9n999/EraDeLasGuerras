@@ -202,7 +202,7 @@ import * as RNM from './juego/renombre'; // v0.99.355: fama por comarca
 import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
 import * as VU from './juego/vuelta';
-import * as TRG from './juego/tregua'; import * as PLE from './juego/pelea'; import * as APU from './juego/apuntar'; import * as FLE from './juego/flechaBorde';
+import * as TRG from './juego/tregua'; import * as VJ from './juego/viajes'; import * as PLE from './juego/pelea'; import * as APU from './juego/apuntar'; import * as FLE from './juego/flechaBorde';
 import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
 import * as NC from './juego/nocturnos';
@@ -460,7 +460,7 @@ const estado = {
   fauna: FM.nuevo(), // v0.99.262: fauna y bestias marinas
   nauf: NF.nuevo(), // v0.99.261: mapas de naufragio
   piratas: PL.nuevo(), // v0.99.260: reputación con los piratas
-  sagas: SG.nuevo(), // v0.99.376: aventuras de la Z2, la Z4 y la Z5
+  viajes: VJ.nuevo(), sagas: SG.nuevo(), // v0.99.376: aventuras de la Z2, la Z4 y la Z5
   calabozo: CZ.nuevo(), // v0.99.253: presos piratas, misiones de secuestro e interrogatorios
   paso: PCF.nuevo(), // v0.99.252: Estrecho de las Olas (Carta de Mareas)
   turnos: nuevoTurnosCol(), // v0.99.176: turnos de las colonias del norte y colonias rebeldes
@@ -671,7 +671,7 @@ function cargar(d: Datos | null) {
     estado.bandas = BND.normalizarBandas(d.bandas);
     estado.turnos = normalizarTurnosCol(d.turnos);
     estado.paso = PCF.normalizar(d.paso);
-    estado.calabozo = CZ.normalizar(d.calabozo); estado.sagas = SG.normalizar(d.sagas);
+    estado.calabozo = CZ.normalizar(d.calabozo); estado.sagas = SG.normalizar(d.sagas); estado.viajes = VJ.normalizar(d.viajes);
     estado.hijos = HJ.normalizar(d.hijos); estado.piratas = PL.normalizar(d.piratas); estado.nauf = NF.normalizar(d.nauf); estado.fauna = FM.normalizar(d.fauna); estado.bajamar = d.bajamar ?? {}; estado.armasMaz = AM.normalizar(d.armasMaz);
     estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
@@ -749,7 +749,7 @@ function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey' || ATQ.seGuarda(u)).map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, favores: estado.favores, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), picadas: M.picadasLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    avisos: colaAv.historia, sagas: estado.sagas, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado, ataque: ataqueActual(), cofres: cofresMapa, dentro: dentroActual() }; // v0.99.355: los territorios no se guardaban
+    avisos: colaAv.historia, sagas: estado.sagas, viajes: estado.viajes, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado, ataque: ataqueActual(), cofres: cofresMapa, dentro: dentroActual() }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -14196,6 +14196,7 @@ function actualizarCombate(dt: number) {
         else if (regencia) avisar(`👑 El Rey ha caído. La sangre de ${hered!.nombre} salva la dinastía: ${nuevo} toma la corona en su nombre.`, 'mal');
         else avisar(`👑 El Rey ha caído en combate. Su hijo, ${nuevo}${hered || madre ? `, hijo de ${hered?.madreNombre ?? madre!.nombre}` : ''}, toma la corona.`, 'mal'); // v0.99.238: renaces como tu hijo
         JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo.split(" de ")[0]}!`, '#ffe070', true); }
+      { const l = destinosViaje().find((q) => q.clave !== 'casa' && VJ.conocido(estado.viajes, q.clave) && (q.clave.startsWith('s:') || q.clave.startsWith('h:'))); estado.viajes.espera = 0; if (l) avisar(`Tu tropa sigue allí. Un guía te lleva de vuelta: Imperios, «Historias», «Viajar con guía».`); } // v0.99.499 (H057)
       aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117
       { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
         const hr = HR.alMorirRey(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000);
@@ -15822,6 +15823,60 @@ function tickTregua(dt: number) {
   if (treguaAhora.aviso) avisar(treguaAhora.aviso, TRG.queda(t) <= TRG.AVISO_FIN ? 'mal' : 'bien');
   else if (treguaAhora.quieto && !antes.quieto) avisar('El Rey lleva un rato quieto: la tregua se para hasta que se mueva.', 'mal');
 }
+// ---------------- v0.99.499: viajar con guía (viajes.ts) ----------------
+/** a dónde se puede ir ahora: casa, el capítulo, la aventura, la Llama, los reinos con historia sin descubrir, tus colonias y donde ya has estado */
+function destinosViaje(): (VJ.Lugar & { r: number; ed?: 1 })[] {
+  const c = estado.ciudad; if (!c) return []; const k = estado.emerg.his, l: (VJ.Lugar & { r: number; ed?: 1 })[] = [{ clave: 'casa', nombre: `Volver a ${c.nombre}`, x: c.x, y: c.y, r: c.radio }], enCasa = (q: { x: number; y: number }) => Math.hypot(q.x - c.x, q.y - c.y) < VJ.LEJOS;
+  const fl = k.activa ? lugarFlecha() : null; if (fl && !enCasa(fl)) l.push({ clave: 'h:' + HIS.HISTORIAS[k.activa!].imperio, nombre: HIS.HISTORIAS[k.activa!].titulo, x: fl.x, y: fl.y, r: 30 });
+  for (const id of SG.IDS_SAGA) { const p = estado.sagas.prog[id], s = p && !p.fin && !sagaCumplida(id) ? p.sitio : null; if (s && !enCasa(s) && !MAR.navegable(M.tipoEn(s.x, s.y))) l.push({ clave: `s:${id}:${Math.round(s.x / 200)},${Math.round(s.y / 200)}`, nombre: SGD.SAGAS[id].titulo, x: s.x, y: s.y, r: s.r + 30 }); }
+  const ll = lugarLlama(); if (ll) l.push({ clave: 'llama', nombre: 'El Claro de las Llamas', x: ll.x, y: ll.y, r: 10 });
+  for (const id of HIS.IDS) { const im = HIS.HISTORIAS[id].imperio; if (k.ofrecidas.includes(id) || !conocidoImpH(im) || l.some((q) => q.clave === 'h:' + im)) continue; const q = lugarHistoria(im, 'capital'); if (!enCasa(q)) l.push({ clave: 'h:' + im, nombre: nombreImpH(im), x: q.x, y: q.y, r: 30 }); }
+  for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0) l.push({ clave: 'c:' + b.id, nombre: 'Tu colonia', x: b.x + 1, y: b.y + 1, r: 4, ed: 1 });
+  for (const s of estado.viajes.sitios) if (!l.some((q) => q.clave === s.clave)) l.push({ ...s, r: 6 });
+  return l;
+}
+const precioViaje = (l: VJ.Lugar & { ed?: 1 }) => VJ.coste(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y), !!l.ed || VJ.conocido(estado.viajes, l.clave), l.clave === 'casa');
+const motivoNoViajar = (l: VJ.Lugar, precio: number) => { const r = estado.rey, m = estado.mil; return VJ.motivoNo(estado.viajes, l, precio, { x: r.x, y: r.y, ySup: M.Y_SUP, oro: estado.eco.rec.oro, muerto: m.rey.muerto > 0, navegando: !!m.navegando, pelea: enPeligro() || m.unidades.some((u) => u.vida > 0 && !u.dormido && C.hostiles('rey', u) && Math.hypot(u.x - r.x, u.y - r.y) < 25), atacan: hordaActiva || !!estado.final.asedio, anunciada: TRG.anunciada(m.horda), dentro: enCueva || MZV.dentro() || !!infil }); };
+function botonViaje(l: VJ.Lugar & { r: number; ed?: 1 }, nombre = false) {
+  const p = precioViaje(l), no = motivoNoViajar(l, p), d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y)); if (d < VJ.LEJOS) return '';
+  return `<button class="mini ${no ? '' : 'primario'}" data-viaje="${esc(l.clave)}" data-test="viaje" ${no ? `disabled title="${esc(no)}"` : ''}>${nombre ? esc(l.nombre) : 'Viajar con guía'} ${no === VJ.SIN_GUIA ? '<small>(la primera vez, por tu pie)</small>' : p ? costeHtml({ oro: p }) : '(gratis)'}</button>`;
+}
+/** en la tarjeta del capítulo o de la aventura */
+const viajeA = (pre: string) => { const l = destinosViaje().find((q) => q.clave.startsWith(pre)); return l ? botonViaje(l) : ''; };
+function seccionViajar(): string {
+  const l = destinosViaje().filter((q) => Math.hypot(q.x - estado.rey.x, q.y - estado.rey.y) >= VJ.LEJOS); if (!l.length) return '';
+  const no = motivoNoViajar(l[0], 0);
+  return `<h3>Viajar con guía</h3><p class="nota">Un guía os deja cerca al Rey y a la tropa que tenga al lado. A donde ya has estado cuesta la mitad y volver a casa es gratis. No sale nadie con enemigos cerca ni con una horda en camino.${no ? ` <b>${esc(no)}</b>` : ''}</p><div class="contr">${l.map((q) => botonViaje(q, true)).join('')}</div>`;
+}
+/** un sitio pisable alrededor desde el que se llega andando a ese lugar (nada de dejar al Rey en lo alto de un peñasco) */
+function llegadaViaje(l: { x: number; y: number; r: number }): { x: number; y: number } | null {
+  const seco = (x: number, y: number) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)); let regular: { x: number; y: number } | null = null; const base = Math.atan2(estado.rey.y - l.y, estado.rey.x - l.x);
+  for (let k = 0; k < 48; k++) {
+    const a = base + (k % 16) * 0.3927 * (k % 2 ? 1 : -1), rr = l.r + 6 + Math.floor(k / 16) * 6, x = Math.floor(l.x + Math.cos(a) * rr) + 0.5, y = Math.floor(l.y + Math.sin(a) * rr) + 0.5; if (!seco(x, y)) continue;
+    const vis = new Set<number>([Math.floor(x) * 1e6 + Math.floor(y)]), cola: [number, number][] = [[x, y]], cerca = Math.max(8, l.r * 0.6);
+    for (let i = 0; i < cola.length && i < 5000; i++) { const [qx, qy] = cola[i]; if (Math.hypot(qx - l.x, qy - l.y) < cerca) return { x, y }; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy, q = Math.floor(nx) * 1e6 + Math.floor(ny); if (Math.hypot(nx - l.x, ny - l.y) > rr + 20 || vis.has(q) || !seco(nx, ny)) continue; vis.add(q); cola.push([nx, ny]); } }
+    if (!regular && cola.length > 300) regular = { x, y };
+  }
+  return regular;
+}
+function viajarConGuia(clave: string) {
+  const l = destinosViaje().find((q) => q.clave === clave); if (!l) return; const p = precioViaje(l), no = motivoNoViajar(l, p); if (no) return avisar(no, 'mal');
+  const c = estado.ciudad!, fin = clave === 'casa' ? frenteCastillo(c, 2.6) : llegadaViaje(l); if (!fin) return avisar('El guía no encuentra camino hasta allí.', 'mal');
+  estado.eco.rec.oro -= p; const r = estado.rey, van = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 14);
+  van.forEach((u, i) => { for (let k = 0; k < 40; k++) { const j = i + k, x = fin.x + ((j % 6) - 2.5) * 0.9, y = fin.y + 1.5 + Math.floor(j / 6) * 0.9; if (k === 39) { u.x = fin.x; u.y = fin.y; } else if (transitable(x, y) && !MAR.navegable(M.tipoEn(x, y))) { u.x = x; u.y = y; break; } } });
+  r.x = fin.x; r.y = fin.y; estado.viajes.espera = VJ.DESCANSO; if (clave !== 'casa' && !l.ed) VJ.anotar(estado.viajes, { clave, nombre: l.nombre, x: l.x, y: l.y }); irAlRey(); $('dlg-imperios').hidden = $('dlg-diario').hidden = true; firmaImperios = ''; firmaDiario = ''; A.sonar('objetivo', 0.5);
+  avisar(`${clave === 'casa' ? 'De vuelta en casa' : `El guía os deja cerca: ${l.nombre}`}${van.length ? `, con ${van.length} de tropa` : ''}.`, 'bien'); guardar();
+}
+document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-viaje]'); if (b) viajarConGuia(b.dataset.viaje!); });
+let viajesT = 0;
+function tickViajes(dt: number) {
+  const v = estado.viajes; v.espera = Math.max(0, v.espera - dt); if ((viajesT -= dt) > 0 || !estado.ciudad || estado.mil.rey.muerto > 0 || enCueva || MZV.dentro()) return; viajesT = 2;
+  const r = estado.rey; v.zonas[VJ.zona(r.x, r.y, M.Y_SUP)] = 1; for (const b of estado.eco.edificios) if (b.tipo === 'colonia') v.zonas[VJ.zona(b.x, b.y, M.Y_SUP)] = 1;
+  for (const [id, z] of [['hielo', 'norte'], ['topo', 'cuevas'], ['mar', 'poniente']] as const) if (estado.sagas.prog[id]) v.zonas[z] = 1; // quien ya tiene la aventura, ya ha estado allí
+  for (const id of HIS.IDS) { const im = HIS.HISTORIAS[id].imperio, q = conocidoImpH(im) ? lugarHistoria(im, 'capital') : null; if (q && Math.hypot(q.x - r.x, q.y - r.y) < 30 + VJ.CERCA) VJ.anotar(v, { clave: 'h:' + im, nombre: nombreImpH(im), x: q.x, y: q.y }); }
+  if (estado.mil.navegando) return; const isla = r.x < 0 ? M.islas().find((q) => PL.esPuertoLibre(q) && Math.hypot(q.x - r.x, q.y - r.y) < Math.max(q.rx, q.ry) + 10) : null; if (isla) VJ.anotar(v, { clave: 'p:' + Math.round(isla.x), nombre: PL.nombrePuerto(isla), x: r.x, y: r.y });
+  for (const l of destinosViaje()) if (l.clave !== 'casa' && !l.ed && Math.hypot(l.x - r.x, l.y - r.y) < l.r + VJ.CERCA) VJ.anotar(v, { clave: l.clave, nombre: l.nombre, x: l.x, y: l.y });
+}
 const textoTregua = () => HIS.reloj(TRG.queda(estado.emerg.his.tregua ?? TRG.nueva()));
 function ctxHistoria(): HIS.Ctx {
   const eco = estado.eco;
@@ -16484,11 +16539,11 @@ function panelHistorias() {
       : cap.obj.t === 'rel' ? (temploActivo() ? `<div class="nota">🕯 Una ofrenda en el templo de ${esc(temploActivo()!.nombre)} ayuda: relación +${HIS.OFRENDA_REL} y hasta +3 más (una vez por capítulo). Ve con el Rey y entra (E).${temploCercaRey() ? ' <button class="mini" data-his="templo">🕯 Entrar en el templo</button>' : ''}</div>` : HIS.puedeOfrenda(k) ? '' : '<div class="nota">🕯 Ya hiciste la ofrenda de este capítulo.</div>') : '';
     const aviso = cap.obj.t === 'asalto' ? `<div class="nota">Atacan esté donde esté el Rey, salvo si vuelve de un capítulo lejano: entonces esperan a que llegue, mientras dure la tregua. La ciudad se defiende con sus torres, sus murallas y la tropa que dejaste. Si la saquean, se repite solo este capítulo.</div>` : cap.obj.t === 'batalla' ? `<div class="nota" style="color:var(--mal)">💀 Si te saquean la ciudad o cae el Rey en este capítulo, la historia empieza de nuevo desde el capítulo 1${HIS.reinicios(p) ? ` (derrotas: ${HIS.reinicios(p)})` : ''}.</div>`
       : c.rel(act.imperio) < -20 ? '<div class="nota" style="color:var(--mal)">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
-    const guar = HIS.lejos(cap.obj) ? `<div class="nota" data-test="deja-guarnicion"><b>${HIS.DEJA_GUARNICION}</b></div>` : '';
-    cuerpo = `<div class="carta"><div class="gente-fila"><span class="cas-h cara g">${retratoDama(act.id, 128)}</span><div><b>${esc(act.titulo)}</b> <small>${HIS.NOMBRE_DINAMICA[act.dinamica]}</small>${PMN.barra(p.cap / act.caps.length, 'oro', `Capítulo ${p.cap + 1} de ${act.caps.length}`)}<p>${esc(cap.titulo)}</p></div></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${guar}${aviso}${diarioHistoria(act.id, p)}</div>`;
+    const guar = HIS.lejos(cap.obj) ? `<div class="nota" data-test="deja-guarnicion"><b>${HIS.DEJA_GUARNICION}</b></div>` : ''; const guia = viajeA('h:' + act.imperio);
+    cuerpo = `<div class="carta"><div class="gente-fila"><span class="cas-h cara g">${retratoDama(act.id, 128)}</span><div><b>${esc(act.titulo)}</b> <small>${HIS.NOMBRE_DINAMICA[act.dinamica]}</small>${PMN.barra(p.cap / act.caps.length, 'oro', `Capítulo ${p.cap + 1} de ${act.caps.length}`)}<p>${esc(cap.titulo)}</p></div></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${guia ? `<div class="fila">${guia}</div>` : ''}${lejos}${guar}${aviso}${diarioHistoria(act.id, p)}</div>`;
   }
   // v0.99.499 (H046): las aventuras también se ven aquí, con su nombre y el botón de seguir; enteras, en el Diario
-  const aventuras = SG.IDS_SAGA.filter((id) => estado.sagas.prog[id] && !estado.sagas.prog[id]!.fin).map((id) => { const p = estado.sagas.prog[id]!, ps = SG.pasoDe(estado.sagas, id)!, si = estado.sagas.seguida === id; return `<div class="dato"><b>${esc(SGD.SAGAS[id].titulo)}</b> <small>capítulo ${p.paso + 1} de ${SGD.SAGAS[id].pasos.length}: ${esc(ps.titulo)}</small><br><small>${esc(SG.queHacer(id, ps, p))}</small> <button class="mini ${si ? '' : 'primario'}" data-saga="seguir:${id}">${si ? 'Dejar de seguir' : 'Seguir (flecha azul)'}</button></div>`; }).join('');
+  const aventuras = SG.IDS_SAGA.filter((id) => estado.sagas.prog[id] && !estado.sagas.prog[id]!.fin).map((id) => { const p = estado.sagas.prog[id]!, ps = SG.pasoDe(estado.sagas, id)!, si = estado.sagas.seguida === id; return `<div class="dato"><b>${esc(SGD.SAGAS[id].titulo)}</b> <small>capítulo ${p.paso + 1} de ${SGD.SAGAS[id].pasos.length}: ${esc(ps.titulo)}</small><br><small>${esc(SG.queHacer(id, ps, p))}</small> <button class="mini ${si ? '' : 'primario'}" data-saga="seguir:${id}">${si ? 'Dejar de seguir' : 'Seguir (flecha azul)'}</button> ${viajeA('s:' + id)}</div>`; }).join('');
   const lista = conResto('historias', HIS.IDS.map((id): [boolean, string] => {
     const h = HIS.HISTORIAS[id], p = k.prog[id], imp = { nombre: nombreImpH(h.imperio) };
     if (!conocidoImpH(h.imperio)) return [true, ''];
@@ -16507,7 +16562,7 @@ function panelHistorias() {
     return filaEsposa(retratoDama(id, 128), h.dama.nombre, h.dama.titulo, reina, HIS.textoBono(b), `data-his="reina:${id}"`);
   }).join('');
   const hechas = HIS.IDS.filter((i) => k.prog[i]?.fin).length, resumenMapa = `${PMN.medidores([{ ico: IC.urlIcono('mapa') ?? '', nombre: 'Historias descubiertas', valor: `${k.ofrecidas.length}/${HIS.IDS.length}`, v: k.ofrecidas.length / HIS.IDS.length, tono: 'oro' }, { ico: IC.urlIcono('libro') ?? '', nombre: 'Terminadas', valor: `${hechas}/${HIS.IDS.length}`, v: hechas / HIS.IDS.length, tono: 'bien' }, { ico: IC.urlIcono('corazon') ?? '', nombre: 'Esposas', valor: String(k.esposas.length + co.esposas.length), nota: 'La Reina da su bono entero; las demás, un tercio' }])}<p class="nota">${k.ofrecidas.length < HIS.IDS.length ? (ocultas ? ` ${ocultas > 1 ? `${ocultas} son` : 'Una es'} de reinos que aún no has encontrado.` : ' Las que faltan salen abajo con su rumbo.') : ' ¡Las has descubierto todas!'}</p>`;
-  return { boda: esposas + panelCorte(), historias: `${cuerpo ? '<h3>Tu historia en curso</h3>' + cuerpo : ''}${aventuras ? `<h3>Aventuras</h3>${aventuras}` : ''}<h3>Historias de los reinos</h3>${resumenMapa}<p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${lista}` };
+  return { boda: esposas + panelCorte(), historias: `${cuerpo ? '<h3>Tu historia en curso</h3>' + cuerpo : ''}${aventuras ? `<h3>Aventuras</h3>${aventuras}` : ''}${seccionViajar()}<h3>Historias de los reinos</h3>${resumenMapa}<p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${lista}` };
 }
 // ---------------- v0.99.136: TU HARÉN ----------------
 let firmaHarem = '', relojHarem = 0, relojGente = 0;
@@ -18789,7 +18844,7 @@ function seccionSagas(): string {
     const hechos = SG.recorrido(e, id), d = p.sitio ? Math.round(Math.hypot(p.sitio.x - estado.rey.x, p.sitio.y - estado.rey.y)) : 0;
     h += `<div class="sg ${e.seguida === id ? 'seguida' : ''}">${foto}<div><b>${esc(s.titulo)}</b><span class="cine-pts" title="Capítulo ${Math.min(p.paso + 1, s.pasos.length)} de ${s.pasos.length}">${s.pasos.map((_, i) => `<i class="${i < p.paso || p.fin ? 'si' : i === p.paso ? 'ya' : ''}"></i>`).join('')}</span>`;
     if (ps) h += `<p><b>${esc(ps.titulo)}.</b> ${esc(ps.diario)}</p><p class="nota">${esc(sagaCumplida(id) ? 'Hecho: la historia sigue en cuanto haya calma.' : SG.queHacer(id, ps, p))}${p.sitio ? ` Está ${rumboA(p.sitio.x, p.sitio.y)}.` : ''}${e.seguida === id && capLejosAhora && estado.ciudad ? ` Mientras la sigas y estés lejos de casa, las hordas esperan (quedan ${textoTregua()} de tregua hasta el próximo capítulo).` : ''}</p>
-      <button class="mini ${e.seguida === id ? '' : 'primario'}" data-saga="seguir:${id}">${e.seguida === id ? 'Dejar de seguir' : 'Seguir (flecha azul)'}</button>${id === 'hielo' && p.paso > 0 && p.sitio && d > 300 && trineoPuede() ? ' <button class="mini primario" data-saga="trineo">Ir en el trineo de Ilse (tú solo)</button>' : ''}`;
+      <button class="mini ${e.seguida === id ? '' : 'primario'}" data-saga="seguir:${id}">${e.seguida === id ? 'Dejar de seguir' : 'Seguir (flecha azul)'}</button>${id === 'hielo' && p.paso > 0 && p.sitio && d > 300 && trineoPuede() ? ' <button class="mini primario" data-saga="trineo">Ir en el trineo de Ilse (tú solo)</button>' : ''} ${viajeA('s:' + id)}`;
     else h += `<p>${esc(SG.epilogo(e, id))}</p><p class="nota">${esc(s.recompensa)}</p>${id === 'mar' ? botonGaviota() : ''}`;
     if (hechos.length) h += `<details><summary class="nota">Capítulos vividos (${hechos.length})</summary><div class="nota">${hechos.map(esc).join(' · ')}</div></details>`;
     h += '</div></div>';
@@ -21123,7 +21178,7 @@ function vidaSocial(dt: number) {
     { // v0.99.116: modos historia y esposas del Rey
       if (estado.ciudad && !enInicio) {
         const k = estado.emerg.his;
-        tickTregua(paso); aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
+        tickTregua(paso); tickViajes(paso); aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
         tickAsaltoHistoria(); // v0.99.119
         tickRival(paso); tickEscenas(); // v0.99.369
         { // v0.99.122: esposas de la corte
