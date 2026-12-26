@@ -6531,7 +6531,7 @@ const REMATE = 3, golpesRemate = new Map<number, number>();
 function rematarBestias(ang: number, g: import("./juego/armasGuerra").Golpe, antes: Map<number, Antes>): number {
   const r = estado.rey, vx = Math.cos(ang), vy = Math.sin(ang), l = estado.mil.unidades.filter((u) => u.bando === 'salvaje' && u.agotada! > 0 && u.vida > 0 && (antes.get(u.id)?.vida ?? 0) <= u.vida + 0.01).map((u) => ({ u, dx: u.x - r.x, dy: u.y - 0.3 - r.y })).filter(({ dx, dy }) => { const d = Math.hypot(dx, dy); return d < g.alcance + 0.4 && (d < 0.6 || (dx * vx + dy * vy) / d > 0.5); }).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
   const q = l[0]; if (!q || estado.mil.captura?.id === q.u.id) return 0; const u = q.u, n = (golpesRemate.get(u.id) ?? 0) + 1; golpesRemate.set(u.id, n); JG.estallido(u.x, u.y - 0.4, 7, JG.COLOR.sangre, 4, { vida: 0.4, t: 0.15 });
-  if (n < REMATE) { JG.flotar(u.x, u.y - 1.6, `Rematar ${n}/${REMATE}${B.rotuloAgotada(...puedeCapturar(u)).startsWith('E') ? ' · E: capturar' : ''}`, '#ffe680'); return 1; }
+  if (n < REMATE) { JG.flotar(u.x, u.y - 1.6, `Rematar ${n}/${REMATE}${B.rotuloAgotada(...puedeCapturar(u)).startsWith('E') ? (TACTIL ? ' · o captúrala' : ' · E: capturar') : ''}`, '#ffe680'); return 1; }
   golpesRemate.delete(u.id); u.vida = 0; u.agotada = 0; const mx = C.vidaMax(u), k = 1 + (u.rareza ?? 0), com = Math.round(10 + mx * 0.25) * k, oro = Math.round(mx * 0.08) * k;
   if (estado.ciudad) { const cap = E.capacidad(estado.eco, estado.ciudad), v = estado.eco.rec.comida; estado.eco.rec.comida = Math.max(v, Math.min(cap, v + com)); estado.eco.rec.oro += oro; }
   JG.flotar(u.x, u.y - 1.6, `+${com} comida${oro ? ` · +${oro} oro` : ''}`, '#8aff9a', true); JG.estallido(u.x, u.y - 0.4, 14, [...JG.COLOR.polvo, ...JG.COLOR.sangre], 4, { g: 5, vida: 0.6, t: 0.18 }); FX.muere(u); A.sonar('botin'); encargo('cazar'); famaS('bestias', 20); return 1;
@@ -12470,7 +12470,7 @@ function rotuloCiudad(c: Ciudad) {
   rotulo(t, x, y, 15, '#fff3c4');
 }
 function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
-  if (enCapa) return;
+  if (enCapa) return; if (TACTIL) t = t.replace(/^E: (.)/, (_, l: string) => l.toUpperCase()); // v0.99.502 (H077): en el móvil no hay tecla E
   if (celda) { const q = celda, dx = (x - q.ax) / q.f, dy = (y - q.ay) / q.f; encima3D.push(() => { const [X, Y] = aPantalla(cam, q.x, q.y), e = esc3(); rotulo(t, X + dx * e, Y + dy * e, tam, color, cursiva); }); return; } // VISTA 3D: los letreros, nítidos y por encima
   const im = letrero(t, tam, color, cursiva), w = im.width; if (x > 0 && x < ctx.canvas.width) { const m = Math.min(ctx.canvas.width / 2, w / 2); x = Math.max(m, Math.min(ctx.canvas.width - m, x)); } // lo que se ve no se corta por el borde
   ctx.drawImage(im, Math.round(x - w / 2), Math.round(y - im.height / 2));
