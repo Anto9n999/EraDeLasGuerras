@@ -15,3 +15,5 @@ export const DEJA = 0.65;
 export const dejaDe = (oleada: number) => (oleada <= 2 ? 0.85 : oleada <= 5 ? 0.75 : DEJA);
 /** `queda`: fracción que quedaba tras los saqueos anteriores de esta horda. Devuelve por cuánto se multiplica ahora lo guardado y lo que queda. */
 export function saquear(queda: number, frac: number, deja = DEJA) { const q = Math.max(deja, queda * (1 - frac)); return { mult: q / queda, queda: q }; }
+/** v0.99.500: las invasiones de temporada (+2, en minuto y medio) no caen sobre quien solo ha visto una horda: la segunda llegaba 4 min después de la primera y arrasaba 8 lanceros. */
+export const hayInvasion = (oleadas: number) => oleadas >= 2;

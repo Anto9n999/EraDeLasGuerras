@@ -1113,7 +1113,7 @@ function ambienteNpc(x: number, y: number) {
 /** v0.26b: al cambiar de estación llega una invasión (horda más grande, pronto). */
 function invasionDeTemporada(est: CL.Estacion) {
   if (!estado.ciudad || !RTM.activa(estado.eco, 'hordas')) return; // v0.99.438: no antes de que empiecen las hordas
-  const h = estado.mil.horda;
+  const h = estado.mil.horda; if (!FHO.hayInvasion(h.oleada)) return;
   h.proxima = Math.min(h.proxima, 90);
   h.extra = (h.extra ?? 0) + 2;
   avisar(`⚔ ¡Invasión de ${CL.NOMBRE_ESTACION[est].toLowerCase()}! Una horda más grande de lo normal llega en minuto y medio.`, 'mal');
@@ -5585,7 +5585,7 @@ function moverCiudadanos(dt: number) {
   trabajoT += dt;
   if (trabajoT > 0.8 && estado.ciudad) {
     trabajoT = 0;
-    const b = E.buscarTrabajo(estado.eco, E.tasas(estado.eco, estado.ciudad)) ?? E.pasarTrabajador(estado.eco, E.capacidad(estado.eco, estado.ciudad)); // v0.99.500: el almacén lleno cede gente
+    const ts = E.tasas(estado.eco, estado.ciudad), b = E.buscarTrabajo(estado.eco, ts) ?? E.pasarTrabajador(estado.eco, E.capacidad(estado.eco, estado.ciudad), ts.comida); // v0.99.500: el almacén lleno cede gente
     if (b && visto(b.x, b.y)) JG.flotar(b.x + 1, b.y - 0.5, '👷 +1', '#d8ffc0');
   }
   recadoT += dt;
@@ -9274,7 +9274,8 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'z4': { const sb = el.dataset.v as Z4.Saber, no = Z4.motivoConstruir(estado.z4, sb, hayPuerto()); if (no) { avisar(no, 'mal'); break; } // v0.99.149
       if (!E.pagar(eco, Z4.COSTE_CONSTRUIR[sb] as never)) { avisar('Te faltan recursos.', 'mal'); break; }
       estado.z4.hecho[sb] = true; A.sonar('victoria'); avisar(sb === 'rompehielos' ? '🧊 ¡Tu Puerto bota el ROMPEHIELOS! Ya puedes navegar por la banquisa del norte hacia el continente helado.' : '🧥 ¡Armaduras climatizadas para todo tu ejército! El frío de la Z4 ya no os hace daño.', 'bien'); firmaPanel = ''; guardar(); break; }
-    case 'trab+': case 'trab-': { if (b) { E.asignar(eco, b.id, el.dataset.acc === 'trab+' ? 1 : -1); b.tope = el.dataset.acc === 'trab+' && (b.asig ?? 0) >= E.puestos(b) ? undefined : b.asig; } break; } // v0.99: lo puesto a mano es el tope del reparto automático
+    case 'trab+': case 'trab-': { if (b) { E.asignar(eco, b.id, el.dataset.acc === 'trab+' ? 1 : -1); b.tope = el.dataset.acc === 'trab+' && (b.asig ?? 0) >= E.puestos(b) ? 99 : b.asig; } break; } // v0.99.500: llenarlo a mano también cuenta como puesto a mano: el almacén lleno no le quita gente
+    // v0.99: lo puesto a mano es el tope del reparto automático
     case 'prio': { const p = +el.dataset.p!; if (b) b.prioridad = p === OB.PRIO_NORMAL ? undefined : p; else if (c.mejora) c.mejora.prioridad = p === OB.PRIO_NORMAL ? undefined : p; break; } // v0.70
     case 'loco': { const t = (eco.tren = FC.normalizar(eco.tren)), l = FC.LOCOS.find((x) => x.id === el.dataset.v); if (!l) break; // v0.99.57
       if (!t.locos!.includes(l.id)) { if (!E.pagar(eco, l.coste)) { avisar('Te faltan recursos para esa locomotora.', 'mal'); break; } t.locos!.push(l.id); avisar(`🚂 Has comprado la locomotora ${l.nombre}.`, 'bien'); }
