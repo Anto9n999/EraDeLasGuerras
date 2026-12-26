@@ -13,8 +13,8 @@ export function sucesor(consortes: readonly { luto: number }[], hijos: EstadoHij
   return { hijo: otro, regencia: !!otro };
 }
 /** v0.99.500 (H064): «Lo mató un estegosaurio, al este de la ciudad». */
-export function causaMuerte(por: { que: string; quien?: string; hembra?: boolean } | undefined, dx: number, dy: number): string {
-  const d = Math.hypot(dx, dy), donde = d < 14 ? 'en su propia ciudad' : `${['al este', 'al sureste', 'al sur', 'al suroeste', 'al oeste', 'al noroeste', 'al norte', 'al noreste'][((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8]} de la ciudad${d > 200 ? ', muy lejos' : ''}`;
+export function causaMuerte(por: { que: string; quien?: string; hembra?: boolean } | undefined, dx: number, dy: number, lugar = ''): string {
+  const d = Math.hypot(dx, dy), donde = lugar || (d < 14 ? 'en su propia ciudad' : `${['al este', 'al sureste', 'al sur', 'al suroeste', 'al oeste', 'al noroeste', 'al norte', 'al noreste'][((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8]} de la ciudad${d > 200 ? ', muy lejos' : ''}`); // lugar: bajo tierra o en una mazmorra no hay rumbo que valga
   return por ? `Lo mató ${por.quien ? `${por.hembra ? 'una' : 'un'} ${por.que.toLowerCase()}` : por.que}, ${donde}.` : `Cayó ${donde}.`;
 }
 /** Quién hereda, dicho con lo que hay de verdad: sin hijos nacidos, un hermano del Rey; nunca un hijo que no existe. */

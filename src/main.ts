@@ -14176,7 +14176,7 @@ function actualizarCombate(dt: number) {
         if (b) { estado.emerg.incendios.push({ ed: b.id, f: 30 }); avisar(`🔥 ¡Han prendido fuego ${PT.conA(b.tipo)}!`, 'mal'); }
       }
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
-      const causa = SV.causaMuerte(estado.mil.rey.por, c ? estado.rey.x - c.x : 0, c ? estado.rey.y - c.y : 0); estado.mil.rey.por = undefined; // H064: de qué y dónde (antes de llevarlo a casa)
+      const causa = SV.causaMuerte(estado.mil.rey.por, c ? estado.rey.x - c.x : 0, c ? estado.rey.y - c.y : 0, MZV.dentro() ? 'en una mazmorra' : M.enMaz(estado.rey.x, estado.rey.y) ? 'lejos de su ciudad' : M.enSubt(estado.rey.x, estado.rey.y) && !(c && M.enSubt(c.x, c.y)) ? 'en el subsuelo' : ''); estado.mil.rey.por = undefined; // H064: de qué y dónde (antes de llevarlo a casa)
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const cons = HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000), final = SV.alMorir(respaldoRey(), DIFI().fin, enTutorial());
       if (final === 'recupera') { // en el tutorial y en Tranquilo no se pierde la partida
