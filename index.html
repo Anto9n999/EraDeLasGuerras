@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <!-- móviles pequeños tumbados (740x360, 667x375): se dibuja a 780 de ancho y el navegador lo ajusta; por debajo se mezclaban las reglas de vertical y de tumbado y la barra tapaba los mandos del Rey -->
+  <script>(function () { var v = document.querySelector('meta[name=viewport]'), n = v.content, t = matchMedia('(orientation: landscape)'); function p() { var c = t.matches && Math.max(screen.width, screen.height) < 780 ? 'width=780, user-scalable=no, viewport-fit=cover' : n; if (v.content !== c) v.content = c; } p(); if (t.addEventListener) t.addEventListener('change', p); addEventListener('resize', p); })();</script>
+  <meta name="theme-color" content="#f6f1e4" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Era de las Guerras</title>
+  <script type="module" crossorigin src="./assets/index-BDfCKQ9U.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/relieve-ugxXLOZk.js">
+  <link rel="modulepreload" crossorigin href="./assets/interiorCastillo-C5fDLWjM.js">
+  <link rel="modulepreload" crossorigin href="./assets/escala-DNkwj0un.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-BwM9Z6_t.css">
+</head>
+<body class="en-inicio cargando">
+  <!-- pantalla de carga (src/cargando.ts): aquí y con su estilo, para que salga antes que nada -->
+  <style>#cargando{z-index:200;color:#33281a;text-align:center;background:#f6f1e4;place-content:center;justify-items:center;gap:14px;font:400 16px/1.4 Atkinson Hyperlegible,Segoe UI,system-ui,sans-serif;transition:opacity .35s;display:grid;position:fixed;inset:0}#cargando[hidden]{display:none}#cargando.fuera{opacity:0;pointer-events:none}#cargando h1{color:#8a3a1e;margin:0;font:600 clamp(30px,4vw,46px)/1 "Jersey 20",ui-monospace,monospace}#cargando svg{width:106px;height:70px;overflow:visible}#cargando svg g g{will-change:transform;animation:5s linear infinite cg-gira}#cargando svg .b g{animation:3.5s linear infinite reverse cg-gira}@keyframes cg-gira{to{transform:rotate(360deg)}}#cargando .cg-b{box-sizing:border-box;background:#2a1810;border:4px solid #1c110b;width:min(340px,78vw);height:16px;overflow:hidden}#cg-barra{transform-origin:0 0;background:linear-gradient(#f0cc68 40%,#c8861a 40%);height:100%;transition:transform .3s;transform:scaleX(.02)}#cargando p{margin:0}#cg-consejo{color:#75654c;max-width:min(440px,84vw);min-height:44px;margin-top:4px!important}#cargando{box-sizing:border-box;image-rendering:pixelated;background:#2a1810 url(arte/esc_portada.webp) top/1280px 720px no-repeat;place-content:end center;padding-bottom:5vh}@media (width>=1700px){#cargando{background-size:1920px 1080px}}@media (width>=2300px){#cargando{background-size:2560px 1440px}}@media (width<=900px){#cargando{background-size:640px 360px}}@media (width<=600px){#cargando{background-position:40% 0;background-size:1280px 720px}}@media (height<=520px){#cargando svg{display:none}#cargando .cg-placa{gap:6px;padding:10px 26px 4px}}#cargando .cg-placa{background:#f3e6c4;justify-items:center;gap:6px;padding:14px 30px 8px;display:grid;box-shadow:0 0 0 4px #1c110b,0 0 0 10px #7a5230,0 0 0 14px #1c110b,0 22px #0005}</style>
+  <div id="cargando" role="status" aria-live="polite"><div class="cg-placa">
+    <h1>Era de las Guerras</h1>
+    <svg viewBox="-52 -52 158 104" aria-hidden="true"><g><g fill="#8a3a1e"><path fill-rule="evenodd" d="M34.9 1.3L39.9 1.5L41.8 2.0L43.7 2.9L45.6 4.0L47.4 5.4L46.0 12.8L43.8 13.4L41.6 13.7L39.5 13.8L37.6 13.5L32.9 11.8L27.5 21.6L31.4 24.7L32.7 26.2L33.7 28.0L34.5 30.0L35.2 32.2L29.7 37.4L27.6 36.5L25.6 35.6L23.9 34.4L22.4 33.0L19.6 28.9L9.5 33.6L10.9 38.4L11.0 40.4L10.8 42.5L10.3 44.6L9.5 46.7L2.1 47.7L0.8 45.8L-0.2 43.8L-0.9 41.9L-1.3 39.9L-1.1 34.9L-12.1 32.8L-13.8 37.5L-14.8 39.2L-16.3 40.7L-17.9 42.1L-19.8 43.4L-26.4 39.8L-26.2 37.5L-25.9 35.4L-25.3 33.3L-24.5 31.6L-21.4 27.6L-29.0 19.4L-33.2 22.2L-35.0 23.0L-37.1 23.4L-39.2 23.6L-41.5 23.5L-44.7 16.7L-43.3 14.9L-41.7 13.4L-40.1 12.1L-38.4 11.1L-33.6 9.7L-34.9 -1.3L-39.9 -1.5L-41.8 -2.0L-43.7 -2.9L-45.6 -4.0L-47.4 -5.4L-46.0 -12.8L-43.8 -13.4L-41.6 -13.7L-39.5 -13.8L-37.6 -13.5L-32.9 -11.8L-27.5 -21.6L-31.4 -24.7L-32.7 -26.2L-33.7 -28.0L-34.5 -30.0L-35.2 -32.2L-29.7 -37.4L-27.6 -36.5L-25.6 -35.6L-23.9 -34.4L-22.4 -33.0L-19.6 -28.9L-9.5 -33.6L-10.9 -38.4L-11.0 -40.4L-10.8 -42.5L-10.3 -44.6L-9.5 -46.7L-2.1 -47.7L-0.8 -45.8L0.2 -43.8L0.9 -41.9L1.3 -39.9L1.1 -34.9L12.1 -32.8L13.8 -37.5L14.8 -39.2L16.3 -40.7L17.9 -42.1L19.8 -43.4L26.4 -39.8L26.2 -37.5L25.9 -35.4L25.3 -33.3L24.5 -31.6L21.4 -27.6L29.0 -19.4L33.2 -22.2L35.0 -23.0L37.1 -23.4L39.2 -23.6L41.5 -23.5L44.7 -16.7L43.3 -14.9L41.7 -13.4L40.1 -12.1L38.4 -11.1L33.6 -9.7ZM15 0A15 15 0 1 0 -15 0A15 15 0 1 0 15 0Z"/></g></g><g class="b" transform="translate(70.09 13.62)"><g fill="#c9973a"><path fill-rule="evenodd" d="M-20.3 -9.2L-25.5 -11.5L-26.9 -12.7L-28.2 -14.2L-29.3 -15.9L-30.2 -17.9L-25.8 -23.8L-23.6 -23.5L-21.6 -22.9L-19.8 -22.2L-18.3 -21.1L-14.6 -16.9L-5.5 -21.7L-6.8 -27.1L-6.9 -28.9L-6.5 -30.9L-5.8 -32.8L-4.8 -34.8L2.5 -35.0L3.6 -33.1L4.5 -31.2L5.0 -29.3L5.1 -27.5L4.1 -22.0L13.5 -17.8L16.9 -22.3L18.4 -23.4L20.1 -24.3L22.1 -25.0L24.2 -25.4L29.0 -19.8L28.2 -17.8L27.2 -16.0L26.0 -14.4L24.7 -13.2L19.7 -10.5L22.3 -0.5L28.0 -0.6L29.7 -0.2L31.5 0.6L33.3 1.7L35.0 3.1L33.6 10.3L31.5 10.9L29.4 11.3L27.5 11.4L25.7 11.1L20.5 8.8L14.3 17.1L17.9 21.5L18.7 23.1L19.2 25.0L19.4 27.1L19.4 29.2L12.9 32.7L11.1 31.4L9.5 30.1L8.3 28.6L7.4 27.0L5.9 21.6L-4.5 21.9L-5.6 27.4L-6.4 29.1L-7.6 30.6L-9.0 32.1L-10.8 33.4L-17.5 30.4L-17.7 28.3L-17.6 26.2L-17.2 24.3L-16.5 22.6L-13.2 18.0L-19.9 10.2L-24.9 12.7L-26.7 13.1L-28.7 13.2L-30.7 12.9L-32.8 12.4L-34.7 5.3L-33.1 3.8L-31.4 2.6L-29.7 1.7L-27.9 1.2L-22.3 0.9ZM9 0A9 9 0 1 0 -9 0A9 9 0 1 0 9 0Z"/></g></g></svg>
+    <p id="cg-texto">Abriendo el juego</p>
+    <div class="cg-b"><div id="cg-barra"></div></div>
+    <p id="cg-consejo"></p>
+  </div></div>
+  <script>try { if (sessionStorage.getItem('era.autojugar')) document.getElementById('cg-texto').textContent = 'Preparando tu partida'; } catch (e) {}</script>
+  <canvas id="juego3d" hidden></canvas>
+  <canvas id="juegolejos" hidden></canvas>
+  <canvas id="juego"></canvas>
+
+
+  <!-- v1.9.3: lado izquierdo (reino, recursos, guía, Rey) -->
+  <div id="lado-izq">
+  <!-- Arriba a la izquierda: tu reino y dónde está el Rey -->
+  <div id="hud-sup">
+    <div class="escudo"><img id="ico-reino" alt="" /></div>
+    <div class="reino">
+      <div class="nombre-reino" id="nombre-reino">Sin reino</div>
+      <div class="info"><span id="i-terreno">—</span><span id="i-altura"></span></div>
+    </div>
+  </div>
+  <!-- Arriba en el centro: recursos y amenaza -->
+  <div id="barra-sup">
+    <div id="recursos" hidden></div>
+    <div id="horda" hidden></div>
+    <div id="evento-global" hidden></div>
+  </div>
+  <div id="col-izq">
+    <div id="his-hud" hidden></div>
+    <div id="guia" hidden></div>
+    <div id="ci-saltos" hidden></div>
+    <div id="balance" hidden></div>
+    <div id="ejercito" hidden></div>
+  </div>
+  <!-- Modo REY (RPG): vida, nivel y atajos de pociones/comida -->
+  <div id="capas-info" hidden></div>
+  <div id="rpg">
+    <div class="rpg-cab"><b id="rpg-niv">Nv 1</b><span id="rpg-titulo"></span><span id="rpg-efectos"></span></div>
+    <div class="rpg-barra vida"><i id="rpg-vida"></i><span id="rpg-vida-t"></span></div>
+    <div class="rpg-barra xp"><i id="rpg-xp"></i></div>
+    <div id="rpg-rapido"></div>
+  </div>
+  </div>
+  <!-- v1.9.3: lado derecho (botones, acciones, minimapa) -->
+  <div id="lado-der">
+  <!-- Arriba a la derecha -->
+  <div id="botones-sup">
+    <div id="red" data-test="red"><i></i>Sin conexión</div>
+    <button id="b-info" class="redondo" title="Objetivo y ejército">🎯</button>
+    <button id="b-pantalla" class="redondo" title="Pantalla completa">⛶</button>
+    <button id="b-diario" class="redondo" data-test="diario" title="Diario: encargos y aventuras" hidden>📋</button>
+    <button id="b-harem" class="redondo" data-test="harem" title="Tu harén">💍</button>
+    <button id="b-genealogia" class="redondo" data-test="genealogia" title="Árbol genealógico">🌳</button>
+    <button id="b-salon" class="redondo" data-test="salon" title="Salón del trono">🪑</button>
+    <button id="b-panteon" class="redondo" data-test="panteon" title="Tu panteón">🔱</button>
+    <button id="b-libro" class="redondo" data-test="libro" title="Libro del mundo (L)">📖</button>
+    <button id="b-fama" class="redondo" data-test="fama" title="Fama en las comarcas">F</button>
+    <button id="b-capas" class="redondo" data-test="capas" title="Mapas de información: temperatura, relieve, tráfico, aire, belleza, precio del suelo">🗺</button>
+    <button id="b-ayuda" class="redondo" data-test="ayuda" title="Ayuda: guía del jugador y controles (H)">?</button>
+    <button id="b-opciones" class="redondo" data-test="opciones-juego" title="Opciones (O)">⚙</button>
+  </div>
+  <nav id="acciones">
+    <button id="b-elegir" class="acc" data-test="elegir-sitio"><img alt="" /><span>Elegir sitio</span><kbd>X</kbd></button>
+    <button id="b-fundar" class="acc destacada" data-test="fundar"><img alt="" /><span>Fundar ciudad</span><kbd>F</kbd></button>
+    <button id="b-ciudad" class="acc" data-test="mi-ciudad" hidden><img alt="" /><span>Mi ciudad</span><kbd>Q</kbd></button>
+    <button id="b-construir" class="acc" data-test="construir" hidden><img alt="" /><span>Construir</span><kbd>B</kbd></button>
+    <button id="b-caminos" class="acc" data-test="caminos" hidden><img alt="" /><span>Calles</span><kbd>K</kbd></button>
+    <button id="b-orden" class="acc" data-test="orden" hidden><img alt="" /><span>Tropas: te siguen</span><kbd>G</kbd></button>
+    <button id="b-tactico" class="acc" data-test="tactico" hidden title="Modo táctico: selecciona tropas (clic o recuadro) y haz clic donde ir o en un enemigo para atacarlo"><img alt="" /><span>Táctico</span><kbd>Z</kbd></button>
+    <button id="b-mando" class="acc" data-test="mando" hidden title="Cadena de mando: nombra oficiales, forma compañías, elige formación y mándalas a un punto del mapa"><img alt="" /><span>Mando</span></button>
+    <button id="b-rey" class="acc" data-test="ir-rey"><img alt="" /><span>Ir al Rey</span><kbd>C</kbd></button>
+    <button id="b-ciudadania" class="acc" data-test="ciudadania"><img alt="" /><span>Vecinos</span><kbd>N</kbd></button>
+    <button id="b-mochila" class="acc" data-test="mochila"><img alt="" /><span>Mochila</span><kbd>U</kbd></button>
+    <button id="b-imperios" class="acc" data-test="imperios"><img alt="" /><span>Imperios</span><kbd>I</kbd></button>
+    <button id="b-corona" class="acc" data-test="mi-rey"><img alt="" /><span>Mi Rey</span><kbd>Y</kbd></button>
+    <button id="b-arbol" class="acc" data-test="arboles" title="Árbol del Saber: aprende edificios, armas, tropas y mejoras (Mayús+Y)"><img alt="" /><span>Saber</span><kbd>⇧Y</kbd></button>
+    <button id="b-reinos" class="acc" data-test="reinos"><img alt="" /><span>Reinos</span></button>
+    <button id="b-vista" class="acc" data-test="vista"><img alt="" /><span>Cámara libre</span><kbd>V</kbd></button>
+  </nav>
+  <div id="mapa-caja">
+    <canvas id="minimapa" width="256" height="256" data-test="minimapa"></canvas>
+    <div class="zoom"><button id="b-zoom-mas" title="Acercar (+)">+</button><button id="b-zoom-menos" title="Alejar (−)">−</button></div>
+  </div>
+  </div>
+  <div id="aviso" aria-live="polite"></div>
+
+
+  <!-- Abajo en el centro: acciones principales -->
+  <button id="b-accion" data-test="accion" hidden></button>
+  <div id="captura" hidden><span id="captura-txt"></span><div class="progreso"><div id="captura-barra"></div></div></div>
+  <!-- Modo VISTA LIBRE (ciudad y defensa): próxima oleada, atacante y defensa -->
+  <div id="defensa-hud"></div>
+  <!-- Al elegir sitio para el castillo: ✖ cancelar / ✔ confirmar -->
+  <!-- v0.68: herramienta de caminos y muros -->
+  <div id="barra-trazo" hidden>
+    <button class="bt" data-trazo="camino">🛤 Camino</button>
+    <button class="bt" data-trazo="calzada">🛣 Calzada</button>
+    <button class="bt" data-trazo="parada">🚏 Parada</button>
+    <button class="bt" data-trazo="distrito">🗺 Distritos</button>
+    <button class="bt" data-trazo="rampa">⛰ Rampa</button>
+    <button class="bt" data-trazo="muelle">⚓ Muelle</button>
+    <button class="bt" data-trazo="muro">🧱 Muro</button>
+    <button class="bt" data-trazo="puerta">🚪 Puerta</button>
+    <button class="bt" data-trazo="torreon">🏰 Torreón</button>
+    <button class="bt" data-trazo="castillo" id="bt-castillo" hidden>Ampliar castillo</button>
+    <span id="bt-modo"><button id="bt-poner" class="bt activo" data-test="trazo-poner">Colocar</button><button id="bt-quitar" class="bt" data-test="trazo-quitar">Eliminar</button><button id="bt-girar" class="bt" data-test="trazo-girar" title="Girar la puerta (R)" hidden>Girar puerta</button></span>
+    <span id="bt-texto"></span>
+    <button id="bt-salir" class="bt" title="Salir (Esc)">✖ Cerrar</button>
+    <span id="bt-plan" hidden><span id="bt-plan-txt"></span> <button id="bt-ok" class="bt ok">✔ Construir</button> <button id="bt-no" class="bt" title="Borrar el trazado (Esc)">✖ Borrar</button></span>
+  </div>
+  <div id="barra-campos" hidden><span id="bca-texto"></span><button id="bca-llenar" class="bt" data-test="campos-llenar">Llenar solo</button><button id="bca-plantar" class="bt" data-test="campos-plantar" hidden>Plantar</button><button id="bca-listo" class="bt ok" data-test="campos-listo">Listo</button></div>
+  <div id="colocar-ed" hidden>
+    <button id="ce-no" class="cc-boton no" title="Cancelar">✖</button>
+    <div id="ce-texto"></div>
+    <button id="ce-rot" class="cc-boton buscar" title="Girar el edificio (R)">↻</button>
+    <button id="ce-menu" class="cc-boton buscar" title="Volver al menú de construir">☰</button>
+    <button id="ce-ok" class="cc-boton ok" title="Construir aquí" disabled>✔</button>
+  </div>
+  <div id="colocar-castillo" hidden>
+    <button id="cc-no" class="cc-boton no" title="Cancelar (Esc)">✖</button>
+    <div id="cc-texto"></div>
+    <button id="cc-rot" class="cc-boton buscar" title="Girar el castillo (R)">↻</button>
+    <button id="cc-buscar" class="cc-boton buscar" title="Buscar un sitio libre cercano">📍</button>
+    <button id="cc-ok" class="cc-boton ok" title="Confirmar (Enter)" disabled>✔</button>
+  </div>
+
+  <div id="tira-ed" hidden></div>
+  <div id="panel-ed" hidden></div>
+  <div id="tut" hidden>
+    <div id="tut-foco" hidden></div>
+    <div id="tut-caja">
+      <div class="tut-cab"><i class="tut-dib"><img id="tut-ico" alt="" /></i><div><span id="tut-n"></span><b id="tut-titulo"></b></div></div>
+      <p id="tut-texto"></p>
+      <div class="tut-bot"><button id="tut-saltar" class="enlace"></button><button id="tut-ok" class="primario">Entendido</button></div>
+    </div>
+  </div>
+  <div id="mini-obj" hidden></div>
+
+
+  <div id="joystick"><div id="palanca"></div></div>
+  <button id="b-espada" class="redondo" data-test="espada" title="Espadazo (J o clic izquierdo)">⚔</button>
+  <button id="b-grito" class="redondo" data-test="grito" title="Grito de guerra (T)" hidden>📣</button>
+  <button id="b-hacha" class="redondo" data-test="hacha" title="Cambiar lo que lleva en la mano (C)"></button>
+
+  <div id="dlg-reinos" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>Reinos</h2>
+      <div class="pestanas" id="reinos-pestanas">
+        <button data-pest="conectados" class="activa" data-test="pest-conectados">Conectados</button>
+        <button data-pest="mundo" data-test="pest-mundo">Todos los reinos</button>
+        <button data-pest="tratados" data-test="pest-tratados">Tratados</button>
+        <button data-pest="alianza" data-test="pest-alianza">Alianza</button>
+        <button data-pest="temporada" data-test="pest-temporada">Temporada</button>
+        <button data-pest="ranking" data-test="pest-ranking">Clasificación</button>
+        <button data-pest="buzon" data-test="pest-buzon">Buzón <span id="buzon-nuevas" class="insignia" hidden></span></button>
+      </div>
+      <p id="reinos-intro">Sin facciones: tú decides con quién vas en paz, en alianza o en guerra. Un asalto solo roba recursos, nunca edificios.</p>
+      <div id="reinos-lista"></div>
+      <div id="reinos-mundo" hidden></div>
+      <div id="reinos-tratados" hidden></div>
+      <div id="reinos-alianza" hidden></div>
+      <div id="reinos-temporada" hidden></div>
+      <div id="reinos-ranking" hidden></div>
+      <div id="reinos-buzon" hidden></div>
+      <div class="chat"><input id="chat-texto" type="text" maxlength="140" placeholder="Mensaje para todos los reyes…" data-test="chat-texto" /><button id="b-chat" data-test="chat-enviar">Enviar</button></div>
+      <div class="fila"><button id="b-cerrar-reinos" class="primario">Cerrar · R</button></div>
+    </div>
+  </div>
+  <div id="dlg-propuesta" class="dlg" hidden>
+    <div class="caja">
+      <h2>Propuesta diplomática</h2>
+      <p id="prop-texto"></p>
+      <div class="fila"><button id="b-prop-no" data-test="prop-no">Rechazar</button><button id="b-prop-si" class="primario" data-test="prop-si">Aceptar</button></div>
+    </div>
+  </div>
+
+  <div id="dlg-creditos" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>Créditos</h2>
+      <p class="sub">Era de las Guerras — un juego hecho con cariño para jugar entre amigos. Sin anuncios ni compras.</p>
+      <pre id="creditos-texto" class="creditos">Cargando…</pre>
+      <div class="fila"><button id="b-cerrar-creditos" class="primario">Cerrar</button></div>
+    </div>
+  </div>
+  <div id="dlg-rey" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2 id="rey-titulo">Mi Rey</h2>
+      <div id="rey-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-rey" class="primario">Cerrar · Y</button></div>
+    </div>
+  </div>
+  <div id="dlg-arbol" class="dlg" hidden>
+    <div class="caja reinos arbol">
+      <h2>🌳 Árboles del reino</h2>
+      <div id="arbol-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-arbol" class="primario">Cerrar · Esc</button></div>
+    </div>
+  </div>
+  <div id="dlg-informes" class="dlg" hidden>
+    <div class="caja reinos fija">
+      <h2>📜 Informes de batalla</h2>
+      <div id="informes-cuerpo" class="infs"></div>
+      <div class="fila"><button id="b-cerrar-informes" class="primario">Cerrar · Esc</button></div>
+    </div>
+  </div>
+  <div id="dlg-avisos" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>Últimos avisos</h2>
+      <div id="avisos-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-avisos" class="primario">Cerrar · Esc</button></div>
+    </div>
+  </div>
+  <div id="dlg-tren-polar" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>🚆 Estación polar</h2>
+      <div id="tren-polar-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-tren-polar" class="primario">Cerrar · Esc</button></div>
+    </div>
+  </div>
+  <div id="dlg-caldera" class="dlg" hidden>
+    <div class="caja harem">
+      <h2 id="caldera-titulo">🐉 Gran Caldera del Dragón</h2>
+      <div id="caldera-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-caldera" class="primario">Cerrar · Esc</button></div>
+    </div>
+  </div>
+  <div id="cartel" hidden></div>
+  <div id="dlg-ciudadania" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>Vecinos</h2>
+      <div id="ciudadania-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-ciudadania" class="primario">Cerrar · N</button></div>
+    </div>
+  </div>
+  <div id="dlg-libro" class="dlg" hidden>
+    <div class="caja libro">
+      <button id="b-cerrar-libro" class="ix-cerrar" title="Cerrar (L / Esc)">✕</button>
+      <div id="libro-cuerpo"></div>
+    </div>
+  </div>
+  <div id="dlg-mochila" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>Mochila del Rey</h2>
+      <div id="mochila-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-mochila" class="primario">Cerrar · U</button></div>
+    </div>
+  </div>
+  <div id="dlg-mando" class="dlg" hidden>
+    <div class="caja reinos mando-caja">
+      <h2>Cadena de mando</h2>
+      <div id="mando-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-mando" class="primario">Cerrar</button></div>
+    </div>
+  </div>
+  <div id="dlg-fin" class="dlg" hidden>
+    <div class="caja reinos fin-partida">
+      <h2>Has perdido el trono</h2>
+      <div id="fin-cuerpo"></div>
+      <div class="fila"><button id="b-fin-nueva" class="primario grande">Empezar un nuevo reino</button></div>
+    </div>
+  </div>
+  <div id="dlg-fama" class="dlg" hidden>
+    <div class="caja reinos fama-caja">
+      <h2>Fama en las comarcas</h2>
+      <div id="fama-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-fama" class="primario">Cerrar</button></div>
+    </div>
+  </div>
+  <div id="dlg-diario" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>Diario</h2>
+      <div id="diario-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-diario" class="primario">Cerrar</button></div>
+    </div>
+  </div>
+  <div id="dlg-imperios" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>Imperios</h2>
+      <div id="imperios-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-imperios" class="primario">Cerrar · I</button></div>
+    </div>
+  </div>
+  <div id="dlg-harem" class="dlg" hidden>
+    <div class="caja harem">
+      <h2>Tu harén</h2>
+      <div id="harem-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-harem" class="primario">Cerrar</button></div>
+    </div>
+  </div>
+  <div id="dlg-panteon" class="dlg" hidden>
+    <div class="caja harem panteon">
+      <h2>🔱 Tu panteón</h2>
+      <div id="panteon-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-panteon" class="primario">Cerrar</button></div>
+    </div>
+  </div>
+  <div id="dlg-trucos" class="dlg" hidden>
+    <div class="caja trucos">
+      <h2>🛠 Trucos de administrador</h2>
+      <p id="trucos-estado"></p>
+      <div class="rejilla-trucos">
+        <button data-truco="recursos" data-test="t-recursos">+10.000 de todo</button>
+        <button data-truco="era" data-test="t-era">Siguiente era</button>
+        <button data-truco="castillo">Castillo nivel 3</button>
+        <button data-truco="obras">Terminar obras</button>
+        <button data-truco="libre" data-test="t-libre">Desbloquear todo (on/off)</button>
+        <button data-truco="dios" data-test="t-dios">Rey invulnerable (on/off)</button>
+        <button data-truco="rapido">Rey rápido (on/off)</button>
+        <button data-truco="horda">Horda ahora</button>
+        <button data-truco="inicio">Ir al inicio del mundo</button>
+        <button data-truco="lejos">Ir a un sitio al azar</button>
+        <button data-truco="cero" class="peligro" data-test="t-cero">EMPEZAR DE CERO (elegir otra vez dónde va mi castillo)</button>
+        <button data-truco="nuevo-mundo" class="peligro" data-test="t-nuevo-mundo">RESETEAR EL MAPA (mundo nuevo)</button>
+        <button data-truco="mundo-original" class="peligro">Volver al mundo original</button>
+      </div>
+      <p class="consejo">Con la nube activa, «Resetear el mapa» cambia el mundo para todos los jugadores (y borra las ciudades publicadas). Sin nube, solo en este navegador.</p>
+      <div class="fila"><button id="b-cerrar-trucos" class="primario">Cerrar · F9</button></div>
+    </div>
+  </div>
+
+  <div id="dlg-buscar" class="dlg" hidden>
+    <div class="caja buscar">
+      <h2>Buscar en el juego</h2>
+      <input id="buscar-texto" type="text" placeholder="Un edificio, una tropa, una tecnología, un objeto…" autocomplete="off" data-test="buscar-texto" />
+      <div id="buscar-tipos" class="fila"></div>
+      <div id="buscar-res" data-test="buscar-res"></div>
+      <div class="fila"><button id="b-cerrar-buscar">Cerrar</button></div>
+    </div>
+  </div>
+
+  <div id="dlg-ayuda" class="dlg" hidden>
+    <div class="caja ayuda">
+      <div class="ay-cab"><button data-ay="guia" data-test="ayuda-guia">Guía del Jugador</button><button data-ay="controles" data-test="ayuda-controles">Controles</button><button id="b-cerrar-ayuda">Cerrar</button></div>
+      <div id="ay-guia" class="gj"></div>
+      <div id="ay-controles" hidden>
+      <button id="b-abrir-buscar" data-test="abrir-buscar" title="Buscar en el juego (Ctrl+K o /)">Buscar en el juego<span class="con-teclado"> (Ctrl+K o /)</span></button>
+      <div class="teclas con-dedo">
+        <div><i class="k">Arrastrar el mapa</i><span>Mover la vista. Con dos dedos, acercar y alejar</span></div>
+        <div><i class="k">Tocar un edificio</i><span>Abrir su panel: mejorar, entrenar, trabajadores</span></div>
+        <div><i class="k">Barra de abajo</i><span>Calles y edificios. Elige, toca el mapa y confirma con el botón verde</span></div>
+        <div><i class="k">Calles</i><span>Arrastra desde la puerta del castillo y pulsa «Construir»</span></div>
+        <div><i class="k">Rey / Ciudad</i><span>Cambiar entre andar con el Rey y ver la ciudad desde arriba</span></div>
+        <div><i class="k">Palanca</i><span>Mover al Rey</span></div>
+        <div><i class="k">Espadas y hacha</i><span>Atacar y talar árboles</span></div>
+        <div><i class="k">«Ver» en un aviso</i><span>Abrir la lista de los últimos avisos</span></div>
+      </div>
+      <div class="ctl con-teclado">
+        <section><h3><img alt="" data-ini-ico="mapa" />Siempre</h3>
+          <div><i><kbd>W A S D</kbd> <kbd>flechas</kbd></i><span>Mover (con <kbd>Mayús</kbd>, el Rey corre)</span></div>
+          <div><i><kbd>Rueda</kbd> <kbd>+</kbd> <kbd>−</kbd></i><span>Acercar y alejar el mapa</span></div>
+          <div><i><kbd>Arrastrar</kbd></i><span>Mover la cámara</span></div>
+          <div><i><kbd>V</kbd></i><span>Cambiar entre andar con el Rey y ver la ciudad desde arriba</span></div>
+          <div><i><kbd>Esc</kbd></i><span>Cancelar o cerrar</span></div>
+          <div><i><kbd>O</kbd> <kbd>H</kbd></i><span>Ajustes y esta ayuda</span></div>
+          <div><i><kbd>Y</kbd></i><span>Mi Rey: nivel, equipo, héroes, aspecto y linaje</span></div>
+          <div><i><kbd>P</kbd></i><span>Informes de tus últimas batallas</span></div>
+        </section>
+        <section><h3><img alt="" data-ini-ico="castillo" />Desde el aire</h3>
+          <div><i><kbd>B</kbd></i><span>Menú de construir. <kbd>1</kbd> a <kbd>0</kbd> eligen edificio</span></div>
+          <div><i><kbd>Clic</kbd></i><span>Abrir un edificio: mejorar, entrenar, mercado…</span></div>
+          <div><i><kbd>R</kbd></i><span>Girar el edificio al colocarlo</span></div>
+          <div><i><kbd>K</kbd></i><span>Calles: haz clic y arrastra. Los edificios unidos al castillo rinden +25 %; si una se atasca (rojo), abre otra</span></div>
+          <div><i><kbd>F</kbd></i><span>Colocar el castillo. <kbd>Enter</kbd> confirma</span></div>
+          <div><i><kbd>Q</kbd></i><span>Ver tu castillo</span></div>
+          <div><i><kbd>C</kbd></i><span>Llevar la cámara al Rey</span></div>
+          <div><i><kbd>G</kbd></i><span>El ejército sigue al Rey o defiende la ciudad</span></div>
+          <div><i><kbd>T</kbd></i><span>Grito de guerra (desde el nivel 3)</span></div>
+          <div><i><kbd>Z</kbd></i><span>Modo táctico: elige tropas y haz clic donde ir o en un enemigo</span></div>
+        </section>
+        <section><h3><img alt="" data-ini-ico="corona" />Con el Rey</h3>
+          <div><i><kbd>Clic izq.</kbd></i><span>Golpear hacia el ratón (mantén para seguir)</span></div>
+          <div><i><kbd>Clic dcho.</kbd> <kbd>Q</kbd></i><span>Bloquear (mantén). Justo al llegar el golpe, parada perfecta: no te hiere y aturde. Sobre un árbol, hacha</span></div>
+          <div><i><kbd>Espacio</kbd></i><span>Esquivar: durante el salto nada te hiere</span></div>
+          <div><i><kbd>R</kbd> <kbd>F</kbd></i><span>Curarse y recuperar aguante con lo mejor de la mochila</span></div>
+          <div><i><kbd>C</kbd></i><span>Cambiar de mano: arma, hacha o pico</span></div>
+          <div><i><kbd>X</kbd></i><span>Hachazo rápido sin cambiar de mano. Montado, el ataque de tu montura</span></div>
+          <div><i><kbd>T</kbd></i><span>Órdenes a las tropas (mantén)</span></div>
+          <div><i><kbd>Tab</kbd></i><span>Equipo del Rey</span></div>
+          <div><i><kbd>M</kbd></i><span>Montar o desmontar tu bestia</span></div>
+          <div><i><kbd>E</kbd></i><span>Actuar: capturar una bestia agotada (o remátala a golpes), coger un huevo, asediar un paso, volver en tren, recoger éter</span></div>
+          <div><i><kbd>Mayús + V</kbd></i><span>Cámara detrás del Rey</span></div>
+        </section>
+      </div>
+      <p class="consejo con-teclado"><b>En barco:</b> con un puerto, camina hacia el agua para embarcar con tus tropas, y hacia tierra para bajar. <b>Puentes y túneles:</b> en la era Industrial, traza la calle sobre el agua o el acantilado.</p>
+      <p class="consejo">El relieve va por terrazas: solo se sube y se baja por las <b>escaleras</b> de piedra.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="dlg-fundar" class="dlg" hidden>
+    <div class="caja">
+      <h2>Fundar tu ciudad-estado</h2>
+      <p id="dlg-lugar"></p>
+      <label>Nombre de la ciudad <input id="nombre-ciudad" maxlength="24" value="Nueva Corona" data-test="nombre-ciudad" /></label>
+      <div class="fila">
+        <button id="b-cancelar">Cancelar</button>
+        <button id="b-confirmar" class="primario" data-test="confirmar-fundar">Fundar aquí</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dlg-opciones" class="dlg" hidden>
+    <div class="caja opciones">
+      <h2>Ajustes</h2>
+      <label class="deslizador"><span>Música</span> <input id="op-musica" type="range" min="0" max="100" step="1" data-test="vol-musica" /></label>
+      <label class="deslizador"><span>Efectos</span> <input id="op-efectos" type="range" min="0" max="100" step="1" data-test="vol-efectos" /></label>
+      <label class="deslizador" title="Animales, pájaros, grillos, viento, olas y hogueras"><span>Ambiente</span> <input id="op-ambiente" type="range" min="0" max="100" step="1" data-test="vol-ambiente" /></label>
+      <label class="deslizador"><span>Menús</span> <input id="op-interfaz" type="range" min="0" max="100" step="1" data-test="vol-interfaz" /></label>
+      <label class="casilla elige" id="op-dif-fila" hidden><span><b>Dificultad</b><small id="op-dif-desc"></small></span> <select id="op-dif" data-test="op-dif"></select></label>
+      <label class="casilla"><input id="op-guia" type="checkbox" /> <span><b>Guía de primeros pasos</b><small>Los objetivos, arriba a la izquierda</small></span></label>
+      <label class="casilla"><input id="op-cartas" type="checkbox" /> <span><b>Cartas del modo historia</b><small>La protagonista cuenta cada capítulo nuevo con su retrato</small></span></label>
+      <label class="casilla"><input id="op-acompana" type="checkbox" /> <span><b>Compañía en el modo historia</b><small>La protagonista va con el Rey por el mapa y comenta lo que pasa</small></span></label>
+      <label class="casilla"><input id="op-clima" type="checkbox" /> <span><b>Lluvia, nieve y noche</b><small>Quítalo si el juego va lento</small></span></label>
+        <label class="casilla elige"><span><b>Calidad de imagen</b></span> <select id="op-calidad"><option value="auto">Automática (baja sola si va lento)</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja (equipos lentos)</option></select></label>
+      <label class="casilla"><input id="op-fidelidad" type="checkbox" data-test="op-fidelidad" /> <span><b>Más detalle de lejos</b><small>Para ordenadores potentes: gasta bastante más memoria</small></span></label>
+      <p id="op-rendimiento" class="nota"></p>
+      <label class="casilla"><input id="op-tercera" type="checkbox" /> <span><b>Cámara detrás del Rey</b><small>Inclinada, en tercera persona (Mayús+V)</small></span></label>
+      <details class="op-visuales"><summary>Efectos visuales</summary><div id="op-visuales"></div></details>
+      <button id="b-repetir-tut">Repetir el tutorial</button>
+      <div id="op-cuenta" class="op-cuenta" data-test="op-cuenta"></div>
+      <div id="op-admin-codigo" class="op-cuenta"><span>Código de administrador (solo para el creador del juego)</span><input id="codigo-admin" type="password" maxlength="40" autocomplete="off" data-test="codigo-admin" /><button id="b-admin" class="mini" data-test="b-admin">Activar</button></div>
+      <button id="b-abrir-trucos" hidden data-test="abrir-trucos">Trucos de administrador (F9)</button>
+      <p class="creditos">Era de las Guerras <span id="version"></span> · Música: Kistol, RandomMind, cynicmusic y otros · Efectos: Kenney (kenney.nl) y rubberduck · todo CC0, gracias.</p>
+      <div class="fila"><button id="b-cerrar-opciones" class="primario">Cerrar</button></div>
+    </div>
+  </div>
+
+  <div id="dlg-cuenta" class="dlg" hidden>
+    <div class="caja cuenta">
+      <h2 id="cuenta-titulo">Entrar</h2>
+      <p id="cuenta-texto"></p>
+      <label>Correo <input id="cu-email" type="email" autocomplete="email" maxlength="120" data-test="cu-email" /></label>
+      <label>Contraseña <input id="cu-clave" type="password" autocomplete="current-password" maxlength="72" data-test="cu-clave" /></label>
+      <label id="cu-nombre-l">Nombre de Rey (lo verán los demás) <input id="cu-nombre" type="text" maxlength="20" data-test="cu-nombre" /></label>
+      <p id="cu-error" class="error" hidden data-test="cu-error"></p>
+      <div class="fila">
+        <button id="b-cu-cambiar" class="enlace" data-test="cu-cambiar"></button>
+        <button id="b-cu-cancelar">Cancelar</button>
+        <button id="b-cu-ok" class="primario" data-test="cu-ok">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dlg-musica" class="dlg" hidden>
+    <div class="caja modos sala">
+      <h2>Música</h2>
+      <div class="sala-rep"><b id="sala-ahora"></b><span id="sala-tiempo"></span><input id="sala-pos" type="range" min="0" max="1000" value="0" aria-label="Por dónde va la pieza" /><label>Volumen <input id="sala-vol" type="range" min="0" max="100" /></label></div>
+      <p id="sala-error" class="error" hidden>Este aparato no puede tocar esa pieza.</p>
+      <div id="sala-lista"></div>
+      <div class="fila"><button id="b-sala-cerrar" data-test="sala-cerrar">Cerrar</button></div>
+    </div>
+  </div>
+  <div id="dlg-modos" class="dlg" hidden>
+    <div class="caja modos">
+      <h2 id="modos-titulo"></h2>
+      <p id="modos-texto"></p>
+      <div id="modos-cuerpo"></div>
+      <p id="modos-error" class="error" hidden></p>
+      <div class="fila"><button id="b-modos-cerrar" data-test="modos-cerrar">Cerrar</button></div>
+    </div>
+  </div>
+
+  <div id="inicio">
+    <canvas id="ini-esc" aria-hidden="true"></canvas>
+    <header class="ini-tit"><h1>Era <small>de las</small> Guerras</h1><p class="lema">Escamas, vapor y coronas</p></header>
+    <div class="portada">
+      <div id="inicio-menu" hidden>
+        <div id="ini-jugar"><button id="b-ya" class="grande" data-test="empezar-ya" hidden>Empezar ya<small>Tu Rey, al azar</small></button>
+        <button id="b-jugar" class="primario grande" data-test="jugar">Jugar</button></div>
+        <div id="modos-inicio" data-test="modos-inicio">
+          <p id="modo-actual"></p>
+          <div class="fila-modos">
+            <button data-modo="solo" data-test="modo-solo"><img alt="" data-ini-ico="corona" /><span>Un jugador</span></button>
+            <button data-modo="privado" data-test="modo-privado"><img alt="" data-ini-ico="manos" /><span>Con amigos</span></button>
+            <button data-modo="mundial" data-test="modo-mundial"><img alt="" data-ini-ico="barco" /><span>Mundial</span></button>
+          </div>
+        </div>
+        <div class="ini-mas">
+          <button id="b-opciones-inicio" data-test="opciones">Opciones</button>
+          <button id="b-musica-inicio" data-test="musica">Música</button>
+          <button id="b-creditos" data-test="creditos">Créditos</button>
+          <button id="b-pc" hidden>Descargar para PC</button>
+        </div>
+        <div id="cuenta-inicio" data-test="cuenta-inicio"></div>
+      </div>
+      <p class="pie"><span id="version-inicio"></span><span class="solo-raton"> · Intro para jugar</span></p>
+    </div>
+  </div>
+
+</body>
+</html>
