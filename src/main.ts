@@ -18934,6 +18934,12 @@ function accSaga(que: string) {
   A.sonar('clic', 0.5); firmaDiario = ''; firmaPanel = ''; guardar(); if (!$('dlg-diario').hidden) pintarDiario(); firmaImperios = ''; if (!$('dlg-imperios').hidden) pintarImperios();
 }
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-saga]'); if (b) accSaga(b.dataset.saga!); });
+/** v0.99.501 (H077): lo mismo para la tecla E y para el botón */
+function nidoOBestia() {
+  const m = estado.mil, r = estado.rey, u = C.capturable(m, r), n = C.nidoCercano(nidosCercaDelRey(), r), plaza = B.hayPlaza(estado.establo, estado.eco);
+  return { u, n, plaza, que: B.queHaceE(!!u, !!u && plaza && !GA.motivoNoCaptura(estado.eco, u.tipo), !!n && C.huevosEn(m, n, RLJ.ahora()) > 0) };
+}
+const SIN_PLAZA = () => `No queda sitio para más bestias (${B.capacidadEstablo(estado.eco)}). Construye o mejora un Criadero de reptiles.`;
 function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
   if (m.captura || m.rey.muerto > 0) return;
@@ -18950,9 +18956,9 @@ function accion() {
   if (volverEnTren()) return;
   if (usarPozo()) return; // v0.99.334
   if (recogerSantuario()) return;
-  if (C.capturable(m, r)) {
+  if (nidoOBestia().que === 'capturar') {
     { const no = GA.motivoNoCaptura(estado.eco, C.capturable(m, r)!.tipo); if (no) return avisar(`${no} Puedes luchar o huir.`, 'mal'); } // E054
-    if (!B.hayPlaza(est, estado.eco)) return avisar(`No queda sitio para más bestias (${B.capacidadEstablo(estado.eco)}). Construye o mejora un Criadero de reptiles.`);
+    if (!B.hayPlaza(est, estado.eco)) return avisar(SIN_PLAZA());
     const u = C.empezarCaptura(m, r);
     if (u) { A.sonar('entrenar'); if (u.tipo in B.DEFE) A.voz(B.DEFE[u.tipo as Especie].voz, 0.9, 0); avisar(`Capturando ${C.DEFU[u.tipo].nombre.toLowerCase()}… no te alejes`); }
     return;
@@ -19756,7 +19762,7 @@ function cosasAhora(): CosaAhora[] {
     const subeCas = /^(era\d|castillo5)$/.test(obj.id) && !!estado.ciudad && estado.ciudad.nivel < (obj.id === 'castillo5' ? 5 : E.ERAS[+obj.id[3] - 1].castillo), pideCas = subeCas ? E.motivoNoCastillo(estado.eco, estado.ciudad!) : null; // H066
     const cierra = (faltan ? { ed: edObj!, n: faltan } : G.cerrados(obj.id, contextoGuia()).filter((x) => x.n < Infinity).at(-1)); // H070: lo primero que se va a abrir
     l.push({ id: 'obj', peso: pideBoda?.prisa ? AH.PESO.prisa : AH.PESO.objetivo, ico, foto: edObj ? fotoEd(edObj) : undefined, titulo: obj.titulo, aviso: `Objetivo ${G.actual(g) + 1} de ${G.PASOS.length}`, lleva: !!estado.ciudad,
-      cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${noEra ? `<small>${noEra} </small>` : ''}${pideCas ? `<small>El castillo ${estado.ciudad!.nivel + 1} pide: ${pideCas}.</small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${cierra ? `<small>${E.DEF[cierra.ed].nombre}: se abre con ${cierra.n} vecino${cierra.n > 1 ? 's' : ''} más.</small>` : ''}${(obj.id === 'ofrenda' || subeCas) && estado.ciudad ? picoOfrendaHtml(estado.ciudad) + vetasHtml(estado.ciudad) : ''}${obj.id === 'reliquia' && ruinaGuia() ? `<p>La ruina más cercana: ${rumboA(ruinaGuia()!.x, ruinaGuia()!.y)}.${verSitio(ruinaGuia()!.x, ruinaGuia()!.y, NB.descubierta(niebla, ruinaGuia()!.x, ruinaGuia()!.y))}</p>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
+      cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${obj.id === 'cria' && !B.hayPlaza(estado.establo, estado.eco) ? '<small>Tu criadero está lleno: amplíalo para que quepa la cría. </small>' : ''}${noEra ? `<small>${noEra} </small>` : ''}${pideCas ? `<small>El castillo ${estado.ciudad!.nivel + 1} pide: ${pideCas}.</small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${cierra ? `<small>${E.DEF[cierra.ed].nombre}: se abre con ${cierra.n} vecino${cierra.n > 1 ? 's' : ''} más.</small>` : ''}${(obj.id === 'ofrenda' || subeCas) && estado.ciudad ? picoOfrendaHtml(estado.ciudad) + vetasHtml(estado.ciudad) : ''}${obj.id === 'reliquia' && ruinaGuia() ? `<p>La ruina más cercana: ${rumboA(ruinaGuia()!.x, ruinaGuia()!.y)}.${verSitio(ruinaGuia()!.x, ruinaGuia()!.y, NB.descubierta(niebla, ruinaGuia()!.x, ruinaGuia()!.y))}</p>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
       pie: (pideBoda?.pie ?? '') + (edObj && estado.ciudad && !faltan && !estado.eco.edificios.some((b) => b.tipo === edObj) && !E.motivoNoEdificio(estado.eco, edObj, estado.ciudad.nivel) ? botonEd(edObj) : '') + (obj.id === 'mascara' ? '<button class="mini primario" data-guia="mascara">Ver la Máscara</button>' : '') + (G.sePuedeDejar(g) ? '<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button>' : '') });
   }
   { const q = l.find((x) => x.id === 'obj'); if (q && edObj && obj && PDI.enObras(edObj, estado.eco.edificios)) { q.titulo = `${E.DEF[edObj].nombre}: en obras`; q.cuerpo = '<p>Ya lo están levantando. Cuando esté, sale lo siguiente.</p>'; } } // v0.99.496 (H009e)
@@ -20614,7 +20620,7 @@ function pintarAccion() {
   let t = '';
   if (MZV.dentro()) { t = MZV.texto(); btn.classList.remove('sin-clic'); if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); btn.hidden = !t; } $('b-grito').hidden = true; return; } // v0.99.410
   if (m.rey.muerto <= 0) {
-    const u = C.capturable(m, r);
+    const nb = nidoOBestia(), u = nb.que === 'huevo' ? null : nb.u;
     const al = alertaCercaRey(), cuv = cuevaCercaRey(), yac = yacimientoCercaRey(), mzc = cuv ? null : mazmorraCercaRey();
     const cas = castilloCercaRey();
     const chs = charlaCerca();
@@ -20623,6 +20629,8 @@ function pintarAccion() {
     else if (chs) t = `Hablar con ${SGD.NOMBRE_ACTOR[ACTOR_NPC(chs.ps)]} (E)`; // v0.99.376
     else if (textoMarYPozo()) t = textoMarYPozo(); // E075: antes que «Pescar», igual que en accion()
     else if (u && GA.motivoNoCaptura(estado.eco, u.tipo)) t = 'Te falta la Máscara de éter: se hace en el Árbol del Saber, rama del Mar (E)'; // E054
+    else if (u && !nb.plaza) t = `Sin sitio para más bestias (${B.capacidadEstablo(estado.eco)}): amplía el Criadero (E)`; // H077
+    else if (nb.u && nb.que === 'huevo') t = `Coger huevo de ${B.DEFE[nb.n!.especie].nombre.toLowerCase()} (E)`;
     else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()}: ${Math.round(B.probCaptura(u.tipo as Especie, u.rareza ?? 0, bonoCaptura(), m.fallosCap?.[u.tipo] ?? 0) * 100)} % (E)`; // H023: se ve la probabilidad
     else if (al) t = '🚨 Defender la mina (E)';
     else if (cas) t = cas.e.enCasa ? `👑 Entrar en tu salón del trono: audiencia con ${cas.h.dama.nombre} (E)` : `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;

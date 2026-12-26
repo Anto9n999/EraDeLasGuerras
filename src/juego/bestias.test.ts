@@ -306,3 +306,8 @@ describe('lista de especies por terreno', () => {
     expect(media).toBeGreaterThan(1.9); expect(media).toBeLessThan(2.6); expect(B.probCaptura('llama_llamas', 2, 0, 9)).toBe(0.97);
   });
 });
+describe('v0.99.501 (H077): el huevo con el criadero lleno', () => {
+  it('sin plaza, E coge el huevo; con plaza, captura; sin huevo, intenta capturar y dice por qué no', () => {
+    expect(B.queHaceE(true, false, true)).toBe('huevo'); expect(B.queHaceE(true, true, true)).toBe('capturar'); expect(B.queHaceE(true, false, false)).toBe('capturar'); expect(B.queHaceE(false, false, true)).toBe('huevo'); expect(B.queHaceE(false, false, false)).toBe('nada');
+  });
+});
