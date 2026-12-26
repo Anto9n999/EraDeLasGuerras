@@ -39,3 +39,9 @@ describe('v0.92 ofrendas del castillo', () => {
     for (let k = 1; k < 5; k++) { const m = CU.generar({ clave: 'q' + k, x: 8000, y: 8000, prof: 1, semilla: k * 991 }, pide), v = Object.values(m.mena); for (const id of pide) expect(v.filter((x) => x === id).length).toBeGreaterThanOrEqual(3); expect(Object.keys(m.mena).length).toBe(Object.keys(CU.generar({ clave: 'q' + k, x: 8000, y: 8000, prof: 1, semilla: k * 991 }).mena).length); }
   });
 });
+describe('v0.99.500: dónde está lo que falta', () => {
+  it('una veta por mineral, primero la ya vista, ordenadas por distancia', () => {
+    const f = { minerales: [['a', 0, 5], ['b', 0, 5], ['z', 0, 5]] as [string, number, number][] }, v = [{ kind: 'a', x: 10, y: 0 }, { kind: 'a', x: 50, y: 0 }, { kind: 'b', x: 30, y: 0 }];
+    const r = OF.vetasQueFaltan(f, v, { x: 0, y: 0 }, (x) => x === 50); expect(r.map((q) => [q.id, q.d, q.visto])).toEqual([['b', 30, false], ['a', 50, true]]);
+  });
+});

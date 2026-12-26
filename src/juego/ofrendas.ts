@@ -49,3 +49,10 @@ export function nivelQuePideMineral(id: string, nivelActual: number): number | n
   for (let n = Math.max(PRIMER_NIVEL, nivelActual + 1); n <= ULTIMO_NIVEL; n++) if (OFRENDAS[n].minerales.some(([m]) => m === id)) return n;
   return null;
 }
+
+/** v0.99.500: el sitio más cercano a `c` de cada mineral que falta (la tarjeta decía «cerca» a 130 casillas). Primero los ya vistos en el mapa. */
+export interface SitioVeta { id: string; x: number; y: number; d: number; visto: boolean }
+export function vetasQueFaltan(f: Falta, vetas: readonly { kind: string; x: number; y: number }[], c: { x: number; y: number }, visto: (x: number, y: number) => boolean): SitioVeta[] {
+  return f.minerales.flatMap(([id]) => vetas.filter((v) => v.kind === id).map((v) => ({ id, x: v.x, y: v.y, d: Math.hypot(v.x - c.x, v.y - c.y), visto: visto(v.x, v.y) }))
+    .sort((a, b) => +b.visto - +a.visto || a.d - b.d).slice(0, 1)).sort((a, b) => a.d - b.d);
+}

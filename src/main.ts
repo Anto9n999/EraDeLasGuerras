@@ -7359,6 +7359,16 @@ function especiesGranja(): Set<string> {
   for (const b of estado.eco.edificios) if (E.activo(b) && b.colonia === undefined) for (const c of b.corral ?? []) s.add(c.id);
   return s;
 }
+/** v0.99.500: la veta más cercana de cada mineral que falta para el castillo; se mira cada medio minuto o si cambia lo que falta */
+let vetasOfr: { f: string; t: number; l: OFR.SitioVeta[] } | null = null;
+function vetasOfrenda(c: Ciudad): OFR.SitioVeta[] {
+  const q = faltaOfrenda(c), f = `${c.nivel}|${q.minerales.map((m) => m[0]).join()}`; if (vetasOfr && vetasOfr.f === f && performance.now() - vetasOfr.t < 30000) return vetasOfr.l;
+  const R = 240, l = q.minerales.length ? MN.yacimientosEn(c.x - R, c.y - R, c.x + R, c.y + R, M.tipoEn) : [];
+  vetasOfr = { f, t: performance.now(), l: OFR.vetasQueFaltan(q, l, c, (x, y) => NB.descubierta(niebla, x, y)) }; return vetasOfr.l;
+}
+const verSitio = (x: number, y: number, visto: boolean) => (visto ? ` <button class="mini" data-ver-sitio="${Math.round(x)},${Math.round(y)}">Llévame</button>` : ' <small>sin explorar</small>');
+document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-ver-sitio]'); if (v) { const [x, y] = v.dataset.verSitio!.split(',').map(Number); irACiudad(x, y, null); A.sonar('clic', 0.6); } });
+const vetasHtml = (c: Ciudad) => vetasOfrenda(c).map((v) => `<div class="dato">${esc(MI.MINERALES[v.id].nombre)}: ${rumboA(v.x, v.y)}${verSitio(v.x, v.y, v.visto)}</div>`).join('');
 const faltaOfrenda = (c: Ciudad) => OFR.falta(c.nivel + 1, estado.equipo);
 /** Al cazar o recoger: suma piezas de esa especie al registro del reino (para la armería y el recetario). */
 function registrar(tipo: 'fauna' | 'plantas', id: string, nombre: string, n = 1) {
@@ -7375,7 +7385,7 @@ function ofrendaHtml(c: Ciudad) {
   if (!o) return '';
   const eq = estado.equipo, n = OFR.cuentaFalta(faltaOfrenda(c));
   const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), m = MI.MINERALES[id]; return PMN.casilla({ img: imgMineral(id, 48), n: `<u class="${t >= q ? 'hay' : 'falta'}">${Math.min(t, q)}/${q}</u>`, pie: m.nombre, titulo: `${m.nombre}: ${MI.NOMBRE_TIER[m.tier].toLowerCase()} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}` }); }).join('');
-  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${n ? `<p class="nota">Pícalos con el Rey (${TACTIL ? 'junto a una veta sale el botón' : 'E junto a una veta'}) o sácalos con minas y expediciones. ${OFR.dondeBuscar(faltaOfrenda(c))}</p>${(() => { const q = OFR.compra(faltaOfrenda(c)); return q.ids.length ? `<button class="mini" data-acc="comprar-ofrenda" ${estado.eco.rec.oro >= q.oro ? '' : 'disabled'}>Comprar ${q.ids.length === n ? 'lo que falta' : `${q.ids.length} de los que faltan`} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
+  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${n ? `<p class="nota">Pícalos con el Rey (${TACTIL ? 'junto a una veta sale el botón' : 'E junto a una veta'}) o sácalos con minas y expediciones. ${vetasOfrenda(c).length >= n ? '' : OFR.dondeBuscar({ minerales: faltaOfrenda(c).minerales.filter(([id]) => !vetasOfrenda(c).some((v) => v.id === id)) })}</p>${vetasHtml(c)}${(() => { const q = OFR.compra(faltaOfrenda(c)); return q.ids.length ? `<button class="mini" data-acc="comprar-ofrenda" ${estado.eco.rec.oro >= q.oro ? '' : 'disabled'}>Comprar ${q.ids.length === n ? 'lo que falta' : `${q.ids.length} de los que faltan`} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
 }
 /** v0.99.15: los niveles 13-15 del castillo piden materiales de las Tierras Reinadas. */
 function confinCastilloHtml(nivel: number) {
@@ -8113,6 +8123,8 @@ function estorbanCastillo(c: Ciudad, tam: number) {
   const muros = (estado.eco.muros ?? []).filter((m) => { const [x, y] = K.deClave(m.k); return solapan({ x, y, w: 1, h: 1 }, r); }).length;
   return { eds, muros };
 }
+/** v0.99.500: esta casa quedaría dentro de lo que ocupará el castillo cuando crezca */
+const tapaCastillo = (tipo: TipoEd, x: number, y: number) => { const c = estado.ciudad; return !!c && (c.tam ?? c.nivel) < 4 && solapan(rectEd({ tipo, x, y, rot: rotNuevo }), rectDeCastillo(c.x, c.y, 4, c.rot)); };
 /** desde el nivel 4 el núcleo ya no ensancha (gana altura): el castillo lo amplía el jugador con estancias. Los que ya eran más grandes se quedan como están. */
 const tamTras = (c: Ciudad, nivel: number) => (nivel <= 4 ? nivel : Math.max(4, c.tam ?? 4));
 /** Tamaño más grande (≤ nivel) que cabe sin pisar nada: para partidas de antes de v0.99.22. */
@@ -8123,8 +8135,6 @@ const PROHIBIDO = new Set<number>([T.RIO, T.CUMBRE, T.ESCALERA]);
 
 const EN_COLONIA = new Set<string>(['pozo_mina', 'casa', 'almacen', 'granja', 'aserradero', 'cantera', 'pesqueria', 'almejero', 'mejillonera', 'langostera', 'plaza', 'fuente', 'parque', 'taberna', 'templo', 'despensa', 'torre', 'mina_yac', 'cochera', 'hospital', 'comisaria', 'bomberos', 'cuartel', 'trampa', 'teatro', 'banos', 'puerto', 'astillero']); // v0.99.496 (H037): con la ciudad lejos del agua, el puerto va en una colonia
 const radioColonia = () => valorEra('colonia', E.eraDe(estado.eco));
-/** v0.99.500: esta casa quedaría dentro de lo que ocupará el castillo cuando crezca */
-const tapaCastillo = (tipo: TipoEd, x: number, y: number) => { const c = estado.ciudad; return !!c && (c.tam ?? c.nivel) < 4 && solapan(rectEd({ tipo, x, y, rot: rotNuevo }), rectDeCastillo(c.x, c.y, 4, c.rot)); };
 /** ¿Está el punto dentro del castillo o (para edificios permitidos) de una colonia? */
 /** v0.99.7: ¿en la ciudad principal (donde llegan las calles)? Las colonias y puestos lejanos no necesitan calle. */
 const dentroCiudad = (px: number, py: number) => { const c = estado.ciudad; return !!c && Math.hypot(px - c.x, py - c.y) <= c.radio + 2; };
@@ -15455,6 +15465,8 @@ function pintarEjercito(forzar = false) {
 
 // ---------------- v0.41: informes de batalla ----------------
 const listaBajas = (r: Record<string, number>) => Object.entries(r).map(([t, k]) => { const n = (C.DEFU[t as TipoU]?.nombre ?? t).toLowerCase(); return `${k} ${k > 1 ? HO.plural(n) : n}`; }).join(', ');
+/** «raptor (3), berserker (1)»: a cuántos de los tuyos mató cada clase de enemigo */
+const listaCulpables = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([t, k]) => `${(C.DEFU[t as TipoU]?.nombre ?? t).toLowerCase()} (${k})`).join(', ');
 function resumenInforme(i: C.Informe) {
   const nv = Object.values(i.vencidos).reduce((a, k) => a + k, 0), nc = Object.values(i.caidos).reduce((a, k) => a + k, 0);
   const t = i.costosa ? 'Victoria costosa.' : i.resultado === 'victoria' ? '¡Victoria!' : i.resultado === 'derrota' ? 'Derrota' : 'Escaramuza';
@@ -15467,8 +15479,6 @@ function abrirInformes() {
   const hace = (ms: number) => { const m = Math.round((RLJ.ahora() - ms) / 60000); return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : `hace ${Math.round(m / 60)} h`; };
   const suma = (r: Record<string, number>) => Object.values(r).reduce((a, k) => a + k, 0);
   const tropas = (r: Record<string, number>, nada: string) => { const l = Object.entries(r); return l.length ? `<div class="inf-tr">${l.map(([t, k]) => PMN.casilla({ img: figuraU(t as TipoU, 48), n: String(k), titulo: esc(listaBajas({ [t]: k })) })).join('')}</div>` : `<em>${nada}</em>`; };
-/** «raptor (3), berserker (1)»: a cuántos de los tuyos mató cada clase de enemigo */
-const listaCulpables = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([t, k]) => `${(C.DEFU[t as TipoU]?.nombre ?? t).toLowerCase()} (${k})`).join(', ');
   $('informes-cuerpo').innerHTML = l.length ? l.map((i) => `<div class="inf ${i.resultado}"><div class="inf-cab"><img src="${i.resultado === 'derrota' ? IC.urlIcono('calavera') ?? '' : iconoUI(i.resultado === 'victoria' ? 'bandera' : 'espadas')}" alt=""><b>${i.costosa ? 'Victoria costosa' : i.resultado === 'victoria' ? '¡Victoria!' : i.resultado === 'derrota' ? 'Derrota' : 'Escaramuza'}</b><small>${hace(i.fin)}</small></div>
     <div class="inf-bandos"><div class="ven"><b>Vencidos: ${suma(i.vencidos)}</b>${tropas(i.vencidos, 'A ninguno')}</div><div class="cai"><b>Caídos: ${suma(i.caidos)}</b>${tropas(i.caidos, 'Ninguno de los tuyos')}${i.culpables ? `<small>Los mataron: ${esc(listaCulpables(i.culpables))}</small>` : ''}</div></div>
     <div class="inf-pie"><span title="Lo que duró"><img src="${IC.urlIcono('reloj') ?? ''}" alt=""> ${Math.max(1, Math.round((i.fin - i.inicio) / 1000))} s</span><span title="Lo más baja que estuvo la moral de tus tropas">Moral ${PMN.barra(i.moralMin)} ${Math.round(i.moralMin * 100)} %</span>${i.ascensos ? `<span><img src="${IC.urlIcono('estrella') ?? ''}" alt=""> ${i.ascensos} ascenso${i.ascensos === 1 ? '' : 's'}</span>` : ''}<span><img src="${IC.urlIcono('mapa') ?? ''}" alt=""> ${rumboA(i.x, i.y)}</span></div></div>`).join('')
@@ -16523,7 +16533,7 @@ const lejania = (d: number) => (d < 80 ? 'cerca' : d < 250 ? 'a un buen paseo' :
 function rumboA(x: number, y: number): string {
   const dx = x - estado.rey.x, dy = y - estado.rey.y, d = Math.round(Math.hypot(dx, dy) / 10) * 10;
   const pts = ['Este', 'Sureste', 'Sur', 'Suroeste', 'Oeste', 'Noroeste', 'Norte', 'Noreste'], i = Math.round(Math.atan2(dy, dx) / (Math.PI / 4) + 8) % 8;
-  return d < 20 ? 'muy cerca de ti' : `<span title="unas ${d} casillas">${lejania(d)}, al ${pts[i]}</span>`;
+  return d < 20 ? 'muy cerca de ti' : `<span>${lejania(d)}, al ${pts[i]} (unas ${d} casillas)</span>`; // v0.99.500: la cifra, a la vista
 }
 const filaEsposa = (img: string, nombre: string, titulo: string, reina: boolean, bono: string, data: string) => `<div class="gente-fila boda"><span class="cas-h cara g">${img}</span><div><b>${esc(nombre)}</b> <small>${esc(titulo)}</small><div class="causas"><span class="${reina ? 'no' : 'gris'}">${reina ? 'Reina' : 'Consorte: un tercio del bono'}</span>${bono ? `<span class="si">${bono}</span>` : ''}</div></div>${reina ? '' : `<button class="mini" ${data}>Hacerla Reina</button>`}</div>`;
 function panelHistorias() {
@@ -19198,6 +19208,13 @@ function campamentoGuia(): C.Campamento | null {
   const R = CCA.RADIO, L = C.campamentosEn(c.x - R, c.y - R, c.x + R, c.y + R, transP).filter((k) => Math.hypot(k.x - c.x, k.y - c.y) > c.radio + 14 && (estado.mil.arrasados[k.clave] ?? 0) <= RLJ.ahora());
   const facil = L.filter((k) => k.nivel === 1); campGuia = { t: performance.now(), k: CCA.masCercano(c, facil, transP) ?? CCA.masCercano(c, L, transP) }; return campGuia.k;
 }
+/** v0.99.500: la ruina en pie más cercana a la ciudad, para «Encuentra una reliquia» */
+let ruinaG: { t: number; r: LY.Ruina | null } | null = null;
+function ruinaGuia(): LY.Ruina | null {
+  const c = estado.ciudad; if (!c) return null; if (ruinaG && performance.now() - ruinaG.t < 30000) return ruinaG.r;
+  const R = 900, d = (q: LY.Ruina) => Math.hypot(q.x - c.x, q.y - c.y), l = LY.ruinasEn(c.x - R, c.y - R, c.x + R, c.y + R, M.tipoEn).filter((q) => (estado.mil.arrasados[q.clave] ?? 0) <= RLJ.ahora());
+  ruinaG = { t: performance.now(), r: l.sort((a, b) => d(a) - d(b))[0] ?? null }; return ruinaG.r;
+}
 const tocaCampamento = () => !!estado.ciudad && G.PASOS[estado.guia.paso]?.id === 'campamento';
 function contextoGuia(): G.Contexto {
   return { ciudad: estado.ciudad, eco: estado.eco, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length, hordasSuperadas: estado.logros.hordas, campamentos: estado.logros.campamentos, capturas: estado.logros.capturas, crias: estado.logros.crias, nivelRey: H.nivelDe(estado.reino.xp), navegado: !!estado.logros.navegado || !!estado.mil.navegando, reliquias: estado.eco.reliquias?.length ?? 0,
@@ -19662,7 +19679,7 @@ function cosasAhora(): CosaAhora[] {
   if (obj) {
     const faltan = PDI.vecinosQueFaltan(estado.eco.saber, obj.id, estado.eco.poblacion), camp = tocaCampamento() ? campamentoGuia() : null, fort = obj.id === 'clan1' && estado.ciudad ? fortalezaGuia() : undefined, noEra = /^era/.test(obj.id) && estado.ciudad ? E.motivoNoEra(estado.eco, estado.ciudad) : null, ico = edObj ? `<img src="${fotoEd(edObj)}" alt="">` : imgUI(ICO_PASO[obj.id] ?? 'bandera');
     l.push({ id: 'obj', peso: pideBoda?.prisa ? AH.PESO.prisa : AH.PESO.objetivo, ico, foto: edObj ? fotoEd(edObj) : undefined, titulo: obj.titulo, aviso: `Objetivo ${g.paso + 1} de ${G.PASOS.length}`, lleva: !!estado.ciudad,
-      cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${noEra ? `<small>${noEra} </small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${faltan ? `<small>${E.DEF[edObj!].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
+      cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${noEra ? `<small>${noEra} </small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${faltan ? `<small>${E.DEF[edObj!].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${/^(ofrenda|era2|castillo5)$/.test(obj.id) && estado.ciudad ? vetasHtml(estado.ciudad) : ''}${obj.id === 'reliquia' && ruinaGuia() ? `<p>La ruina más cercana: ${rumboA(ruinaGuia()!.x, ruinaGuia()!.y)}.${verSitio(ruinaGuia()!.x, ruinaGuia()!.y, NB.descubierta(niebla, ruinaGuia()!.x, ruinaGuia()!.y))}</p>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
       pie: (pideBoda?.pie ?? '') + (edObj && estado.ciudad && !faltan && !estado.eco.edificios.some((b) => b.tipo === edObj) && !E.motivoNoEdificio(estado.eco, edObj, estado.ciudad.nivel) ? botonEd(edObj) : '') + (obj.id === 'mascara' ? '<button class="mini primario" data-guia="mascara">Ver la Máscara</button>' : '') + (G.sePuedeDejar(g) ? '<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button>' : '') });
   }
   { const q = l.find((x) => x.id === 'obj'); if (q && edObj && obj && PDI.enObras(edObj, estado.eco.edificios)) { q.titulo = `${E.DEF[edObj].nombre}: en obras`; q.cuerpo = '<p>Ya lo están levantando. Cuando esté, sale lo siguiente.</p>'; } } // v0.99.496 (H009e)
