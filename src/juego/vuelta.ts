@@ -6,12 +6,14 @@ import * as TC from './tecnologia';
 export const MINIMO = 600;
 /** v0.99.495 (H700): cerrar el juego no vacía la ciudad: por ausencia se va, como mucho, uno de cada diez vecinos (y llega como mucho otro tanto, U003) */
 export const PIERDE_MAX = 0.1, GANA_MAX = 0.1;
+/** las ausencias de este rato (segundos) cuentan como una sola: recargar la página varias veces no quita un 10 % cada vez */
+export const JUNTA = 8 * 3600;
 /** si faltó comida, al volver hay para estos minutos: tiempo de arreglarlo antes de que se vaya nadie más */
 export const RESERVA_MIN = 5;
 export interface Ausencia { /** la comida llegó a cero */ hambre: boolean; /** había más gente que casas */ sinCasa: boolean }
 /** El tiempo con el juego cerrado. Lo producido va directo al almacén, como si los transportistas siguieran. `antes`: obreros y castillo. */
-export function pasar(e: E.Economia, c: E.Ciudad, seg: number, antes: (dt: number) => void = () => {}, paso = 30): Ausencia {
-  const porteo = e.porteo, pob = e.poblacion, tope = Math.max(pob + 1, Math.ceil(pob * (1 + GANA_MAX))), suelo = Math.min(pob, Math.ceil(pob * (1 - PIERDE_MAX))), r: Ausencia = { hambre: false, sinCasa: false };
+export function pasar(e: E.Economia, c: E.Ciudad, seg: number, antes: (dt: number) => void = () => {}, paso = 30, ahora?: number): Ausencia {
+  const porteo = e.porteo, pob = e.poblacion, tope = Math.max(pob + 1, Math.ceil(pob * (1 + GANA_MAX))), base = basePob(e, pob, ahora), suelo = Math.min(pob, Math.ceil(base * (1 - PIERDE_MAX))), r: Ausencia = { hambre: false, sinCasa: false };
   e.porteo = false;
   for (let t = 0; t < seg; t += paso) {
     const dt = Math.min(paso, seg - t); if (e.poblacion >= tope) e.crece = 0;
@@ -22,6 +24,13 @@ export function pasar(e: E.Economia, c: E.Ciudad, seg: number, antes: (dt: numbe
   e.porteo = porteo;
   if (r.hambre && seg >= MINIMO) e.rec.comida = Math.max(e.rec.comida, Math.ceil(-E.tasas(e, c).comida * RESERVA_MIN));
   return r;
+}
+/** La gente que había en la primera ausencia del rato (o más, si creció). Sin `ahora`, esta ausencia va sola. */
+function basePob(e: E.Economia, pob: number, ahora?: number): number {
+  if (ahora === undefined) return pob;
+  const a = e.ausencias, junta = !!a && ahora >= a.t && ahora - a.t < JUNTA * 1000;
+  e.ausencias = { t: junta ? a.t : ahora, pob: junta ? Math.max(a.pob, pob) : pob };
+  return e.ausencias.pob;
 }
 export interface Foto { rec: Record<E.Recurso, number>; niveles: Record<number, number>; hechas: string[]; pob: number; castillo: number }
 export interface Vuelta { fuera: number; ganado: [E.Recurso, number][]; perdido: [E.Recurso, number][]; obras: string[]; avances: string[]; vecinos: number; llenos: E.Recurso[]; /** la comida llegó a cero en algún momento */ hambre: boolean; /** había más gente que casas */ sinCasa: boolean }

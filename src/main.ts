@@ -737,7 +737,7 @@ function cargar(d: Datos | null) {
       const ausente = Math.min(8 * 3600, Math.max(0, (RLJ.ahora() - d.t) / 1000));
       if (ausente > 30) {
         const antes = { ...estado.eco.rec }, fotoAntes = VU.foto(estado.eco, estado.ciudad);
-        const pasado = VU.pasar(estado.eco, estado.ciudad, ausente, (dt) => { OB.actualizarObreros(estado.eco, estado.ciudad!, dt); avanzarCastillo(dt); }); // H700
+        const pasado = VU.pasar(estado.eco, estado.ciudad, ausente, (dt) => { OB.actualizarObreros(estado.eco, estado.ciudad!, dt); avanzarCastillo(dt); }, 30, RLJ.ahora()); // H700
         if (ausente >= VU.MINIMO && !enTutorial()) vuelta = VU.comparar(fotoAntes, estado.eco, estado.ciudad, (RLJ.ahora() - d.t) / 1000, pasado);
         const gan = E.RECURSOS.map((r) => [r, Math.floor(estado.eco.rec[r] - antes[r])] as const).filter(([, v]) => v > 0);
         if (gan.length) resumenAusencia = 'Mientras no estabas: ' + gan.map(([r, v]) => `+${v} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
@@ -18350,7 +18350,7 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
     const primeraSellada = LL.sellada(z) && MZ.veces(mz, z.clave) === 0; // v0.99.357
     MZ.vencerJefe(mz, z.clave);
     if (primeraSellada) { const p = LL.premioSellada(nivel); estado.eco.rec.oro += p.oro; famaComarca(z.x, z.y, p.fama); avisar(`La cámara sellada guardaba un tesoro antiguo: ${p.oro} de oro más.`, 'bien'); }
-    { const s = MZ.saberDe(z.tema); if (s) { IS.darSaber(estado.eco, s, 1); avisar(`Entre sus cosas hay escritos antiguos: +1 de ${IS.SABERES[s].nombre.toLowerCase()} para el Árbol del Saber.`, 'bien'); } } // v0.99.496 (H037)
+    { const s = MZ.saberDe(z.tema); if (s) { const n = MZ.cuantoSaber(nivel); IS.darSaber(estado.eco, s, n); avisar(`Entre sus cosas hay escritos antiguos: +${n} de ${IS.SABERES[s].nombre.toLowerCase()} para el Árbol del Saber.`, 'bien'); } } // v0.99.496 (H037)
     soltarLlave(MI.zonaMin(z.x, z.y), LL.PROB_JEFE, 'el guardián');
     { const ar = AE.armaDeMazmorra(z.tema, nivel, E.eraDe(estado.eco), Math.random); if (ar && AE.suelta('mazmorra', Math.random()) && !(estado.reino.forjadas ?? []).includes(ar.id)) avisar(`El guardián blandía un arma y ahora es tuya: ${darPiezaRey(ar.id)}`, 'bien'); } // v0.99.76
     anotarCronica('mazmorra', tm.nombre, CU.CRIATURAS[tm.jefe]?.nombre ?? 'guardián');
@@ -19245,7 +19245,7 @@ function pintarAsedio(dt: number) {
   el.hidden = false;
   if (!asedioHudClic) { asedioHudClic = true; el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button') && FN.yaMismo(estado.final)) A.sonar('clic'); }); }
   const lado = a.punto && estado.ciudad ? ` por el ${IAC.NOMBRE_LADO[IAC.ladoDe(a.punto.x - estado.ciudad.x, a.punto.y - estado.ciudad.y)]}` : '', vuelo = a.lanzada ? '' : FN.avisoVuelo(a.fase);
-  morfo(el, `<small>Asedio final · fase ${a.fase + 1} de ${FN.FASES.length}</small><b>${FN.FASES[a.fase].nombre}</b>${u ? PMN.barra(f, 'rojo', `${Math.ceil(u.vida)} de ${Math.round(C.vidaMax(u))}`) : ''}<span>${a.lanzada ? `${FN.quedan(l, estado.ciudad ?? estado.rey)} · Saqueos ${a.saqueos ?? 0} de ${FN.topeSaqueos(a.fase)}` : `Llegan${lado} en ${Math.ceil(Math.max(0, a.espera))} s`}</span>${vuelo ? `<small>${vuelo}</small>` : ''}${a.lanzada ? '' : '<button class="mini primario" data-test="asedio-ya">Empezar ya</button>'}`);
+  morfo(el, `<small>Asedio final · fase ${a.fase + 1} de ${FN.FASES.length}</small><b>${FN.FASES[a.fase].nombre}</b>${u ? PMN.barra(f, 'rojo', `${Math.ceil(u.vida)} de ${Math.round(C.vidaMax(u))}`) : ''}<span>${a.lanzada ? `${FN.quedan(l, estado.ciudad ?? estado.rey)} · Saqueos ${Math.min(a.saqueos ?? 0, FN.topeSaqueos(a.fase))} de ${FN.topeSaqueos(a.fase)}` : `Llegan${lado} en ${Math.ceil(Math.max(0, a.espera))} s`}</span>${vuelo ? `<small>${vuelo}</small>` : ''}${a.lanzada ? '' : '<button class="mini primario" data-test="asedio-ya">Empezar ya</button>'}`);
   const h = `${el.offsetHeight}px`; if (document.body.style.getPropertyValue('--as-h') !== h) document.body.style.setProperty('--as-h', h);
 }
 /** Al perder el asedio: por qué ha sido y qué mejorar (E060). */
