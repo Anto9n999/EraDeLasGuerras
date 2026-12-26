@@ -2201,7 +2201,7 @@ function ponerAltaFidelidad(v: boolean) {
 // ---------------- VISTA 3D (src/tres): el mismo juego y los mismos menús, con el terreno y los edificios en 3D ----------------
 let v3d: Vista | null = null, v3dPide = !new URLSearchParams(location.search).has('2d'), v3dCarga = false;
 /** la vista 3D, de cerca y de lejos; bajo tierra sale el mapa de siempre */
-let PARTES3: typeof import('./tres/vista').partesDe | null = null, CASTILLO3: typeof import('./tres/vista').CASTILLO | null = null;
+let PARTES3: typeof import('./tres/vista').partesDe | null = null, ALTO_PLATAFORMA3 = 0, CASTILLO3: typeof import('./tres/vista').CASTILLO | null = null;
 let v3l: import('./tres/lejos').Lejos | null = null, lejos3 = false, FICHAS3: typeof import('./tres/maqueta').fichaDe | null = null; // lejos3: este fotograma se ve desde lejos (src/tres/lejos.ts)
 const en3D = () => v3dPide && !!v3d;
 /** punto del mapa (en casillas) que hay bajo la pantalla al ras del suelo */
@@ -2236,7 +2236,7 @@ let mueve3 = 0, mira3 = [0, 0, 1];
 let anclaZoom: [number, number] | null = null; // punto de la pantalla que se queda quieto al acercar o alejar
 function cargarVista3D() {
   if (v3d || v3dCarga) return; v3dCarga = true; const programas = import('./tres/lejos').then((L) => L.compilarLejos($<HTMLCanvasElement>('juegolejos'))); programas.catch(() => { /* salta más abajo */ });
-  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), await programas, v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar(esDescarga(e) ? 'No se ha podido descargar el mundo en 3D: sale el dibujo antiguo. Revisa tu conexión y recarga la página.' : 'Este navegador no puede mostrar el juego en 3D: sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
+  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; ALTO_PLATAFORMA3 = m.SOBRE_PLATAFORMA; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), await programas, v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar(esDescarga(e) ? 'No se ha podido descargar el mundo en 3D: sale el dibujo antiguo. Revisa tu conexión y recarga la página.' : 'Este navegador no puede mostrar el juego en 3D: sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
 }
 /** ¿ese movimiento del mapa va hacia la izquierda de la pantalla? (con la cámara girada no basta con mirar la x) */
 function aIzq3(dx: number, dy: number) { if (!en3D()) return dx < 0; const g = v3d!.motor.cam.giro; return dx * Math.sin(g) - dy * Math.cos(g) < 0; }
@@ -11117,7 +11117,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   const enV = (x: number, y: number) => (v3 ? Math.abs(x - cam.x) < VE3 && Math.abs(y - cam.y) < VE3 : Math.abs(x - cam.x) < vW && y > vT && y < vB);
   const letrero = (y: number, f: () => void, g = true) => { if (v3) encima3D.push(f); else objs.push({ y, g, f }); }; // en 3D el edificio es un modelo (buscarSitios3D) y aquí queda su letrero
   for (const v of ajenas) {
-    if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF && enV(e.x, e.y + 2)) objs.push({ y: e.y + 2, ed: { tipo: e.t, x: e.x, y: e.y, rot: giroDe(e.r) }, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1, rot: giroDe(e.r) }, 1, v.era ?? 1) }); });
+    if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF && !(m3 && modeloVecina(e.t, eraVecina(v))) && enV(e.x, e.y + 2)) objs.push({ y: e.y + 2, ed: { tipo: e.t, x: e.x, y: e.y, rot: giroDe(e.r) }, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1, rot: giroDe(e.r) }, 1, v.era ?? 1) }); });
     letrero(v.y + 1.5, () => dibujarCastilloAjeno(v));
   }
   objs.push({ y: 1e9, f: dibujarPistas });
@@ -11407,7 +11407,7 @@ function buscarSitios3D(lejos = false, alc = VE3 + 6): SitioMapa[] { // lejos: p
   for (const q of hieloVisibles()) cerca(ciudad3D('hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, ahora), RH.RADIO_HIELO[q.rango]));
   for (const q of reinosVisibles()) cerca(ciudad3D('reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, ahora)));
   for (const p of topoVisibles()) cerca(ciudad3D(TOPO.FACCION, p.x, p.y, p.capital ? 'capital' : 'ciudad', TOPO.conquistada(estado.z5.topo, p.clave), TOPO.radio(p)));
-  for (const v of vecinasEnVista()) { if (!visto(v.x, v.y)) continue; const g = giroDe(v.rot), q = rectDeCastillo(v.x, v.y, v.nivel, g), m: SitioMapa['l'] = v.nivel <= 3 ? [['salon', 0, -24], ...ANTORCHAS3] : q.w < 7 ? [['r_torreon', 0, 0], ['r_te_pico_g', 0, 0, 130]] : [['r_castillo', 0, 0], ['r_te_pico_g', 0, -34, 130], ...[-134, 134].flatMap((a) => [-106, 106].map((b): SitioMapa['l'][0] => ['r_te_pico_t', a, b, 100]))]; pon(`cas:${v.x},${v.y},${g}`, m.map(([n, a, b, h, r]): SitioMapa['l'][0] => [n, ...girado(a, b, g), h ?? 0, ((r ?? 0) + g) & 3]), q.x + q.w / 2, q.y + q.h / 2, ['#8e929c', '#3a5aa8', '#c8a040'], 2, 0); }
+  for (const v of vecinasEnVista()) cerca(vecina3D(v));
   for (const m of maravillasVisibles()) { const em = estadoMaravilla(m.clave), h = em.dueno ? 1 : Math.min(1, em.lider / MV.META); pon(m.clave, h >= 1 ? 'r_m_' + m.tipo : [['r_cimiento', 0, 0], ...(h > 0 ? [['r_m_' + m.tipo, 0, 0] as [string, number, number]] : [])], m.x, m.y, ['#a8a49c', '#6a4a2a', '#c8a040'], 3, 0); if (h < 1) L[L.length - 1].corte = 14 + Math.round(h * 20) * 12; }
   for (const l of puertosVisibles()) pon('puerto' + l.x + ',' + l.y, [['r_puertolibre', 0, 0], ...(M.esAgua(M.tipoEn(Math.floor(l.x), Math.floor(l.y + 2.4))) ? [['r_velas', 0, 0] as [string, number, number]] : [])], l.x, l.y, ['#c8a878', '#8a3a2a', '#c83a3a'], 5, 0);
   for (const p of pasosVisibles()) pon(p.clave, 'r_paso', p.x, p.y, ['#8a8680', '#5e5b57', colorPaso(duenosPasos.get(p.clave)?.dueno)], 1, 0);
@@ -11477,7 +11477,7 @@ function estorbosVia(): (x: number, y: number) => boolean {
   return (x, y) => pistas.some((p) => x >= p.x && y >= p.y && x < p.x + p.w && y < p.y + p.h) || S.some(([a, b, c, d]) => LN.distSegmento(x + 0.5, y + 0.5, a, b, c, d) < 0.95);
 }
 /** VISTA 3D: ciudades de otros reinos. Cada pieza de ciudadesNpc.ts es un cuerpo y un tejado de su estilo (src/tres/reinos.ts) */
-interface Ciudad3 { f: string; l: SitioMapa[]; suelo: ReturnType<typeof ciudadNpc>['suelo']; x: number; y: number; saq: boolean; celdas: [number, number][] }
+interface Ciudad3 { f: string; l: SitioMapa[]; suelo: ReturnType<typeof ciudadNpc>['suelo'] | null; x: number; y: number; saq: boolean; celdas: [number, number][]; /** la de otro jugador */ ajena?: boolean }
 const ciudades3 = new Map<string, Ciudad3>(); let ciudadesCerca: Ciudad3[] = [];
 const mezcla3 = (a: string, b: string, f = 0.5) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - f) + parseInt(b.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
 const ARBOL3: Record<string, [string, string, string]> = { jade: ['a_redondo', '#f0a0c8', '#ffe0f0'], ambar: ['a_redondo', '#e8903a', '#f8c060'], 'reino:eter': ['a_cristal', '#a088f0', '#e0d0ff'], 'reino:corona': ['a_redondo', '#8a68aa', '#c0a0d8'], draconis: ['a_seco', '#5a4a3a', '#5a4a3a'], ceniza: ['a_seco', '#5a4a3a', '#5a4a3a'], 'reino:brea': ['a_seco', '#4a4238', '#4a4238'], 'reino:ceniza': ['a_seco', '#6a5a4a', '#6a5a4a'], 'reino:laton': ['a_engranaje', '#c8963a', '#e8b850'] };
@@ -11516,6 +11516,27 @@ function ciudad3D(f: string, x: number, y: number, rango: CN.Rango, saq = false,
   }
   ciudadesCerca.push(q); return q.l;
 }
+/** VISTA 3D: la ciudad de otro jugador, con los mismos modelos que la tuya en la era de su dueño. Cada edificio sale cuando se ha descubierto su sitio. */
+const vecinas3 = new WeakMap<CiudadPublica, Ciudad3>(), eraVecina = (v: CiudadPublica) => Math.max(1, Math.min(5, Math.floor(v.era ?? 1) || 1));
+/** era del modelo de un edificio ajeno: la de su dueño o, si en esa no lo hay, la primera después que lo tenga (0 = no tiene: sale con su dibujo) */
+const modeloVecina = (tipo: string, era: number) => { if (v3d && tipo in E.DEF) for (let e = era; e <= 6; e++) if (v3d.tieneModelo(tipo, e)) return e; return 0; };
+function vecina3D(v: CiudadPublica): SitioMapa[] {
+  let q = vecinas3.get(v);
+  if (!q) {
+    const era = eraVecina(v), l: SitioMapa[] = [], celdas: [number, number][] = [], g = giroDe(v.rot), r = rectDeCastillo(v.x, v.y, v.nivel, g), k = `cas:${v.x},${v.y},${g},${v.nivel}`;
+    const m: SitioMapa['l'] = v.nivel <= 3 ? [['salon', 0, -24], ...ANTORCHAS3] : r.w < 7 ? [['r_torreon', 0, 0], ['r_te_pico_g', 0, 0, 130]] : [['r_castillo', 0, 0], ['r_te_pico_g', 0, -34, 130], ...[-134, 134].flatMap((a) => [-106, 106].map((b): SitioMapa['l'][0] => ['r_te_pico_t', a, b, 100]))];
+    l.push({ k, l: m.map(([n, a, b, h, w]): SitioMapa['l'][0] => [n, ...girado(a, b, g), h ?? 0, ((w ?? 0) + g) & 3]), x: r.x + r.w / 2, y: r.y + r.h / 2, t: ['#8e929c', '#3a5aa8', '#c8a040'], rad: 2, alto: 0 });
+    // el número de cada edificio solo elige qué casa le toca: sale de su sitio, para que no cambie cuando el dueño construye o derriba otro
+    const eds = v.edificios.filter((e) => modeloVecina(e.t, era)).map((e) => ({ id: Math.floor(M.azar(e.x, e.y, 53) * 6000), tipo: e.t, x: e.x, y: e.y, obra: 0, nivel: e.n, rot: giroDe(e.r) }));
+    for (const b of eds) {
+      const [w, h] = HU.tam(b), sube = PLT.plataformaDe(eds, b, [w, h]) ? ALTO_PLATAFORMA3 : 0; for (const c of HU.casillas(b)) celdas.push([c[0], c[1]]);
+      l.push({ k: `vec${b.x},${b.y},${b.tipo},${b.rot},${era},${b.nivel > 2 ? 1 : 0}`, l: PARTES3!(b.tipo, modeloVecina(b.tipo, era), b.id, b.nivel)!.map(([n, x, y, w3]): SitioMapa['l'][0] => [n, ...girado(x, y, b.rot), sube, ((w3 ?? 0) + b.rot) & 3]), x: b.x + w / 2, y: b.y + h / 2, rad: 0, alto: 0 });
+    }
+    let f = 7; for (const s of l) for (let i = 0; i < s.k.length; i++) f = (Math.imul(f, 31) + s.k.charCodeAt(i)) | 0;
+    q = { f: String(f), l, suelo: null, x: v.x, y: v.y, saq: false, celdas, ajena: true }; if (v3d) vecinas3.set(v, q);
+  }
+  const l = q.l.filter((s) => visto(s.x, s.y)); if (l.length) ciudadesCerca.push({ ...q, f: q.f + ':' + l.length }); return l;
+}
 const ADORNOS3 = new Set<string>(['cripta', 'templo', 'forja', 'nido', 'cubil']);
 /** los jefes marinos siguen siendo un remolino pintado en el agua */
 const leyenda3 = (l: LY.Guarida | LY.Ruina) => !('jefe' in l && LY.jefeMarino(l.jefe));
@@ -11529,7 +11550,7 @@ function preparar3D(dt: number, gasto = 6): SitioMapa[] {
   let ocupa: Set<number> | null = null; const via3 = estorbosVia(), kc = castillo3(), sit = kc.length ? [...sitios3D(), ...kc] : sitios3D();
   const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const m of estado.eco.muros ?? []) ocupa.add(m.k); for (const m of estado.eco.alcazar ?? []) ocupa.add(m.k); for (const b of eds) { for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (b.tipo === 'granja') for (const k of PA.camposDe(b)) ocupa.add(k); else if (b.arboles) { for (const a of b.arboles) if (!a.s) ocupa.add(a.k); } else if (b.tipo === 'ganaderia') for (const r of PA.bloquesDe(b)) for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) ocupa.add(K.clave(r.x + i, r.y + j)); } if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } for (const q of sit) if (q.rad) { const h = Math.min(q.rad, 3); for (let j = -h; j <= h; j++) for (let i = -q.rad; i <= q.rad; i++) ocupa.add(K.clave(Math.floor(q.x) + i, Math.floor(q.y) + j)); } for (const q of ciudadesCerca) for (const [a, b] of q.celdas) ocupa.add(K.clave(a, b)); for (const k of estado.eco.muelles ?? []) ocupa.add(k); for (const k of estado.eco.puentes ?? []) ocupa.add(k); } return !ocupa.has(K.clave(x, y)) && !via3(x, y); };
   { const l = estado.eco.caminos ?? [], z = estado.eco.calzadas, f = `${firmaUnidas}|${l.length}:${l.at(-1) ?? 0}|${z?.length ?? 0}:${z?.at(-1) ?? 0}|${era}`; if (f !== firmaCalle3) { firmaCalle3 = f; const s = new Set(l), t = caminosSet(), g = new Set(z ?? []); v.calles(era, (x, y) => { if (!s.has(K.clave(x, y))) return -1; const n = M.nivelEn(x, y), une = (a: number, b: number) => t.has(K.clave(x + a, y + b)) && (M.tipoEn(x + a, y + b) === T.ESCALERA || M.nivelEn(x + a, y + b) === n); return (une(0, -1) ? 1 : 0) | (une(1, 0) ? 2 : 0) | (une(0, 1) ? 4 : 0) | (une(-1, 0) ? 8 : 0) | (g.has(K.clave(x, y)) ? 16 : 0); }); } }
-  v.sinSuelo.f = lejos3 ? faltaTerreno : null; faltan3 = v.preparar(cam.x, cam.y, eds, era, c, libre, cam.y >= M.Y_SUP ? vistoSubt : visto, dt, `${calles.size},${estado.eco.vias?.length ?? 0},${estado.eco.muelles?.length ?? 0},${estado.eco.puentes?.length ?? 0},${estado.z4.trenPolar?.loco ? estado.hielo.colonias.length : 0},${estado.eco.muros?.length ?? 0},${AZ.firma(estado.eco)},${eds.reduce((n, b) => (b.arboles ? b.arboles.reduce((q, a) => (a.s ? q : (q * 31 + a.k) % 1e9), n) : b.tipo === 'granja' ? (n * 31 + (b.campos ? b.campos.length * 7 + (b.campos.at(-1) ?? 0) : 1)) % 1e9 : n), 0)}`, patios, tramosMuro(), sit, gasto); return sit;
+  v.sinSuelo.f = lejos3 ? faltaTerreno : null; faltan3 = v.preparar(cam.x, cam.y, eds, era, c, libre, cam.y >= M.Y_SUP ? vistoSubt : visto, dt, `${calles.size},${estado.eco.vias?.length ?? 0},${estado.eco.muelles?.length ?? 0},${estado.eco.puentes?.length ?? 0},${estado.z4.trenPolar?.loco ? estado.hielo.colonias.length : 0},${estado.eco.muros?.length ?? 0},${AZ.firma(estado.eco)},${eds.reduce((n, b) => (b.arboles ? b.arboles.reduce((q, a) => (a.s ? q : (q * 31 + a.k) % 1e9), n) : b.tipo === 'granja' ? (n * 31 + (b.campos ? b.campos.length * 7 + (b.campos.at(-1) ?? 0) : 1)) % 1e9 : n), 0)},${ciudadesCerca.map((q) => (q.ajena ? q.f : '')).join('')}`, patios, tramosMuro(), sit, gasto); return sit;
 }
 /** vista previa en 3D de lo que se está trazando: el muro, la puerta o el torreón de verdad, y las casillas en verde o rojo */
 function previaTrazo3(era: number) {
@@ -11661,6 +11682,7 @@ function dibujarLejos3D(solo = 0): boolean | void {
     for (const { d, p } of poblacionesVisibles()) mete(ciudad3D(d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'));
     for (const q of hieloVisibles()) mete(ciudad3D('hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, ya), RH.RADIO_HIELO[q.rango]));
     for (const q of reinosVisibles()) mete(ciudad3D('reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, ya)));
+    for (const q of vecinasEnVista()) mete(vecina3D(q));
     for (const p of topoVisibles()) mete(ciudad3D(TOPO.FACCION, p.x, p.y, p.capital ? 'capital' : 'ciudad', TOPO.conquistada(estado.z5.topo, p.clave), TOPO.radio(p)));
     const kc = castillo3(), muros = tramosMuro(), firma = `${era}|${c ? `${c.x},${c.y},${c.tam ?? c.nivel},${c.rot ?? 0}` : ''}|${trozosC.f}|${tramos3.f}|${ciudadesCerca.map((q) => q.f + q.x + ',' + q.y).join(';')}|${eds.map((b) => b.id + ':' + b.x + ',' + b.y + ',' + (b.rot ?? 0) + ',' + (b.nivel > 2 ? 1 : 0) + (b.obra > 0 && b.nivel === 1 ? 'o' : '')).join(';')}`;
     v.ponerMini(cam.x, cam.y, firma, () => v3d!.piezas(eds, era, c, muros, [...kc, ...cerca]));
@@ -11911,7 +11933,7 @@ function dibujarCastillo(c: Ciudad) {
 // ---------------- Ciudades de otros jugadores ----------------
 function vecinasEnVista(): CiudadPublica[] {
   const m = 60 / cam.s + 30, w = cam.W / cam.s / 2 + m, h = cam.H / cam.s / 2 + m;
-  return todasVecinas().filter((v) => Math.abs(v.x - cam.x) < w && Math.abs(v.y - cam.y) < h);
+  return todasVecinas().filter((v) => Math.abs(v.x - cam.x) < w + v.radio && Math.abs(v.y - cam.y) < h + v.radio);
 }
 function territorioAjeno(v: CiudadPublica) {
   const s = cam.s;
