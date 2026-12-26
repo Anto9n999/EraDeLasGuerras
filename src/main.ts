@@ -9315,7 +9315,7 @@ $('panel-ed').addEventListener('click', (e) => {
         A.sonar('victoria');
         avisar(`¡Tu pueblo entra en la ${E.ERAS[E.eraDe(eco) - 1].nombre}! ${E.ERAS[E.eraDe(eco) - 1].lema}`, 'bien');
         anotarCronica('era', E.ERAS[E.eraDe(eco) - 1].nombre);
-        cartaEscena(`esc_era${E.eraDe(eco)}`, 'Nueva era', E.ERAS[E.eraDe(eco) - 1].nombre, E.ERAS[E.eraDe(eco) - 1].lema);
+        cartaEscena(`esc_era${E.eraDe(eco)}`, 'Nueva era', E.ERAS[E.eraDe(eco) - 1].nombre, `${E.ERAS[E.eraDe(eco) - 1].lema} ${eco.saber ? SAB.textoEra(eco.saber, eco.poblacion, E.eraDe(eco), new Set(eco.edificios.filter((b) => b.obra <= 0 && ME.tieneMejoraEra(b.tipo)).map((b) => b.tipo)).size) : ''}`.trim());
         avisar('🧭 Nueva era, nuevo camino: elige en el castillo si tu reino crece como ciudad, ejército o comercio.', 'bien');
         firmaMenu = ''; firmaPanel = '';
       }

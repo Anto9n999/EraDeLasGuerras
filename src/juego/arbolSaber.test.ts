@@ -136,3 +136,10 @@ describe('Árbol del Saber', () => {
     const m = SAB.HITOS.at(-1)!; expect(SAB.regaloHito(m, new Set(m.eds.map((id) => SAB.NODO_S[id].ref!)))!.madera).toBeLessThanOrEqual(400);
   });
 });
+describe('v0.99.496 (H014): la pantalla de la era dice qué llega', () => {
+  it('con poca gente dice lo primero y con cuántos vecinos; con mucha, lo que llega ya y lo siguiente', () => {
+    const s = AS.nuevo(); const h2 = AS.HITOS.filter((h) => h.era === 2); AS.alcanzarHitos(s, 9999, 1);
+    const poca = AS.textoEra(s, h2[0].pob - 1, 2, 3); expect(poca).toContain('Lo primero: '); expect(poca).toContain(`con ${h2[0].pob} vecinos`); expect(poca).toContain('Mejoran 3 clases');
+    const mucha = AS.textoEra(s, h2[0].pob, 2); expect(mucha).toMatch(/^Ahora llegan: /); expect(mucha).toContain('Lo siguiente: '); expect(mucha).not.toContain('Mejora'); expect(AS.textoEra(s, 1e6, 2)).not.toContain('Lo siguiente');
+  });
+});

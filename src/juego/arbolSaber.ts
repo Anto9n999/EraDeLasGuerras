@@ -404,6 +404,13 @@ export function siguienteHito(s: Saber): Hito | null {
   const ap = new Set(s.ap);
   return HITOS.slice(s.hitos ?? 0).find((h) => h.eds.some((id) => !ap.has(id))) ?? null;
 }
+/** v0.99.496 (H014): al entrar en una era, qué llega ya, qué es lo siguiente y con cuántos vecinos. `mejoran`: clases de edificio que ya tienes y mejoran con la era. */
+export function textoEra(s: Saber, pob: number, era: number, mejoran = 0): string {
+  const ap = new Set(s.ap), pend = HITOS.slice(s.hitos ?? 0).map((h) => ({ ...h, eds: h.eds.filter((id) => !ap.has(id)) })).filter((h) => h.eds.length && h.era <= era);
+  const y = (l: string[]) => { const m = l.map((id) => NODO_S[id].nombre.toLowerCase()); return m.length > 1 ? `${m.slice(0, -1).join(', ')} y ${m[m.length - 1]}` : m[0]; };
+  const ya = pend.filter((h) => h.pob <= pob).flatMap((h) => h.eds).slice(0, 3), sig = pend.find((h) => h.pob > pob);
+  return [ya.length ? `Ahora llegan: ${y(ya)}.` : '', mejoran ? `Mejora${mejoran > 1 ? `n ${mejoran} clases de edificios` : ' una clase de edificio'} que ya tienes.` : '', sig ? `${ya.length ? 'Lo siguiente' : 'Lo primero'}: ${y(sig.eds.slice(0, 3))}, con ${sig.pob} vecinos.` : ''].filter(Boolean).join(' ');
+}
 export const famaDe = (s: Saber, pool: string) => s.fama?.[pool] ?? 0;
 
 /** Nombre legible de una rama de fama. */
