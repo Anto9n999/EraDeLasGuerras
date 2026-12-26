@@ -2,7 +2,7 @@
 // Antes cada tipo de ataque reiniciaba solo parte y se guardaba nada: recargar borraba la horda (C003) y el Rival solo robaba la primera vez (C005).
 import type { Suceso, Unidad } from './combate';
 
-export interface Ataque { activo: boolean; imperio: string | null; saqueado: boolean; avisado: boolean; /** fracción de los almacenes que queda por llevarse (fuerzaHorda.ts) */ queda: number; muertos: number; rival: number | null; historia: boolean; /** v0.99.501 (H075): soldados caídos defendiendo la ciudad */ caidos?: number; /** H074: atacantes que han llegado a los almacenes y cuántos vinieron (asaltos de historia) */ entran?: number; total?: number }
+export interface Ataque { activo: boolean; imperio: string | null; saqueado: boolean; avisado: boolean; /** fracción de los almacenes que queda por llevarse (fuerzaHorda.ts) */ queda: number; muertos: number; rival: number | null; historia: boolean; /** v0.99.501 (H075): soldados caídos defendiendo la ciudad */ caidos?: number; /** H074: atacantes que han llegado a los almacenes y cuántos vinieron (asaltos de historia) */ entran?: number; total?: number; /** v0.99.502 (H078): el Rey ya ha caído defendiendo la ciudad en este ataque */ rey?: boolean }
 export const nuevo = (): Ataque => ({ activo: false, imperio: null, saqueado: false, avisado: false, queda: 1, muertos: 0, rival: null, historia: false });
 /** Empieza un ataque: nada de lo que robó o hizo el anterior cuenta para este. */
 export const empezar = (imperio: string | null = null): Ataque => ({ ...nuevo(), activo: true, imperio });

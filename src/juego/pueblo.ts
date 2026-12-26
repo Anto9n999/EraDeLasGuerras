@@ -82,7 +82,8 @@ export function tick(p: Pueblo, i: Info): Evento[] {
   return ev;
 }
 /** El Rey ha muerto: si ya cayó hace poco, el pueblo pierde la fe en la corona. */
-export function reyMuere(p: Pueblo, asedio = false): number {
+export function reyMuere(p: Pueblo, asedio = false, /** v0.99.502 (H078): otra caída defendiendo la ciudad en el mismo ataque: es la misma derrota, no otra */ mismoAtaque = false): number {
+  if (mismoAtaque) return 0;
   if (asedio) return 0; // H031: caer ante el Rey Saurio no cuesta el trono
   p.muertes.push(p.reloj);
   p.muertes = p.muertes.slice(-10);

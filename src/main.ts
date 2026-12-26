@@ -2384,10 +2384,18 @@ function alientoRey(): number {
   return C.vidaRey(estado.mil) * SV.ALIENTO_VIDA;
 }
 /** v0.99.472: mientras miras la ciudad nadie mueve al Rey: sin familia y malherido junto a casa, se mete en el castillo y se cura. Sale al tomar el mando o cuando está bien. */
-let guarecido = false;
+let guarecido = false, /** v0.99.502 (H078): hay un heredero por meter en el castillo, en cuanto se cierre la escena del relevo */ herederoDentro = false;
+/** H078: hay quien ataque la ciudad ahora mismo: una horda o las criaturas de la noche a sus puertas */
+const casaAtacada = () => { const c = estado.ciudad; return !!c && (hordaActiva || estado.mil.unidades.some((u) => u.horda && u.vida > 0 && Math.hypot(u.x - c.x, u.y - c.y) <= c.radio + 14)); };
 function guarecerRey(dt: number) {
   const c = estado.ciudad, m = estado.mil, vm = C.vidaRey(m), lleva = estado.modo === 'rey';
-  if (guarecido) { if (lleva || !c || m.rey.muerto > 0 || (m.rey.vida >= vm && !hordaActiva)) { guarecido = false; return; } Object.assign(estado.rey, frenteCastillo(c, 1.4)); m.rey.vida = Math.min(vm, m.rey.vida + vm * 0.02 * dt); return; }
+  if (reyCaidoAtaque && !casaAtacada()) reyCaidoAtaque = false; // ataque acabado: la siguiente caída ya es otra
+  if (herederoDentro && m.rey.muerto <= 0 && !leyendo()) {
+    herederoDentro = false; const d = SV.dondeEmpieza(casaAtacada(), lleva);
+    if (c && d === 'salon') { Object.assign(estado.rey, frenteCastillo(c, 1.4)); return entrarMiCastillo(); }
+    if (c && d === 'cubierto') { guarecido = true; avisar('El nuevo Rey espera a cubierto en el castillo hasta que acabe el ataque. Si tomas el mando, sale.'); }
+  }
+  if (guarecido) { if (lleva) invulT = Math.max(invulT, SV.GRACIA_ESCENA); if (lleva || !c || m.rey.muerto > 0 || (m.rey.vida >= vm && !casaAtacada())) { guarecido = false; return; } Object.assign(estado.rey, frenteCastillo(c, 1.4)); m.rey.vida = Math.min(vm, m.rey.vida + vm * 0.02 * dt); return; }
   if (!c || !DIFI().fin || m.navegando || enCueva || MZV.dentro() || m.rey.muerto > 0 || !SV.seGuarece({ llevaRey: lleva, respaldo: respaldoRey(), vida: m.rey.vida / vm, dist: Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y), radio: c.radio })) return;
   guarecido = true; EA.limpiar(estRey, EA.ORDEN_ESTADOS); avisar('El Rey está malherido y se refugia en el castillo hasta curarse. Si tomas el mando, vuelve a salir.', 'mal');
 }
@@ -12484,11 +12492,11 @@ function letrero(t: string, tam: number, color: string, cursiva: boolean): HTMLC
 // ---------------- Ejército y hordas ----------------
 const transitable = (x: number, y: number) => (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || (y < NV.Y_HIELO_FIRME && NV.hieloPisable(y, M.tipoEn(x, y)))) && !MU.bloquea(estado.eco, x, y, false) && !solido(x, y); // v0.68: los muros no se cruzan (las puertas sí); v0.99.7: los edificios tampoco
 let hordaVista: { x: number; y: number; hasta: number } | null = null;
-let hordaActiva = false;
+let hordaActiva = false, /** H078: el Rey ya ha caído en este ataque */ reyCaidoAtaque = false;
 /** Empieza cualquier ataque a la ciudad (horda, Rival, asalto de historia o fase del asedio final): nada del anterior cuenta para este. */
 function empezarAtaque(imperio: string | null = null) { ponerAtaque(ATQ.empezar(imperio)); muertosCalle = 0; }
-function ponerAtaque(a: ATQ.Ataque) { hordaActiva = a.activo; hordaImperio = a.imperio; hordaSaqueada = a.saqueado; hordaSaqueadaAviso = a.avisado; quedaSaqueo = a.queda; muertosHorda = a.muertos; caidosHorda = a.caidos ?? 0; entranHorda = a.entran ?? 0; totalHorda = a.total ?? 0; rivalId = a.rival; asaltoHis = a.historia; }
-const ataqueActual = (): ATQ.Ataque | undefined => (hordaActiva && !estado.final.asedio ? { activo: true, imperio: hordaImperio, saqueado: hordaSaqueada, avisado: hordaSaqueadaAviso, queda: quedaSaqueo, muertos: muertosHorda, caidos: caidosHorda, entran: entranHorda, total: totalHorda, rival: rivalId, historia: asaltoHis } : undefined);
+function ponerAtaque(a: ATQ.Ataque) { hordaActiva = a.activo; hordaImperio = a.imperio; hordaSaqueada = a.saqueado; hordaSaqueadaAviso = a.avisado; quedaSaqueo = a.queda; muertosHorda = a.muertos; caidosHorda = a.caidos ?? 0; entranHorda = a.entran ?? 0; totalHorda = a.total ?? 0; if (a.rey) reyCaidoAtaque = true; rivalId = a.rival; asaltoHis = a.historia; }
+const ataqueActual = (): ATQ.Ataque | undefined => (hordaActiva && !estado.final.asedio ? { activo: true, imperio: hordaImperio, saqueado: hordaSaqueada, avisado: hordaSaqueadaAviso, queda: quedaSaqueo, muertos: muertosHorda, caidos: caidosHorda, entran: entranHorda, total: totalHorda, rey: reyCaidoAtaque, rival: rivalId, historia: asaltoHis } : undefined);
 /** Al cargar: la horda que estaba atacando sigue atacando (C003). */
 function recogerAtaque() {
   const a = ATQ.cargado.v; if (!a) return; ATQ.cargado.v = null;
@@ -14219,6 +14227,7 @@ function actualizarCombate(dt: number) {
       }
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       const causa = SV.causaMuerte(estado.mil.rey.por, c ? estado.rey.x - c.x : 0, c ? estado.rey.y - c.y : 0, MZV.dentro() ? 'en una mazmorra' : M.enMaz(estado.rey.x, estado.rey.y) ? 'lejos de su ciudad' : M.enSubt(estado.rey.x, estado.rey.y) && !(c && M.enSubt(c.x, c.y)) ? 'en el subsuelo' : ''); estado.mil.rey.por = undefined; // H064: de qué y dónde (antes de llevarlo a casa)
+      const defendia = !!c && casaAtacada() && Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) <= c.radio + 14; // H078
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const cons = HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000), final = SV.alMorir(respaldoRey(), DIFI().fin, enTutorial());
       if (final === 'recupera') { // en el tutorial y en Tranquilo no se pierde la partida
@@ -14242,7 +14251,7 @@ function actualizarCombate(dt: number) {
         // v0.99.494 (H010): el relevo, a pantalla completa y con el juego parado; al cerrarla el Rey nuevo ya está en pie, y unos segundos nadie le hiere (antes: invisible y sin explicación)
         estado.mil.rey.muerto = Math.min(estado.mil.rey.muerto, 0.4); invulT = Math.max(invulT, 8);
         const quien = SV.textoSucesor({ nuevo: nuevo.split(' de ')[0], hijo: hered?.nombre, madre: hered?.madreNombre, regencia, espera: cons.find((q) => estado.hijos.emb[q.clave] !== undefined)?.nombre });
-        const vio = cartaEscena('esc_funeral', `${difunto} ha caído`, `¡Larga vida a ${nuevo}!`, `${causa} ${quien} Conserva casi toda la experiencia del Rey anterior${don ? ` y trae su don: ${PD.textoDon(don)}` : ''}. Empieza en la puerta de tu castillo.`);
+        const vio = cartaEscena('esc_funeral', `${difunto} ha caído`, `¡Larga vida a ${nuevo}!`, `${causa} ${quien} Conserva casi toda la experiencia del Rey anterior${don ? ` y trae su don: ${PD.textoDon(don)}` : ''}. ${SV.textoEmpieza(casaAtacada())}`); herederoDentro = casaAtacada();
         if (vio) { A.sonar('objetivo', 0.6); document.querySelector('#carta-esc button')?.addEventListener('click', () => { invulT = Math.max(invulT, 8); }); } // en línea el tiempo corre mientras se lee: los segundos sin daño cuentan desde que se cierra
         else avisar(`El Rey ha caído. ${causa} ${quien}`, 'mal'); // v0.99.238: renaces como tu hijo
         JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo.split(" de ")[0]}!`, '#ffe070', true); }
@@ -14253,7 +14262,7 @@ function actualizarCombate(dt: number) {
         if (hr.luto) avisar(`🖤 ${hr.luto.nombre} guarda luto ${HR.LUTO_REINA / 60} min (sin su bono). ${hr.nueva ? `El nuevo Rey reina con ${hr.nueva.nombre}.` : 'No hay otra esposa libre: el nuevo Rey reina sin Reina por ahora.'}${respaldoRey() || !DIFI().fin ? '' : ' Hasta entonces, si el nuevo Rey muere se acaba la partida: cuídalo o cásate otra vez.'}`, 'mal');
         firmaImperios = ''; firmaHarem = '';
       }
-      { const g = PB.reyMuere(estado.pueblo, !!estado.final.asedio); if (g >= 20) avisar(`⚖️ El pueblo duda de la corona: el Rey ha caído ${PB.muertesRecientes(estado.pueblo)} veces en poco tiempo (paciencia −${g}). ¡Cuidado o te destronarán!`, 'mal'); }
+      { const g = PB.reyMuere(estado.pueblo, !!estado.final.asedio, defendia && reyCaidoAtaque); if (defendia) reyCaidoAtaque = true; if (g >= 20) avisar(`⚖️ El pueblo duda de la corona: el Rey ha caído ${PB.muertesRecientes(estado.pueblo)} veces en poco tiempo (paciencia −${g}). ¡Cuidado o te destronarán!`, 'mal'); }
       firmaRey = '';
       if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
     } else if (s.tipo === 'horda') {

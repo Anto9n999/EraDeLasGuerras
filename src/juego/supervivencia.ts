@@ -42,6 +42,9 @@ export const CERCA_CASA = 60, BESTIA_GRANDE = 200;
 /** Último aliento: sin respaldo, el golpe mortal lo deja en pie con un cuarto de la vida. Una vez cada diez minutos de reinado. */
 export const ALIENTO_CADA = 600, ALIENTO_VIDA = 0.25, ALIENTO_INVUL = 2.5;
 export const hayAliento = (reloj: number, ultimo: number | undefined, respaldo: boolean) => !respaldo && (ultimo === undefined || reloj - ultimo >= ALIENTO_CADA);
+/** v0.99.502 (H078): dónde empieza el heredero. Con la ciudad atacada, dentro del castillo y no en medio de la horda que mató al anterior: en el salón si el jugador lo lleva, a cubierto si mira la ciudad. */
+export const dondeEmpieza = (ataque: boolean, llevaRey: boolean): 'puerta' | 'salon' | 'cubierto' => (!ataque ? 'puerta' : llevaRey ? 'salon' : 'cubierto');
+export const textoEmpieza = (ataque: boolean) => (ataque ? 'Está a salvo dentro de tu castillo: sal cuando quieras.' : 'Empieza en la puerta de tu castillo.');
 /** Por debajo de esta parte de la vida, sin respaldo, se avisa de lo que se juega. */
 export const VIDA_AVISO = 0.4;
 

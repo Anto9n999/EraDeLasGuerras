@@ -93,4 +93,8 @@ describe('v0.99.500 (H064): el funeral dice la verdad', () => {
   it('el combate apunta quién hirió al Rey', () => {
     const c = C.nuevoCombate(); c.horda.proxima = 9999; const u = C.crearUnidad(c, 'bruto', 'horda', 100.5, 100, {}), e = env({ rey: { x: 100, y: 100 } }); for (let i = 0; i < 200 && !c.rey.por; i++) C.actualizarCombate(c, e, 0.05); expect(u.vida).toBeGreaterThan(0); expect(c.rey.por?.quien).toBe('bruto');
   });
+  it('H078: con la ciudad atacada el heredero empieza dentro del castillo, no en la puerta', () => {
+    expect(SV.dondeEmpieza(true, true)).toBe('salon'); expect(SV.dondeEmpieza(true, false)).toBe('cubierto'); expect(SV.dondeEmpieza(false, true)).toBe('puerta');
+    expect(SV.textoEmpieza(true)).toContain('dentro'); expect(SV.textoEmpieza(false)).toContain('puerta');
+  });
 });

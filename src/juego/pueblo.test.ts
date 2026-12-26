@@ -21,6 +21,11 @@ describe('v0.99.4 el pueblo: sin techo, manifestaciones y game over', () => {
     PB.reyMuere(p);
     expect(PB.tick(p, info())).toContain('fin');
   });
+  it('H078: caer otra vez en el mismo ataque no cuesta más paciencia ni cuenta como otra muerte', () => {
+    const p = PB.nuevo(); PB.reyMuere(p); const antes = p.paciencia;
+    expect(PB.reyMuere(p, false, true)).toBe(0); expect(p.paciencia).toBe(antes); expect(PB.muertesRecientes(p)).toBe(1);
+    expect(PB.reyMuere(p)).toBe(20); // en otro ataque sí
+  });
   it('la despoblación agota la paciencia; si todo va bien se recupera', () => {
     const p = PB.nuevo();
     PB.tick(p, info({ pop: 30 }));
