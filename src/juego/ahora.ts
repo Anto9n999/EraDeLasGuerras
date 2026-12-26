@@ -7,7 +7,7 @@ import type { Economia, TipoEd } from './economia';
 import type { Diagnostico } from './balance';
 
 /** Menor = antes. Un problema grave o algo con prisa va por delante del objetivo; lo demás, detrás. */
-export const PESO = { hambre: 0, prisa: 1, grave: 2, objetivo: 3, aviso: 4, peticion: 5, hito: 6 } as const;
+export const PESO = { hambre: 0, /** H081: ya se puede pasar de era, o solo falta juntar los recursos */ eraLista: 0.5, eraRecursos: 0.9, /** con prisa y cuenta atrás */ reloj: 0.8, prisa: 1, grave: 2, objetivo: 3, aviso: 4, peticion: 5, hito: 6 } as const;
 export interface Cosa { id: string; peso: number }
 export const pesoDe = (d: Pick<Diagnostico, 'id' | 'nivel'>): number => (d.nivel !== 'mal' ? PESO.aviso : d.id === 'comida' ? PESO.hambre : PESO.grave);
 export const ordenar = <T extends Cosa>(l: T[]): T[] => l.map((c, i) => ({ c, i })).sort((a, b) => a.c.peso - b.c.peso || a.i - b.i).map((x) => x.c);

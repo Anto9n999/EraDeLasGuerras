@@ -550,6 +550,8 @@ body.ci #guia > .cab > b { white-space: nowrap; } #guia > .cab > button { min-wi
 @media (max-height: 520px) { #dlg-padres .elegir .pad-hereda small { display: none; } #dlg-padres .elegir .pad-hereda b { display: block; font-size: 11px; line-height: 1.15; } }
 /* I005, I039, I040: en la ficha del edificio, los datos cortos en crema (rojo solo lo que va mal), el botón apagado se lee y las pócimas en fichas pequeñas */
 #panel-ed .dato.ch { color: #3a2416; background: #fff6dc; box-shadow: 0 0 0 2px #6a4a2e; } #panel-ed .dato.ch:is(.si, .av, .no) { color: #fff6e0; box-shadow: 0 0 0 2px #1c110b; }
+/* H081: el botón importante de la ficha salía crema sobre crema */
+body.ci #panel-ed .pe-cuerpo .acciones > button.primario:not(:disabled) { border-image: url(./hud/boton_rojo.png) 5 fill / 10px; }
 body #panel-ed button.primario:disabled { color: #6a5238; text-shadow: none; opacity: 1; }
 body #panel-ed .tropas.mini { display: grid; grid-template-columns: 1fr; gap: 3px; } body #panel-ed .tropas.mini .tropa { grid-template-columns: 40px 1fr; padding: 0 4px; margin: 0; min-height: 0; } #panel-ed .tropas.mini .tropa > .cas-h { width: 40px; height: 40px; min-height: 0; border: 0; border-image: none; background: none; } #panel-ed .tropas.mini .ico-g, #panel-ed .tropas.mini .ico-g img { font-size: 32px; width: 32px; height: 32px; } #panel-ed .tropas.mini .tropa > span:not(.cas-h) { gap: 0; } #panel-ed .tropas.mini .tropa b { font-size: 14px; }
 .era-paso.actual { background: #a8391e; color: #fff3d2; }
