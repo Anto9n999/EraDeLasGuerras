@@ -18639,16 +18639,21 @@ const GUARDIA_INFIL: Record<string, TipoU> = { 'hielo:escarcha': 'lancero_escarc
 /** La plaza en la que el Rey puede moverse disfrazado ahora mismo (sus soldados y torres no le atacan). */
 function plazaInfiltrada(): { id: SG.IdSaga; ps: SG.Paso; q: SGS.PlazaSaga; libre?: boolean } | null {
   const r = estado.rey, ahora = performance.now();
+  // v0.99.499 (H043): la plaza del paso de ahora manda sobre la que acabas de dejar, en cuanto estás más cerca de su muralla
+  const paso = (): ReturnType<typeof plazaInfiltrada> => {
+    for (const id of ['hielo', 'topo'] as const) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (ps?.obj.t !== 'infiltra' || !p?.sitio || p.sitio.mia) continue;
+      const q = SGS.plazaDe(p.sitio.clave, plazasTopo); if (!q || Math.hypot(q.x - r.x, q.y - r.y) > q.radio + 50 || monturaVuela() || !reySinEscolta()) continue;
+      return { id, ps, q }; }
+    return null;
+  };
+  const libre = ahora >= quemadoHasta && !estado.mil.navegando && estado.mil.rey.muerto <= 0;
   if (salvo) { // ya has salido con lo que buscabas (o acaban de dar la alarma): te dejan alejarte antes de perseguirte
-    const q = SGS.plazaDe(salvo, plazasTopo), id: SG.IdSaga = salvo.startsWith('hielo:') ? 'hielo' : 'topo', ps = SGD.SAGAS[id].pasos[0];
+    const q = SGS.plazaDe(salvo, plazasTopo), n = libre ? paso() : null, muro = (z: SGS.PlazaSaga) => Math.hypot(z.x - r.x, z.y - r.y) - z.radio; if (n && !sagaCumplida(n.id) && n.q.clave !== salvo && (!q || muro(n.q) < muro(q))) return n;
+    const id: SG.IdSaga = salvo.startsWith('hielo:') ? 'hielo' : 'topo', ps = SGD.SAGAS[id].pasos[0];
     if (q && (!huidaHasta || ahora < huidaHasta) && Math.hypot(q.x - r.x, q.y - r.y) < q.radio + 60 && estado.mil.rey.muerto <= 0 && !estado.mil.navegando && reySinEscolta()) return { id, ps, q, libre: true };
     salvo = ''; huidaHasta = 0;
   }
-  if (ahora < quemadoHasta || estado.mil.navegando || estado.mil.rey.muerto > 0) return null;
-  for (const id of ['hielo', 'topo'] as const) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (ps?.obj.t !== 'infiltra' || !p?.sitio || p.sitio.mia) continue;
-    const q = SGS.plazaDe(p.sitio.clave, plazasTopo); if (!q || Math.hypot(q.x - r.x, q.y - r.y) > q.radio + 50 || monturaVuela() || !reySinEscolta()) continue;
-    return { id, ps, q }; }
-  return null;
+  return libre ? paso() : null;
 }
 let plazaInfC: ReturnType<typeof plazaInfiltrada> = null;
 function crearInfiltracion(id: SG.IdSaga, ps: SG.Paso, q: SGS.PlazaSaga) {
