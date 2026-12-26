@@ -135,7 +135,9 @@ export function piezaJefe(todas: string[], forjadas: string[], semilla: number):
   if (!faltan.length) return null;
   return faltan[Math.abs(semilla) % faltan.length];
 }
-/** v0.99.496 (H037): saberes por tierra. La Máscara de éter pide saber arcano y antiguo: estas dos mazmorras dan uno cada vez que cae su jefe, sin necesidad de barco. */
+/** v0.99.496 (H037): saberes por tierra. La Máscara de éter pide saber arcano y antiguo: estas dos mazmorras dan saber cada vez que cae su jefe, sin necesidad de barco. */
+/** cuánto: las primeras, 1; desde el nivel 3, 2; desde el 6, 3 (con el Velo, la Máscara pide 8 de arcano: unos 5 jefes, no 8) */
+export const cuantoSaber = (nivel: number) => Math.min(3, 1 + Math.floor(nivel / 3));
 export const saberDe = (tema: Tema): 'arcano' | 'antiguo' | null => (tema === 'cripta' ? 'arcano' : tema === 'templo' ? 'antiguo' : null);
 export function vencerJefe(e: EstadoMazmorras, clave: string) { e.vencidas[clave] = veces(e, clave) + 1; e.jefes++; }
 

@@ -53,4 +53,5 @@ describe('mazmorras', () => {
 });
 it('v0.99.496 (H037): la cripta y el templo dan los dos saberes que pide la Máscara de éter, sin barco', () => {
   expect(MZ.ORDEN_TEMAS.map(MZ.saberDe).filter(Boolean).sort()).toEqual(['antiguo', 'arcano']);
+  let n = 0, v = 0; while (n < 8) n += MZ.cuantoSaber(1 + v++); expect(v).toBeLessThanOrEqual(5); // la misma cripta, cada vez un nivel más
 });
