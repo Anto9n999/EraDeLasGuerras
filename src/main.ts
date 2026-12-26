@@ -16114,7 +16114,7 @@ function entrarMiCastillo() {
   entrarLugar(l, (r) => { if (!r.muerto) avisar('Sales del castillo.', ''); }, undefined, null, (id) => {
     const m = estado.mil;
     if (id === 'trono') { if (visita) { visita = false; trono.texto = salonT; return entrarVisita(); } return entrarSalon(); }
-    if (id === 'descansar') { m.rey.vida = C.vidaRey(m); A.sonar('ui-tela', 0.8); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Descansado', '#8aff9a'); return; }
+    if (id === 'descansar') { m.rey.vida = C.vidaRey(m); A.sonar('ui-tela', 0.8); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Descansado', '#8aff9a'); if (esperaNoche()) abrirDormitorio(); return; } // H063: la cama también lleva al dormitorio
     if (id === 'comer') { if (estado.eco.rec.comida < 2) return avisar('La despensa está vacía.', 'mal'); estado.eco.rec.comida -= 2; m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * 0.4); A.sonar('objetivo', 0.5); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Buen bocado', '#ffe8a0'); return; }
     if (id === 'equipo') return abrirEquipoRey();
     if (id === 'saber') return abrirSaber();
@@ -19520,7 +19520,12 @@ function pideRiada(): PDE.Tarjeta | null {
     pie: `<button class="mini primario" data-sacos="1" ${E.puedePagar(estado.eco, coste) ? '' : 'disabled'}>Poner sacos ${costeHtml(coste)}</button>` };
 }
 /** El Rey sin esposa ni hijos: si muere, se acaba la partida; cuándo podrá casarse. */
+/** v0.99.499 (H063): ¿hay una esposa con la que aún se puede tener un hijo? */
+const esperaNoche = () => HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).some((c) => c.luto <= 0 && !HJ.motivoNoNoche(estado.hijos, c.clave));
+function abrirDormitorio() { salaHarem = 'dormitorio'; pagSala = 0; firmaHarem = ''; abrirHarem(); }
 function pideDinastia(): PDE.Tarjeta | null {
+  if (DIFI().fin && respaldoRey() && !estado.hijos.lista.length && !Object.keys(estado.hijos.emb).length && esperaNoche()) return { id: 'esposa', ico: '💍', nombre: 'Aún no tienes hijos', reloj: '', prisa: false,
+    cuerpo: `<p>Los hijos no llegan solos: pasa la noche con tu esposa en el dormitorio y en ${HJ.EMBARAZO / 60} min nacerá tu heredero.</p>`, pie: '<button class="mini primario" data-dormitorio="1">Ir al dormitorio</button>' };
   if (!DIFI().fin || respaldoRey()) return null;
   const falta = PB.VECINOS_BODA - Math.floor(estado.eco.poblacion), corteja = !!estado.emerg.cor.cortejo, luto = lutoEsposa();
   return { id: 'esposa', ico: '💍', nombre: 'El Rey no tiene heredero', reloj: 'en riesgo', prisa: falta <= 0 && !corteja,
@@ -19594,6 +19599,7 @@ function clicBalance(e: Event) {
   if (t.closest('[data-avisos]')) { abrirAvisos(); return; }
   if (t.closest('[data-bal-limites]')) { E.quitarLimites(estado.eco); avisar('Límites quitados: los que estaban libres ya tienen trabajo.', 'bien'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); return; }
   const pc = t.closest<HTMLElement>('[data-pet]'); if (pc) { petAbierta = pc.dataset.pet!; firmaBalance = ''; balanceT = 0; pintarBalance(); return; }
+  if (t.closest('[data-dormitorio]')) { abrirDormitorio(); return; }
   if (t.closest('[data-esposa]')) { estado.desbloqueado.imperios = 1; actualizarBotones(); aptImp = 'boda'; abrirImperios(); return; }
   { const ab = t.closest<HTMLElement>('[data-aud]'); if (ab) { responderAudiencia(ab.dataset.aud === 'si'); firmaBalance = ''; balanceT = 0; pintarBalance(); return; } }
   const tz = t.closest<HTMLElement>('[data-traicion]'); // v0.99.40: conjura de un noble
@@ -21494,6 +21500,8 @@ function panelEscombros() {
   return `<h3>Escombros</h3><div class="dato">🧱 ${l.length} ${l.length > 1 ? 'montones' : 'montón'} de escombros (ánimo ${ESC.animo(l.length)}) · reciclables: <b>${txt || 'nada'}</b> <button class="mini" data-esc="todo">♻ Reciclar todos</button></div>
     <p class="nota">Tras un incendio quedan escombros. Reciclarlos devuelve parte de la piedra, madera y hierro del edificio; construir encima también los limpia.</p>`;
 }
+/** H058: el edificio que da ese lujo se puede construir ya (aprendido y con lo que pide) */
+const puedeLujo = (l: LUJ.Lujo) => { const t = LUJ.INFO[l].ed; return E.sabe(estado.eco, 'ed:' + t) && E.desbloqueado(estado.eco, t, estado.ciudad?.nivel); };
 function panelLujos() {
   const k = estado.emerg.luj, eco = estado.eco, casasR = eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)), ricas = casasR.filter((b) => CF.categoria(b) >= 3).length;
   const niv = nivEra(eco), nv: Record<LUJ.Lujo, number> = { vino: niv.bodega ?? 0, seda: niv.telar ?? 0, joyas: niv.joyeria ?? 0 };
@@ -21504,8 +21512,6 @@ function panelLujos() {
 function panelSitio() {
   const k = estado.emerg.sit;
   return `<h3>Defensa de la ciudad</h3>
-/** H058: el edificio que da ese lujo se puede construir ya (aprendido y con lo que pide) */
-const puedeLujo = (l: LUJ.Lujo) => { const t = LUJ.INFO[l].ed; return E.sabe(estado.eco, 'ed:' + t) && E.desbloqueado(estado.eco, t, estado.ciudad?.nivel); };
     <div class="dato">${SIT.sitiada(k) ? '🏰 <b>¡Ciudad sitiada!</b>' : '🛡 Sin asedio'} · asedios sufridos ${k.sitios} · <button class="mini" data-sitio="racion">🍞 Racionamiento: <b>${k.racion ? 'ACTIVADO' : 'apagado'}</b></button></div>
     <p class="nota">Si una horda te rodea mucho rato, la gente pasa miedo y hambre. Se previene con muralla cerrada, 3 torres, cuerpo de guardia y despensas. El racionamiento gasta un 25 % menos de comida a cambio de ${SIT.costeRacion} de ánimo: actívalo antes de que lleguen.</p>`;
 }
@@ -21628,7 +21634,7 @@ $('dlg-ciudadania').addEventListener('pointermove', (e) => { if (pintandoHoras) 
 window.addEventListener('pointerup', () => { if (!pintandoHoras) return; pintandoHoras = false; pintarCiudadania(); guardar(); });
 $('dlg-ciudadania').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, so = estado.sociedad;
-  if (t.closest('.balance-v') && t.closest('button, [data-bal]')) { if (t.closest('[data-bal-ed], [data-esposa], [data-avisos]')) cerrarCiudadania(); clicBalance(e); firmaCiu = ''; if (!$('dlg-ciudadania').hidden) pintarCiudadania(); return; }
+  if (t.closest('.balance-v') && t.closest('button, [data-bal]')) { if (t.closest('[data-bal-ed], [data-esposa], [data-dormitorio], [data-avisos]')) cerrarCiudadania(); clicBalance(e); firmaCiu = ''; if (!$('dlg-ciudadania').hidden) pintarCiudadania(); return; }
   if (t.closest('[data-arbol-real]')) { abrirGenealogia(); return; }
   { const a = pulsado('ciu', t); if (a) { aptCiu = a; firmaCiu = ''; (document.activeElement as HTMLElement | null)?.blur(); pintarCiudadania(); $('ciudadania-cuerpo').querySelector('section')!.scrollTop = 0; A.sonar('clic'); return; } }
   { const ab = t.closest<HTMLElement>('[data-aud]');
