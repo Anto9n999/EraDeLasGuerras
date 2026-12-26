@@ -777,3 +777,8 @@ body.con-frio::after { content: ''; position: fixed; inset: 0; pointer-events: n
 }
 @media (max-width: 720px) and (orientation: portrait) { body.ci.m-rey:has(#ci-barra.rey) #hud-rpg.dia { bottom: calc(var(--ci-real, 62px) - 2px) !important; } } /* H051 */
 .dlg label.casilla.elige > span > :is(b, small) { display: block; } /* H051: «DificultadSe puede cambiar» */
+
+/* v0.99.501 (H069): en el Árbol, lo que cuesta además del punto */
+.tab-saber .tg-paga { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; } .tab-saber .tg-paga .coste { margin: 0; font-size: 14px; font-weight: 700; color: #3a2a18; } .tab-saber .tg-paga .coste.falta { color: var(--ci-mal, #a8281e); } .tab-saber .tg-paga .coste img { width: 16px; height: 16px; image-rendering: pixelated; }
+.ts-guia .tg-bot { display: grid; gap: 6px; } .ts-guia article .tg-bot { margin-top: auto; } .ts-guia .tg-lista .tg-bot { justify-items: end; max-width: 240px; } .ts-guia .tg-lista .tg-paga { justify-content: flex-end; }
+@media (max-width: 720px) { .ts-guia .tg-lista .tg-bot { max-width: none; justify-items: start; } .ts-guia .tg-lista .tg-paga { justify-content: flex-start; } }

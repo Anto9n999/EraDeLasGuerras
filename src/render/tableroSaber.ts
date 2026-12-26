@@ -12,6 +12,7 @@ export interface OpcTablero {
   aprender: (id: string) => string | null;
   icono: (n: SAB.NodoS) => CanvasImageSource | null;
   sonar: (n: string) => void;
+  /** v0.99.501 (H069): el coste con sus iconos, en rojo lo que no llega */ coste?: (c: NonNullable<SAB.NodoS['recursos']>) => string;
   /** habitantes ahora (para el siguiente hito de población) */ pob?: () => number;
   /** v0.99.285: la próxima novedad del reino (ritmo.ts), en texto */ novedad?: () => string;
   /** v0.99.413: cómo va el reino, para aconsejar */ situacion: () => Situacion;
@@ -197,7 +198,7 @@ export function abrirTablero(o: OpcTablero): () => void {
     const req = n.req.filter((r) => SAB.NODO_S[r]).map((r) => `<span class="${SAB.sabido(s, r) ? 'ok' : 'no'}">${SAB.NODO_S[r].nombre}</span>`).join(', ');
     ficha.innerHTML = `<div class="ts-fc">${dib(n.id)}<div><h3 style="--sec:${sec?.color ?? '#e6b84e'}">${n.nombre}</h3><p class="sub">${sec ? sec.nombre : 'Centro'} · ${({ raiz: 'centro', sector: 'sector', grupo: 'rama', ed: 'edificio', pieza: 'pieza del Rey', tropa: 'tropa', ax: 'arsenal del ejército', tec: 'tecnología', hab: 'habilidad del Rey', arb: 'mejora del reino' } as Record<string, string>)[n.tipo]}${n.era > 1 ? ` · era ${n.era}` : ''}</p></div></div>
       ${efectos(n.desc)}
-      ${n.tipo === 'ed' ? `<p>Los edificios no se compran: llegan con la población.${rec ? ` Al aprender pide ${rec}.` : ''}</p>` : n.coste ? `<div class="causas"><span class="${(s.pd ?? 0) >= n.coste ? 'si' : 'no'}">${pts(n.coste)} (tienes ${s.pd ?? 0})</span>${rec ? `<span class="gris">${rec}</span>` : ''}${sabs}</div>` : ''}
+      ${n.tipo === 'ed' ? `<p>Los edificios no se compran: llegan con la población.${rec ? ` Al aprender pide ${rec}.` : ''}</p>` : n.coste ? `<div class="causas"><span class="${(s.pd ?? 0) >= n.coste ? 'si' : 'no'}">${pts(n.coste)} (tienes ${s.pd ?? 0})</span>${rec && !(o.coste && !sab) ? `<span class="gris">${rec}</span>` : ''}${sabs}</div>${rec && o.coste && !sab ? `<p class="tg-paga">${o.coste(n.recursos!)}</p>` : ''}` : ''}
       ${req ? `<p class="sub">También pide: ${req}</p>` : ''}
       ${sab ? `<p class="ok"><b>${SAB.esReal(n) ? 'Ya lo sabes.' : 'Abierta.'}</b></p>` : n.tipo === 'ed' || !SAB.esReal(n) ? `<p class="no">${no}</p>` : `<button class="primario ts-aprender" data-test="saber-aprender" ${no ? 'disabled' : ''}>Aprender</button>${no ? `<p class="no">${no}</p>` : ''}`}`;
     ficha.hidden = false; pintaDib(ficha);
@@ -226,7 +227,9 @@ export function abrirTablero(o: OpcTablero): () => void {
 
   // ---------- v0.99.413: LA GUÍA (lo primero que se ve): tres consejos, los sectores y lo que se puede aprender en cada uno ----------
   const caja = fondo.querySelector<HTMLDivElement>('.ts-guia')!, bModo = fondo.querySelector<HTMLButtonElement>('.ts-modo')!; let secSel: SAB.IdSector | '' = '';
-  const boton = (n: SAB.NodoS, falta: string | null) => falta ? `<small class="tg-falta">${falta}</small>` : `<button class="primario" data-apr="${n.id}">Aprender <i class="ts-mon">${n.coste}</i></button>`;
+  const paga = (n: SAB.NodoS) => n.recursos && o.coste ? `<span class="tg-paga">${o.coste(n.recursos)}</span>` : '';
+  const boton = (n: SAB.NodoS, falta: string | null) => `<span class="tg-bot">${paga(n)}${boton0(n, falta)}</span>`;
+  const boton0 = (n: SAB.NodoS, falta: string | null) => falta ? `<small class="tg-falta">${falta}</small>` : `<button class="primario" data-apr="${n.id}">Aprender <i class="ts-mon">${n.coste}</i></button>`;
   function pintarGuia() {
     const s = o.saber(), c = o.ctx(), q = o.situacion(); SAB.normalizar(s);
     const nv = s.nivel ?? 1, x0 = SAB.xpPara(nv), x1 = SAB.xpPara(nv + 1), pr = Math.max(0, Math.min(1, ((s.xp ?? 0) - x0) / Math.max(1, x1 - x0))), hs = SAB.siguienteHito(s), pd = s.pd ?? 0;

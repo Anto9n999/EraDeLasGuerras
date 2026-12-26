@@ -5001,7 +5001,7 @@ function abrirSaber(foco?: string) {
   asegurarSaber();
   if (!estado.eco.saber) return avisar('Funda antes tu ciudad para empezar a aprender.', 'mal');
   A.sonar('menu-abrir');
-  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, icono: iconoSaber, situacion: situacionSaber, sonar: (n) => A.sonar(n as never), pob: () => estado.eco.poblacion, novedad: () => { const x = RTM.siguiente(estado.eco); return x ? `Próxima novedad: <b>${x.d.nombre}</b> (${x.faltan ? `en unos ${x.faltan} min de juego` : 'cuando crezca tu pueblo'})` : ''; }, extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') }, foco });
+  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, coste: (c) => costeHtml(c), icono: iconoSaber, situacion: situacionSaber, sonar: (n) => A.sonar(n as never), pob: () => estado.eco.poblacion, novedad: () => { const x = RTM.siguiente(estado.eco); return x ? `Próxima novedad: <b>${x.d.nombre}</b> (${x.faltan ? `en unos ${x.faltan} min de juego` : 'cuando crezca tu pueblo'})` : ''; }, extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') }, foco });
 }
 function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing' | 'gra') {
   if (!p || p === 'tec' || p === 'hab' || p === 'gra') { abrirSaber(); return; } // v0.99.281: los árboles viejos son ahora el Árbol del Saber

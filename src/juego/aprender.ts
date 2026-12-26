@@ -5,7 +5,7 @@ import * as IG from './confin';
 import * as SAB from './arbolSaber';
 import * as TC from './tecnologia';
 
-export const contexto = (eco: E.Economia, polar = false): SAB.Ctx => ({ era: E.eraDe(eco), polar, puedePagar: (c) => E.puedePagar(eco, c), tieneSaberes: (sb) => Object.entries(sb).every(([k, q]) => (eco.saberes?.[k as keyof typeof eco.saberes] ?? 0) >= (q as number)), tieneMat: (m) => IG.tienePara(eco, m) });
+export const contexto = (eco: E.Economia, polar = false): SAB.Ctx => ({ era: E.eraDe(eco), polar, puedePagar: (c) => E.puedePagar(eco, c), tengo: (r) => eco.rec[r as E.Recurso] ?? 0, tieneSaberes: (sb) => Object.entries(sb).every(([k, q]) => (eco.saberes?.[k as keyof typeof eco.saberes] ?? 0) >= (q as number)), tieneMat: (m) => IG.tienePara(eco, m) });
 /** Aprende el punto y cobra fama, recursos, saberes y materiales. Devuelve por qué no se puede (y entonces no cobra nada) o null. */
 export function aprender(eco: E.Economia, id: string, c: SAB.Ctx): string | null {
   const s = eco.saber; if (!s) return 'Funda antes tu ciudad.';

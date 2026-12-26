@@ -32,7 +32,7 @@ describe('aprender en el Árbol del Saber (H068)', () => {
   });
   it('si no llega, no cobra nada', () => {
     const d = SAB.NODO_S['tec:medicina'], e = justa(d); e.rec.madera -= 1; const antes = { ...e.rec };
-    expect(AP.aprender(e, d.id, AP.contexto(e, true))).toMatch(/Falta/); expect(e.rec).toEqual(antes); expect(e.saber!.pd).toBe(d.coste); expect(SAB.sabido(e.saber!, d.id)).toBe(false);
+    expect(AP.aprender(e, d.id, AP.contexto(e, true))).toBe('Faltan 1 de madera.'); expect(e.rec).toEqual(antes); expect(e.saber!.pd).toBe(d.coste); expect(SAB.sabido(e.saber!, d.id)).toBe(false);
   });
   it('repara las partidas que pagaron sin aprender, sin gastar puntos y una sola vez', () => {
     const e = justa(SAB.NODO_S['tec:medicina']); e.tec = { hechas: ['medicina'], actual: null } as never; const pd = e.saber!.pd;

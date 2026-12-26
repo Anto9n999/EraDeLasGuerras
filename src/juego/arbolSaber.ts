@@ -7,7 +7,7 @@
 // fama de su rama. Las ramas de un arma o armadura concreta solo crecen usándola; para abrir una nueva sirve la fama de combate.
 // Al empezar solo se sabe: el castillo, la casa, el campo y las armas básicas.
 import { coma } from './numeros';
-import { DEF, ORDEN_ED, REQUISITO, type TipoEd, type Saber, type Coste } from './economia';
+import { NOMBRE_RECURSO, DEF, ORDEN_ED, REQUISITO, type TipoEd, type Saber, type Coste } from './economia';
 import { APARTADOS } from './menuConstruir';
 import { DEFU, ENTRENABLES, type TipoU } from './combate';
 import { EQUIPO } from './heroes';
@@ -420,7 +420,12 @@ export function nombrePool(pool: string): string {
   return { ciudad: 'fama de ciudad', saber: 'fama de saber', ejercito: 'fama de ejército', bestias: 'fama de bestias', mar: 'fama de mar', combate: 'fama de combate', rey: 'fama del Rey' }[pool] ?? 'fama';
 }
 
-export interface Ctx { era: number; /** v0.99.286: ya ha llegado a la Era Polar */ polar?: boolean; puedePagar?: (c: Coste) => boolean; tieneSaberes?: (s: Partial<Record<IdSaber, number>>) => boolean; tieneMat?: (m: Partial<Record<IdMat, number>>) => boolean }
+export interface Ctx { era: number; /** v0.99.286: ya ha llegado a la Era Polar */ polar?: boolean; puedePagar?: (c: Coste) => boolean; /** v0.99.501 (H069): lo que hay de cada recurso, para decir cuánto falta */ tengo?: (r: string) => number; tieneSaberes?: (s: Partial<Record<IdSaber, number>>) => boolean; tieneMat?: (m: Partial<Record<IdMat, number>>) => boolean }
+/** «Faltan 150 de madera y 40 de hierro.» */
+export function faltaDe(coste: Coste, tengo?: (r: string) => number): string {
+  const l = tengo ? Object.entries(coste).map(([r, v]) => [r, Math.ceil((v as number) - tengo(r))] as const).filter(([, v]) => v > 0).map(([r, v]) => `${v} de ${NOMBRE_RECURSO[r as keyof typeof NOMBRE_RECURSO].toLowerCase()}`) : [];
+  return l.length ? `Faltan ${l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0]}.` : 'Faltan recursos.';
+}
 /** Por qué no se puede aprender (o null si se puede). */
 export function motivoNo(s: Saber, id: string, c: Ctx): string | null {
   const n = NODO_S[id]; if (!n) return 'No existe.';
@@ -435,7 +440,7 @@ export function motivoNo(s: Saber, id: string, c: Ctx): string | null {
   if (!eraAbierta(n.era, c)) return `Llega en la ${nombreEra(n.era)}${n.era === ERA_POLAR ? ' (en el continente helado)' : ''}.`;
   normalizar(s);
   if ((s.pd ?? 0) < n.coste) return `Te faltan puntos: tienes ${s.pd ?? 0} de ${n.coste}. Se ganan al subir de nivel.`;
-  if (n.recursos && c.puedePagar && !c.puedePagar(n.recursos)) return 'Faltan recursos.';
+  if (n.recursos && c.puedePagar && !c.puedePagar(n.recursos)) return faltaDe(n.recursos, c.tengo);
   if (n.saberes && c.tieneSaberes && !c.tieneSaberes(n.saberes)) return 'Faltan saberes de las islas del Poniente.';
   if (n.mat && c.tieneMat && !c.tieneMat(n.mat)) return 'Faltan materiales del Confín.';
   return null;
