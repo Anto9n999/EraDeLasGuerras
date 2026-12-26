@@ -257,7 +257,7 @@ export interface Hito { pob: number; nombre: string; era: number; eds: string[] 
 const LISTA_HITOS: [number, string, string][][] = [
   [ // principio alargado: en la primera media hora, casi solo lo que pide el tutorial; almejas, ganado, fe y domador pasan al Hierro
     [5, 'Primeras chozas', 'aserradero'], [9, 'Campamento', 'cantera'], [14, 'Campamento en guardia', 'cuartel'], [21, 'Caserío', 'almacen'],
-    [25, 'Campamento cercado', 'torre farola'], [27, 'Caserío con plaza', 'plaza'], [28, 'Caserío de pescadores', 'pesqueria'], [30, 'Caserío con mercado', 'mercado'],
+    [25, 'Caserío con mercado', 'mercado'] /* v0.99.500: antes 30; así el oro, la madera y la comida que sobran sirven ya para comprar piedra */, [26, 'Campamento cercado', 'torre farola'], [27, 'Caserío con plaza', 'plaza'], [30, 'Caserío de pescadores', 'pesqueria'],
     [32, 'Aldea', 'despensa'], [34, 'Aldea de criadores', 'criadero'], [36, 'Aldea grande', 'establo corral'], [39, 'Aldea bien guardada', 'foso trampa'],
   ],
   [
@@ -313,7 +313,7 @@ export const regaloHito = (h: Hito, tipos: ReadonlySet<string>): { madera: numbe
 export const puntosHito = (h: Hito) => { const L = HITOS.filter((x) => x.era === h.era), k = L.indexOf(h), T = [14, 30, 25, 24, 28][h.era - 1]; return Math.floor(((k + 1) * T) / L.length) - Math.floor((k * T) / L.length); };
 /** v0.99.380: las partidas con la lista vieja de hitos siguen por donde iban: no pierden ningún edificio ni cobran dos veces los puntos.
  *  Se cuentan como hechos los hitos nuevos que ya tenían cumplidos por gente (o por edificios sabidos). */
-export const VERSION_HITOS = 6; // 6: vecinos más lentos, hitos con menos gente (v0.99.458); 3: la Tribal con 24 edificios (v0.99.388); 4: reparto en triángulo suave (v0.99.425); 5: principio alargado, triángulo también por reloj
+export const VERSION_HITOS = 7; // 7: el mercado, antes que la torre (v0.99.500); 6: vecinos más lentos, hitos con menos gente (v0.99.458); 3: la Tribal con 24 edificios (v0.99.388); 4: reparto en triángulo suave (v0.99.425); 5: principio alargado, triángulo también por reloj
 function ponerAlDia(s: Saber, pob: number, era: number) {
   if (s.vh === VERSION_HITOS) return;
   s.vh = VERSION_HITOS; if (!s.hitos) return; // sin ninguno hecho no hay nada que traducir
