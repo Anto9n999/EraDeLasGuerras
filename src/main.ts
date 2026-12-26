@@ -8123,6 +8123,8 @@ const PROHIBIDO = new Set<number>([T.RIO, T.CUMBRE, T.ESCALERA]);
 
 const EN_COLONIA = new Set<string>(['pozo_mina', 'casa', 'almacen', 'granja', 'aserradero', 'cantera', 'pesqueria', 'almejero', 'mejillonera', 'langostera', 'plaza', 'fuente', 'parque', 'taberna', 'templo', 'despensa', 'torre', 'mina_yac', 'cochera', 'hospital', 'comisaria', 'bomberos', 'cuartel', 'trampa', 'teatro', 'banos', 'puerto', 'astillero']); // v0.99.496 (H037): con la ciudad lejos del agua, el puerto va en una colonia
 const radioColonia = () => valorEra('colonia', E.eraDe(estado.eco));
+/** v0.99.500: esta casa quedaría dentro de lo que ocupará el castillo cuando crezca */
+const tapaCastillo = (tipo: TipoEd, x: number, y: number) => { const c = estado.ciudad; return !!c && (c.tam ?? c.nivel) < 4 && solapan(rectEd({ tipo, x, y, rot: rotNuevo }), rectDeCastillo(c.x, c.y, 4, c.rot)); };
 /** ¿Está el punto dentro del castillo o (para edificios permitidos) de una colonia? */
 /** v0.99.7: ¿en la ciudad principal (donde llegan las calles)? Las colonias y puestos lejanos no necesitan calle. */
 const dentroCiudad = (px: number, py: number) => { const c = estado.ciudad; return !!c && Math.hypot(px - c.x, py - c.y) <= c.radio + 2; };
@@ -9091,7 +9093,7 @@ function pintarPanel() {
         { ico: IC.urlIcono('corona') ?? '', nombre: 'Soberano', valor: rangoRey().titulo },
       ]); })()}
       <div class="fila"><button class="mini" data-acc="repartir">Repartir el trabajo solo</button></div>${!estado.final.coronado && KS.proximoRango(c.nivel, controlActual()) ? `<p class="nota">${KS.proximoRango(c.nivel, controlActual())}</p>` : ''}
-      ${sig ? (() => { const t = tamTras(c, c.nivel + 1), a = tamCastillo(c.tam ?? c.nivel), b = tamCastillo(t), e = estorbanCastillo(c, t); return `<div class="dato">${a.w === b.w && a.h === b.h ? `Núcleo: <b>${a.w}×${a.h}</b> casillas · al mejorar gana altura${AZ.cabida(c.nivel + 1) ? ` y admite <b>${AZ.cabida(c.nivel + 1)}</b> estancias` : ''}` : `Núcleo: <b>${a.w}×${a.h}</b> casillas → <b>${b.w}×${b.h}</b>`}${e.eds.length || e.muros ? ' · <span style="color:var(--mal)">hay edificios en medio: déjale sitio</span>' : ''}</div>`; })() : ''}
+      ${sig ? (() => { const t = tamTras(c, c.nivel + 1), a = tamCastillo(c.tam ?? c.nivel), b = tamCastillo(t), e = estorbanCastillo(c, t); return `<div class="dato">${a.w === b.w && a.h === b.h ? `Núcleo: <b>${a.w}×${a.h}</b> casillas · al mejorar gana altura${AZ.cabida(c.nivel + 1) ? ` y admite <b>${AZ.cabida(c.nivel + 1)}</b> estancias` : ''}` : `Núcleo: <b>${a.w}×${a.h}</b> casillas → <b>${b.w}×${b.h}</b>`}${e.eds.length || e.muros ? ' · <span style="color:var(--mal)">' + `antes hay que mover ${e.eds.length ? `${e.eds.slice(0, 4).map((q) => E.DEF[q.tipo].nombre.toLowerCase()).join(', ')}${e.eds.length > 4 ? ` y ${e.eds.length - 4} más` : ''}` : ''}${e.eds.length && e.muros ? ' y ' : ''}${e.muros ? 'los muros que lo tocan' : ''}` + '</span>' : ''}</div>`; })() : ''}
       ${pliegue('estancias', 'Estancias del castillo', AZ.abierto(E.eraDe(eco), c.nivel) ? `<div class="dato">Estancias del castillo <b>${AZ.cuantas(eco)} / ${AZ.cabida(c.nivel)}</b> · hasta <b>${AZ.plantasMax(c.nivel)}</b> plantas</div>${AZ.resumen(eco).length ? `<p class="nota">${AZ.resumen(eco).join(' · ')}</p>` : ''}<div class="acciones"><button data-acc="ampliar-castillo" data-test="ampliar-castillo">Ampliar el castillo</button></div>` : `<p class="nota">Desde la Era del Hierro, con el castillo a nivel ${AZ.NIVEL_MIN}, podrás ampliarlo a tu gusto con salones, torres y más estancias.</p>`)}
       ${rumbosHtml()}
       ${preparativosHtml()}
@@ -11648,7 +11650,7 @@ let efectoCache: { k: string; r: ReturnType<typeof BL.efectoColocar> } | null = 
 function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number, px: number, py: number) {
   const k = `${tipo}|${tx}|${ty}|${estado.eco.edificios.length}|${estado.eco.poblacion}`;
   if (efectoCache?.k !== k) efectoCache = { k, r: BL.efectoColocar(estado.eco, estado.ciudad!, tipo, tx, ty, tipo === 'aserradero' && ty < M.Y_SUP ? BA.factorArboles({ tipo, x: tx, y: ty, nivel: 1, obra: 0, arboles: Array.from({ length: Math.min(12, arbolesCerca(tx, ty)) }, (_, k) => ({ k, t: 0, m: 1 as const })) }) : E.factorTerreno(tipo, tx, ty, M.tipoEn)) };
-  const r = efectoCache.r, s = cam.s;
+  const r = efectoCache.r, s = cam.s, tapa = tapaCastillo(tipo, tx, ty);
   const nec = CF.NECESIDADES.find((n) => n.tipos.includes(tipo));
   if (nec || tipo === 'molino') { // v0.99.55: el molino marca las granjas que mejora // alcance del servicio y casas que lo ganarían
     const [cx, cy] = aPantalla(cam, tx + 1, ty + 1);
@@ -11659,7 +11661,7 @@ function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number, px: number, 
   } else if (tipo === 'casa') {
     for (const n of CF.NECESIDADES) for (const b of estado.eco.edificios) if (b.obra <= 0 && n.tipos.includes(b.tipo) && Math.hypot(b.x - tx, b.y - ty) <= CF.radioDe(n, E.eraDe(estado.eco))) { const [bx, by] = aPantalla(cam, b.x + 1, b.y + 1), [hx, hy] = aPantalla(cam, tx + 1, ty + 1); ctx.save(); ctx.strokeStyle = 'rgba(155,255,122,0.6)'; ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore(); }
   }
-  const lineas = [...r.bien.map((t) => ['✔ ' + t, '#d8ffc0'] as const), ...r.mal.map((t) => ['✖ ' + t, '#ffb4a0'] as const)];
+  const lineas = [...r.bien.map((t) => ['✔ ' + t, '#d8ffc0'] as const), ...[...r.mal, ...(tapa ? ['el castillo crecerá hasta aquí: tendrás que mudarlo'] : [])].map((t) => ['✖ ' + t, '#ffb4a0'] as const)];
   lineas.forEach(([t, c], i) => rotulo(t, px, py - (lineas.length - i) * 17 * dpr, 12, c));
 }
 /** Vista previa del castillo al elegir sitio: sprite translúcido, huella verde/roja, territorio y ✔ / ✖. */
