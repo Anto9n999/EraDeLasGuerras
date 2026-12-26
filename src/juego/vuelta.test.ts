@@ -47,4 +47,9 @@ describe('H700: cerrar el juego no vacía la ciudad', () => {
   it('la tarjeta explica por qué se ha ido gente', () => {
     const v = { vecinos: -5, hambre: true, sinCasa: false } as VU.Vuelta; expect(VU.porQueSeVan(v)).toContain('comida'); expect(VU.porQueSeVan({ ...v, hambre: false, sinCasa: true })).toContain('casas'); expect(VU.porQueSeVan({ ...v, vecinos: 3 })).toBe('');
   });
+  it('H702: con el juego cerrado, 8 horas de oro son como 2 jugando, y la primera hora entra entera', () => {
+    const gana = (h: number) => { const e = E.nuevaEconomia(), c = ciudad(); for (let i = 1; i <= 6; i++) e.edificios.push(ed(i, 'casa', 1)); e.poblacion = 24; e.rec.comida = 1e6; e.rec.oro = 0; const r = VU.pasar(e, c, h * 3600); return [e.rec.oro, !!r.oroLento] as const; };
+    const [una, l1] = gana(1), [ocho, l8] = gana(8); expect(una).toBeGreaterThan(0); expect(l1).toBe(false); expect(l8).toBe(true);
+    expect(ocho / una).toBeGreaterThan(1.6); expect(ocho / una).toBeLessThan(2.4);
+  });
 });

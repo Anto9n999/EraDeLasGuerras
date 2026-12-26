@@ -10,7 +10,10 @@ export const PIERDE_MAX = 0.1, GANA_MAX = 0.1;
 export const JUNTA = 8 * 3600;
 /** si faltó comida, al volver hay para estos minutos: tiempo de arreglarlo antes de que se vaya nadie más */
 export const RESERVA_MIN = 5;
-export interface Ausencia { /** la comida llegó a cero */ hambre: boolean; /** había más gente que casas */ sinCasa: boolean }
+/** v0.99.496 (H702): el oro de los impuestos no tiene almacén que lo frene, y 8 horas fuera daban 40.000-140.000: más que el castillo y la era siguiente juntos.
+ *  La primera hora fuera entra entera; después, la séptima parte: 8 horas fuera dan como 2 jugando. Lo demás ya lo frena el almacén. */
+export const ORO_ENTERO = 3600, ORO_LUEGO = 1 / 7;
+export interface Ausencia { /** el oro entró más despacio desde la primera hora */ oroLento?: boolean;  /** la comida llegó a cero */ hambre: boolean; /** había más gente que casas */ sinCasa: boolean }
 /** El tiempo con el juego cerrado. Lo producido va directo al almacén, como si los transportistas siguieran. `antes`: obreros y castillo. */
 export function pasar(e: E.Economia, c: E.Ciudad, seg: number, antes: (dt: number) => void = () => {}, paso = 30, ahora?: number): Ausencia {
   const porteo = e.porteo, pob = e.poblacion, tope = Math.max(pob + 1, Math.ceil(pob * (1 + GANA_MAX))), base = basePob(e, pob, ahora), suelo = Math.min(pob, Math.ceil(base * (1 - PIERDE_MAX))), r: Ausencia = { hambre: false, sinCasa: false };
@@ -18,7 +21,8 @@ export function pasar(e: E.Economia, c: E.Ciudad, seg: number, antes: (dt: numbe
   for (let t = 0; t < seg; t += paso) {
     const dt = Math.min(paso, seg - t); if (e.poblacion >= tope) e.crece = 0;
     if (e.poblacion > E.vivienda(e, c)) r.sinCasa = true;
-    antes(dt); E.simular(e, c, dt); e.poblacion = Math.max(suelo, Math.min(tope, e.poblacion));
+    antes(dt); const oro = e.rec.oro; E.simular(e, c, dt); if (t >= ORO_ENTERO && e.rec.oro > oro) { e.rec.oro = oro + (e.rec.oro - oro) * ORO_LUEGO; r.oroLento = true; }
+    e.poblacion = Math.max(suelo, Math.min(tope, e.poblacion));
     if (e.rec.comida < 1) r.hambre = true;
   }
   e.porteo = porteo;
@@ -33,7 +37,7 @@ function basePob(e: E.Economia, pob: number, ahora?: number): number {
   return e.ausencias.pob;
 }
 export interface Foto { rec: Record<E.Recurso, number>; niveles: Record<number, number>; hechas: string[]; pob: number; castillo: number }
-export interface Vuelta { fuera: number; ganado: [E.Recurso, number][]; perdido: [E.Recurso, number][]; obras: string[]; avances: string[]; vecinos: number; llenos: E.Recurso[]; /** la comida llegó a cero en algún momento */ hambre: boolean; /** había más gente que casas */ sinCasa: boolean }
+export interface Vuelta { fuera: number; ganado: [E.Recurso, number][]; perdido: [E.Recurso, number][]; obras: string[]; avances: string[]; vecinos: number; llenos: E.Recurso[]; /** H702 */ oroLento?: boolean; /** la comida llegó a cero en algún momento */ hambre: boolean; /** había más gente que casas */ sinCasa: boolean }
 
 /** nivel ya terminado de cada edificio (0 = en obra la primera vez) */
 const nivelHecho = (b: E.Edificio) => (b.obra > 0 ? b.nivel - 1 : b.nivel);
@@ -54,5 +58,7 @@ export function tiempo(seg: number): string {
 }
 /** por qué se ha ido gente (vacío si no se ha ido nadie) */
 export const porQueSeVan = (v: Vuelta) => (v.vecinos >= 0 ? '' : `${v.hambre ? 'se acabó la comida' : v.sinCasa ? 'no había casas para todos' : 'no estaban a gusto'}. Con el juego cerrado se va, como mucho, uno de cada diez.`);
+/** H702: por qué hay menos oro del que habría jugando */
+export const textoOro = (v: Vuelta) => (v.oroLento ? 'Sin su Rey, la ciudad recauda como siempre la primera hora; después, mucho más despacio.' : '');
 export const lista = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}` : l[0] ?? '');
 export const textoLlenos = (l: E.Recurso[]) => (l.length ? `El almacén se llenó de ${lista(l.map((r) => E.NOMBRE_RECURSO[r].toLowerCase()))}. Construye otro.` : '');
