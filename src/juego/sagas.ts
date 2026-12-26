@@ -23,7 +23,7 @@ export type Obj =
 export interface Paso { titulo: string; diario: string; obj: Obj; escena: Escena; premio?: Rec }
 export interface Saga { id: IdSaga; zona: string; titulo: string; lema: string; comoEmpieza: string; pasos: Paso[]; recompensa: string; /** epílogos según la marca final (el primero que coincida) */ epilogos: { si: string; texto: string }[] }
 
-export interface Sitio { x: number; y: number; nombre: string; /** plaza o isla a la que pertenece */ clave?: string; /** a qué distancia se llega */ r: number }
+export interface Sitio { x: number; y: number; nombre: string; /** plaza o isla a la que pertenece */ clave?: string; /** a qué distancia se llega */ r: number; /** v0.99.499 (H042): plaza ya conquistada: nadie se infiltra en lo suyo, se pregunta */ mia?: boolean }
 export interface Prog { paso: number; n: number; marcas: string[]; sitio: Sitio | null; vistas: number[]; usados: string[]; fin?: boolean }
 export interface EstadoSagas { prog: Partial<Record<IdSaga, Prog>>; seguida: IdSaga | null; /** ¿zarpa el Rey en la Gaviota Negra? */ gaviota: boolean }
 export const nuevo = (): EstadoSagas => ({ prog: {}, seguida: null, gaviota: false });
@@ -33,7 +33,7 @@ export function normalizar(x?: Partial<EstadoSagas> | null): EstadoSagas {
     const p = x?.prog?.[id]; if (!p || !Number.isInteger(p.paso) || p.paso < 0) continue;
     const s = p.sitio, bien = s && Number.isFinite(s.x) && Number.isFinite(s.y);
     const fin = !!p.fin || p.paso >= SAGAS[id].pasos.length;
-    e.prog[id] = { paso: Math.min(p.paso, SAGAS[id].pasos.length), n: Math.max(0, p.n | 0), marcas: Array.isArray(p.marcas) ? p.marcas.map(String) : [], sitio: bien ? { x: s.x, y: s.y, nombre: String(s.nombre ?? ''), clave: s.clave, r: Number(s.r) || 5 } : null, vistas: Array.isArray(p.vistas) ? p.vistas.filter((v) => Number.isInteger(v)) : [], usados: Array.isArray(p.usados) ? p.usados.map(String) : [], ...(fin ? { fin: true } : {}) };
+    e.prog[id] = { paso: Math.min(p.paso, SAGAS[id].pasos.length), n: Math.max(0, p.n | 0), marcas: Array.isArray(p.marcas) ? p.marcas.map(String) : [], sitio: bien ? { x: s.x, y: s.y, nombre: String(s.nombre ?? ''), clave: s.clave, r: Number(s.r) || 5, ...(s.mia ? { mia: true } : {}) } : null, vistas: Array.isArray(p.vistas) ? p.vistas.filter((v) => Number.isInteger(v)) : [], usados: Array.isArray(p.usados) ? p.usados.map(String) : [], ...(fin ? { fin: true } : {}) };
   }
   if (x?.seguida && e.prog[x.seguida] && !e.prog[x.seguida]!.fin) e.seguida = x.seguida;
   e.gaviota = !!x?.gaviota && tieneGaviota(e);
@@ -85,7 +85,7 @@ export function objetivo(ps: Paso, p: Prog): string {
     case 'charla': return `Ve ${a_(s)} y pulsa E.`;
     case 'caza': return `Vence ${a_(o.nombre)} en ${s}.`;
     case 'naval': return `Hunde ${a_(o.nombre)} con tu barco en ${s}.`;
-    case 'infiltra': return p.vistas.length >= o.marcas.length ? `Sal de ${s} sin que te vean.` : `Entra solo y a pie en ${s}, disfrazado de ${o.disfraz}: ${o.marcas.filter((_, i) => !p.vistas.includes(i)).map((m) => m.nombre).join(', ')} (${p.vistas.length}/${o.marcas.length}).`;
+    case 'infiltra': if (p.sitio?.mia) return `${s.replace(/^e/, 'E').replace(/^l/, 'L')} ya es de los tuyos: no hace falta disfraz. Ve allí y pregunta (E).`; return p.vistas.length >= o.marcas.length ? `Sal de ${s} sin que te vean.` : `Entra solo y a pie en ${s}, disfrazado de ${o.disfraz}: ${o.marcas.filter((_, i) => !p.vistas.includes(i)).map((m) => m.nombre).join(', ')} (${p.vistas.length}/${o.marcas.length}).`;
   }
 }
 

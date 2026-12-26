@@ -65,6 +65,15 @@ describe('sagas v0.99.376', () => {
       if (id === 'mar') { const ref = usados.filter((u) => u.startsWith('refugio:')); expect(ref).toHaveLength(2); expect(new Set(ref).size).toBe(1); } }
   });
 });
+it('H042: nadie se infiltra en una plaza ya conquistada: se elige otra, y si son todas tuyas se cumple preguntando', () => {
+  const topo = TOPO.plazas(subterraneo(M.SEMILLA).imperio, M.Y_SUP), a3 = topo.filter((q) => q.anillo === 3), mias = new Set<string>([a3[0].clave]);
+  const ir = (sitio: string) => SGS.resolver(sitio, { rey: a3[0], usados: [], pisable: () => true, navega: () => false, topo: () => topo, azar: () => 0.5, tomada: (c) => mias.has(c) })!;
+  expect(a3.length).toBeGreaterThan(1); let s = ir('pueblo:3'); expect(s.clave).not.toBe(a3[0].clave); expect(s.mia).toBeUndefined();
+  a3.forEach((q) => mias.add(q.clave)); s = ir('pueblo:3'); expect(s.clave).toBe(a3[0].clave); expect(s.mia).toBe(true);
+  const e = SG.nuevo(); SG.empezar(e, 'topo'); const p = e.prog.topo!; p.paso = SAGAS.topo.pasos.findIndex((x) => x.obj.t === 'infiltra'); p.sitio = s;
+  expect(SG.objetivo(SG.pasoDe(e, 'topo')!, p)).toMatch(/pregunta \(E\)/); expect(SG.normalizar(JSON.parse(JSON.stringify(e))).prog.topo!.sitio!.mia).toBe(true);
+  expect(ir('capital').mia).toBeUndefined(); mias.add(topo[0].clave); expect(ir('capital').mia).toBe(true);
+});
 describe('objetivo de una saga lejos de su tierra', () => {
   it('dice adónde volver en vez de «un sitio por descubrir»', () => {
     for (const id of SG.IDS_SAGA) {

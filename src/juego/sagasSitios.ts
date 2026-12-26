@@ -8,7 +8,7 @@ import * as RH from './reinosHielo';
 import * as TOPO from './imperioTopo';
 import type { Sitio } from './sagas';
 
-export interface CtxSitio { rey: { x: number; y: number }; usados: string[]; pisable: (x: number, y: number) => boolean; navega: (x: number, y: number) => boolean; topo: () => TOPO.PlazaTopo[]; azar: () => number }
+export interface CtxSitio { rey: { x: number; y: number }; usados: string[]; pisable: (x: number, y: number) => boolean; navega: (x: number, y: number) => boolean; topo: () => TOPO.PlazaTopo[]; azar: () => number; /** ¿ya la has conquistado? */ tomada?: (clave: string) => boolean }
 type P = { x: number; y: number };
 const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
 const cercano = <T extends P>(l: T[], r: P): T | null => l.reduce<T | null>((m, q) => (!m || dist(q, r) < dist(m, r) ? q : m), null);
@@ -58,8 +58,9 @@ export function resolver(clave: string, c: CtxSitio): Sitio | null {
       return null;
     }
     case 'cerca': { const p = llano(r, 45, 110, c.pisable, c.azar, (q) => (r.y < 0) === (q.y < 0) && RH.ciudadesHieloEn(q.x - 60, q.y - 60, q.x + 60, q.y + 60).length === 0); return p && { ...p, nombre: 'un campamento en la nieve', r: 5 }; }
-    case 'capital': case 'pueblo': { const p = t === 'capital' ? c.topo()[0] : cercano(c.topo().filter((q) => q.anillo === Number(arg)), r); return p && { x: p.x, y: p.y, nombre: p.nombre, clave: p.clave, r: TOPO.radio(p) }; }
-    case 'ciudad': { const q = ciudadHielo(arg as RH.IdHielo, r); return q && { x: q.x, y: q.y, nombre: q.nombre, clave: q.clave, r: RH.RADIO_HIELO[q.rango] }; }
+    // v0.99.499 (H042): primero, las que aún son del enemigo; si ya son todas tuyas, la más cercana y se cumple preguntando
+    case 'capital': case 'pueblo': { const l = t === 'capital' ? c.topo().slice(0, 1) : c.topo().filter((q) => q.anillo === Number(arg)), p = cercano(l.filter((q) => !c.tomada?.(q.clave)), r) ?? cercano(l, r); return p && { x: p.x, y: p.y, nombre: p.nombre, clave: p.clave, r: TOPO.radio(p), ...(c.tomada?.(p.clave) ? { mia: true } : {}) }; }
+    case 'ciudad': { const q = ciudadHielo(arg as RH.IdHielo, r); return q && { x: q.x, y: q.y, nombre: q.nombre, clave: q.clave, r: RH.RADIO_HIELO[q.rango], ...(c.tomada?.(q.clave) ? { mia: true } : {}) }; }
     case 'fuera': {
       if (/^\d$/.test(arg)) { // cuevas: en los túneles, lejos de las murallas
         const p = cercano(c.topo().filter((q) => q.anillo === Number(arg)), r); if (!p) return null;

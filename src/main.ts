@@ -18513,11 +18513,18 @@ const sagaCumplida = (id: SG.IdSaga) => { const p = estado.sagas.prog[id], ps = 
 const claveSaga = (id: SG.IdSaga) => `saga:${id}:${estado.sagas.prog[id]?.paso ?? 0}`;
 const ACTOR_NPC = (ps: SG.Paso) => ps.escena.lineas.find((l) => l.q !== 'nar' && l.q !== 'rey')?.q ?? '';
 function ctxSitio(id: SG.IdSaga): SGS.CtxSitio {
-  return { rey: estado.rey, usados: estado.sagas.prog[id]?.usados ?? [], pisable: (x, y) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)), navega: (x, y) => MAR.navegablePara(M.tipoEn(x, y), true, false, false), topo: plazasTopo, azar: Math.random };
+  return { rey: estado.rey, usados: estado.sagas.prog[id]?.usados ?? [], pisable: (x, y) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)), navega: (x, y) => MAR.navegablePara(M.tipoEn(x, y), true, false, false), topo: plazasTopo, azar: Math.random, tomada: plazaTomada };
 }
+/** v0.99.499 (H042): plaza del Imperio Topo conquistada, o ciudad de un reino del hielo que ya se te ha rendido */
+const plazaTomada = (clave: string) => { if (clave.startsWith('topo:')) return TOPO.conquistada(estado.z5.topo, clave); const q = clave.startsWith('hielo:') ? RH.ciudadHieloDe(clave) : null; return !!q && estado.hielo.capitales.includes(q.reino); };
 /** Decide dónde ocurre el paso actual, si aún no se sabe y el Rey está en esa parte del mundo. */
 function ponerSitioSaga(id: SG.IdSaga) {
-  const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (!p || !ps || p.sitio || ps.obj.t === 'confesiones') return;
+  const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (!p || !ps || ps.obj.t === 'confesiones') return;
+  if (p.sitio && ps.obj.t === 'infiltra' && !p.sitio.mia && p.sitio.clave && plazaTomada(p.sitio.clave) && !sagaCumplida(id)) { // H042: la has conquistado con el paso a medias
+    if (p.vistas.length >= ps.obj.marcas.length) { cumplirSaga(id); return; }
+    const s = SGS.resolver(ps.obj.sitio, ctxSitio(id)); if (s) { p.sitio = s; avisar(`«${SGD.SAGAS[id].titulo}»: ${SG.queHacer(id, ps, p)}`, 'bien'); guardar(); } return;
+  }
+  if (p.sitio) return;
   const r = estado.rey; if (id === 'hielo' && (r.y > -M.BANQUISA || estado.mil.navegando)) return; if (MZV.dentro() || (id === 'topo' && !M.enSubt(r.x, r.y))) return;
   p.sitio = SGS.resolver(ps.obj.sitio, ctxSitio(id)); if (p.sitio) guardar();
 }
@@ -18609,11 +18616,14 @@ function cazaSaga(): C.Campamento[] {
 }
 function charlaCerca(): { id: SG.IdSaga; ps: SG.Paso } | null {
   const r = estado.rey; if (estado.mil.rey.muerto > 0) return null;
-  for (const id of SG.IDS_SAGA) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (ps?.obj.t !== 'charla' || !p?.sitio || sagaCumplida(id)) continue;
+  for (const id of SG.IDS_SAGA) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (!ps || !p?.sitio || (ps.obj.t !== 'charla' && !p.sitio.mia) || sagaCumplida(id)) continue;
     if (Math.hypot(p.sitio.x - r.x, p.sitio.y - r.y) <= p.sitio.r && (p.sitio.r > 10 || !estado.mil.navegando)) return { id, ps }; }
   return null;
 }
-function charlaSaga(): boolean { const c = charlaCerca(); if (!c || escSaga) return false; cumplirSaga(c.id); escenaPasoSaga(c.id); return true; }
+function charlaSaga(): boolean {
+  const c = charlaCerca(); if (!c || escSaga) return false; const p = estado.sagas.prog[c.id]!, o = c.ps.obj;
+  if (o.t === 'infiltra') { abrirEscenaSaga(c.id, `${p.sitio!.nombre} · ${c.ps.titulo}`, [{ q: 'nar', t: 'Aquí ya mandas tú: nadie te cierra el paso, y lo que buscabas te lo enseñan.' }, ...o.marcas.filter((_, i) => !p.vistas.includes(i)).map((m) => ({ q: 'nar', t: m.texto }))], () => { cumplirSaga(c.id); escenaPasoSaga(c.id); }, undefined, 'sombras'); return true; } // H042
+  cumplirSaga(c.id); escenaPasoSaga(c.id); return true; }
 function navalSaga(dt: number) {
   const m = estado.mil, r = estado.rey, p = estado.sagas.prog.mar, ps = SG.pasoDe(estado.sagas, 'mar'); navalSagaT = Math.max(0, navalSagaT - dt);
   if (!p?.sitio || ps?.obj.t !== 'naval' || sagaCumplida('mar') || !m.navegando || m.rey.muerto > 0) return;
@@ -18635,7 +18645,7 @@ function plazaInfiltrada(): { id: SG.IdSaga; ps: SG.Paso; q: SGS.PlazaSaga; libr
     salvo = ''; huidaHasta = 0;
   }
   if (ahora < quemadoHasta || estado.mil.navegando || estado.mil.rey.muerto > 0) return null;
-  for (const id of ['hielo', 'topo'] as const) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (ps?.obj.t !== 'infiltra' || !p?.sitio) continue;
+  for (const id of ['hielo', 'topo'] as const) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (ps?.obj.t !== 'infiltra' || !p?.sitio || p.sitio.mia) continue;
     const q = SGS.plazaDe(p.sitio.clave, plazasTopo); if (!q || Math.hypot(q.x - r.x, q.y - r.y) > q.radio + 50 || monturaVuela() || !reySinEscolta()) continue;
     return { id, ps, q }; }
   return null;
@@ -18725,7 +18735,7 @@ function tickSagas(dt: number) {
   if (!e.prog.topo && M.enSubt(r.x, r.y)) empezarSaga('topo');
   if ((sagaSitioT -= 1) <= 0) { sagaSitioT = 8; for (const id of SG.IDS_SAGA) ponerSitioSaga(id); }
   // con escolta no hay disfraz que valga
-  for (const id of ['hielo', 'topo'] as const) { const p = e.prog[id], ps = SG.pasoDe(e, id); if (ps?.obj.t === 'infiltra' && p?.sitio && !sagaCumplida(id) && !plazaInfC && performance.now() > quemadoHasta && performance.now() > avisoSagaT && !m.navegando && Math.hypot(p.sitio.x - r.x, p.sitio.y - r.y) < p.sitio.r + 50) { avisoSagaT = performance.now() + 20000; avisar(`Así no entras en ${p.sitio.nombre}: hay que ir ${monturaVuela() ? 'sin montura voladora' : 'sin soldados cerca (a más de 30 casillas)'}.`, 'mal'); } }
+  for (const id of ['hielo', 'topo'] as const) { const p = e.prog[id], ps = SG.pasoDe(e, id); if (ps?.obj.t === 'infiltra' && p?.sitio && !p.sitio.mia && !sagaCumplida(id) && !plazaInfC && performance.now() > quemadoHasta && performance.now() > avisoSagaT && !m.navegando && Math.hypot(p.sitio.x - r.x, p.sitio.y - r.y) < p.sitio.r + 50) { avisoSagaT = performance.now() + 20000; avisar(`Así no entras en ${p.sitio.nombre}: hay que ir ${monturaVuela() ? 'sin montura voladora' : 'sin soldados cerca (a más de 30 casillas)'}.`, 'mal'); } }
   if (itg || m.rey.muerto > 0 || document.querySelector('.dlg:not([hidden])')) return;
   if (m.unidades.some((u) => u.bando === 'horda' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 14)) return;
   for (const id of SG.IDS_SAGA) if (sagaCumplida(id)) { escenaPasoSaga(id); return; }
@@ -20399,6 +20409,7 @@ function pintarAccion() {
     const cas = castilloCercaRey();
     const chs = charlaCerca();
     if (hordaActiva && salonCercaRey()) t = 'Refugiarte en el castillo (E)';
+    else if (chs?.ps.obj.t === 'infiltra') t = 'Preguntar a los de aquí (E)'; // H042
     else if (chs) t = `Hablar con ${SGD.NOMBRE_ACTOR[ACTOR_NPC(chs.ps)]} (E)`; // v0.99.376
     else if (textoMarYPozo()) t = textoMarYPozo(); // E075: antes que «Pescar», igual que en accion()
     else if (u && GA.motivoNoCaptura(estado.eco, u.tipo)) t = 'Te falta la Máscara de éter: se hace en el Árbol del Saber, rama del Mar (E)'; // E054
