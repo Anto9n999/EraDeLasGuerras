@@ -19,6 +19,6 @@ describe('v0.99.499 (H040): en plena pelea, un clic nunca abre un menú', () => 
   });
   it('el menú, los avisos, el mapa y las barras dejan pasar el clic; los botones de pelear y las ventanas, no', () => {
     const css = PL.cssPelea(); for (const id of ['ci-barra', 'ci-top', 'lado-der', 'aviso', 'hud-rpg']) expect(css).toContain(`body.en-pelea #${id} *`);
-    expect(css).toContain('#hud-rpg button'); for (const id of ['dlg-rey', 'joystick', 'juego', 'carta-esc']) expect(css).not.toContain(`#${id}`);
+    expect(css).toContain('#hud-rpg button'); expect(css).toContain('button[data-acc-rpg="equipo"]'); expect(css).toContain('body.en-pelea #tut *'); for (const id of ['dlg-rey', 'joystick', 'juego', 'carta-esc']) expect(css).not.toContain(`#${id}`);
   });
 });
