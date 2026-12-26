@@ -15848,7 +15848,7 @@ function destinosViaje(): (VJ.Lugar & { r: number; ed?: 1 })[] {
   return l;
 }
 const precioViaje = (l: VJ.Lugar & { ed?: 1 }) => VJ.coste(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y), !!l.ed || VJ.conocido(estado.viajes, l.clave), l.clave === 'casa');
-const motivoNoViajar = (l: VJ.Lugar, precio: number) => { const r = estado.rey, m = estado.mil; return VJ.motivoNo(estado.viajes, l, precio, { x: r.x, y: r.y, ySup: M.Y_SUP, oro: estado.eco.rec.oro, muerto: m.rey.muerto > 0, navegando: !!m.navegando, pelea: enPeligro() || m.unidades.some((u) => u.vida > 0 && !u.dormido && C.hostiles('rey', u) && Math.hypot(u.x - r.x, u.y - r.y) < 25), atacan: hordaActiva || !!estado.final.asedio, anunciada: TRG.anunciada(m.horda), dentro: enCueva || MZV.dentro() || !!infil }); };
+const motivoNoViajar = (l: VJ.Lugar, precio: number) => { const r = estado.rey, m = estado.mil; return VJ.motivoNo(estado.viajes, l, precio, { x: r.x, y: r.y, ySup: M.Y_SUP, oro: estado.eco.rec.oro, muerto: m.rey.muerto > 0, navegando: !!m.navegando, pelea: enPeligro() || m.unidades.some((u) => u.vida > 0 && !u.dormido && C.hostiles('rey', u) && Math.hypot(u.x - r.x, u.y - r.y) < 25), atacan: hordaActiva || !!estado.final.asedio, anunciada: TRG.anunciada(m.horda) || (l.clave !== 'casa' && HIS.asaltoEnCamino(estado.emerg.his)), dentro: enCueva || MZV.dentro() || !!infil }); };
 function botonViaje(l: VJ.Lugar & { r: number; ed?: 1 }, nombre = false) {
   const p = precioViaje(l), no = motivoNoViajar(l, p), d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y)); if (d < VJ.LEJOS) return '';
   return `<button class="mini ${no ? '' : 'primario'}" data-viaje="${esc(l.clave)}" data-test="viaje" ${no ? `disabled title="${esc(no)}"` : ''}>${nombre ? esc(l.nombre) : 'Viajar con guía'} ${no === VJ.SIN_GUIA ? '<small>(la primera vez, por tu pie)</small>' : p ? costeHtml({ oro: p }) : '(gratis)'}</button>`;
@@ -15863,8 +15863,8 @@ function seccionViajar(): string {
 /** un sitio pisable alrededor desde el que se llega andando a ese lugar (nada de dejar al Rey en lo alto de un peñasco) */
 function llegadaViaje(l: { x: number; y: number; r: number }): { x: number; y: number } | null {
   const seco = (x: number, y: number) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)); let regular: { x: number; y: number } | null = null; const base = Math.atan2(estado.rey.y - l.y, estado.rey.x - l.x);
-  for (let k = 0; k < 48; k++) {
-    const a = base + (k % 16) * 0.3927 * (k % 2 ? 1 : -1), rr = l.r + 6 + Math.floor(k / 16) * 6, x = Math.floor(l.x + Math.cos(a) * rr) + 0.5, y = Math.floor(l.y + Math.sin(a) * rr) + 0.5; if (!seco(x, y)) continue;
+  for (let k = 0; k < 112; k++) {
+    const a = base + (k % 16) * 0.3927 * (k % 2 ? 1 : -1), rr = l.r + 6 + Math.floor(k / 16) * 6, x = Math.floor(l.x + Math.cos(a) * rr) + 0.5, y = Math.floor(l.y + Math.sin(a) * rr) + 0.5; if (!seco(x, y) || ciudadNpcEn(x, y, 12)) continue; // v0.99.500: nunca dentro de una muralla ajena ni a tiro de ella
     const vis = new Set<number>([Math.floor(x) * 1e6 + Math.floor(y)]), cola: [number, number][] = [[x, y]], cerca = Math.max(8, l.r * 0.6);
     for (let i = 0; i < cola.length && i < 5000; i++) { const [qx, qy] = cola[i]; if (Math.hypot(qx - l.x, qy - l.y) < cerca) return { x, y }; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy, q = Math.floor(nx) * 1e6 + Math.floor(ny); if (Math.hypot(nx - l.x, ny - l.y) > rr + 20 || vis.has(q) || !seco(nx, ny)) continue; vis.add(q); cola.push([nx, ny]); } }
     if (!regular && cola.length > 300) regular = { x, y };
@@ -19259,7 +19259,7 @@ function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   $('fin-cuerpo').innerHTML = `<p class="fin-motivo">${motivo}</p>
     <p>${tipo === 'dinastia' ? `Sin nadie que herede la corona, <b>${esc(estado.reino.linaje.imperio ?? c?.nombre ?? 'tu reino')}</b> se deshace en luchas por el trono.` : `El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.`}</p>
     <div class="fin-dat"><div><img src="${IC.urlIcono('gente') ?? ''}" alt=""><b>${pb.popMax}</b>vecinos, tu récord</div><div><img src="${IC.urlIcono('corona') ?? ''}" alt=""><b>${c?.nivel ?? 1}</b>nivel del castillo</div><div><img src="${iconoUI('reloj')}" alt=""><b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b>de reinado</div></div>
-    <p class="nota">${tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Harén / corte, o en las historias de los reinos). Con esposa, si el Rey muere, su hijo toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
+    <p class="nota">${tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Harén / corte, o en las historias de los reinos). Con esposa o con hijos, si el Rey muere, su hijo o su hermano toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
   $('dlg-fin').hidden = false;
 }
 async function empezarDeCero() {
