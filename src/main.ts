@@ -5534,7 +5534,7 @@ function sitioFiesta(c: E.Ciudad, n: number): [number, number][] | undefined {
 }
 let faseVida: VD.Fase = 'trabajo';
 /** v0.99.415: hay una horda encima: todos a casa (juego/refugio.ts) */
-let alarma = false, ladoAlarma: string | null = null, avisoMuerteT = 0, muertosCalle = 0, muertosHorda = 0, caidosHorda = 0;
+let alarma = false, ladoAlarma: string | null = null, avisoMuerteT = 0, muertosCalle = 0, muertosHorda = 0, caidosHorda = 0, entranHorda = 0, totalHorda = 0;
 const dentroObr = new Set<number>(), dentroTr = new Set<number>();
 function aCubiertoYa(malos: C.Unidad[], dt: number) {
   const c = estado.ciudad!, eco = estado.eco, antes = alarma; alarma = RF.hayAlarma(c, malos); ladoAlarma = alarma ? RF.ladoPeligro(c, malos) : null;
@@ -12487,8 +12487,8 @@ let hordaVista: { x: number; y: number; hasta: number } | null = null;
 let hordaActiva = false;
 /** Empieza cualquier ataque a la ciudad (horda, Rival, asalto de historia o fase del asedio final): nada del anterior cuenta para este. */
 function empezarAtaque(imperio: string | null = null) { ponerAtaque(ATQ.empezar(imperio)); muertosCalle = 0; }
-function ponerAtaque(a: ATQ.Ataque) { hordaActiva = a.activo; hordaImperio = a.imperio; hordaSaqueada = a.saqueado; hordaSaqueadaAviso = a.avisado; quedaSaqueo = a.queda; muertosHorda = a.muertos; caidosHorda = a.caidos ?? 0; rivalId = a.rival; asaltoHis = a.historia; }
-const ataqueActual = (): ATQ.Ataque | undefined => (hordaActiva && !estado.final.asedio ? { activo: true, imperio: hordaImperio, saqueado: hordaSaqueada, avisado: hordaSaqueadaAviso, queda: quedaSaqueo, muertos: muertosHorda, caidos: caidosHorda, rival: rivalId, historia: asaltoHis } : undefined);
+function ponerAtaque(a: ATQ.Ataque) { hordaActiva = a.activo; hordaImperio = a.imperio; hordaSaqueada = a.saqueado; hordaSaqueadaAviso = a.avisado; quedaSaqueo = a.queda; muertosHorda = a.muertos; caidosHorda = a.caidos ?? 0; entranHorda = a.entran ?? 0; totalHorda = a.total ?? 0; rivalId = a.rival; asaltoHis = a.historia; }
+const ataqueActual = (): ATQ.Ataque | undefined => (hordaActiva && !estado.final.asedio ? { activo: true, imperio: hordaImperio, saqueado: hordaSaqueada, avisado: hordaSaqueadaAviso, queda: quedaSaqueo, muertos: muertosHorda, caidos: caidosHorda, entran: entranHorda, total: totalHorda, rival: rivalId, historia: asaltoHis } : undefined);
 /** Al cargar: la horda que estaba atacando sigue atacando (C003). */
 function recogerAtaque() {
   const a = ATQ.cargado.v; if (!a) return; ATQ.cargado.v = null;
@@ -14090,7 +14090,7 @@ function actualizarCombate(dt: number) {
   if (estado.final.asedio || reySaurio) tickAsedioFinal(dt); // v0.99.41
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
   let finDicho = false; // el final de la horda, en un solo aviso
-  if (hordaActiva) for (const s of sucesos) caidosHorda += s.casa ?? 0; // H075
+  if (hordaActiva) for (const s of sucesos) { caidosHorda += s.casa ?? 0; if (s.tipo === 'saqueo') entranHorda++; } // H075, H074
   if (ATQ.huboSaqueo(sucesos)) hordaSaqueada = true; // los sucesos se leen más abajo, y el último en llegar también cuenta
   if (hordaActiva && !estado.mil.unidades.some(ATQ.esAtacante)) {
     hordaActiva = false;
@@ -14108,7 +14108,7 @@ function actualizarCombate(dt: number) {
     if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han saqueado tu ciudad', ctxHistoria())); // v0.99.117
     let aguanto = false;
     if (asaltoHis) { // v0.99.119; v0.99.501 (H074): un ladrón suelto no hace perder el asalto
-      asaltoHis = false; const frac = E.defensaMuralla(eco) > 0 ? 0.5 : 1, mal = saqueoJ && ATQ.asaltoPerdido(quedaSaqueo, sucesos.filter((s) => s.tipo === 'saqueo').map((s) => (s.fraccion ?? 0.05) * frac), DIF.dejaCon(FHO.dejaDe(estado.mil.horda.oleada), DIFI()));
+      asaltoHis = false; const frac = E.defensaMuralla(eco) > 0 ? 0.5 : 1, mal = saqueoJ && ATQ.asaltoPerdido(quedaSaqueo, sucesos.filter((s) => s.tipo === 'saqueo').map((s) => (s.fraccion ?? 0.05) * frac), DIF.dejaCon(FHO.dejaDe(estado.mil.horda.oleada), DIFI()), entranHorda, totalHorda);
       aguanto = saqueoJ && !mal; aplicarPasoHistoria(HIS.asaltoAcabado(estado.emerg.his, mal, ctxHistoria()));
     }
     TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : 6); if (!saqueoJ) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40
@@ -16422,7 +16422,7 @@ function tickAsaltoHistoria() {
   }
   for (const t of a.tropas) C.crearUnidad(estado.mil, t as C.TipoU, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, mult: m });
   { const p = k.activa ? k.prog[k.activa] : null, vi = p ? VIL.villanoAhora(k.activa, p.cap, p.ola) : null; if (vi) C.crearUnidad(estado.mil, vi.tipo, 'horda', sx, sy, { horda: true, mult: m * vi.fuerza, nombre: vi.nombre }); } // v0.99.142: villano en el asalto
-  HIS.asaltoLanzado(k); empezarAtaque(); asaltoHis = true; A.musicaBatalla(true); A.sonar('horda');
+  HIS.asaltoLanzado(k); empezarAtaque(); asaltoHis = true; totalHorda = estado.mil.unidades.filter(ATQ.esAtacante).length; A.musicaBatalla(true); A.sonar('horda');
   avisar(`🔥 ${a.nombre}: ¡${IM.reinoAtaca(nombreImpH(a.imperio))} tu ciudad${a.asesinos ? ' por sorpresa, ya están dentro de las murallas' : ''}! Que no lleguen a saquearla.`, 'mal');
   JG.flotar(sx, sy - 2, '🔥 ¡ASALTO!', '#ff8a70', true);
 }
