@@ -369,6 +369,8 @@ export function nuevaBestia(est: Establo, especie: Especie, rareza: number, crec
 }
 export const ocupadas = (est: Establo) => est.lista.length + est.incubando.length;
 export const hayPlaza = (est: Establo, eco: Economia) => ocupadas(est) < capacidadEstablo(eco);
+/** v0.99.502 (H077): lo que se lee sobre una bestia agotada que está a mano: solo promete la E si de verdad se puede capturar */
+export const rotuloAgotada = (plaza: boolean, equipo: boolean) => (!equipo ? 'Falta la Máscara' : !plaza ? 'Criadero lleno' : 'E: capturar');
 /** v0.99.501 (H077): qué hace E con una bestia agotada al lado: si no se puede quedar con ella (sin plaza o sin Máscara) y hay un huevo a mano, el huevo */
 export const queHaceE = (bestia: boolean, puede: boolean, huevo: boolean): 'capturar' | 'huevo' | 'nada' => (bestia && (puede || !huevo) ? 'capturar' : huevo ? 'huevo' : 'nada');
 

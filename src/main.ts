@@ -6531,7 +6531,7 @@ const REMATE = 3, golpesRemate = new Map<number, number>();
 function rematarBestias(ang: number, g: import("./juego/armasGuerra").Golpe, antes: Map<number, Antes>): number {
   const r = estado.rey, vx = Math.cos(ang), vy = Math.sin(ang), l = estado.mil.unidades.filter((u) => u.bando === 'salvaje' && u.agotada! > 0 && u.vida > 0 && (antes.get(u.id)?.vida ?? 0) <= u.vida + 0.01).map((u) => ({ u, dx: u.x - r.x, dy: u.y - 0.3 - r.y })).filter(({ dx, dy }) => { const d = Math.hypot(dx, dy); return d < g.alcance + 0.4 && (d < 0.6 || (dx * vx + dy * vy) / d > 0.5); }).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
   const q = l[0]; if (!q || estado.mil.captura?.id === q.u.id) return 0; const u = q.u, n = (golpesRemate.get(u.id) ?? 0) + 1; golpesRemate.set(u.id, n); JG.estallido(u.x, u.y - 0.4, 7, JG.COLOR.sangre, 4, { vida: 0.4, t: 0.15 });
-  if (n < REMATE) { JG.flotar(u.x, u.y - 1.6, `Rematar ${n}/${REMATE} · E: capturar`, '#ffe680'); return 1; }
+  if (n < REMATE) { JG.flotar(u.x, u.y - 1.6, `Rematar ${n}/${REMATE}${B.rotuloAgotada(...puedeCapturar(u)).startsWith('E') ? ' · E: capturar' : ''}`, '#ffe680'); return 1; }
   golpesRemate.delete(u.id); u.vida = 0; u.agotada = 0; const mx = C.vidaMax(u), k = 1 + (u.rareza ?? 0), com = Math.round(10 + mx * 0.25) * k, oro = Math.round(mx * 0.08) * k;
   if (estado.ciudad) { const cap = E.capacidad(estado.eco, estado.ciudad), v = estado.eco.rec.comida; estado.eco.rec.comida = Math.max(v, Math.min(cap, v + com)); estado.eco.rec.oro += oro; }
   JG.flotar(u.x, u.y - 1.6, `+${com} comida${oro ? ` · +${oro} oro` : ''}`, '#8aff9a', true); JG.estallido(u.x, u.y - 0.4, 14, [...JG.COLOR.polvo, ...JG.COLOR.sangre], 4, { g: 5, vida: 0.6, t: 0.18 }); FX.muere(u); A.sonar('botin'); encargo('cazar'); famaS('bestias', 20); return 1;
@@ -15827,7 +15827,7 @@ function dibujarUnidad(u: Unidad) {
         ctx.fillRect(Math.round(x + Math.cos(a) * 5 * k - k), Math.round(arriba - 3 * k + Math.sin(a) * 1.5 * k), Math.round(2 * k), Math.round(2 * k));
       }
       const cerca = Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) <= C.DIST_CAPTURA;
-      rotulo(cerca ? 'E: capturar' : 'Agotado', x, arriba - (u.rareza ? 20 : 10) * k, 12, cerca ? '#d8ffc0' : '#f2e45c');
+      const rot = cerca ? B.rotuloAgotada(...puedeCapturar(u)) : 'Agotado'; rotulo(rot, x, arriba - (u.rareza ? 20 : 10) * k, 12, rot.startsWith('E') ? '#d8ffc0' : '#f2e45c');
     }
     return;
   }
@@ -18948,6 +18948,8 @@ function nidoOBestia() {
   const m = estado.mil, r = estado.rey, u = C.capturable(m, r), n = C.nidoCercano(nidosCercaDelRey(), r), plaza = B.hayPlaza(estado.establo, estado.eco);
   return { u, n, plaza, que: B.queHaceE(!!u, !!u && plaza && !GA.motivoNoCaptura(estado.eco, u.tipo), !!n && C.huevosEn(m, n, RLJ.ahora()) > 0) };
 }
+/** H077: [cabe en el criadero, se tiene lo que pide esa especie] */
+const puedeCapturar = (u: Unidad): [boolean, boolean] => [B.hayPlaza(estado.establo, estado.eco), !GA.motivoNoCaptura(estado.eco, u.tipo)];
 const SIN_PLAZA = () => `No queda sitio para más bestias (${B.capacidadEstablo(estado.eco)}). Construye o mejora un Criadero de reptiles.`;
 function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
