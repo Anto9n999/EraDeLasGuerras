@@ -9,7 +9,7 @@ export interface Entrada { era: number; /** número de la horda que viene */ ole
 /** Antes de la Era 2 y de la quinta horda no se dice nada: esas son flojas a propósito. */
 export const DESDE_ERA = 2, DESDE_OLEADA = 5;
 /** vida mínima para la primera fila y golpe por segundo mínimo de los de lejos (por era) */
-const VIDA = [0, 45, 80, 80, 120, 120], GOLPE = [0, 3, 4, 6, 7.5, 7.5], TORRES = [0, 1, 3, 5, 6, 7];
+const VIDA = [0, 45, 80, 80, 95, 120], GOLPE = [0, 3, 4, 6, 7.5, 7.5], TORRES = [0, 1, 3, 5, 6, 7];
 const LISTA_F: C.TipoU[] = ['espadachin', 'rodelero', 'guardia_real', 'automata'], LISTA_T: C.TipoU[] = ['fusilero', 'mosquetero', 'granadero', 'ballestero', 'arquero'];
 const deEra = (l: number[], era: number) => l[Math.max(1, Math.min(era, l.length - 1))];
 export const esFrente = (t: C.TipoU, era: number) => { const d = C.DEFU[t]; return !!d && !d.distancia && d.vida >= deEra(VIDA, era); };
@@ -19,7 +19,7 @@ export const torresPara = (era: number) => deEra(TORRES, era);
 export const soldadosPara = (oleada: number) => Math.min(36, Math.round(8 + 1.3 * oleada));
 /** La tropa que conviene: la primera de la lista que ya se puede entrenar y vale para la era; si ninguna, la que antes se consigue, con lo que le falta. */
 export function recomendada(clase: 'frente' | 'tiro', era: number, bloqueo: Entrada['bloqueo']): { t: C.TipoU; no: Bloqueo | null } | null {
-  const vale = (clase === 'frente' ? LISTA_F : LISTA_T).filter((t) => (C.DEFU[t].era ?? 1) <= era && (clase === 'frente' ? esFrente : esTiro)(t, era));
+  const vale = (clase === 'frente' ? LISTA_F : LISTA_T).filter((t) => (C.DEFU[t].era ?? 1) <= era && (clase === 'frente' ? esFrente : esTiro)(t, era)); if (era >= 4 && clase === 'frente') vale.reverse(); // con la industria sobra hierro: la más dura que se tenga
   const ya = vale.find((t) => !bloqueo(t)); if (ya) return { t: ya, no: null };
   const f = vale.map((t) => ({ t, no: bloqueo(t)! })).sort((a, b) => +!!a.no.lejos - +!!b.no.lejos || (a.no.cuesta ?? 0) - (b.no.cuesta ?? 0) || (C.DEFU[a.t].era ?? 1) - (C.DEFU[b.t].era ?? 1))[0]; return f ?? null;
 }
