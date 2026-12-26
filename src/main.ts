@@ -19601,7 +19601,7 @@ function edObjetivo(): TipoEd | null { const g = estado.guia; return g.oculta ||
 let petAbierta: string | null = null, balancePend = false;
 /** dónde estaba la cámara y cuándo se movió por última vez */
 let marcha = { x: 0, y: 0, s: 1, t: -1e9 };
-const ICO_PIDE: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', recado: 'pergamino', buhonero: 'monedas', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
+const ICO_PIDE: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', recado: 'pergamino', buhonero: 'bolsa', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
 const peticiones = (): PDE.Tarjeta[] => [pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo(), pideRecado(), pideBuhonero()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(ICO_PIDE[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; });
 /** el último repaso de la ciudad, para la tarjeta «Qué hago ahora» */
 let diagUlt: BL.Diagnostico[] = [];
