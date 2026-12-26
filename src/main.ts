@@ -15681,6 +15681,8 @@ function dibujarCaido(c: { u: Unidad; t: number }) {
     ctx.drawImage(spr, Math.round((-anS(spr) / 2) * k), 0, Math.round(anS(spr) * k), Math.round(alS(spr) * k)); ctx.restore();
   }
 }
+/** v0.99.499 (H062): cruza el agua a pie: se le ve de medio cuerpo, como al Rey (las bestias salvajes van a lo suyo) */
+const nadaUnidad = (u: Unidad) => u.bando !== 'salvaje' && !C.DEFU[u.tipo].vuela && !C.DEFU[u.tipo].flota && !ARD.esBarco(u.tipo) && !BE.esBarcoEnemigo(u.tipo) && RPG.nadando(M.tipoEn(u.x, u.y), !!estado.mil.navegando) && !hayPuente(Math.floor(u.x), Math.floor(u.y));
 function dibujarUnidad(u: Unidad) {
   const s = cam.s, dz = desliz.get(u.id), fd = dz ? Math.max(0, dz.t / DESLIZ_S) ** 1.5 : 0;
   const [x, y] = aPantalla(cam, u.x + (dz ? dz.dx * fd : 0), u.y + (dz ? dz.dy * fd : 0));
@@ -15709,16 +15711,13 @@ function dibujarUnidad(u: Unidad) {
     ctx.fillStyle = '#4a2e18'; ctx.fillRect(Math.round(x - 4 * k), Math.round(y - 22 * k), Math.max(1, Math.round(k)), Math.round(22 * k)); ctx.fillRect(Math.round(x + 3 * k), Math.round(y - 22 * k), Math.max(1, Math.round(k)), Math.round(22 * k));
     ctx.fillStyle = '#b08850'; for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(x - 3 * k), Math.round(y - (2 + i * 3) * k), Math.round(6 * k), Math.max(1, Math.round(k)));
   }
-  const ancho = Math.max(5, anV(spr) / 3);
+  const ancho = Math.max(5, anV(spr) / 3), nada = nadaUnidad(u);
   if (tactico && selTropas.has(u.id)) {
     ctx.strokeStyle = '#ffe066'; ctx.lineWidth = Math.max(1.5, k * 0.9);
     ctx.beginPath(); ctx.ellipse(x, y, (ancho + 2) * k, 3 * k, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.beginPath();
-  ctx.ellipse(x, y, ancho * k, 2 * k, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (u.bando !== 'salvaje') { // de quién es: un aro fino a sus pies, del color de su bando
+  if (!nada) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x, y, ancho * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill(); }
+  if (u.bando !== 'salvaje' && !nada) { // de quién es: un aro fino a sus pies, del color de su bando
     const c = u.bando === 'rey' ? '#f2c230' : vh ? vh.clan.adorno : '#ff4a2a'; ctx.save(); ctx.globalAlpha = 0.2; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, ancho * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 0.7; ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, Math.min(2.5, s / 24)); ctx.stroke(); ctx.restore();
   }
@@ -15733,7 +15732,11 @@ function dibujarUnidad(u: Unidad) {
   if (u.flip) ctx.scale(-1, 1);
   if (agotada) ctx.globalAlpha = 0.75 + Math.sin(performance.now() / 200) * 0.2;
   ctx.imageSmoothingEnabled = k < densidad(spr) - 0.01; // más pequeño que el dibujo: suavizado, para no comerse filas
-  ctx.drawImage(spr, Math.round((-anS(spr) / 2) * k), 0, Math.round(anS(spr) * k), Math.round(alS(spr) * k));
+  if (nada) { // hasta la cintura y con ondas
+    const t = performance.now() / 1000 + u.id * 0.37, corte = 0.38, baja = Math.round((alV(spr) * corte + Math.sin(t * 5) * 0.5) * k); ctx.drawImage(spr, 0, 0, spr.width, Math.round(spr.height * (1 - corte)), Math.round((-anS(spr) / 2) * k), baja, Math.round(anS(spr) * k), Math.round(alS(spr) * (1 - corte) * k));
+    ctx.restore(); ctx.save(); ctx.strokeStyle = 'rgba(230,245,255,0.75)'; ctx.lineWidth = Math.max(1, k * 0.8);
+    for (let i = 0; i < 2; i++) { const f = (t * 0.9 + i * 0.5) % 1; ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.ellipse(x, y, (ancho * 0.8 + f * 5) * k, (1.8 + f * 1.8) * k, 0, 0, Math.PI * 2); ctx.stroke(); }
+  } else ctx.drawImage(spr, Math.round((-anS(spr) / 2) * k), 0, Math.round(anS(spr) * k), Math.round(alS(spr) * k));
   ctx.restore();
   vaporUnidad(u, spr, x, y - alS(spr) * k + 1 * k - sube, k); // v0.99.157: vapor de las calderas y del éter
   if (u.arma && s >= 6) { // v0.99.76: el arma que empuña (la misma pieza del arsenal que puede soltar)
