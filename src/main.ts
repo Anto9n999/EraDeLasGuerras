@@ -2669,10 +2669,10 @@ function actualizarHudRpg(dt: number) {
   (h.querySelector('.hr-ll') as HTMLElement).style.height = `${f * 100}%`;
   (h.querySelector('.hr-eco') as HTMLElement).style.height = `${ecoVida * 100}%`;
   h.querySelector('.hr-vida span')!.textContent = `${Math.ceil(v)}`;
-  (h.querySelector('.hr-vida') as HTMLElement).title = `Vida ${Math.ceil(v)} / ${Math.round(vmax)}`;
+  (h.querySelector('.hr-vida') as HTMLElement).title = `Vida ${Math.min(Math.ceil(v), Math.round(vmax))} / ${Math.round(vmax)}`;
   h.classList.toggle('poca', f < 0.3);
   (h.querySelector('.hr-xp i') as HTMLElement).style.width = `${fx * 100}%`; (h.querySelector('.hr-xpm i') as HTMLElement).style.width = `${fx * 100}%`;
-  h.title = `Vida del Rey ${Math.ceil(v)}/${Math.round(vmax)} · experiencia ${Math.round(fx * 100)} % del nivel ${nv + 1}`;
+  h.title = `Vida del Rey ${Math.min(Math.ceil(v), Math.round(vmax))}/${Math.round(vmax)} · experiencia ${Math.round(fx * 100)} % del nivel ${nv + 1}`;
 }
 const escribiendo = () => document.activeElement instanceof HTMLInputElement && ['text', 'email', 'password'].includes(document.activeElement.type);
 addEventListener('keydown', (e) => {
@@ -8723,7 +8723,7 @@ function motivoNoCampo(b: Edificio, x: number, y: number): string | null {
 function elegirCampos(id: number | null) {
   if (id === null && campoDe !== null) { // v0.99.459 (P010): cerrar la barra con casillas vacías las planta solas, si hay oro: sin brotes no hay madera
     const b = granjaCampos(), v = b?.tipo === 'aserradero' ? BA.arbolesDe(b).filter((a) => a.t < 0).length : 0;
-    if (b && v && estado.eco.rec.oro >= costeBrotes(v)) { plantarVacias(b); avisar(v > 1 ? `Los leñadores plantan ${v} brotes en las parcelas vacías.` : 'Los leñadores plantan un brote en la parcela vacía.', 'bien'); }
+    if (b && v && estado.eco.rec.oro >= costeBrotes(v)) { const oro = Math.round(costeBrotes(v)); plantarVacias(b); avisar(`${v > 1 ? `Los leñadores plantan ${v} brotes en las parcelas vacías` : 'Los leñadores plantan un brote en la parcela vacía'}: −${oro} de oro.`, 'bien'); }
   }
   campoDe = id; campoPone = null; if (id !== null) { colocando = null; moviendo = null; if (pintandoCamino) alternarCaminos(false); cerrarMenu(); seleccionar(null); A.sonar('menu-abrir'); } barraCampos(); actualizarBotones();
 }
@@ -9441,6 +9441,7 @@ const topeBarras = () => Math.min(innerHeight, ...['ci-barra', 'tira-ed', 'barra
     if (x + w > innerWidth - 6 || r.bottom > innerHeight - 90 || el.closest('#barra-trazo, #barra-campos')) { x = r.left + r.width / 2 - w / 2; y = Math.min(r.top, el.closest('#ci-barra') ? topeBarras() : r.top) - h - 8; if (y < 6) y = r.bottom + 8; } // v0.99.349: lo de abajo (barra de mando), encima y no tapando la pestaña de al lado
     tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, x))}px`; tip.style.top = `${Math.max(6, Math.min(innerHeight - h - 6, y))}px`;
   });
+  setInterval(() => { if (dueño?.title && !tip.hidden) { const t = dueño.title, k = t.indexOf(':'); dueño.dataset.tip = t; dueño.removeAttribute('title'); tip.innerHTML = k > 0 && k < 40 ? `<b>${esc(t.slice(0, k))}</b>${esc(t.slice(k + 1))}` : esc(t); } }, 500); // H009: con el ratón quieto, los números al día
   document.addEventListener('pointerdown', ocultar);
   document.addEventListener('pointerout', (e) => { if (dueño && !dueño.contains((e as PointerEvent).relatedTarget as Node)) ocultar(); });
 }

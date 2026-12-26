@@ -254,6 +254,6 @@ export const defensaTorreEra = (era: number) => 10 * idx(era);
 /** Texto para el panel del edificio (null si no se mejora con la era). */
 export function textoMejoraEra(tipo: string, era: number): string | null {
   if (!tieneMejoraEra(tipo)) return null;
-  const i = idx(era);
-  return `${MEJORAS[tipo].nombres[i]}: ${MEJORAS[tipo].texto(MEJORAS[tipo].valores[i], i)}`;
+  const i = idx(era), t = MEJORAS[tipo].texto(MEJORAS[tipo].valores[i], i); // H009: en la primera era no hay mejora: «0 % más rápido» sobra
+  return /(^|[^\d,])0 %/.test(t) ? MEJORAS[tipo].nombres[i] : `${MEJORAS[tipo].nombres[i]}: ${t}`;
 }

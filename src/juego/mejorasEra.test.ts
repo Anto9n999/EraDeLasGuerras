@@ -35,4 +35,8 @@ describe('mejoras por era', () => {
     const t = Object.keys(M.MEJORAS).flatMap((id) => [1, 2, 3, 4, 5].map((e) => String(M.textoMejoraEra(id as never, e)))).join('|');
     expect(t).not.toMatch(/− ?\+|ánimo -|éter del éter|dron|láser|biodomo|holo|matriz/i); expect(M.textoMejoraEra('ermita', 1)).toContain('crimen −0,1');
   });
+  it('H009: sin mejora todavía no se dice «0 % más rápido»', () => {
+    expect(ME.textoMejoraEra('cuartel', 1)).toBe(ME.MEJORAS.cuartel.nombres[0]); expect(ME.textoMejoraEra('cuartel', 2)).toMatch(/: entrena \d+ % más rápido/);
+    for (const t of Object.keys(ME.MEJORAS)) for (let e = 1; e <= 5; e++) expect(ME.textoMejoraEra(t, e)).not.toMatch(/(^|[^\d,])0 %/);
+  });
 });
