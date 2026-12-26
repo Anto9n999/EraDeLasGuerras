@@ -337,7 +337,7 @@ import * as RDI from './render/dioses';
 import * as RTR from './render/retratos';
 import * as ART from './render/arte';
 import * as SF from './render/salasFamilia';
-import { PELO_NOVIA, TONOS_MADRE, animarEscenas, encajarCine, htmlCine, htmlEscena, ponerFranjas } from './render/arteEscenas';
+import { PELO_NOVIA, escenaBoda, TONOS_MADRE, animarEscenas, encajarCine, htmlCine, htmlEscena, ponerFranjas } from './render/arteEscenas';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
@@ -4223,6 +4223,8 @@ function legendariosHtml() {
   return `<h3 class="tec-titulo">✨ Guardianes legendarios · 🔴 ${esq} esquirla${esq === 1 ? '' : 's'} de luna</h3><p class="sub">Se ganan esquirlas sobreviviendo a las noches de luna roja (cada 10 días). Cada guardián se recluta una vez: sale a defender la ciudad todas las noches y, si cae, vuelve la siguiente.</p><div class="tropas">${g}</div>
     <h3 class="tec-titulo">📖 Bestiario completo · mejoras permanentes</h3>${hs}<p class="sub">Ahora mismo: +${Math.round(bb.ataque * 100)} % ataque · +${Math.round(bb.prod * 100)} % producción · +${Math.round(bb.oro * 100)} % oro · +${coma(bb.animo)} ánimo.</p>`;
 }
+/** U009: retrato pintado del héroe (128×128); vacío mientras la hoja no ha cargado. */
+function fotoHeroe(id: H.IdHeroe): string { const c = document.createElement('canvas'); c.width = c.height = ART.T; return ART.pintarRetrato(c.getContext('2d')!, 'heroe:' + id) ? c.toDataURL() : ''; }
 function verNoc(t: NC.TipoNoc) { if (!estado.noche.vistos.includes(t)) { estado.noche.vistos.push(t); firmaArbol = ''; } }
 function prepararPocima(p: NC.IdPocima) {
   const d = NC.POCIMAS[p];
@@ -5194,8 +5196,8 @@ function pintarRey() {
   }))}</div>`).join('');
   const heroes = H.ORDEN_HEROES.map((id) => {
     const d = H.HEROE[id], tiene = r.heroes.find((h) => h.tipo === id), no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
-    const s = spriteU[('heroe_' + id) as TipoU][0], k = Math.max(1, Math.floor(72 / Math.max(s.width, s.height)));
-    return PMN.receta(`<img class="px-obj" src="${s.toDataURL()}" alt="" width="${s.width * k}" height="${s.height * k}">`, d.nombre, d.desc, tiene ? `<small>${tiene.caido > RLJ.ahora() ? `Herido: vuelve en ${Math.ceil((tiene.caido - RLJ.ahora()) / 1000)} s` : 'Te acompaña'}</small>` : `<button class="mini ${no ? '' : 'primario'}" data-rey="heroe" data-v="${id}" data-test="heroe-${id}" ${noPuedo(no)}>${no || 'Reclutar'}</button>`, tiene ? '' : `<span>${costeHtml(d.coste)}</span>`);
+    const s = spriteU[('heroe_' + id) as TipoU][0], k = Math.max(1, Math.floor(72 / Math.max(s.width, s.height))), foto = fotoHeroe(id); // U009: con su retrato de 128
+    return PMN.receta(foto ? `<img class="heroe-ret" src="${foto}" alt="" width="128" height="128">` : `<img class="px-obj" src="${s.toDataURL()}" alt="" width="${s.width * k}" height="${s.height * k}">`, d.nombre, d.desc, tiene ? `<small>${tiene.caido > RLJ.ahora() ? `Herido: vuelve en ${Math.ceil((tiene.caido - RLJ.ahora()) / 1000)} s` : 'Te acompaña'}</small>` : `<button class="mini ${no ? '' : 'primario'}" data-rey="heroe" data-v="${id}" data-test="heroe-${id}" ${noPuedo(no)}>${no || 'Reclutar'}</button>`, tiene ? '' : `<span>${costeHtml(d.coste)}</span>`);
   }).join('');
   const pts = HL.puntosLibres(eco, nv), era = E.eraDe(eco), leg = legendariosHtml(), corte = leg.indexOf('<h3', 5), fin = estado.final, noche = estado.noche, I = iconoUI;
   const L: Apartado[] = [
@@ -5378,7 +5380,7 @@ $('dlg-rey').addEventListener('click', (e) => {
     if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
     r.heroes.push({ tipo: v as H.IdHeroe, caido: 0 });
     A.sonar('victoria');
-    avisar(`🦸 ${d.nombre} se une a tu Rey.`, 'bien');
+    avisar(`${d.nombre} se une a tu Rey.`, 'bien');
   }
   firmaRey = '';
   pintarRey();
@@ -9596,7 +9598,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'boda-pn': { const id = el.dataset.p as RH.IdHielo, co = estado.emerg.cor, esp = CRT.casarNorte(co, id); if (!esp) break;
       const d = CRT.DEF[esp.origen]; estado.eco.rec.oro += d.dote; if (!estado.emerg.his.reina && !co.reina) co.reina = esp.origen;
       A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 160); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡BODA EN EL NORTE!', '#bfe8ff', true);
-      cartaEscena('esc_boda', 'Boda real', `${esp.nombre}, ${d.titulo}`, 'Las campanas suenan en los dos reinos.', PELO_NOVIA[id]);
+      cartaEscena(escenaBoda(esp.origen), 'Boda real', `${esp.nombre}, ${d.titulo}`, 'Las campanas suenan en los dos reinos.', PELO_NOVIA[id]);
       avisar(`💍 El Rey se casa con ${esp.nombre}, ${d.titulo}. Dote: +${d.dote} oro. ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
       firmaImperios = ''; firmaHarem = ''; firmaPanel = ''; guardar(); break; }
     case 'campos': if (b?.tipo === 'granja') elegirCampos(b.id); break;
@@ -15172,9 +15174,9 @@ function cartaEscena(n: string, sub: string, titulo: string, texto: string, pelo
   if (pelo) d.querySelector('canvas')!.dataset.pelo = pelo; // v0.99.467: la novia, con su color de pelo
   document.body.append(d); encajarCine(d.querySelector('canvas')!); d.querySelector('button')!.onclick = () => d.remove(); d.querySelector('button')!.focus(); return true;
 }
-function cartaArcana(sub: string, titulo: string, texto: string, obj: string) {
+function cartaArcana(sub: string, titulo: string, texto: string, obj: string, escena = 'esc_rei_eter') {
   const div = document.createElement('div'); div.id = 'carta-his'; div.className = 'cine';
-  div.innerHTML = htmlCine(htmlEscena('esc_rei_eter'), `<img class="retr" src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt=""><div class="cine-cuerpo"><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
+  div.innerHTML = htmlCine(htmlEscena(escena), `<img class="retr" src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt=""><div class="cine-cuerpo"><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
     <div class="sub" style="text-transform:none;letter-spacing:0">${esc(PAR.NOMBRE)}</div><p style="white-space:pre-line"></p><div class="obj">${esc(obj)}</div>
     <div class="bot"><button class="primario" data-test="carta-arcana-ok">Continuar</button></div></div>`);
   document.body.appendChild(div); encajarCine(div.querySelector('canvas')!);
@@ -15227,7 +15229,7 @@ function accionArcana(acc: string, v: string | undefined) {
     const esp = CRT.casarArcana(co); if (!esp) return;
     estado.eco.rec.oro += CRT.DEF[esp.origen].dote; co.reina = esp.origen; // la mejor esposa: es tu Reina
     A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 220); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡BODA ARCANA!', '#e8d8ff', true);
-    cartaArcana('La boda', 'Aelira de Azuria', PAR.TEXTO_BODA, `Es tu Reina: ${PAR.TEXTO_BONO}. Dote: ${CRT.DEF[esp.origen].dote} oro.`);
+    cartaArcana('La boda', 'Aelira de Azuria', PAR.TEXTO_BODA, `Es tu Reina: ${PAR.TEXTO_BONO}. Dote: ${CRT.DEF[esp.origen].dote} oro.`, escenaBoda('arcana'));
     firmaImperios = ''; firmaHarem = '';
   }
   firmaPanel = ''; guardar();
@@ -21788,7 +21790,7 @@ function vidaSocial(dt: number) {
             estado.eco.rec.oro += rc.dote;
             avisar(`💍 El Rey se casa con ${rc.boda.nombre}, ${d.titulo}${rc.dote ? `. Dote: +${rc.dote} oro` : ''}. ${co.reina === rc.boda.origen ? 'Es tu Reina.' : 'Es consorte (un tercio de su bono).'}`, 'bien');
             A.sonar('victoria'); JG.confeti(estado.rey.x, estado.rey.y - 2, 60); firmaImperios = ''; guardar();
-            const bd = rc.boda, reina = co.reina === bd.origen; escenasEspera.push(() => cartaEscena('esc_boda', 'Boda real', `${bd.nombre}, ${d.titulo}`, `Las campanas suenan por toda la ciudad${reina ? ' y el pueblo saluda a su nueva Reina' : ''}. Si el Rey cae, un hijo suyo llevará la corona.`)); // H011
+            const bd = rc.boda, reina = co.reina === bd.origen; escenasEspera.push(() => cartaEscena(escenaBoda(bd.origen), 'Boda real', `${bd.nombre}, ${d.titulo}`, `Las campanas suenan por toda la ciudad${reina ? ' y el pueblo saluda a su nueva Reina' : ''}. Si el Rey cae, un hijo suyo llevará la corona.`, TONOS_MADRE[SF.claveCorte(bd.origen, bd.nombre)]?.[0])); // H011
           }
           apuntarMadres();
           { const habiaLuto = Object.keys(k.luto ?? {}).length > 0, nr = HR.revisar(k, co, RLJ.ahora() / 1000); if (nr && habiaLuto) { avisar(`👑 ${nr.nombre} vuelve a ser la Reina.`, 'bien'); firmaImperios = ''; firmaHarem = ''; } } // v0.99.136 (y sólo hay una Reina)

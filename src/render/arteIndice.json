@@ -21,7 +21,7 @@
 "marca:escamas"
 ],
 "vr": "c683a32e",
-"v": "a0cea7ed",
+"v": "21c0b392",
 "vf": "5ebdb78a",
 "cols": 8,
 "figCols": 8,
@@ -435,11 +435,18 @@
 "vil:Rask, corsario de Mordaunt",
 "vil:Sombra Verde, rey de los saqueadores",
 "vil:Tribuno Varro",
-"vil:Vharos el Trueno"
+"vil:Vharos el Trueno",
+"heroe:general",
+"heroe:domadora",
+"heroe:inventor"
 ],
 "laminas": [
 "esc_ataque",
 "esc_boda",
+"esc_boda_arcana",
+"esc_boda_mar",
+"esc_boda_norte",
+"esc_boda_pueblo",
 "esc_caravana",
 "esc_consejo",
 "esc_derrota",
