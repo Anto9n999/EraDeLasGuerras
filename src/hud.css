@@ -739,3 +739,5 @@ body:has(:is(#dlg-creador, #dlg-bautizo):not([hidden])) #tut { display: none; }
 .eqr-detalle { height: 172px; box-sizing: border-box; overflow: auto; } .eqr-como { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin: 0; font-size: 14px; } #hud-rpg.con-mejora .hr-nom::after { content: ''; align-self: center; flex: none; width: 12px; height: 12px; background: #f2c230; box-shadow: 0 0 0 2px #1c110b; } /* H027 */
 @media (max-height: 640px) { .eqr-pie { display: none; } .victoria.cine .vic-dat > div:nth-child(n+7) { display: none; } .victoria.cine .vic-cab > img { display: none; } .victoria.cine .cine-txt { padding-top: 4px; padding-bottom: 4px; } }
 .victoria.cine .cine-txt > .fila:last-child { position: sticky; bottom: 0; margin: 4px auto 0; } /* H032: la escena respira y el botón siempre a la vista */
+@media (max-width: 760px) { .victoria.cine .vic-dat > div:nth-child(n+7), .victoria.cine .vic-cab > img { display: none; } .victoria.cine > .cine-txt { max-height: 72vh !important; overflow-y: auto; } }
+@media (max-height: 520px) { .eqr-detalle { height: 132px; } }
