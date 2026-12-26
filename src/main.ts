@@ -217,6 +217,7 @@ import * as VZ from './juego/vehiculosZ4';
 import * as AZ5 from './juego/armasZ5';
 import * as AZN from './juego/armadurasZona';
 import * as VZN from './juego/vidaZonas';
+import * as CH from './juego/consejoHorda'; // v0.99.503
 import * as ASL from './juego/asaltadores'; // v0.99.348
 import { montarSonidosUI } from './sonidosUI';
 import * as TOPO from './juego/imperioTopo';
@@ -15484,12 +15485,13 @@ function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   const cola = !m.cola.length ? `<div class="cola-t vacia"><span class="cas-h"></span></div>${PMN.barra(0, 'oro', 'Nadie entrenando')}` : `<div class="cola-t">${m.cola.slice(0, 6).map((q) => `<span class="cas-h" title="${C.DEFU[q.tipo].nombre}">${figuraU(q.tipo, 48)}</span>`).join('')}${m.cola.length > 6 ? `<b>+${m.cola.length - 6}</b>` : ''}</div>${PMN.barra(1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8), 'oro', `Entrenando: ${C.DEFU[m.cola[0].tipo].nombre.toLowerCase()}`)}`;
   const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1 && (!ASC.esPolar(t) || estado.z4.vuelo) && (!VZ.esZ4(t) || !VZ.motivoZ4(t, estado.hielo.capitales.length))); // v0.99.150: las polares, con el vuelo polar; v0.99.153: las de la Z4, con su premio
   const hechos = MOD.modulosHechos(estado.eco.edificios); // v0.99.164
+  const reco = new Set(edificio === 'cuartel' && CH.toca(era, m.horda.oleada + 1) ? (['frente', 'tiro'] as const).map((k) => CH.recomendada(k, era, bloqueoTropa)?.t) : []); // v0.99.503
   let sigs = 0; // a la vista, lo que ya se entrena y las dos siguientes de esta era
   const filas = lista.map((t): [boolean, string] => {
     const mod = MOD.moduloDe(t), sinModulo = !!mod && !hechos.has(mod);
     const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, noZ5 = AZ5.esVehZ5(t) && (d.era ?? 1) <= era ? AZ5.motivoVeh(t, estado.z5) : null, sinSaber = !E.sabe(estado.eco, 'tr:' + t), bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco || !!noZ5 || sinModulo || sinSaber; // v0.99.281
-    return [!bloq || ((d.era ?? 1) <= era && sigs++ < 2), `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
-      <span class="cas-h">${figuraU(t)}</span><span><b>${d.nombre}</b><span class="tr-st"><i title="Vida"><img src="${IC.urlIcono('corazon') ?? ''}" alt="Vida">${d.vida}</i><i title="Ataque"><img src="${IC.urlIcono('espadas') ?? ''}" alt="Ataque">${d.ataque}</i>${d.distancia ? `<i title="Pelea a distancia"><img src="${IC.urlIcono('arco') ?? ''}" alt="A distancia"></i>` : ''}</span>${((x: string[]) => x.length ? `<small>${x.join(' · ')}</small>` : '')([t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre}` : '', d.vuela && !ARD.esBarco(t) ? 'Vuela' : ARD.esBarco(t) ? `${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : '', d.pvp ? `asalto ×${coma(d.pvp)}` : ''].filter(Boolean))}<small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}${sinSaber ? ' y apréndela en el Árbol del Saber' : ''}` : noBarco ? `🔒 ${noBarco}` : noZ5 ? `🔒 ${noZ5}` : sinCriadero ? '🔒 Necesitas un criadero' : sinSaber && (d.era ?? 1) <= era ? 'Apréndela en el Árbol del Saber' : sinTec && (d.era ?? 1) <= era ? `Aprende «${TC.TEC[d.tec!].nombre}» en el Árbol del Saber` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? 'var(--bien)' : 'var(--mal)'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`];
+    return [!bloq || ((d.era ?? 1) <= era && (reco.has(t) || sigs++ < 2)), `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
+      <span class="cas-h">${figuraU(t)}</span><span><b>${d.nombre}</b>${reco.has(t) ? '<small class="reco">Recomendada contra las hordas</small>' : ''}<span class="tr-st"><i title="Vida"><img src="${IC.urlIcono('corazon') ?? ''}" alt="Vida">${d.vida}</i><i title="Ataque"><img src="${IC.urlIcono('espadas') ?? ''}" alt="Ataque">${d.ataque}</i>${d.distancia ? `<i title="Pelea a distancia"><img src="${IC.urlIcono('arco') ?? ''}" alt="A distancia"></i>` : ''}</span>${((x: string[]) => x.length ? `<small>${x.join(' · ')}</small>` : '')([t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre}` : '', d.vuela && !ARD.esBarco(t) ? 'Vuela' : ARD.esBarco(t) ? `${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : '', d.pvp ? `asalto ×${coma(d.pvp)}` : ''].filter(Boolean))}<small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}${sinSaber ? ' y apréndela en el Árbol del Saber' : ''}` : noBarco ? `🔒 ${noBarco}` : noZ5 ? `🔒 ${noZ5}` : sinCriadero ? '🔒 Necesitas un criadero' : sinSaber && (d.era ?? 1) <= era ? 'Apréndela en el Árbol del Saber' : sinTec && (d.era ?? 1) <= era ? `Aprende «${TC.TEC[d.tec!].nombre}» en el Árbol del Saber` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? 'var(--bien)' : 'var(--mal)'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`];
   });
   filas.sort((a, b) => +b[1].includes('class="tropa "') - +a[1].includes('class="tropa "')); // lo que ya se puede, primero
   const mods = MOD.esModular(edificio) ? panelModulos(hechos, era, edificio) : '', nm = MOD.modulosDeEd(edificio);
@@ -15571,6 +15573,30 @@ function estadoDefensa() {
   defensaCache = { cerrada, fosos, torres, nivel: AS.nivelDefensa(cerrada, fosos, torres) };
   return defensaCache;
 }
+/** v0.99.503: qué falta para poder entrenar esta tropa (null = ya se puede) */
+function bloqueoTropa(t: TipoU): CH.Bloqueo | null {
+  const d = C.DEFU[t], eco = estado.eco, s = !E.sabe(eco, 'tr:' + t) ? 'tr:' + t : d.tec && !TC.tiene(eco, d.tec) ? 'tec:' + d.tec : '', m = MOD.moduloDe(t), sm = !!m && !MOD.modulosHechos(eco.edificios).has(m), ed = d.en ?? 'cuartel';
+  if (!eco.edificios.some((b) => b.tipo === ed && b.obra <= 0)) return { texto: `Antes construye: ${E.DEF[ed].nombre.toLowerCase()}.` };
+  const pide = [s ? `aprende «${s.startsWith('tec:') ? TC.TEC[d.tec!].nombre : d.nombre}» en el Árbol del Saber` : '', sm ? `añade el módulo «${MOD.MODULOS[m!].nombre}» al ${E.DEF[MOD.MODULOS[m!].ed].nombre.toLowerCase()}` : ''].filter(Boolean).join(' y ');
+  return pide ? { texto: pide[0].toUpperCase() + pide.slice(1) + '.', saber: s || undefined } : null;
+}
+/** v0.99.503: la preparación para la próxima horda (null: aún no toca decirlo) */
+let prepT = 0, prepCache: CH.Punto[] | null = null;
+function prepHorda(): CH.Punto[] | null {
+  if (performance.now() - prepT < 1500) return prepCache; prepT = performance.now();
+  const era = E.eraDe(estado.eco), ol = estado.mil.horda.oleada + 1; if (!estado.ciudad || !RTM.activa(estado.eco, 'hordas') || !CH.toca(era, ol)) return (prepCache = null);
+  const df = estadoDefensa(), tropas = [...estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && u.tipo !== 'guardia' && u.vida > 0), ...estado.mil.cola].map((u) => u.tipo).filter((t) => !ARD.esBarco(t));
+  return (prepCache = CH.preparacion({ era, oleada: ol, tropas, torres: df.torres, cerrada: df.cerrada, bloqueo: bloqueoTropa }));
+}
+const botonPrep = (p: CH.Punto) => p.saber ? `<button class="mini primario" data-saber-ir="${p.saber}" data-test="prep-ir">Ver en el Árbol del Saber</button>` : `<button class="mini primario" data-prep="${p.ir}" data-test="prep-ir">${p.ir === 'cuartel' ? 'Ir al cuartel' : 'Construir defensas'}</button>`;
+const listaPrep = (l: CH.Punto[]) => `<ul class="prep">${l.map((p) => `<li class="${p.ok ? 'ok' : 'no'}">${p.texto}</li>`).join('')}</ul>`;
+function irPrep(a: CH.Punto['ir']) {
+  if (a === 'defensa') { $('tira-ed').hidden = true; tocarApartado('defensa'); return; }
+  const b = estado.eco.edificios.find((q) => q.tipo === 'cuartel' && q.obra <= 0); A.sonar('clic', 0.6);
+  if (!b) { if (!estado.eco.edificios.some((q) => q.tipo === 'cuartel')) { abrirMenu(); elegirEdificio('cuartel'); } else avisar('El cuartel aún está en obras.', 'mal'); return; }
+  irACiudad(b.x, b.y, b.id); if (pantallaChica()) seleccionar(b.id);
+}
+document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-prep]'); if (v) irPrep(v.dataset.prep as CH.Punto['ir']); });
 /** v0.99.19: farolas quemadas por las Polillas de brasa (hasta el amanecer) y apagadas por la Bruma ciega. */
 const apagadasHoy = new Set<number>();
 const brumasVivas = () => estado.mil.unidades.filter((u) => u.tipo === 'bruma' && u.vida > 0);
@@ -15610,10 +15636,11 @@ function pintarHorda(t: number, atacando: boolean) {
   // v0.99.208: recuadro de la horda rehecho: retrato del clan, cuenta atrás grande con barra, defensas y desplegable
   if (!atacando && t > hordaIni) hordaIni = t;
   const prep = estado.mil.horda.prep, lado = !atacando && prep?.avisado ? IAC.NOMBRE_LADO[prep.lado] : ''; // H503
+  const pr = hordaAbierta && !atacando ? prepHorda() : null; // v0.99.503
   const pct = atacando ? 100 : Math.max(0, Math.min(100, 100 - (t / Math.max(1, hordaIni)) * 100));
   ponerHTML(h, `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : lado ? `Por el ${lado}` : treguaAhora.congela ? 'Tregua de historia' : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : treguaAhora.congela ? textoTregua() : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
     + `<div class="hd-barra"><i style="width:${pct}%"></i></div>`
-    + (hordaAbierta ? `<div class="hd-mas">${aqui ? `<div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div>` : ''}<div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : ''));
+    + (hordaAbierta ? `<div class="hd-mas">${aqui ? `<div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div>` : ''}<div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div>${pr ? `<div data-test="prep"><span>${CH.TEXTO_RIESGO[CH.riesgo(pr)]}</span>${listaPrep(pr)}${CH.primero(pr)?.consejo ?? ''}</div>` : ''}<div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : ''));
   void colDef;
 }
 let hordaIni = 0, hordaAbierta = false;
@@ -19802,6 +19829,8 @@ function cosasAhora(): CosaAhora[] {
       pie: (pideBoda?.pie ?? '') + (edObj && estado.ciudad && !faltan && !estado.eco.edificios.some((b) => b.tipo === edObj) && !E.motivoNoEdificio(estado.eco, edObj, estado.ciudad.nivel) ? botonEd(edObj) : '') + (obj.id === 'mascara' ? '<button class="mini primario" data-guia="mascara">Ver la Máscara</button>' : '') + (G.sePuedeDejar(g) ? '<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button>' : '') });
   }
   { const q = l.find((x) => x.id === 'obj'); if (q && edObj && obj && PDI.enObras(edObj, estado.eco.edificios)) { q.titulo = `${E.DEF[edObj].nombre}: en obras`; q.cuerpo = '<p>Ya lo están levantando. Cuando esté, sale lo siguiente.</p>'; } } // v0.99.496 (H009e)
+  const pr = pide && !hordaActiva && !treguaAhora.congela && hordaT > 0 ? prepHorda() : null, rg = pr ? CH.riesgo(pr) : 0, p1 = pr && rg ? CH.primero(pr) : null; // v0.99.503: mal preparado para la horda, y qué hacer; si falta poco y va muy mal, delante del objetivo
+  if (pr && p1) l.push({ id: 'prep', peso: rg === 2 && hordaT < 420 ? AH.PESO.grave : AH.PESO.aviso, ico: imgUI('escudo'), titulo: rg === 2 ? 'No estás preparado para la horda' : 'Prepárate para la horda', nivel: rg === 2 ? 'mal' : 'aviso', cuerpo: `<p>${p1.consejo}</p>${listaPrep(pr)}`, pie: botonPrep(p1), lleva: true });
   if (pide && estado.final.victoria) { const m = metasFinal()[0]; if (m) l.push({ id: 'meta', peso: obj ? AH.PESO.hito : AH.PESO.objetivo, ico: `<img src="${IC.urlIcono(m.boton === 'diario' ? 'pergamino' : 'espadas') ?? ''}" alt="">`, titulo: m.titulo, cuerpo: `<p>${esc(m.texto)}</p>`, pie: `<button class="mini primario" data-guia="${m.boton}">${m.boton === 'diario' ? 'Abrir el Diario' : 'Ver las fortalezas'}</button>`, lleva: false }); } // H032
   if (pide) { const h = htmlProximo(); if (h) l.push({ id: 'hito', peso: AH.PESO.hito, ico: `<img src="${IC.urlIcono('estrella') ?? ''}" alt="">`, titulo: 'Lo próximo que se abre', cuerpo: h, pie: '', lleva: false }); }
   return AH.ordenar(l);
@@ -19854,6 +19883,7 @@ function irAhora(id: string) {
   if (id.startsWith('d:')) { al(AH.edificioDe(id.slice(2) as BL.Diagnostico['id'], estado.eco)); return; }
   if (id.startsWith('p:')) { al(+id.slice(2)); return; } // H704
   if (id === 'era') { irEra(); return; } // H081
+  if (id === 'prep') { const p = prepCache && CH.primero(prepCache); if (p?.saber) abrirSaber(p.saber); else if (p) irPrep(p.ir); return; }
   if (id === 't:rebelion') { const u = estado.mil.unidades.find((q) => q.rebelde); if (u) { mira(u.x, u.y); return; } }
   if (id === 't:madera') { al(estado.eco.edificios.find((b) => b.tipo === 'aserradero')?.id); return; }
   if (id !== 'obj') { mira(c.x, c.y); return; } // lo que se contesta en la propia tarjeta: solo se enseña el castillo

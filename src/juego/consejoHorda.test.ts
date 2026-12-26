@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import * as CH from './consejoHorda';
+import * as C from './combate';
+const n = (t: C.TipoU, k: number): C.TipoU[] => Array(k).fill(t);
+const E0: CH.Entrada = { era: 3, oleada: 13, tropas: [], torres: 5, cerrada: true, bloqueo: () => null };
+describe('v0.99.503: preparación para la próxima horda', () => {
+  it('lo que llevaba el jugador (tropa de la Tribal, dos torres, sin muralla) sale en rojo y lo primero es la primera fila', () => {
+    const l = CH.preparacion({ ...E0, tropas: [...n('lancero', 18), ...n('arquero', 8)], torres: 2, cerrada: false });
+    expect(CH.riesgo(l)).toBe(2); expect(CH.primero(l)!.id).toBe('frente'); expect(CH.primero(l)!.consejo).toMatch(/^Entrena 10 espadachines/);
+  });
+  it('los ejércitos que en el simulador pierden 1 de cada 8 salen como preparados', () => {
+    expect(CH.riesgo(CH.preparacion({ ...E0, tropas: [...n('rodelero', 14), ...n('ballestero', 16)] }))).toBe(0);
+    expect(CH.riesgo(CH.preparacion({ ...E0, tropas: [...n('espadachin', 14), ...n('mosquetero', 10), ...n('granadero', 8)] }))).toBe(0);
+  });
+  it('si la tropa está cerrada dice qué falta, y si hay otra que vale recomienda esa', () => {
+    const no = (t: C.TipoU) => (t === 'rodelero' ? null : { texto: 'Falta el módulo.', saber: 'tr:' + t });
+    expect(CH.recomendada('frente', 3, no)).toEqual({ t: 'rodelero', no: null }); const r = CH.recomendada('tiro', 3, no)!; expect(r.t).toBe('ballestero'); expect(r.no!.saber).toBe('tr:ballestero');
+    expect(CH.preparacion({ ...E0, bloqueo: no }).find((p) => p.id === 'tiro')!.consejo).toContain('Falta el módulo.');
+  });
+  it('en cada era hay una tropa de cada clase que vale y se puede entrenar en esa era', () => {
+    for (let era = 1; era <= 5; era++) for (const k of ['frente', 'tiro'] as const) { const r = CH.recomendada(k, era, () => null); expect(r, `${k} era ${era}`).toBeTruthy(); expect(C.DEFU[r!.t].era ?? 1).toBeLessThanOrEqual(era); expect(C.ENTRENABLES).toContain(r!.t); }
+  });
+  it('en las primeras hordas y en la primera era no dice nada', () => { expect(CH.toca(1, 9)).toBe(false); expect(CH.toca(2, 4)).toBe(false); expect(CH.toca(2, 5)).toBe(true); });
+});
