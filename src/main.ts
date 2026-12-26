@@ -4721,13 +4721,13 @@ function abrirArmar(quien: number | 'rey') {
   d.hidden = false; A.sonar('menu-abrir');
 }
 function htmlComedor(): string {
-  const L = estado.hijos.lista;
+  const L = estado.hijos.lista, oroMin = estado.ciudad ? E.tasas(estado.eco, estado.ciudad).oro : 0;
   const junto = estado.mil.rey.muerto > 0 ? null : todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
   const carta = (h: HJ.Hijo) => {
     const n = HJ.fuerza(h), estrellas = '★'.repeat(h.nivel) + '☆'.repeat(5 - h.nivel), bebe = HJ.esBebe(h);
     const des = bebe ? `<div class="est">Bebé · 18 años en ${Math.ceil(h.bebe! / 60)} min</div>`
       : h.destino ? `<div class="est"><b>${HJ.DESTINOS[h.destino].nombre}${h.con ? ` (${esc(h.con)})` : ''}</b></div><div class="bono">${HJ.DESTINOS[h.destino].texto(n)}</div>`
-      : `<div class="est">${HJ.heredero(estado.hijos) === h ? "<b>Heredero de la corona</b> · si no le das otro destino, reinará él" : "18 años · elige su destino:"}</div><div class="hijo-destinos">` + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].corto}</button>`; }).join('') + '</div>';
+      : `<div class="est">${HJ.heredero(estado.hijos) === h ? "<b>Heredero de la corona</b> · si no le das otro destino, reinará él" : "18 años · elige su destino:"}</div><div class="hijo-destinos">` + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : ''}><b>${HJ.DESTINOS[d].corto}</b><small>${esc(HJ.DESTINOS[d].texto(n, HJ.dote(h, d, oroMin)))}</small></button>`; }).join('') + '</div>';
     return `<div data-quien="n${h.id}" class="consorte hijo"><div class="corona"></div><div class="ret">${retratoHijo(h)}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(h.nombre)}</div><div class="tit">${bebe ? (h.mujer ? 'Princesita' : 'Principito') : h.mujer ? 'Princesa' : 'Príncipe'}, hij${h.mujer ? 'a' : 'o'} de ${esc(h.madreNombre)}</div>
       <div class="tit" title="valía según la madre">${estrellas}${HJ.esNoble(h) ? '' : h.mujer ? ' · plebeya' : ' · plebeyo'}</div>${des}${botonArmar(h)}</div></div>`;
@@ -16467,8 +16467,8 @@ $('dlg-harem').addEventListener('click', (e) => {
   if (nc) { const r = HJ.concebir(estado.hijos, nc.dataset.noche!); if (r) return avisar(r, 'mal'); A.sonar('objetivo', 0.5); avisar(`Pasáis la noche juntos. En ${HJ.EMBARAZO / 60} min nacerá vuestro hijo.`, 'bien'); firmaHarem = ''; guardar(); pintarHarem(); return; }
   const hj = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-hijo]'); // v0.99.256
   if (hj) { const h = estado.hijos.lista.find((x) => x.id === +hj.dataset.hijo!); if (!h) return; const junto = todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
-    const r = HJ.asignar(estado.hijos, h, hj.dataset.d as HJ.Destino, junto); if (r.no) return avisar(r.no, 'mal');
-    estado.eco.rec.oro += r.dote; A.sonar('objetivo', 0.6); avisar(`${h.nombre}: ${HJ.DESTINOS[h.destino!].nombre.toLowerCase()}. ${HJ.DESTINOS[h.destino!].texto(HJ.fuerza(h))}.`, 'bien'); firmaHarem = ''; guardar(); pintarHarem(); return; }
+    const r = HJ.asignar(estado.hijos, h, hj.dataset.d as HJ.Destino, junto, E.tasas(estado.eco, estado.ciudad!).oro); if (r.no) return avisar(r.no, 'mal');
+    estado.eco.rec.oro += r.dote; A.sonar('objetivo', 0.6); avisar(`${h.nombre}: ${HJ.DESTINOS[h.destino!].nombre.toLowerCase()}. ${HJ.DESTINOS[h.destino!].texto(HJ.fuerza(h), r.dote)}.`, 'bien'); firmaHarem = ''; guardar(); pintarHarem(); return; }
   const arm = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-armar]'); // v0.99.274
   if (arm) { abrirArmar(arm.dataset.armar === 'rey' ? 'rey' : +arm.dataset.armar!); return; }
   const rc = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-recuerdo]');

@@ -53,4 +53,11 @@ describe('herencia', () => {
     e.lista.push(h(1, { mujer: true }), h(2, { destino: 'reino' }), h(3, { bebe: 50 }), h(4, { virrey: 7 }), h(5, {}), h(6, {}));
     expect(HJ.heredero(e)?.id).toBe(5);
   });
+  it('H021: la dote crece con los impuestos, nunca baja de la de antes y lo escrito es lo que se cobra', () => {
+    const h = { nivel: 2, madre: 'x', madreNombre: 'X', nombre: 'A', mujer: false, id: 1 } as HJ.Hijo;
+    if (!HJ.esNoble(h)) h.nivel = 3; const n = HJ.fuerza(h);
+    expect(HJ.dote(h, 'reino', 0)).toBe(150 * n); expect(HJ.dote(h, 'reino', -50)).toBe(150 * n); expect(HJ.dote(h, 'jugador', 260)).toBeGreaterThan(HJ.dote(h, 'reino', 260));
+    expect(HJ.dote(h, 'reino', 260)).toBeGreaterThan(260 * 10); expect(HJ.dote(h, 'mercaderes', 260)).toBe(0);
+    expect(HJ.DESTINOS.reino.texto(n, 3100)).toContain('3100'); expect(HJ.DESTINOS.reino.texto(n)).not.toContain('dote');
+  });
 });

@@ -63,13 +63,13 @@ export function tick(e: EstadoHijos, madres: Madre[], dt: number, r: () => numbe
 }
 /** 0.5 -> «0,5» */
 const cf = (n: number) => String(n).replace('.', ',');
-export const DESTINOS: Record<Destino, { nombre: string; corto: string; guerra: boolean; soloChico?: boolean; texto: (n: number) => string }> = {
+export const DESTINOS: Record<Destino, { nombre: string; corto: string; guerra: boolean; soloChico?: boolean; /** `dote`: oro que trae la boda (sin él, solo lo que dura) */ texto: (n: number, dote?: number) => string }> = {
   oficial: { corto: 'Oficial', nombre: 'Oficial del ejército', guerra: true, soloChico: true, texto: (n) => `+${cf(n)} % de ataque de tus tropas` },
   heroe: { corto: 'Héroe', nombre: 'Héroe', guerra: true, soloChico: true, texto: (n) => `el Rey +${2 * n} de ataque y +${15 * n} de vida (lucha a su lado)` },
   nobles: { corto: 'Casa noble', nombre: 'Boda con una casa noble', guerra: false, texto: (n) => `los nobles se calman: +${cf(n)} de felicidad` },
   mercaderes: { corto: 'Comercio', nombre: 'Boda con mercaderes', guerra: false, texto: (n) => `+${cf(n)} % de impuestos` },
-  reino: { corto: 'Reino vecino', nombre: 'Boda con un reino vecino', guerra: false, texto: (n) => `dote de ${150 * n} oro y +${cf(n)} % de obras` },
-  jugador: { corto: 'Otro jugador', nombre: 'Boda con la corte de otro jugador', guerra: false, texto: (n) => `dote de ${200 * n} oro y +${cf(n)} % de ataque de tus tropas` },
+  reino: { corto: 'Reino vecino', nombre: 'Boda con un reino vecino', guerra: false, texto: (n, dt) => `${dt ? `dote de ${dt} de oro y ` : ''}+${cf(n)} % de obras` },
+  jugador: { corto: 'Otro jugador', nombre: 'Boda con la corte de otro jugador', guerra: false, texto: (n, dt) => `${dt ? `dote de ${dt} de oro y ` : ''}+${cf(n)} % de ataque de tus tropas` },
 };
 /** Quién hereda la corona: el mayor de los hijos varones ya crecidos que no tiene otro destino ni gobierna una colonia. */
 export const heredero = (e: EstadoHijos): Hijo | null => e.lista.find((h) => !h.mujer && !esBebe(h) && !h.destino && h.virrey === undefined) ?? null;
@@ -87,12 +87,17 @@ export function motivoNo(e: EstadoHijos, h: Hijo, d: Destino, junto: string | nu
   if (d === 'jugador' && !junto) return 'Lleva al Rey junto al castillo de otro jugador.';
   return null;
 }
+/** v0.99.495 (H021): la dote crece con el reino: tantos minutos de tus impuestos por cada punto de nobleza (nunca menos que la de antes). */
+export const DOTE_MIN: Partial<Record<Destino, { base: number; minutos: number }>> = { reino: { base: 150, minutos: 6 }, jugador: { base: 200, minutos: 8 } };
+export function dote(h: Hijo, d: Destino, oroMin = 0): number {
+  const D = DOTE_MIN[d]; if (!D) return 0;
+  const v = fuerza(h) * Math.max(D.base, D.minutos * Math.max(0, oroMin)); return v < 1000 ? Math.round(v) : Math.round(v / 50) * 50;
+}
 /** Le da su destino. Devuelve la dote en oro (las bodas con reinos y jugadores la traen). */
-export function asignar(e: EstadoHijos, h: Hijo, d: Destino, junto: string | null): { no?: string; dote: number } {
+export function asignar(e: EstadoHijos, h: Hijo, d: Destino, junto: string | null, oroMin = 0): { no?: string; dote: number } {
   const no = motivoNo(e, h, d, junto); if (no) return { no, dote: 0 };
   h.destino = d; if (d === 'jugador') h.con = junto!;
-  const n = fuerza(h);
-  return { dote: d === 'reino' ? Math.round(150 * n) : d === 'jugador' ? Math.round(200 * n) : 0 };
+  return { dote: dote(h, d, oroMin) };
 }
 export interface Efectos { tropas: number; ataqueRey: number; vidaRey: number; felicidad: number; impuestos: number; obras: number }
 export function efectos(e?: EstadoHijos | null, armas?: AM.EstadoArmasMaz | null): Efectos {
