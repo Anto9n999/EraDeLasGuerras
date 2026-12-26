@@ -12,7 +12,7 @@ const LEJOS_DE: Record<CF.Necesidad, (era: number) => string> = { comida: () => 
 
 export type Nivel = 'mal' | 'aviso' | 'bien';
 export interface Diagnostico {
-  id: 'comida' | 'vivienda' | 'trabajo' | 'felicidad' | 'almacen' | 'servicios' | 'lena';
+  id: 'comida' | 'vivienda' | 'trabajo' | 'felicidad' | 'almacen' | 'servicios' | 'lena' | 'piedra';
   icono: string; nivel: Nivel;
   /** 0..1 para la barrita (1 = perfecto) */
   barra: number;
@@ -27,6 +27,8 @@ const ALEGRES: TipoEd[] = ['plaza', 'taberna', 'templo', 'parque', 'fuente', 'ba
 
 /** v0.99.437: con comida para más minutos que estos no se avisa (salía lo primero «se acaba en 261 min»). */
 export const COMIDA_AVISO_MIN = 45;
+/** v0.99.500: por debajo de esta parte de su rendimiento, la cantera está mal puesta */
+export const CANTERA_FLOJA = 0.35;
 /** Diagnóstico de la ciudad, de lo más urgente a lo que va bien. */
 export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   const out: Diagnostico[] = [], t = E.tasas(e, c), cap = E.capacidad(e, c), viv = E.vivienda(e, c), pob = e.poblacion;
@@ -88,6 +90,13 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
     for (const r of E.RECURSOS) if (r !== 'oro' && t[r] > 0 && e.rec[r] / cap > fr) { fr = e.rec[r] / cap; peor = r; }
     const guarda = (['almacen', 'mercado'] as TipoEd[]).some((x) => !E.motivoNoEdificio(e, x, c.nivel)), faltan = E.trabajadoresNecesarios(e) > pob;
     if (peor && fr >= 0.97) out.push({ id: 'almacen', icono: '📦', nivel: 'aviso', barra: 1 - fr, texto: `Almacén lleno de ${E.NOMBRE_RECURSO[peor].toLowerCase()}`, consejo: `${faltan ? 'Te sobra: quita ahí trabajadores (tócalo y usa −) y ponlos donde falten' : 'Lo que no cabe se pierde: gástalo en obras'}${guarda ? ', amplía con un almacén o véndelo en el mercado' : ''}.`, sugiere: faltan && peor === 'comida' ? ['mercado'] : ['almacen', 'mercado'] });
+  }
+  // v0.99.500: la piedra es lo que frena el principio: o la cantera está mal puesta, o se compra con lo que sobra
+  {
+    const cs = e.edificios.filter((b) => b.tipo === 'cantera' && b.obra <= 0 && b.colonia === undefined), floja = cs.length > 0 && cs.every((b) => b.factor < CANTERA_FLOJA), pide = E.CASTILLO[c.nivel]?.coste.piedra ?? 0, falta = pide - e.rec.piedra;
+    const sobra = e.rec.oro >= 300 || (['comida', 'madera'] as Recurso[]).some((r) => e.rec[r] >= cap * 0.9), hay = e.edificios.some((b) => b.tipo === 'mercado' && b.obra <= 0);
+    if (floja && e.rec.piedra < cap * 0.9) out.push({ id: 'piedra', icono: '🪨', nivel: 'aviso', barra: 0.3, texto: `La cantera rinde poco (${Math.round(Math.max(...cs.map((b) => b.factor)) * 100)} %)`, consejo: 'Tiene pocas rocas cerca. Tócala y muévela pegada a unas colinas: sacará mucha más piedra.', sugiere: [] });
+    else if (falta > 0 && sobra && falta / Math.max(0.1, t.piedra) > 4 && (hay || !E.motivoNoEdificio(e, 'mercado', c.nivel))) out.push({ id: 'piedra', icono: '🪨', nivel: 'aviso', barra: e.rec.piedra / pide, texto: `Faltan ${Math.ceil(falta)} de piedra para el castillo`, consejo: hay ? 'Cómprala en el Mercado con el oro que te sobra. Si no te llega, vende antes comida o madera.' : 'Con un Mercado puedes vender lo que te sobra y comprar piedra.', sugiere: hay ? [] : ['mercado'] });
   }
   // 🏘 servicios de las casas (comida, agua, fe, ocio cerca): más categoría = más vecinos e impuestos
   {

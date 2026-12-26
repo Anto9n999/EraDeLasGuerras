@@ -2,6 +2,7 @@
 // cámara cada cosa. El dibujo está en main.ts (pintarGuia). Sin DOM.
 import * as E from './economia';
 import * as CF from './confort';
+import { CANTERA_FLOJA } from './balance';
 import type { Economia, TipoEd } from './economia';
 import type { Diagnostico } from './balance';
 
@@ -30,6 +31,7 @@ export function edificioDe(id: Diagnostico['id'], e: Economia): number | 'castil
     : id === 'vivienda' ? de((t) => t === 'casa')[0]
     : id === 'lena' ? de((t) => t === 'aserradero')[0]
     : id === 'almacen' ? de((t) => t === 'almacen')[0]
+    : id === 'piedra' ? de((t) => t === 'cantera').find((b) => b.factor < CANTERA_FLOJA) ?? de((t) => t === 'mercado')[0]
     : id === 'felicidad' ? de((t) => ALEGRES.includes(t))[0]
     : (() => { const sv = CF.servicios(e), pide = CF.pedidas(E.eraDe(e)); return hechos.filter((x) => x.tipo === 'casa').find((x) => { const c = CF.cubiertas(e, x, sv); return pide.some((n) => !c[n.id]); }); })();
   return b?.id ?? 'castillo';

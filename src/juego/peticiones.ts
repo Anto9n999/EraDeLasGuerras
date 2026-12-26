@@ -73,10 +73,11 @@ const FRASES: Record<Diagnostico['id'], Frase[]> = {
   felicidad: [(ed) => `La gente está triste, Majestad. Un poco de alegría: ¡${ed}!`, (ed) => `Aquí no hay nada que hacer después del trabajo. ¿Y si hubiera ${ed}?`],
   lena: [(ed) => `¡Nos congelamos, Majestad! Pedimos ${ed} para tener leña.`, (ed) => `Este invierno es crudo. Sin ${ed} no habrá leña para todos.`],
   almacen: [(ed) => `Se está tirando lo que sobra, Majestad: no cabe más. Pedimos ${ed}.`, (ed) => `Los carros esperan sin poder descargar. Hace falta ${ed}.`],
+  piedra: [(ed) => `Falta piedra para las obras del castillo, Majestad. Con ${ed} podríamos comprarla.`],
   servicios: [(ed) => `Las casas de nuestra calle piden ${ed} cerca, Majestad. Subirían de categoría.`, (ed) => `En el barrio echamos de menos ${ed}. ¿Lo pondríais cerca de las casas?`],
 };
 const FALTAN_MANOS: Frase[] = [(ed) => `Faltan brazos en los talleres, Majestad. Con ${ed} más vendrían trabajadores.`];
-const ICONO: Record<Diagnostico['id'], string> = { comida: '🍞', vivienda: '🏠', trabajo: '👷', felicidad: '🎉', lena: '🔥', almacen: '📦', servicios: '🏘' };
+const ICONO: Record<Diagnostico['id'], string> = { comida: '🍞', vivienda: '🏠', trabajo: '👷', felicidad: '🎉', lena: '🔥', almacen: '📦', piedra: '🪨', servicios: '🏘' };
 
 /**
  * Crea una petición a partir del diagnóstico (el problema más urgente que tenga solución construible ya).
