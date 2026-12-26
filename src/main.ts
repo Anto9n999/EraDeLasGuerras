@@ -18360,7 +18360,7 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
   mz.cofres += res.cofres;
   if (res.jefe && !res.muerto) {
     const extra = MZ.oroJefe(nivel); estado.eco.rec.oro += extra;
-    const premio = MZ.premioDe(mz, MZ.apetecen([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], [...AX.arsenal(estado.eco).forjadas, ...(mz.premios ?? []).flatMap((p) => p.piezas)], (p) => AX.defPieza(p)!.era, E.eraDe(estado.eco)), AX.arsenal(estado.eco).forjadas, z.semilla + MZ.veces(mz, z.clave), nivel, z.tema, E.tasas(estado.eco, estado.ciudad!).oro);
+    const premio = MZ.premioDe(mz, MZ.apetecen([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], [...AX.arsenal(estado.eco).forjadas, ...(mz.premios ?? []).flatMap((p) => p.piezas)], (p) => AX.defPieza(p)!.era, E.eraDe(estado.eco)), AX.arsenal(estado.eco).forjadas, z.semilla + MZ.veces(mz, z.clave), nivel, z.tema, E.tasas(estado.eco, estado.ciudad!).oro, (p) => Object.entries(AX.defPieza(p)!.coste).reduce((s, [r, v]) => s + (E.PRECIO[r as E.Recurso] ?? 1) * (v as number), 0));
     if (premio) { (mz.premios ??= []).push(premio); setTimeout(cartaPremio, 900); } // v0.99.496 (H508)
     const primeraSellada = LL.sellada(z) && MZ.veces(mz, z.clave) === 0; // v0.99.357
     MZ.vencerJefe(mz, z.clave);

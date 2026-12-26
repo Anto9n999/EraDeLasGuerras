@@ -61,6 +61,11 @@ describe('v0.99.496 (H508): elegir el premio del jefe', () => {
     const e = MZ.nuevo(); for (let s = 0; s < 300; s++) { const p = MZ.premioDe(e, T, ['a'], s, 2, 'cripta')!; expect(new Set(p.piezas).size).toBe(2); expect(p.piezas).not.toContain('a'); expect(p.oro).toBe(MZ.oroJefe(2) * 2); }
     expect(MZ.premioDe(e, T, ['a', 'b', 'c'], 5, 1, 'cripta')!.piezas).toEqual(['d']); expect(MZ.premioDe(e, T, T, 5, 1, 'cripta')).toBeNull();
   });
+  it('salen piezas de tu era o la siguiente, y el oro vale al menos un tercio de lo que cuesta forjarlas', () => {
+    const era = (p: string) => +p[1], todas = ['a1', 'b1', 'a2', 'b2', 'a3', 'a5']; expect(MZ.apetecen(todas, [], era, 2)).toEqual(['a2', 'b2', 'a3']);
+    expect(MZ.apetecen(todas, ['a2', 'b2'], era, 2)).toEqual(['a1', 'b1', 'a3']); expect(MZ.apetecen(todas, ['a1', 'b1', 'a2', 'b2', 'a3'], era, 2)).toEqual(['a5']); expect(MZ.apetecen(todas, todas, era, 2)).toEqual([]);
+    const p = MZ.premioDe(MZ.nuevo(), ['a5', 'b5'], [], 1, 1, 'cripta', 100, () => 6000)!; expect(p.oro).toBe(2000); expect(MZ.premioDe(MZ.nuevo(), ['a5', 'b5'], [], 1, 1, 'cripta', 1000)!.oro).toBe(4000);
+  });
   it('se cobra una vez, aunque se guarde y se cargue antes o después de elegir', () => {
     let e = MZ.nuevo(); const f: string[] = []; e.premios = [MZ.premioDe(e, T, f, 1, 1, 'cripta')!]; e = MZ.normalizar(JSON.parse(JSON.stringify(e))); expect(e.premios).toHaveLength(1);
     expect(MZ.elegirPremio(e, 5, f)).toBeNull(); const r = MZ.elegirPremio(e, 1, f)!; expect(f).toEqual([r.pieza]);

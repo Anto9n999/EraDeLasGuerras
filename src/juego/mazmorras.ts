@@ -147,11 +147,11 @@ export function apetecen(todas: string[], forjadas: string[], eraDe: (p: string)
   for (let d = 0; d < 6; d++) { const l = faltan.filter((p) => lejos(p) <= d); if (l.length >= 2) return l; }
   return faltan;
 }
-/** `oroMin`: tus impuestos por minuto (con el reino crecido, el oro tiene que seguir tentando). Null si ya tienes todas las piezas (entonces no hay nada que elegir). Lo que espera en otro premio no se repite. */
-export function premioDe(e: EstadoMazmorras, todas: string[], forjadas: string[], semilla: number, nivel: number, tema: Tema, oroMin = 0): Premio | null {
+/** `oroMin`: tus impuestos por minuto (con el reino crecido, el oro tiene que seguir tentando). `vale`: lo que cuesta forjar una pieza; el oro es al menos un tercio (se puede repetir la mazmorra: más, y sería una mina). Null si ya tienes todas las piezas (entonces no hay nada que elegir). Lo que espera en otro premio no se repite. */
+export function premioDe(e: EstadoMazmorras, todas: string[], forjadas: string[], semilla: number, nivel: number, tema: Tema, oroMin = 0, vale: (p: string) => number = () => 0): Premio | null {
   const fuera = [...forjadas, ...(e.premios ?? []).flatMap((p) => p.piezas)], piezas: string[] = [];
   for (let i = 0; i < 2; i++) { const p = piezaJefe(todas, [...fuera, ...piezas], semilla + i * 101); if (p) piezas.push(p); }
-  return piezas.length ? { piezas, oro: Math.round(Math.max(oroJefe(nivel) * 2, oroMin * MIN_PREMIO) / 10) * 10, tema } : null;
+  return piezas.length ? { piezas, oro: Math.round(Math.max(oroJefe(nivel) * 2, oroMin * MIN_PREMIO, ...piezas.map((p) => vale(p) / 3)) / 10) * 10, tema } : null;
 }
 /** Cobra el primer premio pendiente: `i` es la pieza (0 o 1) o 2 para el oro. Se cobra una sola vez. */
 export function elegirPremio(e: EstadoMazmorras, i: number, forjadas: string[]): { pieza?: string; oro: number } | null {
