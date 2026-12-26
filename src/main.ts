@@ -202,7 +202,7 @@ import * as RNM from './juego/renombre'; // v0.99.355: fama por comarca
 import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
 import * as VU from './juego/vuelta';
-import * as TRG from './juego/tregua'; import * as PLE from './juego/pelea'; import * as FLE from './juego/flechaBorde';
+import * as TRG from './juego/tregua'; import * as PLE from './juego/pelea'; import * as APU from './juego/apuntar'; import * as FLE from './juego/flechaBorde';
 import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
 import * as NC from './juego/nocturnos';
@@ -2325,7 +2325,7 @@ function curarMontura(): boolean {
 }
 function ataqueMontura(hacia?: [number, number] | null) {
   const b = monturaActiva(), m = estado.mil, r = estado.rey; if (!b || enInicio || estado.modo !== 'rey' || montV.cd > 0 || dashT > 0 || aturdidoRey() > 0 || !velocidad() || leyendo()) return;
-  const d = C.DEFU[b.especie], a = MTV.ataque(b, d, volador(b.especie)), q = apuntar(hacia ?? haciaRaton() ?? miraRey, a.golpe.alcance); mirarHacia(q.v); infilAtaca();
+  const d = C.DEFU[b.especie], a = MTV.ataque(b, d, volador(b.especie)), dir = hacia ?? dirRaton(), q = apuntar(dir ?? miraRey, a.golpe.alcance, !dir); mirarHacia(q.v); infilAtaca();
   const antesJ = new Map<number, Antes>(); for (const u of m.unidades) antesJ.set(u.id, comoEstaba(u));
   const cd = m.rey.cd, mult = a.dano / Math.max(1, C.REY.ataque + m.reyExtra.ataque); m.rey.cd = 0;
   const n0 = C.espadazo(m, r, r.dir, q.v[0], q.v[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, { ...a.golpe, mult }), ang = m.rey.angulo ?? 0; m.rey.cd = Math.max(cd, 0.25); // su golpe no gasta el del Rey
@@ -6475,6 +6475,8 @@ function dibujarCaenArboles() {
 }
 /** v0.99.65: forma del último golpe (para dibujar la estocada, el círculo de la maza, el giro…) */
 /** Dirección hacia el ratón (o el dedo) desde el Rey; null si no hay ratón sobre el mapa. */
+/** v0.99.499 (H048): con el dedo, el último toque no dice hacia dónde pegar */
+const dirRaton = () => (TACTIL || dedoUltimo ? null : haciaRaton());
 function haciaRaton(p = raton): [number, number] | null {
   if (en3D() && !lejos3 && ratonPx) { // desde el pecho del Rey hasta el ratón, tal como se ve: así da igual lo alto que sea el terreno
     const m = v3d!.motor.cam, [x, y] = v3d!.aPantalla(estado.rey.x, estado.rey.y), a = ratonPx[0] * dpr - x, b = (ratonPx[1] * dpr - y + MP3 * 0.45 * esc3()) / Math.max(0.25, Math.sin(m.alto)), S = Math.sin(m.giro), C = Math.cos(m.giro), k = 1 / ESC3D.pixeles(cam.s); const v: [number, number] = [(a * S + b * C) * k, (b * S - a * C) * k]; return Math.hypot(...v) > 0.05 ? v : null;
@@ -6495,9 +6497,8 @@ function mirarHacia(v: [number, number]) {
   const m = Math.hypot(dx, dy); if (m > 0.01) miraRey = [dx / m, dy / m]; const a = aVista(dx, dy)[0]; if (Math.abs(a) > 0.2 * m) reyMiraIzq = a < 0;
 }
 /** ayuda al apuntar: si hay un enemigo cerca de donde se golpea, el golpe va a él. Devuelve hacia dónde y a qué distancia está */
-function apuntar(v: [number, number], alcance: number): { v: [number, number]; d: number; u: Unidad | null } {
-  const r = estado.rey, m = Math.hypot(...v) || 1; let mejor: Unidad | null = null, nota = 1e9, dm = 0;
-  for (const u of estado.mil.unidades) { if (!C.hostiles('rey', u) && !(u.bando === 'salvaje' && !(u.agotada! > 0))) continue; const dx = u.x - r.x, dy = u.y - r.y, d = Math.hypot(dx, dy); if (d > alcance + 1.4) continue; const c = d < 0.4 ? 1 : (dx * v[0] + dy * v[1]) / d / m; if (c < 0.4) continue; const n = d * (1.8 - c); if (n < nota) { nota = n; mejor = u; dm = d; } }
+function apuntar(v: [number, number], alcance: number, libre = false): { v: [number, number]; d: number; u: Unidad | null } {
+  const r = estado.rey, m = Math.hypot(...v) || 1, q0 = APU.elegir(estado.mil.unidades.filter((u) => C.hostiles('rey', u) || (u.bando === 'salvaje' && !(u.agotada! > 0))), r, v, alcance, libre), mejor = q0?.u ?? null, dm = q0?.d ?? 0;
   if (!mejor) { // v0.99.478: sin enemigos delante, apunta a la bestia agotada o al animal más cercano de ese lado
     let q: { x: number; y: number } | null = null, dq = alcance + 1; const mira = (o: { x: number; y: number }) => { const dx = o.x - r.x, dy = o.y - 0.3 - r.y, d = Math.hypot(dx, dy); if (d < dq && (d < 0.6 || (dx * v[0] + dy * v[1]) / d / m > 0.4)) { q = o; dq = d; } };
     for (const u of estado.mil.unidades) if (u.bando === 'salvaje' && u.agotada! > 0 && u.vida > 0) mira(u);
@@ -6528,7 +6529,8 @@ function atacarRey(hacia?: [number, number] | null) {
   colaGolpe = 0;
   const r = estado.rey; if (infil) infil.ataca = true; if (salvo && !huidaHasta) salvo = ''; // v0.99.376: atacar descubre el disfraz
   const disparo = !!estado.reino.equipo.arma && AR2.PIEZA_REY[estado.reino.equipo.arma]?.golpe?.forma === 'disparo';
-  let blancoD = Infinity; if (!disparo) { const q = apuntar(hacia ?? miraRey, (estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma]?.golpe?.alcance : 0) || C.ESPADA.alcance); if (q.u) { hacia = q.v; blancoD = q.d; } else hacia ??= miraRey; }
+  let blancoD = Infinity; if (!disparo) { const q = apuntar(hacia ?? miraRey, (estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma]?.golpe?.alcance : 0) || C.ESPADA.alcance, !hacia); if (q.u) { hacia = q.v; blancoD = q.d; } else hacia ??= miraRey; }
+  else if (!hacia) { const q = apuntar(miraRey, AR2.PIEZA_REY[estado.reino.equipo.arma!]!.golpe!.alcance, true); if (q.u) hacia = q.v; } // H048
   if (hacia) mirarHacia(hacia);
   const antesJ = new Map<number, Antes>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u));
   const pz = estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined, g = pz?.golpe; // v0.99.65: cada arma golpea a su manera
@@ -9782,7 +9784,7 @@ function actualizar(dt: number) {
 
   const r = estado.rey;
   relojGuardia += dt; RPG.seguirGuardia(guardiaRey, bloqueando(), relojGuardia);
-  if (estado.modo === 'rey') { comboT = Math.max(0, comboT - dt); colaGolpe = Math.max(0, colaGolpe - dt); if (colaGolpe > 0 && estado.mil.rey.cd <= 0 && dashT <= 0) atacarRey(haciaRaton()); if (bloqueando()) { const v = haciaDefensa(); if (v) mirarHacia(v); } }
+  if (estado.modo === 'rey') { comboT = Math.max(0, comboT - dt); colaGolpe = Math.max(0, colaGolpe - dt); if (colaGolpe > 0 && estado.mil.rey.cd <= 0 && dashT <= 0) atacarRey(dirRaton()); if (bloqueando()) { const v = haciaDefensa(); if (v) mirarHacia(v); } }
   for (const [id, q] of desliz) if ((q.t -= dt) <= 0) desliz.delete(id);
   if (dashT > 0) { dx = dashX; dy = dashY; } // esquivando: sale disparado hacia donde iba
   const m = Math.hypot(dx, dy);
