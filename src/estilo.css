@@ -273,8 +273,7 @@ body.en-inicio #mapa-caja, body.en-inicio #joystick, body.en-inicio #b-accion { 
 .bestia > img { width: 44px; height: 36px; object-fit: contain; }
 .bestia b { font-size: 14px; }
 .bestia small { display: block; font-size: 13px; color: var(--tenue); }
-.rareza-1 { color: #124c7d; }
-.rareza-2 { color: #f2c230; }
+.rareza-1 { color: #2f6a1c; } .rareza-2 { color: #124c7d; } .rareza-3 { color: #0c6460; } .rareza-4 { color: #6c2a9c; } .rareza-5 { color: #a02a1c; } .rareza-6 { color: #8a5a00; } .rareza-7 { color: #a01c78; } .rareza-8 { color: #3a2a78; } .rareza-9 { color: #7a6200; font-weight: bold; }
 .bestia .botones-b { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
 .bestia .botones-b button { font-size: 13px; padding: 2px 7px; }
 .bestia.montada { border-color: var(--latón); }
@@ -2335,7 +2334,6 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 }
 
 /* v0.99.342: contraste en el papel claro (los colores de antes estaban pensados para fondo oscuro) */
-.rareza-2 { color: #8a5a00; }
 .dia-cofre { background: rgba(90, 60, 20, 0.12); }
 .dia-cofre.hecho b { color: var(--bien); text-shadow: 0 0 2px #f3e8cc; }
 .dia-cofre.r3 small { color: var(--aviso); }

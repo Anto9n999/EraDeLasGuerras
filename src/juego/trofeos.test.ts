@@ -8,7 +8,7 @@ describe('trofeos de bestias (v0.52)', () => {
     expect(TF.trofeosDe('raptor', 0, () => 0.1).escama).toBeGreaterThan(0);
     expect(TF.trofeosDe('trex', 0, () => 0.05)).toMatchObject({ cuero: 1, fosil: 1 });
     expect(TF.trofeosDe('dragon_fuego', 0, () => 0.05).ambar).toBe(1);
-    expect(TF.trofeosDe('dragon_fuego', 2, () => 0.9).escama).toBe(9);
+    expect(TF.trofeosDe('dragon_fuego', 6, () => 0.9).escama).toBe(9);
   });
   it('una bestia salvaje derrotada suelta trofeos; una capturada no', () => {
     const muere = (capturada: boolean) => {

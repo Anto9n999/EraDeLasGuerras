@@ -15,8 +15,9 @@
 - **U013 · HECHO en 0.99.506 (dicho el 26-12-2026) · Avisos falsos del almacén.** Solo avisa cuando un recurso no cabe en ningún lado; sin trabajadores ya no es un problema. Sin calle hasta el castillo, sí avisa.
 - **U014 · HECHO en 0.99.507 (dicho el 26-12-2026) · Aspecto del Rey: elegir el color a gusto**, no solo los prefijados. Falta, si lo pide: color libre también en las casillas de la bandera (la base de datos solo admite 16 colores).
 - **U015 · HECHO en la 0.99.508 (dicho el 26-12-2026) · El salón del trono, en 3D** y como una parte propia del castillo, donde la cama y lo demás. Los bebés también se tienen que ver, en 2D, dentro del castillo.
-- **U016 · PENDIENTE (dicho el 26-12-2026) · La montura del Rey lo sigue**, y los animales que dome igual, con los mismos límites que ahora.
-- **U017 · PENDIENTE (dicho el 26-12-2026) · Rarezas:** las altas (épica, legendaria…) salen demasiado a menudo. 10 rarezas para cada animal.
+- **U016 · HECHO en la 0.99.509 (dicho el 26-12-2026) · La montura del Rey lo sigue**, y los animales que dome igual, con los mismos límites que ahora.
+- **U017 · HECHO en la 0.99.509 (dicho el 26-12-2026) · Rarezas:** las altas (épica, legendaria…) salen demasiado a menudo. 10 rarezas para cada animal.
 - **U018 · HECHO en la 0.99.508 (dicho el 26-12-2026) · Establo de raptores, modelo 3:** por detrás está abierto; hay que cerrarlo.
-- **U019 · PENDIENTE (dicho el 26-12-2026) · Sin pico o sin hacha,** en la mano del Rey no debe salir nada.
+- **U019 · HECHO en la 0.99.509 (dicho el 26-12-2026) · Sin pico o sin hacha,** en la mano del Rey no debe salir nada.
+- **U020 · EN CURSO (dicho el 26-12-2026) · «Ver reino»:** a veces falla y no lleva a la ciudad que toca.
 - **V001 · HECHO (0.99.460) · leve ·** En la portada, el texto «Reinos en el mundo: N» sale azul oscuro sobre madera y casi no se lee (visto en captura, 1366×768).

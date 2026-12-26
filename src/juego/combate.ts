@@ -951,7 +951,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         if (Math.random() < B.PROB_LLAMA) for (let intento = 0; intento < 12; intento++) {
           const a = Math.random() * Math.PI * 2, rr = Math.random() * B.RADIO_GUARIDA, x = gl.x + Math.cos(a) * rr, y = gl.y + Math.sin(a) * rr * 0.75;
           if (!transitable(x, y)) continue;
-          crear(c, 'llama_llamas', 'salvaje', x, y, { zona: 'llama', casa: { x: gl.x, y: gl.y }, rareza: 2, mult: B.MULT_RAREZA[2] * (g?.fiereza ?? 1) });
+          crear(c, 'llama_llamas', 'salvaje', x, y, { zona: 'llama', casa: { x: gl.x, y: gl.y }, rareza: B.LEGENDARIA, mult: B.MULT_RAREZA[B.LEGENDARIA] * (g?.fiereza ?? 1) });
           sucesos.push({ tipo: 'aviso', texto: '🔥 ¡Una Llama de llamas legendaria ha salido entre los cristales! ' + (env.sinMascara ? `Puedes luchar o huir, pero no capturarla. ${env.sinMascara}` : 'Debilítala y captúrala antes de que se vaya.') });
           break;
         }
@@ -1226,7 +1226,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (retirada && obj && obj !== 'rey' && dist(u, rey) < 4 && dObj < Math.max(d.alcance, IA.ACORRALADO)) retirada = false;
     if (retirada) obj = null;
     // v0.99.247: la bestia malherida huye unos segundos (la legendaria no); la horda desbandada se va
-    if (u.bando === 'salvaje' && !u.huida && IA.huyeBestia(u.vida / vidaMax(u), (u.rareza ?? 0) >= 2 || !!u.nombre) && obj) u.huida = IA.HUIDA_BESTIA;
+    if (u.bando === 'salvaje' && !u.huida && IA.huyeBestia(u.vida / vidaMax(u), (u.rareza ?? 0) >= B.LEGENDARIA || !!u.nombre) && obj) u.huida = IA.HUIDA_BESTIA;
     let escapa: { x: number; y: number } | null = null;
     if (u.huida) { u.huida = Math.max(0, u.huida - dt); if (obj) { const o = obj === 'rey' ? rey : obj; escapa = { x: u.x + (u.x - o.x) * 3, y: u.y + (u.y - o.y) * 3 }; } obj = null; if (!u.huida && u.vida < vidaMax(u) * 0.25) u.vida = vidaMax(u) * 0.25; }
     if (u.horda && ciudad && seCansa(u, dt)) { u.vida = 0; u.fuera = true; continue; } // un rezagado atascado no deja la ciudad en alarma para siempre

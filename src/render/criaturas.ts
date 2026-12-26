@@ -48,11 +48,21 @@ function deHsl(h: number, s: number, l: number) {
   const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
   return aHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
 }
-/** Variante de color por rareza: 1 = rara (azulada), 2 = legendaria (dorada). */
+/** Variante de color por rareza (v0.99.509, diez): cada una con su pelaje; la legendaria es la dorada de siempre, la ancestral casi negra y la divina, blanca. */
 export function variante(c: string, rareza: number) {
   if (!rareza || !/^#[0-9a-f]{6}$/i.test(c)) return c;
   const [h, s, l] = hsl(hex(c));
-  if (rareza === 1) return deHsl((h + 150) % 360, Math.min(1, s * 1.05), l);
+  const hacia = (t: number, ancho: number, sat: number, luz = l) => deHsl((t + ((h % 60) / 60 - 0.5) * ancho + 360) % 360, Math.min(0.95, sat), Math.max(0.06, Math.min(0.92, luz)));
+  switch (rareza) {
+    case 1: return deHsl((h + 28) % 360, Math.min(1, s * 1.15 + 0.04), Math.min(0.88, l * 1.1 + 0.03));
+    case 2: return deHsl((h + 150) % 360, Math.min(1, s * 1.05), l);
+    case 3: return hacia(176, 30, 0.35 + s * 0.5);
+    case 4: return hacia(278, 40, 0.38 + s * 0.45);
+    case 5: return hacia(4, 24, 0.5 + s * 0.4, l * 0.95);
+    case 7: return hacia(318, 60, 0.5 + s * 0.4, l * 0.9 + 0.1);
+    case 8: return hacia(250, 40, 0.25 + s * 0.2, l * 0.42);
+    case 9: return hacia(46, 16, 0.3 + s * 0.4, 0.58 + l * 0.38);
+  }
   return deHsl(44 + (h % 20) * 0.3, Math.min(0.95, 0.35 + s * 0.6), Math.min(0.82, l * 0.85 + 0.12));
 }
 export const variar = (d: Dib, rareza: number): Dib => rareza ? { ...d, c1: variante(d.c1, rareza), c2: variante(d.c2, rareza), c3: d.c3 ? variante(d.c3, rareza) : d.c3 } : d;

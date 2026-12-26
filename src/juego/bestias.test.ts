@@ -153,7 +153,7 @@ describe('bestias salvajes', () => {
   });
   it('una bestia domada que muere avisa para quitarla del establo', () => {
     const c = C.nuevoCombate();
-    const u = C.alistarBestia(c, { id: 7, especie: 'iguana', rareza: 2 }, 100, 100);
+    const u = C.alistarBestia(c, { id: 7, especie: 'iguana', rareza: 6 }, 100, 100);
     expect(u.vida).toBeCloseTo(C.DEFU.iguana.vida * 1.7);
     u.vida = 0;
     const s = C.actualizarCombate(c, env({ rey: { x: 100, y: 101 } }), 0.01);
@@ -191,9 +191,21 @@ describe('establo, incubadora y crías', () => {
     expect(est.huevos).toEqual(['iguana']);
     expect(av.some((a) => a.tipo === 'huevo')).toBe(true);
   });
+  it('v0.99.509: diez rarezas, cada una más fuerte y mucho menos frecuente que la anterior', () => {
+    for (const l of [B.RAREZAS, B.MULT_RAREZA, B.COLOR_RAREZA]) expect(new Set(l as unknown[]).size).toBe(10);
+    for (let i = 1; i < 10; i++) expect(B.MULT_RAREZA[i]).toBeGreaterThan(B.MULT_RAREZA[i - 1]); for (let i = 1; i < 9; i++) expect(B.PROB_RAREZA[i]).toBeLessThan(B.PROB_RAREZA[i - 1] / 2);
+    const N = 100000, n = Array(10).fill(0); for (let i = 0; i < N; i++) n[B.rarezaSalvaje((i + 0.5) / N)]++;
+    expect(n[0] / N).toBeCloseTo(0.689, 2); expect(n.slice(B.LEGENDARIA).reduce((a, b) => a + b, 0) / N).toBeLessThan(0.0025); // 1 de cada 480; antes, 1 de cada 25
+    expect([0, 1, 2].map(B.rarezaVieja).map((r) => B.MULT_RAREZA[r])).toEqual([1, 1.3, 1.7]); expect(B.rarezaBuena(99)).toBe(9); expect(B.rarezaBuena(undefined)).toBe(0);
+  });
+  it('v0.99.509: una partida vieja pasa a diez rarezas una sola vez; una nueva no se toca', () => {
+    const l = [{ rareza: 0 }, { rareza: 1 }, { rareza: 2 }], u: { rareza?: number }[] = [{ rareza: 2 }, {}]; B.pasarADiez({}, l, u); expect(l.map((b) => b.rareza)).toEqual([0, 3, 6]); expect(u).toEqual([{ rareza: 6 }, {}]);
+    B.pasarADiez({ diez: 1 }, l, u); expect(l.map((b) => b.rareza)).toEqual([0, 3, 6]); expect(B.nuevoEstablo().diez).toBe(1);
+  });
   it('mejor incubadora, más rarezas', () => {
-    expect(B.probRareza(3)[2]).toBeGreaterThan(B.probRareza(1)[2]);
-    expect(B.tirarRareza(1, 0.01)).toBe(2);
+    for (let i = 1; i < 10; i++) expect(B.probRareza(3)[i]).toBeGreaterThan(B.probRareza(1)[i]);
+    for (const n of [0, 1, 3, 9]) { const p = B.probRareza(n); expect(p).toHaveLength(10); expect(p.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6); expect(Math.min(...p)).toBeGreaterThan(0); }
+    expect(B.tirarRareza(1, 0)).toBe(9);
     expect(B.tirarRareza(1, 0.99)).toBe(0);
   });
   it('la montura da velocidad, vida y ataque (más si es rara)', () => {
@@ -302,8 +314,8 @@ describe('lista de especies por terreno', () => {
     for (let t = 0; t < 90; t++) { const l = B.ESPECIES.filter((e) => !B.DEFE[e].sinNido && B.DEFE[e].terreno.includes(t)); expect(B.especiesDe(t)).toEqual(l); expect(B.pesoTerreno(t)).toBe(l.reduce((a, e) => a + B.DEFE[e].peso, 0)); expect(B.especiesDe(t)).toEqual(l); }
   });
   it('H023: la Llama se consigue en 2 o 3 intentos, y cada fallo ayuda', () => {
-    let fallar = 1, media = 0; for (let n = 0; n < 10; n++) { const p = B.probCaptura('llama_llamas', 2, 0, n); media += fallar; fallar *= 1 - p; if (n === 0) expect(p).toBeLessThan(0.4); }
-    expect(media).toBeGreaterThan(1.9); expect(media).toBeLessThan(2.6); expect(B.probCaptura('llama_llamas', 2, 0, 9)).toBe(0.97);
+    let fallar = 1, media = 0; for (let n = 0; n < 10; n++) { const p = B.probCaptura('llama_llamas', 6, 0, n); media += fallar; fallar *= 1 - p; if (n === 0) expect(p).toBeLessThan(0.4); }
+    expect(media).toBeGreaterThan(1.9); expect(media).toBeLessThan(2.6); expect(B.probCaptura('llama_llamas', 6, 0, 9)).toBe(0.97);
   });
 });
 describe('v0.99.501 (H077): el huevo con el criadero lleno', () => {

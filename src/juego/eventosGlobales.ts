@@ -24,7 +24,7 @@ export interface EventoGlobal {
 }
 export const GLOBALES: EventoGlobal[] = [
   { id: 'gran_invasion', nombre: 'Gran invasión saurio', icono: '⚔', texto: 'Los saurios atacan todos los reinos a la vez: las hordas son un 60 % más grandes, pero sus campamentos llevan un 50 % más de botín. Cada horda rechazada suma al contador común de todos los reyes: al acabar cobráis botín por tramos (10, 30, 60 y 120 hordas).', horda: 1.6, botin: 1.5, tinte: 'rgba(120,40,10,0.08)' },
-  { id: 'luna_sangre', nombre: 'Luna de sangre', icono: '🌕', texto: 'Las bestias salvajes enloquecen: pegan y aguantan un 25 % más, pero salen muchas más raras y legendarias.', rareza: 2.5, fiereza: 1.25, tinte: 'rgba(160,0,0,0.12)' },
+  { id: 'luna_sangre', nombre: 'Luna de sangre', icono: '🌕', texto: 'Las bestias salvajes enloquecen: pegan y aguantan un 25 % más, pero salen más ejemplares raros.', rareza: 2.5, fiereza: 1.25, tinte: 'rgba(160,0,0,0.12)' },
   { id: 'estampida', nombre: 'Gran estampida', icono: '🦖', texto: 'Manadas enteras cruzan el mundo: cada nido y cada zona tiene 2 bestias más que capturar.', manada: 2 },
   { id: 'marea_saurios', nombre: 'Marea de saurios', icono: '🏕', texto: 'Los campamentos saurios se vuelven a llenar 4 veces más rápido y llevan un 30 % más de botín.', repoblar: 0.25, botin: 1.3, tinte: 'rgba(60,80,20,0.07)' },
 ];
