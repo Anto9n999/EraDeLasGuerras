@@ -62,5 +62,6 @@ describe('v0.99.501: cuándo se pierde un asalto y qué se dice al acabar', () =
   it('H075: «defensa perfecta» solo si no muere nadie', () => {
     expect(ATQ.textoRechazo(0, 0)).toContain('defensa perfecta'); expect(ATQ.textoRechazo(0, 12)).toBe('¡Horda rechazada! Ningún vecino ha muerto; han caído 12 soldados.');
     expect(ATQ.textoRechazo(1, 1)).toContain('ha muerto un vecino y ha caído un soldado'); expect(ATQ.textoRechazo(3, 0)).not.toContain('soldado');
+    expect(ATQ.textoRechazo(0, 13, true)).toBe('¡Horda rechazada! Ningún vecino ha muerto; han caído 13 soldados y tu Rey.'); expect(ATQ.textoRechazo(0, 0, true)).toContain('ha caído tu Rey'); expect(ATQ.textoRechazo(2, 0, true)).toContain('y ha caído tu Rey');
   });
 });

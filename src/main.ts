@@ -14124,7 +14124,7 @@ function actualizarCombate(dt: number) {
     anotarCronica(saqueoJ ? 'saqueo' : 'horda', estado.mil.horda.quien ?? 'una horda de saurios'); // v0.99.36 (E065: horda.clan ya es el de la siguiente)
     { // v0.99.4: premio por defender y racha de defensas perfectas
       const oro = Math.round(HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco)) * (1 + ED.efectos(estado.edictos).premioHorda));
-      if (oro) { finDicho = true; estado.eco.rec.oro += oro; avisar(`${ATQ.textoRechazo(muertosHorda, caidosHorda)} El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${coma(1 + 0.25 * Math.min(8, estado.cronica.racha - 1))})` : ''}.`, 'bien'); }
+      if (oro) { finDicho = true; estado.eco.rec.oro += oro; avisar(`${ATQ.textoRechazo(muertosHorda, caidosHorda, reyCaidoAtaque)} El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${coma(1 + 0.25 * Math.min(8, estado.cronica.racha - 1))})` : ''}.`, 'bien'); }
       else if (aguanto) { finDicho = true; avisar('Algún atacante se ha llevado algo del almacén, pero la ciudad ha aguantado.', ''); }
       else if (saqueoJ) { finDicho = true; avisar(`💔 La horda se va con su botín${crece}. Refuerza las defensas antes de la próxima.`, 'mal'); }
     }

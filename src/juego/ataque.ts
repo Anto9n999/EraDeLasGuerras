@@ -35,10 +35,10 @@ export function asaltoPerdido(queda: number, nuevos: readonly number[], suelo: n
   const q = Math.max(suelo, nuevos.reduce((a, f) => a * (1 - f), queda)); return q < 1 && 1 - q >= Math.min(PARTE_PERDIDA, (1 - suelo) * 0.9) - 1e-9;
 }
 /** v0.99.501 (H075): cómo acaba una horda rechazada: «perfecta», solo si no ha muerto nadie */
-export function textoRechazo(vecinos: number, soldados: number): string {
-  const s = soldados === 1 ? 'ha caído un soldado' : `han caído ${soldados} soldados`;
-  if (!vecinos && !soldados) return '¡Horda rechazada, defensa perfecta!';
+export function textoRechazo(vecinos: number, soldados: number, /** v0.99.502: también ha caído el Rey */ rey = false): string {
+  const s = !soldados ? 'ha caído tu Rey' : `${soldados === 1 ? 'ha caído un soldado' : `han caído ${soldados} soldados`}${rey ? ' y tu Rey' : ''}`;
+  if (!vecinos && !soldados && !rey) return '¡Horda rechazada, defensa perfecta!';
   if (!vecinos) return `¡Horda rechazada! Ningún vecino ha muerto; ${s}.`;
-  return `¡Horda rechazada! Pero ${vecinos === 1 ? 'ha muerto un vecino' : `han muerto ${vecinos} vecinos`}${soldados ? ` y ${s}` : ''}: con más torres y tropa habrían sido menos.`;
+  return `¡Horda rechazada! Pero ${vecinos === 1 ? 'ha muerto un vecino' : `han muerto ${vecinos} vecinos`}${soldados || rey ? ` y ${s}` : ''}: con más torres y tropa habrían sido menos.`;
 }
 export const huboSaqueo = (s: readonly Pick<Suceso, 'tipo'>[]) => s.some((x) => x.tipo === 'saqueo');
