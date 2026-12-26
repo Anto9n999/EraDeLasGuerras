@@ -56,16 +56,16 @@ describe('H018: tregua de historia', () => {
     SG.avanzar(e, 'topo', 0); expect(correr(t, 5, () => ({ hechos: hechos(), capituloLejos: lejos() })).n).toBe(5); // capítulo nuevo: se recarga
     const m = SG.nuevo(); SG.empezar(m, 'mar'); if (SG.pasoDe(m, 'mar')!.obj.t === 'confesiones') expect(SG.capituloLejos(m, dist, 80)).toBe(false); // en tu calabozo
   });
-  it('H087: picar en la cueva de al lado (73-110 casillas) ni para la horda ni gasta la tregua', () => {
+  it('H088: picar en la cueva de al lado (73-110 casillas) ni para la horda ni gasta la tregua', () => {
     const t = T.nueva(); expect(correr(t, 720, () => ({ dist: 152 })).n).toBe(0); expect(t.g).toBe(0); expect(correr(t, 60).n).toBe(60);
   });
-  it('H087: al volver se dice cuánto le queda a la horda, una vez, y siempre son más de 2 min', () => {
+  it('H088: al volver se dice cuánto le queda a la horda, una vez, y siempre son más de 2 min', () => {
     const t = T.nueva(), h = horda({ proxima: 125 }); expect(T.tick(t, ctx({ horda: h }), 1).congela).toBe(true); const r = T.tick(t, ctx({ horda: h, dist: 215 }), 1);
     expect(r.congela).toBe(false); expect(r.mal).toBe(true); expect(r.aviso).toContain('llega en 2 min'); expect(T.tick(t, ctx({ horda: h, dist: 210 }), 1).aviso).toBeUndefined(); expect(T.MINIMO).toBeGreaterThanOrEqual(120);
     expect(T.VUELVE / (2.9 * 1.5)).toBeLessThan(60); // corriendo por campo llano, en casa en menos de un minuto
     const s = T.nueva(); T.tick(s, ctx({ capituloLejos: false }), 1); expect(T.tick(s, ctx({ capituloLejos: false, dist: 5 }), 1).aviso).toBeUndefined(); // sin historia no hay nada que decir
   });
-  it('H087: todas las ciudades donde se juegan las historias están mucho más lejos que eso de donde empieza la partida', () => {
+  it('H088: todas las ciudades donde se juegan las historias están mucho más lejos que eso de donde empieza la partida', () => {
     const [x, y] = M.inicio();
     for (const id of H.IDS) for (const d of ['capital', 'aldea'] as const) { const p = LH.ciudadDe(H.HISTORIAS[id].imperio, d); expect(Math.hypot(p.x - x, p.y - y), `${id} ${d}`).toBeGreaterThan(T.SALE * 4); }
   });
