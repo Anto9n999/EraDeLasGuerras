@@ -910,7 +910,7 @@ button.grande { font-size: 18px; padding: 10px 22px; }
 @keyframes cofre-tiembla { 0% { transform: scale(0.3) translateY(-60px); } 25% { transform: scale(1.05); } 40%,60%,80% { transform: rotate(-6deg) scale(1.02); } 50%,70%,90% { transform: rotate(6deg) scale(1.06); } 100% { transform: scale(1.12); } }
 #cofre-abrir.abierto img.cofre { animation: cofre-pop 0.4s cubic-bezier(.2,1.8,.4,1) both; }
 @keyframes cofre-pop { 0% { transform: scale(1.4, 0.7); } 100% { transform: scale(1); } }
-.rayos { position: absolute; width: 260px; height: 260px; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, var(--rc, #fbf8f2) 0deg 10deg, transparent 10deg 30deg); -webkit-mask: radial-gradient(circle, #e1d3b7 20%, transparent 70%); mask: radial-gradient(circle, #e1d3b7 20%, transparent 70%); }
+.rayos { pointer-events: none; position: absolute; width: 260px; height: 260px; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, var(--rc, #fbf8f2) 0deg 10deg, transparent 10deg 30deg); -webkit-mask: radial-gradient(circle, #e1d3b7 20%, transparent 70%); mask: radial-gradient(circle, #e1d3b7 20%, transparent 70%); }
 #cofre-abrir.abierto .rayos { animation: rayos 6s linear infinite, aparece 0.3s forwards; }
 @keyframes rayos { to { transform: rotate(360deg); } }
 @keyframes aparece { to { opacity: 0.85; } }
