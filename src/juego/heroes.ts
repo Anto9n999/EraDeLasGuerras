@@ -16,7 +16,7 @@ export interface DatosRey {
   /** v0.99.212: escudos forjados */ escudos?: string[];
   linaje: Linaje; heroes: { tipo: IdHeroe; caido: number }[]; gritoCd: number;
   /** v0.92: piezas ya forjadas (se puede volver a ponerlas gratis) */ forjadas?: string[];
-  /** v0.99.243: padre y madre elegidos al empezar (padres.ts) */ padres?: import('./padres').Origen;
+  /** v0.99.243: padre y madre elegidos al empezar (padres.ts) */ padres?: import('./padres').Origen; /** v0.99.496 (H506): el don del Rey que heredó */ don?: import('./padres').Don;
   /** v0.99.459: ya se ha pasado por el creador de personaje */ creado?: boolean;
 }
 export const nuevoRey = (): DatosRey => ({
@@ -109,8 +109,9 @@ const ROMANOS: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], 
 export function romano(n: number) { let s = ''; for (const [v, r] of ROMANOS) while (n >= v) { s += r; n -= v; } return s; }
 export const nombreRey = (l: Linaje) => `${l.nombre} ${romano(l.orden ?? l.generacion)} de ${l.dinastia}`;
 /** El Rey ha caído: reina su heredero (siguiente generación) y hereda el 80 % de la experiencia. */
-export function heredar(r: DatosRey, hijo?: string) {
-  const l = r.linaje; l.generacion++;
+/** `don`: el del hijo que hereda; sustituye al del Rey anterior (no se acumulan). */
+export function heredar(r: DatosRey, hijo?: string, don?: import('./padres').Don) {
+  const l = r.linaje; l.generacion++; if (don) r.don = don; else delete r.don;
   if (hijo && hijo !== l.nombre) { l.nombre = hijo; l.orden = 1; } else if (l.orden) l.orden++;
   r.xp = Math.floor(r.xp * 0.8);
   return nombreRey(r.linaje);

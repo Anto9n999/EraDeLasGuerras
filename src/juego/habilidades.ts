@@ -37,7 +37,7 @@ export const HAB: Record<IdHab, DefHab> = {
 export const ORDEN_HAB = Object.keys(HAB) as IdHab[];
 
 /** v0.99.83: los padres del Rey (padres.ts) suman sus bonos a estos mismos efectos. */
-type ConHab = { habil?: string[]; padres?: PD.Origen; /** v0.99.256: lo que dan los hijos del Rey */ hijosEf?: import('./hijos').Efectos };
+type ConHab = { habil?: string[]; padres?: PD.Origen; donRey?: PD.Don; /** v0.99.256: lo que dan los hijos del Rey */ hijosEf?: import('./hijos').Efectos };
 export const tiene = (e: ConHab, id: IdHab) => !!e.habil?.includes(id);
 export const costeDe = (id: IdHab) => HAB[id].coste ?? 1;
 /** Puntos ganados con el nivel del Rey (1 por nivel a partir del 2). */

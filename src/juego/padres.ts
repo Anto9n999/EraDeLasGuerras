@@ -129,7 +129,7 @@ export const MADRES = PADRES.filter((p) => p.mujer);
 
 /** Elección guardada: padre, madre y el contexto que salió. */
 export interface Origen { padre: string; madre: string; contexto: string }
-type ConPadres = { padres?: Origen };
+type ConPadres = { donRey?: Don; padres?: Origen };
 
 /** Motivo por el que la pareja no vale (o null). */
 export function motivoNo(padre?: string, madre?: string): string | null {
@@ -151,7 +151,11 @@ export function bonosDe(padre?: string, madre?: string): Bonos {
   return r;
 }
 /** Bono de una clave para quien tenga padres elegidos (0 si no). */
-export const bono = (e: ConPadres, k: ClaveBono) => (e.padres ? bonosDe(e.padres.padre, e.padres.madre)[k] ?? 0 : 0);
+export const bono = (e: ConPadres, k: ClaveBono) => (e.padres ? bonosDe(e.padres.padre, e.padres.madre)[k] ?? 0 : 0) + (e.donRey?.clave === k ? DOSIS[k] * e.donRey.dosis : 0);
+/** v0.99.496 (H506): el don con el que reina un heredero (hijos.ts). Es uno: el del Rey siguiente ocupa el sitio del anterior. */
+export interface Don { clave: ClaveBono; dosis: number }
+export const CLAVES_DON = Object.keys(DOSIS) as ClaveBono[];
+export const textoDon = (d: Don) => textoBonos({ [d.clave]: DOSIS[d.clave] * d.dosis });
 
 const PCT = (v: number) => `+${Math.round(v * 100)} %`;
 const TXT: Record<ClaveBono, (v: number) => string> = {

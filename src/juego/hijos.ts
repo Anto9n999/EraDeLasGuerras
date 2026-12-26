@@ -6,15 +6,17 @@
  *  su hijo). Hijos e hijas se casan para la diplomacia: con nobles, mercaderes, un reino vecino u otro jugador.
  *  (Nota interna: el heredero que toma la corona al morir el Rey NO es uno de estos hijos; eso va aparte.) */
 import * as AM from './armasMazmorra';
+import { CLAVES_DON, type ClaveBono, type Don } from './padres';
 export type Destino = 'oficial' | 'heroe' | 'nobles' | 'mercaderes' | 'reino' | 'jugador';
 /** v0.99.257: `bebe` = segundos de juego que le quedan de bebé (envuelto en su trapo, no se puede usar); a 0 ya tiene 18 años. */
-export interface Hijo { id: number; nombre: string; mujer: boolean; madre: string; madreNombre: string; nivel: number; destino?: Destino; con?: string; bebe?: number; /** v0.99.294: id de la colonia que gobierna como virrey */ virrey?: number }
+export interface Hijo { id: number; nombre: string; mujer: boolean; madre: string; madreNombre: string; nivel: number; destino?: Destino; con?: string; bebe?: number; /** v0.99.496 (H506): lo que aporta si llega a reinar */ don?: ClaveBono; /** v0.99.294: id de la colonia que gobierna como virrey */ virrey?: number }
 /** v0.99.257: `emb` = embarazos en curso (clave de la madre -> segundos que faltan), desde el Dormitorio. */
-export interface EstadoHijos { lista: Hijo[]; t: Record<string, number>; sig: number; emb: Record<string, number> }
+export interface EstadoHijos { lista: Hijo[]; t: Record<string, number>; sig: number; emb: Record<string, number>; /** v0.99.496 (H506): id del hijo al que has nombrado heredero */ nombrado?: number }
 export const nuevo = (): EstadoHijos => ({ lista: [], t: {}, sig: 1, emb: {} });
 export function normalizar(x?: Partial<EstadoHijos> | null): EstadoHijos {
   const e = { ...nuevo(), ...(x ?? {}) };
   e.lista = (e.lista ?? []).filter((h) => h && typeof h.id === 'number' && typeof h.madre === 'string');
+  for (const h of e.lista) if (!h.don || !CLAVES_DON.includes(h.don)) { const n = CLAVES_DON.length, i0 = (h.id * 5 + h.nombre.length * 7) % n, orden = CLAVES_DON.map((_, i) => CLAVES_DON[(i0 + i) % n]); h.don = orden.find((k) => !e.lista.some((q) => q.don === k)) ?? orden[0]; } // v0.99.496 (H506): los nacidos antes también tienen el suyo
   e.t = e.t ?? {}; e.emb = e.emb ?? {}; return e;
 }
 /** v0.99.257: el embarazo dura 5 min de juego y el bebé tarda 1 hora de juego en ser mayor de edad (18 años). */
@@ -44,6 +46,14 @@ export const esNoble = (h: Hijo) => h.nivel >= 2;
 export const NOMBRES_H = ['Alarico', 'Bermudo', 'Ciro', 'Darío', 'Elías', 'Fadrique', 'Gonzalo', 'Héctor', 'Íñigo', 'Julián', 'León', 'Martín', 'Nuño', 'Osorio', 'Pelayo', 'Rodrigo', 'Sancho', 'Tristán'];
 export const NOMBRES_M = ['Aldonza', 'Blanca', 'Constanza', 'Dulce', 'Elvira', 'Fátima', 'Guiomar', 'Inés', 'Jimena', 'Leonor', 'Mencía', 'Nuria', 'Oria', 'Sancha', 'Teresa', 'Urraca', 'Violante', 'Ximena'];
 export interface Madre { clave: string; tipo: 'historia' | 'corte'; id: string; nombre: string }
+// v0.99.496 (H506): cada hijo nace con un don, y ese don es lo que gana el reino cuando reina. Cuanto más alta la cuna, más fuerte.
+/** Un don al azar, mejor uno que no tenga ningún hermano (así hay entre qué elegir). */
+export function donNuevo(e: EstadoHijos, r: () => number): ClaveBono {
+  const usados = new Set(e.lista.map((h) => h.don)), libres = CLAVES_DON.filter((k) => !usados.has(k)), l = libres.length ? libres : CLAVES_DON;
+  return l[Math.min(l.length - 1, Math.floor(r() * l.length))];
+}
+export const dosisDon = (nivelMadre: number) => (nivelMadre >= 5 ? 3 : nivelMadre >= 3 ? 2 : 1);
+export const donDe = (h: Hijo): Don => ({ clave: h.don ?? 'ataque', dosis: dosisDon(h.nivel) });
 /** Avanza los embarazos (nacen los bebés) y el crecimiento de los bebés. Devuelve los recién nacidos. */
 export function tick(e: EstadoHijos, madres: Madre[], dt: number, r: () => number): Hijo[] {
   const out: Hijo[] = [];
@@ -56,7 +66,7 @@ export function tick(e: EstadoHijos, madres: Madre[], dt: number, r: () => numbe
     const mujer = ya.length ? !ya[0].mujer : r() < 0.5;
     const ns = mujer ? NOMBRES_M : NOMBRES_H, usados = new Set(e.lista.map((h) => h.nombre));
     const libres = ns.filter((n) => !usados.has(n)), nombre = (libres.length ? libres : ns)[Math.floor(r() * (libres.length || ns.length))];
-    const h: Hijo = { id: e.sig++, nombre, mujer, madre: m.clave, madreNombre: m.nombre, nivel: nivelMadre(m.tipo, m.id), bebe: BEBE_S };
+    const h: Hijo = { id: e.sig++, nombre, mujer, madre: m.clave, madreNombre: m.nombre, nivel: nivelMadre(m.tipo, m.id), bebe: BEBE_S, don: donNuevo(e, r) };
     e.lista.push(h); out.push(h);
   }
   return out;
@@ -72,7 +82,10 @@ export const DESTINOS: Record<Destino, { nombre: string; corto: string; guerra: 
   jugador: { corto: 'Otro jugador', nombre: 'Boda con la corte de otro jugador', guerra: false, texto: (n, dt) => `${dt ? `dote de ${dt} de oro y ` : ''}+${cf(n)} % de ataque de tus tropas` },
 };
 /** Quién hereda la corona: el mayor de los hijos varones ya crecidos que no tiene otro destino ni gobierna una colonia. */
-export const heredero = (e: EstadoHijos): Hijo | null => e.lista.find((h) => !h.mujer && !esBebe(h) && !h.destino && h.virrey === undefined) ?? null;
+export const puedeReinar = (h: Hijo) => !h.mujer && !esBebe(h) && !h.destino && h.virrey === undefined;
+/** v0.99.496 (H506): el que hayas nombrado, y si ya no puede (o no hay), el mayor. */
+export const heredero = (e: EstadoHijos): Hijo | null => e.lista.find((h) => h.id === e.nombrado && puedeReinar(h)) ?? e.lista.find(puedeReinar) ?? null;
+export function nombrar(e: EstadoHijos, id: number): boolean { const h = e.lista.find((x) => x.id === id); if (!h || !puedeReinar(h)) return false; e.nombrado = id; return true; }
 export const ORDEN_DESTINOS = Object.keys(DESTINOS) as Destino[];
 /** Fuerza de un hijo para un destino: los plebeyos valen la mitad (y no van a la guerra). */
 export const fuerza = (h: Hijo) => (esNoble(h) ? h.nivel : 0.5);
