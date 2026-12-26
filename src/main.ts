@@ -19167,12 +19167,14 @@ function tickAsedioFinal(dt: number) {
   const fi = estado.final, habia = !!fi.asedio;
   pasoAsedioFinal(dt); if (habia && !fi.asedio) PB.trasAsedio(estado.pueblo, estado.eco.poblacion); // H031
 }
+let vidaSaurio = 1; // parte de vida que le quedaba al Rey Saurio en el último paso
 function pasoAsedioFinal(dt: number) {
   const fi = estado.final;
   if (fi.asedio) estado.mil.horda.proxima = Math.max(estado.mil.horda.proxima, C.AVISO_LADO + 30); // sin hordas normales durante el asedio
   if (!reySaurio) reySaurio = estado.mil.unidades.find((u) => u.reySaurio) ?? null; // tras cargar la partida
+  if (reySaurio && reySaurio.vida > 0 && !reySaurio.fuera) vidaSaurio = reySaurio.vida / C.vidaMax(reySaurio);
   if (reySaurio && !estado.mil.unidades.includes(reySaurio)) {
-    const llego = !!reySaurio.fuera, vidaJefe = reySaurio.vida / C.vidaMax(reySaurio); reySaurio = null;
+    const llego = !!reySaurio.fuera, vidaJefe = vidaSaurio; reySaurio = null; // la última vista: al salir, su vida ya está a cero y el cuadro decía «llegó con el 1 %»
     if (llego && fi.asedio) {
       FN.fracasar(fi, vidaJefe, tropasAsedio()); A.sonar('derrota');
       for (const u of estado.mil.unidades) if (u.asedioFinal) { u.vida = 0; u.fuera = true; }
