@@ -9151,7 +9151,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'aserradero') cuerpo += b.arboles ? panelArboles(b) : panelBosque(b); // v0.99.181
     if (b.obra <= 0 && b.tipo === 'plaza') cuerpo += (E.eraDe(eco) < 2 ? panelBiblioteca() : '') + panelPlaza(); // v0.99.188; v0.99.388: de la Tribal se sale aquí
     if (b.obra <= 0 && b.tipo === 'astillero') cuerpo += panelAstillero() + panelCuartel('astillero'); // v0.99.60
-    if (b.obra <= 0 && b.tipo === 'puerto') { if (puertoDeRio(b.x, b.y)) cuerpo += '<div class="pista">Puerto de río: con tu Rey junto al puerto, o dentro del río, pulsa E para zarpar.</div>'; } // U004
+    if (b.obra <= 0 && b.tipo === 'puerto') { if (puertoDeRio(b.x, b.y)) cuerpo += '<div class="pista">Puerto de río: con tu Rey en la orilla, al lado del puerto, o dentro del río, pulsa E para zarpar.</div>'; } // U004
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 2) cuerpo += panelCuartel('puerto'); // v0.99.21: tropas de mar desde la era 2
     if (b.obra <= 0 && b.tipo === 'puerto') { const m = MO.elegido('barco', E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada('barco', b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">⛵ Barco mercante: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo('barco')}</div>`; } // v0.99.54: modelos
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelTren(b); // v0.99.57: locomotora y vagones
