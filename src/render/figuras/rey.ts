@@ -244,6 +244,13 @@ function tocado(l: Lapiz, o: ReyFig, [x, y]: V2, v: Vista, z: number) {
   };
   if (o.complemento === 'diadema' && !/corona|rey|ducal|eter|emper|gafas|yelmo/.test(o.tocado)) { for (let i = -8; i <= 8; i++) { const t = (i / 8) * 1.5; l.bola(X + Math.sin(t) * R, y + 1.15 - Math.cos(t) * 0.3, 0.32, '#dce2ee', z + 1.6 + Math.cos(t) * 0.4); } if (!E) l.bola(X + (L ? 1.4 : 0), y + 1, 0.5, '#5fc8f0', z + 2.4); }
   switch (o.tocado) {
+    case 'capucha': { // v0.99.499 (H044): disfrazado: capucha de tela, sin corona, con su esclavina sobre los hombros
+      const osc = tono(b, -0.45), al = (q: number): V2 => [Math.sin(q) * 2.75, 0.25 + Math.cos(q) * 2.55];
+      c(-1.7, -2.6, 1.05, 1.7, -2.6, 1.05, b, z + 1);
+      if (E) { c(0, 0.2, 2.95, 0, 0.7, 2.75, a, z + 1.2); c(0, -0.9, 2.2, 0, -2, 1.7, a, z + 1.15); l.px((p) => { p(x - u / 2, y - 2, b, u, 4.6); }); break; }
+      if (L) { c(-0.95, 0.35, 2.6, -0.55, 0.95, 2.35, a, z + 0.9); c(-1.5, -1.4, 1.7, -1, -2.2, 1.6, a, z + 0.85); c(-0.4, 2.2, 1.05, 0.7, 2.1, 0.95, a, z + 1.4); for (let i = 0; i <= 8; i++) { const t = i / 8; l.bola(x + 1.35 - t * 1.1 - Math.sin(t * 3.1) * 0.35, y + 2.35 - t * 4.7, 0.5, a, z + 1.6); l.bola(x + 1.75 - t * 1.1 - Math.sin(t * 3.1) * 0.35, y + 2.2 - t * 4.5, 0.3, osc, z + 1.8); } break; }
+      c(-0.7, 1.95, 1.35, 0.7, 1.95, 1.35, a, z + 1.2); for (let i = -10; i <= 10; i++) { const [px, py] = al(i * 0.235); l.bola(x + px, y + py, 0.8, a, z + 1.5); l.bola(x + px * 0.8, y + 0.05 + py * 0.8, 0.34, osc, z + 1.9); } break;
+    }
     case 'gorro': c(-0.6, 1.9, 1.9, 0.6, 1.9, 1.85, b, z + 1.1); c(-2, 1.35, 0.9, 2, 1.35, 0.9, '#b89a70', z + 1.7, T); l.curva([[x + (L ? -1 : 1.7), y + 2.2], [x + (L ? -2.6 : 3), y + 3.6], [x + (L ? -3.6 : 3.2), y + 5]], 0.55, 0.25, '#e04a3a', z + 1.9, T, 8); break;
     case 'yelmo': c(-0.45, 1, 2.35, 0.45, 1, 2.3, a, z + 1); c(-2.5, 0.95, 0.5, 2.5, 0.95, 0.5, b, z + 1.7); c(0, 3.2, 0.4, 0, 3.7, 0.35, '#e0b040', z + 1.4); if (!E) l.px((p) => { p(x + (L ? 1.2 : -u), y + 0.9, b, 2 * u, 1.5); for (const q of [-1.6, 0, 1.5]) p(x + q, y + 1.1, '#ffffff', u, u); }); else c(-1, -0.6, 1.4, 1, -0.6, 1.4, tono(a, -0.12), z + 1); break;
     case 'boina': c(-1.8, 1.95, 1.15, 1.6, 2.1, 1.25, b, z + 1.3); c(-2.6, 1.7, 0.85, -0.6, 2.6, 1.1, b, z + 1.35); c(-2.2, 1.2, 0.42, 2.3, 1.2, 0.42, a, z + 1.7); l.curva([[x + (L ? -1 : 1.4), y + 2.4], [x + (L ? -2.4 : 2.8), y + 4.2], [x + (L ? -4 : 3.6), y + 4]], 0.45, 0.4, '#f4efe4', z + 2, T, 8); break;

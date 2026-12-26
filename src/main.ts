@@ -2418,7 +2418,7 @@ const paradaRey = () => EQ.paradaDe(escudoUsable());
 function motivoEscudoArma(): string | null { const e = estado.reino.equipo; return EQ.motivoNoEscudoArma(e.arma ? claseDe(e.arma) : null); }
 /** al coger un arma larga desde la forja, el escudo se guarda (y se dice): antes se quedaba puesto sin servir */
 const guardaEscudo = () => { const e = estado.reino.equipo; if (e.escudo && motivoEscudoArma()) { e.escudo = null; avisar('El arma larga ocupa las dos manos: guardas el escudo. Póntelo otra vez en Equipo (Tab).', ''); } };
-const escudoUsable = () => (estado.reino.equipo.escudo && !motivoEscudoArma() && escudoVida.roto <= 0 ? estado.reino.equipo.escudo : null); // v0.99.226: roto, no para
+const escudoUsable = () => (estado.reino.equipo.escudo && !disfrazRey() && !motivoEscudoArma() && escudoVida.roto <= 0 ? estado.reino.equipo.escudo : null); // v0.99.226: roto, no para
 // ---------------- v0.99.221: CONSUMIBLES RÁPIDOS (R curar, F resistencia): usan lo mejor que lleve el Rey en la mochila.
 // Los remedios flojos (venda, infusión…) se hacen en cualquier sitio desde la mochila; los buenos, en la Taberna o el
 // Laboratorio alquímico (FL.ED_LUGAR). Al curarse, la vida sube poco a poco y el Rey va más lento: hay que buscar el hueco.
@@ -11895,7 +11895,11 @@ let figRey: { f: string; o: ReyFig } | null = null;
 const ACERO = { M: '#c4ccd6', L: '#f0f4f8', W: '#6a4424' };
 function figuraRey(sentado: boolean, nada: boolean): { f: string; o: ReyFig } {
   const sk = skinRey(), a = estado.reino.aspecto, q = enMano(), h = hachaRey(), pi = MI.mejorPico(estado.equipo), raton = estado.reino.equipo.armadura === 'ru_armadura_vacia' && Math.floor(performance.now() / 4000) % 3 === 0;
-  const f = `${sk}|${q}${q === 'hacha' ? h.nivel : q === 'pico' ? pi.nivel : ''}|${estado.reino.equipo.arma}|${estado.reino.equipo.armadura}|${E.eraDe(estado.eco)}|${estado.clase.actual}|${+sentado}${+nada}${+raton}|${JSON.stringify(a)}`; if (figRey?.f === f) return figRey;
+  const f = `${sk}|${q}${q === 'hacha' ? h.nivel : q === 'pico' ? pi.nivel : ''}|${estado.reino.equipo.arma}|${estado.reino.equipo.armadura}|${E.eraDe(estado.eco)}|${estado.clase.actual}|${+sentado}${+nada}${+raton}|${JSON.stringify(a)}|${disfrazRey() ?? ''}`; if (figRey?.f === f) return figRey;
+  const dz = disfrazRey(); if (dz) { // v0.99.499 (H044): infiltrado: ropa parda y capucha, sin corona, sin armadura y sin espada en la mano
+    const [ropa, capa, cuello] = dz === 'topo' ? ['#8a6e4c', '#77734c', '#5f5b3c'] : ['#8d8272', '#777377', '#6e6558'], o = fichaRey(sk, PIELES_REY[sk], { piel: a.piel, pelo: a.pelo, ojos: a.ojos, barba: a.barba, marca: a.marca, peinado: 'calvo' /* el pelo, dentro de la capucha */, ropa, capa, corona: capa, era: 2 });
+    return (figRey = { f, o: { ...o, hebilla: '#5a4630', cuello, tocado: 'capucha', arma: null, sentado, talla: alturaRey().escala } });
+  }
   const eqA = equipoVisto('armadura'), o = fichaRey(sk, PIELES_REY[sk], aspectoRey(sk, eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? a.ropa : a.ropa, eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null));
   o.arma = nada ? null : q === 'hacha' ? { tipo: 'hacha', col: { M: h.color, L: h.luz, W: '#a8743c' } } : q === 'pico' ? { tipo: 'pico', col: { M: pi.color, L: '#f4f6fa', W: '#a8743c' } } : equipoVisto('arma') ?? { tipo: 'espada', col: ACERO };
   o.sentado = sentado; o.talla = alturaRey().escala; o.raton = raton; return (figRey = { f, o });
@@ -18656,6 +18660,8 @@ function plazaInfiltrada(): { id: SG.IdSaga; ps: SG.Paso; q: SGS.PlazaSaga; libr
   return libre ? paso() : null;
 }
 let plazaInfC: ReturnType<typeof plazaInfiltrada> = null;
+/** v0.99.499 (H044): va disfrazado: dentro, o saliendo sin que nadie haya dado la alarma */
+const disfrazRey = (): SG.IdSaga | null => (infil ? infil.id : plazaInfC?.libre && !huidaHasta ? plazaInfC.id : null);
 function crearInfiltracion(id: SG.IdSaga, ps: SG.Paso, q: SGS.PlazaSaga) {
   if (ps.obj.t !== 'infiltra') return;
   const e = ciudadNpc(q.x, q.y, q.rango, q.f, q.radio), fx = Math.floor(q.x), fy = Math.floor(q.y); let sem = CN.semillaDe(q.x, q.y) >>> 0;
@@ -18668,7 +18674,8 @@ function crearInfiltracion(id: SG.IdSaga, ps: SG.Paso, q: SGS.PlazaSaga) {
   const s = SIG.crear(q.clave, q.x, q.y, q.radio, ps.obj.guardias, ps.obj.marcas.length, suelo, tapas, az); if (!s) return;
   const tipo = GUARDIA_INFIL[q.f] ?? 'lancero_topo';
   infil = { id, s, tipo, ataca: false, figuras: s.guardias.map((g, i) => ({ id: -9000 - i, tipo, bando: 'horda', x: g.x, y: g.y, vida: C.DEFU[tipo].vida, cd: 0, flip: false, paso: 0, golpe: 0 })) };
-  avisar(`Te disfrazas de ${ps.obj.disfraz} y te acercas a ${q.nombre}. Que no te alcancen los conos de los guardias: escóndete tras las casas y no corras. Quédate quieto junto a cada marca azul para investigar.`, 'bien');
+  if (!estado.sagas.reglas) { estado.sagas.reglas = true; abrirEscenaSaga(id, `Disfrazado de ${ps.obj.disfraz}`, [{ q: 'nar', t: SG.REGLAS_SIGILO }], () => {}, undefined, 'sombras'); guardar(); } // H044: las reglas enteras, en una carta, la primera vez
+  else avisar(`Te disfrazas de ${ps.obj.disfraz}. Que no te vean: no corras y quédate quieto en las marcas azules.`, 'bien');
 }
 function tickInfiltracion(dt: number) {
   plazaInfC = plazaInfiltrada(); const c = plazaInfC, m = estado.mil;
@@ -18685,7 +18692,7 @@ function tickInfiltracion(dt: number) {
   infil.ataca = false;
   if (ev.alarma) {
     quemadoHasta = performance.now() + SIG.QUEMADO_S * 1000; salvo = c.q.clave; huidaHasta = performance.now() + 7000; infil = null; A.sonar('campana', 0.8); A.sonar('horda', 0.8); JG.sacudir(0.4);
-    avisar(`¡Alarma en ${c.q.nombre}! Te han reconocido. Corre: la guarnición tarda unos segundos en salir. En ${SIG.QUEMADO_S} segundos se calman y podrás volver a intentarlo. Lo que ya has averiguado no se pierde.`, 'mal');
+    avisar(`¡Te han reconocido! Corre fuera. En ${SIG.QUEMADO_S} segundos podrás volver: lo averiguado no se pierde.`, 'mal');
   } else if (ev.marca !== undefined) {
     const mk = c.ps.obj.marcas[ev.marca]; p.vistas.push(ev.marca); guardar(); A.sonar('objetivo');
     const queda = c.ps.obj.marcas.length - p.vistas.length;
@@ -18745,11 +18752,19 @@ function tickSagas(dt: number) {
   if (m.unidades.some((u) => u.bando === 'horda' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 14)) return;
   for (const id of SG.IDS_SAGA) if (sagaCumplida(id)) { escenaPasoSaga(id); return; }
 }
+/** v0.99.499 (H044): el sitio más cercano por donde salir de la plaza (solo se cambia cuando otro está claramente más cerca, para que la flecha no baile) */
+let salidaC: { clave: string; x: number; y: number } | null = null;
+function salidaInfil() {
+  const s = infil!.s, r = estado.rey, d = (q: { x: number; y: number }) => Math.hypot(q.x - r.x, q.y - r.y), m = SIG.salida(s, r, (x, y) => transitable(x, y));
+  if (!salidaC || salidaC.clave !== s.clave || d(m) < d(salidaC) - 4) salidaC = { clave: s.clave, ...m };
+  return { x: salidaC.x, y: salidaC.y, nombre: 'Sal de la ciudad' };
+}
 /** Punto que señala la flecha azul: el sitio de la aventura que sigues. */
 function lugarSaga(): { x: number; y: number; nombre: string } | null {
   const id = estado.sagas.seguida, p = id ? estado.sagas.prog[id] : null, ps = id ? SG.pasoDe(estado.sagas, id) : null;
   if (!id || !p?.sitio || !ps || sagaCumplida(id)) return null;
   if (infil && infil.id === id && infil.s.marcas.length > p.vistas.length) { const q = infil.s.marcas.map((m, i) => ({ ...m, i })).filter((m) => !p.vistas.includes(m.i)).sort((a, b) => Math.hypot(a.x - estado.rey.x, a.y - estado.rey.y) - Math.hypot(b.x - estado.rey.x, b.y - estado.rey.y))[0]; return { x: q.x, y: q.y, nombre: (ps.obj as { marcas: SG.Marca[] }).marcas[q.i].nombre }; }
+  if (infil?.id === id) return salidaInfil(); // H044: con todo averiguado, al borde y no al centro
   return { x: p.sitio.x, y: p.sitio.y, nombre: `Aventura: ${ps.titulo}` };
 }
 // --- diario de aventuras (en el Diario, el Calabozo y el Puerto) ---

@@ -33,6 +33,12 @@ export function ve(g: Guardia, rey: P, tapas: (P & { r: number })[]): number {
   if (d > VISTA || (d > 1.2 && difAng(Math.atan2(rey.y - g.y, rey.x - g.x), g.ang) > MEDIO_CONO) || tapado(tapas, g, rey)) return 0;
   return 0.35 + 0.65 * (1 - d / VISTA);
 }
+/** El punto pisable más cercano al Rey, ya fuera de la muralla (si ninguno lo es, en línea recta hacia fuera). */
+export function salida(s: Infiltracion, rey: P, pisable: (x: number, y: number) => boolean): P {
+  const R = s.R + MARGEN_SALIDA + 1.5, a0 = Math.atan2(rey.y - s.cy, rey.x - s.cx), en = (a: number): P => ({ x: s.cx + Math.cos(a) * R, y: s.cy + Math.sin(a) * R });
+  for (let k = 0; k <= 24; k++) for (const g of k ? [1, -1] : [1]) { const q = en(a0 + (g * k * Math.PI) / 24); if (pisable(q.x, q.y)) return q; }
+  return en(a0);
+}
 export interface Suceso { marca?: number; alarma?: boolean; fuera?: boolean }
 /** Avanza dt: mueve guardias, sube o baja la sospecha y fisga en la marca donde esté parado el Rey. */
 export function tick(s: Infiltracion, rey: P, dt: number, c: { corriendo: boolean; atacando: boolean; vistas: number[]; mult: number }, r: () => number): Suceso {

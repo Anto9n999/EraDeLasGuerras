@@ -755,3 +755,4 @@ body.con-frio::after { content: ''; position: fixed; inset: 0; pointer-events: n
 #carta-premio > .caja { width: min(560px, 94vw); box-sizing: border-box; } .premios { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; } .premios .arma-inv { padding: 10px 8px; gap: 5px; border-radius: 0; } .premios .ico-g { font-size: 34px; line-height: 1; } .premios .ico-g img { width: 40px; height: 40px; }
 @media (max-width: 480px) { .premios { grid-template-columns: 1fr; } #carta-premio h2 { font-size: 15px; } }
 /* v0.99.496 (H509) */ .vic-falta { display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 6px auto; } .vic-falta > span > b { margin-left: 6px; color: #8a2a1a; }
+#dlg-saga .cine-cuerpo p { white-space: pre-line; } /* H044: las reglas, una por renglón */

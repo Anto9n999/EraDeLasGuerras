@@ -25,7 +25,9 @@ export interface Saga { id: IdSaga; zona: string; titulo: string; lema: string; 
 
 export interface Sitio { x: number; y: number; nombre: string; /** plaza o isla a la que pertenece */ clave?: string; /** a qué distancia se llega */ r: number; /** v0.99.499 (H042): plaza ya conquistada: nadie se infiltra en lo suyo, se pregunta */ mia?: boolean }
 export interface Prog { paso: number; n: number; marcas: string[]; sitio: Sitio | null; vistas: number[]; usados: string[]; fin?: boolean }
-export interface EstadoSagas { prog: Partial<Record<IdSaga, Prog>>; seguida: IdSaga | null; /** ¿zarpa el Rey en la Gaviota Negra? */ gaviota: boolean }
+export interface EstadoSagas { prog: Partial<Record<IdSaga, Prog>>; seguida: IdSaga | null; /** ¿zarpa el Rey en la Gaviota Negra? */ gaviota: boolean; /** v0.99.499 (H044): ya se le explicó cómo infiltrarse */ reglas?: boolean }
+/** Las reglas de infiltrarse, enteras: salen en una carta la primera vez. */
+export const REGLAS_SIGILO = '1. Los guardias solo ven lo que alcanza su luz amarilla, y las casas la tapan.\n2. Ve andando: si corres, te oyen.\n3. En cada marca azul, quédate quieto hasta que se llene el aro.\n4. Si se llena tu barra de sospecha, dan la alarma. Corre fuera y vuelve a intentarlo.\n5. Con todo averiguado, sal de la ciudad.';
 export const nuevo = (): EstadoSagas => ({ prog: {}, seguida: null, gaviota: false });
 export function normalizar(x?: Partial<EstadoSagas> | null): EstadoSagas {
   const e = nuevo();
@@ -36,7 +38,7 @@ export function normalizar(x?: Partial<EstadoSagas> | null): EstadoSagas {
     e.prog[id] = { paso: Math.min(p.paso, SAGAS[id].pasos.length), n: Math.max(0, p.n | 0), marcas: Array.isArray(p.marcas) ? p.marcas.map(String) : [], sitio: bien ? { x: s.x, y: s.y, nombre: String(s.nombre ?? ''), clave: s.clave, r: Number(s.r) || 5, ...(s.mia ? { mia: true } : {}) } : null, vistas: Array.isArray(p.vistas) ? p.vistas.filter((v) => Number.isInteger(v)) : [], usados: Array.isArray(p.usados) ? p.usados.map(String) : [], ...(fin ? { fin: true } : {}) };
   }
   if (x?.seguida && e.prog[x.seguida] && !e.prog[x.seguida]!.fin) e.seguida = x.seguida;
-  e.gaviota = !!x?.gaviota && tieneGaviota(e);
+  e.gaviota = !!x?.gaviota && tieneGaviota(e); if (x?.reglas) e.reglas = true;
   return e;
 }
 /** Empieza una saga (si no estaba empezada) y la sigue si no seguías otra. */

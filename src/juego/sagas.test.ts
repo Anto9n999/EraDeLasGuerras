@@ -50,7 +50,7 @@ describe('sagas v0.99.376', () => {
   it('se guarda y se recupera; lo raro no rompe', () => {
     const e = SG.nuevo(); SG.confesion(e); e.prog.mar!.sitio = { x: 1, y: 2, nombre: 'a', r: 5 };
     expect(SG.normalizar(JSON.parse(JSON.stringify(e)))).toEqual(e);
-    expect(SG.normalizar(null)).toEqual(SG.nuevo()); expect(SG.normalizar({ gaviota: true }).gaviota).toBe(false);
+    expect(SG.normalizar(null)).toEqual(SG.nuevo()); expect(SG.normalizar({ reglas: true }).reglas).toBe(true); expect(SG.normalizar({}).reglas).toBeUndefined(); expect(SG.normalizar({ gaviota: true }).gaviota).toBe(false);
   });
   it('todos los sitios existen de verdad en el mapa', () => {
     const topo = TOPO.plazas(subterraneo(M.SEMILLA).imperio, M.Y_SUP); let n = 7; const azar = () => ((n = (n * 16807) % 2147483647) / 2147483647);

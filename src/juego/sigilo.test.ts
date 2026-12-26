@@ -14,6 +14,10 @@ describe('sigilo', () => {
     let t = 0; while (!S.tick(s, { x: 3, y: 0 }, 0.1, no, r).alarma && t < 20) t += 0.1; expect(t).toBeGreaterThan(1); expect(t).toBeLessThan(6);
     s.sospecha = 0.5; S.tick(s, { x: 200, y: 0 }, 1, no, r); expect(s.sospecha).toBeLessThan(0.5); expect(S.tick(s, { x: 200, y: 0 }, 0.1, { ...no, atacando: true }, r).alarma).toBe(true);
   });
+  it('H044: la salida es un punto pisable, fuera de la muralla y por el lado del Rey', () => {
+    const s = S.crear('a', 0, 0, 15, 1, 1, suelo, [], r)!, q = S.salida(s, { x: 6, y: 0 }, () => true); expect(q.y).toBeCloseTo(0); expect(q.x).toBeGreaterThan(15 + S.MARGEN_SALIDA);
+    expect(S.tick(s, q, 0.1, { ...no, vistas: [0] }, r).fuera).toBe(true); const o = S.salida(s, { x: 6, y: 0 }, (x, y) => Math.abs(y) > 5); expect(Math.abs(o.y)).toBeGreaterThan(5); expect(o.x).toBeGreaterThan(0);
+  });
   it('fisgar pide estar quieto un rato y salir con todo visto', () => {
     const s = S.crear('a', 0, 0, 15, 1, 1, suelo, [], r)!; s.guardias = []; let m: number | undefined; for (let t = 0; t < 40 && m === undefined; t++) m = S.tick(s, s.marcas[0], 0.1, no, r).marca; expect(m).toBe(0);
     expect(S.tick(s, { x: 0, y: 0 }, 0.1, { ...no, vistas: [0] }, r).fuera).toBeUndefined(); expect(S.tick(s, { x: 40, y: 0 }, 0.1, { ...no, vistas: [0] }, r).fuera).toBe(true);
