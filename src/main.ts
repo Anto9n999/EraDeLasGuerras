@@ -10278,7 +10278,7 @@ function tickRival(paso: number) {
     else avisar(`${r.nombre} cae herido y huye: «${RV.FRASE_CAE[r.vencido - 1]}» (+${oro} oro). Volverá más fuerte (vencido ${r.vencido} de ${RV.VECES_PARA_CAPTURAR}).`, 'bien');
     guardar(); return;
   }
-  const s = RV.tick(r, paso, !hordaActiva && !estado.final.asedio);
+  const s = RV.tick(r, paso, !hordaActiva && !estado.final.asedio && !treguaAhora.congela && RSP.hayHueco(estado.mil.horda)); // H082: con el mismo respiro que los demás ataques
   if (s === 'carta') { r.carta = RV.carta(r, ctxRival()); avisar(`Llega una carta: «${r.carta}»`, 'mal'); A.sonar('menu-abrir', 0.8); guardar(); }
   else if (s === 'asalto') lanzarRival();
 }
@@ -10288,7 +10288,7 @@ function lanzarRival() {
   for (let i = 0; i < 60; i++) { const an = ang + (Math.random() - 0.5) * (i > 30 ? 6 : 1.4), x = ci.x + Math.cos(an) * (ci.radio + 16), y = ci.y + Math.sin(an) * (ci.radio + 16); if (transitable(x, y)) { sx = x; sy = y; break; } }
   for (let i = 0; i < t.n; i++) C.crearUnidad(estado.mil, (i % 4 === 3 ? 'jefe' : 'saqueador') as C.TipoU, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, mult: t.mult });
   const u = C.crearUnidad(estado.mil, 'jefe', 'horda', sx, sy, { horda: true, mult: t.multJefe, nombre: r.nombre });
-  empezarAtaque(); rivalId = u?.id ?? null; rivalSalio = false; A.musicaBatalla(true); A.sonar('horda');
+  RSP.apartar(estado.mil.horda); empezarAtaque(); rivalId = u?.id ?? null; rivalSalio = false; A.musicaBatalla(true); A.sonar('horda');
   avisar(`¡${r.nombre} ataca tu ciudad en persona con ${t.n} guerreros! Derríbale (lleva su nombre encima).`, 'mal'); JG.flotar(sx, sy - 2, '¡EL RIVAL!', '#ff8a70', true);
 }
 function mostrarPreso() {

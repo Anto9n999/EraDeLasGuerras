@@ -25,4 +25,9 @@ export function antesDeLuna(h: HordaR, s: number, grande: boolean): void {
   if (!grande) h.proxima = Math.min(h.proxima, Math.max(s + TRAS_LUNA, h.calma ?? 0));
   else if (Math.abs(h.proxima - s) < RESPIRO) h.proxima = s + RESPIRO;
 }
+/** v0.99.503 (H082): el Rey rival ataca por su cuenta (no adelanta la horda): espera si hace poco de otro ataque o si la horda está al caer. */
+export const CERCA = 300;
+export const hayHueco = (h: HordaR): boolean => !h.calma && !anunciada(h) && h.proxima > CERCA;
+/** Sale un ataque que no es la horda: la siguiente se aparta y nada más se adelanta en un rato. */
+export function apartar(h: HordaR): void { h.proxima = Math.max(h.proxima, RESPIRO); salida(h); }
 export const enCuanto = (s: number) => (s < 90 ? `${Math.max(5, Math.round(s / 5) * 5)} s` : `${Math.round(s / 60)} min`);
