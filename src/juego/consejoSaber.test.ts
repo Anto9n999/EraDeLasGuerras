@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as SAB from './arbolSaber';
-import { consejos, disponibles, temaDe, type Situacion } from './consejoSaber';
+import { consejos, disponibles, puntoPara, temaDe, type Situacion } from './consejoSaber';
 
 const q = (x: Partial<Situacion> = {}): Situacion => ({ poblacion: 10, comida: 5, oro: 5, soldados: 0, felicidad: 70, eds: new Set(['casa', 'granja']), ...x });
 describe('consejos del Árbol del Saber', () => {
@@ -27,5 +27,13 @@ describe('consejos del Árbol del Saber', () => {
     const s = SAB.nuevo(); SAB.alcanzarHitos(s, 38, 1); s.ap = s.ap.filter((x) => !x.startsWith('tr:')); s.ap.push('tr:lancero'); s.pd = 9; const eds = new Set(['cuartel', 'casa', 'granja']);
     expect(consejos(s, { era: 1 }, q({ eds, soldados: 12 })).map((x) => x.tema)).toContain('tropa');
     for (const x of consejos(s, { era: 1 }, q({ eds, soldados: 12 }), 12)) expect(x.porque).not.toMatch(/pocos soldados/);
+  });
+});
+describe('lo que pide el siguiente castillo (v0.99.501, H066)', () => {
+  it('va el primero, dice quién lo pide y pasa por lo que haga falta antes', () => {
+    const s = SAB.nuevo(); SAB.alcanzarHitos(s, 115, 2); s.pd = 14; const pide = (['fundicion', 'muralla'] as const).map((ed) => ({ ed, quien: 'el castillo 6' }));
+    const l = consejos(s, { era: 2 }, q({ pide })); expect(l.length).toBe(3); expect(l[0].porque).toMatch(/castillo 6.*Fundición/); expect(l[0].falta).toBeNull();
+    let n = 0; while (puntoPara(s, { era: 2 }, 'muralla') && n < 9) { const id = puntoPara(s, { era: 2 }, 'muralla')!; expect(SAB.aprender(s, id, { era: 2 }), id).toBe(true); n++; }
+    expect(SAB.sabido(s, 'tec:murallas')).toBe(true); expect(consejos(s, { era: 2 }, q({ pide: [pide[1]] })).some((x) => /castillo/.test(x.porque))).toBe(false);
   });
 });

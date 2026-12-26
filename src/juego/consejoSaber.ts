@@ -1,11 +1,12 @@
 // v0.99.413: CONSEJOS DEL ÁRBOL DEL SABER. Con más de 2.000 puntos, quien empieza no sabe por dónde tirar. Aquí se mira cómo va
 // el reino (comida, oro, ejército, vida del Rey...) y se eligen tres cosas que ahora mismo le vienen bien, con el porqué en una frase.
 import * as SAB from './arbolSaber';
-import type { Saber } from './economia';
+import { REQUISITO, type Saber, type TipoEd } from './economia';
 
 export interface Situacion {
   poblacion: number; /** lo que gana o pierde por minuto */ comida: number; oro: number; soldados: number; /** 0-100 */ felicidad: number;
   /** edificios levantados (tipos) */ eds: ReadonlySet<string>; /** minutos hasta la primera horda (0: ya atacan) */ horda?: number;
+  /** v0.99.501 (H066): edificios que faltan para el siguiente castillo o la siguiente era, y quién los pide («el castillo 6») */ pide?: { ed: TipoEd; quien: string }[];
   /** ¿esta pieza del Rey es mejor que la que lleva y puede forjarla ya? */ util?: (ref: string) => boolean;
 }
 export type Tema = 'tropa' | 'pieza' | 'comida' | 'oro' | 'obras' | 'golpe' | 'vida' | 'andar' | 'ejercito' | 'animo' | 'recursos' | 'saber' | 'bestias' | 'mar' | 'abre' | 'otro';
@@ -42,6 +43,12 @@ function interes(t: Tema, q: Situacion, s: Saber): [number, string] {
     default: return [1.5, 'Una mejora más para el reino.'];
   }
 }
+/** v0.99.501 (H066): el punto del Árbol que hay que aprender YA para acabar pudiendo levantar un edificio (el primero de la cadena que falte), o null si no le falta nada que aprender. */
+export function puntoPara(s: Saber, c: SAB.Ctx, ed: TipoEd): string | null {
+  const tec = REQUISITO[ed]?.tec; if (!tec) return null;
+  for (const id of SAB.antepasados('tec:' + tec).reverse()) { const n = SAB.NODO_S[id]; if (SAB.sabido(s, id) || !SAB.esReal(n) || n.tipo === 'ed') continue; return SAB.motivoNo({ ...s, pd: 999 }, id, { ...c, puedePagar: undefined }) === null ? id : null; }
+  return null;
+}
 /** Los mejores consejos, cada uno de un tema distinto. Si no llegan los puntos, dice qué falta. */
 export function consejos(s: Saber, c: SAB.Ctx, q: Situacion, cuantos = 3): Consejo[] {
   const rico: Saber = { ...s, pd: 999 }, L: Consejo[] = [];
@@ -51,9 +58,11 @@ export function consejos(s: Saber, c: SAB.Ctx, q: Situacion, cuantos = 3): Conse
     const tema = temaDe(n), [v, porque] = interes(tema, q, s), falta = SAB.motivoNo(s, n.id, c);
     L.push({ id: n.id, tema, porque, falta, nota: v - (n.coste - 1) * 0.6 - (falta ? 1.5 : 0) - n.prof * 0.05 });
   }
+  const pide: Consejo[] = []; // lo que pide el siguiente castillo o la siguiente era va lo primero
+  for (const x of q.pide ?? []) { const id = puntoPara(s, c, x.ed); if (id && !pide.some((y) => y.id === id)) pide.push({ id, tema: 'abre', porque: `Te lo pide ${x.quien}: hace falta para levantar «${SAB.NODO_S['ed:' + x.ed]?.nombre ?? x.ed}».`, falta: SAB.motivoNo(s, id, c), nota: 20 }); }
   L.sort((a, b) => b.nota - a.nota || a.id.localeCompare(b.id));
-  const r: Consejo[] = [], vistos = new Set<Tema>();
-  for (const x of L) { if (vistos.has(x.tema)) continue; vistos.add(x.tema); r.push(x); if (r.length >= cuantos) break; }
+  const r: Consejo[] = pide.slice(0, 2), vistos = new Set<Tema>();
+  for (const x of L) { if (r.some((y) => y.id === x.id)) continue; if (vistos.has(x.tema)) continue; vistos.add(x.tema); r.push(x); if (r.length >= cuantos) break; }
   return r;
 }
 /** Lo que se puede aprender ya en un sector (lo más barato y básico primero). */

@@ -350,7 +350,7 @@ import * as EA from './juego/estadosAlterados';
 import * as RIT from './juego/ritmoArma';
 import * as RTM from './juego/ritmo';
 import * as AND from './juego/andarAnimal';
-import { temaDe, type Situacion, type Tema } from './juego/consejoSaber';
+import { puntoPara, temaDe, type Situacion, type Tema } from './juego/consejoSaber';
 import { GOLPE_BASE, cortados } from './juego/armasGuerra';
 import * as VM from './juego/viveresMar';
 import { imgBagaje, spriteBagaje } from './render/bagajes';
@@ -4982,11 +4982,18 @@ function aprenderSaber(id: string): string | null {
   avisar(`Aprendido: ${SAB.NODO_S[id].nombre}.`, 'bien'); firmaPanel = ''; firmaArbol = ''; guardar();
   return null;
 }
+/** v0.99.501 (H066): edificios que faltan para la siguiente mejora del castillo o para la siguiente era */
+function pideReino(): NonNullable<Situacion['pide']> {
+  const eco = estado.eco, c = estado.ciudad!, sig = E.CASTILLO[c.nivel], era = E.eraDe(eco), r = E.ERAS[era]?.requiere, hay = (t: TipoEd) => eco.edificios.some((b) => b.tipo === t), l: NonNullable<Situacion['pide']> = [];
+  if (sig && sig.era <= era) for (const ed of sig.req?.ed ?? []) if (!hay(ed)) l.push({ ed, quien: `el castillo ${c.nivel + 1}` });
+  if (r && !hay(r)) l.push({ ed: r, quien: `la ${E.ERAS[era].nombre}` });
+  return l;
+}
 /** v0.99.413: cómo va el reino, para los consejos del Árbol del Saber. */
 function situacionSaber(): Situacion {
   const eco = estado.eco, t = E.tasas(eco, estado.ciudad!), eq = estado.reino.equipo, nv = H.nivelDe(estado.reino.xp), era = E.eraDe(eco);
   const vale = (id: string | null | undefined) => { const d = id ? H.EQUIPO[id] : null; return d ? (d.hueco === 'arma' ? d.ataque ?? 0 : d.vida ?? 0) : 0; };
-  return { poblacion: eco.poblacion, comida: t.comida, oro: t.oro, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey').length, felicidad: E.felicidad(eco), eds: new Set(eco.edificios.map((b) => b.tipo)),
+  return { poblacion: eco.poblacion, comida: t.comida, oro: t.oro, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey').length, felicidad: E.felicidad(eco), eds: new Set(eco.edificios.map((b) => b.tipo)), pide: pideReino(),
     util: (id) => { const d = H.EQUIPO[id], p = AR2.PIEZA_REY[id]; if (!d || d.hueco === 'amuleto' || ARM.PIEZA[id] || Object.keys(d.trofeos ?? {}).length || d.nivel > nv || (p && ((p.era ?? 1) > era || p.receta || p.mins || p.mat || p.z5 || p.soloBotin || (p.zona ?? 1) > (estado.reino.zonaMax ?? 1)))) return false;
       return E.puedePagar(eco, d.coste) && vale(id) > vale(d.hueco === 'arma' ? eq.arma : eq.armadura) && !(estado.reino.forjadas ?? []).some((f) => H.EQUIPO[f]?.hueco === d.hueco && vale(f) >= vale(id)); } };
 }
@@ -7339,12 +7346,15 @@ function rangoRey(): KS.Rango { const c = estado.ciudad; if (estado.final.corona
 function requisitosCastilloHtml(c: Ciudad) {
   const sig = E.CASTILLO[c.nivel], eco = estado.eco;
   if (!sig) return '';
-  const items: [boolean, string][] = [];
+  const items: [boolean, string, string?][] = [];
   if (sig.era > 1) items.push([sig.era <= E.eraDe(eco), `Estar en la ${E.ERAS[sig.era - 1].nombre}`]);
   const casas = eco.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0).length;
   if (sig.req?.casas) items.push([casas >= sig.req.casas, `${sig.req.casas} casas (tienes ${casas})`]);
-  for (const t of sig.req?.ed ?? []) items.push([eco.edificios.some((b) => b.tipo === t && b.obra <= 0), E.DEF[t].nombre]);
-  return `<div class="req-cast">${items.map(([ok, t]) => `<span class="${ok ? 'ok' : 'no'}">${ok ? '✔' : '✘'} ${t}</span>`).join('')}</div>`;
+  for (const t of sig.req?.ed ?? []) { // v0.99.501 (H066): si falta aprenderlo o que se abra, lo dice
+    const ok = eco.edificios.some((b) => b.tipo === t && b.obra <= 0), id = ok || !eco.saber ? null : puntoPara(eco.saber, ctxSaber(), t), n = ok ? 0 : PDI.vecinosPara(eco.saber, t, eco.poblacion, E.eraDe(eco));
+    items.push([ok, E.DEF[t].nombre + (id ? ': aprender en el Árbol' : n > 0 && n < Infinity ? `: se abre con ${n} vecino${n > 1 ? 's' : ''} más` : ''), id ? 'tec:' + E.REQUISITO[t]!.tec : undefined]);
+  }
+  return `<div class="req-cast">${items.map(([ok, t, id]) => id ? `<button class="mini" data-saber-ir="${id}">✘ ${t}</button>` : `<span class="${ok ? 'ok' : 'no'}">${ok ? '✔' : '✘'} ${t}</span>`).join('')}</div>`;
 }
 // ---------------- v0.92: OFRENDAS DEL CASTILLO ----------------
 /** Especies que hay ahora en tus granjas ganaderas. */
@@ -7361,6 +7371,7 @@ function vetasOfrenda(c: Ciudad): OFR.SitioVeta[] {
   vetasOfr = { f, t: performance.now(), l: OFR.vetasQueFaltan(q, l, c, (x, y) => NB.descubierta(niebla, x, y)) }; return vetasOfr.l;
 }
 const verSitio = (x: number, y: number, visto: boolean) => (visto ? ` <button class="mini" data-ver-sitio="${Math.round(x)},${Math.round(y)}">Llévame</button>` : ' <small>sin explorar</small>');
+document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-saber-ir]'); if (v) abrirSaber(v.dataset.saberIr!); }); // H066
 document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-ver-sitio]'); if (v) { const [x, y] = v.dataset.verSitio!.split(',').map(Number); irACiudad(x, y, null); A.sonar('clic', 0.6); } });
 const vetasHtml = (c: Ciudad) => vetasOfrenda(c).map((v) => `<div class="dato">${esc(MI.MINERALES[v.id].nombre)}: ${rumboA(v.x, v.y)}${verSitio(v.x, v.y, v.visto)}</div>`).join('');
 const faltaOfrenda = (c: Ciudad) => OFR.falta(c.nivel + 1, estado.equipo);
@@ -19673,9 +19684,10 @@ function cosasAhora(): CosaAhora[] {
   if (pide) for (const t of peticiones()) if (t.id !== pideBoda?.id) l.push({ id: 't:' + t.id, peso: t.prisa ? AH.PESO.prisa : AH.PESO.peticion, ico: t.ico, titulo: t.nombre, reloj: t.reloj, f: t.f, nivel: t.prisa ? 'mal' : undefined, cuerpo: t.cuerpo, pie: t.pie, lleva: true });
   if (obj) {
     const faltan = PDI.vecinosQueFaltan(estado.eco.saber, obj.id, estado.eco.poblacion), camp = tocaCampamento() ? campamentoGuia() : null, fort = obj.id === 'clan1' && estado.ciudad ? fortalezaGuia() : undefined, noEra = /^era/.test(obj.id) && estado.ciudad ? E.motivoNoEra(estado.eco, estado.ciudad) : null, ico = edObj ? `<img src="${fotoEd(edObj)}" alt="">` : imgUI(ICO_PASO[obj.id] ?? 'bandera');
+    const subeCas = /^(era\d|castillo5)$/.test(obj.id) && !!estado.ciudad && estado.ciudad.nivel < (obj.id === 'castillo5' ? 5 : E.ERAS[+obj.id[3] - 1].castillo), pideCas = subeCas ? E.motivoNoCastillo(estado.eco, estado.ciudad!) : null; // H066
     const cierra = (faltan ? { ed: edObj!, n: faltan } : G.cerrados(obj.id, contextoGuia()).filter((x) => x.n < Infinity).at(-1)); // H070: lo primero que se va a abrir
     l.push({ id: 'obj', peso: pideBoda?.prisa ? AH.PESO.prisa : AH.PESO.objetivo, ico, foto: edObj ? fotoEd(edObj) : undefined, titulo: obj.titulo, aviso: `Objetivo ${G.actual(g) + 1} de ${G.PASOS.length}`, lleva: !!estado.ciudad,
-      cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${noEra ? `<small>${noEra} </small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${cierra ? `<small>${E.DEF[cierra.ed].nombre}: se abre con ${cierra.n} vecino${cierra.n > 1 ? 's' : ''} más.</small>` : ''}${/^(ofrenda|era2|castillo5)$/.test(obj.id) && estado.ciudad ? vetasHtml(estado.ciudad) : ''}${obj.id === 'reliquia' && ruinaGuia() ? `<p>La ruina más cercana: ${rumboA(ruinaGuia()!.x, ruinaGuia()!.y)}.${verSitio(ruinaGuia()!.x, ruinaGuia()!.y, NB.descubierta(niebla, ruinaGuia()!.x, ruinaGuia()!.y))}</p>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
+      cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${noEra ? `<small>${noEra} </small>` : ''}${pideCas ? `<small>El castillo ${estado.ciudad!.nivel + 1} pide: ${pideCas}.</small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${cierra ? `<small>${E.DEF[cierra.ed].nombre}: se abre con ${cierra.n} vecino${cierra.n > 1 ? 's' : ''} más.</small>` : ''}${(obj.id === 'ofrenda' || subeCas) && estado.ciudad ? vetasHtml(estado.ciudad) : ''}${obj.id === 'reliquia' && ruinaGuia() ? `<p>La ruina más cercana: ${rumboA(ruinaGuia()!.x, ruinaGuia()!.y)}.${verSitio(ruinaGuia()!.x, ruinaGuia()!.y, NB.descubierta(niebla, ruinaGuia()!.x, ruinaGuia()!.y))}</p>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
       pie: (pideBoda?.pie ?? '') + (edObj && estado.ciudad && !faltan && !estado.eco.edificios.some((b) => b.tipo === edObj) && !E.motivoNoEdificio(estado.eco, edObj, estado.ciudad.nivel) ? botonEd(edObj) : '') + (obj.id === 'mascara' ? '<button class="mini primario" data-guia="mascara">Ver la Máscara</button>' : '') + (G.sePuedeDejar(g) ? '<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button>' : '') });
   }
   { const q = l.find((x) => x.id === 'obj'); if (q && edObj && obj && PDI.enObras(edObj, estado.eco.edificios)) { q.titulo = `${E.DEF[edObj].nombre}: en obras`; q.cuerpo = '<p>Ya lo están levantando. Cuando esté, sale lo siguiente.</p>'; } } // v0.99.496 (H009e)
