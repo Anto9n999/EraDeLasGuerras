@@ -38,6 +38,18 @@ export function dondeBuscar(f: Falta): string {
   const raros = tiers.filter((x) => x > 0), prof = Math.max(1, alto - 4), cueva = `en las cuevas${prof > 1 ? ` de profundidad ${prof} o más` : Math.min(...raros) <= 2 ? ' poco profundas' : ''}`; // una cueva de profundidad p da minerales de nivel p-1 a p+4
   return `${bajo === 0 ? 'Los comunes están cerca. ' : ''}${bajo === 0 ? 'Los demás salen' : 'Salen'} ${cueva}${alto <= 6 ? ' y en vetas lejos de casa: cuanto más te alejas del centro del mapa, más raras' : ''}.`;
 }
+/** v0.99.501 (H067): el siguiente pico que hay que hacerse para poder picar lo que pide la ofrenda, o null si el de ahora vale (o si ya lo tienes todo). */
+export function picoQueFalta(nivel: number, eq: MI.Equipo): MI.Pico | null {
+  const pide = Math.max(-1, ...falta(nivel, eq).minerales.map(([id]) => MI.MINERALES[id].tier)), m = MI.mejorPico(eq), hay = (eq.picos[m.nivel] ?? 0) > 0 ? m.nivel : -1;
+  return pide > hay ? MI.PICOS[hay + 1] : null;
+}
+/** Lo que la ofrenda de `nivel` se va a llevar y hacía falta para el pico que pide la SIGUIENTE. null si no estorba. */
+export function guardaPico(nivel: number, eq: MI.Equipo): MI.Pico | null {
+  if (!OFRENDAS[nivel + 1]) return null;
+  const gasta = new Map(OFRENDAS[nivel]?.minerales ?? []), luego: MI.Equipo = { ...eq, minerales: Object.fromEntries(Object.entries(eq.minerales).map(([id, n]) => [id, Math.max(0, n - (gasta.get(id) ?? 0))])) };
+  const p = picoQueFalta(nivel + 1, luego); if (!p) return null;
+  return p.receta.some((r) => gasta.has(r.mineral!) && MI.tiene(luego, r.mineral!) < r.n) ? p : null;
+}
 export const completa = (f: Falta) => !f.minerales.length;
 export const cuentaFalta = (f: Falta) => f.minerales.length;
 /** Entrega la ofrenda: gasta los minerales. */

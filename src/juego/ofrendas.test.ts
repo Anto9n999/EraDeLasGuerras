@@ -45,3 +45,16 @@ describe('v0.99.500: dónde está lo que falta', () => {
     const r = OF.vetasQueFaltan(f, v, { x: 0, y: 0 }, (x) => x === 50); expect(r.map((q) => [q.id, q.d, q.visto])).toEqual([['b', 30, false], ['a', 50, true]]);
   });
 });
+
+describe('el pico que hace falta para la ofrenda (v0.99.501, H067)', () => {
+  const eq = (minerales: Record<string, number>, picos: Record<number, number>) => ({ ...MI.normalizarEquipo(undefined), minerales, picos }) as MI.Equipo;
+  it('el castillo 6 pide pico de bronce, y el 5 avisa de guardar el cobre y el estaño', () => {
+    expect(OF.picoQueFalta(6, eq({}, { 1: 50 }))?.id).toBe('pico_bronce'); expect(OF.picoQueFalta(6, eq({}, { 2: 50 }))).toBeNull(); expect(OF.picoQueFalta(6, eq({}, { 0: 5 }))?.id).toBe('pico_piedra');
+    const todo = Object.fromEntries(OF.OFRENDAS[5].minerales); expect(OF.guardaPico(5, eq({ ...todo }, { 1: 50 }))?.id).toBe('pico_bronce');
+    expect(OF.guardaPico(5, eq({ ...todo }, { 2: 50 }))).toBeNull(); expect(OF.guardaPico(5, eq({ ...todo, cobre_nativo: 9, estano: 7 }, { 1: 50 }))).toBeNull();
+  });
+  it('con la ofrenda reunida no pide pico, y todos los picos se pueden ir haciendo en orden', () => {
+    for (let n = 2; n <= 15; n++) { expect(OF.picoQueFalta(n, eq(Object.fromEntries(OF.OFRENDAS[n].minerales), {})), String(n)).toBeNull(); OF.guardaPico(n, eq({}, {})); }
+    for (const p of MI.PICOS) for (const r of p.receta) expect(MI.MINERALES[r.mineral!].tier, p.id).toBeLessThan(p.nivel);
+  });
+});
