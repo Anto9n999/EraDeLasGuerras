@@ -9154,7 +9154,7 @@ function pintarPanel() {
       if (d.vivienda) cuerpo += `<div class="dato">Caben <b>${HOG.texto(d.vivienda * b.nivel)}</b>${b.tipo === 'casa' ? ` · <b>${b.nivel}</b> ${b.nivel > 1 ? 'familias (una por planta)' : 'familia'}${b.nivel >= E.nivelMax('casa', E.eraDe(eco)) && E.eraDe(eco) < 3 ? ' · la 4.ª planta llega con la Era del Vapor' : ''}` : ''}</div>`;
       if (E.lenaCasa(b) > 0) cuerpo += `<div class="dato" style="color:${E.sinLena(eco) ? 'var(--mal)' : 'var(--agua)'}">❄ Invierno: gasta <b>${coma(E.lenaCasa(b))} madera/min</b> en leña${E.sinLena(eco) ? ' — ¡sin madera pasan frío!' : ''}</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
-      if (b.vial !== undefined) cuerpo += `<div class="dato ch ${b.vial >= K.BONO_CONECTADO ? 'si' : b.vial >= 1 ? 'av' : 'no'}"><img src="${iconoUI('camino')}" alt="">${b.vial === K.CASTIGO_AISLADO ? 'Sin calle al castillo: −50 %' : b.vial >= K.BONO_CONECTADO ? 'Con calle: +25 %' : `Calle con atasco: ${b.vial > 1 ? '+' : '−'}${Math.abs(Math.round((b.vial - 1) * 100))} % (libre, +25 %)`}</div>`;
+      if (b.vial !== undefined) cuerpo += `<div class="dato ch ${b.vial >= K.BONO_CONECTADO ? 'si' : b.vial >= 1 ? 'av' : 'no'}"><img src="${iconoUI('camino')}" alt="">${b.vial === K.CASTIGO_AISLADO ? 'Sin calle al castillo: −50 %' : b.vial >= K.BONO_CONECTADO ? 'Con calle: +25 %' : `Calle con atasco: ${b.vial > 1 ? '+' : '−'}${Math.abs(Math.round((b.vial - 1) * 100))} % (libre, +25 %)`}</div>${b.vial < K.BONO_CONECTADO && analisisVial.peor?.has(b.id) ? atascoHtml(analisisVial.peor.get(b.id)!) : ''}`;
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato ch" title="Mejora al subir de era"><img src="${iconoUI('engranajes')}" alt="">${esc(me)}</div>`; }
       if (b.tipo === 'taller_amuletos') cuerpo += tallerAmuletosHtml(); // v0.99.313
       if (b.tipo === 'pozo_mina') cuerpo += pozoHtml(b); // v0.99.334
@@ -19581,6 +19581,21 @@ function pideBuhonero(): PDE.Tarjeta | null {
   return { id: 'buhonero', ico: '', nombre: 'Ha llegado un buhonero', cuerpo: `<p>«Os sobra género y os falta piedra. ¿Hacemos un trato?»</p>${PDE.trueque(costeHtml(o.da), costeHtml(o.recibe).replace(/ falta/g, ''))}`,
     pie: '<button class="mini primario" data-buhonero="si">Cambiar</button><button class="mini" data-buhonero="no">Ahora no</button>' };
 }
+/** v0.99.501 (H076): qué pasa con ese atasco, cómo se arregla y un botón que lleva allí */
+const remedioEn = (k: number) => K.remedio(analisisVial.tapon?.clave === k ? analisisVial.tapon.puerta : enPuertaCastillo(k), !!estado.eco.calzadas?.includes(k), E.eraDe(estado.eco));
+const enPuertaCastillo = (k: number) => { const c = estado.ciudad; if (!c) return false; const [x, y] = K.deClave(k), q = rectCastillo(c); return x >= q.x - 1 && x <= q.x + q.w && y >= q.y - 1 && y <= q.y + q.h; };
+const atascoHtml = (k: number) => `<div class="dato">${remedioEn(k)}</div><button class="mini primario" data-atasco="${k}">Ver el atasco</button>`;
+let taponT = 0;
+function pideAtasco(): PDE.Tarjeta | null {
+  const t = analisisVial.tapon, ok = estado.ciudad && !enTutorial() && t && estado.eco.poblacion >= 40 && estado.mil.rey.muerto <= 0 && K.ciudadAtascada(analisisVial, estado.eco.edificios); if (!ok || !t) { taponT = 0; return null; }
+  if (!taponT) taponT = performance.now(); if (performance.now() - taponT < 5000) return null; // que no parpadee mientras se construye
+  return { id: 'atasco', ico: '', nombre: t.puerta ? 'Calles atascadas junto al castillo' : 'Calles atascadas', prisa: E.eraDe(estado.eco) >= 3, cuerpo: `<p>Tus talleres rinden menos. ${remedioEn(t.clave)}</p>`, pie: `<button class="mini primario" data-atasco="${t.clave}">Ver el atasco</button>` };
+}
+document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-atasco]'); if (b) verAtasco(+b.dataset.atasco!); });
+function verAtasco(k: number) {
+  if (estado.modo === 'rey') cambiarModo('aerea'); if (!camaraLibre()) return; const [x, y] = K.deClave(k); seleccionar(null); cam.x = x + 0.5; cam.y = y + 0.5; zoomObjetivo = Math.max(zoomObjetivo, 32); alternarCaminos(true, true);
+  JG.flotar(x + 0.5, y, 'Aquí está el atasco', '#ffb0a0', true); avisar(`En rojo, lo atascado. ${remedioEn(k)}`, '');
+}
 /** v0.99.459: se ve venir una riada: se para con sacos de arena */
 function pideRiada(): PDE.Tarjeta | null {
   const k = estado.emerg.cal; if (!k.riada || k.sacos) return null; const coste = CAL.costeSacos(E.eraDe(estado.eco)), s = Math.max(0, (k.riada - RLJ.ahora()) / 1000);
@@ -19619,8 +19634,8 @@ function edObjetivo(): TipoEd | null { const g = estado.guia; return g.oculta ||
 let petAbierta: string | null = null, balancePend = false;
 /** dónde estaba la cámara y cuándo se movió por última vez */
 let marcha = { x: 0, y: 0, s: 1, t: -1e9 };
-const ICO_PIDE: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', recado: 'pergamino', buhonero: 'bolsa', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
-const peticiones = (): PDE.Tarjeta[] => [pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo(), pideRecado(), pideBuhonero()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(ICO_PIDE[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; });
+const ICO_PIDE: Record<string, string> = { conjura: 'daga', rebelion: 'espadas', audiencia: 'manos', crisis: 'calavera', riada: 'gota', madera: 'arbol', recado: 'pergamino', buhonero: 'bolsa', atasco: 'camino', consejo: 'libro', esposa: 'corazon' }; // los signos de cada una no tienen dibujo propio
+const peticiones = (): PDE.Tarjeta[] => [pideRiada(), pideMadera(), pideTraicion(), pideDinastia(), pideAudiencia(), pideCrisis(), pideConsejo(), pidePueblo(), pideRecado(), pideAtasco(), pideBuhonero()].filter((t) => !!t).map((t) => { const u = IC.urlIcono(ICO_PIDE[t.id] ?? ''); return u ? { ...t, ico: `<img src="${u}" alt="">` } : t; });
 /** el último repaso de la ciudad, para la tarjeta «Qué hago ahora» */
 let diagUlt: BL.Diagnostico[] = [];
 function pintarBalance() {

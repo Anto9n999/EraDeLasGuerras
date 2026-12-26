@@ -36,6 +36,24 @@ export interface Analisis {
   carga: Map<number, number>;
   /** casillas atascadas (carga > capacidad). */
   atascos: Set<number>;
+  /** v0.99.501 (H076): id del edificio → la casilla que lo frena (la peor de su ruta, si está atascada) */
+  peor?: Map<number, number>;
+  /** la casilla que frena a más edificios, si hay atasco, y si está a la puerta del castillo */
+  tapon?: { clave: number; puerta: boolean; frena: number };
+}
+/** v0.99.501 (H076): lo más que quita un atasco. Con 54 vecinos y todas las calles unidas al castillo por un lado, la ciudad entera rendía la mitad (Era 2)
+ *  sin que nada lo explicara: al principio un atasco te quita la ventaja de tener calle, pero no la producción; de la Era 3 en adelante, cada vez pesa más. */
+export const SUELO_ATASCO = [0.8, 0.72, 0.64, 0.55, 0.45] as const;
+export const sueloAtasco = (era: number) => SUELO_ATASCO[Math.max(0, Math.min(4, era - 1))];
+/** qué hacer con un atasco, en una frase */
+export function remedio(puerta: boolean, calzada: boolean, era: number): string {
+  const otra = puerta ? 'abre otra entrada al castillo por otro lado' : 'abre otra calle que lo rodee';
+  return `${puerta ? 'Todos entran al castillo por el mismo sitio' : 'Demasiada gente por el mismo tramo'}: ${!calzada && era >= ERA_TRAZO.calzada ? `pon calzada ahí o ${otra}` : otra}.`;
+}
+/** ¿El atasco es de toda la ciudad? (la mitad o más de los edificios con calle, y al menos seis) */
+export function ciudadAtascada(a: Analisis, edificios: readonly Edificio[]): boolean {
+  const con = edificios.filter((b) => b.obra <= 0 && b.tipo !== 'casa' && a.rutas.has(b.id)), n = con.filter((b) => a.peor?.has(b.id) && (b.vial ?? 1) < 1.05).length;
+  return n >= 6 && n * 2 >= con.length;
 }
 
 interface Rect { x: number; y: number; w: number; h: number }
@@ -115,12 +133,16 @@ export function* analizarPoco(...[caminos, castillo, edificios, era, calzadas = 
   }
   for (let i = 0; i < g.claves.length; i++) if (g.carga[i] > g.cap[i]) atascos.add(g.claves[i]);
   // con todas las cargas puestas, el multiplicador de cada edificio conectado según el peor tramo de su ruta
+  const peores = new Map<number, number>(), veces = new Map<number, number>(), suelo = sueloAtasco(era);
   for (const [id, ruta] of porIdx) {
-    let peor = 1, pasos = 0;
-    for (const i of ruta) { peor = Math.max(peor, g.carga[i] / g.cap[i]); pasos += g.base[i]; }
-    vial.set(id, BONO_CONECTADO * (peor <= 1 ? 1 : Math.max(0.45, 1 / peor)) * factorDistancia(pasos));
+    let peor = 1, pasos = 0, cual = -1;
+    for (const i of ruta) { const q = g.carga[i] / g.cap[i]; if (q > peor) { peor = q; cual = i; } pasos += g.base[i]; }
+    if (cual >= 0) { peores.set(id, g.claves[cual]); veces.set(cual, (veces.get(cual) ?? 0) + 1); }
+    vial.set(id, BONO_CONECTADO * (peor <= 1 ? 1 : Math.max(suelo, 1 / peor)) * factorDistancia(pasos));
   }
-  return { vial, rutas, carga, atascos };
+  let tapon: Analisis['tapon']; const puertas = new Set(fuentes);
+  for (const [i, n] of veces) if (!tapon || n > tapon.frena) tapon = { clave: g.claves[i], puerta: puertas.has(i), frena: n };
+  return { vial, rutas, carga, atascos, peor: peores, tapon };
 }
 export function analizar(...a: ArgsAnalisis): Analisis { const g = analizarPoco(...a); for (;;) { const r = g.next(); if (r.done) return r.value; } }
 /** v0.73: resumen del tráfico para el jugador: tramos atascados, edificios aislados o frenados y rendimiento medio. */

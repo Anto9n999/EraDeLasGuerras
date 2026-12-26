@@ -30,6 +30,16 @@ describe('caminos', () => {
     expect(a.atascos.size).toBeGreaterThan(0);
     expect(Math.min(...eds.map((e) => a.vial.get(e.id)!))).toBeLessThan(K.BONO_CONECTADO);
   });
+  it('H076: dice qué casilla frena, si es la puerta del castillo y cómo se arregla', () => {
+    const s = new Set<number>(); linea(s, 3, 30, 1); const eds = [ed('mina', 10, 2, 3), ed('mina', 14, 2, 3), ed('cantera', 18, 2, 3), ed('aserradero', 22, 2, 3)], a = K.analizar(s, castillo, eds, 1);
+    expect(a.tapon?.puerta).toBe(true); expect(a.atascos.has(a.tapon!.clave)).toBe(true); for (const e of eds) expect(a.peor!.has(e.id)).toBe(true);
+    expect(K.remedio(true, false, 1)).not.toContain('calzada'); expect(K.remedio(true, false, 2)).toContain('pon calzada ahí o abre otra entrada'); expect(K.remedio(true, true, 3)).not.toContain('calzada'); expect(K.analizar(s, castillo, [], 1).tapon).toBeUndefined();
+  });
+  it('H076: en las dos primeras eras el atasco se come la ventaja de la calle, no media producción; luego pesa cada vez más', () => {
+    const s = new Set<number>(); linea(s, 3, 60, 1); const eds = Array.from({ length: 12 }, (_, i) => ed('mina', 6 + i * 4, 2, 5)), peor = (era: number) => { const a = K.analizar(s, castillo, eds, era), c = eds[0]; return a.vial.get(c.id)!; };
+    expect(peor(1)).toBeGreaterThanOrEqual(1); expect(peor(2)).toBeGreaterThan(0.89); expect(peor(2)).toBeLessThan(K.BONO_CONECTADO); for (let e = 2; e <= 5; e++) expect(K.sueloAtasco(e)).toBeLessThan(K.sueloAtasco(e - 1)); expect(K.sueloAtasco(5)).toBe(0.45);
+    const a = K.analizar(s, castillo, eds, 3); for (const b of eds) b.vial = a.vial.get(b.id); expect(K.ciudadAtascada(a, eds)).toBe(true); expect(K.ciudadAtascada(K.analizar(s, castillo, eds.slice(0, 1), 5), eds.slice(0, 1))).toBe(false);
+  });
   it('un camino alternativo reparte el tráfico', () => {
     const s = new Set<number>();
     linea(s, 3, 30, 1);
