@@ -5585,7 +5585,7 @@ function moverCiudadanos(dt: number) {
   trabajoT += dt;
   if (trabajoT > 0.8 && estado.ciudad) {
     trabajoT = 0;
-    const b = E.buscarTrabajo(estado.eco, E.tasas(estado.eco, estado.ciudad));
+    const b = E.buscarTrabajo(estado.eco, E.tasas(estado.eco, estado.ciudad)) ?? E.pasarTrabajador(estado.eco, E.capacidad(estado.eco, estado.ciudad)); // v0.99.500: el almacén lleno cede gente
     if (b && visto(b.x, b.y)) JG.flotar(b.x + 1, b.y - 0.5, '👷 +1', '#d8ffc0');
   }
   recadoT += dt;

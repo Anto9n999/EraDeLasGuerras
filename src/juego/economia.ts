@@ -543,6 +543,21 @@ export function buscarTrabajo(e: Economia, t: Record<Recurso, number>): Edificio
   b.asig = (b.asig ?? 0) + 1;
   return b;
 }
+/** v0.99.500: ¿está lleno el almacén de lo que saca este edificio? (la comida no cuenta: siempre se está gastando) */
+export const sacaDeSobra = (e: Economia, b: Edificio, cap: number) => { const r = DEF[b.tipo].produce?.r; return !!r && r !== 'comida' && r !== 'oro' && b.tope === undefined && e.rec[r] >= cap * 0.98; };
+/** Los puestos que hacen falta de verdad: donde ya no cabe lo que sacan, basta con media plantilla. */
+export function puestosUtiles(e: Economia, cap: number) {
+  let n = 0; for (const b of e.edificios) if (activo(b) && b.colonia === undefined) n += sacaDeSobra(e, b, cap) ? Math.ceil(puestos(b) / 2) : puestos(b);
+  return n;
+}
+/** Sin nadie libre, uno de donde ya no cabe lo que sacan (sin bajar de media plantilla) pasa a donde falta gente. De uno en uno; no toca lo puesto a mano. */
+export function pasarTrabajador(e: Economia, cap: number): Edificio | null {
+  if (libres(e) > 0) return null;
+  const de = e.edificios.find((b) => activo(b) && b.colonia === undefined && sacaDeSobra(e, b, cap) && (b.asig ?? 0) > Math.ceil(puestos(b) / 2)); if (!de) return null;
+  const falta = (b: Edificio) => (b.asig ?? 0) / Math.max(1, puestos(b)), l = e.edificios.filter((b) => { const r = DEF[b.tipo].produce?.r; return b !== de && activo(b) && b.colonia === undefined && (b.asig ?? 0) < Math.min(puestos(b), b.tope ?? 99) && !(r && r !== 'oro' && e.rec[r] >= cap * 0.9); });
+  if (!l.length) return null;
+  const a = l.sort((x, y) => falta(x) - falta(y))[0]; de.asig!--; a.asig = (a.asig ?? 0) + 1; return a;
+}
 /** Edificios a los que se ha puesto a mano menos gente de la que admiten. */
 export const limitados = (e: Economia) => e.edificios.filter((b) => activo(b) && b.colonia === undefined && b.tope !== undefined && b.tope < puestos(b));
 /** Quita los límites puestos a mano y coloca a todos los que estén libres. */

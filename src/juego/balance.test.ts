@@ -58,3 +58,19 @@ describe('v0.98 balance de la ciudad', () => {
     expect(r.mal.join(' ')).toMatch(/trabajadores/);
   });
 });
+describe('v0.99.500: gente donde hace falta y piedra al principio', () => {
+  const con = () => { const e = E.nuevaEconomia(), c = ciudad(); e.edificios = [{ ...ed(1, 'cantera', 5, 5), asig: 5 }, { ...ed(2, 'cuartel', 9, 5), asig: 0 }]; return { e, c, cap: E.capacidad(e, c) }; };
+  it('con el almacén lleno, la cantera cede gente hasta media plantilla y ya no se piden sus puestos', () => {
+    const { e, c, cap } = con(); e.poblacion = 5; e.ninos = 0; e.rec.piedra = cap; const n = E.puestos(e.edificios[0]), m = Math.ceil(n / 2), t = E.puestos(e.edificios[1]); e.poblacion = n; e.edificios[0].asig = n; expect(E.puestosUtiles(e, cap)).toBe(m + t);
+    for (let i = 0; i < 9; i++) E.pasarTrabajador(e, cap); expect(e.edificios.map((b) => b.asig)).toEqual([m, n - m]); expect(c.nivel).toBe(1);
+  });
+  it('si no está lleno, o se puso a mano, no se mueve a nadie', () => {
+    const { e, cap } = con(); e.poblacion = 5; e.rec.piedra = cap / 2; expect(E.pasarTrabajador(e, cap)).toBeNull(); expect(E.puestosUtiles(e, cap)).toBe(E.trabajadoresNecesarios(e));
+    e.rec.piedra = cap; e.edificios[0].tope = 5; expect(E.pasarTrabajador(e, cap)).toBeNull();
+  });
+  it('avisa de la cantera mal puesta y, con lo que sobra, de comprar piedra', () => {
+    const { e, c } = con(); e.edificios[0].factor = 0.12; e.rec.piedra = 20; expect(BL.diagnostico(e, c).find((x) => x.id === 'piedra')!.texto).toContain('12 %');
+    e.edificios[0].factor = 1; e.edificios[0].asig = 1; e.edificios.push(ed(3, 'mercado', 1, 1)); e.rec.oro = 900; expect(BL.diagnostico(e, c).find((x) => x.id === 'piedra')!.consejo).toContain('Mercado');
+    e.rec.piedra = 150; expect(BL.diagnostico(e, c).find((x) => x.id === 'piedra')).toBeUndefined();
+  });
+});

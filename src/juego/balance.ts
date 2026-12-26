@@ -56,13 +56,13 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   }
   // 👷 trabajo: puestos frente a vecinos
   {
-    const puestos = E.trabajadoresNecesarios(e), manos = HOG.adultos(e), sobran = manos - puestos, parados = E.libres(e), lim = E.limitados(e), huecos = lim.reduce((s, b) => s + E.puestos(b) - (b.asig ?? 0), 0);
+    const puestos = E.puestosUtiles(e, E.capacidad(e, c)), manos = HOG.adultos(e), sobran = manos - puestos, parados = E.libres(e), lim = E.limitados(e), huecos = lim.reduce((s, b) => s + E.puestos(b) - (b.asig ?? 0), 0);
     if (parados >= 2 && huecos > 0) { // hay gente y hay puestos, pero se limitaron a mano: un solo aviso con la causa
       const nom = [...new Set(lim.map((b) => E.DEF[b.tipo].nombre.toLowerCase()))];
       out.push({ id: 'trabajo', icono: '👷', nivel: 'aviso', barra: 0.6, texto: `${parados} sin trabajo y ${huecos} ${huecos > 1 ? 'puestos cerrados' : 'puesto cerrado'}`, consejo: `Limitaste a mano los trabajadores de ${lim.length > 1 ? `${lim.length} edificios` : 'un edificio'} (${nom.slice(0, 3).join(', ')}${nom.length > 3 ? '…' : ''}). Quita los límites y se colocarán solos.`, sugiere: [], arregla: 'limites' });
     } else if (puestos > manos) {
       const ef = manos / puestos, sitio = viv - pob;
-      out.push({ id: 'trabajo', icono: '👷', nivel: ef < 0.7 ? 'mal' : 'aviso', barra: ef, texto: `${puestos - manos > 1 ? `Faltan ${puestos - manos} trabajadores` : 'Falta 1 trabajador'} (rinden al ${Math.round(ef * 100)} %)`,
+      out.push({ id: 'trabajo', icono: '👷', nivel: ef < (sitio >= 3 ? 0.5 : 0.7) ? 'mal' : 'aviso' /* v0.99.500: con casas libres la gente ya viene: no hay nada urgente que hacer */, barra: ef, texto: `${puestos - manos > 1 ? `Faltan ${puestos - manos} trabajadores` : 'Falta 1 trabajador'} (rinden al ${Math.round(ef * 100)} %)`,
         // v0.99.438: con camas libres pedía «más casas» mientras al lado decía que sobraba sitio
         consejo: sitio >= 3 ? 'Tienes más puestos que adultos. Hay casas libres y seguirá llegando gente: no abras más talleres todavía y, si algo te sobra, pasa a sus trabajadores a lo que falte (tócalo y usa − y +).'
           : 'Tienes más puestos que adultos: los edificios trabajan a medias. Construye casas (y comida para llenarlas) antes que más producción.', sugiere: sitio >= 3 ? [] : ['casa'] });
