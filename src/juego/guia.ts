@@ -2,12 +2,13 @@
 // v0.45 (regla del usuario: «nada sale de la nada»): la guía YA NO DA RECOMPENSAS; solo enseña.
 import { ef, LLEVA_MIASMA } from './arboles';
 import type { Economia, Ciudad, TipoEd } from './economia';
-import { activo } from './economia';
+import { activo, CASTILLO, ERAS } from './economia';
 
 export interface Contexto { ciudad: Ciudad | null; eco: Economia; soldados: number; hordasSuperadas: number; campamentos: number; capturas?: number; crias?: number; nivelRey?: number; navegado?: boolean; reliquias?: number; /** false = no hay ningún campamento al que ir andando */ hayCampamento?: boolean;
-  /** v0.99.494: tiene esposa o hijos */ respaldo?: boolean; /** jefes de mazmorra vencidos */ jefes?: number; clanes?: number; maravillas?: number; coronado?: boolean; victoria?: boolean }
+  /** v0.99.494: tiene esposa o hijos */ respaldo?: boolean; /** jefes de mazmorra vencidos */ jefes?: number; clanes?: number; maravillas?: number; coronado?: boolean; victoria?: boolean;
+  /** v0.99.501 (H070): vecinos que faltan para que se abra un edificio (0: abierto; Infinity: es de otra era) */ faltan?: (t: TipoEd) => number }
 export interface Paso { id: string; titulo: string; texto: string; hecho: (c: Contexto) => boolean }
-export interface EstadoGuia { paso: number; oculta: boolean; /** versión de la lista de pasos (el paso se guarda por su número) */ v?: number }
+export interface EstadoGuia { paso: number; oculta: boolean; /** H070: los de más adelante ya cumplidos o dejados, y el que se enseña si el que toca aún no se puede hacer */ fuera?: string[]; ve?: string; /** versión de la lista de pasos (el paso se guarda por su número) */ v?: number }
 
 const tiene = (c: Contexto, t: TipoEd, terminado = true) => c.eco.edificios.some((b) => b.tipo === t && (!terminado || activo(b)));
 
@@ -46,19 +47,51 @@ export const PASOS: Paso[] = [
   { id: 'rey_saurio', titulo: 'Vence al Rey Saurio', texto: 'Es la batalla final: tres fases contra todas sus tribus. Repara murallas, llena el cuartel y desafíale desde «El final», en el panel del Rey (Y).', hecho: (c) => !!c.victoria },
 ];
 
+/** v0.99.501 (H070): lo que abre la población o la era y cada objetivo necesita. Los que no están se pueden hacer siempre. `castillo`: el nivel al que hay que llegar, con lo que piden sus mejoras. */
+const PIDE: Record<string, { era?: number; ed?: TipoEd[]; castillo?: number; vecinos?: number }> = {
+  era2: { ed: ['plaza'], castillo: ERAS[1].castillo }, investigar: { ed: ['mercado', 'biblioteca'] }, boda: { vecinos: 25 }, castillo5: { era: 2, castillo: 5 }, cria: { ed: ['incubadora'] }, navegar: { ed: ['puerto'] },
+  era3: { era: 2, ed: ['biblioteca', ERAS[2].requiere!], castillo: ERAS[2].castillo }, mazmorra: { era: 3 }, clan1: { era: 3 }, era4: { era: 3, ed: ['biblioteca', ERAS[3].requiere!], castillo: ERAS[3].castillo },
+  mascara: { era: 4 }, llama: { era: 4 }, maravilla: { ed: ['fosil'] }, era5: { era: 4, ed: ['biblioteca', ERAS[4].requiere!], castillo: ERAS[4].castillo }, corona: { era: 5 }, rey_saurio: { era: 5 },
+};
+/** Los edificios que un objetivo necesita y aún no se han abierto, con los vecinos que faltan (el que más tarda, primero). */
+export function cerrados(id: string, c: Contexto): { ed: TipoEd; n: number }[] {
+  const p = PIDE[id]; if (!p || !c.faltan) return [];
+  const l = new Set(p.ed); for (let n = c.ciudad?.nivel ?? 1; n < (p.castillo ?? 0); n++) for (const t of CASTILLO[n].req?.ed ?? []) l.add(t);
+  return [...l].filter((t) => !tiene(c, t, false)).map((ed) => ({ ed, n: c.faltan!(ed) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+}
+/** 0: se puede ir haciendo; si no, los vecinos que faltan (Infinity: hace falta otra era). */
+export function espera(id: string, c: Contexto): number {
+  const p = PIDE[id]; if (!p) return 0; if (p.era && (c.eco.era ?? 1) < p.era) return Infinity;
+  return Math.max(0, p.vecinos ? p.vecinos - c.eco.poblacion : 0, ...cerrados(id, c).map((x) => x.n));
+}
+const I_LIBRE = PASOS.findIndex((p) => p.id === 'campamento');
+/** El objetivo que se enseña: el que toca o, si aún no se puede, el primero que sí (y si ninguno, el que antes se abre). Al abrirse, se vuelve a él. Los de fundar la ciudad van siempre en orden. */
+function elegir(g: EstadoGuia, c: Contexto): string | undefined {
+  if (terminada(g) || g.paso < I_LIBRE || !espera(PASOS[g.paso].id, c)) return undefined;
+  let mejor = g.paso, menos = espera(PASOS[g.paso].id, c);
+  for (let i = g.paso + 1; i < PASOS.length && menos > 0; i++) { const p = PASOS[i]; if (g.fuera?.includes(p.id) || p.hecho(c)) continue; const n = espera(p.id, c); if (n < menos) { mejor = i; menos = n; } }
+  return mejor === g.paso ? undefined : PASOS[mejor].id;
+}
+/** El número del objetivo que se enseña ahora. */
+export const actual = (g: EstadoGuia): number => { const i = g.ve ? PASOS.findIndex((p) => p.id === g.ve) : -1; return i > g.paso ? i : g.paso; };
+/** «Dejarlo»: el que se enseña, no el que espera. */
+export function dejar(g: EstadoGuia) { const i = actual(g); if (i === g.paso) g.paso++; else (g.fuera ??= []).push(PASOS[i].id); g.ve = undefined; }
+
 export const nuevaGuia = (): EstadoGuia => ({ paso: 0, oculta: false, v: VERSION_GUIA });
 /** Al cambiar el orden de PASOS, subir en uno. 2: metas hasta el final. 3: la Máscara antes de la Llama. */
 export const VERSION_GUIA = 3;
 /** La guía guardada. Las de antes tenían incubar, navegar y reliquia en los pasos 13 a 15: siguen desde el 13 y lo ya hecho se pasa solo. */
-export const cargarGuia = (d: Partial<EstadoGuia>): EstadoGuia => ({ paso: d.v === VERSION_GUIA ? d.paso ?? 0 : d.v === 2 ? (d.paso ?? 0) + ((d.paso ?? 0) > PASOS.findIndex((p) => p.id === 'mascara') ? 1 : 0) : Math.min(d.paso ?? 0, 13), oculta: !!d.oculta, v: VERSION_GUIA });
+export const cargarGuia = (d: Partial<EstadoGuia>): EstadoGuia => ({ paso: d.v === VERSION_GUIA ? d.paso ?? 0 : d.v === 2 ? (d.paso ?? 0) + ((d.paso ?? 0) > PASOS.findIndex((p) => p.id === 'mascara') ? 1 : 0) : Math.min(d.paso ?? 0, 13), oculta: !!d.oculta, ...(d.fuera?.length ? { fuera: d.fuera } : {}), ...(d.ve ? { ve: d.ve } : {}), v: VERSION_GUIA });
 export const terminada = (g: EstadoGuia) => g.paso >= PASOS.length;
 
 /** Los que se pueden dejar: a partir de aquí son salidas y aventuras, no lo básico de la ciudad. */
-export const sePuedeDejar = (g: EstadoGuia) => g.paso >= PASOS.findIndex((p) => p.id === 'campamento') && !terminada(g) && PASOS[g.paso].id !== 'mascara'; // E054: la Máscara es obligatoria
+export const sePuedeDejar = (g: EstadoGuia) => g.paso >= PASOS.findIndex((p) => p.id === 'campamento') && !terminada(g) && PASOS[actual(g)].id !== 'mascara'; // E054: la Máscara es obligatoria
 /** Avanza todos los pasos ya cumplidos. Devuelve los completados ahora (para avisar). */
 export function comprobar(g: EstadoGuia, c: Contexto): Paso[] {
   const hechos: Paso[] = [];
-  while (!terminada(g) && PASOS[g.paso].hecho(c)) hechos.push(PASOS[g.paso++]);
+  const v = actual(g); if (v > g.paso && PASOS[v].hecho(c)) { hechos.push(PASOS[v]); (g.fuera ??= []).push(PASOS[v].id); } // H070: cumplió el que se enseñaba mientras espera el otro
+  while (!terminada(g)) { const p = PASOS[g.paso]; if (g.fuera?.includes(p.id)) g.fuera = g.fuera.filter((x) => x !== p.id); else if (p.hecho(c)) hechos.push(p); else break; g.paso++; }
+  g.ve = elegir(g, c);
   return hechos;
 }
 

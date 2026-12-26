@@ -26,5 +26,10 @@ export function vecinosQueFaltan(s: Saber | undefined, paso: string, pob: number
   const id = 'ed:' + EDIFICIO_DE[paso], h = SAB.HITOS[SAB.HITO_DE[id]];
   return !s || !h || s.ap.includes(id) ? 0 : Math.max(0, h.pob - Math.floor(pob));
 }
+/** v0.99.501 (H070): vecinos que faltan para que se abra un edificio (Infinity: es de una era que aún no ha llegado). */
+export function vecinosPara(s: Saber | undefined, t: string, pob: number, era: number): number {
+  const id = 'ed:' + t, h = SAB.HITOS[SAB.HITO_DE[id]];
+  return !s || !h || s.ap.includes(id) ? 0 : h.era > era ? Infinity : Math.max(1, h.pob - Math.floor(pob));
+}
 /** v0.99.496 (H009e): lo que pide el objetivo ya se está levantando (y no hay otro terminado): no se pide «Levanta un…» otra vez. */
 export const enObras = (t: string, eds: { tipo: string; obra: number; nivel: number }[]) => { const l = eds.filter((b) => b.tipo === t); return l.length > 0 && l.every((b) => b.obra > 0 && b.nivel <= 1); };

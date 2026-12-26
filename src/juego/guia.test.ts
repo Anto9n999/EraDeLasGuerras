@@ -58,3 +58,26 @@ describe('la guía llega hasta el final (v0.99.494, H502)', () => {
     g = en(i + 3); G.comprobar(g, con({ era: 4 })); expect(g.paso).toBe(i + 3);
   });
 });
+
+describe('la guía no se queda en lo que aún no se puede hacer (v0.99.501, H070)', () => {
+  const i = (id: string) => G.PASOS.findIndex((p) => p.id === id), ve = (g: G.EstadoGuia) => G.PASOS[G.actual(g)].id, en = (id: string): G.EstadoGuia => ({ paso: i(id), oculta: false, v: G.VERSION_GUIA });
+  const c = (pob: number, era: number, nivel: number, abre = pob, over: Partial<G.Contexto> = {}) => { const eco = { ...E.nuevaEconomia(), poblacion: pob, era }, s = AS.nuevo(); AS.alcanzarHitos(s, abre, era); eco.saber = s; return ctx({ ciudad: { ...ciudad, nivel }, eco, respaldo: true, faltan: (t) => PD.vecinosPara(s, t, pob, era), ...over }); };
+  it('con 77 vecinos no pide incubar: enseña el castillo 6 y la Era del Vapor, y vuelve al huevo cuando se abre', () => {
+    const g = en('cria'); G.comprobar(g, c(77, 2, 5)); expect(ve(g)).toBe('era3'); expect(g.paso).toBe(i('cria'));
+    expect(G.cerrados('era3', c(77, 2, 5)).at(-1)).toEqual({ ed: 'muralla', n: 9 });
+    G.comprobar(g, c(110, 2, 5)); expect(ve(g)).toBe('era3'); expect(G.espera('era3', c(110, 2, 5))).toBe(0);
+    G.comprobar(g, c(132, 2, 5)); expect(ve(g)).toBe('cria');
+  });
+  it('cumplir o dejar el que se enseña no pierde el que espera, y no se repite', () => {
+    const g = en('cria'); G.comprobar(g, c(110, 2, 6)); expect(ve(g)).toBe('era3');
+    expect(G.comprobar(g, c(120, 3, 6)).map((p) => p.id)).toEqual(['era3']); expect(ve(g)).toBe('mazmorra'); expect(g.paso).toBe(i('cria'));
+    G.dejar(g); G.comprobar(g, c(120, 3, 6)); expect(ve(g)).toBe('clan1');
+    const h = G.cargarGuia(JSON.parse(JSON.stringify(g))); expect(ve(h)).toBe('clan1');
+    G.comprobar(h, c(180, 3, 6)); expect(ve(h)).toBe('cria');
+    expect(G.comprobar(h, c(180, 3, 6, 180, { crias: 1, navegado: true })).map((p) => p.id)).toEqual(['cria', 'navegar']); expect(ve(h)).toBe('clan1');
+  });
+  it('los de fundar la ciudad van siempre en orden y nunca se salta a otra era', () => {
+    for (const p of G.PASOS.slice(0, i('campamento'))) { const g = en(p.id); G.comprobar(g, c(6, 1, 1)); expect(G.actual(g), p.id).toBe(g.paso); }
+    for (const p of G.PASOS.slice(i('campamento'))) for (const era of [1, 2, 3, 4]) { const g = en(p.id), k = c(60 * era, era, era * 3); G.comprobar(g, k); if (G.actual(g) !== g.paso) expect(G.espera(ve(g), k), p.id + era).toBeLessThan(Infinity); }
+  });
+});

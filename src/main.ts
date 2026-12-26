@@ -8651,7 +8651,7 @@ function mirarHitos(dt: number) {
   hitoEspera -= dt; hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
   const eco = estado.eco, s = eco.saber; if (!s || !estado.ciudad) return;
   { // lo que piden el objetivo y el tutorial se puede hacer ya (pedidos.ts)
-    const nv = PDI.abrir(s, PDI.hayQueAbrir(G.PASOS[estado.guia.paso]?.id, estado.tutorial.saltado ? undefined : TU.NUCLEO[estado.tutorial.paso]?.id, eco.edificios.some((b) => b.tipo === 'cuartel' && b.obra <= 0)));
+    const nv = PDI.abrir(s, PDI.hayQueAbrir(G.PASOS[G.actual(estado.guia)]?.id, estado.tutorial.saltado ? undefined : TU.NUCLEO[estado.tutorial.paso]?.id, eco.edificios.some((b) => b.tipo === 'cuartel' && b.obra <= 0)));
     if (nv.length) { firmaMenu = ''; firmaPanel = ''; guardar(); }
   }
   const hechos = hitoEspera > 0 ? [] : SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco), 1); // de uno en uno: al entrar en una era con mucha gente no llegan todos de golpe
@@ -19209,10 +19209,11 @@ function ruinaGuia(): LY.Ruina | null {
   const R = 900, d = (q: LY.Ruina) => Math.hypot(q.x - c.x, q.y - c.y), l = LY.ruinasEn(c.x - R, c.y - R, c.x + R, c.y + R, M.tipoEn).filter((q) => (estado.mil.arrasados[q.clave] ?? 0) <= RLJ.ahora());
   ruinaG = { t: performance.now(), r: l.sort((a, b) => d(a) - d(b))[0] ?? null }; return ruinaG.r;
 }
-const tocaCampamento = () => !!estado.ciudad && G.PASOS[estado.guia.paso]?.id === 'campamento';
+const tocaCampamento = () => !!estado.ciudad && G.PASOS[G.actual(estado.guia)]?.id === 'campamento';
 function contextoGuia(): G.Contexto {
   return { ciudad: estado.ciudad, eco: estado.eco, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length, hordasSuperadas: estado.logros.hordas, campamentos: estado.logros.campamentos, capturas: estado.logros.capturas, crias: estado.logros.crias, nivelRey: H.nivelDe(estado.reino.xp), navegado: !!estado.logros.navegado || !!estado.mil.navegando, reliquias: estado.eco.reliquias?.length ?? 0,
-    respaldo: respaldoRey(), jefes: estado.mazmorras.jefes, clanes: estado.clanesCaidos.length, maravillas: fotoFinal().maravillas, coronado: !!estado.final.coronado, victoria: !!estado.final.victoria };
+    respaldo: respaldoRey(), jefes: estado.mazmorras.jefes, clanes: estado.clanesCaidos.length, maravillas: fotoFinal().maravillas, coronado: !!estado.final.coronado, victoria: !!estado.final.victoria,
+    faltan: (t) => PDI.vecinosPara(estado.eco.saber, t, estado.eco.poblacion, E.eraDe(estado.eco)) }; // H070
 }
 /** H502: la fortaleza que toca primero: la del clan más antiguo y, entre esas, la más cercana */
 const fortalezaGuia = () => { const c = estado.ciudad!; return fortalezas().filter((f) => !estado.clanesCaidos.includes(f.clan)).sort((a, b) => HO.CLANES[a.ci].era - HO.CLANES[b.ci].era || Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0]; };
@@ -19563,7 +19564,7 @@ function pidePueblo(): PDE.Tarjeta | null {
     pie: `<button class="mini primario" data-bal-ed="${ed}">Construir</button>` };
 }
 /** El edificio que pide el objetivo de ahora (si se ve). */
-function edObjetivo(): TipoEd | null { const g = estado.guia; return g.oculta || g.paso >= G.PASOS.length ? null : (PDI.EDIFICIO_DE[G.PASOS[g.paso].id] as TipoEd | undefined) ?? null; }
+function edObjetivo(): TipoEd | null { const g = estado.guia; return g.oculta || g.paso >= G.PASOS.length ? null : (PDI.EDIFICIO_DE[G.PASOS[G.actual(g)].id] as TipoEd | undefined) ?? null; }
 let petAbierta: string | null = null, balancePend = false;
 /** dónde estaba la cámara y cuándo se movió por última vez */
 let marcha = { x: 0, y: 0, s: 1, t: -1e9 };
@@ -19662,7 +19663,7 @@ const ICO_PASO: Record<string, string> = { mascara: 'mat_eter', fundar: 'bandera
 interface CosaAhora extends AH.Cosa { /** dibujo de la casilla */ ico: string; /** foto grande, si la tiene */ foto?: string; titulo: string; aviso?: string; reloj?: string; f?: number; nivel?: BL.Nivel; cuerpo: string; pie: string; lleva: boolean }
 function cosasAhora(): CosaAhora[] {
   const l: CosaAhora[] = [], g = estado.guia, imgUI = (n: string) => `<img src="${iconoUI(n) || IC.urlIcono(n) || IC.urlIcono('huella') || ''}" alt="">`, botonEd = (t: TipoEd) => `<button class="mini primario" data-bal-ed="${t}"><img src="${fotoEd(t)}" alt="">Construir ${E.DEF[t].nombre.toLowerCase()}</button>`;
-  const pide = !!estado.ciudad && !enTutorial() && !$('balance').hidden, obj = G.terminada(g) ? null : G.PASOS[g.paso], edObj = obj ? PDI.EDIFICIO_DE[obj.id] as TipoEd | undefined : undefined, pt = estado.peticiones.actual;
+  const pide = !!estado.ciudad && !enTutorial() && !$('balance').hidden, obj = G.terminada(g) ? null : G.PASOS[G.actual(g)], edObj = obj ? PDI.EDIFICIO_DE[obj.id] as TipoEd | undefined : undefined, pt = estado.peticiones.actual;
   if (pide) for (const d of diagUlt) if (d.nivel !== 'bien') {
     const s = sugerenciaPosible(d); if (d.nivel !== 'mal' && (pt?.diag === d.id || (s && (s === edObj || pt?.tipos.includes(s))))) continue; // lo que ya piden el objetivo o una petición no se repite
     l.push({ id: 'd:' + d.id, peso: AH.pesoDe(d), ico: d.icono, foto: s ? fotoEd(s) : undefined, titulo: d.texto, nivel: d.nivel, f: d.barra, cuerpo: `<p>${d.consejo}</p>`, pie: (s ? botonEd(s) : '') + (d.arregla === 'limites' ? '<button class="mini primario" data-bal-limites data-test="quitar-limites">Quitar los límites</button>' : ''), lleva: true });
@@ -19672,8 +19673,9 @@ function cosasAhora(): CosaAhora[] {
   if (pide) for (const t of peticiones()) if (t.id !== pideBoda?.id) l.push({ id: 't:' + t.id, peso: t.prisa ? AH.PESO.prisa : AH.PESO.peticion, ico: t.ico, titulo: t.nombre, reloj: t.reloj, f: t.f, nivel: t.prisa ? 'mal' : undefined, cuerpo: t.cuerpo, pie: t.pie, lleva: true });
   if (obj) {
     const faltan = PDI.vecinosQueFaltan(estado.eco.saber, obj.id, estado.eco.poblacion), camp = tocaCampamento() ? campamentoGuia() : null, fort = obj.id === 'clan1' && estado.ciudad ? fortalezaGuia() : undefined, noEra = /^era/.test(obj.id) && estado.ciudad ? E.motivoNoEra(estado.eco, estado.ciudad) : null, ico = edObj ? `<img src="${fotoEd(edObj)}" alt="">` : imgUI(ICO_PASO[obj.id] ?? 'bandera');
-    l.push({ id: 'obj', peso: pideBoda?.prisa ? AH.PESO.prisa : AH.PESO.objetivo, ico, foto: edObj ? fotoEd(edObj) : undefined, titulo: obj.titulo, aviso: `Objetivo ${g.paso + 1} de ${G.PASOS.length}`, lleva: !!estado.ciudad,
-      cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${noEra ? `<small>${noEra} </small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${faltan ? `<small>${E.DEF[edObj!].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${/^(ofrenda|era2|castillo5)$/.test(obj.id) && estado.ciudad ? vetasHtml(estado.ciudad) : ''}${obj.id === 'reliquia' && ruinaGuia() ? `<p>La ruina más cercana: ${rumboA(ruinaGuia()!.x, ruinaGuia()!.y)}.${verSitio(ruinaGuia()!.x, ruinaGuia()!.y, NB.descubierta(niebla, ruinaGuia()!.x, ruinaGuia()!.y))}</p>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
+    const cierra = (faltan ? { ed: edObj!, n: faltan } : G.cerrados(obj.id, contextoGuia()).filter((x) => x.n < Infinity).at(-1)); // H070: lo primero que se va a abrir
+    l.push({ id: 'obj', peso: pideBoda?.prisa ? AH.PESO.prisa : AH.PESO.objetivo, ico, foto: edObj ? fotoEd(edObj) : undefined, titulo: obj.titulo, aviso: `Objetivo ${G.actual(g) + 1} de ${G.PASOS.length}`, lleva: !!estado.ciudad,
+      cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${noEra ? `<small>${noEra} </small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${cierra ? `<small>${E.DEF[cierra.ed].nombre}: se abre con ${cierra.n} vecino${cierra.n > 1 ? 's' : ''} más.</small>` : ''}${/^(ofrenda|era2|castillo5)$/.test(obj.id) && estado.ciudad ? vetasHtml(estado.ciudad) : ''}${obj.id === 'reliquia' && ruinaGuia() ? `<p>La ruina más cercana: ${rumboA(ruinaGuia()!.x, ruinaGuia()!.y)}.${verSitio(ruinaGuia()!.x, ruinaGuia()!.y, NB.descubierta(niebla, ruinaGuia()!.x, ruinaGuia()!.y))}</p>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
       pie: (pideBoda?.pie ?? '') + (edObj && estado.ciudad && !faltan && !estado.eco.edificios.some((b) => b.tipo === edObj) && !E.motivoNoEdificio(estado.eco, edObj, estado.ciudad.nivel) ? botonEd(edObj) : '') + (obj.id === 'mascara' ? '<button class="mini primario" data-guia="mascara">Ver la Máscara</button>' : '') + (G.sePuedeDejar(g) ? '<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button>' : '') });
   }
   { const q = l.find((x) => x.id === 'obj'); if (q && edObj && obj && PDI.enObras(edObj, estado.eco.edificios)) { q.titulo = `${E.DEF[edObj].nombre}: en obras`; q.cuerpo = '<p>Ya lo están levantando. Cuando esté, sale lo siguiente.</p>'; } } // v0.99.496 (H009e)
@@ -19731,7 +19733,7 @@ function irAhora(id: string) {
   if (id === 't:rebelion') { const u = estado.mil.unidades.find((q) => q.rebelde); if (u) { mira(u.x, u.y); return; } }
   if (id === 't:madera') { al(estado.eco.edificios.find((b) => b.tipo === 'aserradero')?.id); return; }
   if (id !== 'obj') { mira(c.x, c.y); return; } // lo que se contesta en la propia tarjeta: solo se enseña el castillo
-  const paso = G.PASOS[estado.guia.paso]?.id; if (!paso) return;
+  const paso = G.PASOS[G.actual(estado.guia)]?.id; if (!paso) return;
   if (paso === 'campamento') { const k = campamentoGuia(); if (k) { revelar(k.x, k.y, 12); mira(k.x, k.y); } return; }
   const q = AH.LUGAR_OBJETIVO[paso]; if (q === 'rey') { mira(estado.rey.x, estado.rey.y); return; }
   const b = q === 'castillo' ? undefined : estado.eco.edificios.find((x) => x.tipo === q);
@@ -19760,10 +19762,10 @@ $('guia').addEventListener('click', (e) => {
   if (ver) { ahoraSel = { id: ver.dataset.ahoraVer!, habia: cosasAhora().map((c) => c.id) }; A.sonar('clic', 0.5); firmaGuia = ''; pintarGuia(); return; }
   const b = t.closest<HTMLElement>('[data-guia]');
   if (!b) { clicBalance(e); firmaGuia = ''; return; }
-  if (b.dataset.guia === 'leer') { const id = G.PASOS[estado.guia.paso].id; guiaLeida = guiaLeida === id ? '' : id; firmaGuia = ''; pintarGuia(); return; }
+  if (b.dataset.guia === 'leer') { const id = G.PASOS[G.actual(estado.guia)].id; guiaLeida = guiaLeida === id ? '' : id; firmaGuia = ''; pintarGuia(); return; }
   if (b.dataset.guia === 'diario') { abrirDiario(); return; } if (b.dataset.guia === 'guerras') { aptRey = 'guerras'; abrirRey(); return; } // H032
   if (b.dataset.guia === 'mascara') { abrirSaber('arb:po_mascara'); return; } // E054
-  if (b.dataset.guia === 'dejar') { estado.guia.paso++; firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
+  if (b.dataset.guia === 'dejar') { G.dejar(estado.guia); firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
   if (pantallaChica()) ahoraAbierta = b.dataset.guia === 'mostrar'; else estado.guia.oculta = b.dataset.guia === 'ocultar';
   firmaGuia = '';
   pintarGuia();
@@ -20842,7 +20844,7 @@ IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticono
   entrenarYa: (t: TipoU, n: number) => { const cu = estado.eco.edificios.find((b) => b.tipo === 'cuartel'); for (let i = 0; i < n; i++) estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', x: (cu?.x ?? estado.rey.x) + i % 4, y: (cu?.y ?? estado.rey.y) + 3, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 }); },
   creador: () => crearPersonaje(), listo: () => !CRG.cargando() && (!enInicio || !document.getElementById('inicio-menu')?.hidden),
   jugar: () => { jugar(); return !enInicio; },
-  guia: () => ({ ...estado.guia, titulo: G.PASOS[estado.guia.paso]?.titulo ?? null, logros: estado.logros }),
+  guia: () => ({ ...estado.guia, titulo: G.PASOS[G.actual(estado.guia)]?.titulo ?? null, logros: estado.logros }),
   audio: () => ({ activo: A.audioActivo(), ...A.opciones }),
   B,
   establo: () => estado.establo,
