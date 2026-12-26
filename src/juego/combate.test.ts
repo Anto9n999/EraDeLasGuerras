@@ -80,6 +80,16 @@ describe('combate', () => {
     expect(s.some((x) => x.tipo === 'saqueo')).toBe(true);
   });
 
+  it('H018: con el Rey lejos la horda llega igual; con tregua, su reloj se para y sigue por donde iba', () => {
+    const c = C.nuevoCombate(), ciudad = { x: 5000, y: 5000, radio: 14, nivel: 1 }, lejos = { rey: { x: 0, y: 0 }, ciudad }; c.horda.proxima = 200;
+    C.actualizarCombate(c, env({ ...lejos, tregua: true }), 1); expect(c.horda.proxima).toBe(200); C.actualizarCombate(c, env(lejos), 1); expect(c.horda.proxima).toBe(199);
+    c.horda.proxima = 0.05; expect(correr(c, env(lejos), 5).some((x) => x.tipo === 'horda')).toBe(true);
+  });
+  it('H018: la ciudad se defiende sola: con el Rey lejos, torres y guarnición acaban con la horda', () => {
+    const c = C.nuevoCombate(), ciudad = { x: 5000, y: 5000, radio: 14, nivel: 1 }; c.orden = 'defender'; c.horda.proxima = 0.05; for (let i = 0; i < 8; i++) poner(c, 'espadachin', 'rey', 5000 + i * .5, 5004);
+    const torres = [0, 1, 2, 3].map((i) => ({ x: 5000 + Math.cos(i * 1.57) * 6, y: 5000 + Math.sin(i * 1.57) * 6, nivel: 2 })), s = correr(c, env({ rey: { x: 0, y: 0 }, ciudad, torres }), 90);
+    expect(s.some((x) => x.tipo === 'horda')).toBe(true); expect(c.unidades.some((u) => u.horda && u.vida > 0)).toBe(false);
+  });
   it('las torres frenan a la horda', () => {
     // v0.99.10: es azar: se mira la media de varias hordas (v0.99.65: 12 en vez de 5, que alguna vez rozaba el límite)
     let saqueos = 0;

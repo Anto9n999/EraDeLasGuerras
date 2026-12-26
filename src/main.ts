@@ -201,6 +201,7 @@ import * as PS from './juego/pesca'; // v0.99.358: pesca del Rey
 import * as RNM from './juego/renombre'; // v0.99.355: fama por comarca
 import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
+import * as TRG from './juego/tregua';
 import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
 import * as NC from './juego/nocturnos';
@@ -7928,7 +7929,7 @@ function pintarInterfaz() {
   UIC.pintar({
     ciudad: !!c, rey, nombre: c ? esc(c.nombre) : '', sub: c ? `Nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}` : '', escudo: iconoCorona, recursos,
     fecha: `${CL.NOMBRE_ESTACION[CL.estacionDe(ahora)]} · ${CL.NOMBRE_TIEMPO[tiempoRey]}`, hora: dirHora, tiempo: tiempoLibre() ? velTiempo : undefined, fechaAyuda: `${$('i-terreno').textContent} ${$('i-altura').textContent}`,
-    horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: ho.className, ayuda: ho.title, lado: estado.mil.horda.prep?.avisado && !ho.classList.contains('ataque') ? IAC.NOMBRE_LADO[estado.mil.horda.prep.lado] : undefined } : null, red: { clase: $('red').className, ayuda: $('red').title },
+    horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : treguaAhora.congela ? `Tregua ${textoTregua()}` : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: ho.className, ayuda: treguaAhora.congela ? `Tregua de historia: las hordas esperan mientras el Rey está lejos por la historia. Quedan ${textoTregua()} en este capítulo.` : ho.title, lado: estado.mil.horda.prep?.avisado && !ho.classList.contains('ataque') ? IAC.NOMBRE_LADO[estado.mil.horda.prep.lado] : undefined } : null, red: { clase: $('red').className, ayuda: $('red').title },
     calles: c && !$('b-caminos').hidden ? { ico: iconoCaminoUrl ??= iconoCamino(), activo: pintandoCamino && !['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) } : null, aps, ap: tiraAb ? menuAp : null, grupos,
     elegir: c ? null : botonCi('b-elegir'), vista: vb, saber: botonCi('b-arbol', 'Saber'),
   });
@@ -13914,7 +13915,7 @@ function actualizarCombate(dt: number) {
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
-    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, intocable: leyendo(), golpeAlRey, entreHordas: DIFI().entreHordas, aliento: alientoRey, solo: !respaldoRey(), reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
+    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, intocable: leyendo(), golpeAlRey, tregua: treguaAhora.congela, entreHordas: DIFI().entreHordas, aliento: alientoRey, solo: !respaldoRey(), reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
@@ -15428,7 +15429,7 @@ function pintarHorda(t: number, atacando: boolean) {
   if (!atacando && t > hordaIni) hordaIni = t;
   const prep = estado.mil.horda.prep, lado = !atacando && prep?.avisado ? IAC.NOMBRE_LADO[prep.lado] : ''; // H503
   const pct = atacando ? 100 : Math.max(0, Math.min(100, 100 - (t / Math.max(1, hordaIni)) * 100));
-  ponerHTML(h, `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : lado ? `Por el ${lado}` : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
+  ponerHTML(h, `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : lado ? `Por el ${lado}` : treguaAhora.congela ? 'Tregua de historia' : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : treguaAhora.congela ? textoTregua() : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
     + `<div class="hd-barra"><i style="width:${pct}%"></i></div>`
     + (hordaAbierta ? `<div class="hd-mas">${aqui ? `<div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div>` : ''}<div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : ''));
   void colDef;
@@ -15710,8 +15711,16 @@ function costaPropia() {
   for (let y = Math.floor(c.y - c.radio); y <= c.y + c.radio && !costaVal; y++) for (let x = Math.floor(c.x - c.radio); x <= c.x + c.radio; x++) if (Math.hypot(x - c.x, y - c.y) <= c.radio - 1 && MAR.orillaPuerto(x, y, M.tipoEn)) { costaVal = true; break; }
   return costaVal;
 }
-/** v0.99.495 (H018): el Rey, vivo, en su ciudad o a sus puertas */
-const reyEnCasa = () => { const c = estado.ciudad, r = estado.rey; return !!c && estado.mil.rey.muerto <= 0 && !enCueva && !MZV.dentro() && Math.hypot(r.x - c.x, r.y - c.y) < c.radio + 25; };
+/** v0.99.495 (H018): tregua de historia: un solo estado para las hordas y para el asalto de historia */
+let treguaAhora: TRG.Estado = TRG.NADA;
+function tickTregua(dt: number) {
+  const k = estado.emerg.his, ci = estado.ciudad, r = estado.rey; if (!ci) { treguaAhora = TRG.NADA; return; }
+  const t = (k.tregua ??= TRG.nueva()), fl = k.activa ? lugarFlecha() : null, antes = treguaAhora;
+  treguaAhora = TRG.tick(t, { hechos: HIS.capsHechos(k), capituloLejos: HIS.capituloLejos(k, !!fl && Math.hypot(fl.x - ci.x, fl.y - ci.y) > ci.radio + TRG.SALE), asaltoEspera: HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: Math.hypot(r.x - ci.x, r.y - ci.y), radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
+  if (treguaAhora.aviso) avisar(treguaAhora.aviso, TRG.queda(t) <= TRG.AVISO_FIN ? 'mal' : 'bien');
+  else if (treguaAhora.quieto && !antes.quieto) avisar('El Rey lleva un rato quieto: la tregua se para hasta que se mueva.', 'mal');
+}
+const textoTregua = () => HIS.reloj(TRG.queda(estado.emerg.his.tregua ?? TRG.nueva()));
 function ctxHistoria(): HIS.Ctx {
   const eco = estado.eco;
   return {
@@ -15723,7 +15732,7 @@ function ctxHistoria(): HIS.Ctx {
     tropasEn: (i, d) => { const l = lugarHistoria(i, d); return estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && Math.hypot(u.x - l.x, u.y - l.y) < HIS_RADIO).length; },
     reySoloEn: (i, d) => { const l = lugarHistoria(i, d); return estado.mil.rey.muerto <= 0 && Math.hypot(estado.rey.x - l.pueblo.x, estado.rey.y - l.pueblo.y) < HIS_RADIO + 8 && reySinEscolta(); },
     victorias: (i) => (esReinoH(i) ? estado.reinos.victorias[i.slice(6) as RN.IdReino] ?? 0 : 0), capitalReino: (i) => esReinoH(i) && estado.reinos.capitales.includes(i.slice(6) as RN.IdReino),
-    sinCosta: !costaPropia(), reyEnCasa: reyEnCasa(),
+    sinCosta: !costaPropia(), tregua: treguaAhora.derecho,
     plazas: (i) => (esReinoH(i) ? 0 : IM.poblados_en_influencia(estado.influencia, i)), sometido: (i) => !esReinoH(i) && IM.sometido(estado.influencia, i), capitales: estado.reinos.capitales.length,
   };
 }
@@ -15802,7 +15811,7 @@ function lugarFlecha(): { x: number; y: number; nombre: string } | null {
     case 'entregar': { const al = almacenActivo(); return al ? { x: al.q.x, y: al.q.y, nombre: `📦 Almacén de ${al.nombre} (o manda el convoy desde Imperios)` } : null; }
     case 'rel': { const te = temploActivo(); return te ? { x: te.q.x, y: te.q.y, nombre: `🛕 Templo de ${te.nombre}: haz una ofrenda` } : null; }
     case 'operacion': return ci && p.op === undefined ? { x: ci.x, y: ci.y, nombre: '🕵 Sala del consejo de tu castillo' } : null;
-    case 'asalto': return ci ? { x: ci.x, y: ci.y, nombre: reyEnCasa() || asaltoHis ? `🛡 Defiende ${ci.nombre}` : `🛡 Vuelve a ${ci.nombre}` } : null;
+    case 'asalto': return ci ? { x: ci.x, y: ci.y, nombre: asaltoHis ? `🛡 Atacan ${ci.nombre}` : p.espera ? `🛡 ${ci.nombre}: tregua hasta que vuelvas` : `🛡 ${ci.nombre}: asalto en ${HIS.reloj(Math.max(0, HIS.AVISO_ASALTO - p.t))}` } : null;
     case 'visita': case 'capitalReino': case 'sometido': { const l = capital(h.imperio); return { ...l, nombre: `${o.t === 'visita' ? '👑' : '⚔'} ${l.nombre}` }; }
     case 'victorias': case 'plazas': { const l = capital(h.imperio); return { ...l, nombre: `⚔ Tierras de ${nombreImpH(h.imperio)}` }; }
     case 'pacto': { const l = capital(o.con ?? h.imperio); return { ...l, nombre: `🤝 ${l.nombre}: en persona, los tratados salen más baratos` }; }
@@ -16187,7 +16196,7 @@ let asaltoHis = false;
 function tickAsaltoHistoria() {
   const k = estado.emerg.his; if (ATQ.cargado.v) return; // recién cargado: aún no se ha recogido el ataque en marcha (E106)
   if (!asaltoHis) HIS.asaltoPerdido(k); // las tropas del asalto ya no están: vuelve a venir
-  const a = HIS.asaltoPendiente(k, reyEnCasa()), ci = estado.ciudad;
+  const a = HIS.asaltoPendiente(k), ci = estado.ciudad;
   if (!a || !ci || hordaActiva || estado.final.asedio) return;
   const era = E.eraDe(estado.eco), m = a.mult * (1 + 0.3 * (era - 1)), l = lugarHistoria(a.imperio, 'capital'), ang = Math.atan2(l.y - ci.y, l.x - ci.x);
   let sx = ci.x, sy = ci.y + ci.radio + 16;
@@ -16364,9 +16373,10 @@ function panelHistorias() {
       ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.${cap.obj.t === 'batalla' ? (tiendaCercaRey() ? ' <button class="mini primario" data-his="tienda">⛺ Entrar en tu tienda</button>' : ` ⛺ Junto al campamento enemigo está tu tienda de campaña: entra (E) y planea el ataque con tus capitanes (cada pista, −5 % de fuerza enemiga, hasta −15 %).${HIS.planBatalla(k) ? ` Plan hecho: <b>−${Math.round(HIS.planBatalla(k) * 100)} %</b>.` : ''}`) : ''}</div>`
       : cap.obj.t === 'entregar' ? (almacenActivo() ? `<div class="nota">📦 También puedes llevarlo en persona: ve con el Rey ${almacenActivo()!.q.t === 'puerto' ? 'al puerto' : 'al mercado'} de ${esc(almacenActivo()!.nombre)} y entra en el almacén (E): relación +${EL.REL_ENTREGA} y hasta +3 más.${almacenCercaRey() ? ' <button class="mini" data-his="almacen">📦 Entrar en el almacén</button>' : ''}</div>` : '')
       : cap.obj.t === 'rel' ? (temploActivo() ? `<div class="nota">🕯 Una ofrenda en el templo de ${esc(temploActivo()!.nombre)} ayuda: relación +${HIS.OFRENDA_REL} y hasta +3 más (una vez por capítulo). Ve con el Rey y entra (E).${temploCercaRey() ? ' <button class="mini" data-his="templo">🕯 Entrar en el templo</button>' : ''}</div>` : HIS.puedeOfrenda(k) ? '' : '<div class="nota">🕯 Ya hiciste la ofrenda de este capítulo.</div>') : '';
-    const aviso = (cap.obj.t === 'batalla' || cap.obj.t === 'asalto') ? `<div class="nota" style="color:var(--mal)">💀 Si te saquean la ciudad o cae el Rey en este capítulo, la historia empieza de nuevo desde el capítulo 1${HIS.reinicios(p) ? ` (derrotas: ${HIS.reinicios(p)})` : ''}.</div>`
+    const aviso = cap.obj.t === 'asalto' ? `<div class="nota">Atacan esté donde esté el Rey, salvo si vuelve de un capítulo lejano: entonces esperan a que llegue, mientras dure la tregua. La ciudad se defiende con sus torres, sus murallas y la tropa que dejaste. Si la saquean, se repite solo este capítulo.</div>` : cap.obj.t === 'batalla' ? `<div class="nota" style="color:var(--mal)">💀 Si te saquean la ciudad o cae el Rey en este capítulo, la historia empieza de nuevo desde el capítulo 1${HIS.reinicios(p) ? ` (derrotas: ${HIS.reinicios(p)})` : ''}.</div>`
       : c.rel(act.imperio) < -20 ? '<div class="nota" style="color:var(--mal)">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
-    cuerpo = `<div class="carta"><div class="gente-fila"><span class="cas-h cara g">${retratoDama(act.id, 128)}</span><div><b>${esc(act.titulo)}</b> <small>${HIS.NOMBRE_DINAMICA[act.dinamica]}</small>${PMN.barra(p.cap / act.caps.length, 'oro', `Capítulo ${p.cap + 1} de ${act.caps.length}`)}<p>${esc(cap.titulo)}</p></div></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${aviso}${diarioHistoria(act.id, p)}</div>`;
+    const guar = HIS.lejos(cap.obj) ? `<div class="nota" data-test="deja-guarnicion"><b>${HIS.DEJA_GUARNICION}</b></div>` : '';
+    cuerpo = `<div class="carta"><div class="gente-fila"><span class="cas-h cara g">${retratoDama(act.id, 128)}</span><div><b>${esc(act.titulo)}</b> <small>${HIS.NOMBRE_DINAMICA[act.dinamica]}</small>${PMN.barra(p.cap / act.caps.length, 'oro', `Capítulo ${p.cap + 1} de ${act.caps.length}`)}<p>${esc(cap.titulo)}</p></div></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${guar}${aviso}${diarioHistoria(act.id, p)}</div>`;
   }
   const lista = conResto('historias', HIS.IDS.map((id): [boolean, string] => {
     const h = HIS.HISTORIAS[id], p = k.prog[id], imp = { nombre: nombreImpH(h.imperio) };
@@ -20882,7 +20892,7 @@ function vidaSocial(dt: number) {
     { // v0.99.116: modos historia y esposas del Rey
       if (estado.ciudad && !enInicio) {
         const k = estado.emerg.his;
-        aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
+        tickTregua(paso); aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
         tickAsaltoHistoria(); // v0.99.119
         tickRival(paso); tickEscenas(); // v0.99.369
         { // v0.99.122: esposas de la corte

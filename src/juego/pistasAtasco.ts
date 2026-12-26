@@ -34,7 +34,7 @@ const PISTAS: Record<Obj['t'], string> = {
   capitales: 'Conquista capitales de reino con tu ejército.',
   guarnicion: 'Lleva tropas y déjalas junto a su ciudad (círculo del suelo): hace falta llenarlo al 100 %.',
   operacion: 'Paga la operación y pulsa «▶ Lanzar». Si fallas, construye más edificios de espionaje y entra en la sala del consejo para subir la probabilidad.',
-  asalto: 'Vuelve a tu ciudad con el ejército: no atacarán hasta que el Rey llegue. Refuerza muralla, torres y soldados dentro. Si te saquean, la historia empieza de nuevo.',
+  asalto: 'Atacarán tu ciudad, esté o no el Rey: refuerza muralla, torres y soldados dentro. Si te saquean, se repite este capítulo.',
   capital: 'Lleva al Rey a la capital del reino.',
 } as Record<Obj['t'], string>;
 export function pistaAtasco(id: IdHist, cap: number): string | null {
