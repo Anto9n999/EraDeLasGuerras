@@ -19178,12 +19178,14 @@ function tickAsedioFinal(dt: number) {
   const fi = estado.final, habia = !!fi.asedio;
   pasoAsedioFinal(dt); if (habia && !fi.asedio) PB.trasAsedio(estado.pueblo, estado.eco.poblacion); // H031
 }
+let vidaSaurio = 1; // parte de vida que le quedaba al Rey Saurio en el último paso
 function pasoAsedioFinal(dt: number) {
   const fi = estado.final;
   if (fi.asedio) estado.mil.horda.proxima = Math.max(estado.mil.horda.proxima, C.AVISO_LADO + 30); // sin hordas normales durante el asedio
   if (!reySaurio) reySaurio = estado.mil.unidades.find((u) => u.reySaurio) ?? null; // tras cargar la partida
+  if (reySaurio && reySaurio.vida > 0 && !reySaurio.fuera) vidaSaurio = reySaurio.vida / C.vidaMax(reySaurio);
   if (reySaurio && !estado.mil.unidades.includes(reySaurio)) {
-    const llego = !!reySaurio.fuera, vidaJefe = reySaurio.vida / C.vidaMax(reySaurio); reySaurio = null;
+    const llego = !!reySaurio.fuera, vidaJefe = vidaSaurio; reySaurio = null; // la última vista: al salir, su vida ya está a cero y el cuadro decía «llegó con el 1 %»
     if (llego && fi.asedio) {
       FN.fracasar(fi, vidaJefe, tropasAsedio()); A.sonar('derrota');
       for (const u of estado.mil.unidades) if (u.asedioFinal) { u.vida = 0; u.fuera = true; }
@@ -19244,7 +19246,8 @@ function mostrarVictoria() {
   ];
   const d = document.createElement('div'); d.id = 'dlg-victoria'; d.dataset.test = 'victoria';
   d.className = 'dlg victoria cine';
-  d.innerHTML = `<div class="cine-esc">${htmlEscena('esc_victoria')}</div><div class="cine-txt"><div class="vic-cab"><img src="${retratoRey({ ...estado.reino.aspecto }).toDataURL()}" alt=""><h2>¡Victoria!<small>${esc(H.nombreRey(estado.reino.linaje))}, Emperador</small></h2></div>
+  const cara = retratoRey({ ...estado.reino.aspecto }).toDataURL();
+  d.innerHTML = `<div class="cine-esc">${htmlEscena('esc_victoria')}<img class="vic-ret" src="${cara}" alt=""></div><div class="cine-txt"><div class="vic-cab"><img src="${cara}" alt=""><h2>¡Victoria!<small>${esc(H.nombreRey(estado.reino.linaje))}, Emperador</small></h2></div>
     <p>El Rey Saurio ha caído ante los muros de <b>${esc(estado.ciudad?.nombre ?? 'tu reino')}</b>. La guerra ha terminado: quedan clanes sueltos, sin rey que los una.</p>
     <div class="vic-dat">${datos.map(([k, v]) => `<div><b>${v}</b>${k.replace(/^\S+ /, '')}</div>`).join('')}</div>
     <p><b>${CNC.finalDe(estado.conciencia.valor).titulo}.</b> ${CNC.finalDe(estado.conciencia.valor).texto}</p>
@@ -20380,7 +20383,7 @@ function pintarAccion() {
   $('b-grito').classList.toggle('espera', estado.reino.gritoCd > 0);
   if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); }
   { // v0.99.496 (H028): peleando, el botón no se come el clic (queda la E); en táctil solo salen capturar y refugiarse
-    const pelea = estado.modo === 'rey' && enPeligro(), captura = t.startsWith('Capturar'), lucha = captura || t.startsWith('Refugiarte') || t.includes('Defender');
+    const pelea = estado.modo === 'rey' && enPeligro(), captura = t.startsWith('Capturar'), lucha = captura || t.startsWith('Te falta la Máscara') || t.startsWith('Refugiarte') || t.includes('Defender');
     btn.hidden = !t || (pelea && TACTIL && !lucha); btn.classList.toggle('sin-clic', pelea && !TACTIL && !captura);
   }
   // primera vez cerca de un nido: explicar la domesticación
