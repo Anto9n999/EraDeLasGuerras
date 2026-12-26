@@ -9700,7 +9700,7 @@ const tiempoLibre = () => MODO_JUEGO.modo === 'solo';
 /** con el Rey a pie no se acelera: sería imposible llevarlo */
 const cines = document.getElementsByClassName('cine') as HTMLCollectionOf<HTMLElement>;
 /** v0.99.493: una escena a pantalla completa tapa el juego: mientras se lee, el mundo espera (antes te podían matar al Rey sin verlo) */
-const enEscena = () => { for (let i = 0; i < cines.length; i++) if (!cines[i].hidden) return true; return false; };
+const enEscena = () => { if (document.getElementById('carta-vuelta')) return true; /* v0.99.499 (H055): la carta de vuelta también */ for (let i = 0; i < cines.length; i++) if (!cines[i].hidden) return true; return false; };
 /** v0.99.494 (H016): en línea el mundo no se para, así que mientras algo tapa la pantalla (una escena o un cofre abriéndose) el Rey ni pierde vida ni se mueve ni pega */
 const leyendo = () => !enInicio && (abriendoCofre || enEscena());
 const resguardo: SV.Resguardo = { vida: null, casco: null };
