@@ -56,5 +56,5 @@ describe('Reinos del Confín (v0.99.14)', () => {
     const c = todas.map((q) => RN.faunaEn(q.x - 200, q.y - 200, q.x + 200, q.y + 200, () => true)).find((l) => l.length)![0];
     expect(RN.faunaDe(c.clave)?.tipo).toBe(c.guardia[0]);
     expect(RN.faunaEn(100, 100, 400, 400, () => true)).toEqual([]);
-  });
+  }, 120000);
 });

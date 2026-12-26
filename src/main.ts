@@ -19233,7 +19233,8 @@ function mostrarVictoria() {
   ];
   const d = document.createElement('div'); d.id = 'dlg-victoria'; d.dataset.test = 'victoria';
   d.className = 'dlg victoria cine';
-  d.innerHTML = `<div class="cine-esc">${htmlEscena('esc_victoria')}</div><div class="cine-txt"><div class="vic-cab"><img src="${retratoRey({ ...estado.reino.aspecto }).toDataURL()}" alt=""><h2>¡Victoria!<small>${esc(H.nombreRey(estado.reino.linaje))}, Emperador</small></h2></div>
+  const cara = retratoRey({ ...estado.reino.aspecto }).toDataURL();
+  d.innerHTML = `<div class="cine-esc">${htmlEscena('esc_victoria')}<img class="vic-ret" src="${cara}" alt=""></div><div class="cine-txt"><div class="vic-cab"><img src="${cara}" alt=""><h2>¡Victoria!<small>${esc(H.nombreRey(estado.reino.linaje))}, Emperador</small></h2></div>
     <p>El Rey Saurio ha caído ante los muros de <b>${esc(estado.ciudad?.nombre ?? 'tu reino')}</b>. La guerra ha terminado: quedan clanes sueltos, sin rey que los una.</p>
     <div class="vic-dat">${datos.map(([k, v]) => `<div><b>${v}</b>${k.replace(/^\S+ /, '')}</div>`).join('')}</div>
     <p><b>${CNC.finalDe(estado.conciencia.valor).titulo}.</b> ${CNC.finalDe(estado.conciencia.valor).texto}</p>
@@ -20369,7 +20370,7 @@ function pintarAccion() {
   $('b-grito').classList.toggle('espera', estado.reino.gritoCd > 0);
   if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); }
   { // v0.99.496 (H028): peleando, el botón no se come el clic (queda la E); en táctil solo salen capturar y refugiarse
-    const pelea = estado.modo === 'rey' && enPeligro(), captura = t.startsWith('Capturar'), lucha = captura || t.startsWith('Refugiarte') || t.includes('Defender');
+    const pelea = estado.modo === 'rey' && enPeligro(), captura = t.startsWith('Capturar'), lucha = captura || t.startsWith('Te falta la Máscara') || t.startsWith('Refugiarte') || t.includes('Defender');
     btn.hidden = !t || (pelea && TACTIL && !lucha); btn.classList.toggle('sin-clic', pelea && !TACTIL && !captura);
   }
   // primera vez cerca de un nido: explicar la domesticación
