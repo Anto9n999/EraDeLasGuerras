@@ -3,8 +3,8 @@
 // El juego no se lo decía. Aquí se mira qué falta, por orden, y qué tropa conviene. Lógica pura (sin DOM).
 import * as C from './combate';
 export type IdPrep = 'frente' | 'torres' | 'muralla' | 'tiro' | 'numero';
-export interface Bloqueo { /** qué hacer para poder entrenarla */ texto: string; /** nodo del Árbol del Saber que falta */ saber?: string }
-export interface Punto { id: IdPrep; ok: boolean; /** corto, para la lista */ texto: string; /** qué hacer */ consejo: string; tropa?: C.TipoU; saber?: string; ir: 'cuartel' | 'defensa' }
+export interface Bloqueo { /** qué hacer para poder entrenarla */ texto: string; /** nodo del Árbol del Saber que se puede aprender primero */ saber?: string; /** lo que cuesta llegar (puntos del Saber y módulos) */ cuesta?: number; /** hoy no se puede: faltan puntos o algo que llega con la población */ lejos?: boolean }
+export interface Punto { id: IdPrep; ok: boolean; /** corto, para la lista */ texto: string; /** qué hacer */ consejo: string; tropa?: C.TipoU; saber?: string; lejos?: boolean; ir: 'cuartel' | 'defensa' }
 export interface Entrada { era: number; /** número de la horda que viene */ oleada: number; /** soldados del Rey, vivos o en la cola */ tropas: readonly C.TipoU[]; torres: number; cerrada: boolean; bloqueo: (t: C.TipoU) => Bloqueo | null }
 /** Antes de la Era 2 y de la quinta horda no se dice nada: esas son flojas a propósito. */
 export const DESDE_ERA = 2, DESDE_OLEADA = 5;
@@ -17,11 +17,11 @@ export const esTiro = (t: C.TipoU, era: number) => { const d = C.DEFU[t]; return
 export const torresPara = (era: number) => deEra(TORRES, era);
 /** Soldados que hacen falta para esta horda (de 14 a 36). */
 export const soldadosPara = (oleada: number) => Math.min(36, Math.round(8 + 1.3 * oleada));
-/** La tropa que conviene: la primera de la lista que ya se puede entrenar y vale para la era; si ninguna, la más sencilla de las que valen, con lo que le falta. */
+/** La tropa que conviene: la primera de la lista que ya se puede entrenar y vale para la era; si ninguna, la que antes se consigue, con lo que le falta. */
 export function recomendada(clase: 'frente' | 'tiro', era: number, bloqueo: Entrada['bloqueo']): { t: C.TipoU; no: Bloqueo | null } | null {
   const vale = (clase === 'frente' ? LISTA_F : LISTA_T).filter((t) => (C.DEFU[t].era ?? 1) <= era && (clase === 'frente' ? esFrente : esTiro)(t, era));
   const ya = vale.find((t) => !bloqueo(t)); if (ya) return { t: ya, no: null };
-  const f = [...vale].sort((a, b) => (C.DEFU[a].era ?? 1) - (C.DEFU[b].era ?? 1))[0]; return f ? { t: f, no: bloqueo(f) } : null;
+  const f = vale.map((t) => ({ t, no: bloqueo(t)! })).sort((a, b) => +!!a.no.lejos - +!!b.no.lejos || (a.no.cuesta ?? 0) - (b.no.cuesta ?? 0) || (C.DEFU[a.t].era ?? 1) - (C.DEFU[b.t].era ?? 1))[0]; return f ?? null;
 }
 export const toca = (era: number, oleada: number) => era >= DESDE_ERA && oleada >= DESDE_OLEADA;
 const plural = (t: C.TipoU) => { const n = C.DEFU[t].nombre.toLowerCase(), [a, ...r] = n.split(' '); return [/n$/.test(a) ? a.replace(/í(?=n$)/, 'i') + 'es' : a + 's', ...r].join(' '); };
@@ -30,7 +30,7 @@ export function preparacion(e: Entrada): Punto[] {
   const n = soldadosPara(e.oleada), parte = Math.round(n * 0.4), nF = e.tropas.filter((t) => esFrente(t, e.era)).length, nT = e.tropas.filter((t) => esTiro(t, e.era)).length, mt = torresPara(e.era);
   const tropa = (id: 'frente' | 'tiro', tiene: number, nombre: string, para: string): Punto => {
     const r = recomendada(id, e.era, e.bloqueo), falta = Math.max(0, parte - tiene);
-    return { id, ok: tiene >= parte, texto: `${nombre}: ${Math.min(tiene, parte)} de ${parte}`, ir: 'cuartel', tropa: r?.t, saber: r?.no?.saber,
+    return { id, ok: tiene >= parte, texto: `${nombre}: ${Math.min(tiene, parte)} de ${parte}`, ir: 'cuartel', tropa: r?.t, saber: r?.no?.saber, lejos: r?.no?.lejos,
       consejo: !r ? '' : r.no ? `Te hacen falta ${plural(r.t)}, ${para}. ${r.no.texto}` : `Entrena ${falta} ${falta === 1 ? C.DEFU[r.t].nombre.toLowerCase() : plural(r.t)}: ${para}.` };
   };
   return [
@@ -44,5 +44,5 @@ export function preparacion(e: Entrada): Punto[] {
 /** 0 bien preparado (o casi) · 1 flojo · 2 mal: vas a perder a casi todos */
 export const riesgo = (l: readonly Punto[]): 0 | 1 | 2 => { const m = l.filter((p) => !p.ok).length; return m >= 3 ? 2 : m >= 2 ? 1 : 0; };
 export const TEXTO_RIESGO = ['Preparado', 'Te falta preparación', 'Perderás a casi todo el ejército'];
-/** Lo primero que falta y tiene arreglo. */
-export const primero = (l: readonly Punto[]): Punto | null => l.find((p) => !p.ok && p.consejo) ?? null;
+/** Lo primero que falta y se puede arreglar ya; si no hay nada así, lo primero que falta. */
+export const primero = (l: readonly Punto[]): Punto | null => l.find((p) => !p.ok && p.consejo && !p.lejos) ?? l.find((p) => !p.ok && p.consejo) ?? null;

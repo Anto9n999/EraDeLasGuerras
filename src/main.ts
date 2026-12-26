@@ -15606,10 +15606,12 @@ function estadoDefensa() {
 }
 /** v0.99.503: qué falta para poder entrenar esta tropa (null = ya se puede) */
 function bloqueoTropa(t: TipoU): CH.Bloqueo | null {
-  const d = C.DEFU[t], eco = estado.eco, s = !E.sabe(eco, 'tr:' + t) ? 'tr:' + t : d.tec && !TC.tiene(eco, d.tec) ? 'tec:' + d.tec : '', m = MOD.moduloDe(t), sm = !!m && !MOD.modulosHechos(eco.edificios).has(m), ed = d.en ?? 'cuartel';
-  if (!eco.edificios.some((b) => b.tipo === ed && b.obra <= 0)) return { texto: `Antes construye: ${E.DEF[ed].nombre.toLowerCase()}.` };
-  const pide = [s ? `aprende «${s.startsWith('tec:') ? TC.TEC[d.tec!].nombre : d.nombre}» en el Árbol del Saber` : '', sm ? `añade el módulo «${MOD.MODULOS[m!].nombre}» al ${E.DEF[MOD.MODULOS[m!].ed].nombre.toLowerCase()}` : ''].filter(Boolean).join(' y ');
-  return pide ? { texto: pide[0].toUpperCase() + pide.slice(1) + '.', saber: s || undefined } : null;
+  const d = C.DEFU[t], eco = estado.eco, m = MOD.moduloDe(t), sm = !!m && !MOD.modulosHechos(eco.edificios).has(m), ed = d.en ?? 'cuartel';
+  if (!eco.edificios.some((b) => b.tipo === ed && b.obra <= 0)) return { texto: `Antes construye: ${E.DEF[ed].nombre.toLowerCase()}.`, cuesta: 9 };
+  const ids = [...(E.sabe(eco, 'tr:' + t) ? [] : ['tr:' + t]), ...(d.tec && !TC.tiene(eco, d.tec) ? ['tec:' + d.tec] : [])], q = eco.saber && ids.length ? SAB.camino(eco.saber, ids, { era: E.eraDe(eco) }) : { faltan: ids, puntos: 0, espera: false }, tengo = eco.saber?.pd ?? 0;
+  const nom = q.faltan.map((id) => `«${SAB.NODO_S[id]?.nombre ?? d.nombre}»`), lista = nom.length > 1 ? `${nom.slice(0, -1).join(', ')} y ${nom.at(-1)}` : nom[0];
+  const pide = [nom.length ? `aprende ${lista} en el Árbol del Saber (${q.puntos} ${q.puntos === 1 ? 'punto' : 'puntos'}, tienes ${tengo})` : '', sm ? `añade el módulo «${MOD.MODULOS[m!].nombre}» al ${E.DEF[MOD.MODULOS[m!].ed].nombre.toLowerCase()}` : ''].filter(Boolean).join(' y ');
+  return pide ? { texto: pide[0].toUpperCase() + pide.slice(1) + '.', saber: q.faltan[0], cuesta: q.puntos + (sm ? 2 : 0), lejos: q.espera || q.puntos > tengo } : null;
 }
 /** v0.99.503: la preparación para la próxima horda (null: aún no toca decirlo) */
 let prepT = 0, prepCache: CH.Punto[] | null = null;
@@ -19862,7 +19864,7 @@ function cosasAhora(): CosaAhora[] {
   }
   { const q = l.find((x) => x.id === 'obj'); if (q && edObj && obj && PDI.enObras(edObj, estado.eco.edificios)) { q.titulo = `${E.DEF[edObj].nombre}: en obras`; q.cuerpo = '<p>Ya lo están levantando. Cuando esté, sale lo siguiente.</p>'; } } // v0.99.496 (H009e)
   const pr = pide && !hordaActiva && !treguaAhora.congela && hordaT > 0 ? prepHorda() : null, rg = pr ? CH.riesgo(pr) : 0, p1 = pr && rg ? CH.primero(pr) : null; // v0.99.503: mal preparado para la horda, y qué hacer; si falta poco y va muy mal, delante del objetivo
-  if (pr && p1) l.push({ id: 'prep', peso: rg === 2 && hordaT < 420 ? AH.PESO.grave : AH.PESO.aviso, ico: imgUI('escudo'), titulo: rg === 2 ? 'No estás preparado para la horda' : 'Prepárate para la horda', nivel: rg === 2 ? 'mal' : 'aviso', cuerpo: `<p>${p1.consejo}</p>${listaPrep(pr)}`, pie: botonPrep(p1), lleva: true });
+  if (pr && p1) l.push({ id: 'prep', peso: rg === 2 && hordaT < 420 ? AH.PESO.horda : AH.PESO.aviso, ico: imgUI('escudo'), titulo: rg === 2 ? 'No estás preparado para la horda' : 'Prepárate para la horda', nivel: rg === 2 ? 'mal' : 'aviso', cuerpo: `<p>${p1.consejo}</p>${listaPrep(pr)}`, pie: botonPrep(p1), lleva: true });
   if (pide && estado.final.victoria) { const m = metasFinal()[0]; if (m) l.push({ id: 'meta', peso: obj ? AH.PESO.hito : AH.PESO.objetivo, ico: `<img src="${IC.urlIcono(m.boton === 'diario' ? 'pergamino' : 'espadas') ?? ''}" alt="">`, titulo: m.titulo, cuerpo: `<p>${esc(m.texto)}</p>`, pie: `<button class="mini primario" data-guia="${m.boton}">${m.boton === 'diario' ? 'Abrir el Diario' : 'Ver las fortalezas'}</button>`, lleva: false }); } // H032
   if (pide) { const h = htmlProximo(); if (h) l.push({ id: 'hito', peso: AH.PESO.hito, ico: `<img src="${IC.urlIcono('estrella') ?? ''}" alt="">`, titulo: 'Lo próximo que se abre', cuerpo: h, pie: '', lleva: false }); }
   return AH.ordenar(l);

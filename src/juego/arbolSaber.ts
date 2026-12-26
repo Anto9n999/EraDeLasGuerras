@@ -448,6 +448,12 @@ export function motivoNo(s: Saber, id: string, c: Ctx): string | null {
   if (n.mat && c.tieneMat && !c.tieneMat(n.mat)) return 'Faltan materiales del Confín.';
   return null;
 }
+/** v0.99.503: lo que falta aprender para llegar a estos puntos, contando los de camino y en orden; `espera`: un edificio o una era que aún no ha llegado. */
+export function camino(s: Saber, ids: readonly string[], c: Pick<Ctx, 'era' | 'polar'>): { faltan: string[]; puntos: number; espera: boolean } {
+  const v = new Set<string>(), l: string[] = []; let espera = false;
+  const mete = (id: string) => { const n = NODO_S[id]; if (!n || v.has(id) || sabido(s, id)) return; v.add(id); if (n.padre) mete(n.padre); n.req.forEach(mete); if (n.tipo === 'ed' || n.tipo === 'sector' || !eraAbierta(n.era, c)) espera = true; if (n.tipo !== 'grupo') l.push(id); };
+  ids.forEach(mete); return { faltan: l, puntos: l.reduce((a, id) => a + puntosDe(NODO_S[id]), 0), espera };
+}
 /** Aprende el punto (gasta los puntos; los recursos los cobra quien llama). */
 export function aprender(s: Saber, id: string, c: Ctx): boolean {
   if (motivoNo(s, id, c)) return false;
