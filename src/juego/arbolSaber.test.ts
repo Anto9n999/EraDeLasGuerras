@@ -1,3 +1,4 @@
+import * as SAB from './arbolSaber';
 import { describe, it, expect } from 'vitest';
 import { segundosHasta } from './economia';
 import { DEFU } from './combate';

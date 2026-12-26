@@ -1,3 +1,4 @@
+import * as P from './peticiones';
 import { describe, it, expect } from 'vitest';
 import * as E from './economia';
 import * as BL from './balance';

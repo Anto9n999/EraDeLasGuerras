@@ -1,3 +1,4 @@
+import * as ME from './mejorasEra';
 import { describe, it, expect } from 'vitest';
 import * as M from './mejorasEra';
 

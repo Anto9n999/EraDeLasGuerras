@@ -620,8 +620,8 @@ body #panel-ed .contr.mods .tropa { align-content: start; } body #panel-ed .cont
 }
 /* móvil tumbado: los avisos caben entre la tarjeta «Qué hago ahora» (o la barra del Rey y el minimapa) y el borde, sin pisar el «+4» */
 @media (min-width: 761px) and (max-height: 520px) {
-  body.ci:not(.m-rey):has(#guia:not([hidden])):not(:has(#asedio-hud:not([hidden]))) #aviso:not(#x) { left: calc(50vw + 150px) !important; width: calc(100vw - 316px); }
-  body.ci.m-rey:not(:has(#asedio-hud:not([hidden]))) #aviso:not(#x) { left: calc(50vw + 107px) !important; width: calc(100vw - 452px); }
+  body.ci:not(.m-rey):has(#guia:not([hidden])):not(:has(#asedio-hud:not([hidden]))):not(:has(#tut:not([hidden]))) #aviso:not(#x) { left: calc(50vw + 150px) !important; width: calc(100vw - 316px); }
+  body.ci.m-rey:not(:has(#asedio-hud:not([hidden]))):not(:has(#tut:not([hidden]))) #aviso:not(#x) { left: calc(50vw + 107px) !important; width: calc(100vw - 452px); }
   body.ci .ch-eds button { width: 90px; }
 }
 /* v0.99.464: en el móvil el menú de cada botón (Vecinos, Tropas, Palacio, Mundo) va fijo en la pantalla; la sombra de la barra lo metía dentro y se quedaba recortado, invisible */
@@ -725,3 +725,5 @@ body:has(:is(#dlg-creador, #dlg-bautizo):not([hidden])) #tut { display: none; }
 @media (min-width: 761px) and (max-width: 1100px) and (min-height: 521px) { #ci-barra:not(.rey) { gap: 1px; padding: 1px 2px; hr { margin: 4px 1px; } .ci-b { min-width: 44px; padding: 0; border-width: 5px 3px; } .ci-b span { font-size: 11.5px; letter-spacing: 0; } .ci-b.grande { padding: 0 6px; } } }
 @media (min-width: 761px) and (max-width: 870px) and (min-height: 521px) { #ci-barra:not(.rey) { .ci-b { min-width: 38px; border-left-width: 1px; border-right-width: 1px; } .ci-b span { font-size: 10.5px; } .ci-b.grande { padding: 0 2px; } hr { display: none; } } }
 #carta-vuelta h2 { padding-left: 18px; padding-right: 18px; }
+/* v0.99.495 (H013): con el Rey y poca altura, la columna de la derecha no pisa la barra de arriba */
+@media (min-width: 761px) and (min-height: 521px) and (max-height: 700px) { #ci-barra.rey { gap: 2px; padding: 0 2px; .ci-b { min-height: 0; height: auto; grid-template-rows: 26px auto; gap: 0; padding: 0 2px; border-width: 4px; } .ci-b img { width: 26px; height: 26px; } .ci-b span { font-size: 11.5px; line-height: 1; } } }
