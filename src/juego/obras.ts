@@ -136,6 +136,10 @@ export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel =
     if (o.estado === 'lleva' || o.estado === 'va') {
       if (!s) { o.estado = 'vuelve'; o.ruta = undefined; continue; } // la obra ya no existe: vuelve con lo que llevaba
       const llega = ir(o, s);
+      if (llega === 'no') { // la colonia está cerca pero al otro lado del agua o de un barranco: también la levanta su gente
+        const b = e.edificios.find((q) => q.id === s.id), n = b?.tipo === 'colonia' ? s : b?.colonia !== undefined ? nucleos(e).filter((q) => dist(q, s) <= LEJOS).sort((q, w) => dist(q, s) - dist(w, s))[0] : undefined;
+        if (n && dist(o, n) > 3) { o.x = n.x; o.y = n.y; o.ruta = undefined; o.dest = undefined; continue; }
+      }
       if (llega === 'no' && dist(o, s) > LEJOS && e.edificios.some((b) => b.id === s.id && b.tipo === 'puesto')) { o.x = s.x; o.y = s.y; o.ruta = undefined; continue; } // un puesto lejano sin camino conocido: van con provisiones y llegan
       if (llega === 'no') { (o.noLlega ??= []).push(s.id); o.estado = 'vuelve'; o.carga = undefined; o.ruta = undefined; continue; } // no hay camino por tierra. E122: lo que llevaba sigue apuntado en `falta`; si además se devolvía al almacén, salían materiales de la nada
       if (!llega) continue;

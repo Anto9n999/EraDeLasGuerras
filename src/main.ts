@@ -13418,11 +13418,12 @@ function pintarFrio() {
   el.hidden = !t; document.body.classList.toggle('con-frio', !!t); if (!t) return;
   el.classList.toggle('poco', s < 45); el.innerHTML = `<img src="${IC.urlIcono('copo')}" alt=""><span><b>Frío mortal: ${t.replace('t', '')}</b><small>${tropa ? 'El Rey y tu tropa pierden vida.' : 'El Rey pierde vida.'} Vuelve al sur o busca una hoguera.</small></span>`;
 }
-/** v0.99.498 (H705): de pie junto a tu puerto, la E zarpa: el agua navegable más cercana al Rey (antes había que meterse en el río, y cualquier planta o trofeo de al lado se llevaba la E). */
+/** v0.99.498 (H705): en la orilla de tu puerto (el agua a menos de 4 casillas; más adentro la E sigue siendo hablar y recoger), la E zarpa: el agua navegable más cercana al Rey (antes había que meterse en el río, y cualquier planta o trofeo de al lado se llevaba la E). */
 const aguaDelPuerto = (): [number, number] | null => {
   const r = estado.rey; if (estado.modo !== 'rey' || estado.mil.navegando || estado.mil.rey.muerto > 0 || monturaVuela()) return null; if (enRioConPuerto()) return [r.x, r.y];
   if (!estado.eco.edificios.some((b) => { const [w, h] = HU.tam(b); return b.tipo === 'puerto' && b.obra <= 0 && r.x > b.x - 3 && r.x < b.x + w + 3 && r.y > b.y - 3 && r.y < b.y + h + 3; })) return null;
-  let q: [number, number] | null = null, md = 7; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = Math.floor(r.x) + i + 0.5, y = Math.floor(r.y) + j + 0.5, d = Math.hypot(x - r.x, y - r.y); if (d < md && MAR.navegable(M.tipoEn(x, y)) && !hayPuente(x, y)) { md = d; q = [x, y]; } }
+  if (enPeligro()) return null; // en plena pelea la E no te echa al mar
+  let q: [number, number] | null = null, md = 3.6; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const x = Math.floor(r.x) + i + 0.5, y = Math.floor(r.y) + j + 0.5, d = Math.hypot(x - r.x, y - r.y); if (d < md && MAR.navegable(M.tipoEn(x, y)) && !hayPuente(x, y)) { md = d; q = [x, y]; } }
   return q;
 };
 const enRioConPuerto = () => { const r = estado.rey; return estado.modo === 'rey' && !estado.mil.navegando && !monturaVuela() && M.tipoEn(r.x, r.y) === T.RIO && !hayPuente(r.x, r.y) && hayPuerto(); };

@@ -95,6 +95,10 @@ describe('v0.99.498 (H706): las obras de una colonia lejana se acaban', () => {
   const con = (l: E.Edificio[]) => { const e = E.nuevaEconomia(), c = ciudad(); e.obreros = []; e.edificios.push(...l); return { e, anda: (seg: number) => { for (let t = 0; t < seg; t += 0.25) { e.poblacion = 5; AN.reponer(); O.actualizarObreros(e, c, 0.25, O.VEL_OBRERO, pisable); E.simular(e, c, 0.25); } } }; };
   const ed = (id: number, tipo: E.TipoEd, x: number, obra: number): E.Edificio => ({ id, tipo, x, y: 100, nivel: 1, obra, obraTotal: 10, factor: 1, falta: obra ? { madera: 60 } : undefined });
   it('el núcleo lo levantan los que vinieron con el Rey', () => { const { e, anda } = con([ed(7, 'colonia', 400, 10)]); anda(60); expect(e.edificios.find((b) => b.id === 7)!.obra).toBe(0); });
+  it('y si está cerca pero no hay paso por tierra, también: el núcleo y lo de dentro', () => {
+    const { e, anda } = con([ed(7, 'colonia', 210, 10)]); anda(120); expect(e.edificios.find((b) => b.id === 7)!.obra).toBe(0);
+    e.edificios.push({ ...ed(8, 'casa', 214, 10), colonia: 7 }); anda(200); expect(e.edificios.find((b) => b.id === 8)!.obra).toBe(0);
+  });
   it('lo demás, los colonos desde el núcleo, sin dejar de atender la ciudad', () => {
     const { e, anda } = con([ed(7, 'colonia', 400, 0), ed(8, 'puerto', 415, 10), ed(9, 'casa', 112, 10)]); anda(200); for (const id of [8, 9]) expect(e.edificios.find((b) => b.id === id)!.obra).toBe(0); expect(O.sinCamino(e, 8)).toBe(false);
   });
