@@ -13,6 +13,9 @@ export interface Recado extends AN.Andante {
   id: number; casa: Punto; sitio: Punto; nec: CF.Necesidad | 'ronda' | 'visita'; ropa: number; vel: number;
   fase: 'ida' | 'alli' | 'vuelta' | 'fin'; t: number; nino?: boolean; dest?: string;
 }
+/** v0.99.502 (H080): lo que está haciendo, para cuando el Rey le habla. Con el tipo entero: si se añade un recado sin texto, no compila. */
+const QUE: Record<Recado['nec'], string> = { agua: 'va a por agua', comida: 'va a comprar', fe: 'va a rezar', ocio: 'sale a tomar algo', educacion: 'va a clase', ronda: 'sereno: hace la ronda', visita: 'va de visita' };
+export const queHace = (r: Pick<Recado, 'nec' | 'fase'>): string => (r.fase === 'vuelta' ? 'vuelve a casa' : QUE[r.nec] ?? 'paseando');
 const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Cuántos vecinos pueden andar de recados a la vez (los que no trabajan, con tope para no saturar). */
 export const maxRecados = (e: Economia, asignados: number, tope = 24) => Math.max(0, Math.min(tope, Math.floor((e.poblacion - asignados) * 0.5) + Math.floor(e.poblacion * 0.08)));

@@ -35,3 +35,10 @@ describe('v0.99 ciudad viva', () => {
     expect(E.buscarTrabajo(e, t)).toBeNull();
   });
 });
+describe('v0.99.502 (H080)', () => {
+  it('todo recado dice lo que hace, también las visitas y la escuela', () => {
+    for (const nec of ['agua', 'comida', 'fe', 'ocio', 'educacion', 'ronda', 'visita'] as const) expect(RC.queHace({ nec, fase: 'ida' })).toMatch(/^[a-z]/);
+    expect(RC.queHace({ nec: 'visita', fase: 'alli' })).toBe('va de visita'); expect(RC.queHace({ nec: 'visita', fase: 'vuelta' })).toBe('vuelve a casa');
+    expect(RC.queHace({ nec: 'raro' as never, fase: 'ida' })).toBe('paseando');
+  });
+});

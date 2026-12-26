@@ -21052,8 +21052,7 @@ function vecinoEn(x: number, y: number, max: number) {
   let mh = max, quien: { k: string; id: number; casa: { x: number; y: number }; que: string; of?: HB.Oficio; nino?: boolean } | null = null;
   for (const h of habitantes) { if (h.estado === 'casa' || (h.estado === 'trabaja' && h.sobre === null)) continue; // dentro de su edificio no se le ve
     const d = Math.hypot(h.x - x, h.y - 0.5 - y); if (d < mh) { mh = d; const ed = estado.eco.edificios.find((b) => b.id === h.ed); quien = { k: 'h' + h.id, id: h.id * 7 + 1, casa: h.casa, of: h.oficio, que: `${NOMBRE_OFICIO[h.oficio] ?? 'trabajador'}${ed ? ` en ${E.DEF[ed.tipo].nombre.toLowerCase()}` : ''} · ${h.estado === 'trabaja' ? 'trabajando' : h.estado === 'fiesta' ? 'de fiesta' : 'de camino'}` }; } }
-  const QUE: Record<string, string> = { agua: 'va a por agua', comida: 'va a comprar', fe: 'va a rezar', ocio: 'sale a tomar algo', ronda: 'sereno: hace la ronda' };
-  for (const r of recados) { const d = Math.hypot(r.x - x, r.y - 0.5 - y); if (d < mh) { mh = d; quien = { k: 'r' + r.id, id: r.id * 7 + 2, casa: r.casa, nino: r.nino, que: r.fase === 'vuelta' ? 'vuelve a casa' : QUE[r.nec] }; } }
+  for (const r of recados) { const d = Math.hypot(r.x - x, r.y - 0.5 - y); if (d < mh) { mh = d; quien = { k: 'r' + r.id, id: r.id * 7 + 2, casa: r.casa, nino: r.nino, que: RC.queHace(r) }; } }
   return quien as { k: string; id: number; casa: { x: number; y: number }; que: string; of?: HB.Oficio; nino?: boolean } | null;
 }
 /** Con el Rey a pie: hablar con el vecino de al lado (dice quién es, qué piensa y qué petición hay en la calle). */
