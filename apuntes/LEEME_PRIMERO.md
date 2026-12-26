@@ -312,7 +312,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.483: Familia real: el árbol enseña a tus hijos de verdad con su retrato y ya no inventa herederos que no existían; la reina con su cara; equipo del Rey mejor explicado
 - v0.99.484: Se ve por qué no se puede preparar o fabricar algo; en la cadena de mando, tus compañías arriba y el bagaje usable en el móvil
 - v0.99.485: Paneles del Aserradero y de la Granja ganadera ordenados, con lo que falta para el vivero en rojo
 - v0.99.486: En plena pelea del Rey solo salen los avisos malos o urgentes: los demás esperan a que acabe; el rótulo «En la mano» ya no queda tapado en pantallas medianas
@@ -324,3 +323,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.492: En plena pelea ya no salen fichas de árboles tapando al enemigo; las islas habitadas lo dicen claro al llegar
 - v0.99.493: Las escenas a pantalla completa paran el juego en Un jugador y ya no saltan en plena pelea; el botón importante de cada escena destaca
 - v0.99.494: La horda ataca por el lado que se anuncia, avisada con tiempo; la guía llega ordenada hasta el Rey Saurio; más vecinos en la primera media hora; parada perfecta; relevo del Rey y bodas a pantalla completa; el Rey no recibe daño mientras lees una escena, tampoco en línea; tu Rey sale con su cara en la Sala del trono; producción de las fichas igual que la de la barra; botones y motivos siempre a la vista al crear el reino
+- v0.99.495: Tregua de historia: con el Rey lejos las hordas se paran hasta 40 min por capítulo, sin abusos; el asalto de una historia avisa 2:30 antes y perderlo repite solo ese capítulo; una sola carta dice qué has perdido; la Llama de llamas se captura en 2 o 3 intentos, con la probabilidad a la vista y la Máscara de éter obligatoria; en pelea los avisos no se comen el clic; el Árbol del Saber dice qué saberes faltan y de dónde salen
