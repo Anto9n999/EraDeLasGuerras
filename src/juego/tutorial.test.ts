@@ -92,4 +92,10 @@ describe('tutorial guiado', () => {
     expect(p.mapa!(c)).toBe(true); expect(p.texto(false, c)).toMatch(/clic/);
     expect(p.mapa!({ ...c, dlgFundar: true })).toBe(false); expect(p.texto(false, { ...c, dlgFundar: true })).toMatch(/nombre/);
   });
+  it('v0.99.499 (H050): con la calle llena dice que hay que alargarla, y trazando no oscurece el mapa; las presentaciones se pueden cerrar con «Entendido»', () => {
+    const p = TU.NUCLEO.find((x) => x.id === 'cuartel')!, c = { ...base(), ciudad: true, calle: true, sinHueco: true, colocando: 'cuartel' };
+    expect(p.texto(true, c)).toMatch(/no cabe.*Alárgala/); expect(p.foco!(c)).toBe('#b-caminos');
+    const t = { ...c, colocando: null, caminos: true }; expect(p.mapa!(t)).toBe(true); expect(p.foco!(t)).toBe('#bt-plan'); expect(p.texto(true, t).length).toBeLessThan(80);
+    for (const i of TU.ORDEN_INTROS) expect(TU.INTROS[i]!.entendido!(c), i).toBe(true);
+  });
 });

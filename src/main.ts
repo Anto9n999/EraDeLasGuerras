@@ -2938,7 +2938,7 @@ function barraTrazo() {
   const txt = trazo === 'castillo' ? barraCastillo() : trazo === 'muelle' ? `⚓ Muelle · ${cs(ARD.costeMuelle(era))} por casilla · arrastra sobre el agua desde la orilla (cerca de tu ciudad o de una colonia) · cada ${ARD.CASILLAS_AMARRE} casillas, un amarre para un barco de guerra · tienes ${am} amarre${am === 1 ? '' : 's'}` : trazo === 'rampa' ? `⛰ Rampa · ${cs(M.COSTE_RAMPA)} · toca el borde recto de un acantilado para tallar una rampa: tu gente, tus tropas y tú podréis subir y bajar por ahí` : trazo === 'distrito' ? `🗺 Distritos · gratis · arrastra para pintar el distrito elegido (sobre él, lo borra) · ${distrito}` : trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
   $('bt-modo').hidden = trazo === 'parada' || trazo === 'rampa' || trazo === 'castillo'; $('bt-girar').hidden = trazo !== 'puerta' || trazoQuita; $('bt-poner').classList.toggle('activo', !trazoQuita); $('bt-quitar').classList.toggle('activo', trazoQuita);
   { const def = ['muro', 'puerta', 'torreon'].includes(trazo), pob = estado.eco.poblacion, ve: Record<string, boolean> = { camino: !def, calzada: !def && era >= K.ERA_TRAZO.calzada, rampa: !def, parada: !def && (era >= K.ERA_TRAZO.parada || !!estado.eco.lineas?.length), distrito: !def && (pob >= 40 || era >= 2), muelle: !def && (era >= K.ERA_TRAZO.muelle || !!estado.eco.muelles?.length), muro: def, puerta: def, torreon: def }; b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => { if (x.id !== 'bt-castillo') x.hidden = ve[x.dataset.trazo!] === false && x.dataset.trazo !== trazo; }); }
-  b.classList.toggle('de-castillo', trazo === 'castillo'); // solo las estancias: así tapa menos
+  b.classList.toggle('pocas', era < K.ERA_TRAZO.calzada && trazo === 'camino'); b.classList.toggle('corta', trazo === 'camino' || trazo === 'calzada'); b.classList.toggle('de-castillo', trazo === 'castillo'); // solo las estancias: así tapa menos
   const firma = trazo + '|' + trazoQuita + '|' + lineaSel + '|' + distritoSel + '|' + txt;
   if (b.dataset.f === firma) return;
   if (!(b.dataset.f ?? '').startsWith(trazo + '|')) $('bt-texto').scrollTop = 0; // herramienta nueva: su texto, desde el principio
@@ -20293,6 +20293,16 @@ function sinArboles(): TU.CtxTut['sinArboles'] {
   const v = BA.arbolesDe(granjaCampos() ?? l[0]).length; if (v && estado.eco.rec.oro < costeBrotes(v)) return null;
   return granjaCampos()?.tipo !== 'aserradero' ? 'cerrada' : v ? 'plantar' : 'elegir';
 }
+/** v0.99.499 (H050): ¿ya no queda ningún sitio pegado a la calle para este edificio? Solo con la calle corta del principio: con más, siempre lo hay */
+let memoHueco = { t: 0, no: false };
+function calleLlena(tipo: TipoEd): boolean {
+  const ahora = performance.now(); if (ahora - memoHueco.t < 1500) return memoHueco.no;
+  const u = callesUnidas(); let no = u.size > 0 && u.size <= 40;
+  const vistos = new Set<string>();
+  if (no) busca: for (const k of u) { const [cx, cy] = K.deClave(k); for (let rot = 0; rot < 4; rot++) { const [w, h] = HU.tam({ tipo }, rot);
+    for (let y = cy - h; y <= cy + 1; y++) for (let x = cx - w; x <= cx + 1; x++) { const f = `${x},${y},${rot}`; if (vistos.has(f)) continue; vistos.add(f); const m = motivoNoColocar(tipo, x, y, rot, -999); if (!m || m.startsWith('No tienes recursos')) { no = false; break busca; } } } }
+  memoHueco = { t: performance.now(), no }; return no;
+}
 /** tutorial: si en este paso ya se ha abierto el panel que pide (en el de los trabajadores, el de la granja acabada) */
 let tutPanel = { paso: '', visto: false };
 function contextoTut(): TU.CtxTut {
@@ -20309,7 +20319,7 @@ function contextoTut(): TU.CtxTut {
     eligeCampos: granjaCampos()?.tipo === 'granja',
     faltaCuartel: paso === 'cuartel' && !tipos.cuartel ? Object.entries(E.DEF.cuartel.coste).filter(([k, v]) => eco.rec[k as Recurso] < v!).map(([k, v]) => `${Math.ceil(v! - eco.rec[k as Recurso])} de ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(' y ') : '',
     esperaCuartel: paso === 'cuartel' && !tipos.cuartel ? TU.obrasAntes(eco.edificios, E.REQUISITO.cuartel?.ed ?? [], (t) => E.DEF[t as TipoEd].nombre) : null,
-    piezas: estado.desbloqueado, movil: TACTIL,
+    sinHueco: paso === 'cuartel' && !tipos.cuartel && !!estado.ciudad && calleLlena('cuartel'), piezas: estado.desbloqueado, movil: TACTIL,
   };
 }
 // v0.99.46: consejos contextuales (pistas.ts); se guardan en los «vistos» del tutorial con la clave «p:id»
@@ -20351,7 +20361,7 @@ function actualizarTutorial() {
     if (pistaActual) { const pa = pistaActual, tx = pistaTexto; p = { id: 'p:' + pa.id, titulo: '💡 ' + pa.titulo, texto: () => tx, manual: true, hecho: () => false }; }
   }
   document.body.classList.toggle('tut-nucleo', !tu.saltado && !TU.nucleoTerminado(tu));
-  if (!p || enCueva) { caja.hidden = true; return; }
+  if (!p || enCueva || (TU.nucleoTerminado(tu) && document.body.classList.contains('en-pelea'))) { caja.hidden = true; return; } // v0.99.499 (H056): peleando no hay consejos; salen al acabar
   caja.hidden = false;
   if (p.id === tutPasoMostrado && TU.INTROS[p.id as DB.IdPieza] && (introT += dtP) > 30) { TU.siguiente(tu, p); tutPasoMostrado = ''; guardar(); caja.hidden = true; return; } // v0.99.462 (P012): caduca solo
   if (p.id !== tutPasoMostrado) {
@@ -20365,7 +20375,7 @@ function actualizarTutorial() {
   $('tut-texto').textContent = p.texto(TACTIL, c); $('tut-ok').hidden = !p.manual && !p.entendido?.(c);
   // señalar el elemento
   const sel = focoMenu(p.foco?.(c) ?? null), el = sel ? document.querySelector<HTMLElement>(sel) : null, r = el && !el.hidden ? el.getBoundingClientRect() : null;
-  const foco = $('tut-foco'), cj = $('tut-caja');
+  const foco = $('tut-foco'), cj = $('tut-caja'); cj.classList.toggle('breve', c.caminos && !!p.mapa?.(c)); // H050: trazando, solo el texto
   foco.hidden = !(r && r.width > 0 && r.height > 0); foco.classList.toggle('sin-velo', !!p.mapa?.(c) || TU.nucleoTerminado(tu)); /* v0.99.462 (P012): los consejos sueltos no oscurecen la partida */ cj.style.bottom = 'auto';
   if (!foco.hidden) Object.assign(foco.style, { left: r!.left - 6 + 'px', top: r!.top - 6 + 'px', width: r!.width + 12 + 'px', height: r!.height + 12 + 'px' });
   // lo señalado está en la barra de abajo: la tarjeta va encima de la tira o de las herramientas abiertas, no sobre ellas
