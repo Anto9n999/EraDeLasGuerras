@@ -7,9 +7,9 @@
 - **U005 · HECHO en 0.99.454 · Música** disonante: 12 piezas propias, fuera las 6 peores, las notas de menús siguen el tono y sala de música en la portada. Falta su opinión (ver `scripts/musica/LEEME.md`).
 - **U006 · HECHO en 0.99.458 (con el pico en la mano: piedras +6, peñascos +16 y riscos +32; las hay repartidas por casi todas las tierras y vuelven a los dos días) · Piedras que el Rey pueda picar.** Debe haber piedras repartidas por el mapa y que el Rey las pique igual que tala los árboles (y que den piedra: lo recogido, con su origen visible, según la regla «nada sale de la nada»).
 - **U007 · HECHO en 0.99.458 (los sueltos de pradera, tundra, sabana, islas…; y el tronco invisible que estorbaba tras talar) · Hay árboles que no se pueden talar.** Buscar cuáles (¿especies, decorado lejano, árboles de borde, de otra zona, pegados a rampas o edificios?) y que todo árbol que se vea se pueda talar, o que se explique por qué no.
-- **U008 · PENDIENTE (dicho el 26-12-2026) · Mejorar las imágenes (PNG) de cuando te casas, las de la boda real.** Seguir la «DIRECTRIZ DE ARTE» del LEEME y repasar cada una ampliada.
-- **U009 · PENDIENTE (dicho el 26-12-2026) · Mejorar las fotos (retratos) de los héroes.** Misma directriz de arte, con los ojos retocados a mano.
-- **U010 · PENDIENTE (dicho el 26-12-2026) · Cuando ponga que te faltan habitantes para algo, decir CUÁNTOS más hacen falta.** En todos los avisos, carteles y menús donde salga (edificios, eras, hitos, tropas…), no solo en uno. Ya hay un cálculo que sirve de base: `PDI.vecinosQueFaltan` (`src/juego/pedidos.ts`).
+- **U008 · PARA LA SESIÓN DEL MÓVIL · PENDIENTE (dicho el 26-12-2026) · Mejorar las imágenes (PNG) de cuando te casas, las de la boda real.** Seguir la «DIRECTRIZ DE ARTE» del LEEME y repasar cada una ampliada.
+- **U009 · PARA LA SESIÓN DEL MÓVIL · PENDIENTE (dicho el 26-12-2026) · Mejorar las fotos (retratos) de los héroes.** Misma directriz de arte, con los ojos retocados a mano.
+- **U010 · PARA LA SESIÓN DEL MÓVIL · PENDIENTE (dicho el 26-12-2026) · Cuando ponga que te faltan habitantes para algo, decir CUÁNTOS más hacen falta.** En todos los avisos, carteles y menús donde salga (edificios, eras, hitos, tropas…), no solo en uno. Ya hay un cálculo que sirve de base: `PDI.vecinosQueFaltan` (`src/juego/pedidos.ts`).
 - **U011 · HECHO en 0.99.505 (dicho el 26-12-2026) · La casa de la esposa, el castillo.** La campesina o similar sigue trabajando; la princesa se queda en el castillo o da paseos.
 - **U012 · HECHO en 0.99.505 (dicho el 26-12-2026) · Al mejorar el castillo, «Llévame» a veces no enseñaba nada.** La veta no se dibujaba hasta que el Rey pasaba a su lado, aunque la niebla ya estuviera levantada.
 - **U013 · HECHO en 0.99.506 (dicho el 26-12-2026) · Avisos falsos del almacén.** Solo avisa cuando un recurso no cabe en ningún lado; sin trabajadores ya no es un problema. Sin calle hasta el castillo, sí avisa.
@@ -20,4 +20,12 @@
 - **U018 · HECHO en la 0.99.508 (dicho el 26-12-2026) · Establo de raptores, modelo 3:** por detrás está abierto; hay que cerrarlo.
 - **U019 · HECHO en la 0.99.509 (dicho el 26-12-2026) · Sin pico o sin hacha,** en la mano del Rey no debe salir nada.
 - **U020 · HECHO en la 0.99.510 (dicho el 26-12-2026) · «Ver reino»:** a veces falla y no lleva a la ciudad que toca.
+- **U021 · EN CURSO (dicho el 26-12-2026) · La ciudad de otro jugador se ve exactamente igual que la ve él** (salvo que no es tuya). Ahora faltan, por lo menos, sus vecinos y sus caminos.
+- **U022 · EN CURSO (dicho el 26-12-2026) · Al colocar un edificio, se iluminan los que ya hay del mismo tipo**, como en Cities: Skylines.
+- **U023 · EN CURSO (dicho el 26-12-2026) · Los hijos también se ven dentro del castillo** cuando el Rey entra (hasta ahora, solo los bebés en su cuna).
+> Regla del usuario (26-12-2026): lo que dice «anota» es para la sesión del móvil; lo que dice «añádelo a la cola» lo hace la sesión del PC. Las de «EN CURSO» y «EN COLA» las está haciendo el PC: no tocarlas desde el móvil.
+
+- **U024 · EN COLA (dicho el 26-12-2026; hacerlo al acabar U021-U023) · El recuadro de recomendaciones se mueve** al aprender cosas o al construir ciertos edificios, y es incómodo: tiene que quedarse quieto en su sitio.
+- **U025 · EN COLA (dicho el 26-12-2026; hacerlo al acabar lo anterior) · Qué falta, en los botones de mejora:** al pasar el cursor por encima de un botón de mejora, que ponga por su nombre lo que falta para poder hacerla (en el móvil, sin cursor, que se vea al tocarlo).
+- **U026 · PARA LA SESIÓN DEL MÓVIL (dicho el 26-12-2026) · Mejorar los sprites de las armaduras de los animales** (bardas de monturas y bestias).
 - **V001 · HECHO (0.99.460) · leve ·** En la portada, el texto «Reinos en el mundo: N» sale azul oscuro sobre madera y casi no se lee (visto en captura, 1366×768).
