@@ -3803,6 +3803,7 @@ function estadisticas(): LG.Stats {
     hordas: l.hordas, campamentos: l.campamentos, capturas: l.capturas, crias: l.crias, abatidos: l.abatidos ?? 0, jefes: l.jefes ?? 0, ruinas: l.ruinas ?? 0,
     tesoros: l.tesoros ?? 0, pasos: l.pasos ?? 0, nivelRey: H.nivelDe(estado.reino.xp), era: E.eraDe(eco), reliquias: eco.reliquias?.length ?? 0,
     edificios: eco.edificios.length, poblacion: eco.poblacion, maravillas: eco.edificios.filter((b) => ['fosil', 'coloso', 'reloj', 'faro'].includes(b.tipo) && b.obra <= 0).length, viajes: l.viajes ?? 0,
+    esposas: estado.emerg.his.esposas.length + estado.emerg.cor.esposas.length, generacion: estado.reino.linaje.generacion, mazmorras: estado.mazmorras.jefes, historias: Object.values(estado.emerg.his.prog).filter((p) => p?.fin).length, clanes: estado.clanesCaidos.length, coronado: !!estado.final.coronado, victoria: !!estado.final.victoria,
   };
 }
 let subidaT = 0;

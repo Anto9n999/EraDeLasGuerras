@@ -4,6 +4,7 @@
 export interface Stats {
   hordas: number; campamentos: number; capturas: number; crias: number; abatidos: number; jefes: number; ruinas: number;
   tesoros: number; pasos: number; nivelRey: number; era: number; reliquias: number; edificios: number; poblacion: number; maravillas: number; viajes: number;
+  /** v0.99.495 (H510) */ esposas: number; generacion: number; mazmorras: number; historias: number; clanes: number; coronado: boolean; victoria: boolean;
 }
 export interface DefLogro { nombre: string; desc: string; cumple: (s: Stats) => boolean }
 export const LOGROS: Record<string, DefLogro> = {
@@ -22,11 +23,19 @@ export const LOGROS: Record<string, DefLogro> = {
   leyenda: { nombre: 'Leyenda viva', desc: 'Tu Rey llega a nivel 20', cumple: (s) => s.nivelRey >= 20 },
   hierro: { nombre: 'Edad del Hierro', desc: 'Llega a la era 2', cumple: (s) => s.era >= 2 },
   vapor: { nombre: 'Vapor y engranajes', desc: 'Llega a la era 3', cumple: (s) => s.era >= 3 },
+  industrial: { nombre: 'Humo y acero', desc: 'Llega a la Era Industrial', cumple: (s) => s.era >= 4 },
   eter: { nombre: 'Señor del éter', desc: 'Llega a la era 5', cumple: (s) => s.era >= 5 },
   coleccionista: { nombre: 'Coleccionista', desc: 'Reúne 5 reliquias', cumple: (s) => s.reliquias >= 5 },
-  metropoli: { nombre: 'Metrópoli', desc: 'Llega a 40 habitantes', cumple: (s) => s.poblacion >= 40 },
+  metropoli: { nombre: 'Metrópoli', desc: 'Llega a 500 habitantes', cumple: (s) => s.poblacion >= 500 },
   maravilla: { nombre: 'Constructor de maravillas', desc: 'Termina una maravilla', cumple: (s) => s.maravillas >= 1 },
   viajero: { nombre: 'Viajero del tren', desc: 'Viaja en tren 3 veces', cumple: (s) => s.viajes >= 3 },
+  boda: { nombre: 'Campanas de boda', desc: 'Casa al Rey por primera vez', cumple: (s) => s.esposas >= 1 },
+  relevo: { nombre: 'La corona sigue', desc: 'Un hijo hereda el trono', cumple: (s) => s.generacion >= 2 },
+  mazmorras: { nombre: 'Terror de las mazmorras', desc: 'Vence a 5 jefes de mazmorra', cumple: (s) => s.mazmorras >= 5 },
+  cuentista: { nombre: 'Una historia que contar', desc: 'Termina una historia de princesa', cumple: (s) => s.historias >= 1 },
+  rompeclanes: { nombre: 'Rompeclanes', desc: 'Derriba a 3 clanes saurios', cumple: (s) => s.clanes >= 3 },
+  emperador: { nombre: 'Emperador', desc: 'Corónate Emperador', cumple: (s) => s.coronado },
+  victoria: { nombre: 'Fin de la guerra', desc: 'Vence al Rey Saurio', cumple: (s) => s.victoria },
 };
 export const ORDEN_LOGROS = Object.keys(LOGROS);
 /** Logros recién cumplidos (no estaban en `hechos`). */
