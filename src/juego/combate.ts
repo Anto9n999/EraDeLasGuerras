@@ -1,3 +1,4 @@
+import * as RSP from './respiro';
 import * as TRG from './tregua';
 import { frenteCastillo } from './escalas';
 import { fuera } from '../mundo/despejado';
@@ -450,7 +451,7 @@ export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
   /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
-  horda: { proxima: number; oleada: number; /** el clan de la PRÓXIMA */ clan?: string; /** quién trajo la última, para la crónica: «el clan X» o «las Ciudades de Jade» */ quien?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.495 (H018): segundos que ha estado parada por la tregua */ atraso?: number; /** v0.99.494 (H501, H503): lo que ya se ha decidido de la próxima; se borra al salir */ prep?: PrepHorda; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
+  horda: { proxima: number; oleada: number; /** el clan de la PRÓXIMA */ clan?: string; /** quién trajo la última, para la crónica: «el clan X» o «las Ciudades de Jade» */ quien?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.495 (H018): segundos que ha estado parada por la tregua */ atraso?: number; /** v0.99.494 (H501, H503): lo que ya se ha decidido de la próxima; se borra al salir */ prep?: PrepHorda; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number; /** v0.99.501 (H071): respiro.ts */ calma?: number };
   /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
   ia?: IA.Memoria;
   /** v0.99.495 (H023): veces seguidas que se ha soltado cada especie */
@@ -963,7 +964,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // --- hordas contra la ciudad ---
   if (ciudad) {
     TRG.ponerAlDia(c.horda, env.tregua ? dt : 0, ENTRE_HORDAS * (env.entreHordas ?? 1), (o) => hordaGrande(o, env.era ?? 1), topeTam); // v0.99.495 (H018)
-    if (!env.tregua) c.horda.proxima -= dt;
+    if (!env.tregua) c.horda.proxima -= dt; RSP.pasa(c.horda, dt); // H071
     if (c.horda.proxima > 0 && c.horda.proxima <= AVISO_GRANDE && c.horda.avisada !== c.horda.oleada + 1 && hordaGrande(c.horda.oleada + 1, env.era ?? 1)) { // v0.99.459 (D012)
       c.horda.avisada = c.horda.oleada + 1;
       sucesos.push({ tipo: 'aviso', texto: `Los vigías ven una gran horda: llega en ${Math.ceil(c.horda.proxima / 60)} min y es más dura que las demás. Prepara murallas, torres y tropas.` });
@@ -981,7 +982,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     else if (prep && !prep.avisado && h.proxima > 0) { prep.avisado = true; sucesos.push({ tipo: 'aviso', texto: avisoLado(prep, h.proxima, antes === AVISO_LADO), desde: { x: prep.x, y: prep.y } }); }
     if (prep && h.proxima <= 0) {
       const plan = prep.plan; h.prep = undefined;
-      c.horda.proxima = ENTRE_HORDAS * (env.entreHordas ?? 1);
+      c.horda.proxima = ENTRE_HORDAS * (env.entreHordas ?? 1); RSP.salida(c.horda);
       c.horda.oleada++;
       const fuerza = Math.min(c.horda.oleada, env.topeOleada ?? Infinity);
       const era = env.era ?? 1;

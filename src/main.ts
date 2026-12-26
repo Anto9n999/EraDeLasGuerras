@@ -202,6 +202,7 @@ import * as RNM from './juego/renombre'; // v0.99.355: fama por comarca
 import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
 import * as VU from './juego/vuelta';
+import * as RSP from './juego/respiro';
 import * as TRG from './juego/tregua'; import * as VJ from './juego/viajes'; import * as PLE from './juego/pelea'; import * as APU from './juego/apuntar'; import * as FLE from './juego/flechaBorde';
 import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
@@ -1068,7 +1069,7 @@ function actualizarClima() {
       gAnunciado = g?.desde ?? 0;
       if (g) {
         avisar(`${g.ev.icono} EVENTO GLOBAL · ${g.ev.nombre}: ${g.ev.texto} (todo el mundo, ${Math.round(EG.DURACION_G / 60000)} min)`, g.ev.id === 'gran_invasion' || g.ev.id === 'luna_sangre' ? 'mal' : 'bien');
-        if (g.ev.id === 'gran_invasion' && estado.ciudad && estado.mil.horda.oleada > 0) estado.mil.horda.proxima = Math.min(estado.mil.horda.proxima, 40);
+        if (g.ev.id === 'gran_invasion' && estado.ciudad && estado.mil.horda.oleada > 0) RSP.adelantar(estado.mil.horda, 40, grandeSigue()); // H071
         A.sonar('horda');
       } else if (gActual) avisar(`${gActual.ev.icono} Termina el evento global: ${gActual.ev.nombre}.`);
     }
@@ -1112,13 +1113,20 @@ function ambienteNpc(x: number, y: number) {
   A.sonar('gente', v, 8500);
   if (cerca.c.costa && Math.random() < 0.3) A.sonar('gaviota', v, 6000);
 }
+/** la próxima es «la gran horda» */
+const grandeSigue = () => C.hordaGrande(estado.mil.horda.oleada + 1, E.eraDe(estado.eco));
+/** v0.99.501 (H071): si la próxima noche es de luna roja, el reloj de la horda ya la cuenta */
+function relojLuna() {
+  if (!estado.ciudad || lunaHoy || treguaAhora.congela || !RTM.activa(estado.eco, 'luna') || !RTM.activa(estado.eco, 'noches') || estado.final.asedio) return;
+  const t = RLJ.ahora(), n = RSP.proximaNoche(t), dia = NC.diaDe(estado.dip.fundada ?? 0, n); if (NC.esLunaRoja(dia, RT.cadaLuna(estado.retos)) && estado.noche.ultimaNoche !== dia) RSP.antesDeLuna(estado.mil.horda, (n - t) / 1000, grandeSigue());
+}
 /** v0.26b: al cambiar de estación llega una invasión (horda más grande, pronto). */
 function invasionDeTemporada(est: CL.Estacion) {
   if (!estado.ciudad || !RTM.activa(estado.eco, 'hordas')) return; // v0.99.438: no antes de que empiecen las hordas
   const h = estado.mil.horda; if (!FHO.hayInvasion(h.oleada)) return;
-  h.proxima = Math.min(h.proxima, 90);
-  h.extra = (h.extra ?? 0) + 2;
-  avisar(`⚔ ¡Invasión de ${CL.NOMBRE_ESTACION[est].toLowerCase()}! Una horda más grande de lo normal llega en minuto y medio.`, 'mal');
+  const s = RSP.adelantar(h, 90, grandeSigue()); if (s === null) return; // H071: nunca pegada a otro ataque; si viene la gran horda, con esa basta
+  h.extra = Math.max(h.extra ?? 0, 2);
+  avisar(`¡Invasión de ${CL.NOMBRE_ESTACION[est].toLowerCase()}! Una horda más grande de lo normal llega en ${RSP.enCuanto(s)}.`, 'mal');
 }
 const gotas: { x: number; y: number; v: number }[] = [];
 /** v1.9: partículas de temporada: hojas en otoño, pétalos en primavera, luciérnagas en las noches de verano. */
@@ -4003,9 +4011,9 @@ function cicloNoche(dt: number) {
     }
     sacarGuardianes();
     if (lunaHoy) {
-      const h = estado.mil.horda; h.proxima = Math.min(h.proxima, 30); h.extra = (h.extra ?? 0) + 2;
-      avisar(`🔴 ¡LUNA ROJA! ${total} criaturas más fuertes y una horda en 30 s. Abate a la mayoría antes del amanecer y habrá premio.`, 'mal'); A.sonar('horda');
-    } else if (NC.diasHastaLuna(dia, RT.cadaLuna(estado.retos)) === 1) avisar('🔴 Mañana, luna roja: prepara farolas, guardias, murallas y pócimas.', 'mal');
+      const h = estado.mil.horda, s = RSP.adelantar(h, RSP.TRAS_LUNA, grandeSigue()); if (s !== null) h.extra = Math.max(h.extra ?? 0, 2); // H071
+      avisar(`¡LUNA ROJA! ${total} criaturas más fuertes${s !== null ? ` y una horda en ${RSP.enCuanto(s)}` : ''}. Abate a la mayoría antes del amanecer y habrá premio.`, 'mal'); A.sonar('horda');
+    } else if (NC.diasHastaLuna(dia, RT.cadaLuna(estado.retos)) === 1) avisar(`Mañana, luna roja${grandeSigue() ? '' : ', y traerá una horda'}: quédate cerca y prepara farolas, guardias, murallas y pócimas.`, 'mal');
     if (total) avisar(`🌙 Cae la noche: se acercan ${lista.length > 3 ? `${total} criaturas (${[...lista].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => NC.NOCTURNOS[t].nombre.toLowerCase()).join(', ')} y ${lista.length - 3} ${lista.length === 4 ? 'clase' : 'clases'} más)` : lista.map(([t, k]) => `${k} ${NC.NOCTURNOS[t].nombre.toLowerCase()}`).join(', ')}. ${inc.lamesombras ? '💡 Las farolas los espantan.' : 'Ten guardias y al Rey cerca.'}`, 'mal');
     else if (nivel < NC.NOCTURNOS.lamesombras.dia && !nocheTranquila) { nocheTranquila = true; avisar(`🌙 Noche tranquila. Con ${NC.pobDe('lamesombras')} habitantes vendrán criaturas: pon farolas antes.`, ''); }
   } else {
@@ -21245,7 +21253,7 @@ function vidaSocial(dt: number) {
     { // v0.99.116: modos historia y esposas del Rey
       if (estado.ciudad && !enInicio) {
         const k = estado.emerg.his;
-        tickTregua(paso); tickViajes(paso); aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
+        tickTregua(paso); relojLuna(); tickViajes(paso); aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
         tickAsaltoHistoria(); // v0.99.119
         tickRival(paso); tickEscenas(); // v0.99.369
         { // v0.99.122: esposas de la corte
