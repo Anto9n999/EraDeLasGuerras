@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { ColaAvisos, clasificar, duracion, soloLibro, soloLista, resumir, normalizarHistoria, TOPE_COLA, CADUCA, CADUCA_MAL, TOPE_HISTORIA } from './colaAvisos';
 
+import * as CA from './colaAvisos';
+import * as TRG from './tregua';
+import { DEJA_GUARNICION } from './historias';
 describe('cola de avisos', () => {
   it('lo urgente pasa delante y lo malo antes que lo bueno', () => {
     const c = new ColaAvisos();
@@ -51,5 +54,13 @@ describe('avisos de la familia', () => {
     const c = new ColaAvisos(); c.meter(clasificar('El Rey se casa con Marta.', 'bien', 0));
     for (let i = 0; i < 12; i++) c.meter(clasificar(`Aviso malo ${i}`, 'mal', 1));
     expect(c.sacar(100)?.texto).toContain('se casa');
+  });
+});
+describe('v0.99.499 (H054): los avisos que explican una regla no se cortan', () => {
+  const a = (t: string) => CA.clasificar(t, 'bien', 0), sale = (t: string) => CA.resumir(t, CA.cabe(a(t)));
+  it('la tregua y los capítulos lejanos salen enteros; lo demás, resumido como siempre', () => {
+    let t = ''; const tr = TRG.nueva(), c = { hechos: {}, capituloLejos: true, asaltoEspera: false, x: 9, y: 9, dist: 5000, radio: 20, pelea: false, horda: { proxima: 900, oleada: 3 }, atacan: false }; t = TRG.tick(tr, c, 1).aviso!;
+    expect(sale(t)).toBe(t); expect(sale(`Engranajes y Cenizas · capítulo 5: «El juicio». ${DEJA_GUARNICION}`)).toContain('Deja tropa y torres en casa'); expect(CA.duracion(a(t))).toBeGreaterThan(9);
+    const l = 'Una frase cualquiera que se alarga. '.repeat(8); expect(sale(l).length).toBeLessThan(134); expect(CA.duracion(a(l))).toBeLessThanOrEqual(9);
   });
 });

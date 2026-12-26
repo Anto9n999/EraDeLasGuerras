@@ -49,8 +49,11 @@ function textoGrupo(a: Aviso): string {
   const g = GRUPOS.find((x) => x[0] === a.grupo)!, n = a.items!.length;
   return n < 2 ? a.texto : `${n > 1 ? g[3] : g[2]}: ${n > 4 ? `${a.items!.slice(0, 3).join(', ')} y ${n - 3} más` : lista(a.items!)}.`;
 }
+/** v0.99.499 (H054): los que explican una regla salen enteros (y duran más): cortados se comían justo la regla */
+const REGLA = /^Tregua de historia|Se juega lejos: |atacarán .+ después de que vuelvas|Atacarán tu ciudad en /;
+export const cabe = (a: Aviso) => (REGLA.test(a.texto) ? 420 : a.clase === 'urgente' ? 180 : LARGO);
 /** Segundos en pantalla: lo que se tarda en leerlo. */
-export const duracion = (a: Aviso) => Math.min(9, 2.4 + Math.min(a.texto.length, LARGO) * 0.045 + (a.clase === 'urgente' ? 1 : 0));
+export const duracion = (a: Aviso) => Math.min(REGLA.test(a.texto) ? 16 : 9, 2.4 + Math.min(a.texto.length, REGLA.test(a.texto) ? cabe(a) : LARGO) * 0.045 + (a.clase === 'urgente' ? 1 : 0));
 
 export class ColaAvisos {
   cola: Aviso[] = []; historia: Hecho[] = []; /** los que se han ido sin salir en pantalla (se ven en la lista) */ sinVer = 0;

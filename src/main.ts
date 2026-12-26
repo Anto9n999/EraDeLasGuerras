@@ -7694,7 +7694,7 @@ function moverCola() {
 }
 function ponerToast(a: CAV.Aviso) {
   const caja = $('aviso'), el = document.createElement('div') as Toast;
-  el.className = 'toast ' + a.tipo; el.textContent = CAV.resumir(a.texto, a.clase === 'urgente' ? 180 : undefined); el.title = 'Ver los últimos avisos';
+  el.className = 'toast ' + a.tipo; el.textContent = CAV.resumir(a.texto, CAV.cabe(a)); el.title = 'Ver los últimos avisos';
   if (TACTIL) { const v = document.createElement('button'); v.className = 'av-ver'; v.textContent = 'Ver'; v.setAttribute('aria-label', 'Ver los últimos avisos'); v.onclick = (e) => { e.stopPropagation(); el.quitar!(); abrirAvisos(); }; el.appendChild(v); } el.av = a; el.nace = performance.now() / 1000;
   caja.appendChild(el);
   // v0.99.203: con el cursor encima de los avisos se paran TODOS (así no se mueven), y al quitarlo vuelven a contar desde cero
