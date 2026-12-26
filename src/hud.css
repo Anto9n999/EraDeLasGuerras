@@ -733,3 +733,4 @@ body:has(:is(#dlg-creador, #dlg-bautizo):not([hidden])) #tut { display: none; }
   .caja-cofre > h3 { grid-column: 1 / -1; } .caja-cofre > .cofre-zona { grid-column: 1; grid-row: 2; } .caja-cofre > ul { grid-column: 2; grid-row: 2 / 5; margin: 0; max-height: calc(100dvh - 130px); overflow-y: auto; align-self: center; }
   .caja-cofre { grid-template-rows: auto auto auto 1fr; } .caja-cofre > small { grid-column: 1; grid-row: 3; align-self: start; justify-self: center; } .caja-cofre > button { grid-column: 1; grid-row: 4; align-self: start; justify-self: center; }
 }
+#asedio-hud > button { pointer-events: auto; justify-self: center; } #asedio-hud > span + small { font-size: 13px; line-height: 1.25; color: #6a4422; } /* H033 */

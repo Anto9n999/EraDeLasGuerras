@@ -712,7 +712,7 @@ function cargar(d: Datos | null) {
     estado.consejeros = CJ.normalizar(d.consejeros);
     estado.traiciones = TRC.normalizar(d.traiciones);
     estado.final = FN.normalizar(d.final);
-    if (estado.final.asedio) { estado.final.asedio.lanzada = false; estado.final.asedio.espera = 10; } // las tropas del asedio no se guardan: la fase vuelve a empezar
+    if (estado.final.asedio) { estado.final.asedio.lanzada = false; estado.final.asedio.espera = FN.PAUSA_CARGA_S; } // las tropas del asedio no se guardan: la fase vuelve a empezar
     estado.traiciones.rebelion = null; // los rebeldes tampoco se guardan
     estado.anales = ANL.normalizar(d.anales);
     estado.preparativos = PRP.normalizar(d.preparativos);
@@ -5219,9 +5219,9 @@ $('dlg-rey').addEventListener('click', (e) => {
   }
   if (que === 'asedio-final') {
     const no = FN.motivoNoAsedio(estado.final); if (no) return avisar(no, 'mal');
-    if (!confirm(`¿Desafiar al Rey Saurio? Llegará en 3 oleadas (vanguardia, colosos y él mismo con su guardia). Si llega a tu castillo o saquean demasiado, pierdes el asedio, no el trono, y podrás repetirlo.${respaldoRey() || !DIFI().fin ? '' : ' CUIDADO: tu Rey no tiene esposa ni hijos. Si muere en el asedio, se acaba la partida.'}`)) return; // H031
-    FN.empezar(estado.final, tropasAsedio()); estado.final.asedio!.espera = 8;
-    avisar('🏰 ¡Has desafiado al Rey Saurio! Sus tribus llegan en unos segundos. Las hordas normales se detienen mientras dure el asedio.', 'mal'); A.sonar('horda');
+    if (!confirm(`¿Desafiar al Rey Saurio? Llegará en 3 oleadas (vanguardia, colosos y él mismo con su guardia), con ${FN.PREPARA_S} segundos para prepararte antes de la primera. Si llega a tu castillo o saquean demasiado, pierdes el asedio, no el trono, y podrás repetirlo.${respaldoRey() || !DIFI().fin ? '' : ' CUIDADO: tu Rey no tiene esposa ni hijos. Si muere en el asedio, se acaba la partida.'}`)) return; // H031
+    FN.empezar(estado.final, tropasAsedio()); estado.final.asedio!.espera = FN.PREPARA_S;
+    avisar(`🏰 ¡Has desafiado al Rey Saurio! Tienes ${FN.PREPARA_S} segundos para prepararte: arriba verás por qué lado llegan. Las hordas normales se detienen mientras dure el asedio.`, 'mal'); A.sonar('horda');
     cerrarRey(); guardar(); return;
   }
   if (que === 'ver-victoria') { cerrarRey(); mostrarVictoria(); return; }
@@ -19137,7 +19137,7 @@ function puntoAsedio(): { x: number; y: number } {
   return mejor;
 }
 function lanzarFaseFinal(f: number) {
-  const fase = FN.FASES[f], c = estado.mil, p = puntoAsedio(), clanes = HO.CLANES.length;
+  const fase = FN.FASES[f], c = estado.mil, p = estado.final.asedio?.punto ?? puntoAsedio(), clanes = HO.CLANES.length;
   let k = 0;
   for (const t of fase.tropas) for (let i = 0; i < t.n; i++, k++) {
     const x = p.x + (Math.random() - 0.5) * 5, y = p.y + (Math.random() - 0.5) * 5;
@@ -19146,6 +19146,7 @@ function lanzarFaseFinal(f: number) {
     if (t.rey) reySaurio = u;
     if (u) asedioIds.set(u.id, !!C.DEFU[t.tipo].vuela);
   }
+  hordaVista = { ...p, hasta: performance.now() + 8000 };
   FN.lanzar(estado.final); empezarAtaque(); A.musicaBatalla(true); A.sonar('horda');
   avisar(`🏰 Asedio final · fase ${f + 1} de 3: ${fase.nombre}. ${fase.texto} ${FN.avisoVuelo(f)}`.trim(), 'mal');
 }
@@ -19165,6 +19166,7 @@ function pasoAsedioFinal(dt: number) {
       anotarCronica('asedio', `Fue el intento número ${fi.intentos}.`); guardar(); setTimeout(mostrarAsedioPerdido, 1200); return;
     }
   }
+  if (fi.asedio && !fi.asedio.lanzada && !fi.asedio.punto && estado.ciudad) fi.asedio.punto = puntoAsedio(); // H033: se sabe por dónde vienen antes de que lleguen
   FN.anotarCaida(fi, estado.mil.rey.muerto > 0);
   const deAsedio = estado.mil.unidades.filter((u) => u.asedioFinal), vivos = deAsedio.length;
   if (fi.asedio && estado.ciudad) SGA.vigilar(deAsedio, dt, estado.ciudad, { pisable: transitable, muro: (x, y) => !!MU.muroEn(estado.eco, x, y) }); // nadie atascado puede parar la fase
@@ -19182,7 +19184,7 @@ function pasoAsedioFinal(dt: number) {
 }
 const tropasAsedio = () => estado.mil.unidades.filter((u) => u.bando === 'rey').length;
 /** Arriba, mientras dura el asedio: la fase, cuántos enemigos quedan y por dónde, y la vida del Rey Saurio (E057, E059). */
-let asedioHud: HTMLElement | null = null, asedioHudT = 0;
+let asedioHud: HTMLElement | null = null, asedioHudT = 0, asedioHudClic = false;
 function pintarAsedio(dt: number) {
   const a = estado.final.asedio;
   if (!a) { if (asedioHud && !asedioHud.hidden) asedioHud.hidden = true; return; }
@@ -19190,7 +19192,9 @@ function pintarAsedio(dt: number) {
   const el = (asedioHud ??= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'asedio-hud' }))), l = estado.mil.unidades.filter((u) => u.asedioFinal), u = reySaurio && l.includes(reySaurio) ? reySaurio : null;
   const f = u ? Math.max(0, u.vida / C.vidaMax(u)) : 0;
   el.hidden = false;
-  ponerHTML(el, `<small>Asedio final · fase ${a.fase + 1} de ${FN.FASES.length}</small><b>${FN.FASES[a.fase].nombre}</b>${u ? PMN.barra(f, 'rojo', `${Math.ceil(u.vida)} de ${Math.round(C.vidaMax(u))}`) : ''}<span>${a.lanzada ? `${FN.quedan(l, estado.ciudad ?? estado.rey)} · Saqueos ${a.saqueos ?? 0} de ${FN.topeSaqueos(a.fase)}` : `Llegan en ${Math.ceil(Math.max(0, a.espera))} s`}</span>`);
+  if (!asedioHudClic) { asedioHudClic = true; el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button') && FN.yaMismo(estado.final)) A.sonar('clic'); }); }
+  const lado = a.punto && estado.ciudad ? ` por el ${IAC.NOMBRE_LADO[IAC.ladoDe(a.punto.x - estado.ciudad.x, a.punto.y - estado.ciudad.y)]}` : '', vuelo = a.lanzada ? '' : FN.avisoVuelo(a.fase);
+  morfo(el, `<small>Asedio final · fase ${a.fase + 1} de ${FN.FASES.length}</small><b>${FN.FASES[a.fase].nombre}</b>${u ? PMN.barra(f, 'rojo', `${Math.ceil(u.vida)} de ${Math.round(C.vidaMax(u))}`) : ''}<span>${a.lanzada ? `${FN.quedan(l, estado.ciudad ?? estado.rey)} · Saqueos ${a.saqueos ?? 0} de ${FN.topeSaqueos(a.fase)}` : `Llegan${lado} en ${Math.ceil(Math.max(0, a.espera))} s`}</span>${vuelo ? `<small>${vuelo}</small>` : ''}${a.lanzada ? '' : '<button class="mini primario" data-test="asedio-ya">Empezar ya</button>'}`);
   const h = `${el.offsetHeight}px`; if (document.body.style.getPropertyValue('--as-h') !== h) document.body.style.setProperty('--as-h', h);
 }
 /** Al perder el asedio: por qué ha sido y qué mejorar (E060). */
@@ -20191,7 +20195,8 @@ function actualizarTutorial() {
   const ahoraP = performance.now() / 1000, dtP = Math.min(5, ahoraP - pistaT); pistaT = ahoraP;
   if (!p && !tu.saltado && TU.nucleoTerminado(tu) && estado.ciudad) {
     pistasE.vistas = tu.vistos;
-    if (!pistaActual) {
+    if (estado.final.asedio) { if (pistaActual) { pistaActual = null; tutPasoMostrado = ''; } } // H033: ningún consejo encima del cartel del asedio
+    else if (!pistaActual) {
       pistasE.espera = Math.max(0, pistasE.espera - dtP);
       if (pistasE.espera <= 0 && ahoraP - pistaMira > 2) { pistaMira = ahoraP; const cx = contextoPista(); pistaActual = PI.elegir(pistasE, cx, 0); pistaTexto = pistaActual?.texto(cx) ?? ''; }
     }

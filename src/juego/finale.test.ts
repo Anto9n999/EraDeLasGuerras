@@ -48,6 +48,11 @@ describe('final de la partida', () => {
     expect(x.causa).toContain(`${F.topeSaqueos(0)} volando`); expect(x.consejos[0]).toMatch(/vuelan.*torres/); expect(x.consejos.join(' ')).toContain('22 de 34');
     expect(F.explicar(pierde(0)).consejos[0]).toMatch(/murallas/);
   });
+  it('H033: entre fases hay que volver a decidir el lado, y «Empezar ya» no espera', () => {
+    const e = F.nuevo(); F.coronar(e, lista, 1); F.empezar(e); e.asedio!.espera = F.PREPARA_S; e.asedio!.punto = { x: 1, y: 2 };
+    expect(F.tick(e, 0, 1, 2)).toBeNull(); expect(F.yaMismo(e)).toBe(true); expect(F.tick(e, 0, 0.1, 2)).toEqual({ t: 'fase', fase: 0 }); F.lanzar(e); expect(F.yaMismo(e)).toBe(false);
+    F.tick(e, 0, 1, 2); expect(e.asedio!.fase).toBe(1); expect(e.asedio!.punto).toBeUndefined();
+  });
   it('la última fase no pega mucho más que las otras', () => {
     const d = F.FASES.map((f) => f.tropas.reduce((a, t) => a + (t.n * DEFU[t.tipo].ataque * t.mult) / DEFU[t.tipo].cd, 0));
     expect(d[2]).toBeLessThan(d[1] * 1.2); expect(d[2]).toBeGreaterThan(d[1] * 0.5);

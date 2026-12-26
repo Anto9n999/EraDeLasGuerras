@@ -33,8 +33,8 @@ export const FASES: Fase[] = [
     // v0.99.496: pegaba tres veces más y mataba al Rey de un golpe: casi la misma vida, menos daño
     tropas: [{ tipo: 'jefe', n: 1, mult: 15, aguante: 2.7, rey: true }, { tipo: 'jefe', n: 4, mult: 3, papel: 9 }, { tipo: 'dragon_ancestral', n: 1, mult: 0.8, aguante: 1.4 }, { tipo: 'chaman', n: 4, mult: 2.5, papel: 5 }] },
 ];
-/** Pausa entre fases (s): para recolocar tropas y reparar. */
-export const PAUSA_S = 25;
+/** Pausa entre fases (s): para recolocar tropas y reparar. v0.99.496 (H033): eran 25, y solo 8 para la primera. */
+export const PAUSA_S = 35, PREPARA_S = 45, PAUSA_CARGA_S = 20;
 export const totalTropas = (f: number) => FASES[f]?.tropas.reduce((a, t) => a + t.n, 0) ?? 0;
 /** Los que vuelan en una fase: pasan por encima de murallas y fosos (H029). */
 export const voladores = (f: number) => FASES[f]?.tropas.reduce((a, t) => a + (DEFU[t.tipo].vuela ? t.n : 0), 0) ?? 0;
@@ -44,7 +44,7 @@ export const avisoVuelo = (f: number): string => { const n = voladores(f); retur
 export interface EstadoFinal {
   coronado: number | null;
   /** tropas: las que tenías al empezar; caidas: veces que cayó el Rey; saqueos: los que han saqueado y se han ido en esta fase; repetida: cuántas veces se ha repetido */
-  asedio: { fase: number; espera: number; lanzada: boolean; tropas?: number; caidas?: number; caido?: boolean; saqueos?: number; /** de esos, los que volaban */ vuelan?: number; repetida?: number } | null;
+  asedio: { fase: number; espera: number; lanzada: boolean; tropas?: number; caidas?: number; caido?: boolean; saqueos?: number; /** de esos, los que volaban */ vuelan?: number; repetida?: number; /** por dónde llega la fase: se decide en la pausa, para poder avisar (H033) */ punto?: { x: number; y: number } } | null;
   victoria: number | null;
   intentos: number;
   /** cómo acabó el último intento perdido (para explicarlo) */
@@ -86,12 +86,14 @@ export function tick(e: EstadoFinal, vivos: number, dt: number, ahora: number, s
   if (saqueada(a) && a.repetida) { const { saqueos, vuelan } = a; fracasar(e, 1, x.tropas ?? 0); Object.assign(e.ultimo!, { saqueo: 1, salidos: saqueos, vuelan }); return { t: 'fracaso' }; } // en el momento, no al matar al último (H029)
   if (vivos > 0) return null;
   if (saqueada(a)) {
-    a.repetida = 1; a.saqueos = 0; a.espera = PAUSA_S; a.lanzada = false; return { t: 'repite' };
+    a.repetida = 1; a.saqueos = 0; a.espera = PAUSA_S; a.lanzada = false; a.punto = undefined; return { t: 'repite' };
   }
   if (a.fase >= FASES.length - 1) { e.asedio = null; if (!e.victoria) e.victoria = ahora; return { t: 'victoria' }; }
-  a.fase++; a.repetida = 0; a.espera = PAUSA_S; a.lanzada = false; return null;
+  a.fase++; a.repetida = 0; a.espera = PAUSA_S; a.lanzada = false; a.punto = undefined; return null;
 }
 export function lanzar(e: EstadoFinal): void { if (e.asedio) { e.asedio.lanzada = true; e.asedio.saqueos = 0; e.asedio.vuelan = 0; } }
+/** «Empezar ya»: la fase que se espera sale enseguida. */
+export function yaMismo(e: EstadoFinal): boolean { const a = e.asedio; if (!a || a.lanzada || a.espera <= 0) return false; a.espera = 0; return true; }
 /** El Rey Saurio llegó a la ciudad: el asedio fracasa. */
 export function fracasar(e: EstadoFinal, jefe = 1, quedan = 0): void {
   const a = e.asedio; if (a) e.ultimo = { fase: a.fase, jefe: Math.max(0, Math.min(1, jefe)), caidas: a.caidas ?? 0, tropas: Math.max(a.tropas ?? 0, quedan), quedan };
