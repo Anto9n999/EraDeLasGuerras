@@ -223,6 +223,7 @@ import * as TPL from './juego/trenPolar';
 import * as TR2 from './juego/tiers';
 import * as PTI from './render/paletaTier';
 import * as MQ from './render/maquinas';
+import * as APR from './juego/aprender';
 import * as IG from './juego/confin';
 import * as IS from './juego/islas';
 import * as GA from './juego/arboles';
@@ -4974,20 +4975,11 @@ function iconoSaber(n: SAB.NodoS): CanvasImageSource | null {
   if (v instanceof HTMLImageElement) v.onload = () => { /* se ve al volver a pintar */ };
   iconoSaberC.set(n.id, v); return v;
 }
-const ctxSaber = (): SAB.Ctx => { const eco = estado.eco; return { era: E.eraDe(eco), polar: polarAbierta(), puedePagar: (c) => E.puedePagar(eco, c), tieneSaberes: (sb) => Object.entries(sb).every(([k, q]) => (eco.saberes?.[k as keyof typeof eco.saberes] ?? 0) >= (q as number)), tieneMat: (m) => IG.tienePara(eco, m) }; };
+const ctxSaber = (): SAB.Ctx => APR.contexto(estado.eco, polarAbierta());
 /** Aprende un punto: cobra fama, recursos, saberes y materiales, y lo aplica (tecnologías, habilidades y mejoras del reino). */
 function aprenderSaber(id: string): string | null {
-  const eco = estado.eco, s = eco.saber; if (!s) return 'Funda antes tu ciudad.';
-  const c = ctxSaber(), no = SAB.motivoNo(s, id, c); if (no) return no;
-  const n = SAB.NODO_S[id];
-  if (n.recursos && !E.pagar(eco, n.recursos)) return 'Faltan recursos.';
-  SAB.aprender(s, id, c);
-  for (const [k, q] of Object.entries(n.saberes ?? {})) (eco.saberes as Record<string, number>)[k] = ((eco.saberes as Record<string, number>)[k] ?? 0) - (q as number);
-  if (n.mat) IG.gastar(eco, n.mat);
-  if (n.tipo === 'tec' && !TC.tiene(eco, n.ref as TC.IdTec)) TC.inv(eco).hechas.push(n.ref as TC.IdTec);
-  if (n.tipo === 'hab' && !id.startsWith('rs:')) (eco.habil ??= []).push(n.ref as never); // rs: cuerpo del Rey (SAB.bonoRey)
-  if (n.tipo === 'arb') (eco.arboles ??= []).push(n.ref);
-  avisar(`Aprendido: ${n.nombre}.`, 'bien'); firmaPanel = ''; firmaArbol = ''; guardar();
+  const no = APR.aprender(estado.eco, id, ctxSaber()); if (no) return no; // v0.99.500 (H068): se apunta y después se cobra
+  avisar(`Aprendido: ${SAB.NODO_S[id].nombre}.`, 'bien'); firmaPanel = ''; firmaArbol = ''; guardar();
   return null;
 }
 /** v0.99.413: cómo va el reino, para los consejos del Árbol del Saber. */
@@ -9691,7 +9683,7 @@ const CUERPO_REY: [number, number][] = [[0.17, 0], [-0.17, 0], [0, 0.12], [0, -0
 let saberPos: [number, number] | null = null;
 function famaTiempo(dt: number) { // v0.99.281: fama por tiempo (pueblo y sabios) y por camino recorrido (a pie, a lomos o navegando)
   asegurarSaber(); const eco = estado.eco; if (!eco.saber || !estado.ciudad) return;
-  SAB.normalizar(eco.saber); mirarHitos(dt);
+  SAB.normalizar(eco.saber); if (APR.ponerAlDia(eco).length) firmaArbol = ''; /* H068: lo pagado y no aprendido */ mirarHitos(dt);
   // v0.99.285: el ritmo del reino: cuenta el tiempo de juego activo y avisa de lo que va llegando
   RTM.iniciar(eco, false);
   if (!enInicio && !document.hidden && performance.now() - ultEntrada < 180000) for (const m of RTM.paso(eco, dt)) { avisar(m, m.startsWith('Hordas') ? 'mal' : ''); A.sonar('menu-abrir'); }
