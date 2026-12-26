@@ -111,7 +111,7 @@ export function casasDormidas(casas: { x: number; y: number }[], u: { x: number;
 
 // ---------------- impostores (cambiapieles entre los colonos) ----------------
 export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number; /** v0.99.19: dosis de cada pócima */ pocimas: Partial<Record<IdPocima, number>>; /** v0.99.319: la producción baja hoy (un tejedor durmió a los vecinos) */ pesadilla?: number; /** v0.99.26: lunas rojas superadas y esquirlas de luna ganadas */ lunas?: number; esquirlas?: number; /** v0.99.27: guardianes legendarios reclutados y tipos nocturnos abatidos */ guardianes?: string[]; abatidos?: string[];
-  /** v0.99.503 (H083): una luna roja que cayó en tregua sale la primera noche sin ella */ lunaDebe?: boolean; /** v0.99.68: infiltrados escondidos y dosis de sus remedios */ inf?: Partial<Record<TipoInf, number>>; rem?: Partial<Record<TipoInf, number>> }
+  /** v0.99.503 (H083): una luna roja que cayó en tregua sale la primera noche sin ella */ lunaDebe?: boolean; /** las criaturas que la tregua dejó fuera esta noche: llegan si se acaba antes del amanecer */ resto?: Partial<Record<TipoNoc, number>>; /** v0.99.68: infiltrados escondidos y dosis de sus remedios */ inf?: Partial<Record<TipoInf, number>>; rem?: Partial<Record<TipoInf, number>> }
 export const nuevaNoche = (): Noche => ({ impostores: 0, elixir: 0, vistos: [], cazados: 0, victimas: 0, pobAyer: 0, ultimaNoche: 0, pocimas: {} });
 export const normalizar = (n?: Partial<Noche> | null): Noche => ({ ...nuevaNoche(), ...(n ?? {}), pocimas: { ...(n?.pocimas ?? {}) }, inf: { ...(n?.inf ?? {}) }, rem: { ...(n?.rem ?? {}) } });
 
@@ -183,6 +183,11 @@ export const MAX_TREGUA = 3;
 export function nocheDeTregua(inc: Partial<Record<TipoNoc, number>>): Partial<Record<TipoNoc, number>> {
   const l = (Object.entries(inc) as [TipoNoc, number][]).filter(([, k]) => k > 0).sort((a, b) => b[1] - a[1] || DEFN(a[0]) - DEFN(b[0]));
   return l.length ? { [l[0][0]]: Math.min(MAX_TREGUA, l[0][1]) } : {};
+}
+/** Las que se quedan fuera: vienen si el Rey vuelve antes del amanecer. */
+export function restoDeTregua(inc: Partial<Record<TipoNoc, number>>): Partial<Record<TipoNoc, number>> | undefined {
+  const v = nocheDeTregua(inc), r = Object.fromEntries((Object.entries(inc) as [TipoNoc, number][]).map(([t, k]) => [t, k - (v[t] ?? 0)]).filter(([, k]) => (k as number) > 0)) as Partial<Record<TipoNoc, number>>;
+  return Object.keys(r).length ? r : undefined;
 }
 const DEFN = (t: TipoNoc) => NOCTURNOS[t].dia;
 /** ¿Sale hoy la luna roja? En tregua no sale: se debe, y sale la primera noche que no la haya (irse de la ciudad no la quita de encima). */

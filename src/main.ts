@@ -3960,6 +3960,29 @@ function moral(m: CNC.Motivo) {
 function anotarCronica(tipo: ANL.TipoHecho, a = '', b = '') { if (ANL.anotar(estado.anales, { dia: diaReino(), era: E.eraDe(estado.eco), tipo, a, b })) firmaRey = ''; }
 /** Guardias que debería tener cada Cuerpo de guardia (por nivel y era). */
 const guardiasDe = (b: Edificio) => ME.valorEra('cuerpo_guardia', E.eraDe(estado.eco)) * b.nivel;
+/** Las criaturas de la noche salen de los alrededores de la ciudad; devuelve cuántas. */
+function soltarNoche(lista: [NC.TipoNoc, number][]): number {
+  const c = estado.ciudad!, eco = estado.eco;
+  let total = 0;
+  for (const [t, k] of lista) for (let i = 0; i < k; i++) {
+    const a = Math.random() * Math.PI * 2, R0 = c.radio + 10 + Math.random() * 6;
+    let x = c.x + Math.cos(a) * R0, y = c.y + Math.sin(a) * R0;
+    for (let p = 0; p < 12 && !transitable(x, y); p++) { x += Math.cos(a); y += Math.sin(a); }
+    if (t === 'coloso_marea') { // v0.99.321: solo con puerto, y sale del mar junto a él
+      const pu = eco.edificios.find((b) => b.tipo === 'puerto' && b.obra <= 0); if (!pu) continue;
+      x = pu.x + 1; y = pu.y + 1; JG.flotar(x, y - 1, '¡Sale del mar!', '#7ad8c0');
+    }
+    if (t === 'desenterrador' && !sismoHoy) { // v0.99.319: sale de debajo de la muralla, junto a un almacén o una fábrica
+      if (i >= NC.cuantosDesenterradores(k, eco.muros?.length ?? 0)) continue;
+      const objs = eco.edificios.filter((b) => b.obra <= 0 && /almacen|fabrica|despensa|silo/.test(b.tipo)), b = objs.length ? objs[Math.floor(Math.random() * objs.length)] : eco.edificios[Math.floor(Math.random() * eco.edificios.length)];
+      if (b) { x = b.x + 1; y = b.y + 2.5; JG.flotar(x, y - 1, '¡Sale de la tierra!', '#c8a070'); }
+    }
+    if (lunaHoy) lunaIds.push(estado.mil.sigId);
+    estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x, y, vida: C.DEFU[t].vida * (lunaHoy ? NC.VIDA_LUNA : 1), cd: 0, flip: false, paso: 0, golpe: 0, ...(t === 'bruma' && !lechuzaHoy ? { fd: NC.ESQUIVA_BRUMA } : {}) } as C.Unidad);
+    if (t !== 'polilla') verNoc(t); total++;
+  }
+  return total;
+}
 function cicloNoche(dt: number) {
   const c = estado.ciudad, eco = estado.eco;
   if (!c) return;
@@ -3975,6 +3998,8 @@ function cicloNoche(dt: number) {
     }
   }
   const noche = esNocheAhora();
+  // las que la tregua dejó fuera llegan si el Rey vuelve (o se queda quieto) antes del amanecer: salir un momento al anochecer no salva la noche
+  if (estado.noche.resto) { if (!noche) estado.noche.resto = undefined; else if (treguaAhora !== TRG.NADA && !treguaAhora.derecho && noche === eraNoche) { const k = soltarNoche(Object.entries(estado.noche.resto) as [NC.TipoNoc, number][]); estado.noche.resto = undefined; if (k) avisar(`Se acaba la tregua en plena noche: se acercan ${k} criaturas más.`, 'mal'); } }
   if (noche === eraNoche) return;
   eraNoche = noche;
   const n = estado.noche, dia = diaReino();
@@ -4026,24 +4051,7 @@ function cicloNoche(dt: number) {
     }
     // la incursión de esta noche
     const lista = Object.entries(treguaAhora.congela ? NC.nocheDeTregua(inc) : inc) as [NC.TipoNoc, number][];
-    let total = 0;
-    for (const [t, k] of lista) for (let i = 0; i < k; i++) {
-      const a = Math.random() * Math.PI * 2, R0 = c.radio + 10 + Math.random() * 6;
-      let x = c.x + Math.cos(a) * R0, y = c.y + Math.sin(a) * R0;
-      for (let p = 0; p < 12 && !transitable(x, y); p++) { x += Math.cos(a); y += Math.sin(a); }
-      if (t === 'coloso_marea') { // v0.99.321: solo con puerto, y sale del mar junto a él
-        const pu = eco.edificios.find((b) => b.tipo === 'puerto' && b.obra <= 0); if (!pu) continue;
-        x = pu.x + 1; y = pu.y + 1; JG.flotar(x, y - 1, '¡Sale del mar!', '#7ad8c0');
-      }
-      if (t === 'desenterrador' && !sismoHoy) { // v0.99.319: sale de debajo de la muralla, junto a un almacén o una fábrica
-        if (i >= NC.cuantosDesenterradores(k, eco.muros?.length ?? 0)) continue;
-        const objs = eco.edificios.filter((b) => b.obra <= 0 && /almacen|fabrica|despensa|silo/.test(b.tipo)), b = objs.length ? objs[Math.floor(Math.random() * objs.length)] : eco.edificios[Math.floor(Math.random() * eco.edificios.length)];
-        if (b) { x = b.x + 1; y = b.y + 2.5; JG.flotar(x, y - 1, '¡Sale de la tierra!', '#c8a070'); }
-      }
-      if (lunaHoy) lunaIds.push(estado.mil.sigId);
-      estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x, y, vida: C.DEFU[t].vida * (lunaHoy ? NC.VIDA_LUNA : 1), cd: 0, flip: false, paso: 0, golpe: 0, ...(t === 'bruma' && !lechuzaHoy ? { fd: NC.ESQUIVA_BRUMA } : {}) } as C.Unidad);
-      if (t !== 'polilla') verNoc(t); total++;
-    }
+    const total = soltarNoche(lista); n.resto = treguaAhora.congela ? NC.restoDeTregua(inc) : undefined;
     sacarGuardianes();
     if (lunaHoy) {
       const h = estado.mil.horda, s = RSP.adelantar(h, RSP.TRAS_LUNA, grandeSigue()); if (s !== null) h.extra = Math.max(h.extra ?? 0, 2); // H071
