@@ -92,3 +92,9 @@ describe('objetivo de una saga lejos de su tierra', () => {
     }
   });
 });
+describe('v0.99.499: la Voz del Emperador es dura, pero se puede', () => {
+  it('su golpe normal no tumba a un Rey de la Era 5 (unos 380 de vida) en menos de cinco, y sigue siendo la que más aguanta', () => {
+    const o = SAGAS.topo.pasos.find((p) => p.titulo === 'La Voz sin nadie')!.obj; if (o.t !== 'caza' || !o.jefe) throw new Error('sin jefe');
+    const d = DEFU[o.jefe.tipo], golpe = d.ataque * o.jefe.mult * 1.2; expect(golpe * 5).toBeLessThan(380); expect(d.vida * o.jefe.mult * o.jefe.aguante! * 1.2).toBeGreaterThan(2000);
+  });
+});

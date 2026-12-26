@@ -8,7 +8,7 @@ import * as RH from './reinosHielo';
 import * as TOPO from './imperioTopo';
 import type { Sitio } from './sagas';
 
-export interface CtxSitio { rey: { x: number; y: number }; usados: string[]; pisable: (x: number, y: number) => boolean; navega: (x: number, y: number) => boolean; topo: () => TOPO.PlazaTopo[]; azar: () => number; /** ¿ya la has conquistado? */ tomada?: (clave: string) => boolean }
+export interface CtxSitio { rey: { x: number; y: number }; usados: string[]; pisable: (x: number, y: number) => boolean; navega: (x: number, y: number) => boolean; topo: () => TOPO.PlazaTopo[]; azar: () => number; /** v0.99.499: lejos de ruinas y guaridas: si no, sus guardianes se juntan con los del capítulo */ libre?: (x: number, y: number) => boolean; /** ¿ya la has conquistado? */ tomada?: (clave: string) => boolean }
 type P = { x: number; y: number };
 const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
 const cercano = <T extends P>(l: T[], r: P): T | null => l.reduce<T | null>((m, q) => (!m || dist(q, r) < dist(m, r) ? q : m), null);
@@ -38,6 +38,7 @@ export function resolver(clave: string, c: CtxSitio): Sitio | null {
   const [t, arg] = clave.split(':'), r = c.rey;
   const libre = (l: M.Isla) => ['virgen', 'salvaje', 'santuario'].includes(l.tipo) && !l.pueblo && !PL.esPuertoLibre(l) && !MRA.esIslaDeMarea(l) && !c.usados.some((u) => u.endsWith(claveIsla(l)));
   const enIsla = (l: M.Isla, pre: string): Sitio | null => { const gs = IS.gruposDe(l), p = llano(l, 0, Math.min(l.rx, l.ry) * 0.6, c.pisable, c.azar, (q) => gs.every((g) => dist(g, q) > 22) && q.x < 0 && Math.hypot((q.x - l.x) / l.rx, (q.y - l.y) / l.ry) < 0.8); return p && { ...p, nombre: l.nombre, clave: pre + claveIsla(l), r: 5 }; };
+  const despejado = (f: (vale: (q: P) => boolean) => P | null) => (c.libre ? f((q) => c.libre!(q.x, q.y)) : null) ?? f(() => true);
   const refugio = () => { const u = c.usados.find((k) => k.startsWith(REFUGIO)); return u ? M.islas().find((l) => claveIsla(l) === u.slice(REFUGIO.length)) ?? null : null; };
   switch (t) {
     case 'puerto': { const l = cercano(M.islas().filter(PL.esPuertoLibre), r); return l && { x: l.x, y: l.y, nombre: PL.nombrePuerto(l), clave: claveIsla(l), r: Math.max(l.rx, l.ry) + PL.RADIO_PUERTO }; }
@@ -64,10 +65,10 @@ export function resolver(clave: string, c: CtxSitio): Sitio | null {
     case 'fuera': {
       if (/^\d$/.test(arg)) { // cuevas: en los túneles, lejos de las murallas
         const p = cercano(c.topo().filter((q) => q.anillo === Number(arg)), r); if (!p) return null;
-        const s = llano(p, TOPO.radio(p) + 16, TOPO.radio(p) + 60, c.pisable, c.azar, (q) => q.y >= M.Y_SUP && c.topo().every((o) => dist(o, q) > TOPO.radio(o) + 14)); return s && { ...s, nombre: `los túneles cerca de ${cercano(c.topo(), s)!.nombre}`, r: 5 }; /* H046: el nombre, de la plaza que de verdad queda más cerca */
+        const s = despejado((vale) => llano(p, TOPO.radio(p) + 16, TOPO.radio(p) + 60, c.pisable, c.azar, (q) => q.y >= M.Y_SUP && c.topo().every((o) => dist(o, q) > TOPO.radio(o) + 14) && vale(q))); return s && { ...s, nombre: `los túneles cerca de ${cercano(c.topo(), s)!.nombre}`, r: 5 }; /* H046: el nombre, de la plaza que de verdad queda más cerca */
       }
       const q = ciudadHielo(arg as RH.IdHielo, r); if (!q) return null;
-      const s = llano(q, RH.RADIO_HIELO[q.rango] + 24, RH.RADIO_HIELO[q.rango] + 70, c.pisable, c.azar); return s && { ...s, nombre: `la nieve, cerca de ${q.nombre}`, r: 5 };
+      const s = despejado((vale) => llano(q, RH.RADIO_HIELO[q.rango] + 24, RH.RADIO_HIELO[q.rango] + 70, c.pisable, c.azar, vale)); return s && { ...s, nombre: `la nieve, cerca de ${q.nombre}`, r: 5 };
     }
   }
   return null;

@@ -16,7 +16,7 @@ export interface Marca { nombre: string; texto: string }
 export type Obj =
   | { t: 'confesiones'; n: number; rumores: string[] }
   | { t: 'charla'; sitio: string }
-  | { t: 'caza'; sitio: string; nombre: string; guardia: TipoU[]; mult: number; jefe?: { tipo: TipoU; nombre: string; mult: number } }
+  | { t: 'caza'; sitio: string; nombre: string; guardia: TipoU[]; mult: number; jefe?: { tipo: TipoU; nombre: string; mult: number; /** v0.99.499: más vida sin pegar más fuerte */ aguante?: number } }
   | { t: 'naval'; sitio: string; nombre: string; flota: TipoU[]; mult: number }
   | { t: 'infiltra'; sitio: string; disfraz: string; guardias: number; marcas: Marca[] };
 /** `escena` sale al CUMPLIR el objetivo; `diario` es lo que apunta el Rey mientras lo tiene pendiente. */

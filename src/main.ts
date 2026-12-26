@@ -18578,7 +18578,7 @@ const sagaCumplida = (id: SG.IdSaga) => { const p = estado.sagas.prog[id], ps = 
 const claveSaga = (id: SG.IdSaga) => `saga:${id}:${estado.sagas.prog[id]?.paso ?? 0}`;
 const ACTOR_NPC = (ps: SG.Paso) => ps.escena.lineas.find((l) => l.q !== 'nar' && l.q !== 'rey')?.q ?? '';
 function ctxSitio(id: SG.IdSaga): SGS.CtxSitio {
-  return { rey: estado.rey, usados: estado.sagas.prog[id]?.usados ?? [], pisable: (x, y) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)), navega: (x, y) => MAR.navegablePara(M.tipoEn(x, y), true, false, false), topo: plazasTopo, azar: Math.random, tomada: plazaTomada };
+  return { rey: estado.rey, usados: estado.sagas.prog[id]?.usados ?? [], pisable: (x, y) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)), navega: (x, y) => MAR.navegablePara(M.tipoEn(x, y), true, false, false), topo: plazasTopo, azar: Math.random, tomada: plazaTomada, libre: (x, y) => !LY.ruinasEn(x - 60, y - 60, x + 60, y + 60, M.tipoEn).length && !LY.guaridasEn(x - 60, y - 60, x + 60, y + 60, M.tipoEn).length };
 }
 /** v0.99.499 (H042): plaza del Imperio Topo conquistada, o ciudad de un reino del hielo que ya se te ha rendido */
 const plazaTomada = (clave: string) => { if (clave.startsWith('topo:')) return TOPO.conquistada(estado.z5.topo, clave); const q = clave.startsWith('hielo:') ? RH.ciudadHieloDe(clave) : null; return !!q && estado.hielo.capitales.includes(q.reino); };

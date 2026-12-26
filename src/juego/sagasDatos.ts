@@ -235,7 +235,7 @@ const TOPO: Saga = {
         { q: 'nar', t: 'La mecha corre. Por primera vez en nueve años, la Ciudadela se enciende entera. Miles de ojos parpadean, y todos miran al trono al mismo tiempo. Un ratón sale por el cuello de la armadura.' },
         { q: 'voz', t: '¡APAGAD ESO! ¡El Emperador ordena…! ¡El Emperador…!' }, { q: 'nar', t: 'Nadie se mueve. La Voz escapa por un túnel lateral, con los últimos que aún cobran por creerle.' }] }, premio: { oro: 5000 } },
     { titulo: 'La Voz sin nadie', diario: 'La Voz ha huido hacia los fortines de fuera con su guardia. Se ha llevado la maza del Emperador y muy poca dignidad.',
-      obj: { t: 'caza', sitio: 'fuera:3', nombre: 'la Voz del Emperador', guardia: ['guardia_topo', 'guardia_topo', 'escupidor_topo', 'escupidor_topo', 'lancero_topo', 'lancero_topo', 'excavador_topo'], mult: 1.2, jefe: { tipo: 'guardia_topo', nombre: 'La Voz del Emperador', mult: 2.6 } },
+      obj: { t: 'caza', sitio: 'fuera:3', nombre: 'la Voz del Emperador', guardia: ['guardia_topo', 'guardia_topo', 'escupidor_topo', 'escupidor_topo', 'lancero_topo', 'lancero_topo', 'excavador_topo'], mult: 1, jefe: { tipo: 'guardia_topo', nombre: 'La Voz del Emperador', mult: 1.3, aguante: 1.8 } },
       escena: { lineas: [
         { q: 'voz', t: '¿Sabes por qué lo hice? Porque la mañana que murió bajé a decírselo a todos, y todos me miraban esperando que les dijera qué hacer. Y se lo dije. Sólo eso. Era tan fácil.' },
         { q: 'voz', t: 'El segundo día ya no supe cómo parar.' }] }, premio: { oro: 4000, hierro: 800 } },
