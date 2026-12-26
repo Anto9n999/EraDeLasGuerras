@@ -8516,8 +8516,15 @@ function dibujarCofres() {
 }
 /** La gran apertura: el cofre tiembla, revienta en luz y salen los premios uno a uno. */
 let abriendoCofre = false;
+const peleaCofre = () => estado.modo === 'rey' && estado.mil.rey.muerto <= 0 && !MZV.dentro() && enPeligro();
 function abrirCofreAnim(p: DR.Premio, titulo: string, alCerrar?: () => void, dado?: string[]) {
   const lista = dado ?? darPremio(p); if (!dado) guardar(); // el premio se cobra ya; si hay otro cofre abierto, solo espera la animación (E105)
+  if (peleaCofre()) { // v0.99.495 (H026): en plena pelea la ventana lo tapaba todo: un aviso, y se abre al acabar (los corrientes, solo el aviso)
+    const corriente = p.rareza < 2 && !alCerrar, li = document.createElement('div'); li.innerHTML = lista.join(' · ');
+    if (!dado) avisar(`${p.texto ?? titulo}: ${corriente ? (li.textContent ?? '').replace(/\s+/g, ' ').trim() : 'ya es tuyo. Verás lo que trae al acabar la pelea'}.`, 'bien');
+    if (!dado) { A.tintineo('cofre', 1 + p.rareza * 0.06); JG.flotar(estado.rey.x, estado.rey.y - 2.2, `${p.texto ?? titulo}: tuyo`, DR.COLOR_RAREZA[p.rareza], true); }
+    if (!corriente) setTimeout(() => abrirCofreAnim(p, titulo, alCerrar, lista), 1500); return;
+  }
   if (abriendoCofre) { setTimeout(() => abrirCofreAnim(p, titulo, alCerrar, lista), 800); return; } // uno detrás de otro
   abriendoCofre = true;
   let el = document.getElementById('cofre-abrir');
