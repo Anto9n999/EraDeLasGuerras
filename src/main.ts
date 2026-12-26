@@ -202,7 +202,7 @@ import * as RNM from './juego/renombre'; // v0.99.355: fama por comarca
 import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
 import * as VU from './juego/vuelta';
-import * as TRG from './juego/tregua';
+import * as TRG from './juego/tregua'; import * as PLE from './juego/pelea';
 import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
 import * as NC from './juego/nocturnos';
@@ -19556,11 +19556,12 @@ function cosasAhora(): CosaAhora[] {
 }
 let ahoraSel: AH.Elegida | null = null, ahoraAbierta = false, guiaT = 0;
 const pantallaChica = () => innerWidth <= 760 || innerHeight <= 520;
+document.head.append(Object.assign(document.createElement('style'), { textContent: PLE.cssPelea() })); // H040
 /** v0.99.495 (H024): peleando, los avisos no recogen el ratón */
 function marcarPelea() {
   document.body.classList.toggle('en-colocar', !!colocando); // v0.99.496 (H035): colocando, los avisos dejan pasar el clic al mapa
   const pelea = estado.modo === 'rey' && !enInicio && enPeligro(); if (pelea === document.body.classList.contains('en-pelea')) return;
-  document.body.classList.toggle('en-pelea', pelea);
+  document.body.classList.toggle('en-pelea', pelea); if (pelea) UIC.recoger();
   if (pelea && avisosParados) { avisosParados = false; for (const v of $('aviso').children) (v as Toast).contar?.(); }
 }
 function pintarGuia() {

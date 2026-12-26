@@ -44,6 +44,8 @@ export function montar(ac: AccionesCi) {
   document.addEventListener('pointerdown', (e) => { if (abierto && !(e.target as HTMLElement).closest('#ci-barra')) { abierto = null; if (ultima) pintar(ultima); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierto) { abierto = null; if (ultima) pintar(ultima); } });
 }
+/** v0.99.499 (H040): al empezar una pelea, la lista que estuviera abierta se recoge */
+export function recoger() { if (!abierto) return; abierto = null; if (ultima) pintar(ultima); }
 /** el tope del almacén, corto cuando es muy grande: 850, 12.5k, 120k */
 export const cabeCorto = (n: number) => (n < 10000 ? `${n}` : `${Math.floor(n / (n < 1e5 ? 100 : 1000)) / (n < 1e5 ? 10 : 1)}k`);
 const boton = (b: BotonCi, clase = '') => `<button class="ci-b ${clase}${b.activo ? ' activo' : ''}${b.nuevo ? ' nuevo' : ''}" data-ci="${b.id}" title="${attr(b.ayuda || b.nombre)}${b.tecla ? ` (${b.tecla})` : ''}"><img src="${b.ico}" alt=""><span>${b.nombre}</span></button>`;
