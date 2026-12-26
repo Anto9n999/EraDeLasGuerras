@@ -43,6 +43,6 @@ export function preparacion(e: Entrada): Punto[] {
 }
 /** 0 bien preparado (o casi) · 1 flojo · 2 mal: vas a perder a casi todos */
 export const riesgo = (l: readonly Punto[]): 0 | 1 | 2 => { const m = l.filter((p) => !p.ok).length; return m >= 3 ? 2 : m >= 2 ? 1 : 0; };
-export const TEXTO_RIESGO = ['Preparado', 'Te falta preparación', 'Perderás a casi todo el ejército'];
+export const TEXTO_RIESGO = ['Preparado', 'Te falta preparación', 'Mal preparado: caerán muchos soldados'];
 /** Lo primero que falta y se puede arreglar ya; si no hay nada así, lo primero que falta. */
 export const primero = (l: readonly Punto[]): Punto | null => l.find((p) => !p.ok && p.consejo && !p.lejos) ?? l.find((p) => !p.ok && p.consejo) ?? null;
