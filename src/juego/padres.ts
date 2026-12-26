@@ -159,9 +159,9 @@ export const textoDon = (d: Don) => textoBonos({ [d.clave]: DOSIS[d.clave] * d.d
 
 const PCT = (v: number) => `+${Math.round(v * 100)} %`;
 const TXT: Record<ClaveBono, (v: number) => string> = {
-  ataque: (v) => `+${coma(v)} de ataque del Rey`, vida: (v) => `+${v} de vida del Rey`, vel: (v) => `el Rey camina ${PCT(v)} más rápido`,
-  impuestos: (v) => `${PCT(v)} de oro de impuestos`, obras: (v) => `obras ${PCT(v)} más rápidas`, felicidad: (v) => `+${coma(v)} de felicidad`,
-  venta: (v) => `el mercado paga ${PCT(v)} al vender`, investigacion: (v) => `investigación ${PCT(v)} más rápida`,
+  ataque: (v) => `+${coma(v)} de ataque del Rey`, vida: (v) => `+${v} de vida del Rey`, vel: (v) => `el Rey camina un ${Math.round(v * 100)} % más rápido`,
+  impuestos: (v) => `${PCT(v)} de oro de impuestos`, obras: (v) => `obras un ${Math.round(v * 100)} % más rápidas`, felicidad: (v) => `+${coma(v)} de felicidad`,
+  venta: (v) => `el mercado paga un ${Math.round(v * 100)} % más al vender`, investigacion: (v) => `investigación un ${Math.round(v * 100)} % más rápida`,
   captura: (v) => `${PCT(v)} de probabilidad de capturar bestias`, recurso: (v) => `${PCT(v)} de comida, madera y piedra`,
   bestias: (v) => `${PCT(v)} de vida de tus bestias`, tropas: (v) => `${PCT(v)} de ataque de tropas y torres`,
 };
