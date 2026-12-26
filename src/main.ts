@@ -155,7 +155,7 @@ import * as V from './juego/vecinos';
 import * as SP from './juego/espionaje';
 import * as ME from './juego/mejorasEra';
 import { valorEra } from './juego/mejorasEra';
-import { giroDe, type CiudadPublica } from './juego/vecinos';
+import { giroDe, type CiudadPublica } from './juego/vecinos'; import * as VCI from './juego/vistaCiudad'; import * as HCA from './juego/hijosCasa';
 import { Red, MAX_JUGADORES, type EstadoRed, type Mensaje, type Jugador } from './red/p2p';
 import * as D from './juego/diplomacia';
 import * as K from './juego/caminos';
@@ -811,6 +811,8 @@ function alCambioRed(e: EstadoRed, texto?: string) {
 }
 function alMensajeRed(m: Mensaje) {
   if (!m.tipo || m.tipo === 'chat') { avisar(`💬 ${m.nombre}: ${m.texto}`, ''); A.sonar('clic', 0.7); return; }
+  if (m.tipo === 'mirar') { mirones.set(m.de, { f: typeof m.datos === 'string' ? m.datos : '', hasta: performance.now() + 3000 }); return; } // v0.99.511: alguien mira mi ciudad
+  if (m.tipo === 'vista' || m.tipo === 'gente') { const o = jugadorPorPeer(m.de), d = m.datos as { f?: unknown; v?: unknown } | null; if (!o?.ciudad || !d) return; if (m.tipo === 'gente') llegaGente(o.uid, d); else llegaVista(o.uid, d.v, String(d.f ?? '').slice(0, 60)); return; }
   if (m.tipo === 'dip') recibirDip(m.de, m.nombre, m.datos as AccionDip);
   if (m.tipo === 'pica' && Array.isArray(m.datos)) { const [x, y] = m.datos as number[]; if (Number.isFinite(x) && Number.isFinite(y) && (piedraVista(x, y) || mataVista(x, y)) && M.picar(x, y)) invalidar(x, y); }
   if (m.tipo === 'tala' && Array.isArray(m.datos)) { const [x, y] = m.datos as number[]; if (M.talar(x, y) || ((MP.esArbol(x, y) || arbolVisto(x, y)?.suelto) && M.talar(x, y, RLJ.ahora(), true))) invalidar(x, y); }
@@ -2074,7 +2076,7 @@ async function guardarNube(forzar = false) {
       // la partida de invitado ya está a salvo en la cuenta
       try { if (localStorage.getItem(CLAVE + '.subir') === N.cuentaActual()?.uid) { localStorage.removeItem(CLAVE + '.subir'); localStorage.removeItem(CLAVE); } } catch { /* nada */ }
     }
-    await publicarMiCiudad();
+    if ((await publicarMiCiudad()).ok) await publicarMiVista();
   } catch { /* sin red: se reintenta en el siguiente ciclo */ } finally { nubeEnCurso = false; }
 }
 /** Puntos del reino (clasificación y límite de asaltos). */
@@ -3685,7 +3687,7 @@ function panelTren(b: Edificio) {
 <div class="dato">Peso ${coma(p, 1)} / potencia ${lo.potencia} <span style="display:inline-block;width:90px;height:8px;background:#333;vertical-align:middle;border-radius:3px"><span style="display:block;height:100%;width:${pct}%;background:${col};border-radius:3px"></span></span> · velocidad <b>${Math.round(f * 100)} %</b></div>
 <div class="dato">${isFinite(d) ? `Llega cada <b>${d} s</b> con: ${textoRec(c.rec) || 'nada'}${c.familias ? ` y ${c.familias} familia(s) que se quedan si hay casa` : ''}. Por minuto: ${textoRec(pm) || '—'}.` : '<b style="color:var(--mal)">¡No arranca! Lleva demasiado peso: quita vagones o pon una locomotora más fuerte.</b>'}${FC.defensa(t) ? ` · 🛡 +${FC.defensa(t)} defensa` : ''}</div>
 ${pliegue('tren-vagones', 'Enganchar vagones', `<div class="dato">${nuevos}</div>`)}${pliegue('tren-locos', `Locomotora: ${lo.nombre}`, `<div class="dato">${locos}</div>`)}
-<div class="dato">🚉 Apeaderos en la vía: <b>${t.apeaderos ?? 0}/${FC.MAX_APEADEROS}</b> (cada uno +${Math.round(FC.BONO_APEADERO * 100)} % de carga y +${FC.PARADA_APEADERO} s de viaje)${(t.apeaderos ?? 0) < FC.MAX_APEADEROS ? ` <button class="bt mini" data-acc="apeadero" ${E.puedePagar(eco, FC.costeApeadero(t.apeaderos ?? 0)) ? '' : 'disabled'}>＋ Construir apeadero (${costeHtml(FC.costeApeadero(t.apeaderos ?? 0))})</button>` : ''}</div>
+<div class="dato">🚉 Apeaderos en la vía: <b>${t.apeaderos ?? 0}/${FC.MAX_APEADEROS}</b> (cada uno +${Math.round(FC.BONO_APEADERO * 100)} % de carga y +${FC.PARADA_APEADERO} s de viaje)${(t.apeaderos ?? 0) < FC.MAX_APEADEROS ? ` <button class="bt mini" data-acc="apeadero" ${siPaga(FC.costeApeadero(t.apeaderos ?? 0))}>＋ Construir apeadero (${costeHtml(FC.costeApeadero(t.apeaderos ?? 0))})</button>` : ''}</div>
 <div class="dato">🏴 Riesgo de asalto de bandidos: <b>${Math.round(FC.riesgoAsalto(t) * 100)} %</b> por viaje (los vagones blindados lo bajan y defienden la carga)${FC.curaHospital(t) ? ` · ✚ cura ${String(FC.curaHospital(t)).replace('.', ',')} vida/s a tus tropas` : ''}${FC.radioTropas(t) > 12 ? ` · 🪖 el Rey se lleva a las tropas a ${FC.radioTropas(t)} casillas` : ''}</div>
 <p class="sub">Al subir de nivel la estación caben más vagones (${FC.maxVagones(b.nivel + 1)} en el nivel ${b.nivel + 1}) y cada uno trae más.</p>`;
 }
@@ -3694,7 +3696,7 @@ function panelEstacion(b: Edificio) {
   const dest = todasVecinas().map((v) => ({ v, d: Math.hypot(v.x - (b.x + 1), v.y - (b.y + 1)) })).sort((a, z) => a.d - z.d).slice(0, 10);
   const filas = dest.map(({ v, d }) => {
     const no = !cerca ? 'Lleva al Rey a la estación' : estado.eco.rec.carbon < costeTren(d) ? 'Falta carbón' : '';
-    return `<button class="tropa" data-acc="tren" data-x="${Math.round(v.x)}" data-y="${Math.round(v.y)}" data-n="${esc(v.nombre)}" data-test="tren-destino" ${no ? 'disabled' : ''}><span><b>🚂 ${esc(v.nombre)}</b><small>de ${esc(v.jugador)} · ${Math.round(d)} casillas</small><small>${no || `${costeTren(d)} de carbón`}</small></span></button>`;
+    return `<button class="tropa" data-acc="tren" data-x="${Math.round(v.x)}" data-y="${Math.round(v.y)}" data-n="${esc(v.nombre)}" data-test="tren-destino" ${noPuedo(no)}><span><b>🚂 ${esc(v.nombre)}</b><small>de ${esc(v.jugador)} · ${Math.round(d)} casillas</small><small>${no || `${costeTren(d)} de carbón`}</small></span></button>`;
   }).join('');
   return `<p class="sub">El tren lleva al Rey y a las tropas que tiene cerca hasta las puertas de otro reino. Para volver, pulsa E en el apeadero. En el norte no funciona: la vía se hiela (allí hace falta el tren polar).${b.nivel >= 2 ? ' Tren blindado de guardia: dispara a los enemigos.' : ' Al nivel 2 tendrás un tren blindado de guardia.'}</p><div class="tropas">${filas || '<p class="vacio">No conoces ningún otro reino todavía.</p>'}</div>`;
 }
@@ -5187,12 +5189,12 @@ function pintarRey() {
   const huecos = (['arma', 'armadura', 'amuleto'] as const).map((hu) => `<div class="rama"><div class="rama-t">${hu === 'arma' ? '⚔ Arma' : hu === 'armadura' ? '🛡 Armadura' : '✦ Amuleto'}</div>${conResto('eq-' + hu, visibles(hu).map((id): [boolean, string] => {
     const d = H.EQUIPO[id], puesto = r.equipo[hu] === id, hecha = forj.has(id), no = hecha ? '' : nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : !tieneTrofeos(id) ? 'Faltan trofeos' : '';
     const sinSaber = !puesto && !hecha && !E.sabe(eco, 'pz:' + id) && !!SAB.NODO_S['pz:' + id]; // H061: lo que aún no sabe hacer, en «por descubrir» y diciendo dónde se aprende
-    return [puesto || hecha || (!no && !sinSaber), `<button class="tec ${puesto ? 'hecha' : no || sinSaber ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no || sinSaber ? 'disabled' : ''}>${imgPieza(id)}<b>${puesto ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : hecha ? 'Forjada: póntela gratis' : sinSaber ? 'Se aprende en el Árbol del Saber' : no || costeHtml(d.coste)}</small>${!puesto && !hecha && (d.trofeos || ARM.PIEZA[id]) ? `<small>${textoTrofeos(id)}</small>` : ''}</button>`];
+    return [puesto || hecha || (!no && !sinSaber), `<button class="tec ${puesto ? 'hecha' : no || sinSaber ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto ? 'disabled' : noPuedo(teFalta(sinSaber && 'aprenderlo en el Árbol del Saber', nv < d.nivel && `ser nivel ${d.nivel}`, no && falta(d.coste), no === 'Faltan trofeos' && 'trofeos de caza'))}>${imgPieza(id)}<b>${puesto ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : hecha ? 'Forjada: póntela gratis' : sinSaber ? 'Se aprende en el Árbol del Saber' : no || costeHtml(d.coste)}</small>${!puesto && !hecha && (d.trofeos || ARM.PIEZA[id]) ? `<small>${textoTrofeos(id)}</small>` : ''}</button>`];
   }))}</div>`).join('');
   const heroes = H.ORDEN_HEROES.map((id) => {
     const d = H.HEROE[id], tiene = r.heroes.find((h) => h.tipo === id), no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
     const s = spriteU[('heroe_' + id) as TipoU][0], k = Math.max(1, Math.floor(72 / Math.max(s.width, s.height)));
-    return PMN.receta(`<img class="px-obj" src="${s.toDataURL()}" alt="" width="${s.width * k}" height="${s.height * k}">`, d.nombre, d.desc, tiene ? `<small>${tiene.caido > RLJ.ahora() ? `Herido: vuelve en ${Math.ceil((tiene.caido - RLJ.ahora()) / 1000)} s` : 'Te acompaña'}</small>` : `<button class="mini ${no ? '' : 'primario'}" data-rey="heroe" data-v="${id}" data-test="heroe-${id}" ${no ? 'disabled' : ''}>${no || 'Reclutar'}</button>`, tiene ? '' : `<span>${costeHtml(d.coste)}</span>`);
+    return PMN.receta(`<img class="px-obj" src="${s.toDataURL()}" alt="" width="${s.width * k}" height="${s.height * k}">`, d.nombre, d.desc, tiene ? `<small>${tiene.caido > RLJ.ahora() ? `Herido: vuelve en ${Math.ceil((tiene.caido - RLJ.ahora()) / 1000)} s` : 'Te acompaña'}</small>` : `<button class="mini ${no ? '' : 'primario'}" data-rey="heroe" data-v="${id}" data-test="heroe-${id}" ${noPuedo(no)}>${no || 'Reclutar'}</button>`, tiene ? '' : `<span>${costeHtml(d.coste)}</span>`);
   }).join('');
   const pts = HL.puntosLibres(eco, nv), era = E.eraDe(eco), leg = legendariosHtml(), corte = leg.indexOf('<h3', 5), fin = estado.final, noche = estado.noche, I = iconoUI;
   const L: Apartado[] = [
@@ -5537,7 +5539,7 @@ function repartirBocadillos(dt: number) {
 function dibujarBocadillo(k: string, sx: number, sy: number, kk: number) {
   if (celda) { const q = celda, dx = (sx - q.ax) / q.f, dy = (sy - q.ay) / q.f; encima3D.push(() => { const [X, Y] = aPantalla(cam, q.x, q.y), e = esc3(); dibujarBocadillo(k, X + dx * e, Y + dy * e, (kk / q.f) * e); }); return; }
   const b = bocadillos.get(k);
-  if (!b) return;
+  if (!b || prest) return; // los pensamientos son de mi gente
   const t = (b.hasta - performance.now()) / 4000, a = Math.min(1, t * 6, (1 - t) * 8), w = 14 * kk, y = sy - 26 * kk - (1 - t) * 4 * kk;
   ctx.save(); ctx.globalAlpha = Math.max(0, a);
   ctx.fillStyle = b.p.malo ? '#ffe4dc' : '#ffffff'; ctx.strokeStyle = b.p.malo ? '#c0482a' : '#2a1c14'; ctx.lineWidth = Math.max(1, kk * 0.6);
@@ -5723,7 +5725,7 @@ function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: n
   const cual = clase < 0 ? ropa : clase * 8 + (ropa % 8); // v0.99.383: el dibujo va con su nombre, edad y era
   if (tarea) { pintaVecino(VEC.trabajando(cual, tarea, performance.now(), izq, oficio), sx, sy, k, true); return { sx, sy, k }; }
   pintaVecino(VEC.vecino(cual, dir, paso, oficio, nino), sx, sy, k);
-  const asp = SO.aspecto(estado.sociedad);
+  const asp = prest ? prest.v?.asp ?? null : SO.aspecto(estado.sociedad);
   if (asp && (ropa % 10) / 10 < asp.cuota) { // ropa del color de su religión
     if (asp.ropa) { ctx.fillStyle = asp.ropa; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 7 * k), Math.round(6 * k), Math.max(1, Math.round(3 * k))); }
     if (asp.adorno) { ctx.fillStyle = asp.adorno; ctx.fillRect(Math.round(sx - 1 * k), Math.round(sy - 11 * k), Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(1.5 * k))); }
@@ -6932,7 +6934,7 @@ const tiempoRebrote = (x: number, y: number, perdido: boolean) => { const v = vi
 function panelBosque(b: E.Edificio) {
   const [w, h] = HU.tam(b), d = densidadTala(b.x + w / 2, b.y + h / 2), est = BQ.estadoBosque(d, viveroCerca(b.x + w / 2, b.y + h / 2));
   let s = `<div class="seccion">${b.y < M.Y_SUP ? '<div class="acciones"><button data-acc="arboles">Elegir parcelas de árboles</button></div>' : ''}<b>Bosque de alrededor</b><div>${BQ.TEXTO_BOSQUE[est]}</div><div class="pista">Talado: ${Math.round(d * 100)} % · por encima del ${Math.round(BQ.SUFRE * 100)} % rebrota despacio y del ${Math.round(BQ.PIERDE * 100)} % se pierde.</div>`;
-  if (!b.vivero) s += `<button data-acc="vivero" ${E.puedePagar(estado.eco, BQ.COSTE_VIVERO) ? '' : 'disabled'}>🌱 Plantar vivero del guardabosques (${costeHtml(BQ.COSTE_VIVERO)})</button><div class="pista">Replanta lo talado a ${BQ.RADIO_VIVERO} casillas: el bosque nunca se pierde y rebrota antes.</div>`;
+  if (!b.vivero) s += `<button data-acc="vivero" ${siPaga(BQ.COSTE_VIVERO)}>🌱 Plantar vivero del guardabosques (${costeHtml(BQ.COSTE_VIVERO)})</button><div class="pista">Replanta lo talado a ${BQ.RADIO_VIVERO} casillas: el bosque nunca se pierde y rebrota antes.</div>`;
   return s + '</div>';
 }
 /** ¿hay aquí un árbol silvestre en pie? (cuenta para la parcela de un aserradero) */
@@ -6947,8 +6949,8 @@ BA.alCaer.f = (b, x, y, silvestre, madera) => {
 /** Ficha del aserradero con parcelas */
 function panelArboles(b: E.Edificio) {
   const l = BA.arbolesDe(b), n = (...f: BA.Fase[]) => l.filter((a) => f.includes(BA.faseDe(a))).length, no = BA.porQueNo(b, b.asig ?? 1), vacias = n('vacia'), oro = costeBrotes(vacias);
-  let s = `<div class="seccion"><b>Parcelas de árboles: ${l.length} de ${BA.maxArboles(b.nivel)}</b>${no ? `<div style="color:var(--mal)" data-test="sin-madera">${no}</div>` : ''}${l.length ? `<div class="dato">Para cortar <b>${n('adulto')}</b> · creciendo <b>${n('brote', 'joven')}</b> · tocones <b>${n('tocon')}</b> · vacías <b>${vacias}</b></div>` : ''}<div class="pista">Los leñadores cortan un árbol, dejan el tocón y replantan. En unos ${BA.CRECE / 60} minutos se puede volver a cortar. Cuantos más árboles, más madera.</div><div class="acciones"><button data-acc="arboles" data-test="elegir-arboles">Elegir parcelas de árboles</button>${vacias ? `<button data-acc="brotes" data-test="plantar-brotes" ${estado.eco.rec.oro >= oro ? '' : 'disabled'}>Plantar las ${vacias} vacías (${textoBrotes(vacias)})</button>` : ''}</div>`;
-  s += b.vivero ? '<div class="dato">Guardabosques: planta solo las casillas vacías.</div>' : `<button data-acc="vivero" ${E.puedePagar(estado.eco, BQ.COSTE_VIVERO) ? '' : 'disabled'}>Poner un guardabosques (${costeHtml(BQ.COSTE_VIVERO)})</button><div class="pista">Planta solo las casillas vacías, una por minuto, sin gastar oro.</div>`;
+  let s = `<div class="seccion"><b>Parcelas de árboles: ${l.length} de ${BA.maxArboles(b.nivel)}</b>${no ? `<div style="color:var(--mal)" data-test="sin-madera">${no}</div>` : ''}${l.length ? `<div class="dato">Para cortar <b>${n('adulto')}</b> · creciendo <b>${n('brote', 'joven')}</b> · tocones <b>${n('tocon')}</b> · vacías <b>${vacias}</b></div>` : ''}<div class="pista">Los leñadores cortan un árbol, dejan el tocón y replantan. En unos ${BA.CRECE / 60} minutos se puede volver a cortar. Cuantos más árboles, más madera.</div><div class="acciones"><button data-acc="arboles" data-test="elegir-arboles">Elegir parcelas de árboles</button>${vacias ? `<button data-acc="brotes" data-test="plantar-brotes" ${siPaga({ oro: oro })}>Plantar las ${vacias} vacías (${textoBrotes(vacias)})</button>` : ''}</div>`;
+  s += b.vivero ? '<div class="dato">Guardabosques: planta solo las casillas vacías.</div>' : `<button data-acc="vivero" ${siPaga(BQ.COSTE_VIVERO)}>Poner un guardabosques (${costeHtml(BQ.COSTE_VIVERO)})</button><div class="pista">Planta solo las casillas vacías, una por minuto, sin gastar oro.</div>`;
   return s + '</div>';
 }
 /** primero se gastan las semillas del Rey; lo que falte se compra */
@@ -7157,7 +7159,7 @@ const soltar = (e: PointerEvent) => {
   punteros.delete(e.pointerId);
   if (punteros.size < 2) pellizco = null;
   if (punteros.size === 0) { if (arrastre?.movido && (e.type !== 'pointerup' || performance.now() - velCam.t > 70)) velCam.x = velCam.y = 0; if (!arrastre?.movido) velCam.x = velCam.y = 0; arrastre = null; canvas.classList.remove('arrastrando'); }
-  if (eraClic && e.type === 'pointerup' && en3D() && !lejos3 && !colocando && !(eligiendoSitio && !estado.ciudad)) { const q = v3d!.edificioEn(e.clientX * dpr, e.clientY * dpr); if (q !== null) { seleccionar(q); return; } } // VISTA 3D: se toca el edificio que se ve, no la casilla de detrás
+  if (eraClic && e.type === 'pointerup' && en3D() && !lejos3 && !colocando && !(eligiendoSitio && !estado.ciudad) && !ajenaAqui) { const q = v3d!.edificioEn(e.clientX * dpr, e.clientY * dpr); if (q !== null) { seleccionar(q); return; } } // VISTA 3D: se toca el edificio que se ve, no la casilla de detrás
   if (eraClic && e.type === 'pointerup') clicEnMundo(aMundo(e.clientX, e.clientY));
 };
 canvas.addEventListener('pointerup', soltar);
@@ -7500,7 +7502,7 @@ const donde = (ts: number[]) => [...new Set(ts.map((t) => M.NOMBRE_TIPO[t]).filt
 /** v0.99.501 (H067): el pico que hay que hacerse antes de seguir, con lo que cuesta y el botón */
 function picoHtml(p: MI.Pico, porque: string) {
   const eq = estado.equipo, no = MI.motivoNoCraftear(eq, estado.eco.rec.madera, p), pide = [...p.receta.map((r) => [MI.MINERALES[r.mineral!].nombre.toLowerCase(), MI.tiene(eq, r.mineral!), r.n] as const), ['madera', Math.floor(estado.eco.rec.madera), p.madera] as const];
-  return `<div class="dato" data-test="pico-ofrenda"><b>${porque}</b> Se hace con ${pide.map(([n, t, q]) => `<span style="color:var(--${t >= q ? 'bien' : 'mal'})">${Math.min(t, q)}/${q} de ${n}</span>`).join(', ')}. <button class="mini" data-hacer-pico="${p.nivel}" ${no ? 'disabled' : ''}>Hacer el ${p.nombre.toLowerCase()}</button></div>`;
+  return `<div class="dato" data-test="pico-ofrenda"><b>${porque}</b> Se hace con ${pide.map(([n, t, q]) => `<span style="color:var(--${t >= q ? 'bien' : 'mal'})">${Math.min(t, q)}/${q} de ${n}</span>`).join(', ')}. <button class="mini" data-hacer-pico="${p.nivel}" ${noPuedo(no)}>Hacer el ${p.nombre.toLowerCase()}</button></div>`;
 }
 document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-hacer-pico]'); if (v) hacerPico(MI.PICOS[+v.dataset.hacerPico!]); });
 function hacerPico(p: MI.Pico) {
@@ -7517,7 +7519,7 @@ function ofrendaHtml(c: Ciudad) {
   if (!o) return '';
   const eq = estado.equipo, n = OFR.cuentaFalta(faltaOfrenda(c));
   const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), m = MI.MINERALES[id]; return PMN.casilla({ img: imgMineral(id, 48), n: `<u class="${t >= q ? 'hay' : 'falta'}">${Math.min(t, q)}/${q}</u>`, pie: m.nombre, titulo: `${m.nombre}: ${MI.NOMBRE_TIER[m.tier].toLowerCase()} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}` }); }).join('');
-  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${picoOfrendaHtml(c)}${n ? `<p class="nota">Pícalos con el Rey (${TACTIL ? 'junto a una veta sale el botón' : 'E junto a una veta'}) o sácalos con minas y expediciones. ${vetasOfrenda(c).length >= n ? '' : OFR.dondeBuscar({ minerales: faltaOfrenda(c).minerales.filter(([id]) => !vetasOfrenda(c).some((v) => v.id === id)) })}</p>${vetasHtml(c)}${(() => { const q = OFR.compra(faltaOfrenda(c)); return q.ids.length ? `<button class="mini" data-acc="comprar-ofrenda" ${estado.eco.rec.oro >= q.oro ? '' : 'disabled'}>Comprar ${q.ids.length === n ? 'lo que falta' : `${q.ids.length} de los que faltan`} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
+  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${picoOfrendaHtml(c)}${n ? `<p class="nota">Pícalos con el Rey (${TACTIL ? 'junto a una veta sale el botón' : 'E junto a una veta'}) o sácalos con minas y expediciones. ${vetasOfrenda(c).length >= n ? '' : OFR.dondeBuscar({ minerales: faltaOfrenda(c).minerales.filter(([id]) => !vetasOfrenda(c).some((v) => v.id === id)) })}</p>${vetasHtml(c)}${(() => { const q = OFR.compra(faltaOfrenda(c)); return q.ids.length ? `<button class="mini" data-acc="comprar-ofrenda" ${siPaga({ oro: q.oro })}>Comprar ${q.ids.length === n ? 'lo que falta' : `${q.ids.length} de los que faltan`} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
 }
 /** v0.99.15: los niveles 13-15 del castillo piden materiales de las Tierras Reinadas. */
 function confinCastilloHtml(nivel: number) {
@@ -9047,6 +9049,12 @@ let edDetalle: TipoEd | null = null;
 function falta(c: Coste) {
   return E.RECURSOS.filter((r) => (c[r] ?? 0) > estado.eco.rec[r]).map((r) => `${Math.ceil(c[r]! - estado.eco.rec[r])} de ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
 }
+/** v0.99.511 (U025): lo que falta, por su nombre: sale al pasar el cursor por el botón apagado, o al tocarlo en el móvil */
+const noPuedo = (motivo: string | null | undefined | false) => (motivo ? `disabled data-falta="${esc(motivo)}"` : '');
+const faltaMat = (m: IG.Materiales) => (Object.entries(m) as [IG.IdMat, number][]).filter(([k, n]) => IG.cuantos(estado.eco, k) < n).map(([k, n]) => `${n - IG.cuantos(estado.eco, k)} de ${IG.MATERIALES[k].nombre.toLowerCase()}`).join(', ');
+const teFalta = (...l: (string | null | undefined | false)[]) => { const x = l.filter(Boolean); return x.length ? `Te falta: ${x.join(', ')}` : ''; };
+const siPaga = (c: Coste) => noPuedo(teFalta(falta(c)));
+const faltaCastillo = (c: Ciudad, sig: { coste: Coste }) => teFalta(E.motivoNoCastillo(estado.eco, c), falta(sig.coste), ...faltaOfrenda(c).minerales.map(([id, hay, n]) => `${n - hay} de ${MI.MINERALES[id].nombre.toLowerCase()}`), faltaMat(IG.pideCastillo(c.nivel + 1)));
 // v0.99.9: menú por apartados → subapartados → edificios (src/juego/menuConstruir.ts), con migas de pan y buscador
 let menuAp: string | null = null, menuSub: string | null = null, menuBusca = '';
 // v0.99.195: MENÚ DE CONSTRUIR NUEVO (estilo Cities: Skylines / Los Sims): pestañas de apartados siempre a la vista,
@@ -9232,7 +9240,7 @@ function pintarPanel() {
     const sig = E.CASTILLO[c.nivel];
     firma = `c${c.nivel}z${AZ.firma(eco)}v${vetasOfrenda(c).map((v) => `${v.x},${v.y}${+v.visto}`).join()}o${OFR.cuentaFalta(faltaOfrenda(c))}m${JSON.stringify(eco.confin?.mat ?? {})}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
     html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas de radio</p>
-      ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="sig-cast"><b>Para subir a ${KS.nombreCastillo(c.nivel + 1).toLowerCase()}</b><small>Territorio de ${c.radio} a ${sig.radio} casillas</small>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}</div><div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) && OFR.completa(faltaOfrenda(c)) && IG.tienePara(eco, IG.pideCastillo(c.nivel + 1)) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1}</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}
+      ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="sig-cast"><b>Para subir a ${KS.nombreCastillo(c.nivel + 1).toLowerCase()}</b><small>Territorio de ${c.radio} a ${sig.radio} casillas</small>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}</div><div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${noPuedo(faltaCastillo(c, sig))}>Mejorar a nivel ${c.nivel + 1}</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}
       ${(() => { const viv = E.vivienda(eco, c), pob = Math.floor(eco.poblacion), pl = HOG.plazas(viv), tr = E.asignados(eco), li = E.libres(eco), ob = eco.obreros ?? [], oc = ob.filter((o) => o.estado !== 'libre').length, cap = E.capacidad(eco, c), cas = E.cabeCastillo(c.nivel); return PMN.medidores([
         { ico: IC.urlIcono('gente') ?? '', nombre: 'Vecinos y camas', valor: `${pob}/${viv}`, v: pob / Math.max(1, viv), tono: pob > viv ? 'mal' : 'bien', nota: `Adultos ${HOG.adultos(eco)}/${pl.adultos}, niños ${HOG.ninos(eco)}/${pl.ninos}` },
         { ico: iconoUI('martillo'), nombre: 'Trabajando', valor: `${tr}/${tr + li}`, v: tr / Math.max(1, tr + li), tono: li ? 'aviso' : 'bien', nota: li ? `${li} sin trabajo` : 'Todos tienen trabajo' },
@@ -9286,9 +9294,9 @@ function pintarPanel() {
         })();
       cuerpo += `<div class="acciones"><button data-acc="rotar" title="Girar el edificio">↻ Girar (${NOMBRES_LADO[b.rot ?? 0]})</button>${RU.puedeMoverse(b.tipo) ? `<button data-acc="mover" data-test="mover-ed" title="Llevar el edificio a otro sitio (conserva nivel y trabajadores)">↔ Mover (${RU.costeMover(E.DEF[b.tipo].coste, b.nivel)} oro)</button>` : ''}</div>`;
       if (b.tipo === 'granja') cuerpo += `<div class="seccion"><b>Campos: ${PA.camposDe(b).length} de ${PA.maxCampos(b.nivel)}</b><div class="pista">Cuantos más campos, más cosecha (ahora ${Math.round((PA.bonoCampos(b) / PA.BONO_PARCELA) * 100)} %).</div><button data-acc="campos" data-test="elegir-campos">Elegir campos</button></div>`;
-      if (b.tipo === 'granja' || b.tipo === 'herreria') { const ax = ANX.ANEXOS[b.tipo]; cuerpo += b.anexo ? `<p class="sub">${ax.icono} <b>${ax.nombre}</b> ✓ — ${ax.desc}</p>` : `<div class="acciones"><button data-acc="anexo" ${E.puedePagar(eco, ax.coste) ? '' : 'disabled'}>${ax.icono} Ampliar: ${ax.nombre}</button><div class="costes">${costeHtml(ax.coste)}</div></div><p class="sub">${ax.desc}</p>`; }
-      if (b.tipo === 'casa') cuerpo += b.patio ? `<p class="sub">🌻 Patio: <b>${PAT.ETAPAS[b.patio]}</b>${b.patio < 4 ? ' (crece solo)' : ''}</p>` : `<div class="acciones"><button data-acc="patio" ${E.puedePagar(eco, PAT.COSTE_PATIO) ? '' : 'disabled'}>🌻 Añadir patio</button><div class="costes">${costeHtml(PAT.COSTE_PATIO)}</div></div><p class="sub">El patio crece solo: huerto → gallinero → taller → colmena. Da comida, oro y ánimo.</p>`;
-      if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
+      if (b.tipo === 'granja' || b.tipo === 'herreria') { const ax = ANX.ANEXOS[b.tipo]; cuerpo += b.anexo ? `<p class="sub">${ax.icono} <b>${ax.nombre}</b> ✓ — ${ax.desc}</p>` : `<div class="acciones"><button data-acc="anexo" ${siPaga(ax.coste)}>${ax.icono} Ampliar: ${ax.nombre}</button><div class="costes">${costeHtml(ax.coste)}</div></div><p class="sub">${ax.desc}</p>`; }
+      if (b.tipo === 'casa') cuerpo += b.patio ? `<p class="sub">🌻 Patio: <b>${PAT.ETAPAS[b.patio]}</b>${b.patio < 4 ? ' (crece solo)' : ''}</p>` : `<div class="acciones"><button data-acc="patio" ${siPaga(PAT.COSTE_PATIO)}>🌻 Añadir patio</button><div class="costes">${costeHtml(PAT.COSTE_PATIO)}</div></div><p class="sub">El patio crece solo: huerto → gallinero → taller → colmena. Da comida, oro y ánimo.</p>`;
+      if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${siPaga(sigCoste)}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
     }
     if (b.obra <= 0 && (b.tipo === 'universidad' || b.tipo === 'academia')) cuerpo += panelEstudios(b.tipo); // v0.99.288
     if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel') + pliegue('arsenal', 'Arsenal del ejército', sinTitulo(panelArsenal())) + pliegue('expediciones', 'Expediciones', sinTitulo(panelExpediciones())); // v0.80 / v0.99.21
@@ -9625,18 +9633,26 @@ const topeBarras = () => Math.min(innerHeight, ...['ci-barra', 'tira-ed', 'barra
   const ocultar = () => { tip.hidden = true; dueño = null; };
   document.addEventListener('pointerover', (e) => {
     if ((e as PointerEvent).pointerType === 'touch') return;
-    const el = (e.target as HTMLElement).closest<HTMLElement>('[title], [data-tip]'); if (!el) return ocultar();
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[title], [data-tip], [data-falta]'); if (!el) return ocultar();
     if (el.title) { el.dataset.tip = el.title; el.removeAttribute('title'); }
-    const t = el.dataset.tip; if (!t) return ocultar();
-    dueño = el; const k = t.indexOf(':');
-    tip.innerHTML = k > 0 && k < 40 ? `<b>${esc(t.slice(0, k))}</b>${esc(t.slice(k + 1))}` : esc(t);
+    const t = el.dataset.tip ?? ''; if (!t && !el.dataset.falta) return ocultar();
+    dueño = el; tip.innerHTML = texto(t, el.dataset.falta); coloca(el);
+  });
+  // U025: con el dedo no hay cursor: al tocar un botón apagado, el cartel sale unos segundos
+  let cierra = 0; document.addEventListener('pointerup', (e) => {
+    if ((e as PointerEvent).pointerType !== 'touch') return; const el = document.elementFromPoint((e as PointerEvent).clientX, (e as PointerEvent).clientY)?.closest<HTMLElement>('[data-falta]'); if (!el) return;
+    dueño = el; tip.innerHTML = texto('', el.dataset.falta); coloca(el); clearTimeout(cierra); cierra = window.setTimeout(ocultar, 4000);
+  });
+  const parte = (t: string) => { const k = t.indexOf(':'); return k > 0 && k < 40 ? `<b>${esc(t.slice(0, k))}</b>${esc(t.slice(k + 1))}` : esc(t); };
+  const texto = (t: string, f?: string) => (t ? parte(t) : '') + (f ? `<div class="tip-falta">${parte(f)}</div>` : '');
+  const coloca = (el: HTMLElement) => {
     tip.hidden = false; tip.style.left = '0'; // pegado a la derecha se estrecharía y se mediría mal
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     let x = r.right + 10, y = r.top + r.height / 2 - h / 2;
     if (x + w > innerWidth - 6 || r.bottom > innerHeight - 90 || el.closest('#barra-trazo, #barra-campos')) { x = r.left + r.width / 2 - w / 2; y = Math.min(r.top, el.closest('#ci-barra') ? topeBarras() : r.top) - h - 8; if (y < 6) y = r.bottom + 8; } // v0.99.349: lo de abajo (barra de mando), encima y no tapando la pestaña de al lado
     tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, x))}px`; tip.style.top = `${Math.max(6, Math.min(innerHeight - h - 6, y))}px`;
-  });
-  setInterval(() => { if (dueño?.title && !tip.hidden) { const t = dueño.title, k = t.indexOf(':'); dueño.dataset.tip = t; dueño.removeAttribute('title'); tip.innerHTML = k > 0 && k < 40 ? `<b>${esc(t.slice(0, k))}</b>${esc(t.slice(k + 1))}` : esc(t); } }, 500); // H009: con el ratón quieto, los números al día
+  };
+  setInterval(() => { if (!dueño || tip.hidden) return; if (!dueño.isConnected) return ocultar(); if (dueño.title) { dueño.dataset.tip = dueño.title; dueño.removeAttribute('title'); } const h = texto(dueño.dataset.tip ?? '', dueño.dataset.falta); if (!h) ocultar(); else if (h !== tip.innerHTML) tip.innerHTML = h; }, 500); // H009: con el ratón quieto, los números al día
   document.addEventListener('pointerdown', ocultar);
   document.addEventListener('pointerout', (e) => { if (dueño && !dueño.contains((e as PointerEvent).relatedTarget as Node)) ocultar(); });
 }
@@ -10490,7 +10506,7 @@ function panelCamara() {
     const d = VOC.VOCACIONES[id], n = VOC.nivel(pts[id]), act = v.actual === id, no = VOC.motivoNo(v, id, pts, dia), sig = VOC.UMBRALES[n];
     const barra = `<i class="barra" style="display:inline-block;width:80px;vertical-align:middle"><i style="width:${Math.min(100, Math.round((pts[id] / VOC.UMBRALES[2]) * 100))}%"></i></i>`;
     return `<div class="dato"${act ? ' style="background:rgba(232,192,80,.18)"' : ''}><b title="${esc(d.desc)}">${d.nombre}</b> ${barra} nivel ${n}/3 <small>(${pts[id]} puntos${sig ? `, siguiente a ${sig}` : ''})</small><br><small>${VOC.textoEf(d.ef)}; a cambio, ${VOC.textoEf(d.pega)}.</small> ` +
-      (act ? '<b>Tu vocación</b>' : no ? `<span class="tenue">${no}</span>` : `<button class="mini primario" data-acc="vocacion" data-v="${id}" ${estado.eco.rec.oro >= coste ? '' : 'disabled'}>Declarar${coste ? ` (${coste} oro)` : ''}</button>`) + '</div>';
+      (act ? '<b>Tu vocación</b>' : no ? `<span class="tenue">${no}</span>` : `<button class="mini primario" data-acc="vocacion" data-v="${id}" ${siPaga({ oro: coste })}>Declarar${coste ? ` (${coste} oro)` : ''}</button>`) + '</div>';
   };
   const ef = efVoc();
   return `<h4>Vocación de la ciudad</h4><p class="nota">Cada edificio suma puntos a una o varias vocaciones. Declara la que tu ciudad merece (nivel 1 o más): su ventaja crece con el nivel (×1,4 a nivel 2 y ×1,8 a nivel 3) y con la era de la Cámara. Solo una a la vez; para cambiar hay que esperar ${VOC.ESPERA_DIAS} días.</p>
@@ -10515,7 +10531,7 @@ function panelSalaArmas() {
     if (d.oculta && !ok && !usos) return '';
     const explica = `${d.desc} ${d.especial.desc}.${nv < 5 ? ` Maestría: ${usos} de ${CLR.UMBRAL_MAESTRIA[nv]} usos.` : ''}`;
     return `<div class="clase-r${act ? ' mia' : ''}" title="${esc(explica)}"><b><i style="background:${d.especial.color}"></i>${d.nombre}</b><small>${CLR.textoBonos(id)}</small><small class="esp">${d.especial.nombre}</small><span class="cl-pts" title="Maestría ${nv} de 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < nv ? 'si' : ''}"></i>`).join('')}</span>` +
-      (act ? '<b class="bien">Tu clase</b>' : ok ? `<button class="mini primario" data-acc="clase" data-v="${id}" ${estado.eco.rec.oro >= coste ? '' : 'disabled'}>Elegir${coste ? ` (${coste} oro)` : ''}</button>` : '<span class="mal">Tu conciencia no te deja</span>') + '</div>';
+      (act ? '<b class="bien">Tu clase</b>' : ok ? `<button class="mini primario" data-acc="clase" data-v="${id}" ${siPaga({ oro: coste })}>Elegir${coste ? ` (${coste} oro)` : ''}</button>` : '<span class="mal">Tu conciencia no te deja</span>') + '</div>';
   };
   // I040: las cuatro clases en casillas; lo que explica cada golpe y las ocultas, plegado
   const especiales = CLR.IDS_CLASE.filter((id) => !CLR.CLASES[id].oculta || CLR.abierta(id, k) || s.maestria[id]).map((id) => `<p class="nota"><b>${CLR.CLASES[id].especial.nombre}</b> (${CLR.CLASES[id].nombre.toLowerCase()}): ${CLR.CLASES[id].especial.desc}.</p>`).join('');
@@ -10741,7 +10757,7 @@ function panelCartografo() {
   const era = E.eraDe(estado.eco), v = valorCarto(), z = zonasSinVender(), oro = CG.precioMapas(z, era, v);
   return `<h4>Mapas</h4><p class="nota">El Rey dibuja el mapa mientras explora. El cartógrafo te compra cada zona nueva y vende pistas para encontrar lo que aún no has visto (busca hasta ${CG.alcance(v)} casillas del Rey).</p>
     <div class="dato">Zonas nuevas sin vender: <b>${z}</b> <button class="mini${oro > 0 ? ' primario' : ''}" data-acc="mapas" ${oro > 0 ? '' : 'disabled'}>Vender por ${oro} de oro</button></div>
-    <div class="dato">${CG.PISTA_IDS.map((p) => { const c = CG.precioPista(p, era); return `<button class="mini" data-acc="pista" data-v="${p}" ${estado.eco.rec.oro >= c ? '' : 'disabled'} title="${esc(CG.PISTAS[p].desc)}">${CG.PISTAS[p].nombre} · ${c} oro</button>`; }).join(' ')}</div>`;
+    <div class="dato">${CG.PISTA_IDS.map((p) => { const c = CG.precioPista(p, era); return `<button class="mini" data-acc="pista" data-v="${p}" ${siPaga({ oro: c })} title="${esc(CG.PISTAS[p].desc)}">${CG.PISTAS[p].nombre} · ${c} oro</button>`; }).join(' ')}</div>`;
 }
 function venderMapas() {
   const z = zonasSinVender(), oro = CG.precioMapas(z, E.eraDe(estado.eco), valorCarto()); if (oro <= 0) return;
@@ -11145,7 +11161,8 @@ function celdaUnidad(u: Unidad, chica: boolean): [number, number] | undefined {
 function celdaTropa(spr: HTMLCanvasElement | undefined, esc = 1): [number, number] { return spr ? [Math.max(72, Math.ceil(anS(spr) * 2 * esc) + 4), Math.max(80, Math.ceil(alS(spr) * 2 * esc) + 28)] : [72, 80]; }
 /** lo que está pintado en el suelo de la ciudad (territorio, barrios, parcelas y calles) */
 function dibujarSuelo(c: Ciudad | null, s: number) {
-  if (c && c.radio * s > 6) {
+  if (prest && c) { territorioAjeno(prest.pub); if (c.radio * s > 6 && E.defensaMuralla(estado.eco) > 0) { const [cx, cy] = aPantalla(cam, c.x, c.y); dibujarMuralla(cx, cy, c.radio * s); } }
+  else if (c && c.radio * s > 6) {
     const [cx, cy] = aPantalla(cam, c.x, c.y);
     ctx.save();
     ctx.strokeStyle = colocando ? 'rgba(255,243,196,0.95)' : 'rgba(242,194,48,0.85)';
@@ -11205,13 +11222,13 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   const sobrePlat = new Set<number>(); // lo ya dibujado arriba
   if (estado.eco.edificios.some((e) => e.tipo === 'plataforma_secuoya')) for (const b of estado.eco.edificios) if (b.tipo === 'plataforma_secuoya' || PLT.plataformaDe(estado.eco.edificios, b, HU.tam(b))) sobrePlat.add(b.id);
   for (const b of estado.eco.edificios) if (!sobrePlat.has(b.id) && enV(b.x + 2, b.y + 4)) objs.push({ y: b.y + HU.tam(b)[1], ed: b, f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.vivero) dibujarVivero(b); if (b.tipo === 'plaza' && b.obra <= 0) dibujarPiezasPlaza(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
-  if (zDet() >= 7 && estado.ciudad) for (const o of estado.eco.obreros ?? []) if (!dentroObr.has(o.id) && enV(o.x, o.y)) objs.push({ y: o.y, p: true, f: () => dibujarObrero(o) });
+  if (zDet() >= 7 && estado.ciudad) for (const o of estado.eco.obreros ?? []) if ((prest || !dentroObr.has(o.id)) && enV(o.x, o.y)) objs.push({ y: o.y, p: true, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) if (v3 && v.medio === 'tren') { for (const o of objetosTren(v)) if (enV(o.x, o.y)) objs.push(o); } else if (!v3 || enV(TR.posicion(v).x, TR.posicion(v).y)) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 7 && estado.ciudad) { // v0.99.415: más lejos no se distingue a la gente: ni se dibuja
     for (const h of habitantes) if (h.estado !== 'casa' && enV(h.x, h.y)) objs.push({ y: h.estado === 'trabaja' && h.sobre ? h.sobre.orden : h.y, p: true, f: () => dibujarHabitante(h) }); // v0.99.23: delante de su edificio
     for (const r of recados) if (enV(r.x, r.y)) objs.push({ y: r.y, p: true, f: () => dibujarRecado(r) });
     for (const d of damas) if (d.estado !== 'castillo' && enV(d.x, d.y)) objs.push({ y: d.y, p: true, f: () => dibujarDama(d) });
-    for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre' && !dentroTr.has(t.id) && enV(t.x, t.y)) objs.push({ y: t.y, p: true, f: () => dibujarTransportista(t) });
+    for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre' && (prest || !dentroTr.has(t.id)) && enV(t.x, t.y)) objs.push({ y: t.y, p: true, f: () => dibujarTransportista(t) });
   }
   if (zDet() >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], p: true, f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) if (enV(u.x, u.y) && (u.zona !== MZV.ZONA || MZV.descubierto(u.x, u.y)) && !(lejos3 && s < 7 && u.bando === 'salvaje') && (u.bando === 'rey' || vigilado(u.x, u.y))) { const chica = (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe'; objs.push({ y: u.y, vuela: !!C.DEFU[u.tipo]?.vuela, p: chica, t: v3 ? celdaUnidad(u, chica) : undefined, g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2 || !!u.reySaurio, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) }); }
@@ -11271,7 +11288,8 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
     const n = Math.min(14, PB.sinTecho(estado.eco.poblacion, E.vivienda(estado.eco, c)));
     for (let i = 0; i < n; i++) { const [x, y] = sitioSinTecho(c, i); objs.push({ y, p: true, f: () => dibujarSinTecho(i, x, y) }); }
   }
-  if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, rey: true, f: dibujarRey });
+  if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, rey: true, f: () => propio(dibujarRey) });
+  if (prest && cam.s >= 24) for (const u of prest.suyas) { const n = (u as { mote?: string }).mote; if (n && enV(u.x, u.y)) objs.push({ y: u.y + 0.01, f: () => { const [x, y] = aPantalla(cam, u.x, u.y); rotulo(n, x, y + 5 * dpr + cam.s * 0.2, 10, B.COLOR_RAREZA[u.rareza ?? 0] ?? '#ffffff'); } }); }
   if (!m3) for (const h of hogueras) if (visto(h.x, h.y)) { const q = h; objs.push({ y: q.y, f: () => dibujarHoguera(q) }); } // v0.99.301
   for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) { const q = cp; objs.push({ y: q.mision!.y, f: () => dibujarPuestoComp(q) }); } // v0.99.214
   if (comp && compId) objs.push({ y: comp.y, fino: true, f: dibujarCompanera });
@@ -11308,6 +11326,121 @@ function textoColocar(colocando: TipoEd, cr: { x: number; y: number }, no: strin
     const txt = no ?? (colocando === 'aserradero' && cr.y < M.Y_SUP ? `Aserradero · árboles a su lado: ${arbolesCerca(cr.x, cr.y)}` : d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esSueloSubt(M.tipoEn(cr.x, cr.y)) && colocando === 'granja' ? ' · setas de cueva (rinde más en el bosque de hongos)' : d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : (d.produce.r === 'piedra' || d.produce.r === 'hierro') && M.esCanon(cr.x + 1, cr.y + 1) ? ' · cañón: roca a la vista' : ''}` : ['torre', 'canon', 'tesla', 'ballesta'].includes(colocando) && M.esMeseta(cr.x + 1, cr.y + 1) ? `${d.nombre} · meseta: +${M.ALCANCE_MESETA} de alcance` : VIVIENDAS.has(colocando) ? `${d.nombre}${sitioCorto(colocando, cr.x, cr.y)}` : d.nombre);
     return txt;
 }
+// ---------------- La ciudad de otro jugador, igual que la ve él (v0.99.511, U021) ----------------
+// Cuando la cámara está sobre su ciudad se dibuja con las MISMAS funciones que la propia: `trocar` les presta sus datos solo mientras se dibuja (o se mueve su
+// gente) y los devuelve. Entre dos ciudades hay 480 casillas, así que de cerca nunca se ven las dos. Lo que es del jugador (su Rey, sus flechas…) va con `propio`.
+type Elegido = number | 'castillo' | null;
+interface Prestado { eco: Economia; ciudad: Ciudad | null; emerg: typeof estado.emerg; transporte: typeof estado.transporte; unidades: Unidad[]; hab: HB.Habitante[]; rec: RC.Recado[]; dam: DAMC.Dama[]; ciu: Ciudadano[]; sel: Elegido; tam: boolean; fase: VD.Fase; ojos: number; cam: [Set<number>, number[] | undefined, number]; uni: [Set<number>, Set<number>, string, number, number]; sol: [Set<number>, string]; pat: [ALR.CasillaPatio[], string, number]; pue: [Set<number>, number]; mue: [Set<number>, number] }
+interface Ajena { uid: string; pub: CiudadPublica; v: VCI.Vista | null; f: string; c: Prestado | null; gente: VCI.Gente | null; tGente: number; suyas: Unidad[]; tPide: number; tNube: number; tRep: number; tRec: number; sig: number; mala: number }
+const ajenas = new Map<string, Ajena>();
+let ajenaAqui: Ajena | null = null, tAjena = 0, prest: Ajena | null = null;
+function trocar(a: Ajena) {
+  const c = a.c!, m = estado.mil;
+  [estado.eco, c.eco] = [c.eco, estado.eco]; [estado.ciudad, c.ciudad] = [c.ciudad, estado.ciudad]; [estado.emerg, c.emerg] = [c.emerg, estado.emerg]; [estado.transporte, c.transporte] = [c.transporte, estado.transporte]; [m.unidades, c.unidades] = [c.unidades, m.unidades];
+  [habitantes, c.hab] = [c.hab, habitantes]; [recados, c.rec] = [c.rec, recados]; [damas, c.dam] = [c.dam, damas]; [ciudadanos, c.ciu] = [c.ciu, ciudadanos]; { const q = c.sel; c.sel = seleccion; seleccion = q; } [tamPendiente, c.tam] = [c.tam, tamPendiente]; [faseVida, c.fase] = [c.fase, faseVida]; [ojosT, c.ojos] = [-1e9, 0];
+  [[setCaminos, refCaminos, lenCaminos], c.cam] = [c.cam, [setCaminos, refCaminos, lenCaminos]]; [[unidasSet, todasCalles, firmaUnidas, fotUnidas, lenUnidas], c.uni] = [c.uni, [unidasSet, todasCalles, firmaUnidas, fotUnidas, lenUnidas]]; [[solidoSet, firmaSolido], c.sol] = [c.sol, [solidoSet, firmaSolido]];
+  [[patios, firmaPatio, patioT], c.pat] = [c.pat, [patios, firmaPatio, patioT]]; [[setPuentes, firmaPuentes], c.pue] = [c.pue, [setPuentes, firmaPuentes]]; [[setMuelles, firmaMuelles], c.mue] = [c.mue, [setMuelles, firmaMuelles]];
+}
+/** hace `f` con los datos de la ciudad ajena que se está mirando (o con los propios, si no hay ninguna) */
+function conAjena(f: () => void) {
+  const a = ajenaAqui; if (!a || prest) return f();
+  a.c!.unidades = a.suyas.length ? [...estado.mil.unidades, ...a.suyas] : estado.mil.unidades; const mias = estado.mil.unidades;
+  trocar(a); prest = a;
+  try { f(); } catch (e) { a.mala = performance.now() + 60000; ajenaAqui = null; tAjena = 0; console.error('no se ha podido dibujar la ciudad de ' + a.pub.jugador, e); } finally { prest = null; trocar(a); estado.mil.unidades = mias; }
+}
+/** dentro de `conAjena`: esto es del jugador, con sus datos */
+function propio(f: () => void) { const a = prest; if (!a) return f(); trocar(a); prest = null; try { f(); } finally { trocar(a); prest = a; } }
+function prestadoDe(v: VCI.Vista): Prestado {
+  return { eco: v.eco, ciudad: v.ciudad, emerg: { ...estado.emerg, incendios: v.incendios, esc: v.esc as unknown as typeof estado.emerg.esc, his: { ...estado.emerg.his, esposas: v.esposas as typeof estado.emerg.his.esposas } }, transporte: { envios: [], pendiente: {}, sig: 1 }, unidades: [], hab: [], rec: [], dam: [], ciu: [], sel: null, tam: false, fase: 'trabajo', ojos: 0,
+    cam: [new Set(), undefined, -1], uni: [new Set(), new Set(), '', -1, -1], sol: [new Set(), ''], pat: [[], '', -1e9], pue: [new Set(), -1], mue: [new Set(), -1] };
+}
+/** lo mío para quien me visita */
+const envuelta = (l: [number, number][]) => l.map(([k, t]): [number, number, number] => [...M.deClaveXY(k), t]);
+function miVista() {
+  const c = estado.ciudad!, v = VCI.crearVista({ eco: estado.eco, ciudad: c, polar: polarAbierta(), asp: SO.aspecto(estado.sociedad) as VCI.Aspecto | null, horario: estado.sociedad.horario, incendios: estado.emerg.incendios, esc: estado.emerg.esc, talados: envuelta(M.taladosLista()), picadas: envuelta(M.picadasLista()), esposas: estado.emerg.his.esposas, tropas: tropasVistas() });
+  return { v, f: VCI.firmaDe(v) };
+}
+/** mis tropas y los animales que me siguen (los salvajes de alrededor no son de la ciudad) */
+function tropasVistas(): object[] {
+  const l: object[] = estado.mil.unidades.filter((u) => u.vida > 0 && u.bando !== 'salvaje' && !M.enMaz(u.x, u.y)); for (const s of sequito) { const b = estado.establo.lista.find((q) => q.id === s.id); if (b) l.push({ id: 9e6 + b.id, tipo: b.especie, bando: 'rey', rareza: b.rareza, mult: 1, x: s.x, y: s.y, paso: s.paso, flip: s.flip, mote: b.nombre }); } return l;
+}
+/** quién está mirando mi ciudad ahora: su id de conexión, la vista que ya tiene y hasta cuándo cuenta */
+const mirones = new Map<string, { f: string; hasta: number }>(); let tGenteMia = 0, vistaMia: { v: VCI.Vista; f: string; t: number } | null = null, firmaVistaPub = '', tVistaPub = -1e9;
+function atenderMirones() {
+  const t = performance.now(); for (const [id, q] of mirones) if (q.hasta < t) mirones.delete(id);
+  const c = estado.ciudad; if (!mirones.size || !c || !red.enLinea || t < tGenteMia) return; tGenteMia = t + 450;
+  if (!vistaMia || t - vistaMia.t > 1500) vistaMia = { ...miVista(), t };
+  for (const [para, q] of mirones) if (q.f !== vistaMia.f) { q.f = vistaMia.f; red.enviar({ tipo: 'vista', texto: '', para, datos: { f: vistaMia.f, v: vistaMia.v } }); }
+  if (ciudadAhorro) return; // en reposo mi gente está quieta: en la pantalla de quien mira sigue con su vida
+  const R = c.radio + VCI.MARGEN, cerca = <T extends { x: number; y: number }>(l: readonly T[]) => l.filter((q) => Math.hypot(q.x - c.x, q.y - c.y) < R), e = estado.eco;
+  const g = VCI.empaquetar({ hab: cerca(habitantes).filter((h) => h.estado !== 'casa' && !(h.estado === 'trabaja' && h.sobre === null)), rec: cerca(recados), dam: cerca(damas).filter((d) => d.estado !== 'castillo'), obr: cerca(e.obreros ?? []).filter((o) => o.estado !== 'libre' && !dentroObr.has(o.id)), por: cerca(e.transportistas ?? []).filter((o) => o.estado !== 'libre' && !dentroTr.has(o.id)), cam: cerca(e.camiones ?? []).filter((o) => o.estado !== 'libre'), uni: cerca(tropasVistas() as Unidad[]) }) as Record<string, unknown>;
+  g.env = estado.transporte.envios.filter((q) => { const p = TR.posicion(q); return Math.hypot(p.x - c.x, p.y - c.y) < R; }).slice(0, 30);
+  for (const para of mirones.keys()) red.enviar({ tipo: 'gente', texto: '', para, datos: g });
+}
+/** se guarda en la nube como mucho una vez por minuto, y solo si ha cambiado algo que se ve */
+async function publicarMiVista() {
+  const t = performance.now(); if (!estado.ciudad || !N.cuentaActual() || !N.mundoCompartido() || t - tVistaPub < 60000) return; tVistaPub = t;
+  const { v, f } = miVista(); if (f !== firmaVistaPub && await N.publicarVista(f, v)) firmaVistaPub = f;
+}
+function llegaVista(uid: string, crudo: unknown, f: string) {
+  const a = ajenas.get(uid), v = a && VCI.leerVista(crudo, a.pub); if (!a || !v) return;
+  for (const d of v.eco.distritos ?? []) if (nombreOfensivo(d.nombre)) d.nombre = '';
+  for (const b of v.eco.edificios) if (b.obra <= 0) for (const [x, y] of M.malezaDe(b.x, b.y)) M.despejar(x, y);
+  const ya = RLJ.ahora(); for (const [x, y, t] of v.talados) if (M.talar(x, y, Math.min(t, ya), true)) invalidar(x, y); for (const [x, y, t] of v.picadas) if (M.picar(x, y, Math.min(t, ya))) invalidar(x, y);
+  const era = a.c; a.v = v; a.f = f; a.mala = 0; a.c = prestadoDe(v); if (era) { a.c.hab = era.hab; a.c.rec = era.rec; a.c.dam = era.dam; } a.tRep = 0; if (!a.gente) a.suyas = unidadesDe(v.tropas); tCeldas = tCapa3 = 0; sitios3.t = 0;
+}
+/** sus tropas, con otro número para que no se confundan con las mías */
+const unidadesDe = (l: readonly VCI.Quien[]) => l.filter((q) => C.DEFU[(q as unknown as Unidad).tipo]).map((q) => { const u = q as unknown as Unidad; if ((u.id as number) < 5e7) u.id += 5e7; u.bando = u.bando === 'horda' ? 'horda' : 'rey'; u.paso ??= 0; u.golpe ??= 0; u.cd ??= 0; u.mult ??= 1; u.flip = !!u.flip; if (!(u.vida > 0)) u.vida = C.vidaMax(u); delete u.ruta; return u; });
+function llegaGente(uid: string, crudo: unknown) {
+  const a = ajenas.get(uid); if (!a?.c) return;
+  const n = VCI.leerGente(crudo, (k, q) => (k === 'uni' ? Object.hasOwn(C.DEFU, String(q.tipo)) : k === 'hab' ? typeof q.oficio === 'string' : k === 'dam' ? typeof q.clave === 'string' && typeof q.nombre === 'string' : k === 'rec' ? typeof q.nec === 'string' : true)), c = a.c;
+  for (const q of n.uni) q.id = Number(q.id) + 5e7; const g = VCI.unir(a.gente, n);
+  a.gente = g; a.tGente = performance.now(); a.suyas = unidadesDe(g.uni); for (const q of g.uni) if (typeof q.mote === 'string' && nombreOfensivo(q.mote)) q.mote = '';
+  for (const q of g.dam) if (nombreOfensivo(String(q.nombre))) q.nombre = ''; for (const q of g.hab) q.ropa = Math.abs(Math.floor(Number(q.ropa) || 0)); for (const q of g.rec) q.ropa = Math.abs(Math.floor(Number(q.ropa) || 0));
+  c.hab = g.hab as unknown as HB.Habitante[]; c.rec = g.rec as unknown as RC.Recado[]; c.dam = g.dam as unknown as DAMC.Dama[]; c.eco.obreros = g.obr as unknown as E.Obrero[]; c.eco.transportistas = g.por as unknown as E.Transportista[]; c.eco.camiones = g.cam as unknown as IND.Camion[];
+  const env = VCI.limpiar((crudo as { env?: unknown } | null)?.env) as TR.Envio[] | undefined, p = (q: unknown) => !!q && Number.isFinite((q as { x: number }).x) && Number.isFinite((q as { y: number }).y);
+  c.transporte = { envios: (Array.isArray(env) ? env : []).filter((q) => q && p(q.desde) && p(q.hasta) && Number.isFinite(q.t) && q.dur > 0 && Number.isFinite(q.id)).slice(0, 30).map((q) => ({ ...q, carga: q.carga ?? {}, vagones: Array.isArray(q.vagones) ? q.vagones : undefined })), pendiente: {}, sig: 1 };
+}
+/** qué ciudad ajena toca prestar: la que está bajo la cámara, si la propia no sale también en pantalla */
+function buscarAjena(): Ajena | null {
+  if (enInicio || !estado.ciudad || colocando || pintandoCamino || campoDe !== null || eligiendoSitio || capaInfo || MZV.dentro() || cam.y >= M.Y_SUP) return null;
+  const alc = en3D() && !lejos3 ? VE3 + 12 : Math.hypot(cam.W, cam.H * 1.8) / 2 / cam.s; if (Math.hypot(cam.x - estado.ciudad.x, cam.y - estado.ciudad.y) < estado.ciudad.radio + alc) return null;
+  let v: CiudadPublica | null = null, m = Infinity; for (const q of todasVecinas()) { const d = Math.hypot(q.x - cam.x, q.y - cam.y) - q.radio; if (d < Math.min(alc, 230) && d < m) { m = d; v = q; } } if (!v || !visto(v.x, v.y) && !visto(cam.x, cam.y)) return null;
+  let a = ajenas.get(v.uid); if (a && Math.hypot(a.pub.x - v.x, a.pub.y - v.y) > 2) { ajenas.delete(v.uid); a = undefined; }
+  if (!a) { ajenas.set(v.uid, (a = { uid: v.uid, pub: v, v: null, f: '', c: null, gente: null, tGente: -1e9, suyas: [], tPide: 0, tNube: 0, tRep: 0, tRec: 0, sig: 1, mala: 0 })); if (ajenas.size > 6) for (const k of ajenas.keys()) if (k !== v.uid) { ajenas.delete(k); break; } } a.pub = v;
+  const t = performance.now(), o = red.lista().find((q) => q.uid === v!.uid);
+  if (o && t > a.tPide) { a.tPide = t + 1000; red.enviar({ tipo: 'mirar', texto: '', para: o.id, datos: a.f }); }
+  if (t > a.tNube && (!o || !a.v)) { a.tNube = t + (o ? 6000 : 30000); const b = a; void N.pedirVista(b.uid, b.f).then((r) => { if (r && r !== 'igual') llegaVista(b.uid, r.vista, r.firma); }).catch(() => { /* sin red: se verá como antes */ }); }
+  return a.c && t > a.mala ? a : null;
+}
+/** su gente: en directo si el dueño está jugando; si no, siguen con su vida como la mía */
+function moverAjena(dt: number) {
+  const t = performance.now(); if (t > tAjena || !ajenaAqui) { if (t > tAjena) { tAjena = t + 250; const a = buscarAjena(); if (a !== ajenaAqui) { ajenaAqui = a; tCeldas = tCapa3 = tVia3 = 0; sitios3.t = 0; } } }
+  const a = ajenaAqui; if (!a?.c || !dt) return; const c = a.c; for (const e of c.transporte.envios) e.t = Math.min(e.dur, e.t + dt);
+  if (a.gente && t - a.tGente < 3000) { VCI.mover(a.gente, dt, Math.max(0.05, 0.5 - (t - a.tGente) / 1000)); return; }
+  if (a.gente) { a.gente = null; a.tRep = 0; c.rec = []; c.dam = []; c.eco.obreros = c.eco.transportistas = c.eco.camiones = []; c.transporte.envios = []; }
+  conAjena(() => {
+    actualizarSolidos(); let fase: VD.Fase = 'trabajo'; const hora = CL.horaDe(RLJ.ahora()); try { fase = VD.faseDe(hora, a.v!.horario as VD.Horario); } catch { /* horario raro: el de siempre */ } if (!VD.FASES.includes(fase)) fase = VD.faseDe(hora);
+    if (fase !== faseVida || t > a.tRep) { faseVida = fase; a.tRep = t + 3000; repartirCiudadanos(); }
+    HB.actualizar(habitantes, fase, dt, transitable);
+    if (t > a.tRec) { a.tRec = t + 400; if (fase !== 'sueno' && recados.length < RC.maxRecados(estado.eco, E.asignados(estado.eco), topeGente() >> 1)) { const r = RC.nuevo(estado.eco, a.sig++, Math.random, casaALaVista); if (r) recados.push(r); } }
+    recados = RC.actualizar(recados, dt, transitable);
+  });
+}
+// ---------------- Al colocar un edificio, se iluminan los iguales que ya hay (v0.99.511, U022) ----------------
+const SERVICIO_DE: Partial<Record<TipoEd, EM.Servicio>> = { bomberos: 'bomberos', central_bomberos: 'bomberos', comisaria: 'comisaria', jefatura: 'comisaria', hospital: 'hospital', hospital_general: 'hospital' };
+const igualesA = (t: TipoEd): Edificio[] => estado.eco.edificios.filter((b) => b.id !== moviendo && (b.tipo === t || (!!SERVICIO_DE[t] && SERVICIO_DE[b.tipo] === SERVICIO_DE[t])));
+/** el suelo de cada uno, encendido, y hasta dónde llega el que tiene alcance */
+function dibujarIguales(conAlcance = true) {
+  if (!colocando) return; const s = cam.s, p = 0.75 + 0.25 * Math.sin(performance.now() / 260); ctx.save();
+  for (const b of igualesA(colocando)) {
+    const [w, h] = HU.tam(b), [x, y] = aPantalla(cam, b.x, b.y), W = w * s, H = h * s, m = Math.max(2, s * 0.35);
+    if (conAlcance) { const r = (b.tipo === 'farola' ? ME.valorEra('farola', E.eraDe(estado.eco)) : SERVICIO_DE[b.tipo] ? EM.radio(b, estado.eco) : 0) * s; if (r) { ctx.beginPath(); ctx.arc(x + W / 2, y + H / 2, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(90,220,255,0.08)'; ctx.fill(); ctx.strokeStyle = 'rgba(120,230,255,0.75)'; ctx.lineWidth = Math.max(1, s / 12); ctx.stroke(); } }
+    if (x + W + m < 0 || y + H + m < 0 || x - m > cam.W || y - m > cam.H) continue;
+    ctx.fillStyle = `rgba(90,220,255,${0.32 * p})`; ctx.fillRect(x - m, y - m, W + 2 * m, H + 2 * m); ctx.strokeStyle = `rgba(170,245,255,${p})`; ctx.lineWidth = Math.max(1.5, s / 8); ctx.strokeRect(x - m, y - m, W + 2 * m, H + 2 * m);
+  }
+  ctx.restore();
+}
 function dibujar() {
   if (perfPartes) { ctx.getImageData(0, 0, 1, 1); partesT = performance.now(); }
   dibujarMapa(ctx, cam); marca('mapa');
@@ -11315,13 +11448,7 @@ function dibujar() {
   const s = cam.s;
   const c = estado.ciudad;
   dibujarSuelo(c, s);
-  dibujarConvoyes();
-  dibujarBandidosColonias(); // v0.89
-  dibujarToposColonias(); // v0.99.329
-  dibujarRebeldes(); // v0.99.176
-  dibujarCarrosHermanas(); // v0.90
-  dibujarExpediciones();
-  dibujarCofres(); // v0.95
+  propio(() => { dibujarConvoyes(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); });
   dibujarMuros();
   dibujarPuentes();
   dibujarMuelles();
@@ -11341,17 +11468,11 @@ function dibujar() {
   if (perfObjs) for (const o of objs) { const t0 = performance.now(); o.f(); ctx.getImageData(0, 0, 1, 1); const k = o.f.toString().slice(0, 40); perfObjs[k] = (perfObjs[k] ?? 0) + performance.now() - t0; }
   else for (const o of objs) o.f();
   marca('objetos');
-  dibujarConvoyes(true); // v0.79: los dirigibles de carga vuelan por encima de todo
+  propio(() => dibujarConvoyes(true)); dibujarIguales(); // v0.79: los dirigibles de carga vuelan por encima de todo
   dibujarCapaInfo(); // v0.99.175: mapas de información, encima de todo
   dibujarDistritos(true); // v0.77: los nombres de los barrios, por encima de los edificios
   marca('info'); pintarNiebla(ctx, cam.x - cam.W / 2 / cam.s, cam.y - cam.H / 2 / cam.s, cam.W / cam.s, cam.H / cam.s, cam.W, cam.H, 0.86); for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true); marca('niebla'); // v0.99.361: los lugares se ven por encima de la niebla
-  dibujarVentisca(); // v0.99.151
-  dibujarProyectiles();
-  dibujarTactica();
-  dibujarMira();
-  flechasHorda();
-  hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama();
-  dibujarConvoy(); // v0.99.162
+  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); });
   marca('efectos'); dibujarClima(); marca('clima');
   // fantasma del edificio a colocar
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton());
@@ -11587,6 +11708,7 @@ function ciudad3D(f: string, x: number, y: number, rango: CN.Rango, saq = false,
   ciudadesCerca.push(q); return q.l;
 }
 /** VISTA 3D: la ciudad de otro jugador, con los mismos modelos que la tuya en la era de su dueño. Cada edificio sale cuando se ha descubierto su sitio. */
+const ajenas2 = (uid: string) => ajenas.get(uid)?.v ?? null;
 const vecinas3 = new WeakMap<CiudadPublica, Ciudad3>(), eraVecina = (v: CiudadPublica) => Math.max(1, Math.min(5, Math.floor(v.era ?? 1) || 1));
 /** era del modelo de un edificio ajeno: la de su dueño o, si en esa no lo hay, la primera después que lo tenga (0 = no tiene: sale con su dibujo) */
 const modeloVecina = (tipo: string, era: number) => { if (v3d && tipo in E.DEF) for (let e = era; e <= 6; e++) if (v3d.tieneModelo(tipo, e)) return e; return 0; };
@@ -11660,10 +11782,10 @@ function dibujar3D(dt: number) {
     const g = capa3!.c.getContext('2d')!, L = LADO_CAPA * PX_CAPA;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L / FRANJAS); enCapa = true;
     conCamara(g, { x: capaXY[0], y: capaXY[1] + ((franja + 0.5) / FRANJAS - 0.5) * LADO_CAPA, s: PX_CAPA, W: L, H: L / FRANJAS }, () => {
-      dibujarSuelo(c, PX_CAPA); for (const q of ciudadesCerca) if (q.suelo) { const [x, y] = aPantalla(cam, q.x + q.suelo.x0, q.y + q.suelo.y0), im = q.suelo.img; g.imageSmoothingEnabled = false; if (q.saq) g.globalAlpha = 0.6; g.drawImage(im, x, y, im.width * PX_CAPA / TS, im.height * PX_CAPA / TS); g.globalAlpha = 1; } if (estelaHielo.size) dibujarEstelaHielo(); if (sendas.size) dibujarSendas(); if (estado.z4.trenPolar?.loco && estado.hielo.colonias.length && cam.y < 0) dibujarViaPolar(); dibujarPlan(); dibujarEligeCampos(); dibujarCallesColocar(); dibujarVias(); dibujarConvoyes(); dibujarCarrosHermanas();
+      dibujarSuelo(c, PX_CAPA); for (const q of ciudadesCerca) if (q.suelo) { const [x, y] = aPantalla(cam, q.x + q.suelo.x0, q.y + q.suelo.y0), im = q.suelo.img; g.imageSmoothingEnabled = false; if (q.saq) g.globalAlpha = 0.6; g.drawImage(im, x, y, im.width * PX_CAPA / TS, im.height * PX_CAPA / TS); g.globalAlpha = 1; } if (estelaHielo.size) dibujarEstelaHielo(); if (sendas.size) dibujarSendas(); if (estado.z4.trenPolar?.loco && estado.hielo.colonias.length && cam.y < 0) dibujarViaPolar(); dibujarPlan(); dibujarEligeCampos(); dibujarCallesColocar(); dibujarVias(); propio(() => { dibujarConvoyes(); dibujarCarrosHermanas(); });
       for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista();
       for (const b of eds) if (b.tipo === 'estacion' && b.obra <= 0) dibujarVia(b);
-      dibujarCapaInfo(); if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y); dibujarRadios(colocando, cr, x, y, PX_CAPA); }
+      dibujarCapaInfo(); dibujarIguales(); if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y); dibujarRadios(colocando, cr, x, y, PX_CAPA); }
     }); enCapa = false; v.ponerCapa(capa3!.c, franja, FRANJAS, [capaXY[0] - LADO_CAPA / 2, capaXY[1] - LADO_CAPA / 2, LADO_CAPA, LADO_CAPA]); if (++franja === FRANJAS) franja = -1; if (!deGolpe && tCeldas) break;
   }
   v.ponerCapa(null);
@@ -11699,6 +11821,7 @@ function dibujar3D(dt: number) {
     // luces que no salen de un modelo: el farol del Rey y las farolas
     const luces: number[][] = []; if (c && estado.mil.rey.muerto <= 0) luces.push([...v.sitio(estado.rey.x, estado.rey.y), estado.rey.y >= M.Y_SUP ? 0.9 : 0.7, 1]); for (const b of eds) if (b.tipo === 'farola' && b.obra <= 0 && !v.tieneModelo(b.tipo, era) && Math.abs(b.x - cam.x) < VE3 && Math.abs(b.y - cam.y) < VE3) luces.push([...v.sitio(b.x + 1, b.y + 1), 0.9, 1]); v.motor.ponerExtras(luces);
   }
+  { const l = colocando ? new Set(igualesA(colocando).map((b) => b.id)) : new Set<number>(); v.iluminar(l, l.size ? eds.filter((b) => Math.abs(b.x - cam.x) < VE3 + 9 && Math.abs(b.y - cam.y) < VE3 + 9).map((b) => b.id) : []); }
   v.fantasma(colocando && cr ? { tipo: colocando, x: cr.x, y: cr.y, rot: rotNuevo, mal: !!no, era } : null); if (pintandoCamino && trazo === 'castillo' && (plan || tramo)) { const q = plan?.quitar ?? tramo?.quitar ?? false; v.marcar(casillasPlan().map((k) => { const [x, y] = K.deClave(k), p = AZ.en(estado.eco, x, y); return [x, y, p && p !== 'j' ? p.length * PLANTA + 24 : 0, veredicto(x, y, q) === 'ok']; })); } else if (pintandoCamino) previaTrazo3(era); else if (eligiendoSitio && !c && sitio) { const no = motivoSitio(sitio.tx, sitio.ty), q = rectDeCastillo(sitio.tx + 0.5, sitio.ty - 0.5, 1, rotCastillo); v.poner3(CASTILLO3![1].map(([m, a, b, r]) => { const [dx, dy] = girado(a, b, rotCastillo); return { m, x: q.x + q.w / 2, y: q.y + q.h / 2, dx, dy, r: ((r ?? 0) + rotCastillo) & 3 }; }), Array.from({ length: q.w * q.h }, (_, i): [number, number, boolean] => [q.x + (i % q.w), q.y + Math.floor(i / q.w), !no])); } v.elegir(seleccion);
   { // el mar: más bravo con tormenta, quieto entre los muelles y con la estela de los barcos
     const mu = estado.eco.muelles ?? [], f = `${mu.length}:${mu.at(-1) ?? 0}`; if (f !== quietas3.f) { quietas3 = { f, s: new Set(mu) }; v.mareaNueva(); }
@@ -11707,13 +11830,13 @@ function dibujar3D(dt: number) {
   v.motor.dibujar(ahora);
   // 3) encima, en 2D: letreros, disparos, órdenes, flechas y tiempo
   MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H);
-  cargas3 = []; sueltos3 = []; dibujarConvoyes(); dibujarFlota(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
+  cargas3 = []; sueltos3 = []; propio(() => { dibujarConvoyes(); dibujarFlota(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); }); dibujarBaterias();
   for (const q of sit) if (q.rot && Math.abs(q.x - cam.x) < 24 && Math.abs(q.y - cam.y) < 24 && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -200 && x < cam.W + 200 && y < cam.H + 300) q.rot(x, y - (q.alto + 14) * e); }
   for (const q of ajenas) rotuloCapital(q);
   dibujarNumerosInfo(); dibujarCaenArboles(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
-  dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
+  propio(() => dibujarConvoyes(true)); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd();
+  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); });
   marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
   if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
   cam.s = sReal;
@@ -11740,8 +11863,8 @@ function dibujarLejos3D(solo = 0): boolean | void {
   if (solo ? solo === 3 : ahora > tVia3 || L !== viaXY[2] || Math.hypot(cam.x - viaXY[0], cam.y - viaXY[1]) > L * 0.1) {
     tVia3 = ahora + (colocando || pintandoCamino ? 110 : ahora < mueve3 ? 900 : 420); viaXY = [Math.round(cam.x), Math.round(cam.y), L]; via3 ??= lienzo(lado, lado); const g = via3.c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lado, lado); enCapa = true;
     conCamara(g, { x: viaXY[0], y: viaXY[1], s: lado / L, W: lado, H: lado }, () => {
-      callesLejos(calles, era); dibujarSuelo(c, cam.s); dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias(); for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista(); dibujarCapaInfo();
-      if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y), [w, h] = HU.tam({ tipo: colocando }, rotNuevo); g.fillStyle = no ? 'rgba(220,60,40,0.7)' : 'rgba(120,220,90,0.7)'; g.fillRect(x, y, w * cam.s, h * cam.s); dibujarRadios(colocando, cr, x, y, cam.s); }
+      callesLejos(calles, era); for (const q of ajenas) { const w = ajenas2(q.uid); if (w) callesLejos(new Set(w.eco.caminos), eraVecina(q)); } dibujarSuelo(c, cam.s); dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias(); for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista(); dibujarCapaInfo();
+      if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y), [w, h] = HU.tam({ tipo: colocando }, rotNuevo); g.fillStyle = no ? 'rgba(220,60,40,0.7)' : 'rgba(120,220,90,0.7)'; g.fillRect(x, y, w * cam.s, h * cam.s); dibujarRadios(colocando, cr, x, y, cam.s); } dibujarIguales();
     }); enCapa = false; v.ponerVia(via3.c, viaXY[0] - L / 2, viaXY[1] - L / 2, L); if (solo) viaLista = true;
   }
   if (solo === 3) return; if (solo === 2) return v.adelantar(3, niebla.size);
@@ -11773,7 +11896,7 @@ function dibujarLejos3D(solo = 0): boolean | void {
   if (s >= 5) for (const q of lugs) if (q.rot && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -50 && x < cam.W + 200 && y < cam.H + 200) q.rot(x, y - (q.alto / 48) * 0.62 * v.cam.agr * v.cam.k - 8 * dpr); }
   for (const q of ajenas) rotuloCapital(q);
   dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd();
+  propio(() => { dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd(); }); if (colocando) dibujarIguales(false);
   if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
   nombresMapa(); marcoSitio(46 * dpr); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
 }
@@ -11792,7 +11915,7 @@ function objetosLejos(ajenas: CiudadPublica[], c: Ciudad | null, chica: boolean)
   for (const p of estado.z4.puestos ?? []) if (enV(p.x, p.y)) pon(p.y, () => dibujarPuesto(p)); for (const q of estado.hielo.colonias) if (enV(q.x, q.y)) { pon(q.y, () => dibujarColoniaHielo(q)); pon(q.y + 1, () => dibujarCalderaMapa(q)); }
   if (cam.y >= M.Y_SUP && s >= 2) { for (const b of bocasVisibles()) pon(b.y, () => dibujarBoca(b)); if (s >= 3) for (const y of yacimientosVisibles()) pon(y.y, () => dibujarYacimiento(y)); }
   if (volcanCiudad && volcanFase !== 'calma') pon(1e9, dibujarVolcan);
-  if (c) objs.push({ y: c.y + 1.5, cas: true, f: () => dibujarCastillo(c) }); if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, rey: true, f: dibujarRey });
+  if (c) objs.push({ y: c.y + 1.5, cas: true, f: () => dibujarCastillo(c) }); if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, rey: true, f: () => propio(dibujarRey) });
   for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) pon(cp.mision.y, () => dibujarPuestoComp(cp)); for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) pon(o.vy, () => dibujarOtroRey(o));
   return objs;
 }
@@ -11834,7 +11957,7 @@ function cartelCalle(x: number, y: number, e: number) {
 function avisosEdificio(b: Edificio, w: number, h: number) {
   const e = esc3(), [x, y0] = aPantalla(cam, b.x + w / 2, b.y + h / 2), y = y0 - 64 * e;
   if (b.obra > 0) { const L = 44 * e, f = Math.max(0, Math.min(1, 1 - b.obra / b.obraTotal)); ctx.fillStyle = 'rgba(20,12,4,0.8)'; ctx.fillRect(x - L / 2 - e, y - e, L + 2 * e, 6 * e); ctx.fillStyle = '#f2c230'; ctx.fillRect(x - L / 2, y, Math.round(L * f), 4 * e); return; }
-  if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b);
+  if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); if (prest) return; // los avisos son para el dueño
   if (b.repara || (Math.floor(performance.now() / 600) % 3 !== 0 && sinCalle(b))) { if (b.repara) rotulo('En reparación', x, y, 12, '#fff3c4'); else cartelCalle(x, y, e); }
 }
 
@@ -11931,7 +12054,7 @@ function lienzoBandera(b: BS.Bandera) {
   }
   return c;
 }
-const miBandera = () => { const a = estado.reino.aspecto; return BS.valida(a.bandera) ? a.bandera : BS.porDefecto(a.estandarte); };
+const miBandera = () => { if (prest) return prest.pub.bandera && BS.valida(prest.pub.bandera) ? prest.pub.bandera : BS.porDefecto('#2f5fb0'); const a = estado.reino.aspecto; return BS.valida(a.bandera) ? a.bandera : BS.porDefecto(a.estandarte); };
 /** Mástil con la bandera ondeando; (x, y) = pie del mástil (en el suelo), k = escala de un píxel, mastil = alto en píxeles. */
 function dibujarBandera(b: BS.Bandera, x: number, y: number, k: number, mastil = 24) {
   const alto = mastil * k, ond = Math.sin(performance.now() / 260) * 0.6;
@@ -12003,7 +12126,7 @@ function dibujarCastillo(c: Ciudad) {
 // ---------------- Ciudades de otros jugadores ----------------
 function vecinasEnVista(): CiudadPublica[] {
   const m = 60 / cam.s + 30, w = cam.W / cam.s / 2 + m, h = cam.H / cam.s / 2 + m;
-  return todasVecinas().filter((v) => Math.abs(v.x - cam.x) < w + v.radio && Math.abs(v.y - cam.y) < h + v.radio);
+  return todasVecinas().filter((v) => v.uid !== prest?.uid && Math.abs(v.x - cam.x) < w + v.radio && Math.abs(v.y - cam.y) < h + v.radio);
 }
 function territorioAjeno(v: CiudadPublica) {
   const s = cam.s;
@@ -12026,6 +12149,8 @@ function rotuloCapital(v: CiudadPublica) {
   if (capA && en3D()) { const [x, y] = aPantalla(cam, v.x, v.y); rotulo(`Capital de ${capA.etiqueta}`, x, y + 26 * dpr, 13, '#f2d250'); return; } // v0.99.438: de pie, no tumbado en el suelo
   if (capA && s >= 1) { const [cx, cy] = aPantalla(cam, v.x, v.y); const t = `🏰 Capital de [${capA.etiqueta}]`, fs = Math.max(11 * dpr, Math.min(22 * dpr, s * 0.9)); ctx.save(); ctx.font = `bold ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(t, cx, cy - v.radio * s - 6 * dpr); ctx.fillStyle = '#f2d250'; ctx.fillText(t, cx, cy - v.radio * s - 6 * dpr); ctx.restore(); }
 }
+/** hay quien ya se llama «Rey Algo» */
+const elRey = (n: string) => (/^rey /i.test(n) ? n : `Rey ${n}`);
 function dibujarCastilloAjeno(v: CiudadPublica) {
   const s = cam.s;
   const [cx, cy] = aPantalla(cam, v.x, v.y);
@@ -12034,7 +12159,7 @@ function dibujarCastilloAjeno(v: CiudadPublica) {
     if (!antes3D) ctx.drawImage(sp, Math.round(mx - (sp.width / 2) * k), Math.round(cy + 1.5 * s - (sp.height - 2) * k), Math.round(sp.width * k), Math.round(sp.height * k));
     if (v.bandera && BS.valida(v.bandera)) dibujarBandera(v.bandera, mx + (sp.width / 2 + 3) * k, cy + 1.5 * s - 4 * k, k, 44 + v.nivel * 2); // v0.99.20
     rotulo(`${v.nombre} · nv ${v.nivel}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#cfe6ff');
-    rotulo(`Rey ${v.jugador}`, cx, cy + 1.5 * s + 22 * dpr, 12, '#9cc8f0');
+    rotulo(elRey(v.jugador), cx, cy + 1.5 * s + 22 * dpr, 12, '#9cc8f0');
   } else if (s >= 0.6) {
     const k = 0.4 * dpr;
     ctx.drawImage(spriteCastillo[Math.max(0, Math.min(14, v.nivel - 1))], Math.round(cx - 32 * k), Math.round(cy - 32 * k), Math.round(64 * k), Math.round(64 * k));
@@ -12374,7 +12499,7 @@ function dibujarPuestoComp(cp: MD.Compania) {
     ctx.drawImage(sp, Math.round(ax), Math.round(ay - sp.height * kk), Math.round(sp.width * kk), Math.round(sp.height * kk));
   }
 }
-const polarAbierta = () => BG.epocaPolar(estado.eco) || !!estado.z4.vuelo;
+const polarAbierta = () => prest ? !!prest.v?.polar : BG.epocaPolar(estado.eco) || !!estado.z4.vuelo;
 /** la era con que se VE la ciudad en 3D: tras la del Éter, al abrirse el continente helado, la Polar (6) */
 function eraVista() { const n = Math.min(E.eraDe(estado.eco), 5); return n === 5 && polarAbierta() ? 6 : n; }
 const edListo = (t: E.TipoEd) => estado.eco.edificios.some((b) => b.tipo === t && E.activo(b));
@@ -12612,6 +12737,7 @@ function aLaVista(t: string, x: number, y: number, tam: number) {
 function pieCastillo(c: Ciudad): [number, number] { const r = rectCastillo(c), P = [[0, 0], [r.w, 0], [0, r.h], [r.w, r.h]].map(([a, b]) => aPantalla(cam, r.x + a, r.y + b)); return [P.reduce((s, p) => s + p[0], 0) / 4, Math.max(...P.map((p) => p[1]))]; }
 /** el nombre de la ciudad, a la puerta del castillo; si el Rey está ahí, por debajo de sus pies */
 function rotuloCiudad(c: Ciudad) {
+  if (prest) { const q = prest.pub, [x, y] = c.rot ? pieCastillo(c) : aPantalla(cam, c.x, c.y + 2); rotulo(`${q.nombre} · nv ${q.nivel}`, x, y + 10 * dpr, 15, '#cfe6ff'); rotulo(elRey(q.jugador), x, y + 26 * dpr, 12, '#9cc8f0'); return; }
   if (colocando || pintandoCamino) return; // v0.99.501 (H051): colocando o trazando pisaba los datos
   const t = `${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, [x, y0] = c.rot ? pieCastillo(c) : aPantalla(cam, c.x, c.y + 2), [rx, ry] = aPantalla(cam, estado.rey.x, estado.rey.y), e = esc3(); let y = y0 + 10 * dpr;
   if (Math.abs(rx - x) < t.length * 4.6 * dpr + 14 * e && ry > y - 8 * dpr && ry - 50 * e < y + 10 * dpr) y = ry + 16 * dpr;
@@ -13056,7 +13182,7 @@ const textoCoste = (c: Partial<Record<string, number>>) => Object.entries(c).map
 function filaAcondicionar() {
   const n = voladoresSinEstabilizar().length, vuelo = !!estado.z4.vuelo;
   return `<div class="dato">🌬 <b>Vuelo polar</b>: ${vuelo ? '✔ conocido' : `🔒 que se te rindan los cuatro reinos del hielo (${estado.hielo.capitales.length}/${RH.ORDEN_HIELO.length})`}<br><small>Sin estabilizadores, lo que vuela no cruza las turbulencias del norte. ${vuelo ? `Tienes <b>${n}</b> volador${n === 1 ? '' : 'es'} sin estabilizar.` : ''}</small>
-    ${vuelo && n ? `<br><button class="mini primario" data-acc="acondicionar" ${E.puedePagar(estado.eco, ASC.COSTE_ACONDICIONAR as never) ? '' : 'disabled'}>Poner estabilizadores (${textoCoste(ASC.COSTE_ACONDICIONAR)} cada uno)</button>` : ''}</div>`;
+    ${vuelo && n ? `<br><button class="mini primario" data-acc="acondicionar" ${siPaga(ASC.COSTE_ACONDICIONAR as never)}>Poner estabilizadores (${textoCoste(ASC.COSTE_ACONDICIONAR)} cada uno)</button>` : ''}</div>`;
 }
 function firmaForja() { return [...tropasPorTipo()].map(([t, l]) => t + l.length).join() + E.RECURSOS.map((r) => Math.floor(estado.eco.rec[r] / 100)).join() + (estado.z4.vuelo ? 1 : 0); }
 function panelForja() {
@@ -13388,17 +13514,17 @@ function pintarEstacionPolar() {
   if (!trenPolarDisponible()) h += `<p class="sub">🚆 El tren del sur no funciona aquí: la vía se hiela y la caldera se apaga. Cuando se te rindan dos reinos del norte te enseñarán a hacer el tren polar.</p>`;
   else if (!t.loco) {
     const c = TPL.COSTE_LOCO_POLAR, ok = IG.tienePara(eco, c.mat) && E.puedePagar(eco, c.rec);
-    h += `<p class="sub">🚆 <b>${TPL.LOCO_POLAR.nombre}</b>: ${TPL.LOCO_POLAR.desc} Tus colonias serán sus estaciones.</p><div class="fila"><button class="primario" data-tp="loco" ${ok ? '' : 'disabled'}>Construir la locomotora (${IG.textoMat(c.mat)}, ${costeHtml(c.rec)})</button></div>`;
+    h += `<p class="sub">🚆 <b>${TPL.LOCO_POLAR.nombre}</b>: ${TPL.LOCO_POLAR.desc} Tus colonias serán sus estaciones.</p><div class="fila"><button class="primario" data-tp="loco" ${ok ? '' : noPuedo(teFalta(faltaMat(c.mat), falta(c.rec)))}>Construir la locomotora (${IG.textoMat(c.mat)}, ${costeHtml(c.rec)})</button></div>`;
   } else {
     const ciclo = TPL.cicloPolar(t), p = TPL.pesoPolar(t);
     h += `<div class="dato"><img src="${VH.spriteLocoPolar[1][0].toDataURL()}" alt="" style="height:26px;image-rendering:pixelated;vertical-align:middle"> ${t.vagones.map((v, i) => `<button class="bt mini" data-tp="quitar" data-i="${i}" title="${esc(VAGONES_TXT(v))}: desengancharlo"><img src="${VH.spriteVagonPolar[v][1][0].toDataURL()}" alt="" style="height:20px;image-rendering:pixelated;vertical-align:middle">✖</button>`).join('')}</div>`;
     h += `<div class="dato">Peso ${String(Math.round(p * 10) / 10).replace('.', ',')} / potencia ${TPL.LOCO_POLAR.potencia} · ${isFinite(ciclo) ? `ruta por las colonias cada <b>${ciclo >= 600 ? `${Math.round(ciclo / 60)} min` : `${ciclo} s`}</b>${TPL.ratioPolar(t) > 0.8 ? ' (¡va muy cargado!)' : ''}${TPL.capacidad(t) ? ` (caben ${TPL.capacidad(t)} materiales)` : ' (sin vagones de mercancías no recoge nada)'}` : '<b style="color:var(--mal)">¡No arranca! Quita vagones.</b>'}${multColTot(t) > 1 ? ` · colonias ×${String(multColTot(t)).replace('.', ',')}` : ''} · riesgo de asalto ${Math.round(TPL.riesgoPolar(t) * 100)} %</div>`;
     h += `${TPL.ORDEN_VAGONES_POLARES.map((v) => { const dv = TPL.VAGONES_POLARES[v], ok = t.vagones.length < TPL.MAX_VAGONES_POLARES && E.puedePagar(eco, dv.coste) && IG.tienePara(eco, dv.mat);
-      return `<div class="dato"><img src="${VH.spriteVagonPolar[v][1][0].toDataURL()}" alt="" style="height:24px;image-rendering:pixelated;vertical-align:middle"> <b>${esc(dv.nombre)}</b> <small>(peso ${String(dv.peso).replace('.', ',')})</small><br><small>${esc(dv.desc)}</small><br><button class="bt mini" data-tp="poner" data-v="${v}" ${ok ? '' : 'disabled'}>＋ Enganchar (${costeHtml(dv.coste)}${IG.textoMat(dv.mat) ? ', ' + IG.textoMat(dv.mat) : ''})</button></div>`; }).join('')}`;
+      return `<div class="dato"><img src="${VH.spriteVagonPolar[v][1][0].toDataURL()}" alt="" style="height:24px;image-rendering:pixelated;vertical-align:middle"> <b>${esc(dv.nombre)}</b> <small>(peso ${String(dv.peso).replace('.', ',')})</small><br><small>${esc(dv.desc)}</small><br><button class="bt mini" data-tp="poner" data-v="${v}" ${ok ? '' : noPuedo(t.vagones.length >= TPL.MAX_VAGONES_POLARES ? 'El tren ya lleva todos los vagones que puede.' : teFalta(falta(dv.coste), faltaMat(dv.mat)))}>＋ Enganchar (${costeHtml(dv.coste)}${IG.textoMat(dv.mat) ? ', ' + IG.textoMat(dv.mat) : ''})</button></div>`; }).join('')}`;
     const dest = destinosPolares(col), r = estado.rey;
     const cerca = Math.hypot(r.x - col.x, r.y - col.y) <= 8;
     h += `<p class="sub">🚂 Viajar: el Rey sube al tren con las tropas a ${TPL.radioTropasPolar(t)} casillas${TPL.fuegoCobertura(t) ? ` y, al llegar, los cañones barren a los enemigos cercanos (−${TPL.fuegoCobertura(t)} de vida)` : ''}.</p>${dest.map((q) => { const cb = TPL.carbonViaje(t, q.dist), no = !cerca ? 'El Rey tiene que estar en la colonia' : !TPL.arrancaPolar(t) ? 'El tren no arranca' : eco.rec.carbon < cb ? 'Falta carbón' : '';
-      return `<div class="dato">🚆 <b>${esc(q.nombre)}</b> <small>${esc(q.nota)} · ${Math.round(q.dist)} casillas</small> <button class="bt mini" data-tp="viajar" data-x="${Math.round(q.x)}" data-y="${Math.round(q.y)}" data-r="${q.radio}" data-n="${esc(q.nombre)}" ${no ? 'disabled' : ''}>${no || `Viajar (${cb} de carbón)`}</button></div>`; }).join('') || '<p class="vacio">Funda más colonias o descubre los reinos helados para tener a dónde ir.</p>'}`;
+      return `<div class="dato">🚆 <b>${esc(q.nombre)}</b> <small>${esc(q.nota)} · ${Math.round(q.dist)} casillas</small> <button class="bt mini" data-tp="viajar" data-x="${Math.round(q.x)}" data-y="${Math.round(q.y)}" data-r="${q.radio}" data-n="${esc(q.nombre)}" ${noPuedo(no)}>${no || `Viajar (${cb} de carbón)`}</button></div>`; }).join('') || '<p class="vacio">Funda más colonias o descubre los reinos helados para tener a dónde ir.</p>'}`;
   }
   $('tren-polar-cuerpo').innerHTML = h;
 }
@@ -14558,7 +14684,7 @@ function pintarMando() {
   const rangos = MD.RANGOS.map((r) => {
     const no = MD.motivoNoNombrar(r, c?.nivel ?? 1, tieneEd, oro);
     const coste = `${r.coste.oro} oro${r.coste.comida ? ` · ${r.coste.comida} comida` : ''}${r.coste.hierro ? ` · ${r.coste.hierro} hierro` : ''}`;
-    return `<button class="rango" data-nombrar="${r.id}" ${no ? 'disabled' : ''} title="${r.desc}${no ? `\n🔒 ${no}` : ''}">${img(IN.insignia(r.id, 3), 'ins')}<b>${r.nombre}</b><small>manda ${r.mando} · +${Math.round(r.bono * 100)} %<br>${coste}</small>${no ? `<small class="mal">${no}</small>` : ''}</button>`;
+    return `<button class="rango" data-nombrar="${r.id}" ${noPuedo(no)} title="${r.desc}${no ? `\n🔒 ${no}` : ''}">${img(IN.insignia(r.id, 3), 'ins')}<b>${r.nombre}</b><small>manda ${r.mando} · +${Math.round(r.bono * 100)} %<br>${coste}</small>${no ? `<small class="mal">${no}</small>` : ''}</button>`;
   }).join('');
   $('mando-cuerpo').innerHTML = `<p class="dato">Tropas sin compañía: <b>${libres}</b>${selTropas.size ? ` · seleccionadas en modo táctico: <b>${selTropas.size}</b> (el nuevo oficial manda a esas)` : ''}. Elige un oficial: se queda con las tropas más cercanas al Rey que no tengan compañía.</p>
     ${comps ? `<h3>Compañías</h3>${comps}` : ''}<h3>Nombrar oficial</h3><div class="rangos">${rangos}</div>
@@ -15001,7 +15127,7 @@ function panelArcana() {
     let extra = '';
     if (PAR.DE_ENTREGA.includes(cap)) {
       const rs = PAR.renglones(e, cap, c, Z5.MINERALES, nomMatPA, nomItemPA), no = PAR.puedeEntregar(e, cap, rs);
-      extra = `<br><small>${rs.map(([t, n, k]) => `${n >= k ? '✔ ' : ''}${esc(t)} ${Math.min(n, k)}/${k}`).join(' · ')}</small> <button class="mini ${no ? '' : 'primario'}" data-acc="entregar-pa" data-v="${cap}" ${no ? 'disabled' : ''}>Entregar</button>`;
+      extra = `<br><small>${rs.map(([t, n, k]) => `${n >= k ? '✔ ' : ''}${esc(t)} ${Math.min(n, k)}/${k}`).join(' · ')}</small> <button class="mini ${no ? '' : 'primario'}" data-acc="entregar-pa" data-v="${cap}" ${noPuedo(no)}>Entregar</button>`;
     }
     if (cap === 'montura') extra = `<br><small>Prado de los unicornios: ${rumboA(M.PRADO_UNI.x, M.PRADO_UNI.y)}.${e.alicornio && e.alicornio.hasta > RLJ.ahora() ? ` <b>¡El unicornio pegaso está en el prado ahora, ${rumboA(e.alicornio.x, e.alicornio.y)}!</b>` : ' Pasa tiempo allí: muy de vez en cuando baja uno.'}</small>`;
     if (cap === 'cita') extra = e.cita ? `<br><small>Aelira va contigo: llévala al Glaciar de cristal rosa (${rumboA(M.GLACIAR_ROSA.x, M.GLACIAR_ROSA.y)}) y pasead ${PAR.CITA_T} s solos. Llevas ${Math.floor(e.cita.t)} s.</small> <button class="mini" data-acc="cita-pa" data-v="no">Suspender la cita</button>`
@@ -15074,9 +15200,9 @@ function tickViveres(dt: number) {
   }
 }
 function htmlViveres(c: RH.ColoniaHielo) {
-  const v = viveresDe(c.reino), p = DC.pobDe(estado.caldera, c.reino), cal = DC.calorCaldera(estado.caldera, c.reino, RLJ.ahora()), eco = estado.eco;
+  const v = viveresDe(c.reino), p = DC.pobDe(estado.caldera, c.reino), cal = DC.calorCaldera(estado.caldera, c.reino, RLJ.ahora());
   const tren = !!estado.z4.trenPolar?.loco, envio = VV.costeEnvio(tren), min = VV.minutosQueDuran(v, p.n), med = medicinalCol(c);
-  const btn = (acc: string, txt: string, coste?: Record<string, number> | null, extra = '') => `<button class="mini${coste ? '' : ' primario'}" data-cal="${acc}" ${extra} ${coste && !E.puedePagar(eco, coste as never) ? 'disabled' : ''}>${txt}${coste ? ` (${textoCoste(coste as never)})` : ''}</button>`;
+  const btn = (acc: string, txt: string, coste?: Record<string, number> | null, extra = '') => `<button class="mini${coste ? '' : ' primario'}" data-cal="${acc}" ${extra} ${coste ? siPaga(coste as never) : ''}>${txt}${coste ? ` (${textoCoste(coste as never)})` : ''}</button>`;
   let h = `<h4>Víveres y agua</h4><div class="dato">En la nieve <b>no se puede cultivar nada</b>: la comida llega de tus otras tierras, de la caza o del ganado.</div>`;
   h += `<div class="dato">Víveres: <b>${Math.floor(v.viv)}</b>/${VV.TOPE_VIV} · ${p.n} colonos comen ${(p.n * VV.COME * 60).toFixed(0)}/min · ${min === Infinity ? '<b style="color:var(--bien)">el ganado da para todos</b>' : `duran <b>${Math.floor(min)} min</b>`}${v.viv <= 0 ? ' · <b style="color:var(--mal)">¡HAMBRE!</b>' : ''}</div>`;
   h += `<div class="dato">${btn('viv-enviar', `Mandar ${VV.ENVIO} víveres desde tus tierras`, envio)}${tren ? ' · llegan en el tren polar sin flete' : ' · sin tren polar se paga flete'}</div>`;
@@ -15142,7 +15268,7 @@ function panelLeyes() {
   return `<h4>Libro de Leyes de las Colonias</h4><p class="nota">Valen para todas tus colonias. Una ley firmada no se puede derogar.</p>`
     + conResto('leyes-col', LYN.IDS_LEY.map((id): [boolean, string] => { const l = LYN.LEYES[id], hecha = ly.includes(id), no = hecha ? null : LYN.motivoFirmar(ly, id, estado.eco.rec.oro ?? 0, casa);
       const cabe = !hecha && !/^Antes/.test(no ?? '') && ++vistas <= 4;
-      return [cabe, `<div class="ley-f" title="${esc(l.desc)}"><span class="ico-g">${l.icono}</span><span><b>${l.nombre}</b><small>${fraseCorta(l.desc)}${no ? ` <i class="mal">${esc(no)}</i>` : ''}</small></span>${hecha ? '<b class="bien">Firmada</b>' : `<button class="mini" data-acc="ley" data-v="${id}" ${no ? 'disabled' : ''} title="${esc(no ?? `Firmar por ${l.oro} de oro`)}">Firmar<span class="coste"><img src="${iconoRecurso.oro}" alt="oro">${l.oro}</span></button>`}</div>`]; }), ly.length ? 'leyes más, con las firmadas' : 'leyes más');
+      return [cabe, `<div class="ley-f" title="${esc(l.desc)}"><span class="ico-g">${l.icono}</span><span><b>${l.nombre}</b><small>${fraseCorta(l.desc)}${no ? ` <i class="mal">${esc(no)}</i>` : ''}</small></span>${hecha ? '<b class="bien">Firmada</b>' : `<button class="mini" data-acc="ley" data-v="${id}" ${noPuedo(no)} title="${esc(no ?? `Firmar por ${l.oro} de oro`)}">Firmar<span class="coste"><img src="${iconoRecurso.oro}" alt="oro">${l.oro}</span></button>`}</div>`]; }), ly.length ? 'leyes más, con las firmadas' : 'leyes más');
 }
 function firmarLey(id: LYN.IdLey) {
   const ly = leyesN(), no = LYN.motivoFirmar(ly, id, estado.eco.rec.oro ?? 0, estado.eco.edificios.some((b) => b.tipo === 'oficina_colonial' && b.obra <= 0));
@@ -15251,9 +15377,9 @@ function htmlVidaNorte(c: RH.ColoniaHielo) {
     h += `<div class="dato" style="border:1px solid #d8b040;padding:6px;border-radius:6px">⚖ <b>${d.titulo}</b><br>${d.texto}<br>${op('a')} ${op('b')}</div>`; }
   h += `<h4>🌨 Gran Ventisca</h4><div class="dato">${fv.fase === 'ventisca' ? `<b style="color:var(--agua)">¡AHORA! Quedan ${Math.ceil(fv.falta / 60)} min.</b>` : fv.fase === 'aviso' ? `<b style="color:#9a6410">Llega en ${Math.ceil(fv.falta / 60)} min.</b>` : `La próxima, en unos ${Math.ceil((fv.falta + VN.AVISO_VENTISCA) / 60)} min.`} Durante la ventisca la caldera tiene que dar al menos <b>${String(VN.CALOR_VENTISCA).replace('.', ',')}</b> de calor (ahora da ${DC.calorCaldera(estado.caldera, c.reino, RLJ.ahora()).toFixed(1).replace('.', ',')}), hay el doble de accidentes y muchos son congelaciones.</div>`;
   h += `<h4>⚑ Facciones</h4>` + (['ardientes', 'escarchados'] as VN.Faccion[]).map((f) => `<div class="dato">${VN.FACCIONES[f].icono} <b>${VN.FACCIONES[f].nombre}</b>: apoyo <b>${Math.round(N.apoyo[f])} %</b> · <small>${VN.FACCIONES[f].desc} ${VN.FACCIONES[f].bono}</small></div>`).join('');
-  if (N.pet) { const d = VN.PETICIONES[N.pet.id], f = VN.FACCIONES[d.faccion], no = d.paga && !E.puedePagar(estado.eco, d.paga as never);
-    h += `<div class="dato">${f.icono} Los ${f.nombre} piden: <b>${d.texto}</b> · quedan ${Math.ceil((VN.PLAZO_PET - N.pet.t) / 60)} min${d.paga ? ` <button class="mini primario" data-cal="pet" ${no ? 'disabled' : ''}>Entregar</button>` : ' <small>(se cumple sola al hacerlo)</small>'}</div>`; }
-  h += `<h4>🦾 Taller de Prótesis</h4><div class="dato">Mancos: <b>${s.mancos ?? 0}</b> (no trabajan y ocupan plaza) · ${s.taller ? `prótesis de latón: ${textoCoste(VN.COSTE_PROTESIS)} <button class="mini" data-cal="protesis" ${(s.mancos ?? 0) && E.puedePagar(estado.eco, VN.COSTE_PROTESIS) ? '' : 'disabled'}>🦾 Poner una</button>` : `levantar el taller: ${textoCoste(VN.COSTE_TALLER)} <button class="mini" data-cal="taller" ${E.puedePagar(estado.eco, VN.COSTE_TALLER) ? '' : 'disabled'}>🏗 Levantar</button>`}</div>`;
+  if (N.pet) { const d = VN.PETICIONES[N.pet.id], f = VN.FACCIONES[d.faccion], no = !!d.paga && teFalta(falta(d.paga as never));
+    h += `<div class="dato">${f.icono} Los ${f.nombre} piden: <b>${d.texto}</b> · quedan ${Math.ceil((VN.PLAZO_PET - N.pet.t) / 60)} min${d.paga ? ` <button class="mini primario" data-cal="pet" ${noPuedo(no)}>Entregar</button>` : ' <small>(se cumple sola al hacerlo)</small>'}</div>`; }
+  h += `<h4>🦾 Taller de Prótesis</h4><div class="dato">Mancos: <b>${s.mancos ?? 0}</b> (no trabajan y ocupan plaza) · ${s.taller ? `prótesis de latón: ${textoCoste(VN.COSTE_PROTESIS)} <button class="mini" data-cal="protesis" ${(s.mancos ?? 0) && E.puedePagar(estado.eco, VN.COSTE_PROTESIS) ? '' : 'disabled'}>🦾 Poner una</button>` : `levantar el taller: ${textoCoste(VN.COSTE_TALLER)} <button class="mini" data-cal="taller" ${siPaga(VN.COSTE_TALLER)}>🏗 Levantar</button>`}</div>`;
   h += `<h4>🧭 Exploradores</h4><div class="dato">${s.exp ? `Hay ${s.exp.n} fuera; vuelven en ${Math.ceil((VN.DURA_EXPEDICION - s.exp.t) / 60)} min.` : `Manda colonos a la nieve: pueden traer supervivientes o materiales… o no volver (${Math.round(VN.MUERE_EXPLORADOR * 100)} % cada uno; el doble en la ventisca). ${[2, 3, 4].map((n) => `<button class="mini" data-cal="explorar" data-n="${n}" ${p.n > n ? '' : 'disabled'}>Mandar ${n}</button>`).join(' ')}`}</div>`;
   h += `<h4>🚶 Refugiados</h4><div class="dato">${s.refug ? `Esperan <b>${s.refug.n}</b> a la puerta${s.refug.heridos ? ` (${s.refug.heridos} heridos)` : ''} · caben <b>${VN.caben(s.refug, libres)}</b> (tope ${DC.POB_MAX} colonos) · <button class="mini primario" data-cal="refug-si" ${libres > 0 ? '' : 'disabled'}>Dejar entrar a ${VN.caben(s.refug, libres)}</button> <button class="mini" data-cal="refug-no">Rechazarlos</button>` : 'Nadie espera ahora. Cuando lleguen, solo entrarán los que quepan: la colonia no se llena de más.'}</div>`;
   return h;
@@ -15383,9 +15509,9 @@ function pintarConcejo() {
   const alm = IG.textoMat(col.alm);
   let h = `<div class="dato">👥 Colonos: <b>${pob.n}/${DC.POB_MAX}</b> · ${calor ? '🔥 la Gran Caldera los calienta' : '<b style="color:var(--agua)">🥶 ¡pasan frío! (la caldera está a la derecha del poblado)</b>'}</div>`
     + `<div class="dato">📦 Ha sacado: <b>${alm || 'nada todavía'}</b> <button class="mini primario" data-cal="recoger" ${alm ? '' : 'disabled'}>Cargarlo</button>${trenPolarDisponible() ? ' <button class="mini" data-cal="estacion">🚆 Estación polar</button>' : ''}</div>`;
-  { const st = turnoHielo(reino), enf = st.enf ?? 0, no = enf >= MAX_ENF ? 'nivel máximo' : E.puedePagar(estado.eco, COSTE_ENF(enf + 1)) ? '' : 'te falta material';
+  { const st = turnoHielo(reino), enf = st.enf ?? 0, no = enf >= MAX_ENF ? 'nivel máximo' : E.puedePagar(estado.eco, COSTE_ENF(enf + 1)) ? '' : `te falta: ${falta(COSTE_ENF(enf + 1))}`;
     h += htmlTurno(st, camasHielo(reino), 'data-cal', 'levanta una enfermería')
-      + `<div class="dato">⛑ Enfermería polar: <b>${enf ? `nivel ${enf} (${camasHielo(reino)} camas)` : 'sin construir'}</b> · ${enf < MAX_ENF ? `${enf ? 'mejorar' : 'levantar'}: ${textoCoste(COSTE_ENF(enf + 1))} <button class="mini" data-cal="enf" ${no ? 'disabled' : ''}>${enf ? '⬆ Mejorar' : '🏗 Levantar'}</button>${no ? ` <small>${no}</small>` : ''}` : 'al máximo'}</div>`; }
+      + `<div class="dato">⛑ Enfermería polar: <b>${enf ? `nivel ${enf} (${camasHielo(reino)} camas)` : 'sin construir'}</b> · ${enf < MAX_ENF ? `${enf ? 'mejorar' : 'levantar'}: ${textoCoste(COSTE_ENF(enf + 1))} <button class="mini" data-cal="enf" ${noPuedo(no)}>${enf ? '⬆ Mejorar' : '🏗 Levantar'}</button>${no ? ` <small>${no}</small>` : ''}` : 'al máximo'}</div>`; }
   h += htmlViveres(col); // v0.99.251
   h += htmlVidaNorte(col); // v0.99.179
   $('caldera-cuerpo').innerHTML = h;
@@ -15419,7 +15545,7 @@ function pintarCaldera() {
   if (!cal) {
     const no = DC.motivoConstruir(e, reino, true, (r) => estado.eco.rec[r] ?? 0);
     h += `<div class="harem-sala" style="background-image:url(${RDC.laminaCaldera(null, 'dormido').toDataURL()});aspect-ratio:320/150;width:100%"></div>`;
-    h += `<div class="dato"><b>${nomCol}</b>: aún no tiene caldera. La Gran Caldera es una torre de piedra azul con un foso de brasas donde duerme un dragón: su calor mantiene vivos a los colonos y hace que la colonia saque más. Solo se puede levantar en las colonias de la nieve, y cada colonia necesita la suya y su propio dragón.<br>Cuesta ${textoCoste(DC.COSTE_CALDERA)}.<br><button class="primario" data-cal="construir" ${no ? 'disabled' : ''}>🏗 Levantar la Gran Caldera</button>${no ? ` <small>${esc(no)}</small>` : ''}</div>`;
+    h += `<div class="dato"><b>${nomCol}</b>: aún no tiene caldera. La Gran Caldera es una torre de piedra azul con un foso de brasas donde duerme un dragón: su calor mantiene vivos a los colonos y hace que la colonia saque más. Solo se puede levantar en las colonias de la nieve, y cada colonia necesita la suya y su propio dragón.<br>Cuesta ${textoCoste(DC.COSTE_CALDERA)}.<br><button class="primario" data-cal="construir" ${noPuedo(no)}>🏗 Levantar la Gran Caldera</button>${no ? ` <small>${esc(no)}</small>` : ''}</div>`;
   } else {
     const d = DC.dragonDe(e, cal.dragon), hu = DC.humor(cal, ahora), calor = DC.calorCaldera(e, reino, ahora);
     h += `<div class="harem-sala" style="background-image:url(${RDC.laminaCaldera(d, hu === 'enfadado' ? 'enfadado' : 'dormido').toDataURL()});aspect-ratio:320/150;width:100%"></div>`;
@@ -15523,11 +15649,11 @@ function panelPabellon() {
     const p = PRN.PRINCESAS[id], en = e.enc[id];
     const cab = `<h4 class="tec-titulo">${p.nombre}</h4><div class="dato" style="overflow:hidden"><img src="${retratoPrincesa(id).toDataURL()}" alt="" width="128" height="128" style="image-rendering:pixelated;border-radius:6px;float:left;margin-right:8px"><b>${p.titulo}</b> <small>(${RH.DEF_HIELO[id].icono} ${RH.DEF_HIELO[id].nombre})</small><br><small>${p.desc}</small><br><small>👑 Como Reina: ${p.textoBono} (consorte: un tercio).</small>`;
     if (c.casada(id)) return `${cab}<br>💍 <b>Es tu esposa.</b></div>`;
-    if (!en) { const no = PRN.motivoPedir(e, id, c); return `${cab}<br><button class="mini ${no ? '' : 'primario'}" data-acc="pedir-mano" data-p="${id}" ${no ? 'disabled' : ''}>💌 Pedir su mano</button>${no ? ` <small>${esc(no)}</small>` : ''}</div>`; }
+    if (!en) { const no = PRN.motivoPedir(e, id, c); return `${cab}<br><button class="mini ${no ? '' : 'primario'}" data-acc="pedir-mano" data-p="${id}" ${noPuedo(no)}>💌 Pedir su mano</button>${no ? ` <small>${esc(no)}</small>` : ''}</div>`; }
     const piezas = PRN.PIEZAS.map((pz) => {
       if (en[pz]) return `<div class="dato">${ICON[pz]} · ✔ entregado</div>`;
       const rs = PRN.renglones(e, p.pedidos[pz], c, nom, nomM), no = PRN.puedeEntregar(e, id, pz, c);
-      return `<div class="dato">${ICON[pz]}<br><small><i>«${esc(p.textos[pz])}»</i></small><br><small>${rs.map(([t, n, k]) => `${n >= k ? '✔ ' : ''}${t} ${Math.min(n, k)}/${k}`).join(' · ')}</small> <button class="mini ${no ? '' : 'primario'}" data-acc="entregar-pn" data-p="${id}" data-pz="${pz}" ${no ? 'disabled' : ''}>Entregar</button></div>`;
+      return `<div class="dato">${ICON[pz]}<br><small><i>«${esc(p.textos[pz])}»</i></small><br><small>${rs.map(([t, n, k]) => `${n >= k ? '✔ ' : ''}${t} ${Math.min(n, k)}/${k}`).join(' · ')}</small> <button class="mini ${no ? '' : 'primario'}" data-acc="entregar-pn" data-p="${id}" data-pz="${pz}" ${noPuedo(no)}>Entregar</button></div>`;
     }).join('');
     const lugares = (['jardin', 'monstruo'] as const).map((que) => { const l = p[que], pos = posPN(id, que); return `${que === 'jardin' ? '🌸' : '💀'} <b>${l.nombre}</b> (${que === 'jardin' ? 'guardado por ' + HO.plural(PRN.DEF_PRINCESA_ENEMIGOS[l.guardia[0]].nombre.toLowerCase()) : (p.monstruo.jefe === 'sierpe_aurora' ? 'aquí vive la ' : 'aquí vive el ') + PRN.DEF_PRINCESA_ENEMIGOS[p.monstruo.jefe].nombre}): ${l.desc}${pos ? ` 🧭 ${rumboA(pos.x, pos.y)}` : ''}`; }).join('<br>');
     const boda = PRN.encargosHechos(e, id) ? `<div class="acciones"><button class="primario" data-acc="boda-pn" data-p="${id}">💍 Celebrar la boda con ${p.nombre}</button></div>` : '';
@@ -15554,9 +15680,9 @@ function faltaSaberModulo(id: MOD.IdModulo): string | null {
 function panelModulos(hechos: Set<MOD.IdModulo>, era: number, ed: string) {
   const fila = MOD.modulosDeEd(ed).filter((id) => MOD.MODULOS[id].era <= era + 1).map((id) => {
     const d = MOD.MODULOS[id], si = hechos.has(id), pronto = d.era > era;
-    const tr = MOD.tropasDe(id)[0] as TipoU | undefined, dib = `<span class="cas-h${pronto ? ' falta' : ''}">${tr ? figuraU(tr) : `<span class="ico-g">${d.icono}</span>`}</span>`, falta = !pronto && faltaSaberModulo(id);
+    const tr = MOD.tropasDe(id)[0] as TipoU | undefined, dib = `<span class="cas-h${pronto ? ' falta' : ''}">${tr ? figuraU(tr) : `<span class="ico-g">${d.icono}</span>`}</span>`, ademas = !pronto && faltaSaberModulo(id);
     return si ? `<div class="tropa hecha" title="${d.desc}">${dib}<span><b>${d.nombre}</b><small class="bien">Construido</small></span></div>`
-      : `<button class="tropa${pronto ? ' bloq' : ''}" data-acc="modulo" data-m="${id}" data-test="modulo-${id}" title="${d.desc}" ${!pronto && E.puedePagar(estado.eco, d.coste) ? '' : 'disabled'}>${dib}<span><b>${d.nombre}</b><small>${pronto ? `Llega en la ${E.ERAS[d.era - 1].nombre}` : costeHtml(d.coste)}</small>${falta ? `<small>Y además ${falta}</small>` : ''}</span></button>`;
+      : `<button class="tropa${pronto ? ' bloq' : ''}" data-acc="modulo" data-m="${id}" data-test="modulo-${id}" title="${d.desc}" ${noPuedo(pronto ? `Llega en la ${E.ERAS[d.era - 1].nombre}` : teFalta(falta(d.coste), ademas && ademas.replace('aprende ', 'aprender ')))}>${dib}<span><b>${d.nombre}</b><small>${pronto ? `Llega en la ${E.ERAS[d.era - 1].nombre}` : costeHtml(d.coste)}</small>${ademas ? `<small>Y además ${ademas}</small>` : ''}</span></button>`;
   }).join('');
   if (!fila) return '';
   if (ed === 'universidad' || ed === 'academia') return `<h4 class="tec-titulo">${ed === 'universidad' ? 'Facultades' : 'Escuelas de instrucción'}</h4><p class="nota">Se pegan al edificio: deja sitio de 2×2 al lado o detrás.</p><div class="contr mods">${fila}</div>`;
@@ -15608,7 +15734,7 @@ const soldadosRey = () => estado.mil.unidades.filter((u) => u.bando === 'rey' &&
 /** Contratar con oro a los soldados de a pie que ya sabes entrenar. */
 function contratarHtml() {
   const n = soldadosRey(), L = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === 'cuartel' && (C.DEFU[t].era ?? 1) <= E.eraDe(estado.eco) && !MAQUINAS.has(t) && !C.NECESITA_CRIADERO.has(t) && !MOD.moduloDe(t) && !C.DEFU[t].tec && !ASC.esPolar(t) && E.sabe(estado.eco, 'tr:' + t)).slice(-3);
-  return L.length ? pliegue('contratar', 'Contratar con oro', `<p class="tenue">Vienen de otras tierras: no salen de tus vecinos. Cuantos más soldados tienes, más piden.</p><div class="contr">${L.map((t) => { const p = C.precioContrato(t, n); return `<button class="tropa" data-acc="contratar" data-u="${t}" data-test="contratar-${t}" ${estado.eco.rec.oro >= p ? '' : 'disabled'}><span class="cas-h">${figuraU(t)}</span><b>${C.DEFU[t].nombre}</b>${costeHtml({ oro: p })}</button>`; }).join('')}</div>`) : '';
+  return L.length ? pliegue('contratar', 'Contratar con oro', `<p class="tenue">Vienen de otras tierras: no salen de tus vecinos. Cuantos más soldados tienes, más piden.</p><div class="contr">${L.map((t) => { const p = C.precioContrato(t, n); return `<button class="tropa" data-acc="contratar" data-u="${t}" data-test="contratar-${t}" ${siPaga({ oro: p })}><span class="cas-h">${figuraU(t)}</span><b>${C.DEFU[t].nombre}</b>${costeHtml({ oro: p })}</button>`; }).join('')}</div>`) : '';
 }
 function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);
@@ -15621,7 +15747,7 @@ function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   const filas = lista.map((t): [boolean, string] => {
     const mod = MOD.moduloDe(t), sinModulo = !!mod && !hechos.has(mod);
     const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, noZ5 = AZ5.esVehZ5(t) && (d.era ?? 1) <= era ? AZ5.motivoVeh(t, estado.z5) : null, sinSaber = !E.sabe(estado.eco, 'tr:' + t), bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco || !!noZ5 || sinModulo || sinSaber; // v0.99.281
-    return [!bloq || ((d.era ?? 1) <= era && (reco.has(t) || sigs++ < 2)), `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
+    return [!bloq || ((d.era ?? 1) <= era && (reco.has(t) || sigs++ < 2)), `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${noPuedo((d.era ?? 1) > era ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : teFalta(sinModulo && `el módulo ${MOD.MODULOS[mod!].nombre}`, sinSaber && 'aprenderla en el Árbol del Saber', noBarco, noZ5, sinCriadero && 'un criadero', sinTec && `aprender «${TC.TEC[d.tec!].nombre}»`, falta(d.coste!)))}>
       <span class="cas-h">${figuraU(t)}</span><span><b>${d.nombre}</b>${reco.has(t) ? '<small class="reco">Recomendada contra las hordas</small>' : ''}<span class="tr-st"><i title="Vida"><img src="${IC.urlIcono('corazon') ?? ''}" alt="Vida">${d.vida}</i><i title="Ataque"><img src="${IC.urlIcono('espadas') ?? ''}" alt="Ataque">${d.ataque}</i>${d.distancia ? `<i title="Pelea a distancia"><img src="${IC.urlIcono('arco') ?? ''}" alt="A distancia"></i>` : ''}</span>${((x: string[]) => x.length ? `<small>${x.join(' · ')}</small>` : '')([t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre}` : '', d.vuela && !ARD.esBarco(t) ? 'Vuela' : ARD.esBarco(t) ? `${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : '', d.pvp ? `asalto ×${coma(d.pvp)}` : ''].filter(Boolean))}<small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}${sinSaber ? ' y apréndela en el Árbol del Saber' : ''}` : noBarco ? `🔒 ${noBarco}` : noZ5 ? `🔒 ${noZ5}` : sinCriadero ? '🔒 Necesitas un criadero' : sinSaber && (d.era ?? 1) <= era ? 'Apréndela en el Árbol del Saber' : sinTec && (d.era ?? 1) <= era ? `Aprende «${TC.TEC[d.tec!].nombre}» en el Árbol del Saber` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? 'var(--bien)' : 'var(--mal)'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`];
   });
   filas.sort((a, b) => +b[1].includes('class="tropa "') - +a[1].includes('class="tropa "')); // lo que ya se puede, primero
@@ -16395,6 +16521,19 @@ function genteCastillo(objs: Obj[]) {
   bebes().forEach((h, i) => { const x = q.cunas[i].x + O.x, y = q.cunas[i].y + O.y; objs.push({ y, p: true, f: () => dibujarCuna(h, x, y) }); });
   const v = esposaEnCasa(), k = v ? HR.claveHis(v.id) : '', casa = damas.filter((d) => d.estado === 'castillo' || d.clave === k).map((d) => ({ ...d, estado: 'castillo' as const })).sort((a, b) => +(b.clave === k) - +(a.clave === k)); let n = v && casa[0]?.clave !== k ? 1 : 0;
   for (const d of casa) { const s = q.damas[n++]; if (!s) break; const p = { ...d, x: s.x + O.x, y: s.y + O.y }; objs.push({ y: p.y, p: true, f: () => dibujarDama(p) }); }
+  for (const h of enCasa3.l) { const j = estado.hijos.lista.find((o) => o.id === h.id); if (j) objs.push({ y: h.y + O.y, p: true, f: () => dibujarHijo(j, h, h.x + O.x, h.y + O.y) }); }
+}
+/** v0.99.511 (U023): los hijos crecidos que viven en casa, de sala en sala */
+let enCasa3: { q: ICA.Interior | null; s: [number, number][]; l: HCA.Paseante[] } = { q: null, s: [], l: [] };
+function tickHijosCasa(dt: number) {
+  const l = MZV.lugar(); if (l?.clase !== 'castillo') { if (enCasa3.q) enCasa3 = { q: null, s: [], l: [] }; return; }
+  const q = l as ICA.Interior; if (enCasa3.q !== q) enCasa3 = { q, s: HCA.sitios(q), l: enCasa3.l };
+  enCasa3.l = HCA.mover(enCasa3.l, HCA.enCasa(estado.hijos.lista), q, enCasa3.s, dt, Math.random);
+}
+function dibujarHijo(h: HJ.Hijo, p: HCA.Paseante, x: number, y: number) {
+  const anda = !!p.ruta, q = dibujarPersona(x, y, p.dir, anda ? Math.floor(performance.now() / 95 + h.id) % 4 : -1, (h.mujer ? 11 : h.id % 2 ? 0 : 8) * 8 + (h.id % 8), h.id);
+  if (!q) return; const { sx, sy, k } = q; for (const [c, a, b, w, al] of [['#7a5210', -2.2, -14.6, 4.4, 1.1], ['#f2c230', -2.2, -15.4, 4.4, 1]] as const) { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + a * k), Math.round(sy + b * k), Math.round(w * k), Math.max(1, Math.round(al * k))); } // un aro de oro
+  if (cam.s >= 16) rotulo(h.nombre, sx, sy + 6 * k, 11, HJ.heredero(estado.hijos) === h ? '#f2d250' : '#ffe6a8');
 }
 function dibujarCuna(h: HJ.Hijo, x: number, y: number) {
   const [sx, sy] = aPantalla(cam, x, y), k = Math.max(1, cam.s / TS) * 0.8, t = performance.now() / 1000, mece = mecidoT > performance.now() ? Math.sin(t * 5) * 0.14 : Math.sin(t * 1.3 + h.id) * 0.035, sp = spriteCuna(fichaMadre(h), h.mujer, Math.sin(t * 0.9 + h.id * 2) > -0.4);
@@ -17807,7 +17946,7 @@ function pintarMochila() {
   const eq = estado.equipo, pico = MI.mejorPico(eq), madera = estado.eco.rec.madera;
   const picosHtml = conResto('picos', MI.PICOS.map((p): [boolean, string] => {
     const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p), res = eq.reserva?.[p.nivel] ?? 0;
-    const mas = (n: number) => `<button class="mini" data-minero="${p.nivel}" data-n="${n}" ${MI.motivoNoCrearMineros(eq, madera, p, n) ? 'disabled' : ''}>+${n}</button>`;
+    const mas = (n: number) => `<button class="mini" data-minero="${p.nivel}" data-n="${n}" ${noPuedo(MI.motivoNoCrearMineros(eq, madera, p, n))}>+${n}</button>`;
     return [dur > 0 || !no || p.nivel <= pico.nivel + 1 || res > 0, PMN.receta(imgPieza('pico_n' + p.nivel, 64), p.nombre, `Pica minerales hasta el nivel ${p.nivel} (${MI.NOMBRE_TIER[p.nivel].toLowerCase()})${dur > 0 ? PMN.barra(dur / p.durabilidad, PMN.tonoDe(dur / p.durabilidad), `${dur}/${p.durabilidad}`) : ''}`,
       dur > 0 ? '<span></span>' : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`,
       PMN.porque(dur > 0 || !no || /falta/i.test(no) ? null : no) + (p.madera ? PMN.pide('🪵', 'Madera', Math.floor(madera), p.madera) : '') + p.receta.map((r) => PMN.pide(imgMineral(r.mineral!, 32), MI.MINERALES[r.mineral!].nombre, MI.tiene(eq, r.mineral!), r.n)).join('') + `<span title="Uno por minero de tus edificios de mina">Para tus mineros: <b>${res}</b> ${mas(1)} ${mas(5)}</span>`)];
@@ -18232,7 +18371,7 @@ function panelGanaderia(b: Edificio) {
   const para = !cor.length ? 'No da nada porque está vacía. Compra una pareja aquí abajo, o captura animales salvajes con el Rey y tráelos.' : !(b.asig ?? 1) ? 'Nadie cuida del ganado: asigna trabajadores. Sin ellos no cría ni da nada.' : eco.rec.comida <= 5 ? 'Sin comida en el almacén, el ganado no cría.' : '';
   const filas = cor.map((c, i) => { const falta = c.n < 2 ? 'hace falta una pareja para criar' : c.n >= max ? 'corral lleno: ya no cría' : `próxima cría en ${Math.max(1, Math.ceil((GN.CRIA_S - (c.cria ?? 0)) / Math.floor(c.n / 2) / 60))} min`;
     return `<div class="seccion"><b>${nom(c.id)[0].toUpperCase() + nom(c.id).slice(1)}: ${c.n} de ${max}</b><div class="pista">${falta}${c.n > c.guarda ? ` · se sacrifican ${c.n - c.guarda}` : ''}</div><div class="dato">Se guardan <button data-acc="guarda-" data-v="${i}" ${c.guarda > 0 ? '' : 'disabled'}>−</button> <b>${c.guarda}</b> <button data-acc="guarda+" data-v="${i}" data-test="guarda-mas" ${c.guarda < max ? '' : 'disabled'}>+</button> <small>los demás dan ${Math.round(GN.carneDe(c.id) * me)} de comida cada uno</small></div></div>`; }).join('');
-  const venta = GN.enVenta.filter((id) => GN.cabeEn(b, id) >= 2).map((id) => { const p = GN.precioPareja(id); return `<button data-acc="comprar-ganado" data-v="${id}" data-test="ganado-${id}" ${eco.rec.oro >= p ? '' : 'disabled'}>2 ${nom(id)} (${p} oro)</button>`; }).join('');
+  const venta = GN.enVenta.filter((id) => GN.cabeEn(b, id) >= 2).map((id) => { const p = GN.precioPareja(id); return `<button data-acc="comprar-ganado" data-v="${id}" data-test="ganado-${id}" ${siPaga({ oro: p })}>2 ${nom(id)} (${p} oro)</button>`; }).join('');
   return `<h3>Corrales: ${cor.length} de ${GN.corrales(b.nivel)}</h3>${para ? `<p style="color:var(--mal)" data-test="ganado-para">${para}</p>` : `<div class="dato">Dan <b>${coma(g.comida, 1)} comida</b>${g.oro ? ` y <b>${coma(g.oro, 1)} oro</b>` : ''} por minuto, y comen ${coma(g.pienso, 1)}. La carne, aparte: unos ${coma(cor.reduce((s, c) => s + GN.carneMin(c, b.nivel) * me, 0), 1)} por minuto.</div>`}${filas}
     ${venta ? pliegue('ganado', 'Comprar una pareja', `<div class="acciones">${venta}</div>`) : ''}
     <details class="plegable mas" data-k="capturar-ganado" ${seccionesAbiertas.has('capturar-ganado') ? 'open' : ''}><summary>Capturar animales salvajes</summary><div class="nota">Acércate con el Rey a un animal salvaje (${GN.DOMESTICABLES.map((s) => `${FA.FAUNA[s].nombre.toLowerCase()} → ${nom(GN.criaDe(s))}`).join(', ')}), pulsa E y llévalo hasta los corrales. Cada intento cuesta ${GN.COMIDA_DOMAR} de comida.</div></details>`;
@@ -18491,7 +18630,7 @@ function preparativosHtml() {
   const pr = estado.preparativos, era = E.eraDe(estado.eco), tieneMuro = !!estado.eco.muros?.length;
   const cartas = PRP.ORDEN_PREPS.map((id) => {
     const d = PRP.PREPS[id], no = PRP.motivoNo(pr, id, era, hordaActiva, tieneMuro), coste = d.coste(era), listo = pr.listos.includes(id), act = PRP.activo(pr, id);
-    return `<button class="tec ${listo || act ? 'hecha' : no ? 'bloq' : ''}" data-acc="prep" data-v="${id}" data-test="prep-${id}" ${no || !E.puedePagar(estado.eco, coste) ? 'disabled' : ''} style="width:100%;text-align:left"><b>${listo ? '✓ ' : act ? '⚔ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${act ? 'En acción en esta horda' : listo ? 'Listo para la próxima horda' : no ?? costeHtml(coste)}</small></button>`;
+    return `<button class="tec ${listo || act ? 'hecha' : no ? 'bloq' : ''}" data-acc="prep" data-v="${id}" data-test="prep-${id}" ${noPuedo(no || teFalta(falta(coste)))} style="width:100%;text-align:left"><b>${listo ? '✓ ' : act ? '⚔ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${act ? 'En acción en esta horda' : listo ? 'Listo para la próxima horda' : no ?? costeHtml(coste)}</small></button>`;
   }).join('');
   return `<details class="plegable"${pr.listos.length || pr.activos.length ? ' open' : ''}><summary class="tec-titulo">🛡 Preparativos de defensa · ${pr.listos.length} listos</summary><p class="sub">Entre hordas, prepara la siguiente. Cada preparativo se gasta en UNA horda.</p>${cartas}</details>`;
 }
@@ -18514,7 +18653,7 @@ function medallasHtml() {
 function retosHtml() {
   const rt = estado.retos, no = RT.motivoNoElegir(rt, diaReino(), estado.ciudad?.nivel ?? 1);
   const cartas = RT.ORDEN_REGLAS.map((r) => { const d = RT.REGLAS[r], si = RT.activa(rt, r);
-    return `<button class="tec ${si ? 'hecha' : no ? 'bloq' : ''}" data-rey="reto" data-v="${r}" data-test="reto-${r}" ${no ? 'disabled' : ''}><b>${si ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${no ? (si ? 'Activa' : no) : si ? 'Activa · pulsa para quitarla' : 'Activar'}</small></button>`; }).join('');
+    return `<button class="tec ${si ? 'hecha' : no ? 'bloq' : ''}" data-rey="reto" data-v="${r}" data-test="reto-${r}" ${noPuedo(no)}><b>${si ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${no ? (si ? 'Activa' : no) : si ? 'Activa · pulsa para quitarla' : 'Activar'}</small></button>`; }).join('');
   const med = rt.medallas.length ? ` · 🏅 medallas: era ${rt.medallas.join(', ')}` : '';
   return `<h3 class="tec-titulo">🏅 Modo reto · ${rt.reglas.length} regla${rt.reglas.length === 1 ? '' : 's'}${med}</h3><p class="sub">Reglas raras para este reino. Solo se eligen en los 3 primeros días. <b>🎯 Con alguna regla activa tu reino queda fuera del PvP</b>: nadie te asalta y tú no asaltas a nadie (abandonar el reto te devuelve a la guerra). Cada era que alcances con reglas activas te da ${300} oro × era y una esquirla de luna por regla.</p><div class="arbol-tec">${cartas}</div>${rt.reglas.length ? '<div class="fila"><button data-rey="reto-abandonar">Abandonar el reto</button></div>' : ''}`;
 }
@@ -18580,7 +18719,7 @@ function campanasHtml() {
     act = `<div class="carta"><b>📜 ${cp.nombre}</b> · paso ${a.paso + 1}/${cp.pasos.length}<p class="nota">${cp.pasos.map((p, i) => `${i < a.paso ? '✅' : i === a.paso ? '▶' : '⬜'} ${p.texto}${i === a.paso && p.t === 'contar' ? ` (${h}/${t})` : ''}`).join('<br>')}</p>${CP.pasoActual(e)!.t !== 'contar' ? `<p class="sub">El lugar está ${FO.rumbo(estado.rey, a.lugar)} del Rey (bandera dorada en el mapa).</p>` : ''}</div>`;
   }
   const lista = conResto('campanas', CP.CAMPANAS.map((c): [boolean, string] => { const no = CP.disponible(e, c.id, era), hecha = e.hechas.includes(c.id);
-    return [hecha || !no || no === 'En curso', `<button class="tec ${hecha ? 'hecha' : no ? 'bloq' : ''}" data-rey="campana" data-v="${c.id}" data-test="campana-${c.id}" ${no ? 'disabled' : ''}><b>${hecha ? '✓ ' : ''}${c.nombre}</b><small>${c.desc}</small><small>${c.pasos.length} pasos · premio ${c.premio.oro} oro y ${c.premio.esquirlas} esquirla${c.premio.esquirlas > 1 ? 's' : ''}</small>${no ? `<small>${no}</small>` : '<span class="tec-bt">Empezar campaña</span>'}</button>`]; }), 'más adelante', 'arbol-tec');
+    return [hecha || !no || no === 'En curso', `<button class="tec ${hecha ? 'hecha' : no ? 'bloq' : ''}" data-rey="campana" data-v="${c.id}" data-test="campana-${c.id}" ${noPuedo(no)}><b>${hecha ? '✓ ' : ''}${c.nombre}</b><small>${c.desc}</small><small>${c.pasos.length} pasos · premio ${c.premio.oro} oro y ${c.premio.esquirlas} esquirla${c.premio.esquirlas > 1 ? 's' : ''}</small>${no ? `<small>${no}</small>` : '<span class="tec-bt">Empezar campaña</span>'}</button>`]; }), 'más adelante', 'arbol-tec');
   return `<h3 class="tec-titulo">📜 Campañas · ${e.hechas.length}/${CP.CAMPANAS.length}</h3><p class="sub">Cadenas de misiones por región con un jefe al final. Una a la vez; cada paso cumplido paga oro.</p>${act}${lista}`;
 }
 // ---------------- v0.99.28: fortalezas de clanes ----------------
@@ -19598,7 +19737,7 @@ function recadoHecho(q: RCD.Recado) {
 function pideRecado(): PDE.Tarjeta | null {
   const a = estado.favores.actual; if (!a) return null; const d = RCD.DEF[a.tipo], cs = { [a.tipo]: a.meta } as Coste;
   return { id: 'recado', ico: '📜', nombre: a.quien, reloj: PT.reloj(a.t), f: a.t / RCD.PLAZO, nueva: a.t >= RCD.PLAZO - 0.5, cuerpo: `<p>«${d.texto(a.meta)}»</p>${d.entrega ? '' : `<div class="pt-dato">Llevas <b>${a.hecho} de ${a.meta}</b></div>`}`,
-    pie: `<span class="coste"><img src="${iconoRecurso.oro}" alt="oro">+${a.oro}</span>${d.entrega ? `<button class="mini primario" data-recado="1" ${E.puedePagar(estado.eco, cs) ? '' : 'disabled'}>Entregar ${costeHtml(cs)}</button>` : ''}` };
+    pie: `<span class="coste"><img src="${iconoRecurso.oro}" alt="oro">+${a.oro}</span>${d.entrega ? `<button class="mini primario" data-recado="1" ${siPaga(cs)}>Entregar ${costeHtml(cs)}</button>` : ''}` };
 }
 // v0.99.3 «Peticiones del pueblo»: un vecino viene a pedir algo concreto que la ciudad necesita, con plazo y premio
 function tickPeticiones(dt: number) {
@@ -19751,7 +19890,7 @@ function finalHtml(): string {
   else if (fi.asedio) cuerpo = `<p>🏰 <b>Asedio en marcha</b> · fase ${fi.asedio.fase + 1} de 3: ${FN.FASES[fi.asedio.fase].nombre}.${fi.asedio.lanzada ? '' : ` Llegan en ${Math.ceil(fi.asedio.espera)} s.`}</p>`;
   else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p>${fi.ultimo ? ((x) => `<p><b>El último asedio se perdió.</b> ${x.causa}</p><ul class="as-consejos">${x.consejos.map((t) => `<li>${t}</li>`).join('')}</ul>`)(FN.explicar(fi.ultimo)) : ''}${respaldoRey() || !DIFI().fin ? '' : '<p><b>Tu Rey no tiene esposa ni hijos: si muere en el asedio, se acaba la partida.</b> Cásate antes.</p>'}<div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
   else cuerpo = req.map((r) => `<div class="dato">${r.hecho ? '✅' : '⬜'} ${r.texto} <small>(${r.prog})</small></div>`).join('') +
-    `<div class="fila"><button class="primario" data-rey="coronar" data-test="coronar" ${FN.puedeCoronarse(fotoFinal()) ? '' : 'disabled'}>👑 Coronarte Emperador</button></div>`;
+    `<div class="fila"><button class="primario" data-rey="coronar" data-test="coronar" ${noPuedo(teFalta(...FN.requisitos(fotoFinal()).filter((r) => !r.hecho).map((r) => r.texto)))}>👑 Coronarte Emperador</button></div>`;
   return `<h3 class="tec-titulo">👑 El final: coronación y asedio final</h3><p class="sub">La meta de la partida: coronarte y vencer al Rey Saurio en el asedio final.</p>${cuerpo}`;
 }
 /** v0.99.40: tropas que un noble traidor puede llevarse (en tierra, en el campo). */
@@ -19790,10 +19929,10 @@ function pideTraicion(): PDE.Tarjeta | null {
   const tr = estado.traiciones;
   if (tr.rebelion) { const n = estado.mil.unidades.filter((u) => u.rebelde).length; return { id: 'rebelion', ico: '⚔', nombre: `Rebelión de ${TRC.NOBLES[tr.rebelion].nombre}`, reloj: String(n), prisa: true, cuerpo: `<p>${n} rebelde${n === 1 ? ' marcha' : 's marchan'} contra la ciudad con una antorcha roja. Vénce${n === 1 ? 'le' : 'les'} para recuperar la calma.</p>`, pie: '' }; }
   const c = tr.conjura; if (!c) return null;
-  const d = TRC.NOBLES[c.quien], coste = TRC.coste(E.eraDe(estado.eco)), puede = E.puedePagar(estado.eco, coste), rey = reyEnCiudad();
+  const d = TRC.NOBLES[c.quien], coste = TRC.coste(E.eraDe(estado.eco)), rey = reyEnCiudad();
   return { id: 'conjura', ico: d.icono, nombre: `${d.nombre} conspira`, reloj: PT.reloj(c.queda), f: c.queda / TRC.PLAZO_S, prisa: true,
     cuerpo: `<p>Quiere ${d.quiere}. Si no haces nada, se alzará con ${TRC.rebeldes(tropasLeales().length)} de tus tropas.</p>`,
-    pie: `<button class="mini" data-traicion="desterrar" title="−${TRC.ANIMO_DESTIERRO} ánimo durante 5 min">Desterrar <small>−${TRC.ANIMO_DESTIERRO} 😊</small></button><button class="mini" data-traicion="encarcelar" ${rey ? '' : 'disabled'} title="${rey ? 'El Rey le arresta en persona' : 'El Rey tiene que estar en la ciudad'}">Encarcelar${rey ? '' : ' <small>Rey fuera</small>'}</button><button class="mini primario" data-traicion="comprar" ${puede ? '' : 'disabled'}>Comprar ${costeHtml(coste)}</button>` };
+    pie: `<button class="mini" data-traicion="desterrar" title="−${TRC.ANIMO_DESTIERRO} ánimo durante 5 min">Desterrar <small>−${TRC.ANIMO_DESTIERRO} 😊</small></button><button class="mini" data-traicion="encarcelar" ${rey ? '' : 'disabled'} title="${rey ? 'El Rey le arresta en persona' : 'El Rey tiene que estar en la ciudad'}">Encarcelar${rey ? '' : ' <small>Rey fuera</small>'}</button><button class="mini primario" data-traicion="comprar" ${siPaga(coste)}>Comprar ${costeHtml(coste)}</button>` };
 }
 function corteHtml(): string {
   const tr = estado.traiciones;
@@ -19818,10 +19957,10 @@ function pideConsejo(): PDE.Tarjeta | null {
 function pideCrisis(): PDE.Tarjeta | null {
   const a = estado.crisis.activa;
   if (!a) return null;
-  const d = CR.CRISIS[a.id], coste = d.coste(E.eraDe(estado.eco)), puede = E.puedePagar(estado.eco, coste);
+  const d = CR.CRISIS[a.id], coste = d.coste(E.eraDe(estado.eco));
   return { id: 'crisis', ico: d.icono, nombre: d.nombre, reloj: PT.reloj(a.queda), f: a.queda / d.dura, prisa: true,
     cuerpo: `<p>${d.texto}</p><div class="pt-dato">${a.suave ? '<b class="bien">Suavizada a la mitad</b>' : `Se suaviza con ${d.textoSuaviza}`}</div>`,
-    pie: `<span title="Si no pagas el remedio y aguantas hasta el final">Aguantar <span class="coste"><img src="${iconoRecurso.oro}" alt="oro">+${CR.premioAguantar(E.eraDe(estado.eco))}</span></span><button class="mini primario" data-crisis="1" ${puede ? '' : 'disabled'}>${d.remedio} ${costeHtml(coste)}</button>` };
+    pie: `<span title="Si no pagas el remedio y aguantas hasta el final">Aguantar <span class="coste"><img src="${iconoRecurso.oro}" alt="oro">+${CR.premioAguantar(E.eraDe(estado.eco))}</span></span><button class="mini primario" data-crisis="1" ${siPaga(coste)}>${d.remedio} ${costeHtml(coste)}</button>` };
 }
 /** v0.99.459 (P010): casi sin madera y ningún aserradero da: dice por qué y lleva a él */
 function pideMadera(): PDE.Tarjeta | null {
@@ -19854,7 +19993,7 @@ function verAtasco(k: number) {
 function pideRiada(): PDE.Tarjeta | null {
   const k = estado.emerg.cal; if (!k.riada || k.sacos) return null; const coste = CAL.costeSacos(E.eraDe(estado.eco)), s = Math.max(0, (k.riada - RLJ.ahora()) / 1000);
   return { id: 'riada', ico: '🌊', nombre: 'Se acerca una riada', reloj: PT.reloj(s), f: Math.min(1, s * 1000 / CAL.AVISO_RIADA), prisa: true, cuerpo: '<p>Si nadie lo para, el agua se llevará parte de la comida y de la madera.</p>',
-    pie: `<button class="mini primario" data-sacos="1" ${E.puedePagar(estado.eco, coste) ? '' : 'disabled'}>Poner sacos ${costeHtml(coste)}</button>` };
+    pie: `<button class="mini primario" data-sacos="1" ${siPaga(coste)}>Poner sacos ${costeHtml(coste)}</button>` };
 }
 /** El Rey sin esposa ni hijos: si muere, se acaba la partida; cuándo podrá casarse. */
 /** v0.99.499 (H063): ¿hay una esposa con la que aún se puede tener un hijo? */
@@ -19871,9 +20010,9 @@ function pideDinastia(): PDE.Tarjeta | null {
 /** Una facción pide audiencia: se contesta aquí mismo. */
 function pideAudiencia(): PDE.Tarjeta | null {
   const a = estado.emerg.fac.actual; if (!a) return null;
-  const p = FAC.DEF[a.fac].peticiones[a.i], cs = FAC.coste(a) as Coste, puede = Object.entries(cs).every(([r, v]) => (estado.eco.rec[r as Recurso] ?? 0) >= (v ?? 0));
+  const p = FAC.DEF[a.fac].peticiones[a.i], cs = FAC.coste(a) as Coste;
   return { id: 'audiencia', ico: FAC.DEF[a.fac].icono, nombre: `Audiencia: ${FAC.DEF[a.fac].nombre.toLowerCase()}`, reloj: PT.reloj(a.queda), cuerpo: `<p>«${p.texto}»</p>`,
-    pie: `<button class="mini" data-aud="no">Rechazar</button><button class="mini primario" data-aud="si" ${puede ? '' : 'disabled'}>Conceder ${costeHtml(cs)}</button>` };
+    pie: `<button class="mini" data-aud="no">Rechazar</button><button class="mini primario" data-aud="si" ${siPaga(cs)}>Conceder ${costeHtml(cs)}</button>` };
 }
 function pidePueblo(): PDE.Tarjeta | null {
   const p = estado.peticiones.actual;
@@ -20035,7 +20174,7 @@ function pintarGuia() {
   const html = !abierta
     ? `${cab}<button class="ah-mas-b${malas ? ' mal' : ''}" data-guia="mostrar" data-test="guia-mostrar" title="Ver más">${otras.length ? `+${otras.length}` : '…'}</button>`
     : `<div class="cab"><b>Qué hago ahora</b><button class="bal-av" data-avisos title="Los últimos avisos (entre paréntesis, los que no llegaron a salir)">Avisos${colaAv.sinVer ? ` (${Math.min(99, colaAv.sinVer)})` : ''}</button><button data-guia="ocultar" title="Plegar">–</button></div>${cab}
-       ${c.f === undefined ? '' : PMN.barra(Math.max(0, Math.min(1, c.f)), c.nivel === 'mal' ? 'mal' : 'aviso')}<div class="ah-cuerpo">${c.cuerpo}</div>${c.pie ? `<div class="pt-pie">${c.pie}</div>` : ''}
+       <div class="ah-cuerpo${guiaLeida && c.id === 'obj' ? ' entero' : ''}">${c.f === undefined ? '' : PMN.barra(Math.max(0, Math.min(1, c.f)), c.nivel === 'mal' ? 'mal' : 'aviso')}${c.cuerpo}</div><div class="pt-pie">${c.pie}</div>
        ${otras.length ? `<div class="ah-otras"><small>Después</small><div class="bal-cas">${otras.map((x) => `<button type="button" class="bq ${x.nivel ?? 'normal'}" data-ahora-ver="${x.id}" title="${esc(x.titulo)}"><span>${x.ico}</span>${x.id.startsWith('d:') && PDE.cifra(x.titulo) ? `<b>${PDE.cifra(x.titulo)}</b>` : ''}</button>`).join('')}</div></div>` : ''}`;
   if (html === firmaGuia) return;
   firmaGuia = html; box.classList.toggle('plegada', !abierta); morfo(box, html);
@@ -20440,7 +20579,7 @@ function pintarPadres() {
     <div class="pad-galeria">${lista.map((x) => `<button class="pad-carta${elegido === x.id ? ' sel' : ''}${x.noble ? ' noble' : ''}" data-pad="elige" data-v="${x.id}" data-test="padre-${x.id}" title="${esc(x.desc)}">
       <div class="pad-foto"><img src="${retratoPadreUrl(x)}" alt="">${x.noble ? `<span class="pad-corona">NOBLE</span>` : ''}</div><b>${x.nombre}</b><i>${x.titulo}</i><em>${PD.textoBonos(x.bonos)}</em></button>`).join('')}</div>
     ${falta ? '' : `<div class="pad-hereda"><small>Heredas</small><b>${Object.keys(b).length ? PD.textoBonos(b) : '—'}</b></div>`}
-    <div class="fila">${falta ? `<p class="pad-no">${falta}</p>` : ''}<button class="grande pad-azar" data-pad="azar" data-test="padres-azar">Al azar</button><button class="primario grande" data-pad="ok" data-test="padres-ok" ${no ? 'disabled' : ''}>Confirmar</button></div></div>`);
+    <div class="fila">${falta ? `<p class="pad-no">${falta}</p>` : ''}<button class="grande pad-azar" data-pad="azar" data-test="padres-azar">Al azar</button><button class="primario grande" data-pad="ok" data-test="padres-ok" ${noPuedo(no)}>Confirmar</button></div></div>`);
 }
 /** v0.99.235: CREADOR DE PERSONAJE al empezar: cara (ojos, marcas, barba), pelo (color y peinado), piel, ropa y ALTURA
  *  (más alto = más vida y fuerza pero más lento; más bajo = más rápido y esquiva antes; RPG.ALTURAS, equilibrado). */
@@ -20960,7 +21099,7 @@ let ultimo = performance.now(), hudT = 0;
 let planTrozosT = 0, zonasFijasT = 0;
 function planificarTrozos(dt: number) {
   // la maqueta, lista antes de alejarse: un poco en cada fotograma con la cámara quieta
-  if (en3D() && !lejos3 && v3l && !faltan3 && estado.ciudad && performance.now() > mueve3) { const eds = estado.eco.edificios; if (v3l.templar(`${eraVista()}|${eds.length}`, zoomMaqueta() * 0.98, dpr, () => v3d!.piezas(eds, eraVista(), estado.ciudad!, tramosMuro(), castillo3()), 2)) ensayarLejos(); }
+  conAjena(() => { if (en3D() && !lejos3 && v3l && !faltan3 && estado.ciudad && performance.now() > mueve3) { const eds = estado.eco.edificios; if (v3l.templar(`${eraVista()}|${eds.length}`, zoomMaqueta() * 0.98, dpr, () => v3d!.piezas(eds, eraVista(), estado.ciudad!, tramosMuro(), castillo3()), 2)) ensayarLejos(); } });
   if ((planTrozosT -= dt) > 0) return;
   planTrozosT = 0.2; M.adelantarNombres(3);
   if ((zonasFijasT -= 0.2) <= 0) {
@@ -20993,7 +21132,7 @@ function unFotograma(ahora: number) {
   const vt = velocidad(); if (vt !== 1) RLJ.correr(vt ? dt : seg, vt); // en pausa el reloj no avanza aunque la pestaña esté escondida
   { const n = RLJ.pasosDe(dtJ, vt); for (let i = 0; i < n; i++) { dtCam = i ? 0 : dt; actualizar((dtJ * vt) / n); } }
   efectosCombate(dt);
-  planificarTrozos(dt);
+  tickHijosCasa(dtJ); atenderMirones(); moverAjena(dtJ); planificarTrozos(dt);
   actualizarNiebla(dtJ);
   sonarFauna(dtJ);
   sonarFondoRey(dtJ);
@@ -21004,7 +21143,7 @@ function unFotograma(ahora: number) {
   cam.x += shx / cam.s; cam.y += shy / cam.s;
   revisarEscala(dt);
   ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); // v0.99.341
-  CT.lejos.primero = false; if (en3D()) { ajustarCam3D(dt); const l = lejos3 ? 'l' : 'c'; if (l !== lienzo3) { lienzo3 = l; cambiarLienzo(lejos3); tCeldas = tCapa3 = 0; tVia3 = lejos3 && viaLista ? performance.now() + 420 : 0; } if (lejos3) dibujarLejos3D(); else dibujar3D(dt); } else if (v3dPide) { if (enInicio) { ctx.fillStyle = '#2a1810'; ctx.fillRect(0, 0, cam.W, cam.H); } else PRT.pintarEspera(ctx, cam.W, cam.H, dpr, performance.now() / 1000, 'Preparando el mundo'); } else { if (antes3D) salir3D(); dibujar(); }
+  CT.lejos.primero = false; if (en3D()) { ajustarCam3D(dt); const l = lejos3 ? 'l' : 'c'; if (l !== lienzo3) { lienzo3 = l; cambiarLienzo(lejos3); tCeldas = tCapa3 = 0; tVia3 = lejos3 && viaLista ? performance.now() + 420 : 0; } conAjena(() => { if (lejos3) dibujarLejos3D(); else dibujar3D(dt); }); } else if (v3dPide) { if (enInicio) { ctx.fillStyle = '#2a1810'; ctx.fillRect(0, 0, cam.W, cam.H); } else PRT.pintarEspera(ctx, cam.W, cam.H, dpr, performance.now() / 1000, 'Preparando el mundo'); } else { if (antes3D) salir3D(); conAjena(dibujar); }
   pintarAsedio(dt); // v0.99.41
   JG.dibujar(ctx, cam, aPantalla, dpr, en3D() && lejos3);
   if (reyHerido > 0) { // v0.94: bordes rojos al recibir un golpe
@@ -21148,7 +21287,7 @@ IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticono
   fauna: () => faunaViva(),
   salon: () => entrarSalon(), // pruebas: el salón que se decora
   balance: () => estado.ciudad ? BL.diagnostico(estado.eco, estado.ciudad) : [],
-  camara: () => ({ x: cam.x, y: cam.y, s: cam.s }), sequito: () => sequito, damas: () => damas, adornos: () => AD.ADORNOS, tocarDeco: (x: number, y: number) => DC3.tocar(x, y), entrarCastillo: () => entrarMiCastillo(), senal: () => senal, vetasCastillo: () => (estado.ciudad ? vetasOfrenda(estado.ciudad) : []),
+  hijosCasa: () => enCasa3.l, ancho: () => K.clave(0, 1), ajena: () => ajenaAqui && { uid: ajenaAqui.uid, directo: !!ajenaAqui.gente, hab: ajenaAqui.c!.hab, rec: ajenaAqui.c!.rec, caminos: ajenaAqui.c!.eco.caminos, edificios: ajenaAqui.c!.eco.edificios, suyas: ajenaAqui.suyas }, miVista: () => miVista(), ponerVista: (uid: string, v: unknown, f = 'x') => llegaVista(uid, v, f), iguales: () => (colocando ? igualesA(colocando).map((b) => b.id) : []), camara: () => ({ x: cam.x, y: cam.y, s: cam.s }), sequito: () => sequito, damas: () => damas, adornos: () => AD.ADORNOS, tocarDeco: (x: number, y: number) => DC3.tocar(x, y), entrarCastillo: () => entrarMiCastillo(), senal: () => senal, vetasCastillo: () => (estado.ciudad ? vetasOfrenda(estado.ciudad) : []),
   gente: () => [...recados, ...habitantes.filter((h) => h.estado === 'anda' || h.sobre)].map((h) => ({ x: h.x, y: h.y })),
   vida: () => ({ fase: faseVida, hora: CL.horaDe(RLJ.ahora()), recados: recados.map((r) => r.fase), hab: habitantes.map((h) => h.estado) }),
   peticion: () => { const st = estado.peticiones; st.actual = null; st.espera = 0; tickPeticiones(0.1); return st.actual; },

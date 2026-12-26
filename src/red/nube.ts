@@ -176,6 +176,20 @@ export async function borrarPartida(): Promise<boolean> {
   return !error;
 }
 
+/** v0.99.511 (U021): todo lo que hace falta para dibujar la ciudad propia (juego/vistaCiudad.ts), para quien la visite sin que el dueño esté */
+export async function publicarVista(firma: string, vista: object): Promise<boolean> {
+  if (!compartido || !cuenta) return false;
+  try { const { error } = await db().from('era_vistas').upsert({ user_id: cuenta.uid, firma, vista, actualizado: new Date().toISOString() }); return !error; } catch { return false; }
+}
+/** la de otro; 'igual' si sigue siendo la que ya se tiene, null si no hay */
+export async function pedirVista(uid: string, tengo: string): Promise<{ firma: string; vista: unknown } | 'igual' | null> {
+  if (!compartido || !nubeConfigurada) return null;
+  const a = await conLimite(db().from('era_vistas').select('firma').eq('user_id', uid).maybeSingle(), 8000, null), firma = (a?.data as { firma?: string } | null)?.firma;
+  if (!firma) return null; if (firma === tengo) return 'igual';
+  const r = await conLimite(db().from('era_vistas').select('firma,vista').eq('user_id', uid).maybeSingle(), 12000, null);
+  return r?.data ? (r.data as { firma: string; vista: unknown }) : null;
+}
+
 export async function borrarCiudad(): Promise<void> {
   if (!compartido) return;
   if (!cuenta) return;

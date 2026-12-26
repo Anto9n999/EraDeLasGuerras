@@ -20,12 +20,14 @@
 - **U018 · HECHO en la 0.99.508 (dicho el 26-12-2026) · Establo de raptores, modelo 3:** por detrás está abierto; hay que cerrarlo.
 - **U019 · HECHO en la 0.99.509 (dicho el 26-12-2026) · Sin pico o sin hacha,** en la mano del Rey no debe salir nada.
 - **U020 · HECHO en la 0.99.510 (dicho el 26-12-2026) · «Ver reino»:** a veces falla y no lleva a la ciudad que toca.
-- **U021 · EN CURSO (dicho el 26-12-2026) · La ciudad de otro jugador se ve exactamente igual que la ve él** (salvo que no es tuya). Ahora faltan, por lo menos, sus vecinos y sus caminos.
-- **U022 · EN CURSO (dicho el 26-12-2026) · Al colocar un edificio, se iluminan los que ya hay del mismo tipo**, como en Cities: Skylines.
-- **U023 · EN CURSO (dicho el 26-12-2026) · Los hijos también se ven dentro del castillo** cuando el Rey entra (hasta ahora, solo los bebés en su cuna).
+- **U021 · HECHO en 0.99.511 (dicho el 26-12-2026) · La ciudad de otro jugador se ve exactamente igual que la ve él** (salvo que no es tuya). Ahora faltan, por lo menos, sus vecinos y sus caminos.
+- **U022 · HECHO en 0.99.511 (dicho el 26-12-2026) · Al colocar un edificio, se iluminan los que ya hay del mismo tipo**, como en Cities: Skylines.
+- **U023 · HECHO en 0.99.511 (dicho el 26-12-2026) · Los hijos también se ven dentro del castillo** cuando el Rey entra (hasta ahora, solo los bebés en su cuna).
 > Regla del usuario (26-12-2026): lo que dice «anota» es para la sesión del móvil; lo que dice «añádelo a la cola» lo hace la sesión del PC. Las de «EN CURSO» y «EN COLA» las está haciendo el PC: no tocarlas desde el móvil.
 
-- **U024 · EN COLA (dicho el 26-12-2026; hacerlo al acabar U021-U023) · El recuadro de recomendaciones se mueve** al aprender cosas o al construir ciertos edificios, y es incómodo: tiene que quedarse quieto en su sitio.
-- **U025 · EN COLA (dicho el 26-12-2026; hacerlo al acabar lo anterior) · Qué falta, en los botones de mejora:** al pasar el cursor por encima de un botón de mejora, que ponga por su nombre lo que falta para poder hacerla (en el móvil, sin cursor, que se vea al tocarlo).
+- **U024 · HECHO en 0.99.511 (dicho el 26-12-2026; hacerlo al acabar U021-U023) · El recuadro de recomendaciones se mueve** al aprender cosas o al construir ciertos edificios, y es incómodo: tiene que quedarse quieto en su sitio.
+- **U025 · HECHO en 0.99.511 (dicho el 26-12-2026; hacerlo al acabar lo anterior) · Qué falta, en los botones de mejora:** al pasar el cursor por encima de un botón de mejora, que ponga por su nombre lo que falta para poder hacerla (en el móvil, sin cursor, que se vea al tocarlo).
 - **U026 · PARA LA SESIÓN DEL MÓVIL (dicho el 26-12-2026) · Mejorar los sprites de las armaduras de los animales** (bardas de monturas y bestias).
+- **U027 · EN COLA (dicho el 26-12-2026) · Hospitales militares y similares para curar soldados** (con sus vistas, eras y efecto de verdad; cruz blanca sobre fondo rojo).
+- **U028 · EN COLA (dicho el 26-12-2026) · Lo funerario, como en Cities: Skylines:** los fallecidos esperan en su edificio hasta que un coche fúnebre los recoge, cementerios que se llenan y se vacían, crematorios, y aviso y descontento si tardan.
 - **V001 · HECHO (0.99.460) · leve ·** En la portada, el texto «Reinos en el mundo: N» sale azul oscuro sobre madera y casi no se lee (visto en captura, 1366×768).
