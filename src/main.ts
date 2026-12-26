@@ -15905,14 +15905,27 @@ function seccionViajar(): string {
   const no = motivoNoViajar(l[0], 0);
   return `<h3>Viajar con guía</h3><p class="nota">Un guía os deja cerca al Rey y a la tropa que tenga al lado. A donde ya has estado cuesta la mitad y volver a casa es gratis. No sale nadie con enemigos cerca ni con una horda en camino.${no ? ` <b>${esc(no)}</b>` : ''}</p><div class="contr">${l.map((q) => botonViaje(q, true)).join('')}</div>`;
 }
+/** v0.99.501 (H072): lo más cerca que el guía deja de una muralla, un fuerte o una guarida: sus guardias se despiertan a 24 casillas y sus torres tiran a 12; el resto, para que quepa la tropa */
+const HOLGURA_GUIA = C.DESPIERTA + 10;
+/** casillas que hay desde el borde de la ciudad, plaza, fuerte, ruina o guarida más cercana de cualquier reino, imperio o clan (Infinity si no hay ninguna) */
+function lejosDeDefensas(x: number, y: number): number {
+  let m = Infinity; const L = 90, mira = (q: { x: number; y: number }, R: number) => { m = Math.min(m, Math.hypot(q.x - x, q.y - y) - R); };
+  for (const d of IM.IMPERIOS) for (const p of IM.poblados(d)) mira(p, CN.RADIO[p.capital ? 'capital' : 'aldea']);
+  if (x > M.ANCHO_VIEJO - L) for (const q of RN.ciudadesEn(x - L, y - L, x + L, y + L)) mira(q, CN.RADIO[q.rango]);
+  if (y < L) for (const q of RH.ciudadesHieloEn(x - L, y - L, x + L, y + L)) mira(q, RH.RADIO_HIELO[q.rango]);
+  if (y >= M.Y_SUP - L) for (const p of plazasTopo()) mira(p, TOPO.radio(p));
+  for (const f of fortalezas()) mira(f, 6);
+  for (const q of [...LY.ruinasEn(x - 40, y - 40, x + 40, y + 40, M.tipoEn), ...LY.guaridasEn(x - 40, y - 40, x + 40, y + 40, M.tipoEn)]) mira(q, 0);
+  return m;
+}
 /** un sitio pisable alrededor desde el que se llega andando a ese lugar (nada de dejar al Rey en lo alto de un peñasco) */
-function llegadaViaje(l: { x: number; y: number; r: number }): { x: number; y: number } | null {
-  const seco = (x: number, y: number) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)); let regular: { x: number; y: number } | null = null; const base = Math.atan2(estado.rey.y - l.y, estado.rey.x - l.x);
-  for (let k = 0; k < 112; k++) {
-    const a = base + (k % 16) * 0.3927 * (k % 2 ? 1 : -1), rr = l.r + 6 + Math.floor(k / 16) * 6, x = Math.floor(l.x + Math.cos(a) * rr) + 0.5, y = Math.floor(l.y + Math.sin(a) * rr) + 0.5; if (!seco(x, y) || ciudadNpcEn(x, y, 12)) continue; // v0.99.500: nunca dentro de una muralla ajena ni a tiro de ella
+function llegadaViaje(l: { x: number; y: number; r: number; ed?: 1 }): { x: number; y: number } | null {
+  const seco = (x: number, y: number) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)); let regular: { x: number; y: number } | null = null; const t0 = performance.now(), base = Math.atan2(estado.rey.y - l.y, estado.rey.x - l.x);
+  for (let k = 0; k < 432 && performance.now() - t0 < 1500; k++) {
+    const a = base + (k % 16) * 0.3927 * (k % 2 ? 1 : -1), rr = l.r + 6 + (k < 224 ? Math.floor(k / 16) : 13 - Math.floor(k / 16)) * 6 /* en una isla pequeña, hacia dentro */, x = Math.floor(l.x + Math.cos(a) * rr) + 0.5, y = Math.floor(l.y + Math.sin(a) * rr) + 0.5; if (!seco(x, y) || (l.ed ? ciudadNpcEn(x, y, 12) : lejosDeDefensas(x, y) < HOLGURA_GUIA) || (k >= 224 && (rr < 6 || regular))) continue; // v0.99.500 y H072: ni dentro ni a tiro de nadie (junto a tus colonias, basta con no caer en una muralla)
     const vis = new Set<number>([Math.floor(x) * 1e6 + Math.floor(y)]), cola: [number, number][] = [[x, y]], cerca = Math.max(8, l.r * 0.6);
-    for (let i = 0; i < cola.length && i < 5000; i++) { const [qx, qy] = cola[i]; if (Math.hypot(qx - l.x, qy - l.y) < cerca) return { x, y }; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy, q = Math.floor(nx) * 1e6 + Math.floor(ny); if (Math.hypot(nx - l.x, ny - l.y) > rr + 20 || vis.has(q) || !seco(nx, ny)) continue; vis.add(q); cola.push([nx, ny]); } }
-    if (!regular && cola.length > 300) regular = { x, y };
+    for (let i = 0; i < cola.length && i < 12000; i++) { const [qx, qy] = cola[i]; if (Math.hypot(qx - l.x, qy - l.y) < cerca) return { x, y }; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy, q = Math.floor(nx) * 1e6 + Math.floor(ny); if (Math.hypot(nx - l.x, ny - l.y) > rr + 20 || vis.has(q) || !seco(nx, ny)) continue; vis.add(q); cola.push([nx, ny]); } }
+    if (!regular && cola.length > 300 && rr <= l.r + 48) regular = { x, y };
   }
   return regular;
 }
@@ -20815,6 +20828,7 @@ IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticono
   /** 23-12 (pruebas): abre los menús que en el juego piden estar en un sitio o en un momento concreto */
   verMenu: { harem: () => abrirHarem(), armar: () => abrirArmar('rey'), equipo: () => abrirEquipoRey(), recursos: () => abrirInventarioRec(), padres: () => { estado.reino.padres = undefined; elegirPadres(); }, creador: () => crearPersonaje(), rueda: () => abrirRueda(), informes: () => abrirInformes(), avisos: () => abrirAvisos(), buscar: () => abrirBuscar(), preso: () => mostrarPreso(), jaula: () => abrirJaula(), cofre: () => abrirCofreAnim(DR.premioCofre(2, 3, Math.random), 'Cofre de prueba'), cuenta: () => abrirCuenta('crear'), modos: () => abrirModo('privado'), puerto: () => { puertoAbierto = M.islas().find(PL.esPuertoLibre)!; const l = puertoAbierto; estado.mil.navegando = true; estado.rey.x = l.x; estado.rey.y = l.y; estado.piratas.temor = 60; estado.piratas.respeto = 60; return entrarPuertoLibre(); }, final: () => finalHtml(), perder: () => gameOver('Tu pueblo ha dicho basta.'), genealogia: () => abrirGenealogia(), inicio: () => $('inicio') },
   trozos: () => CT.estado(), // v0.99.371
+  viajar: { reinos: [...new Set([...HIS.IDS.map((id) => HIS.HISTORIAS[id].imperio as string), ...IM.IMPERIOS.map((d) => d.id)])], llegada: llegadaViaje, defensas: lejosDeDefensas, sitioSaga: (id: SG.IdSaga, paso: number) => { const o = SGD.SAGAS[id].pasos[paso]?.obj as { sitio?: string } | undefined; return o?.sitio ? SGS.resolver(o.sitio, ctxSitio(id)) : null; } }, // H072 (pruebas)
   his: { ctx: () => ctxHistoria(), flecha: () => lugarFlecha(), lugar: (i: string, d: HIS.Donde) => lugarHistoria(i, d), k: () => estado.emerg.his }, // pruebas de los modos historia
   saga: { est: () => estado.sagas, topo: () => plazasTopo(), obj: (id: SG.IdSaga) => SG.pasoDe(estado.sagas, id)?.obj.t, empezar: (id: SG.IdSaga) => empezarSaga(id), confesar: () => SG.confesion(estado.sagas), sitio: ponerSitioSaga, cumplir: cumplirSaga, esc: () => escSaga, sigue: seguirEscenaSaga, infil: () => infil, quemar: () => { quemadoHasta = 0; }, charla: charlaSaga, html: seccionSagas, acc: accSaga, lugar: lugarSaga, corre: () => gaviotaMar(), ir: (x: number, y: number) => { estado.rey.x = x; estado.rey.y = y; irAlRey(); } }, // v0.99.376 (pruebas)
   medirObjs: (n = 10) => { perfObjs = {}; for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); } const r = Object.entries(perfObjs).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${(v / n).toFixed(2)} ${k}`); perfObjs = null; return r; },
