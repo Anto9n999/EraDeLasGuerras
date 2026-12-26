@@ -39,6 +39,11 @@ describe('H700: cerrar el juego no vacía la ciudad', () => {
       expect(h.e.rec.comida).toBeGreaterThanOrEqual(-E.tasas(h.e, h.c).comida * 4.9); expect(h.e.porteo).toBe(true);
     });
   }
+  it('recargar muchas veces en un rato cuenta como una sola ausencia; pasado el rato, vuelve a contar', () => {
+    const h = ciudadDe(200, 1, 0); let t = 1e12; for (let i = 0; i < 20; i++) { VU.pasar(h.e, h.c, 600, undefined, 30, t); h.e.rec.comida = 0; t += 660e3; }
+    expect(h.e.poblacion).toBeGreaterThanOrEqual(180); expect(h.e.poblacion).toBeLessThan(200);
+    VU.pasar(h.e, h.c, 3600, undefined, 30, t + VU.JUNTA * 1000); expect(h.e.poblacion).toBeLessThan(180);
+  });
   it('la tarjeta explica por qué se ha ido gente', () => {
     const v = { vecinos: -5, hambre: true, sinCasa: false } as VU.Vuelta; expect(VU.porQueSeVan(v)).toContain('comida'); expect(VU.porQueSeVan({ ...v, hambre: false, sinCasa: true })).toContain('casas'); expect(VU.porQueSeVan({ ...v, vecinos: 3 })).toBe('');
   });

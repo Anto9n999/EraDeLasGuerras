@@ -737,7 +737,7 @@ function cargar(d: Datos | null) {
       const ausente = Math.min(8 * 3600, Math.max(0, (RLJ.ahora() - d.t) / 1000));
       if (ausente > 30) {
         const antes = { ...estado.eco.rec }, fotoAntes = VU.foto(estado.eco, estado.ciudad);
-        const pasado = VU.pasar(estado.eco, estado.ciudad, ausente, (dt) => { OB.actualizarObreros(estado.eco, estado.ciudad!, dt); avanzarCastillo(dt); }); // H700
+        const pasado = VU.pasar(estado.eco, estado.ciudad, ausente, (dt) => { OB.actualizarObreros(estado.eco, estado.ciudad!, dt); avanzarCastillo(dt); }, 30, RLJ.ahora()); // H700
         if (ausente >= VU.MINIMO && !enTutorial()) vuelta = VU.comparar(fotoAntes, estado.eco, estado.ciudad, (RLJ.ahora() - d.t) / 1000, pasado);
         const gan = E.RECURSOS.map((r) => [r, Math.floor(estado.eco.rec[r] - antes[r])] as const).filter(([, v]) => v > 0);
         if (gan.length) resumenAusencia = 'Mientras no estabas: ' + gan.map(([r, v]) => `+${v} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
