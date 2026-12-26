@@ -84,7 +84,7 @@ describe('H016: con una escena delante no se puede perder al Rey', () => {
 describe('v0.99.500 (H064): el funeral dice la verdad', () => {
   it('de qué y dónde murió', () => {
     expect(SV.causaMuerte({ que: 'Estegosaurio', quien: 'estegosaurio' }, 50, 0)).toBe('Lo mató un estegosaurio, al este de la ciudad.');
-    expect(SV.causaMuerte({ que: 'el frío' }, 0, -900)).toBe('Lo mató el frío, al norte de la ciudad, muy lejos.'); expect(SV.causaMuerte(undefined, 2, 2)).toBe('Cayó en su propia ciudad.');
+    expect(SV.causaMuerte({ que: 'el frío' }, 0, -900)).toBe('Lo mató el frío, al norte de la ciudad, muy lejos.'); expect(SV.causaMuerte({ que: 'La Voz' }, 0, 9000, 'en el subsuelo')).toBe('Lo mató La Voz, en el subsuelo.'); expect(SV.causaMuerte(undefined, 2, 2)).toBe('Cayó en su propia ciudad.');
   });
   it('sin hijos nacidos no se inventa un hijo', () => {
     const t = SV.textoSucesor({ nuevo: 'Aldric II', regencia: false, espera: 'Clara' }); expect(t).not.toMatch(/Su hijo/); expect(t).toMatch(/hermano/); expect(t).toMatch(/Clara aún espera/);
