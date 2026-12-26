@@ -49,3 +49,14 @@ describe('ataques a la ciudad', () => {
     expect(c.unidades.length).toBe(0);
   });
 });
+describe('v0.99.501: cuándo se pierde un asalto y qué se dice al acabar', () => {
+  it('H074: un ladrón suelto no hace perder el asalto; llevarse un cuarto, sí (también si es en el último momento)', () => {
+    expect(ATQ.asaltoPerdido(1, [], 0.6)).toBe(false); expect(ATQ.asaltoPerdido(1, [0.06], 0.6)).toBe(false); expect(ATQ.asaltoPerdido(0.94, [0.06], 0.6)).toBe(false);
+    expect(ATQ.asaltoPerdido(0.75, [], 0.6)).toBe(true); expect(ATQ.asaltoPerdido(0.94 ** 4, [0.06], 0.6)).toBe(true);
+  });
+  it('H074: si el tope de robo es más bajo que un cuarto, se pierde al llegar casi al tope', () => { expect(ATQ.asaltoPerdido(0.85, [], 0.85)).toBe(true); expect(ATQ.asaltoPerdido(0.94, [], 0.85)).toBe(false); expect(ATQ.asaltoPerdido(1, [], 1)).toBe(false); });
+  it('H075: «defensa perfecta» solo si no muere nadie', () => {
+    expect(ATQ.textoRechazo(0, 0)).toContain('defensa perfecta'); expect(ATQ.textoRechazo(0, 12)).toBe('¡Horda rechazada! Ningún vecino ha muerto; han caído 12 soldados.');
+    expect(ATQ.textoRechazo(1, 1)).toContain('ha muerto un vecino y ha caído un soldado'); expect(ATQ.textoRechazo(3, 0)).not.toContain('soldado');
+  });
+});

@@ -729,7 +729,7 @@ export interface Entorno {
 export type TipoSuceso = 'naufragio' | 'topo-tomado' | 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo' | 'historia';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
-  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; /** jefes entre esas bajas (los del mundo se cuentan al abrir su cofre) */ jefes?: number; /** de esas bajas, las de quienes venían a por tu ciudad (matarlos es defenderse) */ defensa?: number; imperio?: string;
+  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; /** jefes entre esas bajas (los del mundo se cuentan al abrir su cofre) */ jefes?: number; /** de esas bajas, las de quienes venían a por tu ciudad (matarlos es defenderse) */ defensa?: number; /** v0.99.501 (H075): soldados tuyos caídos cerca de la ciudad */ casa?: number; imperio?: string;
   /** v0.99.4: horda de un clan (aviso) y saqueo que prende fuego */
   clan?: string; fuego?: boolean;
   /** v0.99.331: tipo de la unidad que golpea o dispara (sonidos propios de los vehículos) */ quien?: TipoU;
@@ -1580,7 +1580,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const soldados = caidos.filter((x) => !x.bestia);
     const helados = soldados.filter((x) => x.helado), enPelea = soldados.length - helados.length; // v0.99.496 (H038): se dice de qué han muerto
     if (helados.length) sucesos.push({ tipo: 'aviso', texto: helados.length === 1 ? `Un soldado (${DEFU[helados[0].tipo].nombre.toLowerCase()}) ha muerto de frío` : `${helados.length} soldados han muerto de frío`, bajas: helados.length });
-    if (enPelea) sucesos.push({ tipo: 'aviso', texto: enPelea === 1 ? `Ha caído un ${DEFU[soldados.find((x) => !x.helado)!.tipo].nombre.toLowerCase()}` : `Han caído ${enPelea} soldados`, bajas: enPelea });
+    if (enPelea) sucesos.push({ tipo: 'aviso', texto: enPelea === 1 ? `Ha caído un ${DEFU[soldados.find((x) => !x.helado)!.tipo].nombre.toLowerCase()}` : `Han caído ${enPelea} soldados`, bajas: enPelea, casa: ciudad ? soldados.filter((x) => !x.helado && dist(x, ciudad) < ciudad.radio + 25).length : 0 });
     for (const clave of new Set(muertos.map((u) => u.campamento).filter(Boolean) as string[])) {
       if (c.unidades.some((u) => u.campamento === clave)) continue;
       if (c.batalla) c.batalla.arrasado = true;

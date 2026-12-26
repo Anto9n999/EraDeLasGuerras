@@ -2,7 +2,7 @@
 // Antes cada tipo de ataque reiniciaba solo parte y se guardaba nada: recargar borraba la horda (C003) y el Rival solo robaba la primera vez (C005).
 import type { Suceso, Unidad } from './combate';
 
-export interface Ataque { activo: boolean; imperio: string | null; saqueado: boolean; avisado: boolean; /** fracción de los almacenes que queda por llevarse (fuerzaHorda.ts) */ queda: number; muertos: number; rival: number | null; historia: boolean }
+export interface Ataque { activo: boolean; imperio: string | null; saqueado: boolean; avisado: boolean; /** fracción de los almacenes que queda por llevarse (fuerzaHorda.ts) */ queda: number; muertos: number; rival: number | null; historia: boolean; /** v0.99.501 (H075): soldados caídos defendiendo la ciudad */ caidos?: number }
 export const nuevo = (): Ataque => ({ activo: false, imperio: null, saqueado: false, avisado: false, queda: 1, muertos: 0, rival: null, historia: false });
 /** Empieza un ataque: nada de lo que robó o hizo el anterior cuenta para este. */
 export const empezar = (imperio: string | null = null): Ataque => ({ ...nuevo(), activo: true, imperio });
@@ -24,4 +24,17 @@ export const cargado: { v: Ataque | null } = { v: null };
 /** Los que cuentan para que la horda siga en pie: un monstruo nocturno suelto no es una horda (C014). */
 export const esAtacante = (u: Pick<Unidad, 'horda' | 'nocturno'>) => !!u.horda && !u.nocturno;
 /** ¿Han saqueado en este fotograma? Se mira ANTES de cerrar la horda: el último en llegar también cuenta (C008). */
+/** v0.99.501 (H074): un asalto de historia se pierde si se llevan una parte de verdad (un cuarto, o casi todo lo que podían llevarse si es menos), no por un solo ladrón.
+ *  `nuevos`: fracción de cada saqueo de este mismo fotograma, que aún no está descontada de `queda`. */
+export const PARTE_PERDIDA = 0.25;
+export function asaltoPerdido(queda: number, nuevos: readonly number[], suelo: number): boolean {
+  const q = Math.max(suelo, nuevos.reduce((a, f) => a * (1 - f), queda)); return q < 1 && 1 - q >= Math.min(PARTE_PERDIDA, (1 - suelo) * 0.9) - 1e-9;
+}
+/** v0.99.501 (H075): cómo acaba una horda rechazada: «perfecta», solo si no ha muerto nadie */
+export function textoRechazo(vecinos: number, soldados: number): string {
+  const s = soldados === 1 ? 'ha caído un soldado' : `han caído ${soldados} soldados`;
+  if (!vecinos && !soldados) return '¡Horda rechazada, defensa perfecta!';
+  if (!vecinos) return `¡Horda rechazada! Ningún vecino ha muerto; ${s}.`;
+  return `¡Horda rechazada! Pero ${vecinos === 1 ? 'ha muerto un vecino' : `han muerto ${vecinos} vecinos`}${soldados ? ` y ${s}` : ''}: con más torres y tropa habrían sido menos.`;
+}
 export const huboSaqueo = (s: readonly Pick<Suceso, 'tipo'>[]) => s.some((x) => x.tipo === 'saqueo');
