@@ -19,5 +19,5 @@
 - **U017 · HECHO en la 0.99.509 (dicho el 26-12-2026) · Rarezas:** las altas (épica, legendaria…) salen demasiado a menudo. 10 rarezas para cada animal.
 - **U018 · HECHO en la 0.99.508 (dicho el 26-12-2026) · Establo de raptores, modelo 3:** por detrás está abierto; hay que cerrarlo.
 - **U019 · HECHO en la 0.99.509 (dicho el 26-12-2026) · Sin pico o sin hacha,** en la mano del Rey no debe salir nada.
-- **U020 · EN CURSO (dicho el 26-12-2026) · «Ver reino»:** a veces falla y no lleva a la ciudad que toca.
+- **U020 · HECHO en la 0.99.510 (dicho el 26-12-2026) · «Ver reino»:** a veces falla y no lleva a la ciudad que toca.
 - **V001 · HECHO (0.99.460) · leve ·** En la portada, el texto «Reinos en el mundo: N» sale azul oscuro sobre madera y casi no se lee (visto en captura, 1366×768).

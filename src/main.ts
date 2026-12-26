@@ -1460,7 +1460,7 @@ function pintarPestanaExtra() {
           <div class="acciones-dip">
             <button class="mini primario" data-mundo="asaltar" data-uid="${c.uid}" data-test="mundo-asaltar" ${no || asaltando ? `disabled title="${esc(no ?? 'Asaltando…')}"` : ''}>⚔ Asaltar</button>
             ${(() => { const ni = motivoNoAsaltarLejano(c, true); return `<button class="mini" data-mundo="incursion" data-uid="${c.uid}" title="${esc(ni ?? 'Golpe rápido: poco ejército, poco botín (4-8 %), sin tregua para él. Cada 3 min.')}" ${ni || asaltando ? 'disabled' : ''}>🏹 Incursión</button>`; })()}
-            <button class="mini" data-mundo="ir" data-uid="${c.uid}">Ir a verlo</button>
+            <button class="mini" data-mundo="ir" data-uid="${c.uid}">Ver su ciudad</button>
             <button class="mini" data-mundo="espiar" data-uid="${c.uid}" data-test="mundo-espiar">🕵 Espiar (${SP.COSTE_ESPIA} oro)</button>
             <button class="mini" data-mundo="sabotear" data-uid="${c.uid}" data-test="mundo-sabotear">💣 Sabotear (${SP.COSTE_SABOTAJE} oro)</button>
           </div>
@@ -1501,7 +1501,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.mundo!, uid = b.dataset.uid ?? '';
   if (a === 'asaltar' || a === 'incursion') { const c = vecinas.find((v) => v.uid === uid); if (c) void asaltarLejano(c, a === 'incursion'); return; }
-  if (a === 'ir') { const c = vecinas.find((v) => v.uid === uid); cerrarReinos(); if (!c || !camaraLibre()) return; cam.x = c.x; cam.y = c.y; if (zoomObjetivo < 10) zoomObjetivo = 24; return; }
+  if (a === 'ir') { const c = vecinas.find((v) => v.uid === uid); cerrarReinos(); if (!c) return void avisar('Ese reino ya no está en el mundo.', ''); if (saltarA(c.x, c.y, Math.max(14, Math.min(24, zoomObjetivo)))) avisar(`${c.nombre}, la ciudad de ${c.jugador}.`, ''); return; }
   if (a === 'sabotear') { const c = vecinas.find((v) => v.uid === uid); if (c) void enviarSaboteador(c); return; }
   if (a === 'espiar') { const c = vecinas.find((v) => v.uid === uid); if (c) enviarEspia(c); return; }
   if (a === 'mensaje') {
@@ -1970,7 +1970,7 @@ function pintarReinos() {
         <div class="quien"><b>${esc(o.nombre)}</b><span class="rel">${D.NOMBRE_RELACION[rel]}</span></div>
         <div class="datos">${o.ciudad ? `Ciudad: ${esc(o.ciudad.nombre)} (nv ${o.ciudad.nivel})` : 'Sin ciudad'} · a ${dist} casillas · fuerza ${o.fuerza ?? 0} · defensa ${o.defensa ?? 0}</div>
         ${rel === 'guerra' && no ? `<div class="motivo">${esc(no)}</div>` : ''}
-        <div class="acciones-dip">${acciones}${btn('ir', 'Ir a verlo')}</div>
+        <div class="acciones-dip">${acciones}${btn('ir', o.ciudad ? 'Ver su ciudad' : 'Ver a su Rey')}</div>
         <div class="regalo"><select data-reg="${o.id}">${opciones}</select><input type="number" min="1" step="10" value="100" data-regv="${o.id}" />${btn('regalo', '🎁 Regalar')}</div>
       </div>`;
     }).join('');
@@ -1982,7 +1982,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   if (!o) return;
   const a = b.dataset.dip!;
   if (a === 'asaltar') return asaltar(o);
-  if (a === 'ir') { cerrarReinos(); if (!camaraLibre()) return; cam.x = o.vx; cam.y = o.vy; if (zoomObjetivo < 10) zoomObjetivo = 24; return; }
+  if (a === 'ir') { cerrarReinos(); const c = vecinas.find((v) => v.uid === o.uid) ?? o.ciudad; if (saltarA(c?.x ?? o.vx, c?.y ?? o.vy, Math.max(14, Math.min(24, zoomObjetivo)))) avisar(c ? `${c.nombre}, la ciudad de ${o.nombre}.` : `${o.nombre} aún no tiene ciudad: aquí está su Rey.`, ''); return; }
   if (a === 'regalo') {
     const r = ($(`dlg-reinos`).querySelector(`[data-reg="${o.id}"]`) as HTMLSelectElement).value as Recurso;
     const v = Math.floor(+($(`dlg-reinos`).querySelector(`[data-regv="${o.id}"]`) as HTMLInputElement).value);
@@ -2235,7 +2235,9 @@ function inclinarCam(d: number) { const min = ESC3D.altoMinimo(cam.H, ESC3D.pixe
 const velCam = { x: 0, y: 0, g: 0, t: 0 };
 /** hasta cuándo se da por hecho que la cámara se está moviendo (vista de lejos) */
 let mueve3 = 0, mira3 = [0, 0, 1];
-let anclaZoom: [number, number] | null = null; // punto de la pantalla que se queda quieto al acercar o alejar
+let anclaZoom: [number, number] | null = null, anclaPara = 0; // punto de la pantalla que se queda quieto al acercar o alejar, y con qué zoom: solo vale para ese (v0.99.510)
+/** v0.99.510 (U020): la cámara SALTA a un sitio y se queda ahí. Sin esto, el punto de la última rueda del ratón o el empuje del arrastre la desviaban a otra ciudad */
+function saltarA(x: number, y: number, zoom?: number) { if (estado.modo === 'rey') cambiarModo('aerea'); if (estado.modo === 'rey') return false; anclaZoom = null; velCam.x = velCam.y = velCam.g = 0; arrastre = null; cam.x = x; cam.y = y; if (zoom) cam.s = zoomObjetivo = Math.min(sMax(), zoom); return true; }
 function cargarVista3D() {
   if (v3d || v3dCarga) return; v3dCarga = true; const programas = import('./tres/lejos').then((L) => L.compilarLejos($<HTMLCanvasElement>('juegolejos'))); programas.catch(() => { /* salta más abajo */ });
   import('./tres/vista').then((m) => { PARTES3 = m.partesDe; ALTO_PLATAFORMA3 = m.SOBRE_PLATAFORMA; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), await programas, v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar(esDescarga(e) ? 'No se ha podido descargar el mundo en 3D: sale el dibujo antiguo. Revisa tu conexión y recarga la página.' : 'Este navegador no puede mostrar el juego en 3D: sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
@@ -7026,7 +7028,7 @@ function zoomAlrededor(f: number, px: number, py: number) {
     cam.x = wx - (px - cam.W / 2) / cam.s;
     cam.y = wy - (py - cam.H / 2) / cam.s;
   }
-  zoomObjetivo = nuevo;
+  zoomObjetivo = anclaPara = nuevo;
 }
 
 const punteros = new Map<number, { x: number; y: number }>();
@@ -7256,8 +7258,7 @@ mini.addEventListener('pointerdown', (e) => {
   const mx = v.x0 + ((e.clientX - r.left) / r.width) * v.L, my = v.y0 + ((e.clientY - r.top) / r.height) * v.L;
   if (eligiendoSitio && !estado.ciudad) { ponerSitio(mx, my); cam.x = mx; cam.y = my; return; }
   if (!camaraLibre()) return;
-  cam.x = mx;
-  cam.y = my;
+  saltarA(mx, my);
   e.stopPropagation();
 });
 /* v0.99.207: MINIMAPA DEL REY (solo en modo Rey): mapa de papel de los alrededores del Rey, biomas con colores
@@ -9683,7 +9684,7 @@ function pintarDetalleRec() {
 }
 const ICO_CAUSA: Record<string, string> = { ganado: 'huella', bonos: 'estrella', clima: 'sol', lena: 'fuego', vecinos: 'gente', tropa: 'espadas', fieras: 'dragon', castillo: 'castillo', impuestos: 'moneda', gastos: 'obrero' };
 /** La cámara a un sitio de la ciudad, con su panel abierto (en el móvil no: taparía justo lo que se va a ver). */
-function irACiudad(x: number, y: number, s: typeof seleccion) { if (estado.modo === 'rey') cambiarModo('aerea'); cam.x = x; cam.y = y; seleccionar(pantallaChica() ? null : s); }
+function irACiudad(x: number, y: number, s: typeof seleccion) { if (!saltarA(x, y)) { cam.x = x; cam.y = y; } seleccionar(pantallaChica() ? null : s); }
 let invRecT = 0, invPest: 'materiales' | 'minerales' | 'ingredientes' | 'preparados' = 'materiales';
 const ICO_TIPO_ITEM: Record<FL.TipoItem, string> = { ingrediente: 'hoja', comida: 'plato', pocion: 'frasco', mejora: 'pergamino' };
 /** v0.99.206: TODO lo que tiene el reino: materiales, 100 minerales, ingredientes y preparados; «A la vista» fija cualquiera a la izquierda. */
@@ -10042,7 +10043,7 @@ function actualizar(dt: number) {
   revisarGuia();
 
   const zs = Math.log(cam.s), zo = Math.log(zoomObjetivo);
-  { const s0 = cam.s; cam.s = Math.abs(zo - zs) < 0.002 ? zoomObjetivo : Math.exp(zs + (zo - zs) * (1 - Math.exp(-dtCam * 12))); if (anclaZoom && en3D() && estado.modo === 'aerea' && cam.s !== s0) { const a = desvio3(...anclaZoom, s0), b = desvio3(...anclaZoom, cam.s); cam.x += a[0] - b[0]; cam.y += a[1] - b[1]; } }
+  { const s0 = cam.s; cam.s = Math.abs(zo - zs) < 0.002 ? zoomObjetivo : Math.exp(zs + (zo - zs) * (1 - Math.exp(-dtCam * 12))); if (anclaZoom && anclaPara === zoomObjetivo && en3D() && estado.modo === 'aerea' && cam.s !== s0) { const a = desvio3(...anclaZoom, s0), b = desvio3(...anclaZoom, cam.s); cam.x += a[0] - b[0]; cam.y += a[1] - b[1]; } }
   if (estado.modo === 'rey') {
     const f = 1 - Math.exp(-dt * 8);
     cam.x += (r.x - cam.x) * f;
@@ -17120,7 +17121,7 @@ $('dlg-imperios').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-imp]');
   if (!b) return;
   const d = IM.imperio(b.dataset.imp!), a = b.dataset.acc as IM.AccionImp | 'ver';
-  if (a === 'ver') { const cp = IM.capital(d); cerrarImperios(); estado.modo = 'aerea'; cam.x = cp.x; cam.y = cp.y; zoomObjetivo = 1.2; actualizarBotones(); return; }
+  if (a === 'ver') { const cp = IM.capital(d); cerrarImperios(); if (saltarA(cp.x, cp.y, 10)) avisar(`${d.nombre}: su capital.`, ''); return; }
   if (!estado.ciudad) return avisar('Funda tu ciudad primero.');
 
   const pers = enPersona(d), r = estado.imperios[d.id], no = IM.motivoNo(a, d, r, RLJ.ahora(), pers);
@@ -21147,7 +21148,7 @@ IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticono
   fauna: () => faunaViva(),
   salon: () => entrarSalon(), // pruebas: el salón que se decora
   balance: () => estado.ciudad ? BL.diagnostico(estado.eco, estado.ciudad) : [],
-  sequito: () => sequito, damas: () => damas, adornos: () => AD.ADORNOS, tocarDeco: (x: number, y: number) => DC3.tocar(x, y), entrarCastillo: () => entrarMiCastillo(), senal: () => senal, vetasCastillo: () => (estado.ciudad ? vetasOfrenda(estado.ciudad) : []),
+  camara: () => ({ x: cam.x, y: cam.y, s: cam.s }), sequito: () => sequito, damas: () => damas, adornos: () => AD.ADORNOS, tocarDeco: (x: number, y: number) => DC3.tocar(x, y), entrarCastillo: () => entrarMiCastillo(), senal: () => senal, vetasCastillo: () => (estado.ciudad ? vetasOfrenda(estado.ciudad) : []),
   gente: () => [...recados, ...habitantes.filter((h) => h.estado === 'anda' || h.sobre)].map((h) => ({ x: h.x, y: h.y })),
   vida: () => ({ fase: faseVida, hora: CL.horaDe(RLJ.ahora()), recados: recados.map((r) => r.fase), hab: habitantes.map((h) => h.estado) }),
   peticion: () => { const st = estado.peticiones; st.actual = null; st.espera = 0; tickPeticiones(0.1); return st.actual; },
