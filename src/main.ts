@@ -15809,12 +15809,13 @@ function costaPropia() {
 }
 /** v0.99.495 (H018): tregua de historia: un solo estado para las hordas y para el asalto de historia */
 let treguaAhora: TRG.Estado = TRG.NADA;
-let capLejosAhora = false; // el capítulo de ahora se juega lejos
+let guardiaAntes = -1, capLejosAhora = false; // el capítulo de ahora se juega lejos
 function tickTregua(dt: number) {
   const k = estado.emerg.his, ci = estado.ciudad, r = estado.rey; if (!ci) { treguaAhora = TRG.NADA; return; }
   const t = (k.tregua ??= TRG.nueva()), fl = k.activa ? lugarFlecha() : null, antes = treguaAhora, dc = (q: { x: number; y: number }) => Math.hypot(q.x - ci.x, q.y - ci.y), desde = ci.radio + TRG.SALE;
   const hisLejos = HIS.capituloLejos(k, !!fl && dc(fl) > desde); capLejosAhora = hisLejos || SG.capituloLejos(estado.sagas, dc, desde); // H041: las aventuras también
-  treguaAhora = TRG.tick(t, { hechos: { ...HIS.capsHechos(k), ...SG.capsHechos(estado.sagas) }, capituloLejos: capLejosAhora, asaltoEspera: hisLejos && HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: Math.hypot(r.x - ci.x, r.y - ci.y), radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
+  const gt = HIS.guardiaT(k), guardia = guardiaAntes >= 0 && gt > guardiaAntes; guardiaAntes = gt; // H053
+  treguaAhora = TRG.tick(t, { guardia, hechos: { ...HIS.capsHechos(k), ...SG.capsHechos(estado.sagas) }, capituloLejos: capLejosAhora, asaltoEspera: hisLejos && HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: Math.hypot(r.x - ci.x, r.y - ci.y), radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
   if (treguaAhora.aviso) avisar(treguaAhora.aviso, TRG.queda(t) <= TRG.AVISO_FIN ? 'mal' : 'bien');
   else if (treguaAhora.quieto && !antes.quieto) avisar('El Rey lleva un rato quieto: la tregua se para hasta que se mueva.', 'mal');
 }

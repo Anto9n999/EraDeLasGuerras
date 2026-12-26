@@ -10,12 +10,12 @@ export interface Tregua {
   /** segundos gastados desde el último capítulo nuevo (de cualquier historia o aventura: cambiar de una a otra no recarga ni suma) */ g: number;
   /** capítulos completados alguna vez en cada historia: reiniciarla no los borra */ hechos: Record<string, number>;
   lejos: boolean; /** segundos que lleva el Rey sin moverse ni pelear, y dónde */ quieto: number; x: number; y: number;
-  /** ya se explicó qué es · ya se avisó de que se acaba */ vista?: boolean; fin?: boolean;
+  /** ya se explicó qué es · ya se avisó de que se acaba */ vista?: boolean; fin?: boolean; /** v0.99.499 (H052): salió por un capítulo lejano y aún no ha vuelto a casa */ vuelta?: boolean;
 }
 export const nueva = (): Tregua => ({ g: 0, hechos: {}, lejos: false, quieto: 0, x: 0, y: 0 });
 export function normalizar(t?: Partial<Tregua>): Tregua {
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-  return { g: Math.max(0, Math.min(TOPE, n(t?.g))), hechos: Object.fromEntries(Object.entries(t?.hechos ?? {}).map(([k, v]) => [k, n(v)])), lejos: !!t?.lejos, quieto: n(t?.quieto), x: n(t?.x), y: n(t?.y), ...(t?.vista ? { vista: true } : {}), ...(t?.fin ? { fin: true } : {}) };
+  return { g: Math.max(0, Math.min(TOPE, n(t?.g))), hechos: Object.fromEntries(Object.entries(t?.hechos ?? {}).map(([k, v]) => [k, n(v)])), lejos: !!t?.lejos, quieto: n(t?.quieto), x: n(t?.x), y: n(t?.y), ...(t?.vista ? { vista: true } : {}), ...(t?.fin ? { fin: true } : {}), ...(t?.vuelta ? { vuelta: true } : {}) };
 }
 export interface Horda { proxima: number; oleada: number; prep?: unknown; avisada?: number; atraso?: number; ultTam?: number }
 /** ya se ha dicho que viene (o está a punto): esa no la para nadie */
@@ -23,7 +23,7 @@ export const anunciada = (h: Horda) => h.proxima <= MINIMO || !!h.prep || h.avis
 export interface Ctx {
   /** capítulos completados de cada historia, ahora mismo */ hechos: Record<string, number>;
   /** hay historia activa y su capítulo se juega lejos (o es el asalto que sigue a uno lejano) */ capituloLejos: boolean; /** ese asalto está esperando */ asaltoEspera: boolean;
-  x: number; y: number; /** del Rey al centro de la ciudad */ dist: number; radio: number; pelea: boolean; horda: Horda; /** hay una horda atacando */ atacan: boolean;
+  x: number; y: number; /** del Rey al centro de la ciudad */ dist: number; radio: number; pelea: boolean; horda: Horda; /** hay una horda atacando */ atacan: boolean; /** v0.99.499 (H053): el capítulo pide montar guardia y la cuenta avanza: eso no es estar quieto */ guardia?: boolean;
 }
 export interface Estado { /** el asalto de historia espera */ derecho: boolean; /** el reloj de la horda está parado */ congela: boolean; quieto: boolean; aviso?: string }
 export const NADA: Estado = { derecho: false, congela: false, quieto: false };
@@ -33,8 +33,10 @@ export function tick(t: Tregua, c: Ctx, dt: number): Estado {
     t.hechos[id] = Math.max(t.hechos[id] ?? 0, n);
   }
   t.lejos = c.dist > c.radio + (t.lejos ? VUELVE : SALE);
-  if (c.pelea || Math.hypot(c.x - t.x, c.y - t.y) > 3) { t.quieto = 0; t.x = c.x; t.y = c.y; } else t.quieto = Math.min(QUIETO, t.quieto + dt);
-  const podria = c.capituloLejos && t.lejos && t.g < TOPE, quieto = podria && t.quieto >= QUIETO, derecho = podria && !quieto, congela = derecho && !c.atacan && !anunciada(c.horda);
+  // H052: la vuelta a casa sigue siendo parte del viaje, aunque el capítulo siguiente sea en la ciudad o la historia se haya acabado (el tope no cambia)
+  if (!t.lejos) t.vuelta = undefined; else if (c.capituloLejos) t.vuelta = true;
+  if (c.pelea || c.guardia || Math.hypot(c.x - t.x, c.y - t.y) > 3) { t.quieto = 0; t.x = c.x; t.y = c.y; } else t.quieto = Math.min(QUIETO, t.quieto + dt);
+  const podria = (c.capituloLejos || !!t.vuelta) && t.lejos && t.g < TOPE, quieto = podria && t.quieto >= QUIETO, derecho = podria && !quieto, congela = derecho && !c.atacan && !anunciada(c.horda);
   if (!derecho || (!congela && !c.asaltoEspera)) return { derecho, congela, quieto };
   t.g = Math.min(TOPE, t.g + dt);
   if (!t.fin && t.g >= TOPE - AVISO_FIN) { t.fin = true; return { derecho, congela, quieto, aviso: 'La tregua se acaba en 2 min: tu ciudad vuelve a estar en peligro.' }; }

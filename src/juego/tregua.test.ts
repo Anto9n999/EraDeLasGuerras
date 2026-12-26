@@ -32,6 +32,17 @@ describe('H018: tregua de historia', () => {
     const t = T.nueva(), q = () => ({ x: 7, y: 7 }); expect(correr(t, 400, q).n).toBeLessThanOrEqual(T.QUIETO + 1);
     expect(T.tick(t, ctx(q()), 1).quieto).toBe(true); expect(T.tick(t, ctx({ ...q(), pelea: true }), 1).congela).toBe(true);
   });
+  it('H052: la tregua dura hasta que el Rey vuelve a casa, dentro del mismo tope, y no se enciende por estar lejos sin más', () => {
+    const t = T.nueva(), casa = () => ({ hechos: { laton: 4 }, capituloLejos: false });
+    expect(correr(t, 300, casa).n).toBe(0); correr(t, 600, () => ({ hechos: { laton: 4 } }));
+    expect(correr(t, 1000, () => ({ hechos: { laton: 5 }, capituloLejos: false })).n).toBe(1000); // capítulo nuevo, en casa: la vuelta cuenta
+    expect(T.normalizar(JSON.parse(JSON.stringify(t))).vuelta).toBe(true);
+    expect(correr(t, 3000, () => ({ hechos: { laton: 5 }, capituloLejos: false })).n).toBe(T.TOPE - 1000); // el tope es el mismo
+    T.tick(t, ctx({ hechos: { laton: 5 }, capituloLejos: false, dist: 5 }), 1); expect(correr(t, 60, () => ({ hechos: { laton: 6 }, capituloLejos: false })).n).toBe(0); // ya volvió: salir otra vez no vale
+  });
+  it('H053: montar guardia porque lo pide el capítulo no es estar quieto', () => {
+    const t = T.nueva(), q = { x: 7, y: 7 }; expect(correr(t, 600, () => ({ ...q, guardia: true })).n).toBe(600); expect(correr(t, 600, () => q).n).toBeLessThanOrEqual(T.QUIETO + 1);
+  });
   it('H041: las aventuras usan la misma tregua: ni se suma a la de una historia ni cambiar de una a otra da tiempo extra', () => {
     const e = SG.nuevo(); SG.empezar(e, 'topo'); const dist = (s: { x: number }) => s.x, lejos = () => SG.capituloLejos(e, dist, 80), p = e.prog.topo!;
     expect(lejos()).toBe(true); /* aún hay que volver a las cuevas */ p.sitio = { x: 40, y: 0, nombre: 'a', r: 5 }; expect(lejos()).toBe(false); p.sitio.x = 38000; expect(lejos()).toBe(true);
