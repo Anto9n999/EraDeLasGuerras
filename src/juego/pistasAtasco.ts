@@ -37,6 +37,10 @@ const PISTAS: Record<Obj['t'], string> = {
   asalto: 'Atacarán tu ciudad, esté o no el Rey: refuerza muralla, torres y soldados dentro. Si te saquean, se repite este capítulo.',
   capital: 'Lleva al Rey a la capital del reino.',
 } as Record<Obj['t'], string>;
+/** v0.99.503 (H086): el imperio que hay que tener a la vista en Imperios para poder cumplir el capítulo (pacto, relación), o null. */
+export function imperioPedido(id: IdHist, cap: number): string | null {
+  const h = HISTORIAS[id], o = h.caps[cap]?.obj; return o?.t === 'pacto' ? o.con ?? h.imperio : o?.t === 'rel' ? h.imperio : null;
+}
 export function pistaAtasco(id: IdHist, cap: number): string | null {
   const o = HISTORIAS[id].caps[cap]?.obj; if (!o) return null;
   return PISTAS[o.t] ?? null;

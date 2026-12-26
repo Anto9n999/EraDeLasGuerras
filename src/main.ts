@@ -12048,6 +12048,8 @@ const atascoHis = PAS.nuevoAtasco();
 function vigilarAtasco(dt: number) {
   const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null;
   if (!id || !p || p.fin || enInicio || enCueva || document.hidden) return;
+  const pi = PAS.imperioPedido(id, p.cap), di = pi ? IM.IMPERIOS.find((d) => d.id === pi) : null; // H086: el imperio con el que pide pactar no puede estar «Sin descubrir»
+  if (di && !imperiosConocidos().includes(di) && DS.descubrir(estado.descubierto, DS.claveImperio(di.id))) { selImp = di.id; avisar(`${HIS.HISTORIAS[id].dama.nombre} te habla de ${di.nombre}: ya lo tienes en Imperios.`, 'bien'); }
   if (!PAS.tickAtasco(atascoHis, `${id}:${p.cap}:${HIS.reinicios(p)}`, dt)) return;
   const t = PAS.pistaAtasco(id, p.cap); if (!t) return;
   avisar(`💡 ${HIS.HISTORIAS[id].dama.nombre}: «${t}»`, '');
