@@ -140,8 +140,8 @@ describe('modos historia', () => {
       expect(H.tick(s, c, 1).avisos[0].texto).toContain('2:30'); H.tick(s, T, H.AVISO_ASALTO); expect(H.asaltoPendiente(s)).not.toBeNull(); // empezada la cuenta, volver a irse no la para
     }
   });
-  it('H018: una partida guardada a mitad de cuenta carga y sigue', () => {
-    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'tormenta', todo()); s.prog.tormenta!.cap = 4; s.prog.tormenta!.t = 34;
+  it('H018: una partida guardada a mitad de cuenta carga y sigue; una de antes de la tregua, con el aviso entero', () => {
+    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'tormenta', todo()); s.prog.tormenta!.cap = 4; s.prog.tormenta!.t = 34; expect(H.normalizarHistorias(JSON.parse(JSON.stringify(s))).prog.tormenta!.t).toBe(0); s.tregua = H.normalizarHistorias({}).tregua;
     const g = H.normalizarHistorias(JSON.parse(JSON.stringify(s))); H.tick(g, todo(), H.AVISO_ASALTO - 35); expect(H.asaltoPendiente(g)).toBeNull(); H.tick(g, todo(), 1); expect(H.asaltoPendiente(g)).not.toBeNull();
   });
   it('E106 y E107: guardar a mitad de un asalto lo conserva (rechazarlo cuenta) y no repite la carta leída', () => {

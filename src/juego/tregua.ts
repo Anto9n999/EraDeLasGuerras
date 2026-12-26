@@ -2,7 +2,9 @@
  *  está lejos por el capítulo de una historia. Para que no se abuse: congela el reloj de la horda (no lo reinicia), no para
  *  una horda ya anunciada, tiene un tope que solo se recarga al completar un capítulo NUEVO, y quieto no vale. */
 export const SALE = 60, VUELVE = 45; // casillas más allá de la ciudad: empieza a los 60 y acaba a los 45 (así no parpadea en el borde)
-export const TOPE = 1200, QUIETO = 180, MINIMO = 120, AVISO_FIN = 120;
+/** 40 min por capítulo: la capital más lejana está a unas 32.000 casillas, 38 min en el barco más rápido (a pie, 2 h) */
+export const TOPE = 2400;
+export const QUIETO = 180, MINIMO = 120, AVISO_FIN = 120;
 
 export interface Tregua {
   /** segundos gastados desde el último capítulo nuevo (de cualquier historia: cambiar de historia no recarga) */ g: number;

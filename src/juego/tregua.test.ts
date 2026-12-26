@@ -17,9 +17,9 @@ describe('H018: tregua de historia', () => {
     for (const h of [horda({ proxima: 100 }), horda({ prep: {} }), horda({ avisada: 6, proxima: 290 })]) { const t = T.nueva(), r = T.tick(t, ctx({ horda: h }), 1); expect(r.congela).toBe(false); expect(t.g).toBe(0); }
     expect(T.tick(T.nueva(), ctx({ atacan: true }), 1).congela).toBe(false);
   });
-  it('tope de 20 min, avisado 2 min antes; entrar y salir no lo recarga', () => {
+  it('tope por capítulo, avisado 2 min antes; entrar y salir no lo recarga', () => {
     const t = T.nueva(); let n = 0; const av: string[] = [];
-    for (let k = 0; k < 40; k++) { const a = correr(t, 60); n += a.n; av.push(...a.avisos); correr(t, 60, () => ({ dist: 5 })); }
+    for (let k = 0; k < 50; k++) { const a = correr(t, 60); n += a.n; av.push(...a.avisos); correr(t, 60, () => ({ dist: 5 })); }
     expect(n).toBe(T.TOPE); expect(av).toHaveLength(2); expect(av[1]).toContain('se acaba'); expect(T.queda(t)).toBe(0);
   });
   it('cambiar de historia, reiniciarla o guardar y cargar no recarga; completar un capítulo nuevo sí', () => {
