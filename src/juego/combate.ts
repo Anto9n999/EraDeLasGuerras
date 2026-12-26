@@ -381,6 +381,7 @@ let escuelasG: ReadonlySet<string> = new Set();
 let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) => number) | undefined;
 
 export interface Unidad {
+  /** v0.99.500: el último que le hizo daño */ por?: TipoU;
   /** horda atascada: dónde está parada y cuántos segundos lleva sin moverse ni pegar; y segundos que lleva huyendo */ parado?: { x: number; y: number; t: number }; huyeT?: number;
   /** v0.99.246: herido que se ha retirado a recuperarse (ia.ts) */ retira?: boolean;
   /** v0.99.249: ataques especiales del jefe (ataquesJefe.ts): el que está preparando, espera, usados, último, furia */ jcast?: { id: AJ.IdAtaque; t: number; zs: AJ.Zona[] }; jcd?: number; jusados?: string[]; jult?: string; furia?: boolean;
@@ -480,8 +481,8 @@ export interface Combate {
   batalla?: Batalla | null;
   informes?: Informe[];
 }
-export interface Batalla { /** v0.99.438: empezó con el Rey en pie (si cae, se cierra) */ rey?: boolean; inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number; /** E108: se arrasó el campamento (o se venció al monstruo): es victoria aunque cueste más bajas */ arrasado?: boolean; /** H034: han caído atacantes de la ciudad / alguno se ha ido con botín */ horda?: boolean; huidos?: boolean }
-export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas'; /** ganada con más bajas propias que del enemigo (H034) */ costosa?: boolean }
+export interface Batalla { culpables?: Record<string, number>; /** v0.99.438: empezó con el Rey en pie (si cae, se cierra) */ rey?: boolean; inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number; /** E108: se arrasó el campamento (o se venció al monstruo): es victoria aunque cueste más bajas */ arrasado?: boolean; /** H034: han caído atacantes de la ciudad / alguno se ha ido con botín */ horda?: boolean; huidos?: boolean }
+export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas'; /** v0.99.500: quién mató a los tuyos (por tipo) */ culpables?: Record<string, number>; /** ganada con más bajas propias que del enemigo (H034) */ costosa?: boolean }
 
 /** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
 /** v0.99.57: ids de enemigos que desaparecieron sin morir (saquearon y huyeron…): main.ts no los cuenta como bajas ni para la racha. */
@@ -519,7 +520,7 @@ function cerrarBatalla(c: Combate, ahora: number, reyMuerto: boolean, sucesos: S
   const hordaViva = c.unidades.some((u) => u.horda && u.vida > 0); // v0.99.270: no es victoria si la horda sigue en pie
   const defendida = !!b.horda && !b.huidos; // H034: cayeron todos los que atacaban la ciudad y ninguno se llevó nada: es victoria, cueste lo que cueste
   const resultado: Informe['resultado'] = reyMuerto ? 'derrota' : nv > 0 && (nv >= nc || b.arrasado || defendida) && !hordaViva ? 'victoria' : nc > nv ? 'derrota' : 'tablas';
-  (c.informes ??= []).unshift({ inicio: b.inicio, fin: ahora, x: b.x, y: b.y, vencidos: b.vencidos, caidos: b.caidos, ascensos: b.ascensos, moralMin: b.moralMin, resultado, ...(resultado === 'victoria' && nc > nv ? { costosa: true } : {}) });
+  (c.informes ??= []).unshift({ inicio: b.inicio, fin: ahora, x: b.x, y: b.y, vencidos: b.vencidos, caidos: b.caidos, ascensos: b.ascensos, moralMin: b.moralMin, resultado, ...(b.culpables ? { culpables: b.culpables } : {}), ...(resultado === 'victoria' && nc > nv ? { costosa: true } : {}) });
   c.informes.length = Math.min(c.informes.length, 10);
   sucesos.push({ tipo: 'informe', texto: '' });
 }
@@ -822,7 +823,8 @@ export function hostiles(a: Bando, b: Unidad) {
 }
 
 /** Aplica daño. Las bestias salvajes no mueren: al bajar del 25 % quedan agotadas. */
-function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
+function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false, por?: TipoU) {
+  if (por && dmg > 0) u.por = por;
   if (u.var !== undefined) dmg *= HO.factorDanoRecibido(HO.variante(u.var), distancia);
   if (u.fd) dmg /= u.fd;
   if (distancia && u.bando === 'rey' && deChoque(u.tipo)) dmg *= CHOQUE.disparos;
@@ -1249,7 +1251,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         } else {
           if (reyVivo && AJ.dentro(zs, rey.x, rey.y)) herirRey(c, dmg, sucesos, at.efecto === 'arde' ? 'fuego' as AG.TipoDano : AG.tipoDanoDe(u.tipo, false), u);
           for (const v of c.unidades) if (v.vida > 0 && hostiles(u.bando, v) && AJ.dentro(zs, v.x, v.y)) {
-            herir(v, dmg, sucesos);
+            herir(v, dmg, sucesos, false, u.tipo);
             if (at.efecto === 'aturde') v.aturde = Math.max(v.aturde ?? 0, 1.2);
             else if (at.efecto === 'arde' || at.efecto === 'veneno') { v.arde = 4; v.ardeDps = Math.max(v.ardeDps ?? 0, dmg * 0.12); }
             else if (at.efecto === 'empuja') { const dd = dist(v, u) || 1, nx = v.x + ((v.x - u.x) / dd) * 1.5, ny = v.y + ((v.y - u.y) / dd) * 1.5; if (transitable(nx, ny)) { v.x = nx; v.y = ny; } }
@@ -1307,8 +1309,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y }, arma: u.arma || undefined, quien: u.tipo });
           if (obj === 'rey') { const v0 = c.rey.vida; herirRey(c, dmg, sucesos, u.arma ? AE.danoArma(u.arma) : AG.tipoDanoDe(u.tipo, !!d.distancia), u); if (golpeAlRey && c.rey.vida < v0 && c.rey.muerto <= 0) golpeAlRey(u, v0 - c.rey.vida); if (espinasRey && !d.distancia) herir(u, dmg * espinasRey, sucesos); } // v0.99.65: resistencias y púas
           else {
-            herir(obj, dmg, sucesos, !!d.distancia);
-            { const ar = CD.especialDe(u.tipo)?.area; if (ar) for (const v of c.unidades) if (v !== obj && v.vida > 0 && hostiles(u.bando, v) && dist(v, obj) < CD.AREA_RADIO) herir(v, dmg * ar, sucesos, !!d.distancia); } // v0.99.69: salpica
+            herir(obj, dmg, sucesos, !!d.distancia, u.tipo);
+            { const ar = CD.especialDe(u.tipo)?.area; if (ar) for (const v of c.unidades) if (v !== obj && v.vida > 0 && hostiles(u.bando, v) && dist(v, obj) < CD.AREA_RADIO) herir(v, dmg * ar, sucesos, !!d.distancia, u.tipo); } // v0.99.69: salpica
             if (obj.bando === 'rey' && u.var !== undefined) { const fr = HO.helada(HO.variante(u.var)); if (fr) obj.frio = fr; }
             if (obj.vida <= 0 && u.bando === 'rey' && obj.bando !== 'rey') {
               const r0 = rangoDe(u);
@@ -1547,7 +1549,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // v0.41: moral e informe de la batalla
   if (enCombate && !c.batalla) c.batalla = { rey: reyVivo, inicio: env.ahora, x: rey.x, y: rey.y, vencidos: {}, caidos: {}, calma: 0, ascensos: 0, moralMin: moral };
   for (const u of muertos) {
-    if (u.bando === 'rey') { moral -= u.bestia ? 0.05 : 0.07; if (c.batalla) sumar(c.batalla.caidos, u.tipo); }
+    if (u.bando === 'rey') { moral -= u.bestia ? 0.05 : 0.07; if (c.batalla) { sumar(c.batalla.caidos, u.tipo); if (u.por) sumar(c.batalla.culpables ??= {}, u.por); } }
     else if (u.bando === 'horda' && !u.fuera) { moral += 0.03; if (c.batalla) { sumar(c.batalla.vencidos, u.tipo); if (u.horda) c.batalla.horda = true; } }
     else if (u.horda && u.fuera && c.batalla) c.batalla.huidos = true;
   }
