@@ -35,7 +35,7 @@ export function edificioDe(id: Diagnostico['id'], e: Economia): number | 'castil
   return b?.id ?? 'castillo';
 }
 /** Edificio al que lleva cada objetivo de la guía cuando ya está levantado; 'rey' = donde esté el Rey. */
-export const LUGAR_OBJETIVO: Record<string, TipoEd | 'castillo' | 'rey'> = { casa: 'casa', granja: 'granja', aserradero: 'aserradero', cuartel: 'cuartel', soldados: 'cuartel', ofrenda: 'castillo', horda: 'castillo', bestia: 'rey', rey3: 'rey', era2: 'plaza', investigar: 'biblioteca', cria: 'incubadora', navegar: 'puerto', reliquia: 'rey', boda: 'castillo', castillo5: 'castillo', era3: 'biblioteca', mazmorra: 'rey', clan1: 'rey', era4: 'biblioteca', maravilla: 'fosil', llama: 'rey', era5: 'biblioteca', corona: 'castillo', rey_saurio: 'castillo' };
+export const LUGAR_OBJETIVO: Record<string, TipoEd | 'castillo' | 'rey'> = { casa: 'casa', granja: 'granja', aserradero: 'aserradero', cuartel: 'cuartel', soldados: 'cuartel', ofrenda: 'castillo', horda: 'castillo', bestia: 'rey', rey3: 'rey', era2: 'plaza', investigar: 'biblioteca', cria: 'incubadora', navegar: 'puerto', reliquia: 'rey', boda: 'castillo', castillo5: 'castillo', era3: 'biblioteca', mazmorra: 'rey', clan1: 'rey', era4: 'biblioteca', maravilla: 'fosil', mascara: 'castillo', llama: 'rey', era5: 'biblioteca', corona: 'castillo', rey_saurio: 'castillo' };
 /** I063: los edificios que tienen un problema ahora mismo, de lo peor a lo menor, para ir pasando de uno a otro. */
 export interface Problema { id: number; que: string }
 export function conProblema(e: Economia, sinCalle: (b: E.Edificio) => boolean, sinArboles: (b: E.Edificio) => boolean = () => false): Problema[] {

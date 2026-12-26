@@ -119,22 +119,30 @@ describe('modos historia', () => {
     H.asaltoPerdido(s); expect(H.asaltoPendiente(s)).toBeNull(); // recarga: se vuelve a lanzar tras un aviso corto
     H.tick(s, c, 20); expect(H.asaltoPendiente(s)).not.toBeNull(); H.asaltoLanzado(s); H.asaltoAcabado(s, false, c); expect(s.prog.tormenta!.cap).toBe(5);
   });
-  it('H018: el asalto espera a que el Rey vuelva a casa, y mientras tanto nada reinicia la historia', () => {
+  it('H018: el asalto llega por reloj, con aviso, y perderlo repite solo ese capítulo (en todas las historias)', () => {
     let vistos = 0; for (const id of H.IDS) H.HISTORIAS[id].caps.forEach((cap, k) => {
-      if (cap.obj.t !== 'asalto') return;
-      const s = H.nuevasHistorias(); descubrir(s); const lejos = { ...todo(), reyEnCasa: false }, casa = { ...todo(), reyEnCasa: true }; expect(H.empezar(s, id, casa)).toBeNull(); vistos++;
-      const p = s.prog[id]!; p.cap = k; H.tick(s, lejos, 1000); H.tick(s, lejos, 1000);
-      expect(H.asaltoPendiente(s, false)).toBeNull(); expect(H.progreso(cap.obj, p, 'x', lejos).texto).toContain('vuelve a tu ciudad con el ejército');
-      expect(H.golpe(s, 'Han saqueado tu ciudad', lejos).avisos).toHaveLength(0); expect(s.prog[id]!.cap).toBe(k);
-      const r = H.tick(s, casa, 1); expect(r.avisos.some((a) => a.texto.includes('ha vuelto a casa'))).toBe(true); expect(H.asaltoPendiente(s)).toBeNull();
-      H.tick(s, casa, H.AVISO_ASALTO); expect(H.asaltoPendiente(s)).not.toBeNull(); expect(H.asaltoPendiente(s, false)).toBeNull();
+      if (cap.obj.t !== 'asalto') return; vistos++;
+      const s = H.nuevasHistorias(); descubrir(s); const c = todo(); expect(H.empezar(s, id, c)).toBeNull();
+      const p = s.prog[id]!; p.cap = k; H.tick(s, c, H.AVISO_ASALTO - 61); expect(H.progreso(cap.obj, p, 'x', c).texto).toContain('1:01');
+      expect(H.tick(s, c, 1).avisos.some((a) => a.texto.includes('en un minuto') && a.texto.includes('torres'))).toBe(true); expect(H.asaltoPendiente(s)).toBeNull();
+      expect(H.golpe(s, 'Han saqueado tu ciudad', c).avisos).toHaveLength(0); // una horda normal durante la cuenta no cuenta
+      H.tick(s, c, 60); expect(H.asaltoPendiente(s)).not.toBeNull(); H.asaltoLanzado(s); p.ola = cap.obj.oleadas - 1; H.asaltoLanzado(s);
+      H.golpe(s, 'Han saqueado tu ciudad', c); const pe = H.asaltoAcabado(s, true, c).perdida!; expect(pe.sigue).toContain(`Repites el capítulo ${k + 1}`);
+      expect(s.activa).toBe(id); expect(s.prog[id]!.cap).toBe(k); expect(s.prog[id]!.ola).toBe(0); expect(H.reinicios(s.prog[id]!)).toBe(0); expect(H.asaltoPendiente(s)).toBeNull();
     });
     expect(vistos).toBeGreaterThan(12);
   });
-  it('H018: una partida guardada a mitad de cuenta, con el Rey lejos, deja al menos el margen al volver', () => {
-    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'tormenta', todo()); s.prog.tormenta!.cap = 4; s.prog.tormenta!.t = 200;
-    const g = H.normalizarHistorias(JSON.parse(JSON.stringify(s))), lejos = { ...todo(), reyEnCasa: false }, casa = todo();
-    H.tick(g, lejos, 1); H.tick(g, casa, H.MARGEN_VUELTA - 1); expect(H.asaltoPendiente(g)).toBeNull(); H.tick(g, casa, 1); expect(H.asaltoPendiente(g)).not.toBeNull();
+  it('H018: tras un capítulo lejano, el asalto espera mientras hay tregua y luego avisa la cuenta entera', () => {
+    const con = H.IDS.filter((id) => H.HISTORIAS[id].caps.some((c, k) => k > 0 && c.obj.t === 'asalto' && H.lejos(H.HISTORIAS[id].caps[k - 1].obj))); for (const id of ['laton', 'ceniza', 'brea', 'eter', 'corona'] as const) expect(con).toContain(id);
+    for (const id of con) {
+      const s = H.nuevasHistorias(); descubrir(s); const c = todo(), T = { ...c, tregua: true }; expect(H.empezar(s, id, c)).toBeNull(); const p = s.prog[id]!, caps = H.HISTORIAS[id].caps;
+      p.cap = caps.findIndex((q, k) => k > 0 && q.obj.t === 'asalto' && H.lejos(caps[k - 1].obj)); H.tick(s, T, 5000); expect(p.t).toBe(0); expect(H.asaltoPendiente(s)).toBeNull(); expect(H.progreso(caps[p.cap].obj, p, id, T).texto).toContain('tregua');
+      expect(H.tick(s, c, 1).avisos[0].texto).toContain('2:30'); H.tick(s, T, H.AVISO_ASALTO); expect(H.asaltoPendiente(s)).not.toBeNull(); // empezada la cuenta, volver a irse no la para
+    }
+  });
+  it('H018: una partida guardada a mitad de cuenta carga y sigue; una de antes de la tregua, con el aviso entero', () => {
+    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'tormenta', todo()); s.prog.tormenta!.cap = 4; s.prog.tormenta!.t = 34; expect(H.normalizarHistorias(JSON.parse(JSON.stringify(s))).prog.tormenta!.t).toBe(0); s.tregua = H.normalizarHistorias({}).tregua;
+    const g = H.normalizarHistorias(JSON.parse(JSON.stringify(s))); H.tick(g, todo(), H.AVISO_ASALTO - 35); expect(H.asaltoPendiente(g)).toBeNull(); H.tick(g, todo(), 1); expect(H.asaltoPendiente(g)).not.toBeNull();
   });
   it('E106 y E107: guardar a mitad de un asalto lo conserva (rechazarlo cuenta) y no repite la carta leída', () => {
     const s = H.nuevasHistorias(); descubrir(s); const c = todo(); H.empezar(s, 'tormenta', c);
@@ -148,12 +156,12 @@ describe('modos historia', () => {
     p.fin = true; p.final = 'aa'; const vuelve = () => H.finalPorVer(H.normalizarHistorias(JSON.parse(JSON.stringify(s))));
     expect(vuelve()).toBeNull(); p.porVer = true; expect(vuelve()).toEqual({ id: 'tormenta', fin: 'aa' });
   });
-  it('perder una batalla o un asalto reinicia la historia desde el capítulo 1', () => {
+  it('perder una batalla reinicia la historia desde el capítulo 1', () => {
     const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'laton', todo());
-    const k = H.HISTORIAS.laton.caps.findIndex((x) => x.obj.t === 'batalla' || x.obj.t === 'asalto');
+    const k = H.HISTORIAS.laton.caps.findIndex((x) => x.obj.t === 'batalla');
     s.prog.laton!.cap = k; s.prog.laton!.ola = 1;
     const r = H.golpe(s, 'Han saqueado tu ciudad', todo());
-    expect(r.avisos[0].tipo).toBe('mal'); expect(s.prog.laton!.cap).toBe(0); expect(s.prog.laton!.ola).toBe(0);
+    expect(r.avisos[0].tipo).toBe('mal'); expect(r.perdida!.titulo).toBe('Has perdido la historia'); expect(r.perdida!.texto).toContain(`capítulo ${k + 1}`); expect(s.prog.laton!.cap).toBe(0); expect(s.prog.laton!.ola).toBe(0);
     expect(H.reinicios(s.prog.laton!)).toBe(1); expect(s.activa).toBe('laton'); expect(s.prog.laton!.fin).toBe(false);
   });
   it('perder fuera de un capítulo de combate no reinicia nada', () => {

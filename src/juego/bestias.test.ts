@@ -301,4 +301,8 @@ describe('lista de especies por terreno', () => {
   it('recordarla no cambia nada: sale lo mismo que mirando todas las fichas', () => {
     for (let t = 0; t < 90; t++) { const l = B.ESPECIES.filter((e) => !B.DEFE[e].sinNido && B.DEFE[e].terreno.includes(t)); expect(B.especiesDe(t)).toEqual(l); expect(B.pesoTerreno(t)).toBe(l.reduce((a, e) => a + B.DEFE[e].peso, 0)); expect(B.especiesDe(t)).toEqual(l); }
   });
+  it('H023: la Llama se consigue en 2 o 3 intentos, y cada fallo ayuda', () => {
+    let fallar = 1, media = 0; for (let n = 0; n < 10; n++) { const p = B.probCaptura('llama_llamas', 2, 0, n); media += fallar; fallar *= 1 - p; if (n === 0) expect(p).toBeLessThan(0.4); }
+    expect(media).toBeGreaterThan(1.9); expect(media).toBeLessThan(2.6); expect(B.probCaptura('llama_llamas', 2, 0, 9)).toBe(0.97);
+  });
 });

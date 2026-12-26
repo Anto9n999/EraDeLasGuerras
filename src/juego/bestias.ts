@@ -168,7 +168,7 @@ export const DEFE: Record<Especie, DefEsp> = {
   // v0.99.44: solo vive salvaje en las Tierras Reinadas (donde no se puede fundar) y hace falta para la Era del Éter.
   // v0.99.64: muy difícil de encontrar: SIN NIDOS, siempre legendaria y solo en un claro concreto (guaridaLlama)
   llama_llamas: {
-    nombre: 'Llama de llamas', plural: 'llamas de llamas', bioma: `solo en ${'el Claro de las Llamas Rosas'}, un claro de cristales escondido en el corazón de las Tierras Reinadas (sin nidos; siempre legendaria)`, terreno: [T.BOSQUE_ARCANO, T.CRISTALES], sinNido: true, captura: 0.16, manada: 0, peso: 0.5, guardianes: 2, familia: 'mitico', voz: 'llama',
+    nombre: 'Llama de llamas', plural: 'llamas de llamas', bioma: `solo en ${'el Claro de las Llamas Rosas'}, un claro de cristales escondido en el corazón de las Tierras Reinadas (sin nidos; siempre legendaria)`, terreno: [T.BOSQUE_ARCANO, T.CRISTALES], sinNido: true, captura: 0.5, manada: 0, peso: 0.5, guardianes: 2, familia: 'mitico', voz: 'llama',
     montura: { vel: 1.7, vida: 70, ataque: 9, sinFreno: [T.MONTANA, T.COLINA, T.TUNDRA, T.BOSQUE_ARCANO, T.CRISTALES], desc: 'Arde con fuego de éter rosa, azul y morado sin quemarse. Sube montañas como si nada.' },
     tropa: 'Escupe fuego de éter: quema a los que tiene delante.',
   },
@@ -193,8 +193,8 @@ export const NOMBRE_GUARIDA = 'el Claro de las Llamas Rosas';
 /** Radio (casillas) del claro donde puede aparecer. */
 export const RADIO_GUARIDA = 22;
 /** Cada cuánto se intenta que aparezca (s) y con qué probabilidad: tienes que quedarte por allí un rato. */
-export const INTENTO_LLAMA = 75;
-export const PROB_LLAMA = 0.3;
+export const INTENTO_LLAMA = 45;
+export const PROB_LLAMA = 0.5; // v0.99.495 (H023): sale al minuto y medio de media (antes, más de cuatro)
 const SEMILLA_GUARIDA = { x: 32768 + 14000, y: 13500 };
 let guaridaCache: { x: number; y: number } | null | undefined;
 /** por dónde va la búsqueda (vuelta r, paso k): se hace a ratos para no parar el juego */
@@ -217,7 +217,7 @@ export function guaridaLlama(tipoEn: (x: number, y: number) => number, ms = Infi
   return (guaridaCache = null);
 }
 /** Dónde se marca en el mapa: cerca, pero no en el sitio exacto (hay que buscarlo por allí). */
-export const marcaGuarida = (g: { x: number; y: number }) => ({ x: Math.round(g.x / 240) * 240, y: Math.round(g.y / 240) * 240 });
+export const marcaGuarida = (g: { x: number; y: number }) => ({ x: Math.round(g.x / 80) * 80, y: Math.round(g.y / 80) * 80 }); // H023: esperando en la marca, sale
 /** Para las pruebas: empezar la búsqueda de cero. */
 export function olvidarGuarida() { guaridaCache = undefined; guaridaR = guaridaK = 0; }
 /** Peso total de un terreno: con poco peso (solo dragones, por ejemplo) hay muy pocos nidos. */
@@ -326,7 +326,9 @@ export function multFamilia(eco: Economia, especie: Especie) {
 /** Bono de la Casa del domador (0 sin ella): suma a la probabilidad de captura y acelera el crecimiento de las crías. */
 export const bonoDomador = (eco: Economia) => (tieneEd(eco, 'domador') ? valorEra('domador', eraDe(eco)) : 0);
 /** Probabilidad final de capturar una bestia debilitada. */
-export const probCaptura = (especie: Especie, rareza: number, bono = 0) => Math.min(0.97, DEFE[especie].captura * [1, 0.85, 0.7][rareza] + bono);
+/** v0.99.495 (H023): cada vez que se suelta una de esa especie, la siguiente captura es más fácil (hasta conseguirla) */
+export const POR_FALLO = 0.15;
+export const probCaptura = (especie: Especie, rareza: number, bono = 0, fallos = 0) => Math.min(0.97, DEFE[especie].captura * [1, 0.85, 0.7][rareza] + bono + fallos * POR_FALLO);
 
 // ---------------- v0.56: entrenamiento de bestias ----------------
 /** Segundos de adiestramiento por rango (con 1 domador de base; más domadores, antes). */

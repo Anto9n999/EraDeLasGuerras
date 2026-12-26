@@ -44,5 +44,7 @@ describe('la guía llega hasta el final (v0.99.494, H502)', () => {
     const g = G.cargarGuia({ paso: 16, oculta: false }); expect(G.terminada(g)).toBe(false);
     G.comprobar(g, ctx({ ciudad: { ...ciudad, nivel: 7 }, reliquias: 2, respaldo: true, crias: 1, navegado: true })); expect(G.PASOS[g.paso].id).toBe('era3');
     expect(G.cargarGuia({ ...g, paso: 20 }).paso).toBe(20);
+    const i = G.PASOS.findIndex((p) => p.id === 'mascara'); expect(G.PASOS[i + 1].id).toBe('llama'); // H023: las de la versión 2 siguen en el mismo objetivo (la Llama pasa antes por la Máscara)
+    expect([i - 1, i, i + 1].map((paso) => G.PASOS[G.cargarGuia({ paso, oculta: false, v: 2 }).paso].id)).toEqual(['era4', 'mascara', 'maravilla']);
   });
 });
