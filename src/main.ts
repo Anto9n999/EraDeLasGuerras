@@ -18338,6 +18338,7 @@ function dibujarErrante(z: MZ.Mazmorra) {
 /** v0.99.496 (H508): lo que guardaba el guardián: se elige una cosa. Queda guardado hasta que se elige (al volver a entrar, sale otra vez). */
 function cartaPremio() {
   const p = estado.mazmorras.premios?.[0]; if (!p || document.getElementById('carta-premio')) return;
+  if (peleaCofre() || document.getElementById('carta-vuelta')) { setTimeout(cartaPremio, 1500); return; } // ni en plena pelea ni encima de la tarjeta de vuelta
   const uno = (i: number, img: string, nom: string, txt: string) => `<button class="arma-inv" data-premio="${i}" data-test="premio-${i}">${img}<b>${esc(nom)}</b><small>${esc(txt)}</small></button>`;
   const pz = (id: string, i: number) => { const d = AX.defPieza(id)!; return uno(i, icoArsenal(id), d.nombre, `${id in AX.ARMAS ? 'Arma' : 'Armadura'} para toda la tropa. ${d.desc}`); };
   const d = document.createElement('div'); d.id = 'carta-premio'; d.className = 'dlg'; d.dataset.test = 'carta-premio';
@@ -18359,7 +18360,7 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
   mz.cofres += res.cofres;
   if (res.jefe && !res.muerto) {
     const extra = MZ.oroJefe(nivel); estado.eco.rec.oro += extra;
-    const premio = MZ.premioDe(mz, [...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], AX.arsenal(estado.eco).forjadas, z.semilla + MZ.veces(mz, z.clave), nivel, z.tema);
+    const premio = MZ.premioDe(mz, MZ.apetecen([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], [...AX.arsenal(estado.eco).forjadas, ...(mz.premios ?? []).flatMap((p) => p.piezas)], (p) => AX.defPieza(p)!.era, E.eraDe(estado.eco)), AX.arsenal(estado.eco).forjadas, z.semilla + MZ.veces(mz, z.clave), nivel, z.tema, E.tasas(estado.eco, estado.ciudad!).oro);
     if (premio) { (mz.premios ??= []).push(premio); setTimeout(cartaPremio, 900); } // v0.99.496 (H508)
     const primeraSellada = LL.sellada(z) && MZ.veces(mz, z.clave) === 0; // v0.99.357
     MZ.vencerJefe(mz, z.clave);
