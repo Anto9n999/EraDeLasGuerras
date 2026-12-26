@@ -5,7 +5,14 @@ export interface Familias { gente: Persona[]; sig: number; t: number; hist: stri
 export const nuevasFamilias = (): Familias => ({ gente: [], sig: 1, t: 0, hist: [], bodasReales: 0 });
 /** El Rey y su familia: no se les puede esclavizar, amenazar ni sobornar. */
 const deLaCasa = (p: Persona) => !!(p.realeza || p.esRey || p.fueRey);
-export const normalizarFam = (x?: Partial<Familias>): Familias => ({ ...nuevasFamilias(), ...(x ?? {}), gente: (x?.gente ?? []).map((p) => ({ ...p, oficio: oficioPara(p.oficio, p.sexo), ...(p.trato && deLaCasa(p) ? { trato: undefined } : {}) })), hist: x?.hist ?? [] });
+/** v0.99.502 (H079): esposa del Rey (del que reina o de uno anterior): sigue en el harén, así que ni se casa con un vecino ni muere de vieja */
+export const esposaDelRey = (p: Persona) => !!p.realeza && p.sexo === 'f' && !p.padres && p.hijo === undefined && p.oficio === 'Reina';
+/** H079: deshace las bodas de esposas del Rey con vecinos que hicieron las partidas anteriores */
+function descasar(f: Familias): Familias {
+  for (const p of f.gente) { if (!p.vivo || !esposaDelRey(p)) continue; const pa = porId(f, p.pareja); if (!pa || pa.esRey || pa.fueRey) continue; p.pareja = undefined; if (pa.pareja === p.id) pa.pareja = undefined; }
+  return f;
+}
+export const normalizarFam = (x?: Partial<Familias>): Familias => descasar({ ...nuevasFamilias(), ...(x ?? {}), gente: (x?.gente ?? []).map((p) => ({ ...p, oficio: oficioPara(p.oficio, p.sexo), ...(p.trato && deLaCasa(p) ? { trato: undefined } : {}) })), hist: x?.hist ?? [] });
 export const AÑO_S = 120;
 const M = ['Aldo', 'Berto', 'Cael', 'Dorian', 'Edric', 'Fenn', 'Garrick', 'Hugo', 'Ivo', 'Joren', 'Kael', 'Loren', 'Marek', 'Nilo', 'Orin', 'Pedro'];
 const F = ['Alda', 'Brisa', 'Clara', 'Dara', 'Elena', 'Faye', 'Gala', 'Hilda', 'Iris', 'Jade', 'Kira', 'Lena', 'Mara', 'Nora', 'Olia', 'Perla'];
@@ -40,7 +47,7 @@ export function tick(f: Familias, dt: number, pob: number, felicidad: number, ca
     for (const p of vivos(f)) {
       // v0.99.239: el Rey del jugador solo muere en combate · v0.99.438: su esposa tampoco muere de vieja (el juego la da por viva) y ninguno envejece más allá de los 60:
       // a las 3 horas la Reina «moría» cada 2 minutos y volvía a entrar en el árbol, con luto cada vez
-      if (p.esRey || porId(f, p.pareja)?.esRey) { p.edad = p.edad < 60 ? p.edad + 1 : 60; continue; }
+      if (p.esRey || porId(f, p.pareja)?.esRey || esposaDelRey(p)) { p.edad = p.edad < 60 ? p.edad + 1 : 60; continue; }
       if (p.hijo !== undefined) { if (p.edad >= 18) p.edad = Math.max(p.edad, Math.min(EDAD_HIJO, p.edad + 1)); continue; } // los hijos del Rey no mueren por azar: heredan (los bebés crecen en sincronizarHijos)
       p.edad++;
       if (p.fama > 0 || p.edad > 25) p.fama = Math.min(100, p.fama + (azar() < 0.15 ? 1 : 0));
@@ -52,7 +59,7 @@ export function tick(f: Familias, dt: number, pob: number, felicidad: number, ca
     }
     const v = vivos(f);
     // bodas
-    const sm = v.filter((p) => !p.pareja && p.edad >= 18 && p.sexo === 'm' && !p.esRey && p.hijo === undefined), sf = v.filter((p) => !p.pareja && p.edad >= 18 && p.sexo === 'f' && p.hijo === undefined);
+    const sm = v.filter((p) => !p.pareja && p.edad >= 18 && p.sexo === 'm' && !p.esRey && p.hijo === undefined), sf = v.filter((p) => !p.pareja && p.edad >= 18 && p.sexo === 'f' && p.hijo === undefined && !esposaDelRey(p));
     if (sm.length && sf.length && azar() < 0.5) {
       const a = pick(sm, azar), b = pick(sf, azar); a.pareja = b.id; b.pareja = a.id;
       const t = `💍 Boda: ${a.nombre} ${a.familia} ${/^H?[IÍ]/i.test(b.nombre) ? 'e' : 'y'} ${b.nombre} ${b.familia}.`; apunta(f, t); r.avisos.push(t); r.animo += 1;

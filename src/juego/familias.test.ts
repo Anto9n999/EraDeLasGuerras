@@ -87,3 +87,15 @@ describe('v0.99.483 los hijos del Rey en el árbol son los de verdad', () => {
     F.sincronizarHijos(f, [h[1]]); expect(f.gente.filter((p) => p.hijo !== undefined)).toHaveLength(2); expect(F.arbolReal(f).gen).toBe(2);
   });
 });
+describe('v0.99.502 (H079): las esposas del Rey no se casan con vecinos', () => {
+  const p = (id: number, sexo: 'm' | 'f', x: Partial<F.Persona> = {}): F.Persona => ({ id, nombre: 'P' + id, familia: 'X', sexo, edad: 30, oficio: 'herrero', vivo: true, fama: 0, ...x });
+  it('la viuda del Rey queda fuera del sorteo y no muere de vieja', () => {
+    const f = F.nuevasFamilias(); f.gente = [p(1, 'm', { esRey: true, realeza: true, oficio: 'Rey' }), p(2, 'f', { realeza: true, oficio: 'Reina', edad: 59 }), ...[3, 4, 5].map((i) => p(i, 'm'))]; f.sig = 6; f.gente[0].pareja = 2; f.gente[1].pareja = 1;
+    F.reyMuere(f, 'Nuevo', () => 0.4); const av = anos(f, 40, 40, true, () => 0.4); const reina = F.porId(f, 2)!;
+    expect(reina.vivo).toBe(true); expect(reina.pareja).toBeUndefined(); expect(av.some((t) => /Boda/.test(t))).toBe(false);
+  });
+  it('al cargar se deshacen las bodas que ya se habían hecho, y no la del Rey', () => {
+    const f = F.normalizarFam({ gente: [p(1, 'm', { esRey: true, realeza: true, oficio: 'Rey', pareja: 2 }), p(2, 'f', { realeza: true, oficio: 'Reina', pareja: 1 }), p(3, 'f', { realeza: true, oficio: 'Reina', pareja: 4 }), p(4, 'm', { pareja: 3 }), p(5, 'm', { pareja: 6 }), p(6, 'f', { pareja: 5 })] });
+    expect(f.gente.map((q) => q.pareja)).toEqual([2, 1, undefined, undefined, 6, 5]);
+  });
+});
