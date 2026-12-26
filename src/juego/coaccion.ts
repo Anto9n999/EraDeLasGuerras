@@ -1,3 +1,4 @@
+import { teFaltan } from './faltaGente';
 /** v0.99.93: MANO DURA (lógica pura): esclavizar, amenazar o sobornar a los vecinos. Da producción a cambio de descontento,
  *  rabia y rebeliones; la policía y la vigilancia las contienen. Funciona sobre un grupo de vecinos y sobre vecinos famosos concretos. */
 export interface Coaccion { esclavos: number; amenazaFin: number; amenazados: number; sobornoFin: number; rebeliones: number; liberados: number }
@@ -9,7 +10,7 @@ const GRUPO = 5, MIN = 60_000;
 export const maxEsclavos = (c: Ent) => Math.floor(c.poblacion * 0.4);
 export const totalEsclavos = (k: Coaccion, c: Ent) => k.esclavos + 5 * c.famososEsclavos;
 export function esclavizar(k: Coaccion, c: Ent): { ok: boolean; aviso: string } {
-  if (k.esclavos + GRUPO > maxEsclavos(c)) return { ok: false, aviso: 'No hay tantos vecinos que esclavizar (máx. el 40 % de la población).' };
+  if (k.esclavos + GRUPO > maxEsclavos(c)) return { ok: false, aviso: `No hay tantos vecinos que esclavizar: como mucho, el 40 % de la población (${teFaltan((k.esclavos + GRUPO) / 0.4, c.poblacion) || 'te falta 1'}).` };
   k.esclavos += GRUPO;
   return { ok: true, aviso: `⛓ Esclavizas a ${GRUPO} vecinos: producen más, pero la ciudad lo recordará. Habrá descontento y, si no hay policía, rebeliones.` };
 }

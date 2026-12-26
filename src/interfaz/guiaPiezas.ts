@@ -4,7 +4,7 @@ import type { TipoEd } from '../juego/economia';
 /** Lo que la guía necesita de la partida (lo da main.ts). */
 export interface CtxGuia {
   /** rato de la línea del tiempo en que va la partida (-1 si no hay ciudad) */ tramo: number;
-  era: number; sabe: (id: string) => boolean; menu: (id: string) => boolean; activo: (id: string) => boolean;
+  /** habitantes de la partida, para decir cuántos faltan */ pob?: number; era: number; sabe: (id: string) => boolean; menu: (id: string) => boolean; activo: (id: string) => boolean;
   icono: (nombre: string) => string;
 }
 export interface SeccionGuia { id: string; nombre: string; html: (c: CtxGuia) => string; /** al terminar de pintarla (por ejemplo, para bajar hasta «estás aquí») */ alAbrir?: (caja: HTMLElement) => void }

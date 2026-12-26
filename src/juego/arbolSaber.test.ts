@@ -88,8 +88,8 @@ describe('Árbol del Saber', () => {
   it('los edificios se pagan con fama de ciudad y las tropas con la de ejército', () => { expect(AS.NODO_S['ed:puerto'].pool).toBe('ciudad'); expect(AS.NODO_S['tr:arquero'].pool).toBe('ejercito'); expect(AS.NODO_S['tec:formacion'].pool).toBe('ejercito'); });
   it('al empezar se puede aprender algo ya (una pieza del Rey con los puntos iniciales)', () => { const s = AS.nuevo(), c = { era: 1 }; const n = AS.NODOS_S.find((x) => x.tipo !== 'ed' && AS.motivoNo(s, x.id, c) === null); expect(n).toBeTruthy(); expect(AS.aprender(s, n!.id, c)).toBe(true); });
   it('los edificios no aprendidos no se pueden construir', () => {
-    const e = { edificios: [], rec: {}, saber: AS.nuevo() } as unknown as Economia;
-    expect(motivoNoEdificio(e, 'aserradero')).toMatch(/Árbol del Saber/);
+    const e = { edificios: [], rec: {}, poblacion: 0, saber: AS.nuevo() } as unknown as Economia;
+    expect(motivoNoEdificio(e, 'aserradero')).toMatch(/habitantes \(te faltan \d+\)/);
     expect(motivoNoEdificio({ ...e, saber: undefined } as Economia, 'aserradero')).toBeNull();
     expect(DEF.casa).toBeTruthy();
   });

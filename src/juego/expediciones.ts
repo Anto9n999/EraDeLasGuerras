@@ -4,6 +4,7 @@
  *  Mientras pican pueden sufrir emboscadas: cuanto más raro el mineral y más lejos, más peligro. Si la escolta
  *  es fuerte, las rechaza; si no, hay bajas y se pierde carga. Sin escolta, los mineros huyen a casa.
  *  Sin DOM: main.ts la dibuja, saca a las tropas del ejército y las devuelve al volver. */
+import { conFalta, teFaltan } from './faltaGente';
 import type { Recurso } from './economia';
 
 export type Fase = 'ida' | 'mina' | 'vuelta';
@@ -58,8 +59,8 @@ export function motivoNo(activas: number, tropas: number, mineros: number, pobla
   if (activas >= MAX_EXPEDICIONES) return `Como mucho ${MAX_EXPEDICIONES} expediciones a la vez.`;
   if (quedan <= 0) return 'Ese yacimiento está agotado.';
   if (tropas < MIN_TROPAS) return `Hace falta al menos ${MIN_TROPAS} soldado de escolta (entrénalos en el cuartel).`;
-  if (mineros < MIN_MINEROS) return `Hacen falta al menos ${MIN_MINEROS} mineros.`;
-  if (mineros > poblacion - 2) return 'No te quedan tantos ciudadanos para mandar.';
+  if (mineros < MIN_MINEROS) return `Hacen falta al menos ${conFalta(MIN_MINEROS, mineros, 'mineros')}.`;
+  if (mineros > poblacion - 2) return `Tienen que quedar 2 vecinos en casa: ${teFaltan(mineros + 2, poblacion)} para mandar ${mineros} mineros.`;
   return null;
 }
 

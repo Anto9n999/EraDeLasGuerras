@@ -287,6 +287,7 @@ import * as MN from './juego/minas';
 import * as MI from './juego/minerales';
 import * as CU from './juego/cuevas';
 import * as DB from './juego/desbloqueos';
+import * as FG from './juego/faltaGente';
 import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
 import { ESCALA_CUEVA, fotogramasCriatura } from './render/criaturasCuevaHD';
@@ -5014,7 +5015,7 @@ function bestiarioHtml() {
   const n = estado.noche, dia = diaReino(), pob = Math.floor(estado.eco.poblacion), nivel = NC.nivelNoche(pob);
   return `<div class="dato">🌙 Día <b>${dia}</b> de tu reino · <b>${pob}</b> habitantes (cuantos más, más monstruos y más distintos) · 🧪 elixir: <b>${n.elixir}</b> dosis${NC.ORDEN_POCIMAS.filter((p) => n.pocimas[p]).map((p) => ` · ${esc(NC.POCIMAS[p].nombre)}: <b>${n.pocimas[p]}</b>`).join('')} · 🎭 cambiapieles cazados: ${n.cazados} · vecinos perdidos: ${n.victimas}</div><div class="arb-hab">${NC.ORDEN_NOC.map((t) => {
     const d = NC.NOCTURNOS[t], visto = n.vistos.includes(t);
-    return `<div class="arb-hrama"><div class="rama-t">${visto ? d.icono + ' ' + d.nombre : '❓ ???'}</div><small>Aparece con ${NC.pobDe(t)} habitantes${nivel >= d.dia ? ' · <b>ya ronda</b>' : ''}</small>${visto ? `<p>${d.desc}</p><p class="arb-abre">Contra: ${d.contra}</p>` : '<p>Aún no lo has visto. Llegará cuando el pueblo crezca.</p>'}</div>`;
+    return `<div class="arb-hrama"><div class="rama-t">${visto ? d.icono + ' ' + d.nombre : '❓ ???'}</div><small>Aparece con ${FG.conFalta(NC.pobDe(t), pob)}${nivel >= d.dia ? ' · <b>ya ronda</b>' : ''}</small>${visto ? `<p>${d.desc}</p><p class="arb-abre">Contra: ${d.contra}</p>` : '<p>Aún no lo has visto. Llegará cuando el pueblo crezca.</p>'}</div>`;
   }).join('')}</div>${bestiarioReinosHtml()}${islasHtml()}`;
 }
 // ---------------- v0.99.10: ÁRBOLES (tecnologías + habilidades del Rey) ----------------
@@ -7937,7 +7938,7 @@ const ahoraNuevo = (p: string) => (nuevoHasta[p] ?? 0) > RLJ.ahora();
 function bloqueada(p: DB.IdPieza): boolean {
   if (estado.desbloqueado[p]) return false;
   if (DB.PIEZAS[p].ok(progresoUI())) { estado.desbloqueado[p] = 1; actualizarBotones(); return false; } // v0.99.482: si ya cumple lo que pide y solo esperaba su turno de anuncio, se abre al tocarlo
-  avisar(`Aún cerrado. ${DB.PIEZAS[p].nombre}: ${DB.PIEZAS[p].falta}.`, 'mal'); A.sonar('ui-error', 1, 250); // v0.99.350: se nota que está cerrado
+  avisar(`Aún cerrado. ${DB.PIEZAS[p].nombre}: ${DB.textoFalta(DB.PIEZAS[p], estado.eco.poblacion)}.`, 'mal'); A.sonar('ui-error', 1, 250); // v0.99.350: se nota que está cerrado
   return true;
 }
 let desbT = 0, migrarDesb = false, ultPieza = 0;
@@ -8271,7 +8272,7 @@ function verAyuda() {
   for (const b of document.querySelectorAll<HTMLElement>('#dlg-ayuda [data-ay]')) b.classList.toggle('on', b.dataset.ay === ayudaTab);
   $('ay-guia').hidden = ayudaTab !== 'guia'; $('ay-controles').hidden = ayudaTab !== 'controles'; if (ayudaTab !== 'guia') return;
   const eco = estado.eco;
-  GJ.pintarGuia($('ay-guia'), { tramo: tramoActual(!!estado.ciudad, eco.saber?.hitos ?? 0), era: polarAbierta() ? 6 : E.eraDe(eco), sabe: (id) => E.sabe(eco, id), menu: (id) => !!estado.desbloqueado[id as DB.IdPieza], activo: (id) => RTM.activa(eco, id as RTM.IdRitmo), icono: iconoUI }, fotoGuia);
+  GJ.pintarGuia($('ay-guia'), { pob: estado.ciudad ? eco.poblacion : undefined, tramo: tramoActual(!!estado.ciudad, eco.saber?.hitos ?? 0), era: polarAbierta() ? 6 : E.eraDe(eco), sabe: (id) => E.sabe(eco, id), menu: (id) => !!estado.desbloqueado[id as DB.IdPieza], activo: (id) => RTM.activa(eco, id as RTM.IdRitmo), icono: iconoUI }, fotoGuia);
 }
 $('dlg-ayuda').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ay]'); if (b) { ayudaTab = b.dataset.ay!; verAyuda(); } });
 $('ay-guia').addEventListener('cambio', () => verAyuda());
@@ -9506,7 +9507,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'contratar': { // solo oro: no gasta vecinos, comida ni madera
       const t = el.dataset.u as TipoU, p = C.precioContrato(t, soldadosRey()); if (eco.rec.oro < p) { avisar('No tienes oro suficiente.', 'mal'); break; }
       eco.rec.oro -= p; C.entrenar(estado.mil, t); A.sonar('entrenar'); avisar(`${C.DEFU[t].nombre} contratado por ${p} de oro.`, 'bien'); guardar(); break; }
-    case 'colonos': { if (b) { const n = el.dataset.n === 'justos' ? COL.colonosJustos(eco.colonias![b.id], E.puestosColonia(eco, b.id), E.plazasColonia(eco, b.id)) : +el.dataset.n!; const q = E.moverColonos(eco, b.id, n); if (!q && n > 0) avisar('No caben más colonos (construye casas en la colonia) o no te quedan ciudadanos.'); } break; } // v0.78
+    case 'colonos': { if (b) { const n = el.dataset.n === 'justos' ? COL.colonosJustos(eco.colonias![b.id], E.puestosColonia(eco, b.id), E.plazasColonia(eco, b.id)) : +el.dataset.n!; const q = E.moverColonos(eco, b.id, n); if (!q && n > 0) avisar(E.plazasColonia(eco, b.id) > eco.colonias![b.id].colonos ? `No tienes adultos para mandar: en tu ciudad tiene que quedar 1 (${FG.teFaltan(2, HOG.adultos(eco)) || 'te falta 1'}).` : 'No caben más colonos: construye casas en la colonia.'); } break; } // v0.78
     case 'exp-s': { expSold = Math.max(EX.MIN_TROPAS, Math.min(30, expSold + +el.dataset.d!)); firmaPanel = ''; break; } // v0.80
     case 'exp-m': { expMin = Math.max(EX.MIN_MINEROS, Math.min(EX.MAX_MINEROS, expMin + +el.dataset.d!)); firmaPanel = ''; break; }
     case 'expedicion': { lanzarExpedicion(el.dataset.clave!); break; }
@@ -9637,7 +9638,7 @@ $('panel-ed').addEventListener('click', (e) => {
       if (ARD.esBarco(t)) { const no = motivoBarco(t); if (no) { avisar(no, 'mal'); break; } }
       if (VZ.esVehZ4(t)) { const no = VZ.motivoZ4(t, estado.hielo.capitales.length); if (no) { avisar(no, 'mal'); break; } if (!IG.tienePara(eco, VZ.MAT_Z4[t])) { avisar(`${C.DEFU[t].nombre}: hace falta ${IG.textoMat(VZ.MAT_Z4[t])} (de tus colonias del norte).`, 'mal'); break; } } // v0.99.153
       if (AZ5.esVehZ5(t)) { const no = AZ5.motivoVeh(t, estado.z5); if (no) { avisar(no, 'mal'); break; } } // v0.99.323
-      if (!MAQUINAS.has(t) && HOG.adultos(eco) <= 2) { avisar('Necesitas más adultos: cada soldado sale de tu población.'); break; }
+      if (!MAQUINAS.has(t) && HOG.adultos(eco) <= 2) { avisar(`Cada soldado sale de tu población y en casa tienen que quedar 2 adultos: ${FG.teFaltan(3, HOG.adultos(eco))}${HOG.adultos(eco) === 2 ? ' adulto' : ' adultos'}.`, 'mal'); break; }
       if (!E.pagar(eco, C.DEFU[t].coste!)) { avisar('No tienes recursos suficientes.'); break; }
       if (!MAQUINAS.has(t)) eco.poblacion--;
       if (VZ.esVehZ4(t)) IG.gastar(eco, VZ.MAT_Z4[t]);
@@ -18730,7 +18731,7 @@ function rumbosHtml() {
   const r = estado.rumbos, era = E.eraDe(estado.eco), pend = estado.eco.poblacion < 30 && era < 2 ? [] : RB.pendientes(r, era), tit = RB.titulo(r);
   const hechas = Object.entries(r).map(([e, cm]) => { const d = RB.camino(+e, cm); return `<div class="dato">Era ${e}: ${d.icono} <b>${d.nombre}</b> · <small>${RB.textoEf(d.ef)}</small></div>`; }).join('');
   const elegir = pend.length ? (() => { const e = pend[0]; return `<p class="sub">🧭 <b>Elige el camino de la ${E.ERAS[e - 1].nombre}</b> (es para siempre):</p>${RB.ORDEN_CAMINOS.map((cm) => { const d = RB.camino(e, cm); return `<button class="tec" data-acc="rumbo" data-era="${e}" data-c="${cm}" data-test="rumbo-${cm}" style="width:100%;text-align:left"><b>${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${RB.textoEf(d.ef)}</small><small>Regalo: ${costeHtml(d.regalo)}</small></button>`; }).join('')}`; })() : '';
-  const html = `<details class="plegable" data-k="rumbos"${seccionesAbiertas.has('rumbos') ? ' open' : ''}><summary class="tec-titulo">🧭 Camino del reino${tit ? ` · ${tit}` : ''}${pend.length ? ' · ¡por elegir!' : ''}</summary>${elegir}${hechas || (pend.length ? '' : '<p class="sub">Con 30 vecinos, y luego en cada era, podrás elegir su camino.</p>')}</details>`;
+  const html = `<details class="plegable" data-k="rumbos"${seccionesAbiertas.has('rumbos') ? ' open' : ''}><summary class="tec-titulo">🧭 Camino del reino${tit ? ` · ${tit}` : ''}${pend.length ? ' · ¡por elegir!' : ''}</summary>${elegir}${hechas || (pend.length ? '' : `<p class="sub">Con ${FG.conFalta(30, estado.eco.poblacion, 'vecinos')}, y luego en cada era, podrás elegir su camino.</p>`)}</details>`;
   return html;
 }
 // ---------------- v0.99.31: medallas de ciudad ----------------
@@ -21984,7 +21985,7 @@ function panelVida(eco: Economia) {
 }
 function panelFamilias() {
   const f = estado.emerg.fam, fm = FAM.famosos(f), hr = FAM.herederos(f);
-  if (!f.gente.length) return `<h3>Familias</h3><p class="nota">Cuando la ciudad tenga 8 vecinos, aparecerán familias con nombre.</p>`;
+  if (!f.gente.length) return `<h3>Familias</h3><p class="nota">Cuando la ciudad tenga ${FG.conFalta(8, estado.eco.poblacion, 'vecinos')}, aparecerán familias con nombre.</p>`;
   return `<h3>Familias y dinastía</h3>
     ${PMN.medidores([{ ico: IC.urlIcono('gente') ?? '', nombre: 'Vecinos con nombre', valor: String(FAM.vivos(f).length) }, { ico: IC.urlIcono('estrella') ?? '', nombre: 'Famosos', valor: String(fm.length), nota: `Oro +${Math.round(FAM.bonoFamosos(f) * 100)} %` }, { ico: IC.urlIcono('corona') ?? '', nombre: 'Herederos', valor: String(hr.length), nota: hr.map((h) => `${esc(h.nombre)} (${h.edad})`).join(', ') || undefined }])}
     <div class="caras">${[...FAM.vivos(f)].filter((p) => !p.realeza && !p.esRey && !p.fueRey).sort((a, b) => Number(fm.includes(b)) - Number(fm.includes(a)) || b.fama - a.fama).slice(0, 12).map((p) => `<div class="cas" title="${esc(`${p.nombre} ${p.familia}, ${p.oficio}, ${p.edad} años`)}"><span class="cas-h">${caraVecino(`${p.nombre} ${p.familia}`, p.sexo === 'f', p.edad)}${fm.includes(p) ? '<i>★</i>' : ''}</span><b>${esc(p.nombre)}</b><small>${esc(p.oficio)}, ${p.edad}</small></div>`).join('')}</div>

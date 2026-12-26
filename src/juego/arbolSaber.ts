@@ -6,6 +6,7 @@
 // espadas da fama de espadas, entrenar tropas da fama de ejército, navegar da fama de mar... Aprender un punto gasta la
 // fama de su rama. Las ramas de un arma o armadura concreta solo crecen usándola; para abrir una nueva sirve la fama de combate.
 // Al empezar solo se sabe: el castillo, la casa, el campo y las armas básicas.
+import { conFalta, hitos } from './faltaGente';
 import { coma } from './numeros';
 import { NOMBRE_RECURSO, DEF, ORDEN_ED, REQUISITO, type TipoEd, type Saber, type Coste } from './economia';
 import { APARTADOS } from './menuConstruir';
@@ -423,7 +424,7 @@ export function nombrePool(pool: string): string {
   return { ciudad: 'fama de ciudad', saber: 'fama de saber', ejercito: 'fama de ejército', bestias: 'fama de bestias', mar: 'fama de mar', combate: 'fama de combate', rey: 'fama del Rey' }[pool] ?? 'fama';
 }
 
-export interface Ctx { era: number; /** v0.99.286: ya ha llegado a la Era Polar */ polar?: boolean; puedePagar?: (c: Coste) => boolean; /** v0.99.501 (H069): lo que hay de cada recurso, para decir cuánto falta */ tengo?: (r: string) => number; tieneSaberes?: (s: Partial<Record<IdSaber, number>>) => boolean; tieneMat?: (m: Partial<Record<IdMat, number>>) => boolean }
+export interface Ctx { era: number; /** v0.99.286: ya ha llegado a la Era Polar */ polar?: boolean; /** U010: habitantes, para decir cuántos faltan */ pob?: number; puedePagar?: (c: Coste) => boolean; /** v0.99.501 (H069): lo que hay de cada recurso, para decir cuánto falta */ tengo?: (r: string) => number; tieneSaberes?: (s: Partial<Record<IdSaber, number>>) => boolean; tieneMat?: (m: Partial<Record<IdMat, number>>) => boolean }
 /** «Faltan 150 de madera y 40 de hierro.» */
 export function faltaDe(coste: Coste, tengo?: (r: string) => number): string {
   const l = tengo ? Object.entries(coste).map(([r, v]) => [r, Math.ceil((v as number) - tengo(r))] as const).filter(([, v]) => v > 0).map(([r, v]) => `${v} de ${NOMBRE_RECURSO[r as keyof typeof NOMBRE_RECURSO].toLowerCase()}`) : [];
@@ -434,12 +435,12 @@ export function motivoNo(s: Saber, id: string, c: Ctx): string | null {
   const n = NODO_S[id]; if (!n) return 'No existe.';
   if (sabido(s, id)) return 'Ya lo sabes.';
   if (n.tipo === 'ed' && n.era === ERA_POLAR) return `Llega en la Era Polar: ${REQUISITO[n.ref as TipoEd]?.hallazgo === 'era_polar' ? 'se abre en cuanto tu pueblo entre en la Era Polar (al llegar al continente helado)' : REQUISITO[n.ref as TipoEd]?.hallazgo === 'forja' ? 'descubre la forja de los Antiguos en las ruinas del continente helado' : 'se abre con lo que logres en el continente helado (reinos del hielo, vuelo polar, princesas del norte)'}.`;
-  if (n.tipo === 'ed') { const h = HITOS[HITO_DE[id]]; return h ? `Se abre solo al llegar a ${h.pob} habitantes (hito «${h.nombre}»${h.era > 1 ? `, en la ${['', 'Era Tribal', 'Era del Hierro', 'Era del Vapor', 'Era Industrial', 'Era del Éter'][h.era]}` : ''}).` : 'Se abre con la población.'; }
+  if (n.tipo === 'ed') { const h = HITOS[HITO_DE[id]]; return h ? `Se abre solo al llegar a ${conFalta(h.pob, c.pob)}, el hito «${h.nombre}»${h.era > 1 ? `, en la ${['', 'Era Tribal', 'Era del Hierro', 'Era del Vapor', 'Era Industrial', 'Era del Éter'][h.era]}` : ''}.` : 'Se abre con la población.'; }
   if (n.sector && !sectorAbierto(s, n.sector)) return `${SECTOR[n.sector].nombre}: ${faltaSector(n.sector).replace(/^S/, 's')}`;
   if (n.padre && NODO_S[n.padre].tipo === 'grupo' && !sabido(s, n.padre)) return motivoNo(s, n.padre, c);
   if (n.padre && !sabido(s, n.padre)) return `Antes aprende «${NODO_S[n.padre].nombre}».`;
   const falta = n.req.filter((r) => NODO_S[r] && !sabido(s, r));
-  if (falta.length) return `Antes ${falta.map((r) => NODO_S[r].tipo === 'ed' ? `ten «${NODO_S[r].nombre}» (llega con la población)` : `aprende «${NODO_S[r].nombre}»`).join(' y ')}.`;
+  if (falta.length) return `Antes ${falta.map((r) => NODO_S[r].tipo === 'ed' ? `ten «${NODO_S[r].nombre}» (llega con ${HITOS[HITO_DE[r]] ? conFalta(HITOS[HITO_DE[r]].pob, c.pob).replace(' (', ': ').replace(')', '') : 'la población'})` : `aprende «${NODO_S[r].nombre}»`).join(' y ')}.`;
   if (!eraAbierta(n.era, c)) return `Llega en la ${nombreEra(n.era)}${n.era === ERA_POLAR ? ' (en el continente helado)' : ''}.`;
   normalizar(s);
   if ((s.pd ?? 0) < n.coste) return `Te faltan puntos: tienes ${s.pd ?? 0} de ${n.coste}. Se ganan al subir de nivel.`;
@@ -473,3 +474,4 @@ export const total = () => NODOS_S.length;
 /** los que se aprenden de verdad (sin el centro, los sectores ni las ramas) */
 export const esReal = (n: NodoS) => n.tipo !== 'raiz' && n.tipo !== 'sector' && n.tipo !== 'grupo';
 export const TOTAL_REAL = NODOS_S.filter(esReal).length;
+hitos.de = (t) => HITOS[HITO_DE['ed:' + t]];

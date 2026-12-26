@@ -1,5 +1,6 @@
 // v0.99.281: el tablero del ÁRBOL DEL SABER (como el de Albion): la Corona en el centro y las ramas saliendo en todas
 // direcciones. Se arrastra para moverse, se acerca con la rueda o pellizcando, y al tocar un punto se ve qué da y cuánto cuesta.
+import { teFaltan } from '../juego/faltaGente';
 import { SABERES, type IdSaber } from '../juego/islas';
 import { barra } from '../interfaz/piezas';
 import * as SAB from '../juego/arbolSaber';
@@ -185,7 +186,7 @@ export function abrirTablero(o: OpcTablero): () => void {
     const nv = s.nivel ?? 1, x0 = SAB.xpPara(nv), x1 = SAB.xpPara(nv + 1), pr = Math.max(0, Math.min(1, ((s.xp ?? 0) - x0) / Math.max(1, x1 - x0))), hs = SAB.siguienteHito(s), pob = Math.floor(o.pob?.() ?? 0);
     const html = `<span class="ts-pd"><b>${s.pd ?? 0}</b> ${s.pd === 1 ? 'punto' : 'puntos'}</span>`
       + `<span class="ts-dato"><small>Nivel <b>${nv}</b></small>${barra(pr, 'oro', `${Math.floor(s.xp ?? 0)} / ${x1}`)}</span>`
-      + (hs ? `<span class="ts-dato"><small>Siguiente: <b>${hs.nombre}</b>${hs.era > ctx.era ? ' (' + ERAS[hs.era - 1].nombre + ')' : ''}</small>${barra(pob / hs.pob, 'bien', `${Math.min(pob, hs.pob)} / ${hs.pob} habitantes`)}</span>` : '<span>Todos los hitos logrados</span>') + (o.novedad?.() ? `<span class="ts-nov">${o.novedad!()}</span>` : '');
+      + (hs ? `<span class="ts-dato"><small>Siguiente: <b>${hs.nombre}</b>${hs.era > ctx.era ? ' (' + ERAS[hs.era - 1].nombre + ')' : ''}</small>${barra(pob / hs.pob, 'bien', `${Math.min(pob, hs.pob)} / ${hs.pob} habitantes${pob < hs.pob ? `: ${teFaltan(hs.pob, pob)}` : ''}`)}</span>` : '<span>Todos los hitos logrados</span>') + (o.novedad?.() ? `<span class="ts-nov">${o.novedad!()}</span>` : '');
     const fm = fondo.querySelector('.ts-fama')!; if (fm.innerHTML !== html) fm.innerHTML = html;
   }
 
@@ -250,7 +251,7 @@ export function abrirTablero(o: OpcTablero): () => void {
     }
     caja.innerHTML = `<div class="tg-pts"><span class="ts-mon g">${pd}</span><span><b>${pd === 1 ? 'punto' : 'puntos'} para gastar</b><small>Llegan al subir de nivel y al crecer el pueblo.</small></span>
         <span class="tg-niv"><b>Nivel ${nv}</b>${barra(pr, 'oro', `${Math.floor(s.xp ?? 0)} / ${x1}`)}<small>Construye, pelea y caza para subir</small></span>
-        <span class="tg-niv"><b>${hs ? hs.nombre : 'Edificios'}</b>${hs ? barra(Math.floor(o.pob?.() ?? 0) / hs.pob, 'bien', `${Math.min(Math.floor(o.pob?.() ?? 0), hs.pob)} / ${hs.pob} habitantes`) : ''}<small>${hs ? `${hs.era > c.era ? `En la ${ERAS[hs.era - 1].nombre}: ` : ''}${hs.eds.map((e) => SAB.NODO_S[e].nombre).slice(0, 4).join(', ')}` : 'Todos abiertos'}</small></span></div>
+        <span class="tg-niv"><b>${hs ? hs.nombre : 'Edificios'}</b>${hs ? barra(Math.floor(o.pob?.() ?? 0) / hs.pob, 'bien', `${Math.min(Math.floor(o.pob?.() ?? 0), hs.pob)} / ${hs.pob} habitantes${teFaltan(hs.pob, o.pob?.() ?? 0) ? `: ${teFaltan(hs.pob, o.pob?.() ?? 0)}` : ''}`) : ''}<small>${hs ? `${hs.era > c.era ? `En la ${ERAS[hs.era - 1].nombre}: ` : ''}${hs.eds.map((e) => SAB.NODO_S[e].nombre).slice(0, 4).join(', ')}` : 'Todos abiertos'}</small></span></div>
       <h3>Te conviene ahora</h3><div class="tg-cons">${tarj}</div><h3>Por ramas</h3><div class="tg-secs">${secs}</div>${lista}`;
     { // todas las tarjetas con el alto de la más larga que pueda salir
       const g = caja.querySelector<HTMLElement>('.tg-cons')!, p = caja.querySelector<HTMLElement>('.tg-pts')!;

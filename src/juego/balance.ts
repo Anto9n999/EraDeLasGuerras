@@ -1,6 +1,7 @@
 // v0.98 «Balance»: la ciudad dice lo que le falta y por qué. Cada cosa que construyes arregla un problema y a menudo
 // crea otro (más casas → más bocas y más manos; más talleres → más humo…). Este módulo lo diagnostica (lógica pura)
 // y main.ts lo enseña en el panel «Tu ciudad pide» y en la vista previa al colocar.
+import { teFaltan } from './faltaGente';
 import { coma } from './numeros';
 import * as E from './economia';
 import * as HOG from './hogares';
@@ -140,7 +141,7 @@ export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y
   if (d.trabajadores) {
     const libres = HOG.adultos(e) - E.trabajadoresNecesarios(e);
     if (libres >= d.trabajadores) bien.push(`${d.trabajadores} trabajadores (tienes ${libres} libres)`);
-    else mal.push(`necesita ${d.trabajadores} trabajadores y ${libres <= 0 ? 'no tienes libres' : `solo tienes ${libres} libres`}: rendirá menos`);
+    else mal.push(`necesita ${d.trabajadores} trabajadores y ${libres <= 0 ? 'no tienes ninguno libre' : `solo tienes ${libres} libre${libres > 1 ? 's' : ''}`} (${teFaltan(d.trabajadores, Math.max(0, libres))}): rendirá menos`);
   }
   // servicios para casas: a cuántas casas que no lo tienen llegaría
   for (const n of CF.NECESIDADES) if (n.tipos.includes(tipo)) {

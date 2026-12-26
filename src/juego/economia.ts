@@ -1,5 +1,6 @@
 // Economía de la ciudad-estado: recursos, edificios, población. Funciones puras (sin DOM) para poder probarlas
 // y, más adelante, ejecutarlas en el host de la partida online.
+import { conFalta, cuantos, hitos } from './faltaGente';
 import { volcanCerca, RADIO_FERTIL, BONO_FERTIL } from './volcanes';
 import { pesoCueva } from './cuevaProd';
 import { vivienda as PHV } from './puentesHab';
@@ -757,7 +758,11 @@ export function sabe(e: { saber?: Saber }, id: string): boolean {
 }
 export function motivoNoEdificio(e: Economia, tipo: TipoEd, nivelCastillo = 99): string | null {
   const d = DEF[tipo];
-  if (!sabe(e, 'ed:' + tipo)) return 'Aún no: se abre al llegar a más habitantes (mira los hitos en el Árbol del Saber).';
+  if (!sabe(e, 'ed:' + tipo)) {
+    const h = hitos.de?.(tipo); if (!h) return 'Aún no: mira en el Árbol del Saber cómo se abre.';
+    const era = h.era > eraDe(e) ? `la ${ERAS[h.era - 1].nombre}` : '', gente = cuantos(h.pob, e.poblacion) || !era ? conFalta(h.pob, e.poblacion) : '';
+    return `Aún no: se abre ${gente ? `con ${gente}${era ? `, en ${era}` : ''}` : `en ${era}`}.`;
+  }
   const f = faltaRequisito(e, REQUISITO[tipo], nivelCastillo);
   if ((d.era ?? 1) <= eraDe(e) && f) return `🔒 Necesitas: ${f}.`;
   if ((d.era ?? 1) > eraDe(e)) return `Se desbloquea en la ${ERAS[(d.era ?? 1) - 1].nombre}.`;

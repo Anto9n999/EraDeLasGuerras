@@ -8,7 +8,7 @@ describe('expediciones mineras con tropas (v0.80)', () => {
   it('requisitos: escolta, mineros, población y máximo a la vez', () => {
     expect(EX.motivoNo(0, 0, 5, 50, 100)).toMatch(/soldado/);
     expect(EX.motivoNo(0, 2, 1, 50, 100)).toMatch(/mineros/);
-    expect(EX.motivoNo(0, 2, 5, 6, 100)).toMatch(/ciudadanos/);
+    expect(EX.motivoNo(0, 2, 5, 6, 100)).toMatch(/te faltan? \d+/);
     expect(EX.motivoNo(EX.MAX_EXPEDICIONES, 2, 5, 50, 100)).toMatch(/Como mucho/);
     expect(EX.motivoNo(0, 2, 5, 50, 0)).toMatch(/agotado/);
     expect(EX.motivoNo(0, 2, 5, 50, 100)).toBeNull();
