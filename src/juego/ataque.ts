@@ -28,8 +28,10 @@ export const esAtacante = (u: Pick<Unidad, 'horda' | 'nocturno'>) => !!u.horda &
  *  o si llega a los almacenes un cuarto de los que vinieron; no por un solo ladrón.
  *  `nuevos`: fracción de cada saqueo de este mismo fotograma, que aún no está descontada de `queda`. */
 export const PARTE_PERDIDA = 0.25;
+/** cuántos tienen que llegar a los almacenes para perder el asalto: se le dice al jugador en cuanto entra el primero */
+export const limiteEntran = (total: number) => Math.max(total <= 3 ? 1 : 2, Math.ceil(total * PARTE_PERDIDA));
 export function asaltoPerdido(queda: number, nuevos: readonly number[], suelo: number, entran: number, total: number): boolean {
-  if (entran > 0 && entran >= Math.max(total <= 3 ? 1 : 2, total * PARTE_PERDIDA)) return true;
+  if (entran > 0 && entran >= limiteEntran(total)) return true;
   const q = Math.max(suelo, nuevos.reduce((a, f) => a * (1 - f), queda)); return q < 1 && 1 - q >= Math.min(PARTE_PERDIDA, (1 - suelo) * 0.9) - 1e-9;
 }
 /** v0.99.501 (H075): cómo acaba una horda rechazada: «perfecta», solo si no ha muerto nadie */

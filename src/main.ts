@@ -14090,7 +14090,7 @@ function actualizarCombate(dt: number) {
   if (estado.final.asedio || reySaurio) tickAsedioFinal(dt); // v0.99.41
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
   let finDicho = false; // el final de la horda, en un solo aviso
-  if (hordaActiva) for (const s of sucesos) { caidosHorda += s.casa ?? 0; if (s.tipo === 'saqueo') entranHorda++; } // H075, H074
+  if (hordaActiva) for (const s of sucesos) { caidosHorda += s.casa ?? 0; if (s.tipo === 'saqueo') { entranHorda++; if (asaltoHis) { const lim = ATQ.limiteEntran(totalHorda); if (entranHorda === 1 && lim > 1 || entranHorda === lim) avisar(entranHorda < lim ? `Un atacante ha llegado a los almacenes. Si llegan ${lim} de los ${totalHorda}, pierdes el asalto.` : `Han llegado ${lim} a los almacenes: el asalto está perdido.`, 'mal'); } } } // H075, H074
   if (ATQ.huboSaqueo(sucesos)) hordaSaqueada = true; // los sucesos se leen más abajo, y el último en llegar también cuenta
   if (hordaActiva && !estado.mil.unidades.some(ATQ.esAtacante)) {
     hordaActiva = false;

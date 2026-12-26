@@ -4,8 +4,8 @@
 import { anunciada } from './tregua';
 import { DIA_MS, horaDe } from './clima';
 export interface HordaR { proxima: number; oleada: number; prep?: unknown; avisada?: number; /** segundos que faltan para que otro ataque pueda adelantar la horda */ calma?: number }
-/** segundos entre un ataque y el siguiente adelantado */
-export const RESPIRO = 360;
+/** segundos entre un ataque y el siguiente adelantado (9 min) */
+export const RESPIRO = 540;
 /** a esta hora cae la noche (la luz baja de 0,35) y, si toca, sale la luna roja · la horda llega un poco después */
 export const ANOCHECE = 19.95, TRAS_LUNA = 30;
 /** momento (ms) del próximo anochecer */

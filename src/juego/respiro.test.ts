@@ -3,9 +3,9 @@ import * as R from './respiro';
 import { DIA_MS, esDeNoche, horaDe } from './clima';
 const H = (proxima: number, mas: Partial<R.HordaR> = {}): R.HordaR => ({ proxima, oleada: 9, ...mas });
 describe('v0.99.501 (H071): respiro entre ataques especiales', () => {
-  it('luna roja y, dos minutos después, la invasión de la estación: entre las dos hordas pasan al menos cinco minutos', () => {
+  it('luna roja y, dos minutos después, la invasión de la estación: entre las dos hordas pasan al menos ocho minutos', () => {
     const h = H(300); expect(R.adelantar(h, 30, false)).toBe(30); R.pasa(h, 30); h.proxima = 1080; h.oleada++; R.salida(h); // sale la de la luna
-    R.pasa(h, 90); h.proxima -= 90; const s = R.adelantar(h, 90, false)!; expect(s + 90).toBeGreaterThanOrEqual(300); expect(s).toBeLessThan(600);
+    R.pasa(h, 90); h.proxima -= 90; const s = R.adelantar(h, 90, false)!; expect(s + 90).toBeGreaterThanOrEqual(480); expect(s).toBeLessThan(600);
   });
   it('sin nada antes, llega cuando se pide; nunca retrasa la que ya venía ni cambia la que ya se ha anunciado', () => {
     expect(R.adelantar(H(900), 90, false)).toBe(90); expect(R.adelantar(H(60), 90, false)).toBe(60); expect(R.adelantar(H(250, { prep: {} }), 30, false)).toBe(250);
