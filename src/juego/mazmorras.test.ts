@@ -55,3 +55,16 @@ it('v0.99.496 (H037): la cripta y el templo dan los dos saberes que pide la Más
   expect(MZ.ORDEN_TEMAS.map(MZ.saberDe).filter(Boolean).sort()).toEqual(['antiguo', 'arcano']);
   let n = 0, v = 0; while (n < 8) n += MZ.cuantoSaber(1 + v++); expect(v).toBeLessThanOrEqual(5); // la misma cripta, cada vez un nivel más
 });
+describe('v0.99.496 (H508): elegir el premio del jefe', () => {
+  const T = ['a', 'b', 'c', 'd'];
+  it('dos piezas distintas que no tienes, o el doble de oro; con una sola, dos cosas; sin ninguna, nada que elegir', () => {
+    const e = MZ.nuevo(); for (let s = 0; s < 300; s++) { const p = MZ.premioDe(e, T, ['a'], s, 2, 'cripta')!; expect(new Set(p.piezas).size).toBe(2); expect(p.piezas).not.toContain('a'); expect(p.oro).toBe(MZ.oroJefe(2) * 2); }
+    expect(MZ.premioDe(e, T, ['a', 'b', 'c'], 5, 1, 'cripta')!.piezas).toEqual(['d']); expect(MZ.premioDe(e, T, T, 5, 1, 'cripta')).toBeNull();
+  });
+  it('se cobra una vez, aunque se guarde y se cargue antes o después de elegir', () => {
+    let e = MZ.nuevo(); const f: string[] = []; e.premios = [MZ.premioDe(e, T, f, 1, 1, 'cripta')!]; e = MZ.normalizar(JSON.parse(JSON.stringify(e))); expect(e.premios).toHaveLength(1);
+    expect(MZ.elegirPremio(e, 5, f)).toBeNull(); const r = MZ.elegirPremio(e, 1, f)!; expect(f).toEqual([r.pieza]);
+    e = MZ.normalizar(JSON.parse(JSON.stringify(e))); expect(MZ.elegirPremio(e, 1, f)).toBeNull(); expect(f).toHaveLength(1);
+    e.premios = [MZ.premioDe(e, T, f, 1, 3, 'cripta')!]; expect(MZ.elegirPremio(e, 2, f)).toEqual({ oro: MZ.oroJefe(3) * 2 }); expect(f).toHaveLength(1);
+  });
+});

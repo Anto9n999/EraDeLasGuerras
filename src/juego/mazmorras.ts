@@ -105,9 +105,12 @@ export function errantesEn(x0: number, y0: number, x1: number, y1: number, ahora
 export const minutosRestantes = (m: Mazmorra, ahora: number) => (m.errante ? Math.max(0, Math.ceil((m.errante.hasta - ahora) / 60)) : Infinity);
 
 // ---------------- progreso guardado ----------------
-export interface EstadoMazmorras { vencidas: Record<string, number>; jefes: number; cofres: number }
+export interface EstadoMazmorras { vencidas: Record<string, number>; jefes: number; cofres: number; /** v0.99.496 (H508): premios de jefes aún por elegir */ premios?: Premio[] }
 export const nuevo = (): EstadoMazmorras => ({ vencidas: {}, jefes: 0, cofres: 0 });
-export const normalizar = (e?: Partial<EstadoMazmorras>): EstadoMazmorras => ({ vencidas: e?.vencidas ?? {}, jefes: e?.jefes ?? 0, cofres: e?.cofres ?? 0 });
+export const normalizar = (e?: Partial<EstadoMazmorras>): EstadoMazmorras => {
+  const premios = (Array.isArray(e?.premios) ? e.premios : []).filter((p) => p && Array.isArray(p.piezas) && p.piezas.length > 0 && Number.isFinite(p.oro) && p.tema in TEMAS);
+  return { vencidas: e?.vencidas ?? {}, jefes: e?.jefes ?? 0, cofres: e?.cofres ?? 0, ...(premios.length ? { premios } : {}) };
+};
 /** Lo ganado en una mazmorra (z) o al defender una mina (mina) de la que el Rey aún no ha salido: va en el guardado y se cobra al cargar. */
 export interface Dentro { z?: Mazmorra; mina?: number; oro: number; cofres: number; bajas: number; jefe: boolean; victoria: boolean }
 /** Nulo si no hay nada que cobrar o no se sabe de dónde viene. */
@@ -134,6 +137,20 @@ export function piezaJefe(todas: string[], forjadas: string[], semilla: number):
   const faltan = todas.filter((p) => !forjadas.includes(p));
   if (!faltan.length) return null;
   return faltan[Math.abs(semilla) % faltan.length];
+}
+/** v0.99.496 (H508): el guardián guardaba varias cosas y solo te llevas una: una de dos piezas del arsenal, o más oro. */
+export interface Premio { piezas: string[]; oro: number; tema: Tema }
+/** Null si ya tienes todas las piezas (entonces no hay nada que elegir). Lo que espera en otro premio no se repite. */
+export function premioDe(e: EstadoMazmorras, todas: string[], forjadas: string[], semilla: number, nivel: number, tema: Tema): Premio | null {
+  const fuera = [...forjadas, ...(e.premios ?? []).flatMap((p) => p.piezas)], piezas: string[] = [];
+  for (let i = 0; i < 2; i++) { const p = piezaJefe(todas, [...fuera, ...piezas], semilla + i * 101); if (p) piezas.push(p); }
+  return piezas.length ? { piezas, oro: oroJefe(nivel) * 2, tema } : null;
+}
+/** Cobra el primer premio pendiente: `i` es la pieza (0 o 1) o 2 para el oro. Se cobra una sola vez. */
+export function elegirPremio(e: EstadoMazmorras, i: number, forjadas: string[]): { pieza?: string; oro: number } | null {
+  const p = e.premios?.[0]; if (!p || (i !== 2 && !p.piezas[i])) return null;
+  e.premios!.shift(); if (i === 2) return { oro: p.oro };
+  if (!forjadas.includes(p.piezas[i])) forjadas.push(p.piezas[i]); return { pieza: p.piezas[i], oro: 0 };
 }
 /** v0.99.496 (H037): saberes por tierra. La Máscara de éter pide saber arcano y antiguo: estas dos mazmorras dan saber cada vez que cae su jefe, sin necesidad de barco. */
 /** cuánto: las primeras, 1; desde el nivel 3, 2; desde el 6, 3 (con el Velo, la Máscara pide 8 de arcano: unos 5 jefes, no 8) */

@@ -751,3 +751,6 @@ body:has(:is(#dlg-creador, #dlg-bautizo):not([hidden])) #tut { display: none; }
 #frio-rey.poco b { color: #ff9a80; }
 body.con-frio::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 90px 24px rgba(205, 232, 255, .6); }
 @media (max-width: 759px), (max-height: 519px) { #frio-rey { max-width: 190px; } #frio-rey small { display: none; } #frio-rey img { width: 20px; height: 20px; } #frio-rey b { font-size: 14px; } body.con-frio::after { box-shadow: inset 0 0 50px 12px rgba(205, 232, 255, .55); } }
+/* v0.99.496 (H508): elegir el premio del jefe de la mazmorra */
+#carta-premio > .caja { width: min(560px, 94vw); box-sizing: border-box; } .premios { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; } .premios .arma-inv { padding: 10px 8px; gap: 5px; border-radius: 0; } .premios .ico-g { font-size: 34px; line-height: 1; } .premios .ico-g img { width: 40px; height: 40px; }
+@media (max-width: 480px) { .premios { grid-template-columns: 1fr; } }

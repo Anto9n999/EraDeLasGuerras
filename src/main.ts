@@ -8492,6 +8492,7 @@ function soltarCofre(x: number, y: number, rareza: DR.Rareza, origen: string) {
 /** Al cargar: los cofres que quedaron por el suelo y el botín de la mazmorra (o la mina ya salvada) de donde el Rey no llegó a salir. */
 function recogerLoDejado() {
   if (recogido.cofres.length) { for (const c of recogido.cofres) cofresMapa.push({ ...c, id: sigCofre++ }); recogido.cofres = []; }
+  if (estado.mazmorras.premios?.length) setTimeout(cartaPremio, 1200); // H508
   const d = recogido.dentro; if (!d) return; recogido.dentro = null;
   if (d.z) cobrarMazmorra(d.z, { ...d, muerto: false }); else if (d.mina !== undefined && d.victoria) minaSalvada(d.mina);
   guardar();
@@ -14499,12 +14500,13 @@ function panelBiblioteca() {
 /** v0.99.21: armas y armaduras para TODO el ejército (se forjan una vez y se equipan). */
 /** dibujo de las piezas del arsenal cuyo signo no tiene icono propio */
 const ICO_ARS: Record<string, string> = { mazas_pinchos: 'hueso', lazos_cazador: 'cana', arpones: 'ancla', picas_gigantes: 'daga', balas_eter: 'diana', llaves_desguace: 'llave', exorcizadores: 'destello', arpones_mamut: 'hueso', filos_aurora: 'destello', malla_eter: 'gema', coraza_resortes: 'engranaje', pieles_oso_blanco: 'huella', placas_hielo: 'copo', manto_aurora: 'estrella', traje_ceniza: 'fuego' };
+const icoArsenal = (id: string) => { const d = AX.defPieza(id)!; return `<span class="ico-g">${IC.EMOJIS.includes(d.icono) ? d.icono : `<img src="${IC.urlIcono(ICO_ARS[id] ?? (id in AX.ARMAS ? 'espadas' : 'escudo')) ?? ''}" alt="">`}</span>`; };
 function panelArsenal() {
   const eco = estado.eco, a = AX.arsenal(eco), era = E.eraDe(eco);
   const boton = (id: string) => {
     const d = AX.defPieza(id)!, hecha = a.forjadas.includes(id), puesta = a.arma === id || a.armadura === id, sinSaber = !hecha && !E.sabe(eco, 'ax:' + id), no = hecha ? null : sinSaber && d.era <= era ? 'Apréndela en el Árbol del Saber' : AX.motivoNoForjar(eco, id, era, (c) => E.puedePagar(eco, c as E.Coste));
     if (!hecha && d.era > era + 1) return '';
-    return `<button class="tec ${puesta ? 'hecha' : no ? 'bloq' : ''}" data-acc="arsenal" data-v="${id}" data-test="ars-${id}" ${puesta || (no && !hecha) ? 'disabled' : ''} title="${esc(no ?? '')}"><span class="cas-h${puesta ? ' sel' : no && !hecha ? ' falta' : ''}"><span class="ico-g">${IC.EMOJIS.includes(d.icono) ? d.icono : `<img src="${IC.urlIcono(ICO_ARS[id] ?? (id in AX.ARMAS ? 'espadas' : 'escudo')) ?? ''}" alt="">`}</span></span><span><b>${d.nombre}</b><small>${esc(d.desc)}</small><small>${puesta ? '<b class="bien">La llevan puesta</b>' : hecha ? '<b>Pulsa para ponérsela</b>' : no === 'Faltan recursos' || !no ? costeHtml(d.coste as E.Coste) : sinSaber && d.era <= era ? `${costeHtml(d.coste as E.Coste)} ${no}` : no}</small></span></button>`.replace('class="tec ', 'class="tropa ');
+    return `<button class="tec ${puesta ? 'hecha' : no ? 'bloq' : ''}" data-acc="arsenal" data-v="${id}" data-test="ars-${id}" ${puesta || (no && !hecha) ? 'disabled' : ''} title="${esc(no ?? '')}"><span class="cas-h${puesta ? ' sel' : no && !hecha ? ' falta' : ''}">${icoArsenal(id)}</span><span><b>${d.nombre}</b><small>${esc(d.desc)}</small><small>${puesta ? '<b class="bien">La llevan puesta</b>' : hecha ? '<b>Pulsa para ponérsela</b>' : no === 'Faltan recursos' || !no ? costeHtml(d.coste as E.Coste) : sinSaber && d.era <= era ? `${costeHtml(d.coste as E.Coste)} ${no}` : no}</small></span></button>`.replace('class="tec ', 'class="tropa ');
   };
   return `<h3 class="tec-titulo">⚒ Arsenal del ejército</h3><p class="sub">Forja una vez y equipa a todas tus tropas.</p>
     <h4 class="tec-titulo">Armas: ${a.arma ? AX.ARMAS[a.arma].nombre : 'las de siempre'}</h4><div class="tropas">${AX.ORDEN_ARMAS.map(boton).join('')}</div><h4 class="tec-titulo">Armaduras: ${a.armadura ? AX.ARMADURAS[a.armadura].nombre : 'las de siempre'}</h4><div class="tropas">${AX.ORDEN_ARMADURAS.map(boton).join('')}</div>`;
@@ -18333,6 +18335,18 @@ function dibujarErrante(z: MZ.Mazmorra) {
   for (let k = 0; k < 3; k++) { const a = t * 1.3 + k * 2.1; R(tm.pared[0], 9.5 + Math.cos(a) * 8 - 1, 8 + Math.sin(a) * 3 - 1, 2, 2); }
   if (s >= 12) { const min = MZ.minutosRestantes(z, RLJ.ahora() / 1000); ctx.fillStyle = '#fff'; ctx.font = `${Math.round(s * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`Grieta nv ${z.nivel} · ${min} min`, sx, y0 - 4); }
 }
+/** v0.99.496 (H508): lo que guardaba el guardián: se elige una cosa. Queda guardado hasta que se elige (al volver a entrar, sale otra vez). */
+function cartaPremio() {
+  const p = estado.mazmorras.premios?.[0]; if (!p || document.getElementById('carta-premio')) return;
+  const uno = (i: number, img: string, nom: string, txt: string) => `<button class="arma-inv" data-premio="${i}" data-test="premio-${i}">${img}<b>${esc(nom)}</b><small>${esc(txt)}</small></button>`;
+  const pz = (id: string, i: number) => { const d = AX.defPieza(id)!; return uno(i, icoArsenal(id), d.nombre, `${id in AX.ARMAS ? 'Arma' : 'Armadura'} para toda la tropa. ${d.desc}`); };
+  const d = document.createElement('div'); d.id = 'carta-premio'; d.className = 'dlg'; d.dataset.test = 'carta-premio';
+  d.innerHTML = `<div class="caja"><h2>El tesoro del guardián</h2><p>${esc(MZ.TEMAS[p.tema].nombre)}: guardaba ${p.piezas.length > 1 ? 'tres' : 'dos'} cosas. Llévate una.</p><div class="premios">${p.piezas.map(pz).join('')}${uno(2, `<span class="ico-g"><img src="${iconoRecurso.oro}" alt=""></span>`, `${p.oro} de oro`, 'Para gastar en lo que quieras.')}</div></div>`;
+  document.body.append(d); A.sonar('objetivo', 0.5);
+  d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-premio]'); if (!b) return;
+    const r = MZ.elegirPremio(estado.mazmorras, +b.dataset.premio!, AX.arsenal(estado.eco).forjadas); d.remove(); if (!r) return;
+    estado.eco.rec.oro += r.oro; A.sonar('objetivo', 0.7); avisar(r.pieza ? `Te llevas ${AX.defPieza(r.pieza)!.nombre}: ya está forjada. Pónsela a la tropa en el Arsenal.` : `Te llevas ${r.oro} de oro.`, 'bien'); guardar(); if (estado.mazmorras.premios?.length) cartaPremio(); });
+}
 /** Lo que se cobra al salir de una mazmorra (o al cargar, si se cerró el juego dentro). */
 function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro' | 'cofres' | 'bajas' | 'jefe'>) {
   const m = estado.mil, nivel = MZ.nivelDe(estado.mazmorras, z), tm = MZ.TEMAS[z.tema], mz = estado.mazmorras;
@@ -18345,8 +18359,8 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
   mz.cofres += res.cofres;
   if (res.jefe && !res.muerto) {
     const extra = MZ.oroJefe(nivel); estado.eco.rec.oro += extra;
-    const a = AX.arsenal(estado.eco), pieza = MZ.piezaJefe([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], a.forjadas, z.semilla + MZ.veces(mz, z.clave));
-    if (pieza) a.forjadas.push(pieza);
+    const premio = MZ.premioDe(mz, [...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], AX.arsenal(estado.eco).forjadas, z.semilla + MZ.veces(mz, z.clave), nivel, z.tema);
+    if (premio) { (mz.premios ??= []).push(premio); setTimeout(cartaPremio, 900); } // v0.99.496 (H508)
     const primeraSellada = LL.sellada(z) && MZ.veces(mz, z.clave) === 0; // v0.99.357
     MZ.vencerJefe(mz, z.clave);
     if (primeraSellada) { const p = LL.premioSellada(nivel); estado.eco.rec.oro += p.oro; famaComarca(z.x, z.y, p.fama); avisar(`La cámara sellada guardaba un tesoro antiguo: ${p.oro} de oro más.`, 'bien'); }
@@ -18354,7 +18368,7 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
     soltarLlave(MI.zonaMin(z.x, z.y), LL.PROB_JEFE, 'el guardián');
     { const ar = AE.armaDeMazmorra(z.tema, nivel, E.eraDe(estado.eco), Math.random); if (ar && AE.suelta('mazmorra', Math.random()) && !(estado.reino.forjadas ?? []).includes(ar.id)) avisar(`El guardián blandía un arma y ahora es tuya: ${darPiezaRey(ar.id)}`, 'bien'); } // v0.99.76
     anotarCronica('mazmorra', tm.nombre, CU.CRIATURAS[tm.jefe]?.nombre ?? 'guardián');
-    avisar(`¡Jefe de ${tm.nombre.toLowerCase()} vencido! +${extra + oro} oro${pieza ? ` y una pieza legendaria para tu arsenal: ${AX.defPieza(pieza)!.nombre} (ya forjada: equípala en el Cuartel)` : ''}. La mazmorra se rearma más dura (nivel ${MZ.nivelDe(mz, z)}).`, 'bien');
+    avisar(`¡Jefe de ${tm.nombre.toLowerCase()} vencido! +${extra + oro} oro. La mazmorra se rearma más dura (nivel ${MZ.nivelDe(mz, z)}).`, 'bien');
     A.sonar('victoria');
   } else if (!res.muerto) avisar(oro || res.cofres ? `Sales de la mazmorra con ${oro} oro de ${res.cofres} cofres y ${res.bajas} criaturas abatidas.` : 'Sales de la mazmorra.', oro ? 'bien' : '');
 }
