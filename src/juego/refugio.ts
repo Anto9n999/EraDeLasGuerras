@@ -5,16 +5,26 @@ import type { Pisable } from './ruta';
 import { DEF, activo, vivienda, type Ciudad, type Economia, type Edificio } from './economia';
 
 export interface Punto { x: number; y: number }
+const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 /** desde cuántas casillas más allá del territorio suena la alarma */
 export const MARGEN_ALARMA = 14;
 export const hayAlarma = (c: Ciudad, malos: Punto[]) => malos.some((m) => Math.hypot(m.x - c.x, m.y - c.y) < c.radio + MARGEN_ALARMA);
 /** De los enemigos vivos, los que ponen en peligro la ciudad: los guardias de un campamento solo cuentan si han entrado en tu territorio
  *  (quietos en su sitio dejaban la alarma puesta para siempre y nadie trabajaba). */
-export const amenazan = <T extends Punto & { bando: string; horda?: boolean; campamento?: string }>(c: Ciudad, us: T[]) =>
-  us.filter((u) => u.horda || (u.bando === 'horda' && (!u.campamento || Math.hypot(u.x - c.x, u.y - c.y) < c.radio)));
+export const amenazan = <T extends Punto & { bando: string; horda?: boolean; campamento?: string; zona?: string; casa?: Punto }>(c: Ciudad, us: T[]) =>
+  us.filter((u) => u.horda || (u.bando === 'horda' && !enSuSitio(u) && (!(u.campamento || u.zona) || Math.hypot(u.x - c.x, u.y - c.y) < c.radio)));
+/** v0.99.496 (H036): las bandas y los guardias parados en su guarida no son un ataque, aunque la ciudad haya crecido hasta ella */
+const EN_CASA = 7;
+const enSuSitio = (u: Punto & { zona?: string; casa?: Punto }) => !!u.zona && !!u.casa && Math.hypot(u.x - u.casa.x, u.y - u.casa.y) < EN_CASA;
+const PUNTOS = ['este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste', 'norte', 'noreste'];
+/** Hacia dónde cae, desde el castillo, el enemigo más cercano a él (null = no hay ninguno). */
+export function ladoPeligro(c: Ciudad, malos: Punto[]): string | null {
+  if (!malos.length) return null;
+  const m = malos.reduce((a, b) => (dist(b, c) < dist(a, c) ? b : a));
+  return PUNTOS[(Math.round(Math.atan2(m.y - c.y, m.x - c.x) / (Math.PI / 4)) + 8) % 8];
+}
 /** a menos de esto te alcanzan por la calle */
 export const ALCANCE = 0.95;
-const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 export const pillado = (p: Punto, malos: Punto[]) => malos.some((m) => dist(m, p) < ALCANCE);
 
 /** Lleva a cada uno a la puerta más cercana; devuelve los que siguen en la calle. `dentro` guarda a los que ya han entrado. */

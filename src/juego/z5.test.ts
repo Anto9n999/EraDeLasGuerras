@@ -108,3 +108,23 @@ describe('v0.99.330: lo explorado de otro mapa de cuevas se olvida', () => {
     expect(Z.normalizarZ5({ explorado: 'abc', mapa: 1 }).explorado).toBeUndefined();
   });
 });
+describe('v0.99.496 (H039): la tropa baja con el Rey', () => {
+  const u = (x: number, o = {}) => ({ x, y: 0, bando: 'rey', vida: 10, ...o });
+  it('van los que le siguen y están cerca; los de atrás se cuentan y los que tienen orden se quedan', () => {
+    const g = Z.grupoBoca([u(2), u(10), u(40), u(3, { orden: { x: 0, y: 0 } }), u(1, { bando: 'horda' }), u(400)], { x: 0, y: 0 });
+    expect(g.van.length).toBe(2); expect(g.total).toBe(3); expect(Z.textoGrupo(2, 3, 'Baja')).toBe('Bajan 2 de 3: el otro está lejos'); expect(Z.textoGrupo(35, 35, 'Sube')).toContain('contigo tus 35');
+  });
+  it('salen en suelo unido con el Rey, uno por casilla, y si no hay sitio salen menos', () => {
+    const sala = (x: number, y: number) => x >= 0 && x < 5 && y >= 0 && y < 4;
+    const l = Z.sitiosGrupo(2.5, 1.5, 40, sala, () => 0); expect(l.length).toBe(19); expect(new Set(l.map((q) => q.x + ',' + q.y)).size).toBe(19); expect(l.every((q) => sala(Math.floor(q.x), Math.floor(q.y)))).toBe(true);
+  });
+  it('desde las 20 escaleras se sale andando: el rellano no es un hoyo', async () => {
+    const M = await import('../mundo/mundo'), SB = await import('../mundo/subterraneo'), pisa = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
+    for (const e of SB.subterraneo(M.SEMILLA).entradas) {
+      expect(M.tipoEn(e.x, M.Y_SUP + e.y - 1)).toBe(M.T.SALIDA_SUBT); expect(Z.sitiosGrupo(e.x, M.Y_SUP + e.y, 40, pisa, M.nivelEn).length).toBe(40);
+      const v = new Set<string>(), c: [number, number][] = [[Math.floor(e.x), M.Y_SUP + Math.floor(e.y)]]; v.add(c[0].join());
+      for (let i = 0; i < c.length && c.length < 3000; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = c[i][0] + a, y = c[i][1] + b, k = x + ',' + y; if (!v.has(k) && pisa(x, y)) { v.add(k); c.push([x, y]); } }
+      expect(c.length).toBeGreaterThanOrEqual(3000);
+    }
+  }, 60000);
+});

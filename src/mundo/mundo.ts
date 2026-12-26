@@ -7,7 +7,7 @@
 
 import * as RLJ from '../reloj';
 import { esForma2, leerModo, semillaDe } from '../juego/modos';
-import { SUBT_W, SUBT_H, codigoEn as codigoSubt, enImperio } from './subterraneo';
+import { SUBT_W, SUBT_H, codigoEn as codigoSubt, enImperio, subterraneo } from './subterraneo';
 import * as HUECO from './hueco';
 
 export const SEMILLA_ORIGINAL = 20261212;
@@ -126,9 +126,31 @@ export const enMaz = (x: number, y: number) => y >= Y_SUP && x >= SUBT_W;
  *  cavernas grandes) salen terrazas de 1 a 3 niveles, con sus acantilados y escaleras; túneles y salas pequeñas quedan llanos. */
 export function nivelSubt(x: number, y: number): number {
   if (x >= SUBT_W - 4) return 0;
+  for (const q of rellanos()) if (x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3]) return 0;
+  return nivelSubt0(x, y);
+}
+/** v0.99.496 (H039): la escalera de salida agujereaba la terraza a su alrededor y el Rey caía en un hoyo sin salida (13 de las 20).
+ *  Ahora cada una tiene un rellano llano y un paso ancho, en línea recta, hasta el suelo bajo de la caverna (que une todas las galerías). */
+let rellanosDe: { s: number; l: [number, number, number, number][] } | null = null;
+function rellanos() {
+  if (rellanosDe?.s === SEMILLA) return rellanosDe.l;
+  const l: [number, number, number, number][] = [];
+  for (const e of subterraneo(SEMILLA).entradas) {
+    const x = Math.floor(e.x), y = Y_SUP + Math.floor(e.y) - 1; let mejor: [number, number, number] | null = null;
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) for (let d = 5; d < (mejor?.[2] ?? 200); d++) {
+      const t = tipoSubt(x + dx * d, y + dy * d); if (!esSueloSubt(t)) break;
+      if (!nivelSubt0(x + dx * d, y + dy * d)) { mejor = [dx, dy, d + 2]; break; }
+    }
+    l.push([x - 3, y - 3, x + 3, y + 3]); if (!mejor) continue;
+    const fx = x + mejor[0] * mejor[2], fy = y + mejor[1] * mejor[2], w = mejor[0] ? 0 : 2, h = mejor[0] ? 2 : 0;
+    l.push([Math.min(x, fx) - w, Math.min(y, fy) - h, Math.max(x, fx) + w, Math.max(y, fy) + h]);
+  }
+  rellanosDe = { s: SEMILLA, l }; return l;
+}
+function nivelSubt0(x: number, y: number): number {
   const v = fbm(x / 38, y / 38, S + 400, 3);
   if (v < 0.46 || enImperio(x, y - Y_SUP)) return 0; // v0.99.327: la ciudad y los pueblos del Imperio Topo, llanos
-  for (let dy = -4; dy <= 4; dy += 2) for (let dx = -4; dx <= 4; dx += 2) if (!esSueloSubt(tipoSubt(x + dx, y + dy))) return 0; // v0.99.326: más relieve (zonas anchas, 4 casillas de suelo alrededor)
+  for (let dy = -4; dy <= 4; dy += 2) for (let dx = -4; dx <= 4; dx += 2) { const t = tipoSubt(x + dx, y + dy); if (!esSueloSubt(t) && t !== T.SALIDA_SUBT) return 0; } // v0.99.326: más relieve (zonas anchas, 4 casillas de suelo alrededor)
   return v > 0.6 ? 3 : v > 0.53 ? 2 : 1;
 }
 /** Ancho de la banquisa de hielo grueso (casillas, contadas desde ALTO). */

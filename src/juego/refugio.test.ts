@@ -11,6 +11,11 @@ describe('v0.99.415: a cubierto', () => {
     expect(RF.amenazan(c, [u(r + 8, { campamento: '1,1' })])).toEqual([]); expect(RF.amenazan(c, [u(r - 2, { campamento: '1,1' })]).length).toBe(1);
     expect(RF.amenazan(c, [u(r + 8), u(r + 8, { bando: 'imperio', horda: true }), u(1, { bando: 'rey' })]).length).toBe(2);
   });
+  it('v0.99.496 (H036): una banda parada en su guarida no da la alarma; si se mueve hacia la ciudad, sí', () => {
+    const r = c.radio, casa = { x: r - 1, y: 0 }, u = (x: number) => ({ x, y: 0, bando: 'horda', zona: 'banda', casa });
+    expect(RF.amenazan(c, [u(r - 1), u(r + 2)])).toEqual([]); expect(RF.amenazan(c, [u(r - 12)]).length).toBe(1);
+    expect(RF.ladoPeligro(c, [])).toBeNull(); expect(RF.ladoPeligro(c, [{ x: c.x + 40, y: c.y + 2 }, { x: c.x, y: c.y - 60 }])).toBe('este'); expect(RF.ladoPeligro(c, [{ x: c.x - 20, y: c.y - 20 }])).toBe('noroeste');
+  });
   it('todos acaban dentro', () => {
     const g = [{ id: 1, x: 5, y: 0 }, { id: 2, x: -6, y: 3 }], d = new Set<number>();
     for (let i = 0; i < 80; i++) { AN.reponer(); RF.aCubierto(g, [{ x: 0, y: 0 }], 0.1, 3, () => true, d); }

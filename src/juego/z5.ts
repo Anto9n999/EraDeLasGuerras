@@ -248,3 +248,25 @@ export function bonosZ5(z: EstadoZ5): Record<Estadistica, number> {
   const a = bonoAmuletos(z), e = bonoEstatuas(z);
   return Object.fromEntries(ESTADISTICAS.map((k) => [k, a[k] + e[k]])) as Record<Estadistica, number>;
 }
+
+// ---------------- v0.99.496 (H039): la tropa baja y sube con el Rey ----------------
+/** Los que están a esto del Rey pasan con él por la boca o la escalera; los que le siguen y están más atrás se cuentan, para decirlo antes. */
+export const GRUPO_BOCA = 14, GRUPO_ATRAS = 90;
+interface Tropa { x: number; y: number; bando: string; vida: number; orden?: unknown }
+export function grupoBoca<U extends Tropa>(us: readonly U[], rey: { x: number; y: number }, pasa: (u: U) => boolean = () => true) {
+  const siguen = us.filter((u) => u.bando === 'rey' && u.vida > 0 && !u.orden && pasa(u) && Math.hypot(u.x - rey.x, u.y - rey.y) < GRUPO_ATRAS);
+  return { van: siguen.filter((u) => Math.hypot(u.x - rey.x, u.y - rey.y) < GRUPO_BOCA), total: siguen.length };
+}
+/** Hasta `n` casillas unidas a pie con (x, y), de la más cercana a la más lejana. */
+export function sitiosGrupo(x: number, y: number, n: number, pisa: (x: number, y: number) => boolean, nivel: (x: number, y: number) => number): { x: number; y: number }[] {
+  const x0 = Math.floor(x), y0 = Math.floor(y), out: { x: number; y: number }[] = [], vistas = new Set([x0 + ',' + y0]), cola: [number, number][] = [[x0, y0]];
+  for (let i = 0; i < cola.length && i < 1500 && out.length < n; i++) {
+    const [cx, cy] = cola[i]; if (i) out.push({ x: cx + 0.5, y: cy + 0.5 });
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+      const a = cx + dx, b = cy + dy, k = a + ',' + b;
+      if (!vistas.has(k) && pisa(a, b) && nivel(a, b) === nivel(cx, cy)) { vistas.add(k); cola.push([a, b]); }
+    }
+  }
+  return out;
+}
+export const textoGrupo = (van: number, total: number, verbo: 'Baja' | 'Sube') => (!total ? '' : `${verbo}${van === 1 ? '' : 'n'} ${van === total ? (van === 1 ? 'contigo tu soldado' : `contigo tus ${van} soldados`) : `${van} de ${total}: ${total - van === 1 ? 'el otro está' : 'los demás están'} lejos`}`);
