@@ -104,7 +104,8 @@ export const ORDEN_TEC: IdTec[] = Object.keys(TEC) as IdTec[];
 for (const id of ORDEN_TEC) if (TEC[id].ef) AR.EF_TEC[id] = TEC[id].ef!; // v0.99.289: los grandes árboles suman estos efectos
 
 /** Estado de investigación guardado dentro de la economía. */
-export interface Investigacion { hechas: IdTec[]; actual: { id: IdTec; t: number } | null }
+export interface Investigacion { hechas: IdTec[]; actual: { id: IdTec; t: number } | null; /** v0.99.495 (H505): lo que se investigará después; se cobra al empezar, no al apuntarlo */ cola?: IdTec[] }
+export const COLA_MAX = 3;
 export function inv(e: Economia): Investigacion {
   e.tec ??= { hechas: [], actual: null };
   return e.tec as Investigacion;
@@ -126,8 +127,36 @@ export function motivoNoInvestigar(e: Economia, id: IdTec, eraActual: number, ha
 export function empezar(e: Economia, id: IdTec, eraActual: number, hayBiblioteca: boolean, pagar: (c: Coste) => boolean) {
   if (motivoNoInvestigar(e, id, eraActual, hayBiblioteca)) return false;
   if (!pagar(TEC[id].coste)) return false;
-  inv(e).actual = { id, t: TEC[id].tiempo };
+  const s = inv(e); s.actual = { id, t: TEC[id].tiempo }; if (s.cola?.includes(id)) s.cola = s.cola.filter((x) => x !== id);
   return true;
+}
+/** Por qué no se puede apuntar para después. Vale uno que pida otro que esté en marcha o antes en la cola. */
+export function motivoNoApuntar(e: Economia, id: IdTec, eraActual: number, hayBiblioteca: boolean): string | null {
+  const s = inv(e), cola = s.cola ?? [], q = TEC[id].requiere;
+  if (cola.includes(id) || s.actual?.id === id) return 'Ya está apuntado.';
+  if (cola.length >= COLA_MAX) return `La cola está llena (${COLA_MAX}). Toca uno apuntado para quitarlo.`;
+  const no = motivoNoInvestigar({ ...e, tec: { hechas: q && (s.actual?.id === q || cola.includes(q)) ? [...s.hechas, q] : s.hechas, actual: null } }, id, eraActual, hayBiblioteca);
+  return no;
+}
+/** Apunta un avance para después o, si ya lo estaba, lo quita (con los que lo pedían). */
+export function alternarCola(e: Economia, id: IdTec, eraActual: number, hayBiblioteca: boolean): 'apuntado' | 'quitado' | null {
+  const s = inv(e), cola = s.cola ?? [];
+  if (cola.includes(id)) { s.cola = limpiar(s, cola.filter((x) => x !== id)); return 'quitado'; }
+  if (motivoNoApuntar(e, id, eraActual, hayBiblioteca)) return null;
+  s.cola = [...cola, id]; return 'apuntado';
+}
+/** deja solo lo que aún tiene sentido: sin hechos, sin repetidos y con lo que piden antes que ellos */
+function limpiar(s: Investigacion, cola: IdTec[]): IdTec[] {
+  const l: IdTec[] = [];
+  for (const id of cola) { const q = TEC[id]?.requiere; if (TEC[id] && !l.includes(id) && !s.hechas.includes(id) && s.actual?.id !== id && (!q || s.hechas.includes(q) || s.actual?.id === q || l.includes(q))) l.push(id); }
+  return l.slice(0, COLA_MAX);
+}
+/** Si no hay nada en marcha, empieza el primero de la cola que se pueda pagar. Devuelve cuál. */
+export function seguirCola(e: Economia, eraActual: number, hayBiblioteca: boolean, pagar: (c: Coste) => boolean): IdTec | null {
+  const s = e.tec as Investigacion | undefined; if (!s?.cola?.length || s.actual) return null;
+  s.cola = limpiar(s, s.cola);
+  for (const id of s.cola) if (empezar(e, id, eraActual, hayBiblioteca, pagar)) { s.cola = s.cola.filter((x) => x !== id); return id; }
+  return null;
 }
 /** Avanza la investigación; devuelve el avance terminado, si lo hay. Con más niveles de Biblioteca va más rápido. */
 export function avanzar(e: Economia, dt: number, nivelBiblioteca: number): IdTec | null {

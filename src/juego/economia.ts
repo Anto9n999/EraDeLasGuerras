@@ -1066,6 +1066,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   if (biblio > 0) sabios *= valorEra('biblioteca', eraDe(e)); // v0.99.52
   const hecha = TC.avanzar(e, dt * sabios * TC.ritmoInvestigacion(e), biblio); // v0.81: sabiduría del éter
   if (hecha) avisos.push(`🔬 Investigación terminada: ${TC.TEC[hecha].nombre}. ${TC.TEC[hecha].desc}`);
+  { const sig = TC.seguirCola(e, eraDe(e), biblio > 0, (k) => pagar(e, k)); if (sig) avisos.push(`Siguiente de la cola: investigas ${TC.TEC[sig].nombre}.`); } // v0.99.495 (H505)
   avanzarBosques(e, dt);
   for (const b of e.edificios) if (b.tipo === 'ganaderia' && b.corral?.length && b.obra <= 0) {
     const r = GN.pasar(b, dt, e.rec.comida > 5, activo(b) && (b.asig === undefined || b.asig > 0) && !e.fuegos?.includes(b.id));

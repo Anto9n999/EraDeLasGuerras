@@ -116,3 +116,28 @@ describe('rama Aviación (v0.82)', () => {
     expect(TC.TEC.escuadrillas.requiere).toBe('aerodromos');
   });
 });
+
+describe('H505: cola de investigación', () => {
+  const bib = () => { const e = E.nuevaEconomia(); e.edificios.push(ed(1, 'biblioteca')); for (const r of E.RECURSOS) e.rec[r] = 400; e.era = 2; return e; };
+  const pagado = (ids: TC.IdTec[]) => ids.reduce((s, id) => s + (TC.TEC[id].coste.oro ?? 0), 0);
+  it('apunta tres seguidos, incluido uno que pide otro de la cola; se cobran una vez, al empezar', () => {
+    const e = rico(bib()), pagar = (c: E.Coste) => E.pagar(e, c);
+    expect(TC.empezar(e, 'formacion', 2, true, pagar)).toBe(true); const oro = e.rec.oro;
+    expect(TC.alternarCola(e, 'torsion', 2, true)).toBe('apuntado'); expect(TC.alternarCola(e, 'oficiales', 2, true)).toBe('apuntado'); expect(e.rec.oro).toBe(oro);
+    for (let t = 0; t < 400; t++) { TC.avanzar(e, 1, 1); TC.seguirCola(e, 2, true, pagar); }
+    expect(TC.inv(e).hechas).toEqual(['formacion', 'torsion', 'oficiales']); expect(TC.inv(e).cola).toEqual([]); expect(e.rec.oro).toBe(5000 - pagado(['formacion', 'torsion', 'oficiales']));
+  });
+  it('la propia economía la va siguiendo, también con el juego cerrado', () => {
+    const e = rico(bib()); e.poblacion = 20; TC.inv(e).cola = ['formacion', 'torsion']; for (let t = 0; t < 600; t++) E.simular(e, ciudad(), 1);
+    expect(TC.inv(e).hechas).toEqual(expect.arrayContaining(['formacion', 'torsion']));
+  });
+  it('sin recursos espera sin cobrar ni perder la cola', () => {
+    const e = bib(); for (const r of E.RECURSOS) e.rec[r] = 1; TC.inv(e).cola = ['formacion'];
+    expect(TC.seguirCola(e, 2, true, (c) => E.pagar(e, c))).toBeNull(); expect(TC.inv(e).cola).toEqual(['formacion']); expect(e.rec.oro).toBe(1);
+  });
+  it('tres como mucho; al quitar uno se van los que lo pedían', () => {
+    const e = rico(bib()); TC.empezar(e, 'rotacion', 2, true, () => true); TC.alternarCola(e, 'formacion', 2, true); TC.alternarCola(e, 'oficiales', 2, true); TC.alternarCola(e, 'doma', 2, true);
+    expect(TC.inv(e).cola).toHaveLength(3); expect(TC.motivoNoApuntar(e, 'torsion', 2, true)).toMatch(/llena/);
+    expect(TC.alternarCola(e, 'formacion', 2, true)).toBe('quitado'); expect(TC.inv(e).cola).toEqual(['doma']);
+  });
+});

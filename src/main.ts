@@ -5012,6 +5012,10 @@ function abreTec(id: IdTec) {
 }
 function investigarTec(id: IdTec) {
   const eco = estado.eco, hay = eco.edificios.some((x) => x.tipo === 'biblioteca' && x.obra <= 0);
+  if (TC.inv(eco).actual || TC.inv(eco).cola?.includes(id)) { // v0.99.495 (H505): con algo en marcha, se apunta para después
+    const q = TC.alternarCola(eco, id, E.eraDe(eco), hay); if (!q) { avisar(TC.motivoNoApuntar(eco, id, E.eraDe(eco), hay) ?? '', 'mal'); return; }
+    A.sonar('clic', 0.6); avisar(q === 'apuntado' ? `${TC.TEC[id].nombre}: apuntado, el ${TC.inv(eco).cola!.length}.º de la cola. Se paga al empezar.` : `${TC.TEC[id].nombre}: fuera de la cola.`, ''); firmaMenu = ''; firmaArbol = ''; firmaPanel = ''; guardar(); return;
+  }
   const no = TC.motivoNoInvestigar(eco, id, E.eraDe(eco), hay);
   if (no) { avisar(no, 'mal'); return; }
   if (!TC.empezar(eco, id, E.eraDe(eco), hay, (c) => E.pagar(eco, c))) { avisar('No tienes recursos suficientes.', 'mal'); return; }
@@ -5019,6 +5023,17 @@ function investigarTec(id: IdTec) {
   avisar(`🔬 Empiezas a investigar ${TC.TEC[id].nombre} (${TC.TEC[id].tiempo} s).`, '');
   firmaMenu = ''; firmaArbol = '';
   guardar();
+}
+/** v0.99.495 (H505): cómo está un avance: su puesto en la cola (0 = no está) y si se puede pulsar para empezarlo, apuntarlo o quitarlo */
+function estadoTec(id: IdTec, hayBib: boolean) {
+  const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco), puesto = (s.cola?.indexOf(id) ?? -1) + 1, no = s.hechas.includes(id) ? 'Investigado' : s.actual ? (puesto ? null : TC.motivoNoApuntar(eco, id, era, hayBib)) : TC.motivoNoInvestigar(eco, id, era, hayBib);
+  return { puesto, no, apunta: !!s.actual && !puesto && !no, puede: !!puesto || (!no && (!!s.actual || E.puedePagar(eco, TC.TEC[id].coste))) };
+}
+/** qué viene después y, si está parada por falta de recursos, qué falta */
+function textoCola(): string {
+  const eco = estado.eco, s = TC.inv(eco), l = s.cola ?? []; if (!l.length) return s.actual ? '<div class="dato">Toca otros avances para apuntarlos después (hasta 3).</div>' : '';
+  const falta = s.actual ? '' : Object.entries(TC.TEC[l[0]].coste).filter(([r, v]) => eco.rec[r as Recurso] < v!).map(([r, v]) => `${Math.ceil(v! - eco.rec[r as Recurso])} de ${E.NOMBRE_RECURSO[r as Recurso].toLowerCase()}`).join(' y ');
+  return `<div class="dato" data-test="cola-tec">Después: ${l.map((id, i) => `<b>${i + 1}. ${TC.TEC[id].nombre}</b>`).join(' · ')}${falta ? `<br><span style="color:var(--mal)">Esperando recursos: falta ${falta}.</span>` : ''}</div>`;
 }
 const NODO_W = 168, NODO_H = 64, HUECO_X = 34, HUECO_Y = 14;
 function nodosTec(r: TC.Rama) {
@@ -5030,7 +5045,7 @@ function nodosTec(r: TC.Rama) {
 function pintarArbol() {
   const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco), nivel = H.nivelDe(estado.reino.xp);
   const hayBib = eco.edificios.some((x) => x.tipo === 'biblioteca' && x.obra <= 0);
-  const firma = [JSON.stringify(eco.confin ?? {}), JSON.stringify(eco.saberes ?? {}), (eco.arboles ?? []).length, arbolGrande, renombreRey(), estado.reinos.conocidos.length, estado.noche.vistos.length, estado.noche.elixir, arbolPest, arbolRama, arbolSel, s.hechas.length, s.actual?.id ?? '', Math.ceil(s.actual?.t ?? 0), (eco.habil ?? []).length, nivel, era, hayBib].join('|');
+  const firma = [JSON.stringify(eco.confin ?? {}), JSON.stringify(eco.saberes ?? {}), (eco.arboles ?? []).length, arbolGrande, renombreRey(), estado.reinos.conocidos.length, estado.noche.vistos.length, estado.noche.elixir, arbolPest, arbolRama, arbolSel, s.hechas.length, s.actual?.id ?? '', Math.ceil(s.actual?.t ?? 0), s.cola?.join() ?? '', s.cola?.length && !s.actual ? textoCola() : '', (eco.habil ?? []).length, nivel, era, hayBib].join('|');
   if (firma === firmaArbol) return;
   firmaArbol = firma;
   const libres = HL.puntosLibres(eco, nivel);
@@ -5040,20 +5055,20 @@ function pintarArbol() {
   else if (arbolPest === 'gra') h += grandesHtml();
   else if (arbolPest === 'tec') {
     h += `<div class="arb-ramas">${TC.RAMAS.map((r) => { const t = TC.ORDEN_TEC.filter((id) => TC.TEC[id].rama === r.id); return `<button data-arb="rama" data-v="${r.id}" class="${arbolRama === r.id ? 'activo' : ''}">${r.icono} ${r.nombre}<small>${t.filter((id) => s.hechas.includes(id)).length}/${t.length}</small></button>`; }).join('')}</div>`;
-    h += s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : hayBib ? '<div class="dato">Elige un avance y pulsa «Investigar» (uno cada vez).</div>' : '<div class="dato">🔒 Para investigar necesitas una <b>Biblioteca</b> terminada.</div>';
+    h += s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : hayBib ? '<div class="dato">Elige un avance y pulsa «Investigar».</div>' : '<div class="dato">🔒 Para investigar necesitas una <b>Biblioteca</b> terminada.</div>'; h += textoCola();
     const ns = nodosTec(arbolRama), pos = new Map(ns.map((n) => [n.id, n]));
     const W = (Math.max(...ns.map((n) => n.col)) + 1) * (NODO_W + HUECO_X), Hh = (Math.max(...ns.map((n) => n.fila)) + 1) * (NODO_H + HUECO_Y);
     const lineas = ns.map((n) => { const q = TC.TEC[n.id].requiere, p = q && pos.get(q); if (!p) return ''; const x1 = p.col * (NODO_W + HUECO_X) + NODO_W, y1 = p.fila * (NODO_H + HUECO_Y) + NODO_H / 2, x2 = n.col * (NODO_W + HUECO_X), y2 = n.fila * (NODO_H + HUECO_Y) + NODO_H / 2, mx = (x1 + x2) / 2; return `<path d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" class="${s.hechas.includes(q!) ? 'hecha' : ''}"/>`; }).join('');
     const nodos = ns.map((n) => {
-      const d = TC.TEC[n.id], hecho = s.hechas.includes(n.id), act = s.actual?.id === n.id, no = TC.motivoNoInvestigar(eco, n.id, era, true);
-      const cls = hecho ? 'hecha' : act ? 'actual' : no && !/Ya estás/.test(no) ? 'bloq' : E.puedePagar(eco, d.coste) ? 'lista' : '';
-      return `<button class="arb-nodo ${cls} ${arbolSel === n.id ? 'sel' : ''}" data-arb="sel" data-v="${n.id}" data-test="arb-${n.id}" style="left:${n.col * (NODO_W + HUECO_X)}px;top:${n.fila * (NODO_H + HUECO_Y)}px"><b>${hecho ? '✓ ' : act ? '⏳ ' : cls === 'bloq' ? '🔒 ' : ''}${d.nombre}</b><small>Era ${d.era}${abreTec(n.id).length ? ' · abre ' + abreTec(n.id).length : ''}</small></button>`;
+      const d = TC.TEC[n.id], hecho = s.hechas.includes(n.id), act = s.actual?.id === n.id, { no, puesto } = estadoTec(n.id, true);
+      const cls = hecho ? 'hecha' : act ? 'actual' : no && !/cola está llena/.test(no) ? 'bloq' : E.puedePagar(eco, d.coste) ? 'lista' : '';
+      return `<button class="arb-nodo ${cls} ${arbolSel === n.id ? 'sel' : ''}" data-arb="sel" data-v="${n.id}" data-test="arb-${n.id}" style="left:${n.col * (NODO_W + HUECO_X)}px;top:${n.fila * (NODO_H + HUECO_Y)}px"><b>${hecho ? '✓ ' : act ? '⏳ ' : cls === 'bloq' ? '🔒 ' : puesto ? `<i class="tec-n">${puesto}</i>` : ''}${d.nombre}</b><small>Era ${d.era}${abreTec(n.id).length ? ' · abre ' + abreTec(n.id).length : ''}</small></button>`;
     }).join('');
     h += `<div class="arb-lienzo"><div class="arb-mapa" style="width:${W}px;height:${Hh}px"><svg width="${W}" height="${Hh}">${lineas}</svg>${nodos}</div></div>`;
     const id = (TC.TEC as Record<string, TC.DefTec>)[arbolSel] ? arbolSel as IdTec : null;
     if (id) {
-      const d = TC.TEC[id], hecho = s.hechas.includes(id), no = TC.motivoNoInvestigar(eco, id, era, hayBib), ab = abreTec(id);
-      h += `<div class="arb-det"><b>${d.nombre}</b><p>${esc(d.desc)}</p>${ab.length ? `<p class="arb-abre">Desbloquea: ${ab.join(' · ')}</p>` : ''}${hecho ? '<p>✓ Investigado.</p>' : `<p>${costeHtml(d.coste)} · ${d.tiempo} s · era ${d.era}${d.requiere ? ` · pide «${TC.TEC[d.requiere].nombre}»` : ''}</p><button class="primario" data-arb="investigar" data-v="${id}" ${no || !E.puedePagar(eco, d.coste) ? 'disabled' : ''}>🔬 Investigar</button>${no ? ` <small>🔒 ${esc(no)}</small>` : !E.puedePagar(eco, d.coste) ? ' <small>Te faltan recursos.</small>' : ''}`}</div>`;
+      const d = TC.TEC[id], hecho = s.hechas.includes(id), act = s.actual?.id === id, { no, puesto, apunta, puede } = estadoTec(id, hayBib), ab = abreTec(id);
+      h += `<div class="arb-det"><b>${d.nombre}</b><p>${esc(d.desc)}</p>${ab.length ? `<p class="arb-abre">Desbloquea: ${ab.join(' · ')}</p>` : ''}${hecho ? '<p>✓ Investigado.</p>' : act ? '<p>Investigando…</p>' : `<p>${costeHtml(d.coste)} · ${d.tiempo} s · era ${d.era}${d.requiere ? ` · pide «${TC.TEC[d.requiere].nombre}»` : ''}</p><button class="primario" data-arb="investigar" data-v="${id}" ${puede ? '' : 'disabled'}>${puesto ? 'Quitar de la cola' : apunta ? 'Apuntar para después' : '🔬 Investigar'}</button>${no ? ` <small>🔒 ${esc(no)}</small>` : !puesto && !apunta && !puede ? ' <small>Te faltan recursos.</small>' : ''}`}</div>`;
     }
   } else {
     h += `<div class="dato">Tu Rey gana <b>1 punto por nivel</b> (nivel ${nivel}: ${HL.puntosGanados(nivel)} puntos, te quedan <b>${libres}</b>). Las habilidades de abajo piden las de arriba.</div>`;
@@ -9044,7 +9059,7 @@ function pintarPanel() {
   } else {
     const d = E.DEF[b.tipo];
     const sigCoste = b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.tipo === 'ganaderia' ? (b.corral ?? []).map((c) => [c.id, c.n, c.guarda, Math.floor((c.cria ?? 0) / 30)]).join() + Math.floor(eco.rec.oro / 10) + (eco.rec.comida > 5) : ''}${b.arboles ? b.arboles.map((a) => BA.faseDe(a)[0]).join('') + (b.arboles.some((a) => a.m) ? '' : Math.floor(RLJ.ahora() / 10000)) + b.vivero + Math.floor(eco.rec.oro / 10) + (eco.semillas ?? 0) : ''}${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(RLJ.ahora()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'plaza' ? JSON.stringify(piezasPlaza()) : ''}-${b.tipo === 'aserradero' ? Math.round(densidadTala(b.x, b.y) * 20) + ':' + +E.puedePagar(eco, BQ.COSTE_VIVERO) + ':' + !!b.vivero : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
+    firma = `${b.tipo === 'ganaderia' ? (b.corral ?? []).map((c) => [c.id, c.n, c.guarda, Math.floor((c.cria ?? 0) / 30)]).join() + Math.floor(eco.rec.oro / 10) + (eco.rec.comida > 5) : ''}${b.arboles ? b.arboles.map((a) => BA.faseDe(a)[0]).join('') + (b.arboles.some((a) => a.m) ? '' : Math.floor(RLJ.ahora() / 10000)) + b.vivero + Math.floor(eco.rec.oro / 10) + (eco.semillas ?? 0) : ''}${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + ((eco.tec as TC.Investigacion | undefined)?.cola?.join() ?? '') + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(RLJ.ahora()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'plaza' ? JSON.stringify(piezasPlaza()) : ''}-${b.tipo === 'aserradero' ? Math.round(densidadTala(b.x, b.y) * 20) + ':' + +E.puedePagar(eco, BQ.COSTE_VIVERO) + ':' + !!b.vivero : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
     else {
@@ -14392,17 +14407,17 @@ function cambiarOrden() {
 /** Biblioteca: la era actual y cómo pasar a la siguiente. */
 const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...VZ.ORDEN_Z4, ...AZ5.ORDEN_VEH_Z5]);
 function panelTecnologia() {
-  const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco);
-  const act = s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : '<div class="dato">Elige un avance para investigar (uno cada vez; con la Biblioteca a más nivel, más rápido).</div>';
+  const eco = estado.eco, s = TC.inv(eco);
+  const act = s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : '<div class="dato">Elige un avance para investigar (con la Biblioteca a más nivel, más rápido).</div>';
   const tarjeta = (id: TC.IdTec) => {
-    const d = TC.TEC[id], hecho = s.hechas.includes(id), no = TC.motivoNoInvestigar(eco, id, era, true), puede = !no && E.puedePagar(eco, d.coste);
+    const d = TC.TEC[id], hecho = s.hechas.includes(id), { no, puesto, apunta, puede } = estadoTec(id, true);
     return `<button class="tec ${hecho ? 'hecha' : s.actual?.id === id ? 'actual' : no ? 'bloq' : ''}" data-acc="investigar" data-tec="${id}" data-test="tec-${id}" title="${esc(d.desc)}" ${puede ? '' : 'disabled'}>
-      <b>${hecho ? '✓ ' : ''}${d.nombre}</b><small>${esc(d.desc)}</small><small>${hecho ? 'Investigado' : s.actual?.id === id ? 'Investigando…' : no && !/Ya estás/.test(no) ? '🔒 ' + esc(no) : costeHtml(d.coste) + ` · ${d.tiempo} s`}</small></button>`;
+      <b>${hecho ? '✓ ' : puesto ? `<i class="tec-n">${puesto}</i>` : ''}${d.nombre}</b><small>${esc(d.desc)}</small><small>${hecho ? 'Investigado' : s.actual?.id === id ? 'Investigando…' : no && !/cola está llena/.test(no) ? '🔒 ' + esc(no) : costeHtml(d.coste) + ` · ${d.tiempo} s${puesto ? ' · toca para quitarlo' : apunta ? ' · toca para apuntarlo' : ''}`}</small></button>`;
   };
   // a la vista, lo que se investiga y lo que se puede empezar ya; lo de después y lo ya sabido, plegado
-  const toca = (id: TC.IdTec) => s.actual?.id === id || !TC.motivoNoInvestigar(eco, id, era, true) || /Ya estás/.test(TC.motivoNoInvestigar(eco, id, era, true) ?? '');
+  const toca = (id: TC.IdTec) => { const q = estadoTec(id, true); return s.actual?.id === id || !!q.puesto || !q.no || /cola está llena/.test(q.no); };
   const quedan = TC.ORDEN_TEC.filter((id) => !s.hechas.includes(id)), luego = quedan.filter((id) => !toca(id)), ya = TC.ORDEN_TEC.filter((id) => s.hechas.includes(id));
-  return `<h3 class="tec-titulo">🔬 Árbol tecnológico</h3><div class="fila"><button class="primario" data-acc="arbol">🌳 Abrir el árbol completo</button></div>${act}<div class="arbol-tec">${quedan.filter(toca).map(tarjeta).join('')}</div>
+  return `<h3 class="tec-titulo">🔬 Árbol tecnológico</h3><div class="fila"><button class="primario" data-acc="arbol">🌳 Abrir el árbol completo</button></div>${act}${textoCola()}<div class="arbol-tec">${quedan.filter(toca).map(tarjeta).join('')}</div>
     ${luego.length ? `<details class="plegable mas" data-k="tec-luego" ${seccionesAbiertas.has('tec-luego') ? 'open' : ''}><summary>+${luego.length} más adelante</summary><div class="arbol-tec">${TC.RAMAS.map((r) => { const l = luego.filter((id) => TC.TEC[id].rama === r.id); return l.length ? `<div class="rama"><div class="rama-t">${r.icono} ${r.nombre}</div>${l.map(tarjeta).join('')}</div>` : ''; }).join('')}</div></details>` : ''}
     ${ya.length ? pliegue('tec-ya', `Ya investigado (${ya.length})`, `<div class="arbol-tec">${ya.map(tarjeta).join('')}</div>`) : ''}`;
 }
