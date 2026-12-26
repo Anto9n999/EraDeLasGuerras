@@ -2371,7 +2371,7 @@ function placaMontura(h: HTMLElement) {
   }
   const mx = vidaMaxMont(), s = MTV.salud(b), ag = resMont.v / RPG.RES.max, a = MTV.estilo(b, C.DEFU[b.especie].vida, volador(b.especie)), f = [b.id, Math.ceil(s * mx), mx, Math.round(ag * 50), montV.cd > 0, montV.cura > 0].join('|');
   if (f === montFirma) return; montFirma = f;
-  if (p.dataset.b !== String(b.id)) { p.dataset.b = String(b.id); p.innerHTML = `<img class="mo-foto" src="${imgBestia(b.especie, b.rareza)}" alt=""><div class="mo-barras"><b>${esc(b.nombre)}</b><i class="mo-vida" title="Vida de tu montura: los golpes los recibe ella"><i></i><span></span></i><i class="mo-ag" title="Aguante de tu montura: correr y esquivar"><i></i></i></div><button data-mont="ataque" title="${MTV.NOMBRE_ATAQUE[a]}: el ataque de tu montura (X)"><img src="${iconoUI('garra') || iconoUI('espadas')}" alt=""><kbd>X</kbd><em>${MTV.NOMBRE_ATAQUE[a]}</em></button><button data-mont="cura" title="Dale de comer: cura el ${Math.round(MTV.CURA * 100)} % de su vida (${MTV.COMIDA_CURA} de comida). Con la vida del Rey llena, también con R"><img src="${iconoUI('plato')}" alt=""><em>Dar comida</em></button>`; }
+  if (p.dataset.b !== `${b.id}${b.barda ?? ''}`) { p.dataset.b = `${b.id}${b.barda ?? ''}`; p.innerHTML = `<img class="mo-foto" src="${imgBestia(b.especie, b.rareza, b.barda)}" alt=""><div class="mo-barras"><b>${esc(b.nombre)}</b><i class="mo-vida" title="Vida de tu montura: los golpes los recibe ella"><i></i><span></span></i><i class="mo-ag" title="Aguante de tu montura: correr y esquivar"><i></i></i></div><button data-mont="ataque" title="${MTV.NOMBRE_ATAQUE[a]}: el ataque de tu montura (X)"><img src="${iconoUI('garra') || iconoUI('espadas')}" alt=""><kbd>X</kbd><em>${MTV.NOMBRE_ATAQUE[a]}</em></button><button data-mont="cura" title="Dale de comer: cura el ${Math.round(MTV.CURA * 100)} % de su vida (${MTV.COMIDA_CURA} de comida). Con la vida del Rey llena, también con R"><img src="${iconoUI('plato')}" alt=""><em>Dar comida</em></button>`; }
   p.querySelector<HTMLElement>('.mo-vida > i')!.style.width = `${s * 100}%`; p.querySelector('.mo-vida span')!.textContent = `${Math.ceil(s * mx)}/${mx}`; p.querySelector<HTMLElement>('.mo-ag > i')!.style.width = `${ag * 100}%`;
   p.querySelector('[data-mont="ataque"]')!.classList.toggle('mal', montV.cd > 0); p.querySelector('[data-mont="cura"]')!.classList.toggle('mal', montV.cura > 0 || s >= 1);
 }
@@ -12472,7 +12472,7 @@ function dibujarRey() {
       // la bestia debajo, el Rey sentado encima
       const vuela = volador(mont.especie);
       const fb = vuela ? Math.floor(performance.now() / 160) % 2 : r.moviendo ? Math.floor(r.paso * 1.6) % 2 : 0;
-      const bs0 = spriteB[mont.especie][mont.rareza][fb], bs = mont.barda ? conBarda(bs0, mont.barda, asientoDe(bs0) ?? ASIENTO[mont.especie] ?? 0.5) : bs0; // v0.99.45: barda
+      const bs0 = spriteB[mont.especie][mont.rareza][fb], bs = mont.barda ? conBarda(bs0, mont.barda) : bs0; // v0.99.45: barda
       const sube = vuela ? 6 + Math.sin(performance.now() / 300) * 1.5 : 0;
       ctx.save();
       const km = k * escalaMontura(mont.especie);
@@ -16092,12 +16092,13 @@ function seMueve(id: number, paso: number): boolean {
 const RE_INERTE = /^z[23]_|^jefe_z|acorazado|aeronave|autogiro|ariete|artilleria|dirigible|zepelin|tanque_(ligero|pesado)|^tanque$|catapulta|obus|globo|submarino|fragata|corbeta|crucero|transporte|portazep|leviatan_eter|coche|cuter|galera|goleta|navio|bergantin|carraca|balandra|brulote|destructor|carguero|rompe|trineo|dron|canonero|lanzallamas_vapor|fortaleza|patrulla|barco|canon|carro|ornitoptero|mecha|balista|ballesta_|trebuchet|torre|locomotora|tren|oruga|draga|rompehielos|ciudadela|bombarda|mortero/;
 const inerteU = (t: string) => C.MAQUINAS.has(t as TipoU) || RE_INERTE.test(t);
 /** El dibujo de una unidad en la animación `an`, fotograma `fi` (con clan, montura, barda y estabilizadores). */
+const vestida = (base: HTMLCanvasElement[], id: BD.IdBarda) => base.map((c) => conBarda(c, id));
 function sprUnidad(u: Unidad, an: ANM.Anim, fi: number): HTMLCanvasElement {
   const d = C.DEFU[u.tipo], vh = HO.variante(u.var);
   const base = u.reySaurio ? figuraReySaurio() : vh ? [spriteClan(u.tipo, vh, 0), spriteClan(u.tipo, vh, 1)] : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza] : u.bando === 'rey' ? [tropaPintada(spriteU[u.tipo][0]), tropaPintada(spriteU[u.tipo][1] ?? spriteU[u.tipo][0])] : spriteU[u.tipo];
-  const spr0 = ANM.fotograma(base, an, fi, inerteU(u.tipo));
   const bdU = u.bestia !== undefined && u.bando === 'rey' ? estado.establo.lista.find((b) => b.id === u.bestia)?.barda : undefined; // v0.99.45
-  return bdU ? conBarda(spr0, bdU, asientoDe(spr0) ?? ASIENTO[u.tipo as Especie] ?? 0.5) : u.polar && d.vuela && !d.polar ? spritePolarizado(spr0) : spr0; // v0.99.157: voladores con estabilizadores polares
+  const spr0 = ANM.fotograma(bdU ? vestida(base, bdU) : base, an, fi, inerteU(u.tipo)); // primero se viste, luego se mueve
+  return u.polar && d.vuela && !d.polar ? spritePolarizado(spr0) : spr0; // v0.99.157: voladores con estabilizadores polares
 }
 /** v0.99.276: los que caen hacen su animación de muerte en el sitio antes de desaparecer */
 const caidos: { u: Unidad; t: number }[] = [];
@@ -19530,7 +19531,7 @@ function liberarBestia(id: number) {
   if (b) { avisar(`${b.nombre} vuelve a la naturaleza`); moral('liberar_bestia'); }
 }
 
-const imgBestia = (esp: Especie, rareza: number) => spriteB[esp][rareza][0].toDataURL();
+const imgBestia = (esp: Especie, rareza: number, barda?: BD.IdBarda | null) => { const c = spriteB[esp][rareza][0]; return fotoFig(barda ? conBarda(c, barda) : c); };
 /** v0.56b: provisiones del ejército: se gastan lejos de casa y se reponen (con comida) en el territorio o en un puesto. */
 function suministrar(dt: number) {
   const c = estado.ciudad, m = estado.mil;
@@ -19553,8 +19554,8 @@ function bardasHtml(b: B.Bestia): string {
   const era = E.eraDe(estado.eco), act = b.barda ? BD.BARDAS[b.barda] : null;
   const bts = BD.ORDEN_BARDAS.map((id) => { const d = BD.BARDAS[id], si = b.barda === id, no = si ? null : BD.motivoNo(id, era, b.crece <= 0, E.puedePagar(estado.eco, d.coste));
     if (era < d.era) return '';
-    return `<button class="mini ${si ? 'primario' : ''}" data-acc="barda" data-b="${b.id}" data-v="${id}" data-test="barda-${id}-${b.id}" ${si || no ? 'disabled' : ''} title="${d.desc} +${Math.round(d.vida * 100)} % vida${d.ataque ? `, +${Math.round(d.ataque * 100)} % ataque` : ''}${d.vel !== 1 ? `, velocidad ×${coma(d.vel)}` : ''}${no ? ' · ' + no : ''}">${d.icono} ${d.nombre.replace('Barda de ', '')}${si ? ' ✓' : ` (${costeHtml(d.coste)})`}</button>`; }).join('');
-  return `<small>🛡 Barda: <b>${act ? act.nombre : 'ninguna'}</b>${act ? ` · ${act.desc}` : ''}</small><div class="botones-b" style="flex-wrap:wrap">${bts}</div>`;
+    return `<button class="mini barda ${si ? 'puesta' : ''}" data-acc="barda" data-b="${b.id}" data-v="${id}" data-test="barda-${id}-${b.id}" ${si || no ? 'disabled' : ''} title="${d.desc} +${Math.round(d.vida * 100)} % vida${d.ataque ? `, +${Math.round(d.ataque * 100)} % ataque` : ''}${d.vel !== 1 ? `, velocidad ×${coma(d.vel)}` : ''}${no ? ' · ' + no : ''}"><img src="${imgBestia(b.especie, b.rareza, id)}" alt=""><b>${BD.CORTO[id]}</b><span>${si ? 'Puesta' : costeHtml(d.coste)}</span></button>`; }).join('');
+  return `<small>Armadura: <b>${act ? act.nombre : 'ninguna'}</b>${act ? ` · ${act.desc}` : ''}</small><div class="bardas">${bts}</div>`;
 }
 function panelBestias() {
   const est = estado.establo;
@@ -19568,7 +19569,7 @@ function panelBestias() {
       b.lugar === 'criadero' ? `<button data-acc="seguir" data-b="${b.id}" data-test="seguir-${b.id}">${b.casa ? 'Que me siga' : 'Dejar en casa'}</button>` : '',
       `<button data-acc="soltar" data-b="${b.id}" class="peligro">Soltar</button>`,
     ].join('');
-    return `<div class="bestia ${b.lugar === 'montura' ? 'montada' : ''}"><img src="${imgBestia(b.especie, b.rareza)}" alt=""><div>
+    return `<div class="bestia ${b.lugar === 'montura' ? 'montada' : ''}"><img src="${imgBestia(b.especie, b.rareza, b.barda)}" alt=""><div>
       <b>${b.nombre}</b> <span class="rareza-${b.rareza}">${d.nombre}${b.rareza ? ' · ' + B.RAREZAS[b.rareza] : ''}</span>
       <small>${estado_} · Vida ${Math.round(u.vida * k)} · Ataque ${Math.round(u.ataque * k)}</small>
       ${b.crece > 0 ? '' : `<small>🎖 ${B.RANGOS_BESTIA[rg]}${rg < 3 ? ` · adiestramiento ${Math.floor(((b.entreno ?? 0) % B.ENTRENO_NIVEL) / B.ENTRENO_NIVEL * 100)} %${B.entrenable(estado.eco, b) ? '' : B.tieneEdDomador(estado.eco) ? ' (se adiestra descansando en el criadero)' : ' (necesita la Casa del domador)'}` : ''}</small>`}

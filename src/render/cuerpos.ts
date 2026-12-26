@@ -2,7 +2,9 @@
 // cuello curvo, patas con rodilla y corvejón) sobre un búfer de profundidad: de ahí salen la luz, la sombra, los pliegues y el contorno.
 // Sale de la misma ficha que el generador antiguo (`Dib`), así que mejora a todos a la vez.
 import { hex, tono, OL, type Dib, type Rasgo } from './criaturas';
-import { marcar } from './hd';
+import { hereda, marcar } from './hd';
+import { vestir, type Cana, type Cuerpo } from './bardasCuerpo';
+import type { IdBarda } from '../juego/bardas';
 
 const Z = 2; // píxeles por cada píxel del juego
 export type P2 = [number, number];
@@ -19,18 +21,19 @@ function rampa(c: string): Rampa {
   if (rampas.size > 900) rampas.clear();
   rampas.set(c, r); return r;
 }
-export interface Op { z?: number; vientre?: string; textura?: 'escama' | 'pelo' | 'lana' | 'roca' | 'liso'; suave?: number; dibujo?: boolean }
+export interface Op { z?: number; vientre?: string; textura?: 'escama' | 'pelo' | 'lana' | 'roca' | 'liso'; suave?: number; dibujo?: boolean;
+  /** piezas de armadura: nombre propio del material, qué trozo se queda y de qué color (y con cuánta luz) va cada píxel, en casillas del dibujo */ clave?: string; corta?: (x: number, y: number) => boolean; pinta?: (x: number, y: number, luz: number) => [string, number] }
 
 export class Modelo {
   W: number; H: number; z: Float32Array; nx: Float32Array; ny: Float32Array; nz: Float32Array; mat: Int16Array; grupo: Uint8Array;
-  mats: { r: Rampa; v?: Rampa; t: string; dib: boolean }[] = []; ids = new Map<string, number>();
+  mats: { r: Rampa; v?: Rampa; t: string; dib: boolean; pinta?: Op['pinta'] }[] = []; ids = new Map<string, number>();
   constructor(public w: number, public h: number, private Z = 2) {
     this.W = Math.ceil((w + 2) * this.Z); this.H = Math.ceil((h + 2) * this.Z); const n = this.W * this.H;
     this.z = new Float32Array(n).fill(-99); this.nx = new Float32Array(n); this.ny = new Float32Array(n); this.nz = new Float32Array(n); this.mat = new Int16Array(n).fill(-1); this.grupo = new Uint8Array(n);
   }
   private material(c: string, o: Op) {
-    const k = `${c}|${o.vientre ?? ''}|${o.textura ?? ''}|${o.dibujo ? 1 : 0}`; let i = this.ids.get(k);
-    if (i === undefined) { i = this.mats.length; this.mats.push({ r: rampa(c), v: o.vientre ? rampa(o.vientre) : undefined, t: o.textura ?? 'liso', dib: !!o.dibujo }); this.ids.set(k, i); }
+    const k = `${c}|${o.vientre ?? ''}|${o.textura ?? ''}|${o.dibujo ? 1 : 0}|${o.clave ?? ''}`; let i = this.ids.get(k);
+    if (i === undefined) { i = this.mats.length; this.mats.push({ r: rampa(c), v: o.vientre ? rampa(o.vientre) : undefined, t: o.textura ?? 'liso', dib: !!o.dibujo, pinta: o.pinta }); this.ids.set(k, i); }
     return i;
   }
   /** Cápsula con radios distintos en cada punta: la pieza básica (músculo, hueso, cuello…). */
@@ -43,7 +46,7 @@ export class Modelo {
         const px = x + 0.5, py = y + 0.5; let t = ((px - x0) * dx + (py - y0) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
         const ex = px - (x0 + dx * t), ey = py - (y0 + dy * t); let r = r0 + (r1 - r0) * t;
         if (pelo && r > 2.4) r += azar(x >> 1, y >> 1) * 1.7 - 0.7;
-        const d2 = ex * ex + ey * ey; if (d2 > r * r || r < 0.3) continue;
+        const d2 = ex * ex + ey * ey; if (d2 > r * r || r < 0.3 || (o.corta && !o.corta(px / this.Z - 1, py / this.Z - 1))) continue;
         const zz = Math.sqrt(r * r - d2), k = y * W + x, zn = zz / this.Z + zo * 2, a = this.z[k];
         let nx = ex / r, ny = ey / r, nz = zz / r;
         if (this.grupo[k] === g && this.mat[k] >= 0) { // misma zona del cuerpo: las piezas se funden, sin costura
@@ -83,6 +86,7 @@ export class Modelo {
       let l = -nx * 0.42 - ny * 0.72 + nz * 0.52, r = M.r;
       if (M.v && ny > 0.42) { r = M.v; l += 0.24; } // la tripa, con su color
       const mc = M.dib && marcaDe ? marcaDe(x / this.Z - 1, y / this.Z - 1, ny) : undefined; if (mc && r === M.r) r = rampa(mc);
+      if (M.pinta) { const [c, q] = M.pinta((x + 0.5) / this.Z - 1, (y + 0.5) / this.Z - 1, l); r = rampa(c); l = q; }
       if (M.t === 'escama' && l > -0.05 && l < 0.85) { if ((x + (y >> 1) * 2) % 4 === 0 && y % 2 === 0 && azar(x, y) < 0.5) l -= 0.2; }
       else if (M.t === 'pelo') { const h = azar(x, y >> 2); if (h < 0.2) l -= 0.17; else if (h > 0.86) l += 0.15; }
       else if (M.t === 'lana') { const h = Math.sin(x * 1.25 + Math.sin(y * 0.9) * 1.5) * Math.sin(y * 1.25); l += h * 0.16; }
@@ -195,9 +199,9 @@ function dibujoPiel(d: Dib, bx: number, by: number) {
 }
 
 /** Pie: garra (reptil), pezuña o zarpa. */
-function pata(m: Modelo, xs: number, ys: number, r0: number, sx: number, suelo: number, r1: number, atras: boolean, c: string, z: number, tex: Op['textura'], paso: number, alza: number, reptil: boolean, garras: P2[], calcetin?: string) {
+function pata(m: Modelo, canas: Cana[], xs: number, ys: number, r0: number, sx: number, suelo: number, r1: number, atras: boolean, c: string, z: number, tex: Op['textura'], paso: number, alza: number, reptil: boolean, garras: P2[], calcetin?: string) {
   const L = suelo - ys, pie: P2 = [sx + paso, suelo - r1 * 0.75 - alza], rod: P2 = atras ? [mez(xs, sx, 0.4) + L * 0.12 + paso * 0.35, ys + L * 0.42] : [mez(xs, sx, 0.5) + paso * 0.5 - (alza ? -L * 0.1 : 0), ys + L * 0.5], cor: P2 = atras ? [sx - L * 0.1 + paso * 0.8, ys + L * 0.72 - alza * 0.6] : [sx + paso * 0.9, ys + L * 0.78 - alza * 0.7];
-  const o: Op = { z, textura: tex };
+  const o: Op = { z, textura: tex }; canas.push({ a: rod, b: cor, r: r1, z, lejos: z < 0 });
   m.cap(xs, ys, r0, rod[0], rod[1], mez(r0, r1, 0.62), c, o); m.cap(rod[0], rod[1], mez(r0, r1, 0.62), cor[0], cor[1], r1 * 1.02, c, o); m.cap(cor[0], cor[1], r1 * 1.02, pie[0], pie[1], r1, calcetin ?? c, o);
   if (reptil) { m.cap(pie[0], pie[1] + r1 * 0.1, r1 * 0.8, pie[0] + r1 * 0.9, pie[1] + r1 * 0.25, r1 * 0.55, c, o); garras.push([pie[0] + r1 * 1.3, suelo - 0.5 - alza], [pie[0] + r1 * 0.5, suelo - 0.5 - alza]); }
   else m.cap(pie[0], pie[1] + r1 * 0.25, r1 * 0.95, pie[0] + r1 * 0.5, pie[1] + r1 * 0.3, r1 * 0.75, tono(c, -0.5), { z: z + 0.02 });
@@ -216,8 +220,16 @@ export function sinMotas(c: HTMLCanvasElement, max = 1): HTMLCanvasElement {
   return c;
 }
 
-export function dibujarHD(d: Dib, fr: number): HTMLCanvasElement {
-  return sinMotas(d.f === 'ave' ? ave(d, fr) : d.f === 'bipedo' && ((d.cola ?? 0) < (d.largo ?? 10) * 0.7 || (d.alto ?? 0) > (d.largo ?? 10) * 1.6) ? humanoide(d, fr) : bestia(d, fr), d.r?.includes('hielo') ? 9 : 1);
+/** de qué ficha y fotograma sale cada dibujo: para volver a modelarlo con la armadura puesta */
+const moldes = new WeakMap<HTMLCanvasElement, { d: Dib; fr: number }>();
+export function dibujarHD(d: Dib, fr: number, barda?: IdBarda): HTMLCanvasElement {
+  const c = sinMotas(d.f === 'ave' ? ave(d, fr, barda) : erguido(d) ? humanoide(d, fr) : bestia(d, fr, barda), d.r?.includes('hielo') ? 9 : 1);
+  moldes.set(c, { d, fr }); return c;
+}
+const erguido = (d: Dib) => d.f === 'bipedo' && ((d.cola ?? 0) < (d.largo ?? 10) * 0.7 || (d.alto ?? 0) > (d.largo ?? 10) * 1.6);
+/** El mismo animal, en el mismo fotograma, con su armadura (nada si no es de los modelados a cuatro patas, a dos o con alas). */
+export function vestirHD(c: HTMLCanvasElement, barda: IdBarda): HTMLCanvasElement | undefined {
+  const m = moldes.get(c); return m && !erguido(m.d) ? hereda(c, dibujarHD(m.d, m.fr, barda)) : undefined;
 }
 export const dosHD = (d: Dib) => [dibujarHD(d, 0), dibujarHD(d, 1)];
 const acabar = (m: Modelo, d: Dib, fr: number, det: ((p: Lapiz) => void)[], bx: number, by: number, asiento?: number) => {
@@ -228,8 +240,8 @@ const acabar = (m: Modelo, d: Dib, fr: number, det: ((p: Lapiz) => void)[], bx: 
 };
 
 /** Cuadrúpedos, saurópodos, dragones, terópodos y wyverns. */
-function bestia(d: Dib, fr: number): HTMLCanvasElement {
-  const T = (r: Rasgo) => !!d.r?.includes(r), { w, h } = d, bip = d.f === 'bipedo', m = new Modelo(w, h), det: ((p: Lapiz) => void)[] = [], garras: P2[] = [];
+function bestia(d: Dib, fr: number, barda?: IdBarda): HTMLCanvasElement {
+  const T = (r: Rasgo) => !!d.r?.includes(r), { w, h } = d, bip = d.f === 'bipedo', m = new Modelo(w, h), det: ((p: Lapiz) => void)[] = [], garras: P2[] = [], canas: Cana[] = [], ropa: Cuerpo['cuellos'] = [], testas: Cuerpo['craneos'] = [];
   const L = d.largo ?? Math.round(w * 0.5), A = d.alto ?? Math.round(h * 0.34), P = d.patas ?? Math.max(2, Math.round(h * 0.28)), C = d.cab ?? Math.max(4, Math.round(h * 0.26)), H = d.hocico ?? Math.round(C * 0.45), N = d.cuello ?? 1, K = d.cola ?? Math.round(L * 0.3);
   const suelo = h - 0.2, by = suelo - P - A + 0.6, hx = w - C - H - (T('gola') ? 1 : 0), bx = Math.max(1, hx - L + 2 + (bip ? 1 : 0) - (N > 12 ? N * 0.4 : 0)), hy = Math.max(T('cuernos') || T('orejas') ? 1.6 : 0.2, by - N - C + 3 - (bip ? 1 : 0) + (T('gola') ? C * 0.62 : 0)), cy = by + A * 0.5;
   const mam = MAMIFERO.some((r) => T(r)) || T('cabeza-ave'), tex: Op['textura'] = T('lana') ? 'lana' : T('pelaje') || T('melena') ? 'pelo' : mam ? 'liso' : 'escama', osc = tono(d.c1, -0.26);
@@ -257,29 +269,32 @@ function bestia(d: Dib, fr: number): HTMLCanvasElement {
   const rl = Math.max(0.75, Math.min(L / 13, A * 0.22)) * (N > 12 || T('trompa') ? 1.35 : 1) * (mam && P > 6 ? 0.85 : 1), zan = Math.min(P * 0.26, 2.6), s1 = fr ? 1 : -1, cp = T('lana') ? d.c3 ?? osc : d.c1, reptil = !mam || T('cabeza-ave');
   if (bip) {
     const x = bx + L * 0.42, r0 = A * 0.42, r1 = Math.max(0.95, L * 0.075);
-    pata(m, x - 0.6, cy + A * 0.05, r0 * 0.95, x + 0.6, suelo, r1, true, osc, -1.6, tex, -zan * 1.2 * s1, fr ? 0 : P * 0.12, true, garras);
-    pata(m, x, cy + A * 0.1, r0, x, suelo, r1, true, cp, 1.3, tex, zan * 1.2 * s1, fr ? P * 0.12 : 0, true, garras);
+    pata(m, canas, x - 0.6, cy + A * 0.05, r0 * 0.95, x + 0.6, suelo, r1, true, osc, -1.6, tex, -zan * 1.2 * s1, fr ? 0 : P * 0.12, true, garras);
+    pata(m, canas, x, cy + A * 0.1, r0, x, suelo, r1, true, cp, 1.3, tex, zan * 1.2 * s1, fr ? P * 0.12 : 0, true, garras);
     const ax = xs + R * 0.35, ay = cy + A * 0.2, b = Math.max(1.6, A * 0.24); m.cap(ax, ay, b * 0.42, ax + b * 0.55, ay + b * 0.9, b * 0.3, cp, { z: 1.2, textura: tex }); m.cap(ax + b * 0.55, ay + b * 0.9, b * 0.3, ax + b * 1.4, ay + b * 0.75, b * 0.2, cp, { z: 1.2, textura: tex }); garras.push([ax + b * 1.55, ay + b * 0.9]);
   } else {
     const calc = T('calcetines') ? MARFIL : undefined, y = cy + A * 0.16;
-    pata(m, xh + rl, y, A * 0.3, xh + rl * 2 + 0.6, suelo, rl, true, tono(cp, -0.26), -1.4, tex, zan * s1, fr ? P * 0.12 : 0, reptil, garras);
-    pata(m, xs - rl, y, A * 0.26, xs - rl * 1.6, suelo, rl, false, tono(cp, -0.26), -1.4, tex, -zan * s1, fr ? 0 : P * 0.12, reptil, garras, calc);
-    pata(m, xh - rl * 0.4, y, A * 0.37, xh - rl * 0.6, suelo, rl * 1.06, true, cp, 0.9, tex, -zan * s1, fr ? 0 : P * 0.12, reptil, garras, calc);
-    pata(m, xs + rl * 0.6, y, A * 0.29, xs + rl * 0.8, suelo, rl * 1.06, false, cp, 0.9, tex, zan * s1, fr ? P * 0.12 : 0, reptil, garras);
+    pata(m, canas, xh + rl, y, A * 0.3, xh + rl * 2 + 0.6, suelo, rl, true, tono(cp, -0.26), -1.4, tex, zan * s1, fr ? P * 0.12 : 0, reptil, garras);
+    pata(m, canas, xs - rl, y, A * 0.26, xs - rl * 1.6, suelo, rl, false, tono(cp, -0.26), -1.4, tex, -zan * s1, fr ? 0 : P * 0.12, reptil, garras, calc);
+    pata(m, canas, xh - rl * 0.4, y, A * 0.37, xh - rl * 0.6, suelo, rl * 1.06, true, cp, 0.9, tex, -zan * s1, fr ? 0 : P * 0.12, reptil, garras, calc);
+    pata(m, canas, xs + rl * 0.6, y, A * 0.29, xs + rl * 0.8, suelo, rl * 1.06, false, cp, 0.9, tex, zan * s1, fr ? P * 0.12 : 0, reptil, garras);
   }
   det.push((p) => { if (reptil) for (const [x, y] of garras) p(x, y, MARFIL); });
   if (T('ubre')) { m.bola(bx + L * 0.36, by + A + 0.2, 1.5, '#f0a8b0', { z: 0.4 }); det.push((p) => { p(bx + L * 0.36 - 1, by + A + 1.4, '#d88890'); p(bx + L * 0.36 + 0.5, by + A + 1.4, '#d88890'); }); }
   // cuello(s) y cabeza(s)
-  const cab1: P2[] = []; for (let k = 0; k < nCab; k++) cab1.push([hx - k * (C + 1.6), Math.max(0.6, hy + (k === 1 ? 3.6 : k === 2 ? 0.6 : 0))]);
+  const cab1: P2[] = []; for (let k = 0; k < nCab; k++) cab1.push(k && nCab === 2 && N >= 4 ? [hx - C * 0.15, hy + C * 0.98] : [hx - k * (C + 1.6), Math.max(0.6, hy + (k === 1 ? 3.6 : k === 2 ? 0.6 : 0))]); // con dos cuellos largos, una bajo la otra: detrás la tapaba el ala
   cab1.forEach(([ax, ay], k) => {
     const sh: P2 = [xs + R * (N > 3 ? 0.1 : 0.25) - k * L * 0.12, cy - A * 0.14 + alza], he: P2 = [ax + C * 0.36, ay + C * 0.56], z = -k * 0.9, cc = k ? tono(d.c1, -0.12 * k) : d.c1;
     const r1 = C * (N > 12 ? 0.33 : 0.38), r0 = N > 12 ? A * 0.36 : Math.min(A * 0.46, C * 0.75 + N * 0.12);
     const pts: P2[] = N >= 4 ? [sh, [mez(sh[0], he[0], N > 12 ? 0.95 : 1.0), mez(sh[1], he[1], N > 12 ? 0.12 : 0.12)], [mez(sh[0], he[0], N > 12 ? 0.62 : 0.45), mez(sh[1], he[1], N > 12 ? 0.92 : 0.8)], he] : [sh, he];
     const oc: Op = { ...cu, z, textura: T('lana') ? 'liso' : tex };
     m.curva(pts, r0, r1, T('lana') ? d.c3 ?? osc : T('cabeza-ave') ? d.c2 : cc, { ...oc, textura: T('cabeza-ave') ? 'pelo' : oc.textura }, N > 6 ? 16 : 8);
+    ropa.push({ p: pts, r0, r1, z }); testas.push({ x: ax, y: ay, C, H, z: z + 0.15, pico: T('cabeza-ave'), adorno: T('cuernos') || T('cresta') || T('gola') || T('orejas') });
     if (T('crin')) { m.curva(pts.map(([x, y], i): P2 => [x - (i ? 1.3 : 0.4), y - (i ? 0.7 : A * 0.3)]), 0.9, 1.05, d.c3 ?? osc, { z: 0.5, textura: 'pelo' }, 12); m.cap(ax + C * 0.2, ay + 0.2, 0.8, ax + C * 0.5, ay + C * 0.12, 0.55, d.c3 ?? osc, { z: 0.9, textura: 'pelo' }); }
     if (T('cresta') && N > 2 && !k) { const n = Math.max(3, Math.round(N * 0.5)); for (let i = 0; i < n; i++) { const t = 0.2 + (i / n) * 0.8, B2 = (a: number, b: number, c: number, e: number) => { const q = 1 - t; return q * q * q * a + 3 * q * q * t * b + 3 * q * t * t * c + t * t * t * e; }; const x = pts.length > 2 ? B2(pts[0][0], pts[1][0], pts[2][0], pts[3][0]) : mez(sh[0], he[0], t), y = pts.length > 2 ? B2(pts[0][1], pts[1][1], pts[2][1], pts[3][1]) : mez(sh[1], he[1], t), r = mez(r0, r1, t); m.tri([x - r * 0.95, y - r * 0.7], [x - r * 0.2, y - r * 1.15], [x - r * 1.05 - 0.9, y - r * 1.05 - 1], d.c3 ?? MARFIL, z - 0.3, 0.3); } }
-    det.push(cabeza(m, k ? { ...d, c1: cc } : d, ax, ay, z + 0.15, mam, tex, fr));
+    const cara = cabeza(m, k ? { ...d, c1: cc } : d, ax, ay, z + 0.15, mam, tex, fr);
+    // las cabezas de detrás: sus ojos y su boca no se pintan donde las tapa el cuerpo o la de delante
+    det.push(!k ? cara : (p) => cara((x, y, col, w, h) => { const i = Math.round((y + 1) * Z) * m.W + Math.round((x + 1) * Z); if (m.mat[i] < 0 || (m.grupo[i] - 128) / 4 < z + 0.7) p(x, y, col, w, h); }));
   });
   // lomo: placas, cresta, vela, caparazón
   const c3 = d.c3 ?? MARFIL;
@@ -292,6 +307,8 @@ function bestia(d: Dib, fr: number): HTMLCanvasElement {
   if (s) { const pl = T('alas-plumas') || T('cabeza-ave'), ax = bx + L * 0.66, ay = by + A * 0.24; ala(m, d, ax + L * 0.14, ay - 0.6, s * 0.95, !fr, -3, true, pl); ala(m, d, ax, ay, s, !fr, 3, false, pl); }
   if (T('llamas-eter')) det.push((p) => { const le = (x: number, y: number, q: number, i: number) => { for (let k = 0; k < q; k += 0.5) p(x + Math.sin(k * 1.4 + i + fr * 2) * 0.6, y - k, k < q * 0.3 ? '#f4e8ff' : ETER[(i + Math.floor(k)) % 3], k < q * 0.6 ? 1 : 0.5); }; for (let x = bx, i = 0; x < bx + L; x += 1.4, i++) le(x, by + 0.8, 2.4 + ((i * 2 + fr) % 3), i); for (let i = 0; i < N; i++) le(hx - 0.2 + (N - i) * 0.05, hy + C * 0.8 + i, 1.8 + ((i + fr) % 2), i); le(hx + 1, hy + 0.6, 3 + fr, 2); le(hx + 2.4, hy + 0.5, 2.4, 0); });
   if (T('llamas')) det.push((p) => { for (let x = bx, i = 0; x < bx + L; x += 1.8, i++) { const q = 1.4 + ((i + fr) % 3) * 0.7; for (let k = 0; k < q; k += 0.5) p(x - k * 0.4, by + 0.6 - k, k < q * 0.4 ? '#ffe06a' : k < q * 0.75 ? '#ff9a2a' : '#e0402a', k < q * 0.5 ? 1 : 0.5); } });
+  if (barda) det.push(vestir(m, barda, { tronco: { p: [[xh, cy + A * 0.02], [bx + L * 0.5, cy + (mam ? 0 : A * 0.12)], [xs, cy + alza]], r0: R * 0.93, r1: R * (bip ? 0.92 : 1), z: bip ? 0.5 : 0.85, by, A, x0: xh - R, x1: xs + R, bip, ave: false, lomoLibre: !T('placas') && !T('vela') && !s && !T('joroba') },
+    cuellos: ropa, craneos: testas, canas, muslo: bip ? { a: [bx + L * 0.42, cy + A * 0.1], b: [bx + L * 0.42 + P * 0.14, cy + A * 0.35], r: A * 0.42, z: 1.3, lejos: false } : undefined }));
   return acabar(m, d, fr, det, bx, by, Math.min(0.9, (suelo - by) / (h + 1)));
 }
 
@@ -344,7 +361,7 @@ function humanoide(d: Dib, fr: number): HTMLCanvasElement {
 }
 
 /** Pájaros (posados, con el ala plegada) y aves que vuelan (ala de plumas abierta). */
-function ave(d: Dib, fr: number): HTMLCanvasElement {
+function ave(d: Dib, fr: number, barda?: IdBarda): HTMLCanvasElement {
   const T = (r: Rasgo) => !!d.r?.includes(r), { w, h } = d, m = new Modelo(w, h), det: ((p: Lapiz) => void)[] = [], vuela = T('vuela') || T('alas-murcielago');
   const L = d.largo ?? w * 0.5, A = d.alto ?? h * 0.35, P = vuela ? 0 : d.patas ?? 3, C = d.cab ?? 4, N = d.cuello ?? 1, K = d.cola ?? 3, c3 = d.c3 ?? '#e8a020', mur = T('alas-murcielago') || T('ptero');
   const pt = T('ptero'), cx = w * (vuela ? 0.5 : 0.45) - (pt ? 2 : 0), cy = vuela ? h * 0.6 : h - 0.4 - P - A * 0.5, hx = Math.min(w - C * 0.5 - 2.6, cx + L * 0.5 + C * 0.05), hy = Math.max(C * 0.55 + (T('cresta') || T('orejas') || T('cresta-ave') ? 1.8 : 0.3), cy - A * 0.42 - N - C * 0.22), o: Op = { textura: 'liso', vientre: d.c2, suave: 1.4, dibujo: true };
@@ -374,5 +391,7 @@ function ave(d: Dib, fr: number): HTMLCanvasElement {
   }
   det.push((p) => { const ex = hx + C * 0.12, ey = hy - C * 0.14; if (T('ojo-grande')) { const g = Math.max(1.5, C * 0.34); p(ex - g * 0.4, ey - g * 0.3, '#f6dc7a', g, g); p(ex, ey, '#120c0a', 0.5, 0.5); } else { p(ex, ey, '#140c0a', C >= 5 ? 1 : 0.5, C >= 5 ? 1 : 0.5); if (C >= 5) { p(ex, ey, '#ffffff'); p(ex - 0.5, ey - 0.5, tono(d.c1, -0.5), 1.5, 0.5); } } });
   if (T('lengua')) det.push((p) => p(hx + C, hy + C * 0.3, ROJO, 1.5, 0.5));
+  if (barda) det.push(vestir(m, barda, { tronco: { p: [[cx - L * 0.2, cy + A * 0.04], [cx, cy + A * 0.12], [cx + L * 0.28, cy - A * 0.04]], r0: A * 0.36, r1: A * 0.46, z: 0.35, by: cy - A * 0.42, A, x0: cx - L * 0.5, x1: cx + L * 0.55, bip: false, ave: true, lomoLibre: false },
+    cuellos: [{ p: [[cx + L * 0.28, cy - A * 0.1], [hx + (N > 4 ? L * 0.16 : 0), mez(cy, hy, 0.35)], [hx - (N > 4 ? C * 0.5 : 0), mez(cy, hy, 0.75)], [hx, hy]], r0: N > 3 ? A * 0.3 : A * 0.38, r1: C * (N > 3 ? 0.28 : 0.42), z: 0 }], craneos: [{ x: hx - C * 0.46, y: hy - C * 0.46, C, H: 0, z: 0.1, pico: true, adorno: true }], canas: [] }));
   return acabar(m, d, fr, det, cx - L * 0.5, cy - A * 0.5, vuela ? 0.45 : undefined);
 }
