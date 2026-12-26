@@ -30,7 +30,7 @@ export const LOGROS: Record<string, DefLogro> = {
   maravilla: { nombre: 'Constructor de maravillas', desc: 'Termina una maravilla', cumple: (s) => s.maravillas >= 1 },
   viajero: { nombre: 'Viajero del tren', desc: 'Viaja en tren 3 veces', cumple: (s) => s.viajes >= 3 },
   boda: { nombre: 'Campanas de boda', desc: 'Casa al Rey por primera vez', cumple: (s) => s.esposas >= 1 },
-  relevo: { nombre: 'La corona sigue', desc: 'Un hijo hereda el trono', cumple: (s) => s.generacion >= 2 },
+  relevo: { nombre: 'La corona sigue', desc: 'Un heredero ocupa el trono', cumple: (s) => s.generacion >= 2 },
   mazmorras: { nombre: 'Terror de las mazmorras', desc: 'Vence a 5 jefes de mazmorra', cumple: (s) => s.mazmorras >= 5 },
   cuentista: { nombre: 'Una historia que contar', desc: 'Termina una historia de princesa', cumple: (s) => s.historias >= 1 },
   rompeclanes: { nombre: 'Rompeclanes', desc: 'Derriba a 3 clanes saurios', cumple: (s) => s.clanes >= 3 },

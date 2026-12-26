@@ -12768,7 +12768,7 @@ function tickZ4(dt: number) {
   tickNorte(dt); // v0.99.152
   if (Z4.hielaAqui(r.y) && !Z4.protegidoFrio(z) && m.rey.muerto <= 0 && !trucos.dios && !abrigo(r.x, r.y)) { // v0.99.151: junto a la hoguera de un puesto no hace frío
     const k = (estado.mil.navegando ? Z4.FRIO_BARCO : 1) * (r.y >= M.ALTO ? Z5.FRIO_Z5_POR_SEG / Z4.FRIO_POR_SEG : 1); // la Z5 es más fría
-    m.rey.vida -= C.vidaRey(m) * Z4.FRIO_POR_SEG * k * dt; // si llega a 0, el combate lo da por caído (vuelve a su castillo)
+    m.rey.por = { que: 'el frío' }; m.rey.vida -= C.vidaRey(m) * Z4.FRIO_POR_SEG * k * dt; // si llega a 0, el combate lo da por caído (vuelve a su castillo)
     for (const u of m.unidades) if (u.bando === 'rey' && Z4.hielaAqui(u.y) && !C.DEFU[u.tipo].vuela && !abrigo(u.x, u.y)) { u.vida -= C.vidaMax(u) * Z4.FRIO_POR_SEG * dt; if (u.vida <= 0) u.helado = true; }
     if ((frioT -= dt) <= 0) { frioT = 25; avisar(Z4.tienePlano(z, 'climatizada') ? '🥶 ¡Frío mortal! Vuelve al sur o fabrica armaduras climatizadas (Puerto o Biblioteca).' : `🥶 ¡Frío mortal! Vuelve al sur. Las ARMADURAS CLIMATIZADAS se aprenden en yacimientos de las Tierras Reinadas (${z.frag.climatizada}/${Z4.FRAG_NEC}).`, 'mal'); }
   }
@@ -12776,7 +12776,7 @@ function tickZ4(dt: number) {
   if (M.enSubt(r.x, r.y) && m.rey.muerto <= 0 && !trucos.dios) {
     const bs = biomaSubtEn(r.x, r.y), extremo = bs && Math.abs(bs.calor) >= 0.85 ? bs : null;
     if (extremo && !Z4.protegidoFrio(z) && !abrigo(r.x, r.y)) {
-      m.rey.vida -= C.vidaRey(m) * Z5.FRIO_Z5_POR_SEG * Math.abs(extremo.calor) * dt;
+      m.rey.por = { que: extremo.calor < 0 ? 'el frío' : 'el calor' }; m.rey.vida -= C.vidaRey(m) * Z5.FRIO_Z5_POR_SEG * Math.abs(extremo.calor) * dt;
       if ((frioT -= dt) <= 0) { frioT = 25; avisar(extremo.calor < 0 ? '¡Frío mortal! Necesitas armaduras climatizadas o la hoguera de un puesto: vuelve atrás.' : '¡Aquí abrasa! Necesitas armaduras climatizadas: vuelve a una zona templada.', 'mal'); }
     }
   }
@@ -14170,17 +14170,18 @@ function actualizarCombate(dt: number) {
         if (b) { estado.emerg.incendios.push({ ed: b.id, f: 30 }); avisar(`🔥 ¡Han prendido fuego ${PT.conA(b.tipo)}!`, 'mal'); }
       }
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
+      const causa = SV.causaMuerte(estado.mil.rey.por, c ? estado.rey.x - c.x : 0, c ? estado.rey.y - c.y : 0); estado.mil.rey.por = undefined; // H064: de qué y dónde (antes de llevarlo a casa)
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const cons = HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000), final = SV.alMorir(respaldoRey(), DIFI().fin, enTutorial());
       if (final === 'recupera') { // en el tutorial y en Tranquilo no se pierde la partida
         if (c) Object.assign(estado.rey, frenteCastillo(c, 2.6));
         if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
-        avisar(!DIFI().fin ? `El Rey ha caído: se recupera en su castillo y sale en ${Math.ceil(estado.mil.rey.muerto)} segundos.` : `El Rey ha caído: se recupera en su castillo y sale en ${Math.ceil(estado.mil.rey.muerto)} segundos. Solo pasa en el tutorial: después, si muere sin esposa ni hijos, se acaba la partida. Podrá casarse con ${PB.VECINOS_BODA} vecinos.`, 'mal');
+        avisar(!DIFI().fin ? `El Rey ha caído. ${causa} Se recupera en su castillo y sale en ${Math.ceil(estado.mil.rey.muerto)} segundos.` : `El Rey ha caído. ${causa} Se recupera en su castillo y sale en ${Math.ceil(estado.mil.rey.muerto)} segundos. Solo pasa en el tutorial: después, si muere sin esposa ni hijos, se acaba la partida. Podrá casarse con ${PB.VECINOS_BODA} vecinos.`, 'mal');
         continue; // lo demás que haya pasado en este instante también cuenta
       }
       if (final === 'fin') {
         const lj = estado.reino.linaje;
-        estado.pueblo.fin = `${H.nombreRey(lj)} ha muerto ${cons.length ? 'sin hijos y con su esposa aún de luto por el Rey anterior' : 'sin esposa y sin hijos'}. La Dinastía ${lj.dinastia} se extingue tras ${lj.generacion} ${lj.generacion > 1 ? 'generaciones' : 'generación'}.`;
+        estado.pueblo.fin = `${H.nombreRey(lj)} ha muerto ${cons.length ? 'sin hijos y con su esposa aún de luto por el Rey anterior' : 'sin esposa y sin hijos'}. ${causa} La Dinastía ${lj.dinastia} se extingue tras ${lj.generacion} ${lj.generacion > 1 ? 'generaciones' : 'generación'}.`;
         gameOver(estado.pueblo.fin, 'dinastia'); guardar(); // E111: guardado, para que al recargar siga acabada
         return;
       }
@@ -14189,13 +14190,13 @@ function actualizarCombate(dt: number) {
       { const madre = cons.find((q) => q.reina && q.luto <= 0) ?? cons.find((q) => q.luto <= 0) ?? cons[0];
         const { hijo: hered, regencia } = SV.sucesor(cons, estado.hijos); if (hered) { estado.hijos.lista = estado.hijos.lista.filter((h) => h !== hered); firmaHarem = ''; } // reina el mayor de tus hijos crecidos sin destino
         const difunto = H.nombreRey(estado.reino.linaje), don: PD.Don | undefined = hered ? HJ.donDe(hered) : madre ? { clave: HJ.donNuevo(HJ.nuevo(), Math.random), dosis: HJ.dosisDon(HJ.nivelMadre(madre.tipo, madre.id)) } : undefined, nuevo = H.heredar(estado.reino, regencia ? undefined : hered?.nombre, don); if (hered && estado.hijos.nombrado === hered.id) delete estado.hijos.nombrado;
-        FAM.reyMuere(estado.emerg.fam, datosReal().nombre, Math.random, regencia ? undefined : hered?.id); // v0.99.239: el difunto y su hijo, en el árbol
+        FAM.reyMuere(estado.emerg.fam, datosReal().nombre, Math.random, regencia ? undefined : hered?.id, !hered); // v0.99.239: el difunto y su hijo, en el árbol
         // v0.99.494 (H010): el relevo, a pantalla completa y con el juego parado; al cerrarla el Rey nuevo ya está en pie, y unos segundos nadie le hiere (antes: invisible y sin explicación)
         estado.mil.rey.muerto = Math.min(estado.mil.rey.muerto, 0.4); invulT = Math.max(invulT, 8);
-        const vio = cartaEscena('esc_funeral', `${difunto} ha caído`, `¡Larga vida a ${nuevo}!`, `${regencia ? `La sangre de ${hered!.nombre} salva la dinastía: ${nuevo.split(' de ')[0]} toma la corona en su nombre.` : `Su hijo${hered || madre ? `, nacido de ${hered?.madreNombre ?? madre!.nombre},` : ''} toma la corona.`} Conserva casi toda la experiencia de su padre${don ? ` y trae su don: ${PD.textoDon(don)}` : ''}. Empieza en la puerta de tu castillo.`);
+        const quien = SV.textoSucesor({ nuevo: nuevo.split(' de ')[0], hijo: hered?.nombre, madre: hered?.madreNombre, regencia, espera: cons.find((q) => estado.hijos.emb[q.clave] !== undefined)?.nombre });
+        const vio = cartaEscena('esc_funeral', `${difunto} ha caído`, `¡Larga vida a ${nuevo}!`, `${causa} ${quien} Conserva casi toda la experiencia del Rey anterior${don ? ` y trae su don: ${PD.textoDon(don)}` : ''}. Empieza en la puerta de tu castillo.`);
         if (vio) { A.sonar('objetivo', 0.6); document.querySelector('#carta-esc button')?.addEventListener('click', () => { invulT = Math.max(invulT, 8); }); } // en línea el tiempo corre mientras se lee: los segundos sin daño cuentan desde que se cierra
-        else if (regencia) avisar(`👑 El Rey ha caído. La sangre de ${hered!.nombre} salva la dinastía: ${nuevo} toma la corona en su nombre.`, 'mal');
-        else avisar(`👑 El Rey ha caído en combate. Su hijo, ${nuevo}${hered || madre ? `, hijo de ${hered?.madreNombre ?? madre!.nombre}` : ''}, toma la corona.`, 'mal'); // v0.99.238: renaces como tu hijo
+        else avisar(`El Rey ha caído. ${causa} ${quien}`, 'mal'); // v0.99.238: renaces como tu hijo
         JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo.split(" de ")[0]}!`, '#ffe070', true); }
       { const l = destinosViaje().find((q) => q.clave !== 'casa' && VJ.conocido(estado.viajes, q.clave) && (q.clave.startsWith('s:') || q.clave.startsWith('h:'))); estado.viajes.espera = 0; if (l) avisar(`Tu tropa sigue allí. Un guía te lleva de vuelta: Imperios, «Historias», «Viajar con guía».`); } // v0.99.499 (H057)
       aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117

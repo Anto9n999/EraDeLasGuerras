@@ -457,7 +457,7 @@ export interface Combate {
   /** v0.99.249: avisos en el suelo de los ataques de los jefes (se dibujan en main.ts) */
   marcas?: { zs: AJ.Zona[]; t: number; dur: number; nombre: string; x: number; y: number; visto?: boolean }[];
   arrasados: Record<string, number>; // campamento o nido -> marca de tiempo en que vuelve a aparecer
-  rey: { vida: number; cd: number; muerto: number; tajo?: number; angulo?: number };
+  rey: { vida: number; cd: number; muerto: number; tajo?: number; angulo?: number; /** v0.99.500 (H064): lo último que le hizo daño, para decir de qué murió */ por?: HeridaRey };
   /** Nido -> marcas de tiempo en que se repone cada huevo cogido. */
   nidos: Record<string, number[]>;
   captura: { id: number; t: number } | null;
@@ -1697,6 +1697,12 @@ function campAncla(u: Unidad, camps: Campamento[]) {
 /** Para los avisos: «la hidra», «la llama de llamas», «el raptor». */
 export const esHembra = (t: TipoU) => /a$/.test(DEFU[t].nombre.split(' ')[0]);
 
+/** v0.99.500 (H064): quién o qué hirió al Rey por última vez. Sin `quien`, el nombre va ya escrito en `que` (frío, veneno…) */
+export interface HeridaRey { que: string; quien?: TipoU; hembra?: boolean }
+const heridaDe = (d?: { x: number; y: number }, tipo?: AG.TipoDano): HeridaRey | null => {
+  const u = d as Partial<Unidad> | undefined; if (u?.tipo && DEFU[u.tipo]) return { que: u.nombre ?? DEFU[u.tipo].nombre, quien: u.nombre ? undefined : u.tipo, hembra: esHembra(u.tipo) };
+  return d ? { que: 'una torre enemiga' } : tipo === 'veneno' ? { que: 'el aire venenoso' } : tipo === 'fuego' ? { que: 'una explosión' } : null;
+};
 function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo', desde?: { x: number; y: number }, continuo = false) {
   if (c.rey.muerto > 0 || intocable) return;
   if (c.navegando && c.casco && !continuo && dmg > 0) { // en el mar pegan al barco
@@ -1706,6 +1712,7 @@ function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano 
     return;
   }
   if (defensaRey && dmg > 0) { dmg = defensaRey(dmg, desde); if (dmg <= 0) return; }
+  if (dmg > 0) c.rey.por = heridaDe(desde, tipo) ?? c.rey.por;
   c.rey.vida -= dmg * reduccionRey * (1 - (resistRey?.[tipo] ?? 0)); // v0.99.65: la armadura para su tipo de daño
   // los golpes retrasan la captura (no la cortan); el daño continuo (miasma) no es un golpe: en cada fotograma la dejaba parada para siempre
   if (c.captura && !continuo) c.captura.t = Math.min(CAPTURA_S, c.captura.t + 0.25);

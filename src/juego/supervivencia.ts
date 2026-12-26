@@ -12,6 +12,16 @@ export function sucesor(consortes: readonly { luto: number }[], hijos: EstadoHij
   const l = hijos.lista, otro = l.find((x) => !x.mujer && !esBebe(x)) ?? l.find((x) => !esBebe(x)) ?? l[0] ?? null;
   return { hijo: otro, regencia: !!otro };
 }
+/** v0.99.500 (H064): «Lo mató un estegosaurio, al este de la ciudad». */
+export function causaMuerte(por: { que: string; quien?: string; hembra?: boolean } | undefined, dx: number, dy: number): string {
+  const d = Math.hypot(dx, dy), donde = d < 14 ? 'en su propia ciudad' : `${['al este', 'al sureste', 'al sur', 'al suroeste', 'al oeste', 'al noroeste', 'al norte', 'al noreste'][((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8]} de la ciudad${d > 200 ? ', muy lejos' : ''}`;
+  return por ? `Lo mató ${por.quien ? `${por.hembra ? 'una' : 'un'} ${por.que.toLowerCase()}` : por.que}, ${donde}.` : `Cayó ${donde}.`;
+}
+/** Quién hereda, dicho con lo que hay de verdad: sin hijos nacidos, un hermano del Rey; nunca un hijo que no existe. */
+export const textoSucesor = (o: { nuevo: string; hijo?: string; madre?: string; regencia: boolean; espera?: string }) =>
+  o.regencia ? `La sangre de ${o.hijo} salva la dinastía: ${o.nuevo} toma la corona en su nombre.`
+    : o.hijo ? `Su hijo${o.madre ? `, nacido de ${o.madre},` : ''} toma la corona.`
+      : `No tenía hijos crecidos: su hermano menor toma la corona.${o.espera ? ` ${o.espera} aún espera un hijo del Rey caído, que podrá heredar.` : ''}`;
 export type Final = 'hereda' | 'fin' | 'recupera';
 /** Qué pasa al morir. Solo se recupera sin más en el tutorial y en la dificultad que promete que la partida nunca se acaba. */
 export const alMorir = (respaldo: boolean, conFin: boolean, tutorial: boolean): Final => (respaldo ? 'hereda' : tutorial || !conFin ? 'recupera' : 'fin');

@@ -172,14 +172,14 @@ export function sincronizarHijos(f: Familias, hijos: HijoReal[], azar: () => num
   }
 }
 /** El Rey cae: queda en el árbol como difunto y su hijo (con la Reina) pasa a ser el Rey. */
-export function reyMuere(f: Familias, nuevoNombre: string, azar: () => number = Math.random, idHijo?: number): Persona | null {
+export function reyMuere(f: Familias, nuevoNombre: string, azar: () => number = Math.random, idHijo?: number, /** v0.99.500 (H064): sin hijos, reina su hermano menor */ hermano = false): Persona | null {
   const rey = f.gente.find((p) => p.esRey && p.vivo); if (!rey) return null;
   const madre = porId(f, rey.pareja);
   rey.vivo = false; rey.esRey = false; rey.fueRey = true;
   if (madre) madre.pareja = undefined;
   const suyo = idHijo === undefined ? undefined : f.gente.find((p) => p.vivo && p.hijo === idHijo && p.sexo === 'm');
   if (suyo) Object.assign(suyo, { nombre: nuevoNombre, edad: Math.max(16, Math.min(36, suyo.edad)), oficio: 'Rey', fama: 50, esRey: true });
-  const hijo = suyo ?? nueva(f, 'm', Math.max(16, Math.min(36, rey.edad - 24)), rey.familia, azar, { nombre: nuevoNombre, realeza: true, oficio: 'Rey', fama: 50, esRey: true, padres: [rey.id, madre?.id ?? rey.id] });
-  apunta(f, `👑 Muere el Rey ${rey.nombre}. Su hijo ${hijo.nombre} toma la corona.`);
+  const hijo = suyo ?? nueva(f, 'm', Math.max(16, Math.min(36, rey.edad - (hermano ? 5 : 24))), rey.familia, azar, { nombre: nuevoNombre, realeza: true, oficio: 'Rey', fama: 50, esRey: true, ...(hermano ? { padres: rey.padres } : { padres: [rey.id, madre?.id ?? rey.id] as [number, number] }) });
+  apunta(f, `👑 Muere el Rey ${rey.nombre}. Su ${hermano ? 'hermano' : 'hijo'} ${hijo.nombre} toma la corona.`);
   return hijo;
 }

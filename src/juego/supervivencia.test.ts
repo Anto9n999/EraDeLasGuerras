@@ -81,3 +81,16 @@ describe('H016: con una escena delante no se puede perder al Rey', () => {
   });
   it('si ya había caído, no lo resucita', () => { const g: SV.Resguardo = { vida: 40, casco: null }, m = { rey: { vida: 0, muerto: 5 } }; SV.resguardar(g, true, m, 100); expect(m.rey.vida).toBe(0); expect(g.vida).toBeNull(); });
 });
+describe('v0.99.500 (H064): el funeral dice la verdad', () => {
+  it('de qué y dónde murió', () => {
+    expect(SV.causaMuerte({ que: 'Estegosaurio', quien: 'estegosaurio' }, 50, 0)).toBe('Lo mató un estegosaurio, al este de la ciudad.');
+    expect(SV.causaMuerte({ que: 'el frío' }, 0, -900)).toBe('Lo mató el frío, al norte de la ciudad, muy lejos.'); expect(SV.causaMuerte(undefined, 2, 2)).toBe('Cayó en su propia ciudad.');
+  });
+  it('sin hijos nacidos no se inventa un hijo', () => {
+    const t = SV.textoSucesor({ nuevo: 'Aldric II', regencia: false, espera: 'Clara' }); expect(t).not.toMatch(/Su hijo/); expect(t).toMatch(/hermano/); expect(t).toMatch(/Clara aún espera/);
+    expect(SV.textoSucesor({ nuevo: 'Ivo I', hijo: 'Ivo', madre: 'Clara', regencia: false })).toBe('Su hijo, nacido de Clara, toma la corona.');
+  });
+  it('el combate apunta quién hirió al Rey', () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999; const u = C.crearUnidad(c, 'bruto', 'horda', 100.5, 100, {}), e = env({ rey: { x: 100, y: 100 } }); for (let i = 0; i < 200 && !c.rey.por; i++) C.actualizarCombate(c, e, 0.05); expect(u.vida).toBeGreaterThan(0); expect(c.rey.por?.quien).toBe('bruto');
+  });
+});
