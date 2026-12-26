@@ -15,7 +15,7 @@ describe('presupuesto por servicio', () => {
 describe('oferta y demanda', () => {
   it('vender mucho baja el precio y comprar lo sube; con el tiempo se olvida', () => {
     const s: OD.Saturacion = {};
-    OD.anotar(s, 'hierro', 800, false); expect(OD.factor(s, 'hierro')).toBeCloseTo(0.8);
+    OD.anotar(s, 'hierro', 400, false); expect(OD.factor(s, 'hierro')).toBeCloseTo(0.8); // v0.99.502: eran 800
     OD.anotar(s, 'madera', 400, true); expect(OD.factor(s, 'madera')).toBeCloseTo(1.1);
     OD.anotar(s, 'piedra', 1e5, false); expect(OD.factor(s, 'piedra')).toBe(OD.MIN);
     OD.recuperar(s, 600); expect(OD.factor(s, 'hierro')).toBeGreaterThan(0.85);

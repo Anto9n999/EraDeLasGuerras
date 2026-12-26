@@ -33,6 +33,13 @@ export function enviar(t: Transporte, de: string, desde: Punto, hasta: Punto, ca
   t.envios.push(e);
   return e;
 }
+/** v0.99.502: tratos seguidos con el mismo pueblo: la carga se suma a la caravana que se está cargando (acaba de salir), en vez de mandar otra. */
+export const CARGANDO_S = 30;
+export function enviarJunto(t: Transporte, de: string, desde: Punto, hasta: Punto, carga: Carga, vel = VEL_CARAVANA): { envio: Envio; nueva: boolean } {
+  const e = t.envios.find((q) => q.de === de && !q.medio && q.t < Math.min(CARGANDO_S, q.dur / 2)); if (!e) return { envio: enviar(t, de, desde, hasta, carga, vel), nueva: true };
+  for (const [r, v] of Object.entries(carga) as [Recurso, number][]) if (v > 0) e.carga[r] = (e.carga[r] ?? 0) + v;
+  return { envio: e, nueva: false };
+}
 /** Avanza las caravanas; devuelve las que han llegado (ya quitadas de la lista). */
 export function avanzar(t: Transporte, dt: number): Envio[] {
   const llegan: Envio[] = [];

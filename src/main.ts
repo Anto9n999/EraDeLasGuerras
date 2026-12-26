@@ -8312,13 +8312,17 @@ function puebloMercader(): { nombre: string; x: number; y: number } | null {
 }
 /** v0.45: el mercado ya no crea nada: lo que compras (o el oro de lo que vendes) lo trae una caravana del pueblo mercader más cercano. */
 /** v0.99.367: cotización mundial × oferta y demanda de tu propio mercado. */
+/** lo que se compra o se vende de una vez en el mercado (50, 200 o 1.000) */
+let loteMer = OD.LOTE;
+const factorLoteMer = (r: Recurso, n: number, comprar: boolean) => MG.factorGlobal(r, RLJ.ahora()) * OD.factorLote(estado.oferta, r, n, comprar);
+const deMercader = (p: { nombre: string }) => `Mercader de ${p.nombre}`;
 const factorMercado = (r: Recurso) => Math.round(MG.factorGlobal(r, RLJ.ahora()) * OD.factor(estado.oferta, r) * 100) / 100;
 function comerciarConCaravana(r: Recurso, cantidad: number, comprar: boolean) {
   const eco = estado.eco, c = estado.ciudad!;
   if (r === 'oro') return false;
-  const precio = E.precioMercado(eco, r, cantidad, comprar, factorMercado(r));
+  const f = factorLoteMer(r, cantidad, comprar), precio = E.precioMercado(eco, r, cantidad, comprar, f);
   const pueblo = puebloMercader();
-  if (!pueblo) { const ok = E.comerciar(eco, c, r, cantidad, comprar, factorMercado(r)); if (ok) OD.anotar(estado.oferta, r, cantidad, comprar); return ok; }
+  if (!pueblo) { const ok = E.comerciar(eco, c, r, cantidad, comprar, f); if (ok) OD.anotar(estado.oferta, r, cantidad, comprar); return ok; }
   const viene = TR.enCamino(estado.transporte)[r] ?? 0;
   if (comprar) {
     if (eco.rec.oro < precio || eco.rec[r] + viene + cantidad > E.capacidad(eco, c)) return false;
@@ -8328,8 +8332,8 @@ function comerciarConCaravana(r: Recurso, cantidad: number, comprar: boolean) {
     eco.rec[r] -= cantidad;
   }
   OD.anotar(estado.oferta, r, cantidad, comprar); // v0.99.367
-  const v = caravanaHacia(`Mercader de ${pueblo.nombre}`, pueblo, comprar ? { [r]: cantidad } : { oro: precio });
-  if (v) avisar(`🐪 Trato hecho con ${pueblo.nombre}: la caravana con ${comprar ? `${cantidad} ${E.NOMBRE_RECURSO[r].toLowerCase()}` : `${precio} de oro`} llega en ${tiempoTexto(v.dur)}.`);
+  const { envio: v, nueva } = TR.enviarJunto(estado.transporte, deMercader(pueblo), pueblo, destinoCaravana(pueblo), comprar ? { [r]: cantidad } : { oro: precio }, velCaravanas());
+  if (nueva) avisar(`🐪 Trato hecho con ${pueblo.nombre}: la caravana con ${comprar ? `${cantidad} ${E.NOMBRE_RECURSO[r].toLowerCase()}` : `${precio} de oro`} llega en ${tiempoTexto(v.dur)}.`);
   return true;
 }
 /** Mueve las caravanas, manda las de las fuentes que pagan poco a poco y descarga las que llegan. */
@@ -9183,12 +9187,12 @@ function pintarPanel() {
       if (b.tipo === 'mercado')
         cuerpo += (() => {
           const ahora = RLJ.ahora();
-          return `<div class="mercado"><div class="mer-cab"><span>Precios nuevos en <b>${MG.minutosParaCambio(ahora)} min</b></span><b>Comprar 50</b><b>Vender 50</b></div>${E.RECURSOS.filter((r) => r !== 'oro').map((r) => {
+          return `<div class="mercado"><div class="mer-cab"><span>Precios nuevos en <b>${MG.minutosParaCambio(ahora)} min</b></span><b>Comprar ${loteMer.toLocaleString('es-ES')}</b><b>Vender ${loteMer.toLocaleString('es-ES')}</b></div><div class="mer-lote"><span>De una vez:</span>${OD.LOTES.map((n) => `<button data-acc="lote-mer" data-v="${n}" class="${n === loteMer ? 'on' : ''}" aria-pressed="${n === loteMer}">${n.toLocaleString('es-ES')}</button>`).join('')}</div>${E.RECURSOS.filter((r) => r !== 'oro').map((r) => {
             const f = factorMercado(r), tend = MG.rumbo(MG.tendencia(r, ahora)), et = MG.etiqueta(f), loc = OD.texto(OD.factor(estado.oferta, r));
-            const pc = E.precioMercado(eco, r, 50, true, f), pv = E.precioMercado(eco, r, 50, false, f), mon = iconoRecurso.oro;
+            const pc = E.precioMercado(eco, r, loteMer, true, factorLoteMer(r, loteMer, true)), pv = E.precioMercado(eco, r, loteMer, false, factorLoteMer(r, loteMer, false)), mon = iconoRecurso.oro;
             return `<div class="fila-m"><img src="${iconoRecurso[r]}" alt=""><span>${E.NOMBRE_RECURSO[r]} <small title="Lo que tienes">${Math.floor(eco.rec[r])}</small><b class="cot ${et === 'barato' ? 'si' : et === 'caro' ? 'no' : ''}" title="×${coma(f)}${loc ? ' · ' + loc : ''}">${et}${tend ? `, ${tend}` : ''}${loc ? `, ${loc.split(':')[0]}` : ''}</b></span>
-          <button data-acc="comprar" data-r="${r}" class="${eco.rec.oro >= pc ? '' : 'caro'}" title="Pagas ${pc} oro por 50">−${pc}<img src="${mon}" alt=" oro"></button><button data-acc="vender" data-r="${r}" class="${eco.rec[r] >= 50 ? '' : 'caro'}" title="Te dan ${pv} oro por 50">+${pv}<img src="${mon}" alt=" oro"></button></div>`;
-          }).join('')}<p class="sub">Compra en verde (barato) y vende en rojo (caro). Vender da la mitad. Los precios son los mismos para todos los reinos y cambian cada 10 min. Si vendes mucho de algo te pagan menos, y si compras mucho sube; se recupera solo con el tiempo.</p>${(() => { const pm = puebloMercader(); if (!pm || !estado.ciudad) return ''; const d = Math.hypot(pm.x - estado.ciudad.x, pm.y - estado.ciudad.y); return `<p class="nota">🐪 Nada llega por arte de magia: lo que compras (o el oro de lo que vendes) lo trae una caravana desde <b>${pm.nombre}</b>, a unos <b>${tiempoTexto(Math.max(TR.DUR_MIN, d / velCaravanas()))}</b> de viaje.</p>`; })()}</div>`;
+          <button data-acc="comprar" data-r="${r}" class="${eco.rec.oro >= pc ? '' : 'caro'}" title="Pagas ${pc} oro por ${loteMer}">−${pc}<img src="${mon}" alt=" oro"></button><button data-acc="vender" data-r="${r}" class="${eco.rec[r] >= loteMer ? '' : 'caro'}" title="Te dan ${pv} oro por ${loteMer}">+${pv}<img src="${mon}" alt=" oro"></button></div>`;
+          }).join('')}<p class="sub">Compra en verde (barato) y vende en rojo (caro). Vender da la mitad. Los precios son los mismos para todos los reinos y cambian cada 10 min. Si vendes mucho de lo mismo te pagan cada vez menos, y si compras mucho sube; se recupera solo en unos minutos.</p>${(() => { const pm = puebloMercader(); if (!pm || !estado.ciudad) return ''; const vienen = estado.transporte.envios.filter((v) => v.de === deMercader(pm)), ult = vienen.at(-1); if (ult) return `<p class="nota" data-test="mer-camino">De camino desde <b>${pm.nombre}</b>: ${textoRec(TR.enCamino({ ...estado.transporte, envios: vienen }))}. Llega todo en ${tiempoTexto(TR.faltan(ult))}.</p>`; const d = Math.hypot(pm.x - estado.ciudad.x, pm.y - estado.ciudad.y); return `<p class="nota">🐪 Nada llega por arte de magia: lo que compras (o el oro de lo que vendes) lo trae una caravana desde <b>${pm.nombre}</b>, a unos <b>${tiempoTexto(Math.max(TR.DUR_MIN, d / velCaravanas()))}</b> de viaje.</p>`; })()}</div>`;
         })();
       cuerpo += `<div class="acciones"><button data-acc="rotar" title="Girar el edificio">↻ Girar (${NOMBRES_LADO[b.rot ?? 0]})</button>${RU.puedeMoverse(b.tipo) ? `<button data-acc="mover" data-test="mover-ed" title="Llevar el edificio a otro sitio (conserva nivel y trabajadores)">↔ Mover (${RU.costeMover(E.DEF[b.tipo].coste, b.nivel)} oro)</button>` : ''}</div>`;
       if (b.tipo === 'granja') cuerpo += `<div class="seccion"><b>Campos: ${PA.camposDe(b).length} de ${PA.maxCampos(b.nivel)}</b><div class="pista">Cuantos más campos, más cosecha (ahora ${Math.round((PA.bonoCampos(b) / PA.BONO_PARCELA) * 100)} %).</div><button data-acc="campos" data-test="elegir-campos">Elegir campos</button></div>`;
@@ -9508,10 +9512,11 @@ $('panel-ed').addEventListener('click', (e) => {
         seleccionar(null);
       }
       break;
+    case 'lote-mer': loteMer = Number(el.dataset.v); A.sonar('clic', 0.5); break;
     case 'comprar':
     case 'vender':
-      if (comerciarConCaravana(el.dataset.r as Recurso, 50, el.dataset.acc === 'comprar')) A.sonar('monedas');
-      else avisar(el.dataset.acc === 'comprar' ? 'No te llega el oro (o el almacén está lleno).' : 'No tienes 50 para vender.');
+      if (comerciarConCaravana(el.dataset.r as Recurso, loteMer, el.dataset.acc === 'comprar')) A.sonar('monedas');
+      else avisar(el.dataset.acc === 'comprar' ? 'No te llega el oro (o el almacén está lleno).' : `No tienes ${loteMer} para vender.`);
       break;
   }
   firmaPanel = '';
