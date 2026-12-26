@@ -30,7 +30,7 @@ import * as SGD from './juego/sagasDatos';
 import * as SGS from './juego/sagasSitios';
 import * as SIG from './juego/sigilo';
 import * as LSG from './render/laminasSaga';
-import { ACTORES_SAGA } from './render/retratosSaga';
+import { ACTORES_SAGA, RECORTES } from './render/retratosSaga';
 import * as NCV from './juego/noblesCautivos';
 import * as HJ from './juego/hijos';
 import * as VR from './juego/virrey';
@@ -18541,7 +18541,12 @@ function empezarSaga(id: SG.IdSaga) {
 }
 // --- diálogos ---
 ponAspectoRey(() => estado.reino.aspecto); // v0.99.436: en los diálogos sale tu Rey, con su cara
-const urlSaga = (q: string) => { const k = 'saga:' + q + (q === 'rey' ? claveRey() : ''); let u = retratosHTML.get(k); if (!u) { const f = q === 'rey' ? RTR.REY : ACTORES_SAGA[q]; u = f ? RTR.retrato(f, 'saga:' + q).toDataURL() : ''; retratosHTML.set(k, u); } return u; };
+let faltaCara = '';
+const urlSaga = (q: string) => { const k = 'saga:' + q + (q === 'rey' ? claveRey() : ''); let u = retratosHTML.get(k);
+  if (!u && RECORTES[q]) { // v0.99.499 (H045): la cara, recortada del dibujo de su escena; mientras llega el dibujo, sin retrato (se repinta solo)
+    const [n, x, y] = RECORTES[q], im = ART.lamina(n); if (!im) { faltaCara = n; return ''; } const c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d')!.drawImage(im, x, y, 128, 128, 0, 0, 128, 128); u = c.toDataURL(); retratosHTML.set(k, u);
+  }
+  if (!u) { const f = q === 'rey' ? RTR.REY : ACTORES_SAGA[q]; u = f ? RTR.retrato(f, 'saga:' + q).toDataURL() : ''; retratosHTML.set(k, u); } return u; };
 function abrirEscenaSaga(id: SG.IdSaga, titulo: string, lineas: SG.Linea[], fin: () => void, opciones?: SG.Opcion[], esce: LSG.Escenario = 0) {
   escSaga = { id, titulo, lineas: SG.lineasDe(lineas, estado.sagas.prog[id]?.marcas ?? []), i: 0, opciones, fin, esc: esce };
   teclas.clear(); let d = document.getElementById('dlg-saga');
@@ -18565,6 +18570,7 @@ function pintarEscenaSaga() {
 /** v0.99.377: ilustración animada del capítulo, encima del texto. */
 let lamSagaT = 0;
 function pintarLaminaSaga() {
+  if (faltaCara && escSaga && ART.lamina(faltaCara)) { faltaCara = ''; pintarEscenaSaga(); return; }
   clearTimeout(lamSagaT); const lz = document.querySelector<HTMLCanvasElement>('#dlg-saga .saga-lam'); if (!escSaga || !lz) return;
   encajarCine(lz); LSG.pintarLamina(lz, escSaga.id, escSaga.esc ?? 0, performance.now() / 1000); lamSagaT = window.setTimeout(pintarLaminaSaga, 125);
 }

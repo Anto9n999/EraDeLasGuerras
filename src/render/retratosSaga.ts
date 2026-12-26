@@ -17,3 +17,6 @@ export const ACTORES_SAGA: Record<string, Ficha> = {
   obrero: F({ especie: 'topo', piel: '#8a6a52', pelo: '#5a4234', ojos: '#d8c8a0', ropa: '#4a4a42', ropa2: '#c8842a', fondo: '#2a2018', peinado: 'calvo', torso: 'harapos', extras: ['casco', 'ojera'] }),
   voz: F({ especie: 'topo', piel: '#5a4a5a', pelo: '#2a1e2a', ojos: '#c8ff6a', ropa: '#5a1a2a', ropa2: '#f2c230', fondo: '#1a0e16', peinado: 'capucha', torso: 'gala', extras: ['collar'] }),
 };
+/** v0.99.499 (H045): los topos de la saga hablan con la cara que tienen en la escena: 128×128 píxeles del propio dibujo del capítulo (lámina, x, y).
+ *  Los retratos de antes eran otros personajes (un burro, una dragona…). */
+export const RECORTES: Record<string, [lamina: string, x: number, y: number]> = { rezongo: ['lam_topo0', 392, 34], madre: ['lam_topo3', 166, 18], obrero: ['lam_topo1', 352, 68], voz: ['lam_topo6', 312, 38] };
