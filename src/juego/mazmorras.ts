@@ -139,12 +139,19 @@ export function piezaJefe(todas: string[], forjadas: string[], semilla: number):
   return faltan[Math.abs(semilla) % faltan.length];
 }
 /** v0.99.496 (H508): el guardián guardaba varias cosas y solo te llevas una: una de dos piezas del arsenal, o más oro. */
+export const MIN_PREMIO = 4;
 export interface Premio { piezas: string[]; oro: number; tema: Tema }
-/** Null si ya tienes todas las piezas (entonces no hay nada que elegir). Lo que espera en otro premio no se repite. */
-export function premioDe(e: EstadoMazmorras, todas: string[], forjadas: string[], semilla: number, nivel: number, tema: Tema): Premio | null {
+/** De las piezas que faltan, las que apetecen: de tu era y la siguiente; si no llegan a dos, se van añadiendo las más cercanas. */
+export function apetecen(todas: string[], forjadas: string[], eraDe: (p: string) => number, era: number): string[] {
+  const lejos = (p: string) => Math.max(era - eraDe(p), eraDe(p) - era - 1, 0), faltan = todas.filter((p) => !forjadas.includes(p));
+  for (let d = 0; d < 6; d++) { const l = faltan.filter((p) => lejos(p) <= d); if (l.length >= 2) return l; }
+  return faltan;
+}
+/** `oroMin`: tus impuestos por minuto (con el reino crecido, el oro tiene que seguir tentando). Null si ya tienes todas las piezas (entonces no hay nada que elegir). Lo que espera en otro premio no se repite. */
+export function premioDe(e: EstadoMazmorras, todas: string[], forjadas: string[], semilla: number, nivel: number, tema: Tema, oroMin = 0): Premio | null {
   const fuera = [...forjadas, ...(e.premios ?? []).flatMap((p) => p.piezas)], piezas: string[] = [];
   for (let i = 0; i < 2; i++) { const p = piezaJefe(todas, [...fuera, ...piezas], semilla + i * 101); if (p) piezas.push(p); }
-  return piezas.length ? { piezas, oro: oroJefe(nivel) * 2, tema } : null;
+  return piezas.length ? { piezas, oro: Math.round(Math.max(oroJefe(nivel) * 2, oroMin * MIN_PREMIO) / 10) * 10, tema } : null;
 }
 /** Cobra el primer premio pendiente: `i` es la pieza (0 o 1) o 2 para el oro. Se cobra una sola vez. */
 export function elegirPremio(e: EstadoMazmorras, i: number, forjadas: string[]): { pieza?: string; oro: number } | null {

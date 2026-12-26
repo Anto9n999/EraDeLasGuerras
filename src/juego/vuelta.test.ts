@@ -52,4 +52,8 @@ describe('H700: cerrar el juego no vacía la ciudad', () => {
     const [una, l1] = gana(1), [ocho, l8] = gana(8); expect(una).toBeGreaterThan(0); expect(l1).toBe(false); expect(l8).toBe(true);
     expect(ocho / una).toBeGreaterThan(1.6); expect(ocho / una).toBeLessThan(2.4);
   });
+  it('H702: abrir y cerrar cada hora no da más oro que estar fuera de un tirón; jugar entre medias devuelve la hora entera', () => {
+    const gana = (veces: number, horas: number, juega = 0) => { const e = E.nuevaEconomia(), c = ciudad(); for (let i = 1; i <= 6; i++) e.edificios.push(ed(i, 'casa', 1)); e.poblacion = 24; e.rec.comida = 1e6; e.rec.oro = 0; let t = 1e12; for (let i = 0; i < veces; i++) { t += (horas * 3600 + juega) * 1000; VU.pasar(e, c, horas * 3600, undefined, 30, t); } return e.rec.oro; };
+    const seguido = gana(1, 8), ratos = gana(8, 1), jugando = gana(8, 1, 3600); expect(ratos / seguido).toBeGreaterThan(0.85); expect(ratos / seguido).toBeLessThan(1.15); expect(jugando).toBeGreaterThan(ratos * 3);
+  });
 });
