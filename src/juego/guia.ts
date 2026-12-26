@@ -37,8 +37,8 @@ export const PASOS: Paso[] = [
   { id: 'mazmorra', titulo: 'Vence al jefe de una mazmorra', texto: 'Entra en una mazmorra con tu Rey, busca la llave y abre la sala del guardián. Lleva curas: dentro no hay quien te ayude.', hecho: (c) => (c.jefes ?? 0) >= 1 },
   { id: 'clan1', titulo: 'Arrasa la fortaleza de un clan', texto: 'Cada clan que te ataca tiene su fortaleza. Ve con un buen ejército y máquinas de asedio: si cae, ese clan no vuelve a mandar hordas.', hecho: (c) => (c.clanes ?? 0) >= 1 },
   { id: 'era4', titulo: 'Entra en la Era Industrial', texto: 'Sube el castillo a nivel 9, ten una forja de vapor y avanza desde la Biblioteca: llegan los fusiles, las fábricas y los tanques.', hecho: (c) => (c.eco.era ?? 1) >= 4 },
-  // v0.99.495 (H023): recomendada, no obligatoria: quien ya tiene la Llama se lo salta, y se puede dejar
-  { id: 'mascara', titulo: 'Prepárate para el miasma', texto: 'Recomendado antes de ir a por la Llama de llamas. ' + LLEVA_MIASMA + ' Si prefieres ir sin ella, deja este objetivo.', hecho: (c) => !!ef(c.eco, 'mascara') || c.eco.llamaLlamas === true || (c.eco.era ?? 1) >= 5 },
+  // v0.99.495 (E054): obligatoria: sin ella la Llama no se captura. Quien ya tiene la Llama o ha pasado de era se lo salta
+  { id: 'mascara', titulo: 'Hazte la Máscara de éter', texto: 'Hace falta para capturar la Llama de llamas, que pide la Era del Éter. Con «Casco de vapor» tu barco llega a las islas del oeste: limpia criptas (saber arcano) y santuarios (saber antiguo), y apréndela en el Árbol del Saber, rama del Mar.', hecho: (c) => !!ef(c.eco, 'mascara') || c.eco.llamaLlamas === true || (c.eco.era ?? 1) >= 5 },
   { id: 'llama', titulo: 'Captura una Llama de llamas', texto: 'La pide la Era del Éter. Solo vive en el Claro de las Llamas Rosas, en las Tierras Reinadas, muy lejos al este. ' + LLEVA_MIASMA + ' Si se suelta, la próxima vez es más fácil.', hecho: (c) => c.eco.llamaLlamas === true || (c.eco.era ?? 1) >= 5 },
   { id: 'maravilla', titulo: 'Construye una maravilla', texto: 'El Fósil Sagrado, el Coloso de Latón, el Gran Reloj o el Faro de Éter. Hace falta una para coronarte Emperador.', hecho: (c) => (c.maravillas ?? 0) >= 1 },
   { id: 'era5', titulo: 'Entra en la Era del Éter', texto: 'Es la última era. Sube el castillo a nivel 12, ten una fábrica y una Llama de llamas, y avanza desde la Biblioteca.', hecho: (c) => (c.eco.era ?? 1) >= 5 },
@@ -54,7 +54,7 @@ export const cargarGuia = (d: Partial<EstadoGuia>): EstadoGuia => ({ paso: d.v =
 export const terminada = (g: EstadoGuia) => g.paso >= PASOS.length;
 
 /** Los que se pueden dejar: a partir de aquí son salidas y aventuras, no lo básico de la ciudad. */
-export const sePuedeDejar = (g: EstadoGuia) => g.paso >= PASOS.findIndex((p) => p.id === 'campamento') && !terminada(g);
+export const sePuedeDejar = (g: EstadoGuia) => g.paso >= PASOS.findIndex((p) => p.id === 'campamento') && !terminada(g) && PASOS[g.paso].id !== 'mascara'; // E054: la Máscara es obligatoria
 /** Avanza todos los pasos ya cumplidos. Devuelve los completados ahora (para avisar). */
 export function comprobar(g: EstadoGuia, c: Contexto): Paso[] {
   const hechos: Paso[] = [];

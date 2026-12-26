@@ -659,6 +659,7 @@ export interface Entorno {
   global?: EfectosGlobal;
   /** v0.48: suma a la probabilidad de captura (Casa del domador). */
   bonoCaptura?: number;
+  /** E054: al Rey le falta la Máscara de éter para capturar la Llama (texto de lo que falta) */ sinMascara?: string | null;
   /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
   era?: number;
   /** v1.0.0-rc.9: velocidad de entrenamiento del cuartel según la era (1 = normal). */
@@ -937,14 +938,14 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   if (env.tipoEn && rey.x > 32768) {
     const gl = B.guaridaLlama(env.tipoEn, 4); // a ratos: buscarlo de una vez paraba el juego
     if (gl && dist(gl, rey) < 70) {
-      if (!c.arrasados.llama_pista && dist(gl, rey) < 70) { c.arrasados.llama_pista = 1; sucesos.push({ tipo: 'aviso', texto: '✨ Huele a éter quemado y el aire brilla en rosa, azul y morado… ¿Será este el Claro de las Llamas Rosas?' }); }
+      if (!c.arrasados.llama_pista && dist(gl, rey) < 70) { c.arrasados.llama_pista = 1; sucesos.push({ tipo: 'aviso', texto: '✨ Huele a éter quemado y el aire brilla en rosa, azul y morado… ¿Será este el Claro de las Llamas Rosas?' + (env.sinMascara ? ` ${env.sinMascara}` : '') }); }
       if ((c.arrasados.zllama ?? 0) <= env.ahora && !c.unidades.some((u) => u.zona === 'llama')) {
         c.arrasados.zllama = env.ahora + B.INTENTO_LLAMA * 1000;
         if (Math.random() < B.PROB_LLAMA) for (let intento = 0; intento < 12; intento++) {
           const a = Math.random() * Math.PI * 2, rr = Math.random() * B.RADIO_GUARIDA, x = gl.x + Math.cos(a) * rr, y = gl.y + Math.sin(a) * rr * 0.75;
           if (!transitable(x, y)) continue;
           crear(c, 'llama_llamas', 'salvaje', x, y, { zona: 'llama', casa: { x: gl.x, y: gl.y }, rareza: 2, mult: B.MULT_RAREZA[2] * (g?.fiereza ?? 1) });
-          sucesos.push({ tipo: 'aviso', texto: '🔥 ¡Una Llama de llamas legendaria ha salido entre los cristales! Debilítala y captúrala antes de que se vaya.' });
+          sucesos.push({ tipo: 'aviso', texto: '🔥 ¡Una Llama de llamas legendaria ha salido entre los cristales! ' + (env.sinMascara ? `Puedes luchar o huir, pero no capturarla. ${env.sinMascara}` : 'Debilítala y captúrala antes de que se vaya.') });
           break;
         }
       }

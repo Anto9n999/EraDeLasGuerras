@@ -14,6 +14,7 @@ export interface OpcTablero {
   /** habitantes ahora (para el siguiente hito de población) */ pob?: () => number;
   /** v0.99.285: la próxima novedad del reino (ritmo.ts), en texto */ novedad?: () => string;
   /** v0.99.413: cómo va el reino, para aconsejar */ situacion: () => Situacion;
+  /** empieza mirando este punto */ foco?: string;
   /** botón extra en la cabecera (bestiario e ingenios) */ extra?: { texto: string; f: () => void };
 }
 interface Pos { x: number; y: number; a: number }
@@ -290,6 +291,6 @@ export function abrirTablero(o: OpcTablero): () => void {
   addEventListener('resize', alCambiar); addEventListener('keydown', tecla, true);
   // empieza mirando lo que se puede aprender ya, si hay algo
   { const s = o.saber(), c = o.ctx(), ya = SAB.NODOS_S.find((n) => n.tipo !== 'grupo' && SAB.motivoNo(s, n.id, c) === null) ?? SAB.NODOS_S.find((n) => SAB.motivoNo(s, n.id, c) === null); if (ya) { cx = P[ya.id].x * 0.5; cy = P[ya.id].y * 0.5; } }
-  ponerModo(true);
+  ponerModo(true); if (o.foco) irA(o.foco);
   return cerrar;
 }

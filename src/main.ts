@@ -4257,7 +4257,7 @@ function miasmaRey() {
   const r = estado.rey;
   if (!M.enReinadas(r.x) || r.y < 0 || estado.mil.rey.muerto > 0) return 0; // v0.99.152: en el norte helado (Z4) no hay miasma del Confín
   const f = GA.miasma(estado.eco, RN.tierEn(r.x), RN.reinoEn(r.x, r.y) === 'corona');
-  if (f > 0 && performance.now() - avisoMiasmaT > 15000) { avisoMiasmaT = performance.now(); avisar(`El miasma te quema los pulmones: pierdes un ${(f * 100).toFixed(1).replace('.0', '').replace('.', ',')} % de vida por segundo. ${RN.reinoEn(r.x, r.y) === 'corona' ? 'En las tierras de la Corona solo lo para la Máscara del archimago (Árbol del Poniente).' : 'Conviene llevar la Máscara de éter (Árbol del Poniente). Sin ella, usa tus curas y no te entretengas.'}`, 'mal'); }
+  if (f > 0 && performance.now() - avisoMiasmaT > 15000) { avisoMiasmaT = performance.now(); avisar(`El miasma te quema los pulmones: pierdes un ${(f * 100).toFixed(1).replace('.0', '').replace('.', ',')} % de vida por segundo. ${RN.reinoEn(r.x, r.y) === 'corona' ? 'En las tierras de la Corona solo lo para la Máscara del archimago (Árbol del Poniente).' : `${GA.FALTA_MASCARA} Usa tus curas y no te entretengas.`}`, 'mal'); }
   return f * C.vidaRey(estado.mil);
 }
 /** Puntos de renombre de los grandes árboles. */
@@ -4996,11 +4996,11 @@ function situacionSaber(): Situacion {
     util: (id) => { const d = H.EQUIPO[id], p = AR2.PIEZA_REY[id]; if (!d || d.hueco === 'amuleto' || ARM.PIEZA[id] || Object.keys(d.trofeos ?? {}).length || d.nivel > nv || (p && ((p.era ?? 1) > era || p.receta || p.mins || p.mat || p.z5 || p.soloBotin || (p.zona ?? 1) > (estado.reino.zonaMax ?? 1)))) return false;
       return E.puedePagar(eco, d.coste) && vale(id) > vale(d.hueco === 'arma' ? eq.arma : eq.armadura) && !(estado.reino.forjadas ?? []).some((f) => H.EQUIPO[f]?.hueco === d.hueco && vale(f) >= vale(id)); } };
 }
-function abrirSaber() {
+function abrirSaber(foco?: string) {
   asegurarSaber();
   if (!estado.eco.saber) return avisar('Funda antes tu ciudad para empezar a aprender.', 'mal');
   A.sonar('menu-abrir');
-  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, icono: iconoSaber, situacion: situacionSaber, sonar: (n) => A.sonar(n as never), pob: () => estado.eco.poblacion, novedad: () => { const x = RTM.siguiente(estado.eco); return x ? `Próxima novedad: <b>${x.d.nombre}</b> (${x.faltan ? `en unos ${x.faltan} min de juego` : 'cuando crezca tu pueblo'})` : ''; }, extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') } });
+  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, icono: iconoSaber, situacion: situacionSaber, sonar: (n) => A.sonar(n as never), pob: () => estado.eco.poblacion, novedad: () => { const x = RTM.siguiente(estado.eco); return x ? `Próxima novedad: <b>${x.d.nombre}</b> (${x.faltan ? `en unos ${x.faltan} min de juego` : 'cuando crezca tu pueblo'})` : ''; }, extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') }, foco });
 }
 function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing' | 'gra') {
   if (!p || p === 'tec' || p === 'hab' || p === 'gra') { abrirSaber(); return; } // v0.99.281: los árboles viejos son ahora el Árbol del Saber
@@ -13917,7 +13917,7 @@ function actualizarCombate(dt: number) {
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
     amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, intocable: leyendo(), golpeAlRey, tregua: treguaAhora.congela, entreHordas: DIFI().entreHordas, aliento: alientoRey, solo: !respaldoRey(), reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
-    miasma: miasmaRey(), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
+    miasma: miasmaRey(), sinMascara: GA.motivoNoCaptura(eco, 'llama_llamas'), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: bonoCaptura(), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
@@ -18674,6 +18674,7 @@ function accion() {
   if (usarPozo()) return; // v0.99.334
   if (recogerSantuario()) return;
   if (C.capturable(m, r)) {
+    { const no = GA.motivoNoCaptura(estado.eco, C.capturable(m, r)!.tipo); if (no) return avisar(`${no} Puedes luchar o huir.`, 'mal'); } // E054
     if (!B.hayPlaza(est, estado.eco)) return avisar(`No queda sitio para más bestias (${B.capacidadEstablo(estado.eco)}). Construye o mejora un Criadero de reptiles.`);
     const u = C.empezarCaptura(m, r);
     if (u) { A.sonar('entrenar'); if (u.tipo in B.DEFE) A.voz(B.DEFE[u.tipo as Especie].voz, 0.9, 0); avisar(`Capturando ${C.DEFU[u.tipo].nombre.toLowerCase()}… no te alejes`); }
@@ -19400,11 +19401,11 @@ function clicBalance(e: Event) {
 }
 /** objetivo con el texto desplegado, y dibujo de los que no van de un edificio */
 let guiaLeida = '';
-const ICO_PASO: Record<string, string> = { mascara: 'aviso', fundar: 'bandera', soldados: 'espadas', ofrenda: 'pico', horda: 'escudo', campamento: 'espadas', rey3: 'corona', bestia: 'garra', reliquia: 'mapa', boda: 'linaje', castillo5: 'muro', mazmorra: 'mapa', clan1: 'bandera', llama: 'garra', corona: 'corona', rey_saurio: 'trono' };
+const ICO_PASO: Record<string, string> = { mascara: 'mat_eter', fundar: 'bandera', soldados: 'espadas', ofrenda: 'pico', horda: 'escudo', campamento: 'espadas', rey3: 'corona', bestia: 'garra', reliquia: 'mapa', boda: 'linaje', castillo5: 'muro', mazmorra: 'mapa', clan1: 'bandera', llama: 'garra', corona: 'corona', rey_saurio: 'trono' };
 /** I062: lo que hay que hacer, de lo más urgente a lo menos: problemas, peticiones, el objetivo y el próximo hito, todo en una tarjeta. */
 interface CosaAhora extends AH.Cosa { /** dibujo de la casilla */ ico: string; /** foto grande, si la tiene */ foto?: string; titulo: string; aviso?: string; reloj?: string; f?: number; nivel?: BL.Nivel; cuerpo: string; pie: string; lleva: boolean }
 function cosasAhora(): CosaAhora[] {
-  const l: CosaAhora[] = [], g = estado.guia, imgUI = (n: string) => `<img src="${iconoUI(n)}" alt="">`, botonEd = (t: TipoEd) => `<button class="mini primario" data-bal-ed="${t}"><img src="${fotoEd(t)}" alt="">Construir ${E.DEF[t].nombre.toLowerCase()}</button>`;
+  const l: CosaAhora[] = [], g = estado.guia, imgUI = (n: string) => `<img src="${iconoUI(n) || IC.urlIcono(n) || IC.urlIcono('huella') || ''}" alt="">`, botonEd = (t: TipoEd) => `<button class="mini primario" data-bal-ed="${t}"><img src="${fotoEd(t)}" alt="">Construir ${E.DEF[t].nombre.toLowerCase()}</button>`;
   const pide = !!estado.ciudad && !enTutorial() && !$('balance').hidden, obj = G.terminada(g) ? null : G.PASOS[g.paso], edObj = obj ? PDI.EDIFICIO_DE[obj.id] as TipoEd | undefined : undefined, pt = estado.peticiones.actual;
   if (pide) for (const d of diagUlt) if (d.nivel !== 'bien') {
     const s = sugerenciaPosible(d); if (d.nivel !== 'mal' && (pt?.diag === d.id || (s && (s === edObj || pt?.tipos.includes(s))))) continue; // lo que ya piden el objetivo o una petición no se repite
@@ -19416,7 +19417,7 @@ function cosasAhora(): CosaAhora[] {
     const faltan = PDI.vecinosQueFaltan(estado.eco.saber, obj.id, estado.eco.poblacion), camp = tocaCampamento() ? campamentoGuia() : null, fort = obj.id === 'clan1' && estado.ciudad ? fortalezaGuia() : undefined, noEra = /^era/.test(obj.id) && estado.ciudad ? E.motivoNoEra(estado.eco, estado.ciudad) : null, ico = edObj ? `<img src="${fotoEd(edObj)}" alt="">` : imgUI(ICO_PASO[obj.id] ?? 'bandera');
     l.push({ id: 'obj', peso: pideBoda?.prisa ? AH.PESO.prisa : AH.PESO.objetivo, ico, foto: edObj ? fotoEd(edObj) : undefined, titulo: obj.titulo, aviso: `Objetivo ${g.paso + 1} de ${G.PASOS.length}`, lleva: !!estado.ciudad,
       cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${noEra ? `<small>${noEra} </small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${faltan ? `<small>${E.DEF[edObj!].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
-      pie: (pideBoda?.pie ?? '') + (edObj && estado.ciudad && !faltan && !estado.eco.edificios.some((b) => b.tipo === edObj) && !E.motivoNoEdificio(estado.eco, edObj, estado.ciudad.nivel) ? botonEd(edObj) : '') + (G.sePuedeDejar(g) ? '<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button>' : '') });
+      pie: (pideBoda?.pie ?? '') + (edObj && estado.ciudad && !faltan && !estado.eco.edificios.some((b) => b.tipo === edObj) && !E.motivoNoEdificio(estado.eco, edObj, estado.ciudad.nivel) ? botonEd(edObj) : '') + (obj.id === 'mascara' ? '<button class="mini primario" data-guia="mascara">Ver la Máscara</button>' : '') + (G.sePuedeDejar(g) ? '<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button>' : '') });
   }
   if (pide) { const h = htmlProximo(); if (h) l.push({ id: 'hito', peso: AH.PESO.hito, ico: `<img src="${IC.urlIcono('estrella') ?? ''}" alt="">`, titulo: 'Lo próximo que se abre', cuerpo: h, pie: '', lleva: false }); }
   return AH.ordenar(l);
@@ -19486,6 +19487,7 @@ $('guia').addEventListener('click', (e) => {
   const b = t.closest<HTMLElement>('[data-guia]');
   if (!b) { clicBalance(e); firmaGuia = ''; return; }
   if (b.dataset.guia === 'leer') { const id = G.PASOS[estado.guia.paso].id; guiaLeida = guiaLeida === id ? '' : id; firmaGuia = ''; pintarGuia(); return; }
+  if (b.dataset.guia === 'mascara') { abrirSaber('arb:po_mascara'); return; } // E054
   if (b.dataset.guia === 'dejar') { estado.guia.paso++; firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
   if (pantallaChica()) ahoraAbierta = b.dataset.guia === 'mostrar'; else estado.guia.oculta = b.dataset.guia === 'ocultar';
   firmaGuia = '';
@@ -20249,6 +20251,7 @@ function pintarAccion() {
     if (hordaActiva && salonCercaRey()) t = 'Refugiarte en el castillo (E)';
     else if (chs) t = `Hablar con ${SGD.NOMBRE_ACTOR[ACTOR_NPC(chs.ps)]} (E)`; // v0.99.376
     else if (textoMarYPozo()) t = textoMarYPozo(); // E075: antes que «Pescar», igual que en accion()
+    else if (u && GA.motivoNoCaptura(estado.eco, u.tipo)) t = 'Te falta la Máscara de éter: se hace en el Árbol del Saber, rama del Mar (E)'; // E054
     else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()}: ${Math.round(B.probCaptura(u.tipo as Especie, u.rareza ?? 0, bonoCaptura(), m.fallosCap?.[u.tipo] ?? 0) * 100)} % (E)`; // H023: se ve la probabilidad
     else if (al) t = '🚨 Defender la mina (E)';
     else if (cas) t = cas.e.enCasa ? `👑 Entrar en tu salón del trono: audiencia con ${cas.h.dama.nombre} (E)` : `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
