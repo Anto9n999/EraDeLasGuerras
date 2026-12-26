@@ -187,6 +187,15 @@ describe('v0.99.438 informes y oleadas de más', () => {
     for (let i = 0; i < 400; i++) n += C.actualizarCombate(c, env(), 0.05).filter((s) => s.tipo === 'informe').length;
     expect(n).toBeLessThanOrEqual(1);
   });
+  it('H034: si caen todos los que atacaban la ciudad, es victoria aunque cueste más bajas; si alguno se lleva botín, no', () => {
+    const parte = (huye: boolean) => { const c = C.nuevoCombate(); c.horda.proxima = 9999; c.rey.muerto = 9999;
+      for (let i = 0; i < 6; i++) poner(c, 'lancero', 'rey', 5030, 5000 + i); poner(c, 'saqueador', 'horda', 5031, 5002); if (huye) poner(c, 'saqueador', 'horda', 5031, 5003);
+      for (const u of c.unidades) if (u.bando === 'horda') u.horda = true;
+      C.actualizarCombate(c, env(), 0.05); expect(c.batalla).toBeTruthy();
+      const mios = c.unidades.filter((u) => u.bando === 'rey'), suyos = c.unidades.filter((u) => u.bando === 'horda'); for (const u of mios.slice(0, 4)) u.vida = 0; suyos[0].vida = 0; if (huye) { suyos[1].vida = 0; suyos[1].fuera = true; }
+      for (let i = 0; i < 200 && !c.informes?.length; i++) C.actualizarCombate(c, env(), 0.05); return c.informes![0]; };
+    expect(parte(false)).toMatchObject({ resultado: 'victoria', costosa: true }); expect(parte(true).resultado).toBe('derrota');
+  });
   it('la invasión de temporada solo engorda la próxima horda', () => {
     const tam = (extra?: number) => { const c = C.nuevoCombate(); c.horda.oleada = 6; c.horda.proxima = 0.01; c.horda.extra = extra; C.actualizarCombate(c, env({ ciudad: { x: 5000, y: 5000, radio: 14, nivel: 1 } }), 0.05); return [c.horda.inicial!, c.horda.oleada, c.horda.extra] as const; };
     let con = 0, sin = 0; for (let i = 0; i < 12; i++) { con += tam(4)[0]; sin += tam()[0]; }

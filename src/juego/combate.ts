@@ -479,8 +479,8 @@ export interface Combate {
   batalla?: Batalla | null;
   informes?: Informe[];
 }
-export interface Batalla { /** v0.99.438: empezó con el Rey en pie (si cae, se cierra) */ rey?: boolean; inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number; /** E108: se arrasó el campamento (o se venció al monstruo): es victoria aunque cueste más bajas */ arrasado?: boolean }
-export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas' }
+export interface Batalla { /** v0.99.438: empezó con el Rey en pie (si cae, se cierra) */ rey?: boolean; inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number; /** E108: se arrasó el campamento (o se venció al monstruo): es victoria aunque cueste más bajas */ arrasado?: boolean; /** H034: han caído atacantes de la ciudad / alguno se ha ido con botín */ horda?: boolean; huidos?: boolean }
+export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas'; /** ganada con más bajas propias que del enemigo (H034) */ costosa?: boolean }
 
 /** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
 /** v0.99.57: ids de enemigos que desaparecieron sin morir (saquearon y huyeron…): main.ts no los cuenta como bajas ni para la racha. */
@@ -516,8 +516,9 @@ function cerrarBatalla(c: Combate, ahora: number, reyMuerto: boolean, sucesos: S
   const nv = Object.values(b.vencidos).reduce((a, n) => a + n, 0), nc = Object.values(b.caidos).reduce((a, n) => a + n, 0);
   if (!nv && !nc) return;
   const hordaViva = c.unidades.some((u) => u.horda && u.vida > 0); // v0.99.270: no es victoria si la horda sigue en pie
-  const resultado: Informe['resultado'] = reyMuerto ? 'derrota' : nv > 0 && (nv >= nc || b.arrasado) && !hordaViva ? 'victoria' : nc > nv ? 'derrota' : 'tablas';
-  (c.informes ??= []).unshift({ inicio: b.inicio, fin: ahora, x: b.x, y: b.y, vencidos: b.vencidos, caidos: b.caidos, ascensos: b.ascensos, moralMin: b.moralMin, resultado });
+  const defendida = !!b.horda && !b.huidos; // H034: cayeron todos los que atacaban la ciudad y ninguno se llevó nada: es victoria, cueste lo que cueste
+  const resultado: Informe['resultado'] = reyMuerto ? 'derrota' : nv > 0 && (nv >= nc || b.arrasado || defendida) && !hordaViva ? 'victoria' : nc > nv ? 'derrota' : 'tablas';
+  (c.informes ??= []).unshift({ inicio: b.inicio, fin: ahora, x: b.x, y: b.y, vencidos: b.vencidos, caidos: b.caidos, ascensos: b.ascensos, moralMin: b.moralMin, resultado, ...(resultado === 'victoria' && nc > nv ? { costosa: true } : {}) });
   c.informes.length = Math.min(c.informes.length, 10);
   sucesos.push({ tipo: 'informe', texto: '' });
 }
@@ -1546,7 +1547,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   if (enCombate && !c.batalla) c.batalla = { rey: reyVivo, inicio: env.ahora, x: rey.x, y: rey.y, vencidos: {}, caidos: {}, calma: 0, ascensos: 0, moralMin: moral };
   for (const u of muertos) {
     if (u.bando === 'rey') { moral -= u.bestia ? 0.05 : 0.07; if (c.batalla) sumar(c.batalla.caidos, u.tipo); }
-    else if (u.bando === 'horda' && !u.fuera) { moral += 0.03; if (c.batalla) sumar(c.batalla.vencidos, u.tipo); }
+    else if (u.bando === 'horda' && !u.fuera) { moral += 0.03; if (c.batalla) { sumar(c.batalla.vencidos, u.tipo); if (u.horda) c.batalla.horda = true; } }
+    else if (u.horda && u.fuera && c.batalla) c.batalla.huidos = true;
   }
   if (!enCombate && !muertos.length) moral += Math.sign(MORAL_INICIAL - moral) * Math.min(Math.abs(MORAL_INICIAL - moral), 0.02 * dt);
   moral = Math.max(0, Math.min(1, moral));
@@ -1556,7 +1558,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   if (c.batalla) {
     c.batalla.moralMin = Math.min(c.batalla.moralMin, moral);
     c.batalla.calma = enCombate || muertos.length ? 0 : c.batalla.calma + dt;
-    if (c.batalla.calma > 6 || (!reyVivo && c.batalla.rey !== false)) cerrarBatalla(c, env.ahora, !reyVivo, sucesos);
+    if (c.batalla.calma > 6 || (!reyVivo && c.batalla.rey !== false)) cerrarBatalla(c, env.ahora, !reyVivo && c.batalla.rey !== false, sucesos); // si ya estaba caído al empezar, el parte lo decide la pelea (H034)
   }
   // v0.99.8: un transporte derribado en el aire se lleva a todos los que iban dentro
   for (const u of muertos) if (u.pasaje?.length && !u.fuera) sucesos.push({ tipo: 'aviso', texto: `🎯 ¡${DEFU[u.tipo].nombre} derribad${/^Aeronave/.test(DEFU[u.tipo].nombre) ? 'a' : 'o'}! Caen con él ${u.pasaje.length} enemigos.`, desde: { x: u.x, y: u.y } });
