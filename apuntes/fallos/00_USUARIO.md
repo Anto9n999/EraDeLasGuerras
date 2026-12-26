@@ -13,4 +13,6 @@
 - **U011 · HECHO en 0.99.505 (dicho el 26-12-2026) · La casa de la esposa, el castillo.** La campesina o similar sigue trabajando; la princesa se queda en el castillo o da paseos.
 - **U012 · HECHO en 0.99.505 (dicho el 26-12-2026) · Al mejorar el castillo, «Llévame» a veces no enseñaba nada.** La veta no se dibujaba hasta que el Rey pasaba a su lado, aunque la niebla ya estuviera levantada.
 - **U013 · HECHO en 0.99.506 (dicho el 26-12-2026) · Avisos falsos del almacén.** Solo avisa cuando un recurso no cabe en ningún lado; sin trabajadores ya no es un problema. Sin calle hasta el castillo, sí avisa.
+- **U014 · HECHO en 0.99.507 (dicho el 26-12-2026) · Aspecto del Rey: elegir el color a gusto**, no solo los prefijados. Falta, si lo pide: color libre también en las casillas de la bandera (la base de datos solo admite 16 colores).
+- **U015 · EN CURSO (dicho el 26-12-2026) · El salón del trono, en 3D** y como una parte propia del castillo, donde la cama y lo demás. Los bebés también se tienen que ver, en 2D, dentro del castillo.
 - **V001 · HECHO (0.99.460) · leve ·** En la portada, el texto «Reinos en el mundo: N» sale azul oscuro sobre madera y casi no se lee (visto en captura, 1366×768).

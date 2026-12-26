@@ -5166,6 +5166,8 @@ $('dlg-arbol').addEventListener('click', (e) => {
 });
 $('b-cerrar-arbol').addEventListener('click', cerrarArbol);
 $('b-arbol').addEventListener('click', () => abrirArbol());
+/** v0.99.507: el botón «Otro…» que abre el selector con cualquier color; `attr` dice quién lo recoge */
+const colorLibre = (attr: string, campo: string, act: string | undefined, lista: string[]) => `<label class="cp-libre${act && !lista.includes(act) ? ' sel' : ''}" title="Cualquier color"><input type="color" ${attr}="${campo}" value="${act && /^#[0-9a-f]{6}$/i.test(act) ? act : '#888888'}"><span>Otro…</span></label>`;
 const COLORES_REY = ['#b8322e', '#2f6fb0', '#2a8a4a', '#7a2a8a', '#c8901c', '#2a2a2a'];
 function pintarRey() {
   const r = estado.reino, nv = H.nivelDe(r.xp), eco = estado.eco, vidaM = Math.round(C.vidaRey(estado.mil)), vidaR = Math.round(Math.max(0, estado.mil.rey.vida) / 5) * 5 >= vidaM ? vidaM : Math.round(Math.max(0, estado.mil.rey.vida) / 5) * 5; // de 5 en 5: que no se rehaga a cada golpe
@@ -5174,7 +5176,7 @@ function pintarRey() {
   firmaRey = firma;
   const sig = nv < H.NIVEL_MAX ? H.xpPara(nv + 1) : r.xp, ant = H.xpPara(nv);
   $('rey-titulo').textContent = `${rangoRey().titulo} ${H.nombreRey(r.linaje)}`;
-  const colores = (campo: 'capa' | 'estandarte') => COLORES_REY.map((c) => `<button class="color ${r.aspecto[campo] === c ? 'activa' : ''}" data-rey="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('');
+  const colores = (campo: 'capa' | 'estandarte') => COLORES_REY.map((c) => `<button class="color ${r.aspecto[campo] === c ? 'activa' : ''}" data-rey="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('') + colorLibre('data-rey-libre', campo, r.aspecto[campo], COLORES_REY);
   const forj = new Set(r.forjadas ?? []);
   // v0.92: de la armería de trofeos se ven las forjadas y las 3 siguientes de cada hueco
   const visibles = (hu: string) => { let sig = 0; return H.ORDEN_EQUIPO.filter((id) => H.EQUIPO[id].hueco === hu && !AR2.esPiezaRey(id) && (!ARM.PIEZA[id] || forj.has(id) || r.equipo[hu as 'arma'] === id || sig++ < 3)); };
@@ -5227,7 +5229,7 @@ function edictosHtml() {
 let pincel = 4, cubo = false;
 function blasonHtml() {
   const a = estado.reino.aspecto, b = miBandera();
-  const fila = (campo: 'ropa' | 'piel' | 'pelo' | 'metal' | 'tela', lista: string[], nombre: string) => `<div class="dato">${nombre}: <button class="mini ${a[campo] ? '' : 'primario'}" data-rey="bl-${campo}" data-v="">Normal</button>${lista.map((c) => `<button class="color ${a[campo] === c ? 'activa' : ''}" data-rey="bl-${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>`;
+  const fila = (campo: 'ropa' | 'piel' | 'pelo' | 'metal' | 'tela', lista: string[], nombre: string) => `<div class="dato">${nombre}: <button class="mini ${a[campo] ? '' : 'primario'}" data-rey="bl-${campo}" data-v="">Normal</button>${lista.map((c) => `<button class="color ${a[campo] === c ? 'activa' : ''}" data-rey="bl-${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('')}${colorLibre('data-rey-libre', campo, a[campo], lista)}</div>`;
   let celdas = '';
   for (let y = 0; y < BS.BANDERA_H; y++) for (let x = 0; x < BS.BANDERA_W; x++) celdas += `<button data-rey="pix" data-v="${x},${y}" style="background:${BS.colorEn(b, x, y)}" aria-label="casilla ${x + 1},${y + 1}"></button>`;
   return pliegue('bl-bandera', '🏳 Bandera del reino', `
@@ -5260,6 +5262,14 @@ function textoTrofeos(id: string) {
 }
 $('b-corona').addEventListener('click', abrirRey);
 $('b-cerrar-rey').addEventListener('click', cerrarRey);
+{ // v0.99.507: color a gusto. El panel se repinta solo de vez en cuando, así que lo elegido se guarda aparte hasta cerrar el selector
+  let elegido: string | null = null;
+  $('dlg-rey').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.dataset.reyLibre) elegido = t.value; });
+  $('dlg-rey').addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement, campo = t.dataset.reyLibre as 'capa' | 'estandarte' | 'ropa' | 'piel' | 'pelo' | 'metal' | 'tela' | undefined; if (!campo) return;
+    estado.reino.aspecto[campo] = elegido ?? t.value; elegido = null; skinT = 0; A.sonar('clic'); firmaRey = ''; pintarRey(); guardar();
+  });
+}
 $('dlg-rey').addEventListener('click', (e) => {
   { const ap = pulsado('rey', e.target as HTMLElement); if (ap) { aptRey = ap; A.sonar('clic'); firmaRey = ''; pintarRey(); return; } }
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-rey]');
@@ -20405,8 +20415,8 @@ function crearPersonaje() {
 function pintarCreador() {
   const d = $('dlg-creador'), a = estado.reino.aspecto, al = RPG.alturaDe(a.altura);
   const pct = (x: number) => `${x >= 1 ? '+' : ''}${Math.round((x - 1) * 100)} %`;
-  const colores = (campo: string, lista: string[]) => { const act = (a as unknown as Record<string, string>)[campo], libre = !!act && !lista.includes(act);
-    return lista.map((c) => `<button class="cp-col${act === c ? ' sel' : ''}" data-cp="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('') + `<label class="cp-libre${libre ? ' sel' : ''}" title="Cualquier color"><input type="color" data-cp-libre="${campo}" value="${act && /^#[0-9a-f]{6}$/i.test(act) ? act : '#888888'}"><span>Otro…</span></label>`; };
+  const colores = (campo: string, lista: string[]) => { const act = (a as unknown as Record<string, string>)[campo];
+    return lista.map((c) => `<button class="cp-col${act === c ? ' sel' : ''}" data-cp="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('') + colorLibre('data-cp-libre', campo, act, lista); };
   const opciones = (campo: string, mapa: Record<string, string>) => Object.entries(mapa).map(([k, n]) => `<button class="cp-op${(a as unknown as Record<string, string>)[campo] === k ? ' sel' : ''}" data-cp="${campo}" data-v="${k}">${n}</button>`).join('');
   morfo(d, `<div class="caja cp-caja"><h2>Crea a ${esc(estado.reino.linaje.nombre)}</h2>
     <div class="cp-cuerpo">
