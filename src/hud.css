@@ -507,7 +507,7 @@ body .toast, body .toast.bien, body .toast.mal { border-image-source: url(./hud/
   #ci-barra:not(.rey):has(> :nth-child(15)) { grid-template-columns: repeat(7, minmax(0, 1fr)); > .ci-b.cambia { grid-column: 7; } }
 }
 /* I007: «Horda» escrito junto a su cuenta atrás, cuando hay sitio */
-#ci-der .ci-horda span { font-size: 12px; } @media (max-width: 1240px) { #ci-der .ci-horda span { display: none; } }
+#ci-der .ci-horda span { font-size: 12px; } @media (max-width: 1240px) { #ci-der .ci-horda span:not(.lado) { display: none; } } /* por dónde viene sí se dice siempre: la flecha puede quedar tras el mapa pequeño */
 /* I004: el Libro, los mapas de información, la rueda y el cofre, con las mismas esquinas rectas y marcos que lo demás */
 .caja.libro :is(.ix-tab, .ix-flip, .ix-volver) { border-radius: 0; border: 6px solid transparent; border-image: url(./hud/boton.png) 5 fill / 10px; background: none; box-shadow: none; color: #4a2a16; image-rendering: pixelated; }
 .caja.libro .ix-tab:is(.sel, .act, .activo, .on) { border-image-source: url(./hud/boton_rojo.png); color: #fff3d2; } .caja.libro .ix-tab:is(.sel, .act, .activo, .on) small { color: #ffe08a; }

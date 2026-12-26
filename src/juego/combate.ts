@@ -572,7 +572,7 @@ function prepararHorda(c: Combate, ciudad: Sitio & { radio: number }, puerta: Si
 }
 /** v0.99.494 (H503): el aviso del lado, y qué hacer */
 export function avisoLado(p: PrepHorda, falta: number, vigila: boolean): string {
-  const propio = EJS.hordaPropia(p.plan?.imperio), lado = IA.NOMBRE_LADO[p.lado], s = Math.ceil(falta), t = s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` y ${s % 60} s` : ''}` : `${s} s`;
+  const propio = EJS.hordaPropia(p.plan?.imperio), lado = IA.NOMBRE_LADO[p.lado], s = Math.max(5, Math.round(falta / 5) * 5), t = s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` y ${s % 60} s` : ''}` : `${s} s`;
   return vigila ? `Tus torres ven ${propio ? 'un ejército' : 'una horda'} por el ${lado}${p.flojo ? ', tu lado más flojo' : ''}: llega en ${t}. Lleva allí a tu tropa.`
     : `Se oye ${propio ? 'un ejército' : 'una horda'} por el ${lado}: llega en ${t}. Con una torre lo sabrías ${AVISO_LADO / 60} min antes.`;
 }
