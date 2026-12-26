@@ -15399,7 +15399,8 @@ function contratarHtml() {
 }
 function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);
-  const cola = m.cola.length ? `<div class="cola-t">${m.cola.slice(0, 6).map((q) => `<span class="cas-h" title="${C.DEFU[q.tipo].nombre}">${figuraU(q.tipo, 48)}</span>`).join('')}${m.cola.length > 6 ? `<b>+${m.cola.length - 6}</b>` : ''}</div>${PMN.barra(1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8), 'oro', `Entrenando: ${C.DEFU[m.cola[0].tipo].nombre.toLowerCase()}`)}` : '';
+  // v0.99.499 (H049): el hueco de la cola está siempre: al entrenar al primero, los botones no se mueven bajo el dedo
+  const cola = !m.cola.length ? `<div class="cola-t vacia"><span class="cas-h"></span></div>${PMN.barra(0, 'oro', 'Nadie entrenando')}` : `<div class="cola-t">${m.cola.slice(0, 6).map((q) => `<span class="cas-h" title="${C.DEFU[q.tipo].nombre}">${figuraU(q.tipo, 48)}</span>`).join('')}${m.cola.length > 6 ? `<b>+${m.cola.length - 6}</b>` : ''}</div>${PMN.barra(1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8), 'oro', `Entrenando: ${C.DEFU[m.cola[0].tipo].nombre.toLowerCase()}`)}`;
   const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1 && (!ASC.esPolar(t) || estado.z4.vuelo) && (!VZ.esZ4(t) || !VZ.motivoZ4(t, estado.hielo.capitales.length))); // v0.99.150: las polares, con el vuelo polar; v0.99.153: las de la Z4, con su premio
   const hechos = MOD.modulosHechos(estado.eco.edificios); // v0.99.164
   let sigs = 0; // a la vista, lo que ya se entrena y las dos siguientes de esta era

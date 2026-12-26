@@ -765,3 +765,4 @@ body.con-frio::after { content: ''; position: fixed; inset: 0; pointer-events: n
 @media (max-width: 720px) and (orientation: portrait) and (pointer: coarse) {
   body.ci.m-rey #b-accion { left: 124px !important; right: auto; transform: none; width: calc(100vw - 290px); min-width: 72px; max-width: 170px; hyphens: auto; min-height: 48px; bottom: calc(150px + env(safe-area-inset-bottom)) !important; padding: 0; font-size: 13px; line-height: 1.12; white-space: normal; overflow-wrap: anywhere; }
 }
+.cola-t { height: 48px; } .cola-t .cas-h { height: 48px; box-sizing: border-box; } .cola-t.vacia .cas-h { opacity: .55; } /* H049 */
