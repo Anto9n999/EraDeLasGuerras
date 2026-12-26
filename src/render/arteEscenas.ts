@@ -37,10 +37,31 @@ export function tenirCastano(d: Uint8ClampedArray, color: string) {
   const n = parseInt(color.slice(1), 16), P = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], l = r * 0.3 + g * 0.59 + b * 0.11; if (l < 24 || l > 108 || r < g * 1.2 || r < b * 1.4) continue; const k = 0.62 + Math.min(0.5, l / 150); for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, P[j] * k); }
 }
+/** v0.99.501 (H065): la madre de `esc_nacimiento` lleva el pelo y la piel de SU retrato pintado ([pelo, piel] por clave de dibujo). Quien no está aquí usa los de su ficha. */
+export const TONOS_MADRE: Record<string, [string, string]> = {
+  'corte:pueblo': ['#5a2f1c', '#f4cfae'], 'corte:pueblo_b': ['#15141c', '#94583a'], 'corte:mercader': ['#33201a', '#f2c8a6'], 'corte:mercader_b': ['#15141c', '#b87444'], 'corte:noble': ['#d8ac54', '#f6d8c0'], 'corte:noble_b': ['#8a3e22', '#f4d0b8'],
+  'corte:veterano': ['#4a2e20', '#f2ccac'], 'corte:sabia': ['#1a1c2c', '#f4d6bc'], 'corte:extranjera': ['#17161e', '#8e5638'], 'corte:cautiva_ondina': ['#8a6844', '#f2ccac'], 'corte:cautiva_salinas': ['#d4d8e6', '#f6d8c4'], 'corte:cautiva_brisa': ['#b8441e', '#f4d0b4'],
+  'corte:cautiva_coral': ['#17161e', '#f0c4a0'], 'corte:cautiva_perla': ['#d8a24c', '#f4cfae'], 'corte:cautiva_ancla': ['#1a1a24', '#f2d0b4'], 'corte:cautiva_marea': ['#1c1414', '#6e4028'], 'corte:cautiva_faro': ['#d8b468', '#f6d6b8'], arcana: ['#b4a4e0', '#b8b0f0'],
+};
+const TRENZA: [number, number][] = [[16, 128], [50, 122], [70, 112], [96, 88], [114, 66], [146, 61], [150, 52], [165, 36], [180, 32], [200, 33], [228, 42]]; // borde izquierdo de la melena (y, x): más allá están el tapiz y las velas
+const rgb = (s: string) => [1, 3, 5].map((j) => parseInt(s.slice(j, j + 2), 16));
+export function tenirMadre(d: Uint8ClampedArray, w: number, h: number, pelo: string, piel: string) {
+  const P = rgb(pelo), S = rgb(piel), B = [255, 205, 175], e = Math.min(1, 232 / Math.max(...P));
+  for (let y = 16, j = 0; y < Math.min(h, 228); y++) {
+    while (j < TRENZA.length - 2 && y > TRENZA[j + 1][0]) j++;
+    const [a, xa] = TRENZA[j], [b2, xb] = TRENZA[j + 1], izq = xa + ((xb - xa) * (y - a)) / (b2 - a);
+    for (let x = Math.ceil(izq); x < Math.min(w, 230); x++) {
+      const i = (y * w + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2], l = r * 0.3 + g * 0.59 + b * 0.11, cara = x > 140 && x < 205 && y > 45 && y < 118;
+      const corona = x > 196 && y > 26 && y < 55, mano = x > 197 && y > 165;
+      if (x < 218 && !corona && !mano && r > g && l > 30 && ((b < r * 0.7 && g > r * 0.82) || (b < r * 0.42 && g > r * (cara && b > r * 0.3 ? 0.56 : 0.38)))) { const k = l / 175; for (let c = 0; c < 3; c++) d[i + c] = Math.min(255, P[c] * (0.42 + 0.58 * k) * e + 30 * k * k); }
+      else if (((x > 140 && x < (y < 85 ? 208 : 201) && y > 45 && y < 118 && b >= r * 0.33) || (x > 201 && y > 171 && y < 199 && b > r * 0.55)) && r > 120 && r > g && g >= b * 0.8 && b < r * 0.82) for (let c = 0; c < 3; c++) d[i + c] = Math.min(255, (d[i + c] * S[c]) / B[c]);
+    }
+  }
+}
 const tenidas = new Map<string, HTMLCanvasElement>();
 function tenida(i: HTMLImageElement | HTMLCanvasElement | ImageBitmap, n: string, color?: string) {
-  const q = PELO_EN[n]; if (!color || !q) return i; const k = n + color, y = tenidas.get(k); if (y) return y;
-  const z = document.createElement('canvas'); z.width = i.width; z.height = i.height; const c = z.getContext('2d')!; c.drawImage(i, 0, 0); for (const a of q) { const im = c.getImageData(...a); tenirCastano(im.data, color); c.putImageData(im, a[0], a[1]); } tenidas.set(k, z); return z;
+  const q = PELO_EN[n], madre = n === 'esc_nacimiento'; if (!color || !(q || madre)) return i; const k = n + color, y = tenidas.get(k); if (y) return y;
+  const z = document.createElement('canvas'); z.width = i.width; z.height = i.height; const c = z.getContext('2d')!; c.drawImage(i, 0, 0); if (madre) { const im = c.getImageData(0, 0, z.width, z.height), [pelo, piel] = color.split(' '); tenirMadre(im.data, z.width, z.height, pelo, piel); c.putImageData(im, 0, 0); } else for (const a of q) { const im = c.getImageData(...a); tenirCastano(im.data, color); c.putImageData(im, a[0], a[1]); } tenidas.set(k, z); return z;
 }
 /** Pinta la escena `n` en el lienzo (ajusta su tamaño al del dibujo). Devuelve si ya estaba cargada. */
 export function pintarEscena(lz: HTMLCanvasElement, n: string, t: number): boolean {

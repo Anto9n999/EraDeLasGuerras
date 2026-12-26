@@ -331,7 +331,7 @@ import * as RDI from './render/dioses';
 import * as RTR from './render/retratos';
 import * as ART from './render/arte';
 import * as SF from './render/salasFamilia';
-import { PELO_NOVIA, animarEscenas, encajarCine, htmlCine, htmlEscena, ponerFranjas } from './render/arteEscenas';
+import { PELO_NOVIA, TONOS_MADRE, animarEscenas, encajarCine, htmlCine, htmlEscena, ponerFranjas } from './render/arteEscenas';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
@@ -4644,12 +4644,14 @@ function tickHijos(dt: number) {
     A.sonar('victoria', 0.5); JG.flotar(estado.rey.x, estado.rey.y - 3, h.mujer ? '¡HA NACIDO UNA PRINCESA!' : '¡HA NACIDO UN PRÍNCIPE!', '#ffd8f0', true);
     avisar(`${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}: ${h.nombre}. ${HJ.esNoble(h) ? (h.mujer ? 'Sangre noble: podrá gobernar una colonia o casarse bien' : 'Sangre noble: podrá gobernar y luchar') : 'Sin sangre noble: servirá para bodas'} cuando crezca, en ${HJ.BEBE_S / 60} min.`, 'bien');
     // v0.99.444: escena del nacimiento, salvo en plena pelea, en una cueva o con otro menú abierto (ahí basta el aviso)
-    if (!enCueva && !enPeligro() && ![...document.querySelectorAll<HTMLElement>('.dlg:not([hidden])')].some((d) => d.id !== 'dlg-harem')) cartaEscena('esc_nacimiento', h.mujer ? 'Ha nacido una princesa' : 'Ha nacido un príncipe', h.nombre, `${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}. Lo tienes en el Comedor del harén, con el resto de la familia.`.replace('Lo tienes', h.mujer ? 'La tienes' : 'Lo tienes'));
+    if (!enCueva && !enPeligro() && ![...document.querySelectorAll<HTMLElement>('.dlg:not([hidden])')].some((d) => d.id !== 'dlg-harem')) cartaEscena('esc_nacimiento', h.mujer ? 'Ha nacido una princesa' : 'Ha nacido un príncipe', h.nombre, `${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}. Lo tienes en el Comedor del harén, con el resto de la familia.`.replace('Lo tienes', h.mujer ? 'La tienes' : 'Lo tienes'), tonosMadre(h)); // v0.99.501 (H065)
     firmaHarem = ''; guardar();
   }
   for (const h of crecian) if (!HJ.esBebe(h)) { avisar(`${h.nombre} ya tiene 18 años: decide su destino en el Comedor del harén.`, 'bien'); firmaHarem = ''; guardar(); }
 }
 /** Ficha de retrato de la madre (la misma que en el harén): dama de historia, princesa del norte o dama de la corte. */
+/** v0.99.501 (H065): pelo y piel de la madre, para teñir la escena del nacimiento */
+function tonosMadre(h: HJ.Hijo): string { const f = fichaMadre(h); return (h.madre.startsWith('h:') ? undefined : TONOS_MADRE[SF.claveCorte(h.madre.slice(2), h.madreNombre)])?.join(' ') ?? `${f.pelo} ${f.piel}`; }
 function fichaMadre(h: HJ.Hijo): RTR.Ficha {
   if (h.madre.startsWith('h:')) { const f = RTR.DAMAS[h.madre.slice(2) as HIS.IdHist]; if (f) return f; }
   const origen = h.madre.slice(2), rn = PRN.reinoDeOrigen(origen);
