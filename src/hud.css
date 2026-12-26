@@ -761,3 +761,7 @@ body.con-frio::after { content: ''; position: fixed; inset: 0; pointer-events: n
 /* (H046) Fin de la partida: el texto, más junto, para que se vea la tumba; tumbado y bajito, el dibujo va al lado */
 .cine > .cine-txt.fin-partida > :is(h2, #fin-cuerpo), .fin-partida :is(p, .fin-dat) { margin-top: 4px; margin-bottom: 4px; }
 @media (max-height: 520px) and (orientation: landscape) { #dlg-fin.cine:not([hidden]) { flex-direction: row; align-items: stretch; } #dlg-fin.cine > .cine-esc { background: #a3b8d2; flex: 0 0 38%; max-height: none !important; min-height: 100%; } #dlg-fin.cine > .cine-txt { flex: 1 1 0; width: auto; min-height: 0; max-height: 100dvh; } #dlg-fin .cine-esc > canvas { top: auto !important; bottom: 0; } }
+/* v0.99.499 (H047): en vertical y con el dedo, el botón de acción va entre la palanca y los de golpear: así no tapa al Rey */
+@media (max-width: 720px) and (orientation: portrait) and (pointer: coarse) {
+  body.ci.m-rey #b-accion { left: 124px !important; right: auto; transform: none; width: calc(100vw - 290px); min-width: 72px; max-width: 170px; hyphens: auto; min-height: 48px; bottom: calc(150px + env(safe-area-inset-bottom)) !important; padding: 0; font-size: 13px; line-height: 1.12; white-space: normal; overflow-wrap: anywhere; }
+}
