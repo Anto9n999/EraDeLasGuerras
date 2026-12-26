@@ -7374,7 +7374,7 @@ function ofrendaHtml(c: Ciudad) {
   if (!o) return '';
   const eq = estado.equipo, n = OFR.cuentaFalta(faltaOfrenda(c));
   const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), m = MI.MINERALES[id]; return PMN.casilla({ img: imgMineral(id, 48), n: `<u class="${t >= q ? 'hay' : 'falta'}">${Math.min(t, q)}/${q}</u>`, pie: m.nombre, titulo: `${m.nombre}: ${MI.NOMBRE_TIER[m.tier].toLowerCase()} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}` }); }).join('');
-  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${n ? `<p class="nota">Pícalos con el Rey (E junto a una veta) o sácalos con minas y expediciones. ${OFR.dondeBuscar(faltaOfrenda(c))}</p>${(() => { const q = OFR.compra(faltaOfrenda(c)); return q.ids.length ? `<button class="mini" data-acc="comprar-ofrenda" ${estado.eco.rec.oro >= q.oro ? '' : 'disabled'}>Comprar ${q.ids.length === n ? 'lo que falta' : `${q.ids.length} de los que faltan`} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
+  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${n ? `<p class="nota">Pícalos con el Rey (${TACTIL ? 'junto a una veta sale el botón' : 'E junto a una veta'}) o sácalos con minas y expediciones. ${OFR.dondeBuscar(faltaOfrenda(c))}</p>${(() => { const q = OFR.compra(faltaOfrenda(c)); return q.ids.length ? `<button class="mini" data-acc="comprar-ofrenda" ${estado.eco.rec.oro >= q.oro ? '' : 'disabled'}>Comprar ${q.ids.length === n ? 'lo que falta' : `${q.ids.length} de los que faltan`} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
 }
 /** v0.99.15: los niveles 13-15 del castillo piden materiales de las Tierras Reinadas. */
 function confinCastilloHtml(nivel: number) {
@@ -11794,7 +11794,7 @@ function dibujarCastillo(c: Ciudad) {
         ctx.fillStyle = '#f2c230'; ctx.fillRect(px0 - k * 0.3, top - alto - k, k * 1.4, k);
       });
     }
-    rotulo(`${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#fff3c4');
+    if (!colocando) /* H051: colocando pisaba los datos del edificio */ rotulo(`${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#fff3c4');
     if (seleccion === 'castillo') marco(rectCastillo(c).x, rectCastillo(c).y, CASTILLO_W, CASTILLO_H, '#fff3c4');
   } else {
     const k = 0.5 * dpr;

@@ -763,7 +763,7 @@ body.con-frio::after { content: ''; position: fixed; inset: 0; pointer-events: n
 @media (max-height: 520px) and (orientation: landscape) { #dlg-fin.cine:not([hidden]) { flex-direction: row; align-items: stretch; } #dlg-fin.cine > .cine-esc { background: #a3b8d2; flex: 0 0 38%; max-height: none !important; min-height: 100%; } #dlg-fin.cine > .cine-txt { flex: 1 1 0; width: auto; min-height: 0; max-height: 100dvh; } #dlg-fin .cine-esc > canvas { top: auto !important; bottom: 0; } }
 /* v0.99.499 (H047): en vertical y con el dedo, el botón de acción va entre la palanca y los de golpear: así no tapa al Rey */
 @media (max-width: 720px) and (orientation: portrait) and (pointer: coarse) {
-  body.ci.m-rey #b-accion { left: 124px !important; right: auto; transform: none; width: calc(100vw - 290px); min-width: 72px; max-width: 170px; hyphens: auto; min-height: 48px; bottom: calc(150px + env(safe-area-inset-bottom)) !important; padding: 0; font-size: 13px; line-height: 1.12; white-space: normal; overflow-wrap: anywhere; }
+  body.ci.m-rey #b-accion { left: 124px !important; right: auto; transform: none; width: calc(100vw - 290px); min-width: 72px; max-width: 170px; hyphens: auto; min-height: 48px; bottom: calc(var(--ci-real, 62px) + 90px) !important; padding: 0; font-size: 13px; line-height: 1.12; white-space: normal; overflow-wrap: anywhere; }
 }
 .cola-t { height: 48px; } .cola-t .cas-h { height: 48px; box-sizing: border-box; } .cola-t.vacia .cas-h { opacity: .55; } /* H049 */
 /* v0.99.499 (H050): trazando calles en el móvil, el consejo es una tira fina arriba y la barra deja ver el mapa */
@@ -775,3 +775,5 @@ body.con-frio::after { content: ''; position: fixed; inset: 0; pointer-events: n
   body.ci.trazando #barra-trazo > .bt, body.ci.trazando #bt-modo { flex: none; } body.ci.trazando #barra-trazo #bt-salir { order: 6; }
   body.ci.trazando #barra-trazo.corta #bt-texto { order: 3; flex: 1 1 0; min-width: 0; max-height: 40px; } #tut-caja.breve { width: 250px; }
 }
+@media (max-width: 720px) and (orientation: portrait) { body.ci.m-rey:has(#ci-barra.rey) #hud-rpg.dia { bottom: calc(var(--ci-real, 62px) - 2px) !important; } } /* H051 */
+.dlg label.casilla.elige > span > :is(b, small) { display: block; } /* H051: «DificultadSe puede cambiar» */

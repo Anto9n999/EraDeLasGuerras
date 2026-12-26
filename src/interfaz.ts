@@ -24,6 +24,7 @@ export function montar(ac: AccionesCi) {
   top.innerHTML = '<button id="ci-ciudad" title="Ir a tu castillo (Q)"></button><button id="ci-rec" title=""></button><div id="ci-der"></div>';
   const bar = document.createElement('nav'); bar.id = 'ci-barra'; bar.dataset.test = 'ci-barra';
   document.body.append(top, bar); document.body.classList.add('ci');
+  new ResizeObserver(() => document.body.style.setProperty('--ci-real', bar.offsetHeight + 'px')).observe(bar); // v0.99.499 (H051): lo que mide de verdad: al salir un botón nuevo, lo del Rey sube con ella
   document.getElementById('ci-ciudad')!.onclick = () => ac.ciudad();
   // v0.99.414: con muchos materiales la fila se desplaza a los lados (rueda, arrastrando o con el dedo)
   { const r = document.getElementById('ci-rec')!; let x0 = 0, s0 = 0, pul = false, movido = false;
