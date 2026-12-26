@@ -2391,19 +2391,20 @@ let guarecido = false, /** v0.99.502 (H078): hay un heredero por meter en el cas
 /** H078: hay quien ataque la ciudad ahora mismo: una horda o las criaturas de la noche a sus puertas */
 const casaAtacada = () => { const c = estado.ciudad; return !!c && (hordaActiva || estado.mil.unidades.some((u) => u.horda && u.vida > 0 && Math.hypot(u.x - c.x, u.y - c.y) <= c.radio + 14)); };
 /** H084: mirando la ciudad, el Rey avisa si le pegan, se defiende y a media vida vuelve andando a casa */
-const reySolo = RSO.nuevo(); let rutaSolo: [number, number][] | null = null, rutaSoloT = 0, golpeSoloT = 0;
+const reySolo = RSO.nuevo(); let rutaSolo: [number, number][] | null = null, rutaSoloT = 0, golpeSoloT = 0, anclaSolo: { x: number; y: number } | null = null;
 function tickReySolo(dt: number) {
   const c = estado.ciudad, m = estado.mil, r = estado.rey, vm = C.vidaRey(m), casa = c ? frenteCastillo(c, 1.4) : r, dentro = enCueva || MZV.dentro() || !!m.navegando;
-  const q = RSO.tick(reySolo, { atendido: !c || estado.modo === 'rey' || guarecido || enTutorial() || leyendo() || m.rey.muerto > 0, vida: m.rey.vida, max: vm, enCasa: Math.hypot(r.x - casa.x, r.y - casa.y) < 2.5 }, dt);
+  const malos = m.unidades.filter((u) => u.bando !== 'rey' && u.vida > 0 && !u.dormido && Math.hypot(u.x - r.x, u.y - r.y) < 9); // los dormidos, ni tocarlos
+  const q = RSO.tick(reySolo, { cerca: malos.length, sabido: !!hordaActiva && !!c && Math.hypot(r.x - c.x, r.y - c.y) < c.radio + 6, atendido: !c || estado.modo === 'rey' || guarecido || enTutorial() || leyendo() || m.rey.muerto > 0, vida: m.rey.vida, max: vm, enCasa: Math.hypot(r.x - casa.x, r.y - casa.y) < 2.5 }, dt);
   document.body.classList.toggle('rey-atacado', reySolo.peligro);
-  if (!q.anda) rutaSolo = null; if (!c) return;
-  if (q.avisa) { avisar(`¡Atacan al Rey, ${RSO.donde(r.x - c.x, r.y - c.y)}! Pulsa «Ir con él» en «Qué hago ahora» o el botón «Rey».`, 'mal'); A.sonar('campana', 1); firmaGuia = ''; guiaT = 0; ahoraSel = null; }
+  if (!q.anda) rutaSolo = null; if (!q.pelea) anclaSolo = null; if (!c) return;
+  if (q.avisa) { avisar(`${reySolo.vuelve ? 'El Rey está malherido y se retira al castillo' : '¡Atacan al Rey'}, ${RSO.donde(r.x - c.x, r.y - c.y)}${reySolo.vuelve ? '.' : '!'} Pulsa «Ir con él» en «Qué hago ahora» o el botón «Rey».`, 'mal'); A.sonar('campana', 1); firmaGuia = ''; guiaT = 0; ahoraSel = null; }
   if (dentro) return;
   if (q.llega) { guarecido = true; EA.limpiar(estRey, EA.ORDEN_ESTADOS); avisar('El Rey ha llegado malherido al castillo y se cura a cubierto. Si tomas el mando, vuelve a salir.'); return; }
   const anda = (x: number, y: number) => { const dx = x - r.x, dy = y - r.y; r.x = x; r.y = y; if (dx || dy) { r.moviendo = true; r.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1; } };
   if (q.pelea) {
-    golpeSoloT -= dt; let e: Unidad | null = null, d = 9; for (const u of m.unidades) if (u.bando !== 'rey' && u.vida > 0) { const k = Math.hypot(u.x - r.x, u.y - r.y); if (k < d) { d = k; e = u; } }
-    if (e && d > C.ESPADA.alcance * 0.8 && !q.anda) { const k = (VEL_REY * dt) / d, x = r.x + (e.x - r.x) * k, y = r.y + (e.y - r.y) * k; if (transitable(x, y)) anda(x, y); } // a los que tiran de lejos, a por ellos
+    golpeSoloT -= dt; let e: Unidad | null = null, d = 9; anclaSolo ??= { x: r.x, y: r.y }; for (const u of malos) { const k = Math.hypot(u.x - r.x, u.y - r.y); if (k < d) { d = k; e = u; } }
+    if (e && d > C.ESPADA.alcance * 0.8 && !q.anda && malos.length < RSO.MUCHOS) { const k = (VEL_REY * dt) / d, x = r.x + (e.x - r.x) * k, y = r.y + (e.y - r.y) * k; if (transitable(x, y) && Math.hypot(x - anclaSolo.x, y - anclaSolo.y) < RSO.CORREA) anda(x, y); } // a los que tiran de lejos, a por ellos, sin alejarse ni meterse entre muchos
     if (e && d <= C.ESPADA.alcance + 0.4 && golpeSoloT <= 0) { C.espadazo(m, r, r.dir, e.x - r.x, e.y - 0.3 - r.y, (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0); golpeSoloT = 0.8; }
   }
   if (!q.anda) return;
