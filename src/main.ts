@@ -736,13 +736,9 @@ function cargar(d: Datos | null) {
     if (d.t && estado.ciudad) {
       const ausente = Math.min(8 * 3600, Math.max(0, (RLJ.ahora() - d.t) / 1000));
       if (ausente > 30) {
-        const antes = { ...estado.eco.rec }, fotoAntes = VU.foto(estado.eco, estado.ciudad); let hambre = false;
-        // mientras no estabas los transportistas siguieron trabajando: lo producido va directo al almacén
-        const porteo = estado.eco.porteo; estado.eco.porteo = false;
-        const topeGente = Math.max(estado.eco.poblacion + 1, Math.ceil(estado.eco.poblacion * 1.1)); // v0.99.458 (U003): con el juego cerrado llega como mucho un 10 % más de gente
-        for (let t = 0; t < ausente; t += 30) { if (estado.eco.poblacion >= topeGente) estado.eco.crece = 0; OB.actualizarObreros(estado.eco, estado.ciudad, Math.min(30, ausente - t)); avanzarCastillo(Math.min(30, ausente - t)); E.simular(estado.eco, estado.ciudad, Math.min(30, ausente - t)); if (estado.eco.rec.comida < 1) hambre = true; }
-        estado.eco.porteo = porteo;
-        if (ausente >= VU.MINIMO && !enTutorial()) vuelta = VU.comparar(fotoAntes, estado.eco, estado.ciudad, (RLJ.ahora() - d.t) / 1000, hambre);
+        const antes = { ...estado.eco.rec }, fotoAntes = VU.foto(estado.eco, estado.ciudad);
+        const pasado = VU.pasar(estado.eco, estado.ciudad, ausente, (dt) => { OB.actualizarObreros(estado.eco, estado.ciudad!, dt); avanzarCastillo(dt); }); // H700
+        if (ausente >= VU.MINIMO && !enTutorial()) vuelta = VU.comparar(fotoAntes, estado.eco, estado.ciudad, (RLJ.ahora() - d.t) / 1000, pasado);
         const gan = E.RECURSOS.map((r) => [r, Math.floor(estado.eco.rec[r] - antes[r])] as const).filter(([, v]) => v > 0);
         if (gan.length) resumenAusencia = 'Mientras no estabas: ' + gan.map(([r, v]) => `+${v} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
       }
@@ -19466,11 +19462,11 @@ function pintarGuia() {
 /** v0.99.495 (H507): al volver tras un rato fuera: qué ha pasado, qué se ha parado y qué toca */
 function cartaVuelta(v: VU.Vuelta) {
   if (enTutorial() || document.getElementById('carta-vuelta')) return;
-  const toca = cosasAhora().find((c) => c.lleva), pasa = [v.obras.length ? `<b>Terminado:</b> ${v.obras.slice(0, 5).join(', ')}${v.obras.length > 5 ? ` y ${v.obras.length - 5} más` : ''}` : '', v.avances.length ? `<b>Investigado:</b> ${VU.lista(v.avances)}` : '', v.vecinos ? `<b>${v.vecinos > 0 ? '+' : '−'}${Math.abs(v.vecinos)}</b> ${Math.abs(v.vecinos) === 1 ? 'vecino' : 'vecinos'}` : ''].filter(Boolean);
+  const toca = cosasAhora().find((c) => c.lleva), pasa = [v.obras.length ? `<b>Terminado:</b> ${v.obras.slice(0, 5).join(', ')}${v.obras.length > 5 ? ` y ${v.obras.length - 5} más` : ''}` : '', v.avances.length ? `<b>Investigado:</b> ${VU.lista(v.avances)}` : '', v.vecinos ? `<b>${v.vecinos > 0 ? '+' : '−'}${Math.abs(v.vecinos)}</b> ${Math.abs(v.vecinos) === 1 ? 'vecino' : 'vecinos'}${v.vecinos < 0 ? `: ${VU.porQueSeVan(v)}` : ''}` : ''].filter(Boolean);
   const rec = (l: [Recurso, number][], s: string) => l.map(([r, n]) => `<span class="vu-r"><img src="${iconoRecurso[r]}" alt="">${s}${Math.abs(n)} <small>${E.NOMBRE_RECURSO[r].toLowerCase()}</small></span>`).join('');
   const d = document.createElement('div'); d.id = 'carta-vuelta'; d.className = 'dlg'; d.dataset.test = 'carta-vuelta';
   d.innerHTML = `<div class="caja"><h2>${esc(estado.ciudad!.nombre)} te esperaba</h2><h3>Ha pasado (${VU.tiempo(v.fuera)})</h3><p class="vu-rec">${rec(v.ganado, '+') + rec(v.perdido, '−') || 'Todo sigue como lo dejaste.'}</p>${pasa.map((t) => `<p>${t}</p>`).join('')}
-    ${v.llenos.length || v.hambre ? `<h3>Se ha parado</h3>${v.hambre ? '<p>La comida se acabó: haz más granjas o molinos, o compra en el mercado.</p>' : ''}${v.llenos.length ? `<p>${VU.textoLlenos(v.llenos)}</p>` : ''}` : ''}${toca ? `<h3>Ahora toca</h3><p><b>${toca.titulo}</b></p>` : ''}
+    ${v.llenos.length || v.hambre ? `<h3>Se ha parado</h3>${v.hambre ? `<p>La comida se acabó. Queda para unos ${VU.RESERVA_MIN} minutos: haz más granjas o compra en el mercado.</p>` : ''}${v.llenos.length ? `<p>${VU.textoLlenos(v.llenos)}</p>` : ''}` : ''}${toca ? `<h3>Ahora toca</h3><p><b>${toca.titulo}</b></p>` : ''}
     <div class="fila">${toca ? '<button data-vu="ir">Llévame</button>' : ''}<button class="primario" data-vu="ok" data-test="vuelta-ok">Seguir</button></div></div>`;
   document.body.append(d); d.addEventListener('click', (e) => { const q = (e.target as HTMLElement).closest<HTMLElement>('[data-vu]')?.dataset.vu; if (!q) return; d.remove(); if (q === 'ir' && toca) irAhora(toca.id); });
   d.querySelector<HTMLElement>('[data-vu="ok"]')!.focus();

@@ -4,25 +4,46 @@ import * as TC from './tecnologia';
 
 /** desde cuántos segundos fuera sale la tarjeta (menos: el aviso corto de siempre) */
 export const MINIMO = 600;
+/** v0.99.495 (H700): cerrar el juego no vacía la ciudad: por ausencia se va, como mucho, uno de cada diez vecinos (y llega como mucho otro tanto, U003) */
+export const PIERDE_MAX = 0.1, GANA_MAX = 0.1;
+/** si faltó comida, al volver hay para estos minutos: tiempo de arreglarlo antes de que se vaya nadie más */
+export const RESERVA_MIN = 5;
+export interface Ausencia { /** la comida llegó a cero */ hambre: boolean; /** había más gente que casas */ sinCasa: boolean }
+/** El tiempo con el juego cerrado. Lo producido va directo al almacén, como si los transportistas siguieran. `antes`: obreros y castillo. */
+export function pasar(e: E.Economia, c: E.Ciudad, seg: number, antes: (dt: number) => void = () => {}, paso = 30): Ausencia {
+  const porteo = e.porteo, pob = e.poblacion, tope = Math.max(pob + 1, Math.ceil(pob * (1 + GANA_MAX))), suelo = Math.min(pob, Math.ceil(pob * (1 - PIERDE_MAX))), r: Ausencia = { hambre: false, sinCasa: false };
+  e.porteo = false;
+  for (let t = 0; t < seg; t += paso) {
+    const dt = Math.min(paso, seg - t); if (e.poblacion >= tope) e.crece = 0;
+    if (e.poblacion > E.vivienda(e, c)) r.sinCasa = true;
+    antes(dt); E.simular(e, c, dt); e.poblacion = Math.max(suelo, Math.min(tope, e.poblacion));
+    if (e.rec.comida < 1) r.hambre = true;
+  }
+  e.porteo = porteo;
+  if (r.hambre && seg >= MINIMO) e.rec.comida = Math.max(e.rec.comida, Math.ceil(-E.tasas(e, c).comida * RESERVA_MIN));
+  return r;
+}
 export interface Foto { rec: Record<E.Recurso, number>; niveles: Record<number, number>; hechas: string[]; pob: number; castillo: number }
-export interface Vuelta { fuera: number; ganado: [E.Recurso, number][]; perdido: [E.Recurso, number][]; obras: string[]; avances: string[]; vecinos: number; llenos: E.Recurso[]; /** la comida llegó a cero en algún momento */ hambre: boolean }
+export interface Vuelta { fuera: number; ganado: [E.Recurso, number][]; perdido: [E.Recurso, number][]; obras: string[]; avances: string[]; vecinos: number; llenos: E.Recurso[]; /** la comida llegó a cero en algún momento */ hambre: boolean; /** había más gente que casas */ sinCasa: boolean }
 
 /** nivel ya terminado de cada edificio (0 = en obra la primera vez) */
 const nivelHecho = (b: E.Edificio) => (b.obra > 0 ? b.nivel - 1 : b.nivel);
 export function foto(e: E.Economia, c: E.Ciudad): Foto {
   return { rec: { ...e.rec }, niveles: Object.fromEntries(e.edificios.map((b) => [b.id, nivelHecho(b)])), hechas: [...(e.tec?.hechas ?? [])], pob: e.poblacion, castillo: c.nivel };
 }
-export function comparar(a: Foto, e: E.Economia, c: E.Ciudad, fuera: number, hambre = false): Vuelta {
+export function comparar(a: Foto, e: E.Economia, c: E.Ciudad, fuera: number, a2: Ausencia = { hambre: false, sinCasa: false }): Vuelta {
   const cap = E.capacidad(e, c), dif = E.RECURSOS.map((r) => [r, Math.trunc(e.rec[r] - a.rec[r])] as [E.Recurso, number]);
   const obras = new Map<string, number>(); const suma = (t: string) => obras.set(t, (obras.get(t) ?? 0) + 1);
   if (c.nivel > a.castillo) suma(`Castillo, nivel ${c.nivel}`);
   for (const b of e.edificios) { const n = nivelHecho(b); if (n > (a.niveles[b.id] ?? 0)) suma(n > 1 ? `${E.DEF[b.tipo].nombre}, nivel ${n}` : E.DEF[b.tipo].nombre); }
-  return { fuera, hambre, ganado: dif.filter(([, v]) => v > 0), perdido: dif.filter(([, v]) => v < 0), obras: [...obras].map(([t, n]) => (n > 1 ? `${t} ×${n}` : t)),
+  return { fuera, ...a2, ganado: dif.filter(([, v]) => v > 0), perdido: dif.filter(([, v]) => v < 0), obras: [...obras].map(([t, n]) => (n > 1 ? `${t} ×${n}` : t)),
     avances: (e.tec?.hechas ?? []).filter((t) => !a.hechas.includes(t)).map((t) => TC.TEC[t].nombre), vecinos: Math.floor(e.poblacion) - Math.floor(a.pob),
     llenos: dif.filter(([r, v]) => r !== 'oro' && v > 0 && e.rec[r] >= cap - 1).map(([r]) => r) };
 }
 export function tiempo(seg: number): string {
   const m = Math.round(seg / 60), h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
 }
+/** por qué se ha ido gente (vacío si no se ha ido nadie) */
+export const porQueSeVan = (v: Vuelta) => (v.vecinos >= 0 ? '' : `${v.hambre ? 'se acabó la comida' : v.sinCasa ? 'no había casas para todos' : 'no estaban a gusto'}. Con el juego cerrado se va, como mucho, uno de cada diez.`);
 export const lista = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}` : l[0] ?? '');
 export const textoLlenos = (l: E.Recurso[]) => (l.length ? `El almacén se llenó de ${lista(l.map((r) => E.NOMBRE_RECURSO[r].toLowerCase()))}. Construye otro.` : '');

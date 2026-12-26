@@ -19,3 +19,27 @@ describe('H507: la tarjeta de vuelta', () => {
   });
   it('escribe el tiempo con palabras cortas', () => { expect([VU.tiempo(720), VU.tiempo(7200), VU.tiempo(8100)]).toEqual(['12 min', '2 h', '2 h 15 min']); });
 });
+/** ciudad con casas y granjas para `pob` vecinos; `comida`: cuántas granjas de cada 10 necesarias tiene */
+function ciudadDe(pob: number, casas = 1, comida = 10) {
+  const e = E.nuevaEconomia(), c = { ...ciudad(), nivel: pob > 300 ? 9 : pob > 100 ? 5 : 2 } as E.Ciudad; let id = 1; e.poblacion = pob; e.ninos = 0; e.porteo = true; e.rec.comida = 800;
+  while (E.vivienda(e, c) < pob * casas) e.edificios.push(ed(id++, 'casa', 3)); for (let i = 0; i < Math.ceil(pob / 60); i++) e.edificios.push(ed(id++, 'plaza'));
+  let n = 0; do { e.edificios.push(ed(id++, 'granja', 3)); n++; } while (E.tasas(e, c).comida < 0 && n < 300);
+  for (let i = 0; i < Math.floor(n * (1 - comida / 10)); i++) e.edificios.pop(); return { e, c };
+}
+describe('H700: cerrar el juego no vacía la ciudad', () => {
+  for (const pob of [50, 200, 600]) {
+    it(`una ciudad equilibrada de ${pob} no pierde a nadie en 8 h, y en 2 h queda como jugando`, () => {
+      const a = ciudadDe(pob), b = ciudadDe(pob), l = ciudadDe(pob); VU.pasar(a.e, a.c, 7200); for (let t = 0; t < 7200; t++) { b.e.porteo = false; E.simular(b.e, b.c, 1); } VU.pasar(l.e, l.c, 8 * 3600);
+      expect(a.e.poblacion).toBeGreaterThanOrEqual(pob); expect(l.e.poblacion).toBeGreaterThanOrEqual(pob); expect(Math.abs(a.e.poblacion - Math.min(b.e.poblacion, Math.ceil(pob * 1.1)))).toBeLessThanOrEqual(Math.max(2, pob * 0.05));
+    });
+    it(`sin granjas o con la mitad de casas, ${pob} vecinos pierden como mucho el 10 %, y hay tiempo para arreglarlo`, () => {
+      const h = ciudadDe(pob, 1, 0), s = ciudadDe(pob); s.e.edificios = s.e.edificios.filter((x, i) => x.tipo !== 'casa' || i % 2 === 0);
+      const rh = VU.pasar(h.e, h.c, 8 * 3600), rs = VU.pasar(s.e, s.c, 8 * 3600);
+      expect(rh.hambre).toBe(true); expect(rs.sinCasa).toBe(true); for (const x of [h, s]) expect(x.e.poblacion).toBeGreaterThanOrEqual(pob * 0.9);
+      expect(h.e.rec.comida).toBeGreaterThanOrEqual(-E.tasas(h.e, h.c).comida * 4.9); expect(h.e.porteo).toBe(true);
+    });
+  }
+  it('la tarjeta explica por qué se ha ido gente', () => {
+    const v = { vecinos: -5, hambre: true, sinCasa: false } as VU.Vuelta; expect(VU.porQueSeVan(v)).toContain('comida'); expect(VU.porQueSeVan({ ...v, hambre: false, sinCasa: true })).toContain('casas'); expect(VU.porQueSeVan({ ...v, vecinos: 3 })).toBe('');
+  });
+});
