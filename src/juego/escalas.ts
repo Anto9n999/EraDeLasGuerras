@@ -77,6 +77,12 @@ export function rectDeCastillo(cx: number, cy: number, tam: number, rot = 0): Re
 }
 /** `rot`: hacia dónde mira la puerta (0 sur, 1 oeste, 2 norte, 3 este; sin poner = sur, como siempre) */
 export interface RectCastillo { x: number; y: number; w: number; h: number; rot?: number }
+/** v0.99.513 (U031): casillas que se guardan para el castillo: lo que ocupará su núcleo cuando acabe de crecer y MARGEN_CASTILLO alrededor para las estancias (2 delante de la puerta) */
+export const MARGEN_CASTILLO = 4;
+export function reservaCastillo(cx: number, cy: number, tam: number, rot = 0) {
+  const r = rectDeCastillo(cx, cy, Math.max(4, tam), rot), m = MARGEN_CASTILLO, d = [0, 1, 2, 3].map((k) => (k === rot ? 2 : m)); // sur, oeste, norte, este
+  return { x: r.x - d[1], y: r.y - d[2], w: r.w + d[1] + d[3], h: r.h + d[2] + d[0] };
+}
 /** gira (dx, dy), pensado con la puerta al sur, a como mira el castillo */
 export const girado = (dx: number, dy: number, rot = 0): [number, number] => (rot === 1 ? [-dy, dx] : rot === 2 ? [-dx, -dy] : rot === 3 ? [dy, -dx] : [dx, dy]);
 /** punto delante de la puerta: a `lejos` casillas del centro (la pared está a 1,5) y `lado` hacia un lado */

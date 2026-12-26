@@ -5,6 +5,7 @@
  *  Módulo puro (main.ts reúne el contexto; escenaCastillo.ts dibuja). */
 import { SUELO, MADERA, CESPED, MURO, SOLIDOS, puntos, type Planta } from './escenasCastillo';
 import * as AD from './adornosCastillo';
+import * as CC from './casaCastillo';
 
 export type IdMueble = 'maceta' | 'alfombra' | 'armadura' | 'trofeo_bestia' | 'cabeza_jefe' | 'cuadro_reina' | 'cabeza_dragon' | 'cofre' | 'globo' | 'reloj' | 'estatua' | 'organo' | 'colmillo_mamut' | 'barco' | 'librero' | 'fuente';
 export interface CtxDeco { /** v0.99.272: nivel del castillo (planos de adornos y alas) */ nivel?: number; era: number; jefes: number; capturas: number; tesoros: number; ruinas: number; reinas: number; dragones: number; reinosHielo: number; barcos: number; historias: number; hordas: number }
@@ -32,15 +33,17 @@ export const IDS_MUEBLE = Object.keys(MUEBLES) as IdMueble[];
 /** v0.99.272: una pieza puede ser un mueble ganado (MUEBLES) o un adorno fabricado (adornosCastillo). */
 export interface Pieza { id: string; x: number; y: number; /** v0.99.478: girada (mira al otro lado); v0.99.508: cuartos de vuelta */ e?: 1 | 2 | 3 }
 /** `hechos`: adornos fabricados (id -> cuántos). Las piezas se guardan en coordenadas del castillo de siempre. */
-export interface EstadoDeco { piezas: Pieza[]; hechos: Record<string, number> }
+export interface EstadoDeco { piezas: Pieza[]; hechos: Record<string, number>; /** v0.99.513: los muebles de la casa y los adornos puestos fuera del salón */ casa: CC.CasaDeco }
+/** adornos colocados en todo el castillo */
+export const puestas = (e: EstadoDeco) => e.piezas.length + e.casa.piezas.length;
 export const MAX_PIEZAS = 40;
 export const maxPiezas = (nivel = 1) => MAX_PIEZAS + 8 * Math.max(0, Math.min(15, nivel) - 1);
-export const nuevaDeco = (): EstadoDeco => ({ piezas: [], hechos: {} });
+export const nuevaDeco = (): EstadoDeco => ({ piezas: [], hechos: {}, casa: CC.nueva() });
 export const existe = (id: string) => (IDS_MUEBLE as string[]).includes(id) || !!AD.ADORNO[id];
 export function normalizarDeco(x?: Partial<EstadoDeco> | null): EstadoDeco {
   const p = Array.isArray(x?.piezas) ? x!.piezas.filter((q) => q && existe(q.id) && Number.isInteger(q.x) && Number.isInteger(q.y)) : [];
   const h: Record<string, number> = {}; for (const [k, n] of Object.entries(x?.hechos ?? {})) if (AD.ADORNO[k] && n > 0) h[k] = Math.floor(n);
-  return { piezas: p.slice(0, maxPiezas(15)), hechos: h };
+  return { piezas: p.slice(0, maxPiezas(15)), hechos: h, casa: CC.normalizar(x?.casa, existe) };
 }
 export const colocacion = (id: string): AD.Colocacion => (id === 'alfombra' ? 'plano' : AD.ADORNO[id]?.fam.pon ?? 'suelo');
 /** ¿Ocupa la casilla (no se puede pasar)? Las alfombras y lo colgado en la pared no. */
@@ -48,7 +51,7 @@ export const bloquea = (id: string) => colocacion(id) === 'suelo';
 /** Cuántos quedan por colocar de cada mueble y adorno. */
 export function libres(e: EstadoDeco, c: CtxDeco): Record<string, number> {
   const r: Record<string, number> = {}, puestos: Record<string, number> = {};
-  for (const p of e.piezas) puestos[p.id] = (puestos[p.id] ?? 0) + 1;
+  for (const p of [...e.piezas, ...e.casa.piezas]) puestos[p.id] = (puestos[p.id] ?? 0) + 1;
   for (const id of IDS_MUEBLE) r[id] = Math.max(0, MUEBLES[id].cuantos(c) - (puestos[id] ?? 0));
   for (const [id, n] of Object.entries(e.hechos ?? {})) r[id] = Math.max(0, n - (puestos[id] ?? 0));
   return r;
@@ -86,7 +89,7 @@ export function motivoPoner(e: EstadoDeco, c: CtxDeco, pl: Planta, id: string, x
   if (x < 0 || y < 0 || x >= pl.w || y >= pl.h) return 'Fuera del salón.';
   const k = y * pl.w + x, como = colocacion(id), en = piezasEn(e, pl);
   if ((libres(e, c)[id] ?? 0) <= 0) return AD.ADORNO[id] ? 'No te queda ninguno: fabrica más.' : `No te quedan: ${MUEBLES[id as IdMueble]?.como ?? ''}`;
-  if (e.piezas.length >= maxPiezas(c.nivel)) return `Como mucho ${maxPiezas(c.nivel)} piezas con este castillo (mejóralo para poner más).`;
+  if (puestas(e) >= maxPiezas(c.nivel)) return `Como mucho ${maxPiezas(c.nivel)} piezas con este castillo (mejóralo para poner más).`;
   if (como === 'pared') {
     if (pl.t[k] !== MURO || y + 1 >= pl.h || !SUELOS_DECO.has(pl.t[k + pl.w]) && SOLIDOS.has(pl.t[k + pl.w])) return 'Esto se cuelga en un muro con suelo delante.';
     if (en.some((p) => p.x === x && p.y === y)) return 'Ya hay algo colgado ahí.';

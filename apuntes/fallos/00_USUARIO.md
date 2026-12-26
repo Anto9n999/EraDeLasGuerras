@@ -31,6 +31,7 @@
 - **U027 · HECHO en 0.99.512 (dicho el 26-12-2026) · Hospitales militares y similares para curar soldados** (con sus vistas, eras y efecto de verdad; cruz blanca sobre fondo rojo).
 - **U028 · HECHO en 0.99.512 (dicho el 26-12-2026) · Lo funerario, como en Cities: Skylines:** los fallecidos esperan en su edificio hasta que un coche fúnebre los recoge, cementerios que se llenan y se vacían, crematorios, y aviso y descontento si tardan.
 - **V001 · HECHO (0.99.460) · leve ·** En la portada, el texto «Reinos en el mundo: N» sale azul oscuro sobre madera y casi no se lee (visto en captura, 1366×768).
-- **U029** (26-12) «Hay que revisar toda la decoracion del castillo, la sala del trono entiendo que no sea modificable por el modo historia, pero el resto si tiene que serlo, ademas de que tiene que haber opción de recoger una decoración». EN COLA (sesión del PC).
-- **U030** (26-12) «Tambien que te pida un minimo de estructuras antes de poder pasar de era». EN COLA (sesión del PC).
-- **U031** (26-12) «El juego tiene que reservar mas casillas, xq al ampliar el castillo se come el resto de la ciudad». EN COLA (sesión del PC).
+- **U029** (26-12) «Hay que revisar toda la decoracion del castillo, la sala del trono entiendo que no sea modificable por el modo historia, pero el resto si tiene que serlo, ademas de que tiene que haber opción de recoger una decoración». HECHO en 0.99.513.
+- **U030** (26-12) «Tambien que te pida un minimo de estructuras antes de poder pasar de era». HECHO en 0.99.513.
+- **U031** (26-12) «El juego tiene que reservar mas casillas, xq al ampliar el castillo se come el resto de la ciudad». HECHO en 0.99.513.
+- **U032** (26-12) «Hay que mejorar que en el borde de los acantilados se pueda construir murallas». HECHO en 0.99.513.

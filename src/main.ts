@@ -83,7 +83,7 @@ import * as MC from './juego/mercantes';
 import * as TF from './juego/trofeos';
 import * as SU from './juego/suministros';
 import * as MT from './juego/mantenimiento';
-import { tamCastillo, rectDeCastillo, girado, frenteCastillo, pasoCastillo, deFrente, casillaCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
+import { tamCastillo, rectDeCastillo, reservaCastillo, girado, frenteCastillo, pasoCastillo, deFrente, casillaCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); await hidroEnHilos(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
@@ -290,7 +290,7 @@ import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
 import { ESCALA_CUEVA, fotogramasCriatura } from './render/criaturasCuevaHD';
-import * as MZV from './mazmorraViva'; import * as ICA from './juego/interiorCastillo'; import * as S3 from './juego/salon3d'; import * as DC3 from './decorar3d'; import { spriteCuna } from './render/cuna'; // v0.99.410: las mazmorras y las cuevas son sitios de verdad
+import * as MZV from './mazmorraViva'; import * as ICA from './juego/interiorCastillo'; import * as S3 from './juego/salon3d'; import * as DC3 from './decorar3d'; import * as CC from './juego/casaCastillo'; import { spriteCuna } from './render/cuna'; // v0.99.410: las mazmorras y las cuevas son sitios de verdad
 import * as SAL from './juego/salto';
 import * as M3 from './juego/mazmorra3d';
 import type { SitioMapa } from './tres/sitioMapa';
@@ -3069,13 +3069,13 @@ function sinCalle(b: Edificio) {
 const memoSinCalle = new WeakMap<Edificio, { u: ReadonlySet<number>; f: number; v: boolean }>(); // v0.99.379
 const solido = (x: number, y: number) => solidoSet.has(K.clave(Math.floor(x), Math.floor(y))) || MZV.solido(x, y);
 AN.preferencia.coste = (x, y) => (caminosSet().has(K.clave(x, y)) ? 0.35 : arbolEn(x, y) ? 5 : 1); // v0.99.419: la gente rodea los árboles
-function motivoNoCamino(x: number, y: number): string | null {
+function motivoNoCamino(x: number, y: number, roca = false): string | null {
   const c = estado.ciudad;
   if (!c) return 'Primero funda tu ciudad.';
   const norte = y < -M.BANQUISA && Math.hypot(x + 0.5 - estado.rey.x, y + 0.5 - estado.rey.y) <= 40; // v0.99.152: carreteras en la nieve del norte, cerca del Rey
   if (!norte && Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.radio + 6) return 'Demasiado lejos de tu territorio (en el norte helado, se hacen cerca del Rey).';
   const t = M.tipoEn(x, y);
-  if (M.VELOCIDAD[t] <= 0 || (t === T.RIO && !M.esVado(x, y))) return 'Ahí no se puede hacer camino (en los ríos, solo por los vados o con puente).';
+  if ((M.VELOCIDAD[t] <= 0 && !roca) || (t === T.RIO && !M.esVado(x, y))) return 'Ahí no se puede hacer camino (en los ríos, solo por los vados o con puente).';
   const r = rectCastillo(c);
   if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return 'Ahí está el castillo.';
   if (estado.eco.edificios.some((b) => HU.contiene(b, x, y))) return 'Ahí hay un edificio.';
@@ -3094,7 +3094,7 @@ let planC = { f: '', s: [] as number[] };
 /** las casillas del plano que se pueden hacer (o quitar), en orden */
 function planCastillo(casillas: number[], quitar: boolean): number[] {
   const c = estado.ciudad; if (!c) return []; const f = `${AZ.firma(estado.eco)}|${estanciaSel}|${quitar}|${c.nivel}|${casillas.join()}`; if (f === planC.f) return planC.s;
-  const r = rectCastillo(c), n = M.nivelEn(c.x, c.y), l = casillas.map((k) => K.deClave(k)); planC = { f, s: quitar || estanciaSel === 'quitar' ? AZ.planearQuitar(estado.eco, r, l) : AZ.planear(estado.eco, r, c.nivel, estanciaSel, l, (x, y) => M.nivelEn(x, y) === n && !hayCamino(x, y) && !hayPuente(x, y) && !MU.muroEn(estado.eco, x, y) && !motivoNoCamino(x, y)) }; return planC.s;
+  const r = rectCastillo(c), n = M.nivelEn(c.x, c.y), l = casillas.map((k) => K.deClave(k)); planC = { f, s: quitar || estanciaSel === 'quitar' ? AZ.planearQuitar(estado.eco, r, l) : AZ.planear(estado.eco, r, c.nivel, estanciaSel, l, (x, y) => solapan({ x, y, w: 1, h: 1 }, reservaMia(c)) && M.nivelEn(x, y) === n && !hayCamino(x, y) && !hayPuente(x, y) && !MU.muroEn(estado.eco, x, y) && !motivoNoCamino(x, y)) }; return planC.s;
 }
 /** 3D: la casilla del castillo que se ve bajo el ratón (se toca el tejado, no lo que hay detrás) */
 function castilloBajo(X: number, Y: number): { x: number; y: number } | null {
@@ -3129,7 +3129,7 @@ function castillo3() {
 function motivoNoMuro(x: number, y: number, clase: MU.Clase): string | null {
   if (RT.activa(estado.retos, 'sin_murallas')) return 'Modo reto «Sin murallas»: en este reino no se levantan muros ni puertas.';
   const c = estado.ciudad; if (c && Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.radio) return 'La muralla se levanta dentro de los límites de tu reino (el círculo del castillo).';
-  const no = motivoNoCamino(x, y);
+  const roca = M.tipoEn(x, y) === T.ACANTILADO, no = roca ? (clase === 'puerta' ? 'En el borde de un acantilado no se puede poner una puerta: solo muro o torreón.' : motivoNoCamino(x, y, true)) : motivoNoCamino(x, y); // v0.99.513 (U032): los muros llegan hasta el borde de los acantilados
   if (no) return no.replace('hacer camino', 'levantar un muro');
   if (hayPuente(x, y)) return 'No se puede levantar un muro sobre un puente.';
   if (clase !== 'puerta' && hayCamino(x, y)) return 'Ahí hay un camino: pon una puerta o quita el camino.';
@@ -8310,8 +8310,15 @@ function estorbanCastillo(c: Ciudad, tam: number) {
   const muros = (estado.eco.muros ?? []).filter((m) => { const [x, y] = K.deClave(m.k); return solapan({ x, y, w: 1, h: 1 }, r); }).length;
   return { eds, muros };
 }
-/** v0.99.500: esta casa quedaría dentro de lo que ocupará el castillo cuando crezca */
-const tapaCastillo = (tipo: TipoEd, x: number, y: number) => { const c = estado.ciudad; return !!c && (c.tam ?? c.nivel) < 4 && solapan(rectEd({ tipo, x, y, rot: rotNuevo }), rectDeCastillo(c.x, c.y, 4, c.rot)); };
+/** v0.99.513 (U031): las casillas que se guardan para que el castillo crezca sin comerse la ciudad */
+const reservaMia = (c: Ciudad) => reservaCastillo(c.x, c.y, c.tam ?? c.nivel, c.rot);
+/** la marca en el suelo mientras se construye o se amplía el castillo */
+function dibujarReserva() {
+  const c = estado.ciudad; if (!c) return; const q = reservaMia(c), l: [number, number][] = [];
+  for (let i = 0; i <= q.w; i++) l.push([q.x + i, q.y]); for (let j = 1; j <= q.h; j++) l.push([q.x + q.w, q.y + j]); for (let i = q.w - 1; i >= 0; i--) l.push([q.x + i, q.y + q.h]); for (let j = q.h - 1; j > 0; j--) l.push([q.x, q.y + j]);
+  ctx.save(); ctx.beginPath(); l.map(([x, y]) => aPantalla(cam, x, y)).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fillStyle = 'rgba(240,190,70,0.12)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,214,110,0.9)'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([8 * dpr, 6 * dpr]); ctx.stroke(); ctx.restore();
+  const [tx, ty] = aPantalla(cam, q.x + q.w / 2, q.y + q.h); if (cam.s >= 9) rotulo('Reservado para ampliar el castillo', tx, ty - 6 * dpr, 12, '#ffe08a');
+}
 /** desde el nivel 4 el núcleo ya no ensancha (gana altura): el castillo lo amplía el jugador con estancias. Los que ya eran más grandes se quedan como están. */
 const tamTras = (c: Ciudad, nivel: number) => (nivel <= 4 ? nivel : Math.max(4, c.tam ?? 4));
 /** Tamaño más grande (≤ nivel) que cabe sin pisar nada: para partidas de antes de v0.99.22. */
@@ -8353,6 +8360,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   if (tipo === 'granja' && y < -M.BANQUISA) return 'En el continente helado no se puede cultivar nada: la comida llega de tus otras tierras, de la caza o del ganado (Concejo de la colonia).'; // v0.99.251
   if (tipo === 'colonia' || tipo === 'puesto') { const n = ciudadNpcEn(x + fw / 2, y + fh / 2, tipo === 'colonia' ? 14 : 4); if (n) return `Estas tierras son de ${n.nombre}: no puedes fundar ${tipo === 'colonia' ? 'una colonia' : 'un puesto'} en su ciudad ni en sus campos.`; } // v0.99.131 (lo ya construido en tu territorio no se toca)
   const r = rectEd({ tipo, x, y, rot });
+  { const z = reservaMia(c), ya = estado.eco.edificios.find((b) => b.id === ignorar); if (solapan(r, z) && !(ya && solapan(rectEd(ya), z))) return 'Esas casillas se guardan para ampliar el castillo (el marco amarillo).'; } // v0.99.513: lo que ya estaba se queda
   for (let j = 0; j < fh; j++)
     for (let i = 0; i < fw; i++) {
       if (tipo !== 'colonia' && tipo !== 'puesto' && !dentroTerritorio(x + i + 0.5, y + j + 0.5, tipo)) return !EN_COLONIA.has(tipo) && enColonia(x + i + 0.5, y + j + 0.5) ? `${E.DEF[tipo].nombre}: solo se puede construir en tu ciudad, no en una colonia.` : 'Fuera de tu territorio (el círculo amarillo del castillo o el de una colonia).';
@@ -8958,6 +8966,7 @@ const granjaCampos = () => (campoDe === null ? undefined : estado.eco.edificios.
 function motivoNoCampo(b: Edificio, x: number, y: number): string | null {
   const bos = b.tipo === 'aserradero'; if (bos ? BA.lejos(b, x, y) : Math.max(b.x - x, x - b.x - 1, b.y - y, y - b.y - 1) > PA.ALCANCE_CAMPO) return `Queda demasiado lejos ${bos ? 'del aserradero' : 'de la granja'}.`;
   const t = M.tipoEn(x, y); if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t) || M.esAgua(t) || t === T.ESCALERA) return bos ? 'Ahí no se puede plantar.' : 'Ahí no se puede cultivar.';
+  if (estado.ciudad && solapan({ x, y, w: 1, h: 1 }, reservaMia(estado.ciudad))) return 'Esas casillas se guardan para ampliar el castillo.';
   if (M.nivelEn(x, y) !== M.nivelEn(b.x, b.y)) return `Tiene que estar a la misma altura que ${bos ? 'el aserradero' : 'la granja'}.`;
   const no = motivoNoCamino(x, y); if (no) return no.replace('hacer camino', bos ? 'plantar' : 'cultivar'); if (hayCamino(x, y) || hayPuente(x, y)) return 'Ahí hay un camino.'; if (MU.muroEn(estado.eco, x, y)) return 'Ahí hay un muro.';
   if (estado.eco.edificios.some((q) => !CA.PISABLES.has(q.tipo) && solapan({ x, y, w: 1, h: 1 }, HU.puertaRect(q)))) return 'Ahí está la entrada de un edificio.';
@@ -11541,7 +11550,7 @@ function dibujar() {
     dibujarRadios(colocando, cr, x, y, s);
     const txt = textoColocar(colocando, cr, no);
     if (!no || !colocaMovil()) rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); // en el móvil el motivo ya sale en la barra
-    if (!no && estado.ciudad) dibujarEfectoColocar(colocando, cr.x, cr.y, x + s, y - 14 * dpr); // v0.98
+    dibujarReserva(); if (!no && estado.ciudad) dibujarEfectoColocar(colocando, cr.x, cr.y, x + s, y - 14 * dpr); // v0.98
   }
   nombresMapa();
 }
@@ -11892,6 +11901,7 @@ function dibujar3D(dt: number) {
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); });
   marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
+  if ((colocando && cr) || (pintandoCamino && trazo === 'castillo')) dibujarReserva();
   if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
   cam.s = sReal;
 }
@@ -12022,7 +12032,7 @@ let efectoCache: { k: string; r: ReturnType<typeof BL.efectoColocar> } | null = 
 function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number, px: number, py: number) {
   const k = `${tipo}|${tx}|${ty}|${estado.eco.edificios.length}|${estado.eco.poblacion}`;
   if (efectoCache?.k !== k) efectoCache = { k, r: BL.efectoColocar(estado.eco, estado.ciudad!, tipo, tx, ty, tipo === 'aserradero' && ty < M.Y_SUP ? BA.factorArboles({ tipo, x: tx, y: ty, nivel: 1, obra: 0, arboles: Array.from({ length: Math.min(12, arbolesCerca(tx, ty)) }, (_, k) => ({ k, t: 0, m: 1 as const })) }) : E.factorTerreno(tipo, tx, ty, M.tipoEn)) };
-  const r = efectoCache.r, s = cam.s, tapa = tapaCastillo(tipo, tx, ty);
+  const r = efectoCache.r, s = cam.s;
   const nec = CF.NECESIDADES.find((n) => n.tipos.includes(tipo));
   if (nec || tipo === 'molino') { // v0.99.55: el molino marca las granjas que mejora // alcance del servicio y casas que lo ganarían
     const [cx, cy] = aPantalla(cam, tx + 1, ty + 1);
@@ -12033,7 +12043,7 @@ function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number, px: number, 
   } else if (tipo === 'casa') {
     for (const n of CF.NECESIDADES) for (const b of estado.eco.edificios) if (b.obra <= 0 && n.tipos.includes(b.tipo) && Math.hypot(b.x - tx, b.y - ty) <= CF.radioDe(n, E.eraDe(estado.eco))) { const [bx, by] = aPantalla(cam, b.x + 1, b.y + 1), [hx, hy] = aPantalla(cam, tx + 1, ty + 1); ctx.save(); ctx.strokeStyle = 'rgba(155,255,122,0.6)'; ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore(); }
   }
-  const lineas = [...r.bien.map((t) => ['✔ ' + t, '#d8ffc0'] as const), ...[...r.mal, ...(tapa ? ['el castillo crecerá hasta aquí: tendrás que mudarlo'] : [])].map((t) => ['✖ ' + t, '#ffb4a0'] as const)];
+  const lineas = [...r.bien.map((t) => ['✔ ' + t, '#d8ffc0'] as const), ...r.mal.map((t) => ['✖ ' + t, '#ffb4a0'] as const)];
   lineas.forEach(([t, c], i) => rotulo(t, px, py - (lineas.length - i) * 17 * dpr, 12, c));
 }
 /** Vista previa del castillo al elegir sitio: sprite translúcido, huella verde/roja, territorio y ✔ / ✖. */
@@ -14912,7 +14922,7 @@ function panelBiblioteca() {
   const nuevos = E.ORDEN_ED.filter((t) => E.DEF[t].era === n + 1).map((t) => E.DEF[t].nombre).concat(C.ENTRENABLES.filter((t) => C.DEFU[t].era === n + 1).map((t) => C.DEFU[t].nombre));
   return `<div class="eras">${eras}</div>
     <div class="dato">Siguiente: <b>${sig.nombre}</b> — ${sig.lema}</div>
-    <div class="dato">Requisitos: castillo nivel ${sig.castillo}${sig.requiere ? ` y ${E.DEF[sig.requiere].nombre.toLowerCase()}` : ''}</div>
+    <div class="dato">Requisitos: castillo nivel ${sig.castillo}${sig.requiere ? `, ${E.DEF[sig.requiere].nombre.toLowerCase()}` : ''} y ${E.EDIFICIOS_ERA[n]} edificios terminados (tienes ${E.edificiosHechos(eco)})</div>
     <div class="acciones"><button data-acc="avanzar-era" data-test="avanzar-era" class="primario" ${no ? `disabled title="${esc(no)}"` : ''}>Avanzar a la ${sig.nombre}</button><div class="costes">${costeHtml(sig.coste)}</div>${no ? `<div class="dato" style="color:#9a5a20">${no}</div>` : ''}</div>
     <p class="sub">Las hordas de cada era son más grandes y traen enemigos nuevos.</p>${textoPolar}
     ${pliegue('era-sig', `Qué trae la ${sig.nombre} (${nuevos.length})`, `<p class="dato">${nuevos.join(' · ')}</p>`)}`;
@@ -16549,6 +16559,7 @@ function salonCercaRey() {
 function entrarMiCastillo() {
   const c = estado.ciudad; if (!c) return;
   { const z = montarCastillo(c).zonas, van = S3.sinSitio(estado.deco.piezas, z); if (van.length) { estado.deco.piezas = estado.deco.piezas.filter((p) => !van.includes(p)); avisar(`${van.length} ${van.length > 1 ? 'adornos vuelven' : 'adorno vuelve'} a tu baúl: el salón tiene salas nuevas. Colócalos con «Decorar».`, ''); } }
+  { const van = interiorMio(c, estado.deco).sobran; if (van.length) { const q = estado.deco.casa; for (const k of van) if (!k.startsWith('p:')) { delete q.mov[k]; if (!q.fuera.includes(k)) q.fuera.push(k); } q.piezas = q.piezas.filter((_, i) => !van.includes('p:' + i)); avisar(`Con las salas nuevas, ${van.length === 1 ? 'una cosa ya no cabe' : `${van.length} cosas ya no caben`} donde estaba${van.length === 1 ? '' : 'n'}: vuelve${van.length === 1 ? '' : 'n'} a tu baúl. Colócala${van.length === 1 ? '' : 's'} con «Decorar».`, ''); } } // v0.99.513
   firmaCuna = firmaCunas(); const l = montarCastillo(c);
   entrarLugar(l, (r) => { DC3.cerrar(); if (!r.muerto) avisar('Sales del castillo.', ''); }, undefined, null, (id) => {
     const m = estado.mil;
@@ -16561,9 +16572,10 @@ function entrarMiCastillo() {
     if (id === 'saber') return abrirSaber();
   });
 }
+const interiorMio = (c: Ciudad, d: DCO.EstadoDeco) => ICA.interior(eraVista(), c.nivel, nucleoCastillo().size + (estado.eco.alcazar?.length ?? 0), c.nombre, d.piezas, d.casa);
 /** v0.99.508: el castillo por dentro con lo de ahora: los adornos del salón, las cunas y las esposas que están en casa */
 function montarCastillo(c: Ciudad): ICA.Interior {
-  const l = ICA.interior(eraVista(), c.nivel, nucleoCastillo().size + (estado.eco.alcazar?.length ?? 0), c.nombre, estado.deco.piezas), pon = l.puntos as { x: number; y: number; r: number; id: string; texto: string }[];
+  const l = interiorMio(c, estado.deco), pon = l.puntos as { x: number; y: number; r: number; id: string; texto: string }[];
   bebes().forEach((h, i) => pon.push({ ...l.cunas[i], r: 0.9, id: 'bebe:' + h.id, texto: `Mecer a ${h.nombre} (E)` }));
   const v = esposaEnCasa(); if (v) pon.push({ ...l.damas[0], r: 1.3, id: 'visita', texto: `Visitar a ${HIS.HISTORIAS[v.id].dama.nombre} (E)` });
   return l;
@@ -16601,16 +16613,32 @@ let mecidoT = 0;
 function acunar(id: number) { const h = bebes().find((q) => q.id === id); if (!h) return; mecidoT = performance.now() + 3500; A.sonar('ui-tela', 0.6); JG.flotar(estado.rey.x, estado.rey.y - 1.9, ['Ajó', 'Se ríe', 'Se ha dormido', 'Te agarra un dedo'][Math.floor(Math.random() * 4)], '#ffd8e8'); }
 /** v0.99.508: decorar el salón del trono en 3D, con el Rey dentro */
 function decorarSalon() {
-  const c = estado.ciudad, d = decoCastillo(true); if (!c) return; const pl = S3.planta(c.nivel), ox = pl.ox ?? 0, oy = pl.oy ?? 0, inte = () => MZV.lugar() as ICA.Interior; teclas.clear();
-  DC3.abrir({ catalogo: () => d.catalogo!(), fabricar: (id) => d.fabricar!(id), resumen: () => d.resumen!(), piezas: () => estado.deco.piezas, zonas: () => inte().zonas,
-    poner: (id, x, y) => (S3.HUECOS.some(([a, b]) => a === x && b === y) && DCO.colocacion(id) === 'pared' && inte().zonas.length > 3 ? 'Por ahí se pasa a la otra sala.' : DCO.poner(estado.deco, ctxDeco(), pl, id, x + ox, y + oy)),
-    quitar: (x, y) => { DCO.quitar(estado.deco, x + ox, y + oy, pl); }, girar: (x, y) => { DCO.girar(estado.deco, x + ox, y + oy, pl, 4); }, fijo: (x, y) => inte().tapas.includes(y * inte().capa.w + x),
+  const c = estado.ciudad, d = decoCastillo(true); if (!c) return; teclas.clear();
+  DC3.abrir({ catalogo: () => d.catalogo!(), fabricar: (id) => d.fabricar!(id), resumen: () => `Piezas ${DCO.puestas(estado.deco)}/${DCO.maxPiezas(c.nivel)}`, interior: () => MZV.lugar() as ICA.Interior,
+    taller: () => ({ deco: estado.deco, ctx: ctxDeco(), nivel: c.nivel, montar: (q) => interiorMio(c, q) }), foto: fotoMuebleCasa,
     cambia: () => { MZV.rehacer(montarCastillo(c)); guardar(); }, avisar: (t) => avisar(t, ''), sonar: (n, v) => A.sonar(n as never, v), cerrado: () => guardar() });
 }
-/** la casilla que se va a tocar al decorar */
+/** v0.99.513: dentro del castillo, «Decorar» está siempre a mano, no solo junto al trono */
+let bDeco: HTMLButtonElement | null = null;
+function botonDecorar() {
+  const si = MZV.lugar()?.clase === 'castillo' && MZV.dentro() && !DC3.activo() && !enCueva && en3D(); if (!si) { if (bDeco && !bDeco.hidden) bDeco.hidden = true; return; }
+  if (!bDeco) { bDeco = document.createElement('button'); bDeco.id = 'b-decorar'; bDeco.dataset.test = 'decorar'; bDeco.textContent = 'Decorar el castillo'; bDeco.addEventListener('click', (e) => { e.stopPropagation(); bDeco!.blur(); A.sonar('clic', 0.4); decorarSalon(); }); document.body.append(bDeco); }
+  bDeco.hidden = false;
+}
+/** v0.99.513: la foto de un mueble de la casa, con los colores de la era */
+const fotosCasa = new Map<string, string>();
+function fotoMuebleCasa(tipo: string): string {
+  const era = eraVista(), k = tipo + era; let u = fotosCasa.get(k); if (u !== undefined) return u;
+  const m = tipo === 'luz' ? (era <= 2 ? 'brasero' : era === 3 ? 'farol' : 'lampara') : tipo === 'maquina' ? (era >= 3 ? 'caldera' : 'altar') : tipo;
+  try { u = v3d?.fotoModelo('en_' + m, tipo === 'ad_arriate' ? ['#e8506a', '#8a5a34', '#f0c040'] : (MZV.lugar() as ICA.Interior).tinte as [string, string, string], 40, 40).img.toDataURL() ?? ''; } catch { u = ''; }
+  fotosCasa.set(k, u); return u;
+}
+/** la casilla que se va a tocar al decorar y el mueble que se señala */
 function dibujarCasillaDeco() {
-  if (!raton || !DC3.eligiendo()) return; const O = M.HUECO_XY, c = DC3.casilla(raton.x - O.x, raton.y - O.y), p = S3.aPlano((MZV.lugar() as ICA.Interior).zonas, c.x, c.y), l = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => aPantalla(cam, c.x + O.x + i, c.y + O.y + j));
-  ctx.save(); ctx.beginPath(); l.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fillStyle = p ? 'rgba(120,220,90,0.35)' : 'rgba(210,60,40,0.35)'; ctx.fill(); ctx.strokeStyle = p ? '#d8ffc0' : '#ffb0a0'; ctx.lineWidth = 2 * dpr; ctx.stroke(); ctx.restore();
+  if (!raton) return; const O = M.HUECO_XY, l = MZV.lugar() as ICA.Interior, x = raton.x - O.x, y = raton.y - O.y, marca = (X: number, Y: number, f: string, b: string) => {
+    ctx.save(); ctx.beginPath(); [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => aPantalla(cam, X + O.x + i, Y + O.y + j)).forEach(([p, q], i) => (i ? ctx.lineTo(p, q) : ctx.moveTo(p, q))); ctx.closePath(); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = b; ctx.lineWidth = 2 * dpr; ctx.stroke(); ctx.restore(); };
+  const k = DC3.senalado(x, y), m = k ? l.muebles.find((q) => q.k === k) : null; if (m) { marca(Math.floor(m.x), Math.floor(m.y), 'rgba(255,216,96,0.35)', '#ffe48a'); const t = CC.tipoDe(k!), n = k!.startsWith('p:') ? estado.deco.casa.piezas[+k!.slice(2)]?.id : k!.startsWith('v:') ? estado.deco.piezas.find((p) => `v:${p.x},${p.y}` === k)?.id : ''; const [sx, sy] = aPantalla(cam, m.x + O.x, m.y + O.y); rotulo(n ? DCO.MUEBLES[n as DCO.IdMueble]?.nombre ?? AD.ADORNO[n]?.nombre ?? '' : CC.NOMBRES[t] ?? '', sx, sy + 14 * dpr, 12, '#ffe6a8'); }
+  if (!DC3.eligiendo()) return; const c = DC3.casilla(x, y), si = l.capa.t[c.y * l.capa.w + c.x] === l.capa.t[Math.floor(l.ini.y) * l.capa.w + Math.floor(l.ini.x)]; marca(c.x, c.y, si ? 'rgba(120,220,90,0.35)' : 'rgba(210,60,40,0.35)', si ? '#d8ffc0' : '#ffb0a0');
 }
 function entrarSalon() {
   const ci = estado.ciudad; if (!ci) return;
@@ -21058,6 +21086,7 @@ function pintarAccion() {
   }
   cap.hidden = true;
   let t = '';
+  botonDecorar();
   if (MZV.dentro()) { t = MZV.texto(); btn.classList.remove('sin-clic'); if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); btn.hidden = !t; } $('b-grito').hidden = true; return; } // v0.99.410
   if (m.rey.muerto <= 0) {
     const nb = nidoOBestia(), u = nb.que === 'huevo' ? null : nb.u;
@@ -21365,6 +21394,7 @@ IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticono
   dentro: () => MZV.lugar(), solido: (x: number, y: number) => solido(x, y), solidoRey: (x: number, y: number) => solidoRey(x, y), enemigo: (x: number, y: number) => C.crearUnidad(estado.mil, 'espadachin' as TipoU, 'horda', x, y, {}).id, vel: (v?: number) => { if (v !== undefined) ponerVelocidad(v); return [velTiempo, RLJ.verDesfase(), ritmo.vivo, alto3]; },
   colocar: (t: TipoEd | null) => { if (t) { abrirMenu(); elegirEdificio(t); } else colocando = null; },
   raton: (x: number, y: number) => { raton = { x, y }; ratonPx = null; },
+  muro: (x: number, y: number, c: MU.Clase) => motivoNoMuro(x, y, c) ?? ponerMuro(x, y, c, false),
   seleccionar: (s: number | 'castillo' | null) => seleccionar(s),
   seleccionActual: () => seleccion,
   simular: (seg: number) => { for (let t = 0; t < seg; t += 1) { OB.actualizarObreros(estado.eco, estado.ciudad!, 1); avanzarCastillo(1); E.simular(estado.eco, estado.ciudad!, 1); } },

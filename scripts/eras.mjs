@@ -15,6 +15,7 @@ try {
   const poner = (t) => P.ev(`(() => { const e = window.era, c = e.estado.ciudad; for (let r = 3; r < 20; r++) for (let a = 0; a < 24; a++) { const x = Math.round(c.x + Math.cos(a / 24 * 6.283) * r) - 1, y = Math.round(c.y + Math.sin(a / 24 * 6.283) * r) - 1; if (!e.motivo('${t}', x, y)) { e.construir('${t}', x, y); const b = e.estado.eco.edificios.at(-1); b.obra = 0; return true; } } return false; })()`);
   check('biblioteca', await poner('biblioteca'));
   const plan = [['herreria'], ['forja', 'canon'], ['fabrica', 'banco'], ['hangar', 'reloj']];
+  await P.ev(`(() => { const e = window.era, c = e.estado.ciudad; for (let i = 0; i < 70; i++) e.estado.eco.edificios.push({ id: e.estado.eco.sigId++, tipo: 'casa', x: Math.floor(c.x) + 60 + (i % 10) * 3, y: Math.floor(c.y) + 60 + Math.floor(i / 10) * 3, nivel: 1, obra: 0, obraTotal: 1, factor: 1 }); })()`); // v0.99.513: el mínimo de edificios
   for (let i = 0; i < 4; i++) {
     check(`avanzar a la era ${i + 2}`, await P.ev(`window.era.avanzarEra()`), await P.ev(`window.era.E.motivoNoEra(window.era.estado.eco, window.era.estado.ciudad) ?? ''`));
     for (const t of plan[i]) check(`construir ${t}`, await poner(t));

@@ -795,3 +795,8 @@ body.rey-atacado [data-ci="b-vista"] { animation: rey-late 0.45s ease-in-out inf
 /* v0.99.511 (U024): la tarjeta «Qué hago ahora» y los consejos del Árbol del Saber no cambian de alto: el botón se queda bajo el cursor */
 @media (min-width: 761px) and (min-height: 521px) { #guia:not(.plegada) > .ah-ir { height: 76px; } #guia:not(.plegada) .ah-tit > b { max-height: 60px; overflow: hidden; } #guia:not(.plegada) .ah-cuerpo:not(.entero) { height: 108px; overflow-y: auto; scrollbar-width: thin; } #guia:not(.plegada) .pt-pie { min-height: 44px; } }
 #tip .tip-falta { color: #a02814; } #tip .tip-falta:not(:first-child) { margin-top: 4px; padding-top: 4px; border-top: 1px dashed #cdbf9f; } button[data-falta]:disabled { cursor: help; }
+
+/* v0.99.513: botón de decorar, dentro del castillo */
+#b-decorar { position: fixed; z-index: 12; left: calc(14px + env(safe-area-inset-left)); top: 40%; padding: 9px 14px; background: #a8401f; color: #fff; border: 2px solid #c8a040; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; }
+#b-decorar[hidden] { display: none; }
+#b-decorar:hover { background: #bf4d27; }

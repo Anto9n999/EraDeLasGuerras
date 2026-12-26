@@ -9,7 +9,7 @@ export const PASAN_MENOS_BOTONES = ['hud-rpg', 'asedio-hud', 'ataque-fuera', /* 
 /** el botón que abre una ventana entera (con ratón queda la tecla Tab) */
 const EQUIPO = ['#hud-rpg button[data-acc-rpg="equipo"]'];
 /** lo recogen siempre: el juego, los mandos de pelear, la barra de colocar y las ventanas */
-export const RECOGEN = ['juego', 'juego3d', 'juegolejos', 'joystick', 'b-espada', 'b-hacha', 'b-grito', 'captura', 'rueda', 'cofre-abrir', 'cargando', 'inicio', 'barra-trazo', 'barra-campos', 'barra-deco3', 'colocar-ed', 'colocar-castillo', 'tira-ed', 'panel-ed', /* con su propia regla: solo capturar */ 'b-accion'];
+export const RECOGEN = ['juego', 'juego3d', 'juegolejos', 'joystick', 'b-espada', 'b-hacha', 'b-grito', 'captura', 'rueda', 'cofre-abrir', 'cargando', 'inicio', 'barra-trazo', 'barra-campos', 'barra-deco3', 'b-decorar', 'colocar-ed', 'colocar-castillo', 'tira-ed', 'panel-ed', /* con su propia regla: solo capturar */ 'b-accion'];
 export const esVentana = (id: string) => /^(dlg|carta)-/.test(id) && !PASAN.includes(id);
 export const clasificado = (id: string) => PASAN.includes(id) || PASAN_MENOS_BOTONES.includes(id) || RECOGEN.includes(id) || esVentana(id);
 export function cssPelea(): string {

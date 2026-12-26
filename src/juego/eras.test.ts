@@ -4,7 +4,7 @@ import * as C from './combate';
 import * as B from './bestias';
 
 const ciudad = (nivel = 15): E.Ciudad => ({ nombre: 'X', x: 0, y: 0, radio: 23, nivel });
-const rica = () => { const e = E.nuevaEconomia(); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, acero: 1e5, oro: 1e5 }); return e; };
+const rica = (casas = 70) => { const e = E.nuevaEconomia(); for (let i = 0; i < casas; i++) poner(e, 'casa'); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, acero: 1e5, oro: 1e5 }); return e; };
 const poner = (e: E.Economia, t: E.TipoEd, nivel = 1) => e.edificios.push({ id: e.sigId++, tipo: t, x: 0, y: 0, nivel, obra: 0, obraTotal: 1, factor: 1 });
 
 describe('eras', () => {
@@ -43,8 +43,13 @@ describe('eras', () => {
     expect(E.motivoNoEra(e, ciudad(11))).toMatch(/nivel 12/);
     expect(E.motivoNoEra(e, ciudad(12))).toBeNull();
   });
+  it('v0.99.513: hace falta un mínimo de edificios terminados, más en cada era; las farolas y las obras no cuentan', () => {
+    const e = rica(E.EDIFICIOS_ERA[1] - 2); poner(e, 'plaza'); expect(E.motivoNoEra(e, ciudad())).toMatch(/12 edificios terminados y tienes 11/);
+    poner(e, 'farola'); poner(e, 'casa'); e.edificios[e.edificios.length - 1].obra = 5; expect(E.motivoNoEra(e, ciudad())).toMatch(/tienes 11/); e.edificios[e.edificios.length - 1].obra = 0; expect(E.motivoNoEra(e, ciudad())).toBeNull();
+    for (let n = 2; n < E.ERAS.length; n++) expect(E.EDIFICIOS_ERA[n]).toBeGreaterThan(E.EDIFICIOS_ERA[n - 1]);
+  });
   it('avanzar cuesta (es un sumidero de oro) y sin recursos no se puede', () => {
-    const e = E.nuevaEconomia();
+    const e = E.nuevaEconomia(); for (let i = 0; i < 12; i++) poner(e, 'casa');
     poner(e, 'biblioteca');
     expect(E.motivoNoEra(e, ciudad())).toMatch(/recursos/);
     const r = rica(); poner(r, 'biblioteca');
@@ -115,7 +120,7 @@ describe('castillo de 15 niveles', () => {
     for (let i = 1; i < 15; i++) expect(Object.keys(E.CASTILLO[i].coste).length, 'nivel ' + (i + 1)).toBeGreaterThanOrEqual(3);
   });
   it('no se sube sin la era ni sin los edificios pedidos', () => {
-    const e = rica(), c = ciudad(3);
+    const e = rica(0), c = ciudad(3);
     expect(E.motivoNoCastillo(e, c)).toMatch(/Era del Hierro/);
     e.era = 2;
     expect(E.motivoNoCastillo(e, c)).toMatch(/casas/);
@@ -204,7 +209,7 @@ describe('era del Vapor (v0.23)', () => {
     expect(E.desbloqueado(f, 'trampa')).toBe(true);
   });
   it('la contaminación baja la felicidad y los impuestos; el taller la filtra', () => {
-    const e = rica(), c = ciudad();
+    const e = rica(0), c = ciudad();
     e.poblacion = 60;
     const oro0 = E.tasas(e, c).oro;
     expect(E.felicidad(e)).toBe(80);

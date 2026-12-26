@@ -73,6 +73,9 @@ export const ERAS: DefEra[] = [
   { nombre: 'Era del Éter', lema: 'Dirigibles de guerra y dragones mecánicos.', coste: { piedra: 1500, hierro: 1200, acero: 300, oro: 20000 }, castillo: 12, requiere: 'fabrica' },
 ];
 export const eraDe = (e: Economia) => e.era ?? 1;
+/** v0.99.513 (U030): edificios terminados que hay que tener para pasar a cada era. No cuentan las farolas ni los muros. */
+export const EDIFICIOS_ERA = [0, 12, 28, 45, 65];
+export const edificiosHechos = (e: Economia) => e.edificios.reduce((n, b) => n + (b.obra <= 0 && b.tipo !== 'farola' && b.tipo !== 'muralla' ? 1 : 0), 0);
 /** Motivo por el que aún no se puede pasar a la siguiente era (o null si se puede). */
 export function motivoNoEra(e: Economia, ciudad: Ciudad): string | null {
   const n = eraDe(e);
@@ -84,6 +87,7 @@ export function motivoNoEra(e: Economia, ciudad: Ciudad): string | null {
   if (n > 1 && sig.requiere && !e.edificios.some((b) => b.tipo === sig.requiere && activo(b))) return `Necesitas ${DEF[sig.requiere].nombre.toLowerCase()} (de la era actual).`;
   if (n === 4 && e.llamaLlamas === false) return 'Necesitas una Llama de llamas en tu establo: solo vive en un claro escondido de las Tierras Reinadas, el Claro de las Llamas Rosas, y no tiene nidos. Para capturarla hace falta la Máscara de éter.'; // v0.99.44
   if (ciudad.nivel < sig.castillo) return `Tu castillo debe ser de nivel ${sig.castillo} (${ERAS[n - 1].nombre}: mejóralo hasta el final).`;
+  { const hay = edificiosHechos(e), min = EDIFICIOS_ERA[n]; if (hay < min) return `Tu ciudad es pequeña todavía: necesitas ${min} edificios terminados y tienes ${hay}.`; }
   if (!puedePagar(e, sig.coste)) return 'Te faltan recursos.';
   return null;
 }
@@ -402,21 +406,21 @@ export interface Economia extends HOG.ConHogares { /** v0.99.501: tratos con el 
 export interface NivelCastillo { radio: number; vivienda: number; coste: Coste; era: number; req?: Requisito }
 export const NIVELES_CASTILLO = 15;
 export const CASTILLO: NivelCastillo[] = [
-  { radio: 18, vivienda: 8, coste: {}, era: 1 },
-  { radio: 21, vivienda: 14, coste: { madera: 250, piedra: 150, comida: 100 }, era: 1, req: { casas: 3 } },
-  { radio: 24, vivienda: 20, coste: { madera: 450, piedra: 350, comida: 200, oro: 150 }, era: 1, req: { casas: 5, ed: ['aserradero', 'cantera'] } },
-  { radio: 26, vivienda: 26, coste: { madera: 600, piedra: 600, hierro: 120, oro: 300 }, era: 2, req: { casas: 7, ed: ['mercado', 'almacen', 'biblioteca'] } },
-  { radio: 29, vivienda: 32, coste: { piedra: 900, hierro: 280, comida: 300, oro: 500 }, era: 2, req: { casas: 9, ed: ['cuartel', 'torre', 'herreria'] } },
-  { radio: 32, vivienda: 40, coste: { piedra: 1300, hierro: 500, madera: 800, oro: 900 }, era: 2, req: { casas: 11, ed: ['fundicion', 'muralla'] } },
-  { radio: 34, vivienda: 48, coste: { hierro: 700, carbon: 300, cobre: 200, oro: 1400 }, era: 3, req: { casas: 13, ed: ['mina_carbon', 'mina_cobre', 'forja', 'embajada'] } },
-  { radio: 37, vivienda: 56, coste: { hierro: 800, carbon: 500, cobre: 400, laton: 100, oro: 1800 }, era: 3, req: { casas: 15, ed: ['latoneria', 'taller', 'banos'] } },
-  { radio: 39, vivienda: 66, coste: { piedra: 1500, carbon: 700, cobre: 600, laton: 300, oro: 2400 }, era: 3, req: { casas: 17, ed: ['tesla', 'universidad', 'canon'] } },
-  { radio: 42, vivienda: 76, coste: { hierro: 1500, carbon: 1000, laton: 500, oro: 3200 }, era: 4, req: { casas: 19, ed: ['fabrica', 'banco', 'estacion'] } },
-  { radio: 44, vivienda: 88, coste: { hierro: 2000, cobre: 1000, laton: 900, oro: 4200 }, era: 4, req: { casas: 21, ed: ['observatorio', 'hospital', 'teatro'] } },
-  { radio: 47, vivienda: 100, coste: { piedra: 3000, carbon: 1800, laton: 1400, oro: 5500 }, era: 4, req: { casas: 23, ed: ['comisaria', 'bomberos', 'plaza'] } },
-  { radio: 50, vivienda: 114, coste: { hierro: 2000, acero: 300, laton: 1600, eter: 200, oro: 5000 }, era: 5, req: { casas: 25, ed: ['pozo_eter', 'garaje', 'hangar'] } },
-  { radio: 52, vivienda: 128, coste: { piedra: 3500, acero: 500, laton: 2000, eter: 500, oro: 6500 }, era: 5, req: { casas: 27, ed: ['faro', 'observatorio', 'pozo_eter'] } },
-  { radio: 55, vivienda: 144, coste: { hierro: 3000, acero: 800, laton: 2500, eter: 900, oro: 8000 }, era: 5, req: { casas: 30, ed: ['hangar', 'faro', 'universidad', 'parque'] } },
+  { radio: 21, vivienda: 8, coste: {}, era: 1 },
+  { radio: 24, vivienda: 14, coste: { madera: 250, piedra: 150, comida: 100 }, era: 1, req: { casas: 3 } },
+  { radio: 27, vivienda: 20, coste: { madera: 450, piedra: 350, comida: 200, oro: 150 }, era: 1, req: { casas: 5, ed: ['aserradero', 'cantera'] } },
+  { radio: 29, vivienda: 26, coste: { madera: 600, piedra: 600, hierro: 120, oro: 300 }, era: 2, req: { casas: 7, ed: ['mercado', 'almacen', 'biblioteca'] } },
+  { radio: 32, vivienda: 32, coste: { piedra: 900, hierro: 280, comida: 300, oro: 500 }, era: 2, req: { casas: 9, ed: ['cuartel', 'torre', 'herreria'] } },
+  { radio: 35, vivienda: 40, coste: { piedra: 1300, hierro: 500, madera: 800, oro: 900 }, era: 2, req: { casas: 11, ed: ['fundicion', 'muralla'] } },
+  { radio: 37, vivienda: 48, coste: { hierro: 700, carbon: 300, cobre: 200, oro: 1400 }, era: 3, req: { casas: 13, ed: ['mina_carbon', 'mina_cobre', 'forja', 'embajada'] } },
+  { radio: 40, vivienda: 56, coste: { hierro: 800, carbon: 500, cobre: 400, laton: 100, oro: 1800 }, era: 3, req: { casas: 15, ed: ['latoneria', 'taller', 'banos'] } },
+  { radio: 42, vivienda: 66, coste: { piedra: 1500, carbon: 700, cobre: 600, laton: 300, oro: 2400 }, era: 3, req: { casas: 17, ed: ['tesla', 'universidad', 'canon'] } },
+  { radio: 45, vivienda: 76, coste: { hierro: 1500, carbon: 1000, laton: 500, oro: 3200 }, era: 4, req: { casas: 19, ed: ['fabrica', 'banco', 'estacion'] } },
+  { radio: 47, vivienda: 88, coste: { hierro: 2000, cobre: 1000, laton: 900, oro: 4200 }, era: 4, req: { casas: 21, ed: ['observatorio', 'hospital', 'teatro'] } },
+  { radio: 50, vivienda: 100, coste: { piedra: 3000, carbon: 1800, laton: 1400, oro: 5500 }, era: 4, req: { casas: 23, ed: ['comisaria', 'bomberos', 'plaza'] } },
+  { radio: 53, vivienda: 114, coste: { hierro: 2000, acero: 300, laton: 1600, eter: 200, oro: 5000 }, era: 5, req: { casas: 25, ed: ['pozo_eter', 'garaje', 'hangar'] } },
+  { radio: 55, vivienda: 128, coste: { piedra: 3500, acero: 500, laton: 2000, eter: 500, oro: 6500 }, era: 5, req: { casas: 27, ed: ['faro', 'observatorio', 'pozo_eter'] } },
+  { radio: 58, vivienda: 144, coste: { hierro: 3000, acero: 800, laton: 2500, eter: 900, oro: 8000 }, era: 5, req: { casas: 30, ed: ['hangar', 'faro', 'universidad', 'parque'] } },
 ];
 /** Escala antigua de 1 a 3 (para lo que se calibró con tres niveles: oleadas, defensa, comercio…). */
 export const tierCastillo = (nivel: number) => Math.min(3, 1 + Math.floor((nivel - 1) / 5));

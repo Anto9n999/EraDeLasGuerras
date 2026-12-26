@@ -21,6 +21,7 @@ export function pasoEra(e: E.Economia, ciudad: E.Ciudad): PasoEra | null {
     { ok: ciudad.nivel >= sig.castillo, texto: `Castillo nivel ${sig.castillo}${ciudad.nivel < sig.castillo ? ` (tienes ${ciudad.nivel})` : ''}` },
     { ok: s.sitio !== null, texto: mayus(E.DEF[s.lugar].nombre.toLowerCase()) },
     ...(q && q !== s.lugar ? [{ ok: e.edificios.some((b) => b.tipo === q && E.activo(b)), texto: mayus(E.DEF[q].nombre.toLowerCase()) }] : []),
+    { ok: E.edificiosHechos(e) >= E.EDIFICIOS_ERA[n], texto: `${E.EDIFICIOS_ERA[n]} edificios terminados${E.edificiosHechos(e) < E.EDIFICIOS_ERA[n] ? ` (tienes ${E.edificiosHechos(e)})` : ''}` },
     ...(n === 4 ? [{ ok: e.llamaLlamas !== false, texto: 'Llama de llamas en el establo' }] : []),
     ...(Object.entries(sig.coste) as [E.Recurso, number][]).map(([r, v]) => ({ ok: (e.rec[r] ?? 0) >= v, texto: `${v.toLocaleString('es-ES')} de ${E.NOMBRE_RECURSO[r].toLowerCase()}${(e.rec[r] ?? 0) < v ? ` (tienes ${Math.floor(e.rec[r] ?? 0).toLocaleString('es-ES')})` : ''}` })),
   ];
