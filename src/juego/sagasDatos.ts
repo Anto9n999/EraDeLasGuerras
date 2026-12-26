@@ -163,7 +163,7 @@ const HIELO: Saga = {
         { q: 'cinco', t: '¿Sabes qué es lo peor? Que los guardias eran amables. La gente amable hace cosas horribles si se las reparten bien.' },
         { q: 'cinco', t: 'Esa música que silbas… ¿Quién te la ha enseñado? No, no me lo digas. Sigue.', si: 'nana' }] }, premio: { oro: 3000 } },
     { titulo: 'El Quinto Sello', diario: 'El jefe de los Borradores viene en persona. Lleva el quinto sello del pacto, el que los otros cuatro dicen que no existe.',
-      obj: { t: 'caza', sitio: 'fuera:colmillo', nombre: 'el Quinto Sello', guardia: ['jinete_lobo', 'jinete_oso', 'golem_hielo', 'mago_escarcha', 'ballestero_colmillo', 'vidente_aurora', 'saqueador_colmillo'], mult: 1.25, jefe: { tipo: 'golem_hielo', nombre: 'El Quinto Sello', mult: 2.4 } },
+      obj: { t: 'caza', sitio: 'fuera:colmillo', nombre: 'el Quinto Sello', guardia: ['jinete_lobo', 'jinete_oso', 'golem_hielo', 'mago_escarcha', 'ballestero_colmillo', 'vidente_aurora', 'saqueador_colmillo'], mult: 1.1, jefe: { tipo: 'golem_hielo', nombre: 'El Quinto Sello', mult: 1.7, aguante: 1.4 } },
       escena: { lineas: [
         { q: 'borrador', t: '¿Crees que protegemos a los reyes? Los reyes no se acuerdan. Protegemos el odio. Cuatro reinos que se odian por una mentira siguen siendo cuatro reinos. Si saben lo que hicieron juntos, no serán ninguno.' },
         { q: 'nar', t: 'Se quita la máscara antes de caer. Debajo no hay rostro que reconocer: se borró a sí mismo de todos los retratos hace tiempo.' }] }, premio: { oro: 4000, hierro: 800 } },

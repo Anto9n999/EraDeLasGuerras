@@ -98,3 +98,9 @@ describe('v0.99.499: la Voz del Emperador es dura, pero se puede', () => {
     const d = DEFU[o.jefe.tipo], golpe = d.ataque * o.jefe.mult * 1.2; expect(golpe * 5).toBeLessThan(380); expect(d.vida * o.jefe.mult * o.jefe.aguante! * 1.2).toBeGreaterThan(2000);
   });
 });
+describe('v0.99.501: el Quinto Sello, igual de duro de tumbar, pero sus golpes se aguantan', () => {
+  it('hacen falta más de cinco golpes suyos para tumbar a un Rey de unos 380 de vida, y conserva su vida de siempre', () => {
+    const o = SAGAS.hielo.pasos.find((p) => p.titulo === 'El Quinto Sello')!.obj; if (o.t !== 'caza' || !o.jefe) throw new Error('sin jefe');
+    const d = DEFU[o.jefe.tipo]; expect(d.ataque * o.jefe.mult * 1.2 * 5).toBeLessThan(380); expect(d.vida * o.jefe.mult * o.jefe.aguante! * 1.2).toBeGreaterThan(2150);
+  });
+});
