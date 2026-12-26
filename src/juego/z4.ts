@@ -71,6 +71,8 @@ export const puedeRomperHielo = (z: EstadoZ4) => !!z.hecho.rompehielos;
 export const protegidoFrio = (z: EstadoZ4) => !!z.hecho.climatizada;
 export const vueloPermitido = (z: EstadoZ4) => !!z.vuelo;
 /** ¿Hace el frío de la Z4 aquí? (todo el norte, también la banquisa). */
+/** v0.99.496 (H038): segundos que aguanta alguien con esa vida antes de morir de frío. */
+export const aguantaFrio = (vida: number, vidaMax: number, k = 1) => Math.max(0, vida / Math.max(1e-6, vidaMax * FRIO_POR_SEG * k));
 export const hielaAqui = (y: number) => y < 0 || (y >= ALTO && y < Y_SUP); // la capa subterránea no tiene ese frío // v0.99.306: y el desierto nevado del sur (Z5)
 
 // ---------------- yacimientos de los Antiguos (Z3) ----------------

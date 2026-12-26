@@ -205,6 +205,11 @@ describe('v0.99.438 informes y oleadas de más', () => {
     const aguanta = (extra: number) => { const c = C.nuevoCombate(); c.horda.proxima = 9999; c.reyExtra = { vida: extra, ataque: 0 }; c.rey.vida = C.vidaRey(c); const v = C.vidaRey(c); for (let t = 0; t < 600; t++) { c.rey.vida -= v * FRIO_POR_SEG; C.actualizarCombate(c, env({ helado: true }), 1); if (c.rey.muerto > 0) return t; } return 600; };
     expect(aguanta(0)).toBeLessThan(180); expect(Math.abs(aguanta(0) - aguanta(400))).toBeLessThan(5);
   });
+  it('v0.99.496 (H038): quien muere de frío se dice aparte de quien cae peleando', () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999; for (let i = 0; i < 3; i++) C.crearUnidad(c, 'mosquetero', 'rey', 5000 + i, 5000);
+    c.unidades[0].vida = 0; c.unidades[0].helado = true; c.unidades[1].vida = 0; const t = C.actualizarCombate(c, env(), 0.05).map((s) => s.texto);
+    expect(t).toContain('Un soldado (mosquetero) ha muerto de frío'); expect(t).toContain('Ha caído un mosquetero');
+  });
   it('una tropa parada al lado de su sitio no busca caminos; si está lejos, sí (C017)', () => {
     const muro = (x: number, y: number) => !(x >= 5001 && x < 5003 && y > 4990 && y < 5010), n0 = C.rutasBuscadas.n;
     const c = C.nuevoCombate(); c.horda.proxima = 9999; C.crearUnidad(c, 'mosquetero', 'rey', 5000.5, 5000, { orden: { x: 5002, y: 5000 } });

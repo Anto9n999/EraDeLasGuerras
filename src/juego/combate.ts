@@ -393,6 +393,7 @@ export interface Unidad {
   dormido?: boolean;
   /** v0.99.410: criatura de mazmorra que ya ha visto al Rey */
   despierto?: boolean;
+  /** v0.99.496 (H038): lo ha matado el frío */ helado?: boolean;
   /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
   atasco?: number;
   /** atacante: segundos seguidos peleando sin avanzar, y los que le quedan de avanzar al castillo sin pararse */ plantado?: number; empuja?: number;
@@ -1573,7 +1574,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const caidos = muertos.filter((u) => u.bando === 'rey');
     for (const u of caidos.filter((x) => x.bestia)) sucesos.push({ tipo: 'bestia-muere', texto: '', bestia: u.bestia, especie: u.tipo as Especie });
     const soldados = caidos.filter((x) => !x.bestia);
-    if (soldados.length) sucesos.push({ tipo: 'aviso', texto: soldados.length === 1 ? `Ha caído un ${DEFU[soldados[0].tipo].nombre.toLowerCase()}` : `Han caído ${soldados.length} soldados`, bajas: soldados.length });
+    const helados = soldados.filter((x) => x.helado), enPelea = soldados.length - helados.length; // v0.99.496 (H038): se dice de qué han muerto
+    if (helados.length) sucesos.push({ tipo: 'aviso', texto: helados.length === 1 ? `Un soldado (${DEFU[helados[0].tipo].nombre.toLowerCase()}) ha muerto de frío` : `${helados.length} soldados han muerto de frío`, bajas: helados.length });
+    if (enPelea) sucesos.push({ tipo: 'aviso', texto: enPelea === 1 ? `Ha caído un ${DEFU[soldados.find((x) => !x.helado)!.tipo].nombre.toLowerCase()}` : `Han caído ${enPelea} soldados`, bajas: enPelea });
     for (const clave of new Set(muertos.map((u) => u.campamento).filter(Boolean) as string[])) {
       if (c.unidades.some((u) => u.campamento === clave)) continue;
       if (c.batalla) c.batalla.arrasado = true;

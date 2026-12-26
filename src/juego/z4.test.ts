@@ -38,3 +38,4 @@ describe('Z4: arqueología, rompehielos y frío (v0.99.149)', () => {
     expect(Z.REHIELO).toBeGreaterThanOrEqual(45); expect(Z.VEL_HIELO).toBeGreaterThan(1);
   });
 });
+it('v0.99.496 (H038): lo que aguanta el frío', () => { expect(Z.aguantaFrio(100, 100)).toBeCloseTo(1 / Z.FRIO_POR_SEG, 3); expect(Z.aguantaFrio(0, 100)).toBe(0); expect(Z.aguantaFrio(50, 100, 2)).toBeLessThan(Z.aguantaFrio(50, 100)); });

@@ -4,7 +4,7 @@ export type TipoAviso = 'bien' | 'mal' | '';
 export interface Aviso { texto: string; tipo: TipoAviso; clase: 'urgente' | 'respuesta' | 'normal'; t: number; grupo?: string; items?: string[] }
 export interface Hecho { texto: string; tipo: TipoAviso; t: number; /** veces seguidas que ha salido */ n?: number }
 
-const URGENTE = /horda|invasi[oó]n|asedio|saque|prendido|incendio|fuego|arde |campana|rey ha ca[ií]do|rey (est[aá] )?(mal)?herido|destrona|manifestaci|alzado|rebeli[oó]n|bajo ataque|os atacan|te atacan|declara la guerra|muert[oa] de hambre|han llegado al castillo|el clan .+ ataca|¡hambre|cae la noche: se acercan|¡luna roja!/i;
+const URGENTE = /horda|fr[ií]o mortal|muerto de fr[ií]o|invasi[oó]n|asedio|saque|prendido|incendio|fuego|arde |campana|rey ha ca[ií]do|rey (est[aá] )?(mal)?herido|destrona|manifestaci|alzado|rebeli[oó]n|bajo ataque|os atacan|te atacan|declara la guerra|muert[oa] de hambre|han llegado al castillo|el clan .+ ataca|¡hambre|cae la noche: se acercan|¡luna roja!/i;
 const NO_URGENTE = /rechazad|sofocad|apagad|se disuelve|termina|arreglado|has perdido lo invertido/i;
 const RESPUESTA = /^(No |Necesitas|Te faltan?|Faltan?|Demasiado|Aqu[ií] no|Primero|Nada que|Coloca )/;
 /** Los que se juntan en uno: [clave, qué se saca del texto, principio en singular y en plural] */

@@ -60,3 +60,7 @@ describe('v0.99.150: reinos del hielo (Z4)', () => {
     expect(RH.RECOMPENSAS.length).toBe(4);
   });
 });
+it('v0.99.496 (H038): asaltar un puesto del Mamut da para un puesto con hoguera y sobra', async () => {
+  const FP = await import('./faunaPolar'), m = RH.materialesHielo({ reino: 'mamut', rango: 'puesto', tier: 3 } as RH.CiudadHielo);
+  expect(m.marfil!).toBeGreaterThan(FP.COSTE_PUESTO.mat.marfil); expect(m.marfil!).toBeLessThanOrEqual(6);
+});

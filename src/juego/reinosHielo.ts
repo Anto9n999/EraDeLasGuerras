@@ -157,9 +157,10 @@ export const MAT_HIELO: Record<IdHielo, [IdMat, IdMat, IdMat, IdMat, IdMat]> = {
   aurora: ['polvo_aurora', 'cuarzo_boreal', 'eter_frio', 'opalo_verde', 'gas_grieta'],
   colmillo: ['piel_lobo', 'grasa_morsa', 'hierro_meteorico', 'barba_ballena', 'antracita'],
 };
-/** v0.99.151: materiales del norte del saqueo (v0.99.152: los dos primeros de los cuatro de su reino). */
+/** v0.99.496 (H038): un puesto da para una hoguera y sobra algo.
+ *  v0.99.151: materiales del norte del saqueo (v0.99.152: los dos primeros de los cuatro de su reino). */
 export function materialesHielo(c: CiudadHielo): Materiales {
-  const n = { puesto: 2, ciudad: 4, capital: 10 }[c.rango] + (c.tier - 3), [a, b] = MAT_HIELO[c.reino];
+  const n = { puesto: 5, ciudad: 9, capital: 16 }[c.rango] + (c.tier - 3), [a, b] = MAT_HIELO[c.reino];
   return { [a]: n, [b]: Math.ceil(n / 2) };
 }
 
@@ -246,5 +247,5 @@ export function pisarHielo(e: EstadoHielo, x: number, y: number, tierra: boolean
   if (e.conocidos.includes(id)) return null;
   e.conocidos.push(id);
   const d = DEF_HIELO[id];
-  return `${d.icono} Entras en tierras del ${d.nombre}: «${d.lema}» ${d.desc} ${rendido(e, id) ? 'Este reino ya se te rindió: aquí eres respetado.' : 'Son hostiles. Si saqueas su capital, el reino se rinde: te deja fundar una colonia y te da una recompensa según el orden (el 1.º, el 2.º…).'}`;
+  return `${d.icono} Entras en tierras ${deArticulo(d.nombre)}: «${d.lema}» ${d.desc} ${rendido(e, id) ? 'Este reino ya se te rindió: aquí eres respetado.' : 'Son hostiles. Si saqueas su capital, el reino se rinde: te deja fundar una colonia y te da una recompensa según el orden (el 1.º, el 2.º…).'}`;
 }

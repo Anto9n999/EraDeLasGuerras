@@ -12744,12 +12744,13 @@ function tickZ4(dt: number) {
     u.y = u.y < 1 ? 1.5 : M.ALTO - 1.5; if ((turbT -= dt) <= 0) { turbT = 20; avisar(Z4.vueloPermitido(z) ? '🌪 Turbulencias: este volador necesita estabilizadores polares (Forja del Ascenso, Puerto o Biblioteca).' : '🌪 Turbulencias: volando no se puede cruzar. Vence a los cuatro reinos del hielo para aprender el vuelo polar.', 'mal'); }
   }
   // el frío de la Z4
+  pintarFrio();
   tickVentisca(dt); tickVentiscaSur();
   tickNorte(dt); // v0.99.152
   if (Z4.hielaAqui(r.y) && !Z4.protegidoFrio(z) && m.rey.muerto <= 0 && !trucos.dios && !abrigo(r.x, r.y)) { // v0.99.151: junto a la hoguera de un puesto no hace frío
     const k = (estado.mil.navegando ? Z4.FRIO_BARCO : 1) * (r.y >= M.ALTO ? Z5.FRIO_Z5_POR_SEG / Z4.FRIO_POR_SEG : 1); // la Z5 es más fría
     m.rey.vida -= C.vidaRey(m) * Z4.FRIO_POR_SEG * k * dt; // si llega a 0, el combate lo da por caído (vuelve a su castillo)
-    for (const u of m.unidades) if (u.bando === 'rey' && Z4.hielaAqui(u.y) && !C.DEFU[u.tipo].vuela && !abrigo(u.x, u.y)) u.vida -= C.vidaMax(u) * Z4.FRIO_POR_SEG * dt;
+    for (const u of m.unidades) if (u.bando === 'rey' && Z4.hielaAqui(u.y) && !C.DEFU[u.tipo].vuela && !abrigo(u.x, u.y)) { u.vida -= C.vidaMax(u) * Z4.FRIO_POR_SEG * dt; if (u.vida <= 0) u.helado = true; }
     if ((frioT -= dt) <= 0) { frioT = 25; avisar(Z4.tienePlano(z, 'climatizada') ? '🥶 ¡Frío mortal! Vuelve al sur o fabrica armaduras climatizadas (Puerto o Biblioteca).' : `🥶 ¡Frío mortal! Vuelve al sur. Las ARMADURAS CLIMATIZADAS se aprenden en yacimientos de las Tierras Reinadas (${z.frag.climatizada}/${Z4.FRAG_NEC}).`, 'mal'); }
   }
   // v0.99.324: la temperatura de las cuevas de la Z5 (cada bioma tiene la suya): las cavernas heladas congelan y la fundición y el corazón de la Tierra abrasan
@@ -13393,6 +13394,18 @@ function llenarBodega() {
   return `víveres para ${Math.floor(tr.viv / 3600)} h${gaviotaMar() ? ' (la bodega de la Gaviota es muy pequeña)' : cap >= VM.MAX_MAR ? ' (bodega de barco grande)' : ' (sin barco grande: máx. 6 h)'}`;
 }
 /** v0.99.458 (U004): los ríos se cruzan andando, pero con un Puerto el Rey que está metido en el río puede zarpar desde ahí (E) */
+/** v0.99.496 (H038): mientras hiela, cuánto le queda al Rey siempre a la vista (y el borde de la pantalla escarchado) */
+const kFrio = () => { const r = estado.rey, m = estado.mil; if (m.rey.muerto > 0 || trucos.dios || Z4.protegidoFrio(estado.z4) || abrigo(r.x, r.y)) return 0;
+  if (Z4.hielaAqui(r.y)) return (m.navegando ? Z4.FRIO_BARCO : 1) * (r.y >= M.ALTO ? Z5.FRIO_Z5_POR_SEG / Z4.FRIO_POR_SEG : 1);
+  const b = M.enSubt(r.x, r.y) ? biomaSubtEn(r.x, r.y) : null; return b && b.calor <= -0.85 ? (Z5.FRIO_Z5_POR_SEG * -b.calor) / Z4.FRIO_POR_SEG : 0; };
+let frioVisto = '';
+function pintarFrio() {
+  const k = estado.modo === 'rey' ? kFrio() : 0, s = k ? Z4.aguantaFrio(estado.mil.rey.vida, C.vidaRey(estado.mil), k) : 0, tropa = k ? estado.mil.unidades.some((u) => u.bando === 'rey' && u.vida > 0 && Z4.hielaAqui(u.y) && !C.DEFU[u.tipo].vuela && !abrigo(u.x, u.y)) : false;
+  const t = k ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}${tropa ? 't' : ''}` : ''; if (t === frioVisto) return; frioVisto = t;
+  let el = document.getElementById('frio-rey'); if (!el) { if (!t) return; el = document.createElement('div'); el.id = 'frio-rey'; document.body.append(el); }
+  el.hidden = !t; document.body.classList.toggle('con-frio', !!t); if (!t) return;
+  el.classList.toggle('poco', s < 45); el.innerHTML = `<img src="${IC.urlIcono('copo')}" alt=""><span><b>Frío mortal: ${t.replace('t', '')}</b><small>${tropa ? 'El Rey y tu tropa pierden vida.' : 'El Rey pierde vida.'} Vuelve al sur o busca una hoguera.</small></span>`;
+}
 const enRioConPuerto = () => { const r = estado.rey; return estado.modo === 'rey' && !estado.mil.navegando && !monturaVuela() && M.tipoEn(r.x, r.y) === T.RIO && !hayPuente(r.x, r.y) && hayPuerto(); };
 /** ¿hay un río a mano de este puerto y ningún mar ni lago? */
 const puertoDeRio = (x: number, y: number) => { let rio = false; for (let j = -2; j <= 3; j++) for (let i = -2; i <= 3; i++) { const t = M.tipoEn(x + i, y + j); if (t === T.LAGO || t === T.COSTA || t === T.PROFUNDO) return false; rio ||= t === T.RIO; } return rio; };
@@ -17621,6 +17634,7 @@ function tickHogueras(dt: number) {
   }
   const cura = HG.cura(hogueras, r.x, r.y, vmax, dt);
   if (cura > 0 && estado.mil.rey.vida < vmax) estado.mil.rey.vida = Math.min(vmax, estado.mil.rey.vida + cura);
+  if (hogueras.length) for (const u of estado.mil.unidades) if (u.bando === 'rey' && u.vida > 0) { const v = C.vidaMax(u); if (u.vida < v) u.vida = Math.min(v, u.vida + HG.cura(hogueras, u.x, u.y, v, dt)); } // v0.99.496 (H038): calienta también a la tropa
   if (cura > 0) { RPG.recuperar(resRey, dt * 1.5, false); }
   fuegoSonT -= dt;
   if (fuegoSonT <= 0 && hogueras.length) { fuegoSonT = 5 + Math.random() * 5; const h = hogueras.reduce((a, b) => (Math.hypot(a.x - r.x, a.y - r.y) < Math.hypot(b.x - r.x, b.y - r.y) ? a : b)); const d = Math.hypot(h.x - r.x, h.y - r.y); if (d < 12) A.fondoAmbiente('brasas', 0.35 * (1 - d / 12)); }
@@ -20358,7 +20372,7 @@ function pintarAccion() {
     else if (coloniaCercaRey()) t = '🏘 Concejo de la colonia: recoger, horario, enfermería' + (trenPolarDisponible() ? ', estación polar' : '') + ' (E)';
     else if (trompapalaCercaRey()) t = `🐘 Domar la trompapala (E · ${textoCoste(FP.COSTE_DOMAR_TP)}): abre sendas en la nieve para tus tropas`;
     else if (coloniaPosible()) t = `🏘 Fundar aquí la colonia que te concede ${IM.conArticulo(RH.DEF_HIELO[RH.reinoHieloEn(estado.rey.x)].nombre)} (E · ${IG.textoMat(RH.COSTE_COLONIA.mat)}, ${textoCoste(RH.COSTE_COLONIA.rec)})`;
-    else if (puestoLibre()) t = `🔥 Montar un puesto avanzado con hoguera aquí (E · ${IG.textoMat(FP.COSTE_PUESTO.mat)}, ${textoCoste(FP.COSTE_PUESTO.rec)}): dentro no hace frío ni frena la ventisca`;
+    else if (puestoLibre() && IG.tienePara(estado.eco, FP.COSTE_PUESTO.mat) && E.puedePagar(estado.eco, FP.COSTE_PUESTO.rec as never)) t = 'Puesto con hoguera (E)'; // v0.99.496 (H038): corto y solo si se puede
     else if (esposaCercaRey()) t = `💍 Visitar a ${HIS.HISTORIAS[esposaCercaRey()!.id].dama.nombre} en tu salón del trono (E)`;
     else if (temploCercaRey()) t = '🕯 Entrar en el templo y hacer una ofrenda (E)';
     else if (tabernaLibreCerca()) t = `🍺 Entrar en la taberna (E)`;
