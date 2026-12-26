@@ -53,6 +53,12 @@ describe('final de la partida', () => {
     expect(F.tick(e, 0, 1, 2)).toBeNull(); expect(F.yaMismo(e)).toBe(true); expect(F.tick(e, 0, 0.1, 2)).toEqual({ t: 'fase', fase: 0 }); F.lanzar(e); expect(F.yaMismo(e)).toBe(false);
     F.tick(e, 0, 1, 2); expect(e.asedio!.fase).toBe(1); expect(e.asedio!.punto).toBeUndefined();
   });
+  it('H032: tras vencer hay premio duradero y una meta siguiente, y sin vencer nada cambia', () => {
+    const e = F.nuevo(); expect(F.paz(e)).toEqual({ oro: 0, animo: 0, entreHordas: 1 }); e.victoria = 5; expect(F.paz(e).entreHordas).toBeGreaterThan(1);
+    const s = (id: string, estado: 'nueva' | 'curso' | 'fin') => ({ id, titulo: id, zona: 'Z', como: 'Ve.', estado });
+    expect(F.metas({ clanes: 7, sagas: [s('mar', 'fin'), s('hielo', 'nueva'), s('topo', 'curso')] }).map((m) => m.id)).toEqual(['topo', 'clanes', 'hielo']);
+    expect(F.metas({ clanes: 0, sagas: [s('mar', 'fin')] })).toEqual([]);
+  });
   it('la última fase no pega mucho más que las otras', () => {
     const d = F.FASES.map((f) => f.tropas.reduce((a, t) => a + (t.n * DEFU[t.tipo].ataque * t.mult) / DEFU[t.tipo].cd, 0));
     expect(d[2]).toBeLessThan(d[1] * 1.2); expect(d[2]).toBeGreaterThan(d[1] * 0.5);

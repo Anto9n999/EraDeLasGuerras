@@ -128,6 +128,19 @@ export function quedan(l: { x: number; y: number }[], ci: { x: number; y: number
 }
 
 export const PREMIO_VICTORIA = { oro: 20000, esquirlas: 10 };
+// v0.99.496 (H032): ganar se nota: un premio que dura, hordas más espaciadas y la siguiente meta
+/** La Paz del Emperador: para siempre desde la victoria. entreHordas = cada cuánto vienen (×). */
+export const PAZ = { oro: 0.1, animo: 5, entreHordas: 1.5 };
+export const paz = (e: EstadoFinal): typeof PAZ => (e.victoria ? PAZ : { oro: 0, animo: 0, entreHordas: 1 });
+export const TEXTO_PAZ = `La Paz del Emperador, para siempre: +${Math.round(PAZ.oro * 100)} % de impuestos, +${PAZ.animo} de ánimo y la mitad más de tiempo entre una horda y la siguiente.`;
+export interface Meta { id: string; titulo: string; texto: string; boton: 'guerras' | 'diario' }
+/** Lo que queda por hacer tras vencer, lo primero delante: la aventura empezada, los clanes en pie y las tierras lejanas. */
+export function metas(f: { clanes: number; sagas: { id: string; titulo: string; zona: string; como: string; estado: 'nueva' | 'curso' | 'fin'; paso?: string }[] }): Meta[] {
+  const de = (s: (typeof f.sagas)[number]): Meta => ({ id: s.id, boton: 'diario', titulo: s.titulo, texto: s.estado === 'curso' ? `Sigue la aventura${s.paso ? `: ${s.paso}` : ''}.` : `${s.zona}: te espera una aventura. ${s.como}` });
+  return [...f.sagas.filter((s) => s.estado === 'curso').map(de),
+    ...(f.clanes > 0 ? [{ id: 'clanes', boton: 'guerras' as const, titulo: f.clanes === 1 ? 'Acaba con el último clan' : `Acaba con los ${f.clanes} clanes que quedan`, texto: 'Las hordas que aún llegan son restos del ejército del Rey Saurio. Arrasa sus fortalezas y ese clan no volverá.' }] : []),
+    ...f.sagas.filter((s) => s.estado === 'nueva').map(de)];
+}
 export function duracion(ms: number): string {
   const min = Math.max(0, Math.floor(ms / 60000)), h = Math.floor(min / 60), m = min % 60;
   return h ? `${h} h ${m} min` : `${m} min`;

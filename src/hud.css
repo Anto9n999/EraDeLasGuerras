@@ -734,3 +734,4 @@ body:has(:is(#dlg-creador, #dlg-bautizo):not([hidden])) #tut { display: none; }
   .caja-cofre { grid-template-rows: auto auto auto 1fr; } .caja-cofre > small { grid-column: 1; grid-row: 3; align-self: start; justify-self: center; } .caja-cofre > button { grid-column: 1; grid-row: 4; align-self: start; justify-self: center; }
 }
 #asedio-hud > button { pointer-events: auto; justify-self: center; } #asedio-hud > span + small { font-size: 13px; line-height: 1.25; color: #6a4422; } /* H033 */
+.vic-cab { display: flex; align-items: center; justify-content: center; gap: 12px; } .vic-cab > img { width: 128px; height: 128px; image-rendering: pixelated; box-shadow: 0 0 0 3px #1c110b, 0 0 0 7px #e0a82c; margin: 7px; } .vic-cab h2 { margin: 0 !important; } .vic-cab h2 small { display: block; font-size: 17px; } @media (max-width: 760px), (max-height: 640px) { .vic-cab > img { width: 64px; height: 64px; } } /* H032 */

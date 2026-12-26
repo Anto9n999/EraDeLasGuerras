@@ -2665,7 +2665,7 @@ function actualizarHudRpg(dt: number) {
   const firma = `${Math.round(v)}|${Math.round(vmax)}|${nv}|${estado.reino.linaje.nombre}|${Math.round(f * 300)}|${Math.round(ecoVida * 300)}|${Math.round(fx * 100)}`;
   if (firma === hudRpgFirma) return; hudRpgFirma = firma;
   h.querySelector('.hr-nom b')!.textContent = estado.reino.linaje.nombre;
-  { const soltero = !respaldoRey(); const sm = h.querySelector<HTMLElement>('.hr-nom small')!; sm.textContent = H.tituloDe(nv) + (soltero ? ' · sin heredero' : ''); sm.classList.toggle('soltero', soltero); sm.title = soltero ? 'Sin esposa ni hijos no hay heredero: si el Rey muere, se acaba la partida. Cásate en el Palacio.' : ''; } h.querySelector('.hr-nv')!.textContent = String(nv); // v0.99.232: el nivel, en su insignia
+  { const soltero = !respaldoRey(); const sm = h.querySelector<HTMLElement>('.hr-nom small')!; sm.textContent = tituloRey(nv) + (soltero ? ' · sin heredero' : ''); sm.classList.toggle('soltero', soltero); sm.title = soltero ? 'Sin esposa ni hijos no hay heredero: si el Rey muere, se acaba la partida. Cásate en el Palacio.' : ''; } h.querySelector('.hr-nv')!.textContent = String(nv); // v0.99.232: el nivel, en su insignia
   (h.querySelector('.hr-ll') as HTMLElement).style.height = `${f * 100}%`;
   (h.querySelector('.hr-eco') as HTMLElement).style.height = `${ecoVida * 100}%`;
   h.querySelector('.hr-vida span')!.textContent = `${Math.ceil(v)}`;
@@ -5214,8 +5214,9 @@ $('dlg-rey').addEventListener('click', (e) => {
     if (!FN.coronar(estado.final, fotoFinal(), RLJ.ahora())) return avisar('Aún no cumples todo para coronarte.', 'mal');
     const quien = `${estado.reino.linaje.nombre || 'El soberano'} de ${estado.ciudad?.nombre ?? 'tu reino'}`;
     anotarCronica('coronacion', quien); A.sonar('victoria'); JG.sacudir(6);
-    avisar(`👑 ¡${quien} es coronado Emperador! A lo lejos se oye un rugido: el Rey Saurio reúne a todas sus tribus. Desafíale desde el panel del Rey cuando estés listo.`, 'bien');
-    guardar(); abrirRey(); return;
+    skinT = 0; firmaRey = ''; guardar(); abrirRey();
+    if (!cartaEscena('sala_trono', 'La coronación', `${quien}, Emperador`, 'Ante toda la corte te ciñen la corona imperial, y las campanas suenan en todo el reino. A lo lejos responde un rugido: el Rey Saurio reúne a sus tribus. Cuando estés listo, desafíale desde el panel del Rey, en «El final».', undefined, retratoRey({ ...estado.reino.aspecto }).toDataURL())) avisar(`👑 ¡${quien} es coronado Emperador! Desafía al Rey Saurio desde el panel del Rey cuando estés listo.`, 'bien');
+    return;
   }
   if (que === 'asedio-final') {
     const no = FN.motivoNoAsedio(estado.final); if (no) return avisar(no, 'mal');
@@ -7332,7 +7333,9 @@ function aspectoRey(sk: number, ropa?: string, capa?: string | null, puesto = tr
 function spritesReyAsp(sk: number, ropa?: string, capa?: string | null, puesto = true) { return reyHD(PIELES_REY[sk], sk, aspectoRey(sk, ropa, capa, puesto)); }
 const alturaRey = () => RPG.alturaDe(estado.reino.aspecto.altura);
 function skinRey() { const t = performance.now(); if (t - skinT > 1000) { skinT = t; skinV = estado.ciudad ? rangoRey().skin : 0; } return skinV; }
-function rangoRey() { const c = estado.ciudad; return KS.rangoDe(c?.nivel ?? 1, E.eraDe(estado.eco), controlActual()); }
+/** v0.99.496 (H032): coronado, el título es Emperador para siempre */
+const tituloRey = (nv: number) => (estado.final.coronado ? 'Emperador' : H.tituloDe(nv));
+function rangoRey(): KS.Rango { const c = estado.ciudad; if (estado.final.coronado) return { id: 'emperador', titulo: 'Emperador', skin: KS.SKIN_EMPERADOR, desde: KS.NIVEL_EMPERADOR }; return KS.rangoDe(c?.nivel ?? 1, E.eraDe(estado.eco), controlActual()); }
 /** Lista de lo que pide la siguiente mejora del castillo, con ✔ / ✘. */
 function requisitosCastilloHtml(c: Ciudad) {
   const sig = E.CASTILLO[c.nivel], eco = estado.eco;
@@ -9060,7 +9063,7 @@ function pintarPanel() {
         { ico: iconoUI('mochila'), nombre: 'Cabe de cada cosa', valor: String(cap), nota: cap > cas ? `Castillo ${cas}, almacenes ${cap - cas}` : 'Haz almacenes para guardar más' },
         { ico: IC.urlIcono('corona') ?? '', nombre: 'Soberano', valor: rangoRey().titulo },
       ]); })()}
-      <div class="fila"><button class="mini" data-acc="repartir">Repartir el trabajo solo</button></div>${KS.proximoRango(c.nivel, controlActual()) ? `<p class="nota">${KS.proximoRango(c.nivel, controlActual())}</p>` : ''}
+      <div class="fila"><button class="mini" data-acc="repartir">Repartir el trabajo solo</button></div>${!estado.final.coronado && KS.proximoRango(c.nivel, controlActual()) ? `<p class="nota">${KS.proximoRango(c.nivel, controlActual())}</p>` : ''}
       ${sig ? (() => { const t = tamTras(c, c.nivel + 1), a = tamCastillo(c.tam ?? c.nivel), b = tamCastillo(t), e = estorbanCastillo(c, t); return `<div class="dato">${a.w === b.w && a.h === b.h ? `Núcleo: <b>${a.w}×${a.h}</b> casillas · al mejorar gana altura${AZ.cabida(c.nivel + 1) ? ` y admite <b>${AZ.cabida(c.nivel + 1)}</b> estancias` : ''}` : `Núcleo: <b>${a.w}×${a.h}</b> casillas → <b>${b.w}×${b.h}</b>`}${e.eds.length || e.muros ? ' · <span style="color:var(--mal)">hay edificios en medio: déjale sitio</span>' : ''}</div>`; })() : ''}
       ${pliegue('estancias', 'Estancias del castillo', AZ.abierto(E.eraDe(eco), c.nivel) ? `<div class="dato">Estancias del castillo <b>${AZ.cuantas(eco)} / ${AZ.cabida(c.nivel)}</b> · hasta <b>${AZ.plantasMax(c.nivel)}</b> plantas</div>${AZ.resumen(eco).length ? `<p class="nota">${AZ.resumen(eco).join(' · ')}</p>` : ''}<div class="acciones"><button data-acc="ampliar-castillo" data-test="ampliar-castillo">Ampliar el castillo</button></div>` : `<p class="nota">Desde la Era del Hierro, con el castillo a nivel ${AZ.NIVEL_MIN}, podrás ampliarlo a tu gusto con salones, torres y más estancias.</p>`)}
       ${rumbosHtml()}
@@ -12342,7 +12345,7 @@ function pintarEquipoRey() {
   }).join('');
   morfo(d, `<div class="caja eqr"><h2>Equipo del Rey</h2>
     <div class="eqr-grid">
-      <div class="eqr-pj"><div class="eqr-mun"><div>${huecos.slice(0, 3).join('')}</div><div class="eqr-figura">${pj}</div><div>${huecos.slice(3).join('')}</div></div><b>${esc(H.nombreRey(r.linaje))}</b><small>Nivel ${nv} · ${H.tituloDe(nv)}</small><small>${estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : 'Sin clase (Sala de armas)'} · ${esc(CNC.titulo(estado.conciencia))}</small>
+      <div class="eqr-pj"><div class="eqr-mun"><div>${huecos.slice(0, 3).join('')}</div><div class="eqr-figura">${pj}</div><div>${huecos.slice(3).join('')}</div></div><b>${esc(H.nombreRey(r.linaje))}</b><small>Nivel ${nv} · ${tituloRey(nv)}</small><small>${estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : 'Sin clase (Sala de armas)'} · ${esc(CNC.titulo(estado.conciencia))}</small>
         <div class="eqr-sts">${st('corazon', String(Math.round(C.vidaRey(estado.mil))), 'Vida')}${st('espadas', `+${b.ataque}`, 'Ataque')}${st('escudo', `${Math.round(paradaRey() * 100)} %`, 'Guardia')}${st('rayo', `${b.vel >= 0 ? '+' : ''}${Math.round(b.vel * 100)} %`, 'Velocidad')}</div></div>
       <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><div class="eqr-detalle"></div><div class="eqr-lista">${lista}</div></div>
     </div>
@@ -13941,7 +13944,7 @@ function actualizarCombate(dt: number) {
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
-    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, intocable: leyendo(), golpeAlRey, tregua: treguaAhora.congela, entreHordas: DIFI().entreHordas, aliento: alientoRey, solo: !respaldoRey(), reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
+    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, intocable: leyendo(), golpeAlRey, tregua: treguaAhora.congela, entreHordas: DIFI().entreHordas * FN.paz(estado.final).entreHordas, aliento: alientoRey, solo: !respaldoRey(), reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(), sinMascara: GA.motivoNoCaptura(eco, 'llama_llamas'), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
@@ -14135,7 +14138,7 @@ function actualizarCombate(dt: number) {
       firmaRey = '';
       if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
     } else if (s.tipo === 'horda') {
-      avisar(s.texto, 'mal');
+      avisar(s.clan && estado.final.victoria ? `Restos del ejército del Rey Saurio. ${s.texto}` : s.texto, 'mal');
       if (s.clan) { const cl = HO.CLANES.find((x) => x.id === s.clan)!; JG.flotar(estado.rey.x, estado.rey.y - 2.6, `⚔ CLAN ${cl.nombre.toUpperCase()}`, cl.adorno, true); JG.sacudir(0.25); }
       if (s.desde) hordaVista = { ...s.desde, hasta: performance.now() + 8000 };
       { const d = estadoDefensa(); if (estado.eco.muros?.length && !d.torres) avisar('Tu muralla no tiene torres detrás: sola, solo los retrasa unos segundos. En cuanto rompan un tramo entrarán todos por ahí.', 'mal'); } // C015
@@ -14681,10 +14684,10 @@ const escenasEspera: (() => void)[] = [];
 const hayVentana = () => !!document.querySelector('.dlg:not([hidden]), #carta-his');
 function tickEscenas() { if (escenasEspera.length && !enCueva && !enPeligro() && !hayVentana()) escenasEspera.shift()!(); }
 /** v0.99.423: carta con una escena ilustrada grande (era nueva, bodas, nacimientos…). Si no hay dibujo, no sale nada. */
-function cartaEscena(n: string, sub: string, titulo: string, texto: string, pelo?: string): boolean {
+function cartaEscena(n: string, sub: string, titulo: string, texto: string, pelo?: string, retr?: string): boolean {
   const h = htmlEscena(n); if (!h || document.getElementById('carta-esc')) return false;
   const d = document.createElement('div'); d.id = 'carta-esc'; d.className = 'dlg cine';
-  d.innerHTML = htmlCine(h, `<div class="cine-cuerpo"><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2><p>${esc(texto)}</p><div class="bot"><button class="primario" data-test="carta-esc-ok">Continuar</button></div></div>`);
+  d.innerHTML = htmlCine(h, `${retr ? `<img class="retr" src="${retr}" alt="">` : ''}<div class="cine-cuerpo"><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2><p>${esc(texto)}</p><div class="bot"><button class="primario" data-test="carta-esc-ok">Continuar</button></div></div>`);
   if (pelo) d.querySelector('canvas')!.dataset.pelo = pelo; // v0.99.467: la novia, con su color de pelo
   document.body.append(d); encajarCine(d.querySelector('canvas')!); d.querySelector('button')!.onclick = () => d.remove(); d.querySelector('button')!.focus(); return true;
 }
@@ -19220,19 +19223,22 @@ function mostrarVictoria() {
   ];
   const d = document.createElement('div'); d.id = 'dlg-victoria'; d.dataset.test = 'victoria';
   d.className = 'dlg victoria cine';
-  d.innerHTML = `<div class="cine-esc">${htmlEscena('esc_victoria')}</div><div class="cine-txt"><h2>¡Victoria!</h2>
-    <p>El Rey Saurio ha caído ante los muros de <b>${esc(estado.ciudad?.nombre ?? 'tu reino')}</b>. Las tribus se dispersan y la Era de las Guerras termina. Tu nombre quedará en las crónicas.</p>
+  d.innerHTML = `<div class="cine-esc">${htmlEscena('esc_victoria')}</div><div class="cine-txt"><div class="vic-cab"><img src="${retratoRey({ ...estado.reino.aspecto }).toDataURL()}" alt=""><h2>¡Victoria!<small>${esc(H.nombreRey(estado.reino.linaje))}, Emperador</small></h2></div>
+    <p>El Rey Saurio ha caído ante los muros de <b>${esc(estado.ciudad?.nombre ?? 'tu reino')}</b>. La guerra ha terminado: quedan clanes sueltos, sin rey que los una.</p>
     <div class="vic-dat">${datos.map(([k, v]) => `<div><b>${v}</b>${k.replace(/^\S+ /, '')}</div>`).join('')}</div>
     <p><b>${CNC.finalDe(estado.conciencia.valor).titulo}.</b> ${CNC.finalDe(estado.conciencia.valor).texto}</p>
-    <p class="sub">Premio: ${FN.PREMIO_VICTORIA.oro} de oro y ${FN.PREMIO_VICTORIA.esquirlas} esquirlas de luna. Puedes seguir jugando: tu reino sigue vivo.</p>
+    <p><b>Premio:</b> ${FN.PREMIO_VICTORIA.oro} de oro y ${FN.PREMIO_VICTORIA.esquirlas} esquirlas de luna. ${FN.TEXTO_PAZ}</p>
+    ${metasFinal().length ? `<p><b>Y ahora:</b> ${metasFinal().slice(0, 3).map((m) => esc(m.titulo)).join(' · ')}.</p>` : ''}
     <div class="fila"><button class="primario" data-test="victoria-seguir">Seguir jugando</button></div></div>`;
   d.querySelector('button')!.addEventListener('click', () => d.remove());
-  document.body.appendChild(d);
+  document.body.appendChild(d); encajarCine(d.querySelector('canvas')!);
 }
+/** H032: qué queda por hacer tras vencer al Rey Saurio */
+const metasFinal = (): FN.Meta[] => FN.metas({ clanes: HO.CLANES.length - estado.clanesCaidos.length, sagas: SG.IDS_SAGA.map((id) => { const s = SGD.SAGAS[id], p = estado.sagas.prog[id]; return { id, titulo: s.titulo, zona: s.zona, como: s.comoEmpieza, estado: !p ? 'nueva' as const : p.fin ? 'fin' as const : 'curso' as const, paso: SG.pasoDe(estado.sagas, id)?.titulo }; }) });
 function finalHtml(): string {
   const fi = estado.final, req = FN.requisitos(fotoFinal());
   let cuerpo: string;
-  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString('es')}. La guerra ha terminado.</p><div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
+  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString('es')}. La guerra ha terminado: las hordas que aún llegan son clanes sueltos, restos de su ejército.</p><p>${FN.TEXTO_PAZ}</p>${metasFinal().slice(0, 3).map((m) => `<div class="dato"><b>${esc(m.titulo)}</b><br>${esc(m.texto)}</div>`).join('')}<div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
   else if (fi.asedio) cuerpo = `<p>🏰 <b>Asedio en marcha</b> · fase ${fi.asedio.fase + 1} de 3: ${FN.FASES[fi.asedio.fase].nombre}.${fi.asedio.lanzada ? '' : ` Llegan en ${Math.ceil(fi.asedio.espera)} s.`}</p>`;
   else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p>${fi.ultimo ? ((x) => `<p><b>El último asedio se perdió.</b> ${x.causa}</p><ul class="as-consejos">${x.consejos.map((t) => `<li>${t}</li>`).join('')}</ul>`)(FN.explicar(fi.ultimo)) : ''}${respaldoRey() || !DIFI().fin ? '' : '<p><b>Tu Rey no tiene esposa ni hijos: si muere en el asedio, se acaba la partida.</b> Cásate antes.</p>'}<div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
   else cuerpo = req.map((r) => `<div class="dato">${r.hecho ? '✅' : '⬜'} ${r.texto} <small>(${r.prog})</small></div>`).join('') +
@@ -19454,6 +19460,7 @@ function cosasAhora(): CosaAhora[] {
       cuerpo: `${pideBoda?.cuerpo ?? `<p class="g-txt${guiaLeida === obj.id ? ' todo' : ''}" data-guia="leer" title="Pulsa para leerlo entero">${obj.texto}</p>`}${noEra ? `<small>${noEra} </small>` : ''}${fort ? `<p>El clan ${HO.CLANES[fort.ci].nombre}: ${FO.rumbo(estado.ciudad!, fort)}.</p>` : ''}${faltan ? `<small>${E.DEF[edObj!].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}${camp ? `<p data-test="guia-camp">El más fácil: ${rumboA(camp.x, camp.y)}.</p>` : ''}`,
       pie: (pideBoda?.pie ?? '') + (edObj && estado.ciudad && !faltan && !estado.eco.edificios.some((b) => b.tipo === edObj) && !E.motivoNoEdificio(estado.eco, edObj, estado.ciudad.nivel) ? botonEd(edObj) : '') + (obj.id === 'mascara' ? '<button class="mini primario" data-guia="mascara">Ver la Máscara</button>' : '') + (G.sePuedeDejar(g) ? '<button class="mini" data-guia="dejar" title="Pasa al siguiente objetivo">Dejarlo</button>' : '') });
   }
+  if (pide && estado.final.victoria) { const m = metasFinal()[0]; if (m) l.push({ id: 'meta', peso: obj ? AH.PESO.hito : AH.PESO.objetivo, ico: `<img src="${IC.urlIcono(m.boton === 'diario' ? 'pergamino' : 'espadas') ?? ''}" alt="">`, titulo: m.titulo, cuerpo: `<p>${esc(m.texto)}</p>`, pie: `<button class="mini primario" data-guia="${m.boton}">${m.boton === 'diario' ? 'Abrir el Diario' : 'Ver las fortalezas'}</button>`, lleva: false }); } // H032
   if (pide) { const h = htmlProximo(); if (h) l.push({ id: 'hito', peso: AH.PESO.hito, ico: `<img src="${IC.urlIcono('estrella') ?? ''}" alt="">`, titulo: 'Lo próximo que se abre', cuerpo: h, pie: '', lleva: false }); }
   return AH.ordenar(l);
 }
@@ -19534,6 +19541,7 @@ $('guia').addEventListener('click', (e) => {
   const b = t.closest<HTMLElement>('[data-guia]');
   if (!b) { clicBalance(e); firmaGuia = ''; return; }
   if (b.dataset.guia === 'leer') { const id = G.PASOS[estado.guia.paso].id; guiaLeida = guiaLeida === id ? '' : id; firmaGuia = ''; pintarGuia(); return; }
+  if (b.dataset.guia === 'diario') { abrirDiario(); return; } if (b.dataset.guia === 'guerras') { aptRey = 'guerras'; abrirRey(); return; } // H032
   if (b.dataset.guia === 'mascara') { abrirSaber('arb:po_mascara'); return; } // E054
   if (b.dataset.guia === 'dejar') { estado.guia.paso++; firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
   if (pantallaChica()) ahoraAbierta = b.dataset.guia === 'mostrar'; else estado.guia.oculta = b.dataset.guia === 'ocultar';
@@ -20839,6 +20847,7 @@ function vidaSocial(dt: number) {
     }
     if (RTM.activa(eco, 'traiciones')) tickTraiciones(paso); eco.ajusteAnimo += TRC.animo(estado.traiciones); // v0.99.40
     const rb = RB.efectos(estado.rumbos); eco.oroMult += rb.oro; eco.comidaMult += rb.comida; eco.ataqueMult += rb.ataque; eco.prodMult *= 1 + rb.prod; eco.ajusteAnimo += rb.animo; // v0.99.32: caminos de era
+    { const pz = FN.paz(estado.final); eco.oroMult += pz.oro; eco.ajusteAnimo += pz.animo; } // H032
     const mb = MDL.bonos(estado.medallas); eco.oroMult += mb.oro; eco.comidaMult += mb.comida; eco.ataqueMult += mb.ataque; eco.prodMult *= 1 + mb.prod; eco.ajusteAnimo += mb.animo;
   }
   { const pr = RT.premioEra(estado.retos, E.eraDe(eco)); if (pr) { eco.rec.oro += pr.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + pr.esquirlas; avisar(`🏅 ¡Medalla de reto! Llegas a la era ${E.eraDe(eco)} con ${estado.retos.reglas.length} regla${estado.retos.reglas.length > 1 ? 's' : ''} de reto: +${pr.oro} oro y ${pr.esquirlas} esquirla${pr.esquirlas > 1 ? 's' : ''} de luna.`, 'bien'); A.sonar('victoria'); guardar(); } }
