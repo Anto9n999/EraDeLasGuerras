@@ -142,7 +142,7 @@ export function renombre(o: { nivelRey: number; islas: number; capitales: number
 
 // ---------------- Las llaves de las Tierras Reinadas ----------------
 /** v0.99.495 (H023): lo mismo en la guía, en el consejo y en el aviso */
-export const DONDE_MASCARA = 'se hace en el Árbol del Saber, rama del Mar, con saberes de las islas del oeste (criptas y santuarios)';
+export const DONDE_MASCARA = 'se hace en el Árbol del Saber, rama del Mar, con saberes de las islas del oeste (criptas y santuarios) o de las mazmorras (Cripta olvidada y Templo de la Sierpe)';
 export const LLEVA_MIASMA = `Allí el miasma quita vida, y sin la Máscara de éter la Llama no se deja capturar: ${DONDE_MASCARA}.`;
 /** v0.99.495 (E054, decisión del usuario): la Llama de llamas solo se captura con la Máscara de éter (la del archimago va detrás, así que también vale). Texto de lo que falta, o null. */
 export const FALTA_MASCARA = `Te falta la Máscara de éter: ${DONDE_MASCARA}.`;

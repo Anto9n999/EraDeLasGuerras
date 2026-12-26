@@ -135,6 +135,8 @@ export function piezaJefe(todas: string[], forjadas: string[], semilla: number):
   if (!faltan.length) return null;
   return faltan[Math.abs(semilla) % faltan.length];
 }
+/** v0.99.496 (H037): saberes por tierra. La Máscara de éter pide saber arcano y antiguo: estas dos mazmorras dan uno cada vez que cae su jefe, sin necesidad de barco. */
+export const saberDe = (tema: Tema): 'arcano' | 'antiguo' | null => (tema === 'cripta' ? 'arcano' : tema === 'templo' ? 'antiguo' : null);
 export function vencerJefe(e: EstadoMazmorras, clave: string) { e.vencidas[clave] = veces(e, clave) + 1; e.jefes++; }
 
 // ---------------- generación del interior ----------------
