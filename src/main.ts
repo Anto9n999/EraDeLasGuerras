@@ -12136,19 +12136,23 @@ function dibujarCompanera() {
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
   ctx.drawImage(ANM.fotograma(spr[comp.dir], comp.moviendo ? 'andar' : 'reposo', comp.moviendo ? Math.floor(comp.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - (DAMA_H - 1) * k), Math.round(16 * k), Math.round(DAMA_H * k));
   if (!comp.texto || !JG.ajustes.textos) return;
-  // bocadillo con su frase
+  if (celda) { const q = celda, alto = (20 * k) / q.f; encima3D.push(() => { if (comp?.texto) { const [X, Y] = aPantalla(cam, comp.x, comp.y); fraseCompanera(X, Y - alto * esc3(), comp); } }); return; } // H085: en 3D, en la capa de letreros: en la figura salía cortado y enorme
+  fraseCompanera(sx, sy - 20 * k, comp);
+}
+/** El bocadillo con su frase; (sx, sy) es la punta. */
+function fraseCompanera(sx: number, sy: number, comp: AC.Companera) {
   const ahora = performance.now() / 1000, a = Math.min(1, (comp.hasta - ahora) * 2, (AC.DURA - (comp.hasta - ahora)) * 4);
   const fs = Math.round(12 * dpr), maxW = 220 * dpr;
   ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.font = `${fs}px ${getComputedStyle(document.body).fontFamily}`;
-  const pal = comp.texto.split(' '), lin: string[] = []; let l = '';
+  const pal = (comp.texto ?? '').split(' '), lin: string[] = []; let l = '';
   for (const w of pal) { const t = l ? l + ' ' + w : w; if (ctx.measureText(t).width > maxW && l) { lin.push(l); l = w; } else l = t; }
   if (l) lin.push(l);
-  const w = Math.max(...lin.map((x) => ctx.measureText(x).width)) + 14 * dpr, h = lin.length * fs * 1.25 + 10 * dpr, bx = sx - w / 2, by = sy - 20 * k - h - 6 * dpr;
+  const w = Math.max(...lin.map((x) => ctx.measureText(x).width)) + 14 * dpr, h = lin.length * fs * 1.25 + 10 * dpr, bx = Math.max(6 * dpr, Math.min(cam.W - w - 6 * dpr, sx - w / 2)), by = Math.max(6 * dpr, sy - h - 6 * dpr);
   ctx.fillStyle = '#fff8e8'; ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 1.5 * dpr;
   ctx.beginPath(); ctx.roundRect(bx, by, w, h, 6 * dpr); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(sx - 5 * dpr, by + h - 1); ctx.lineTo(sx, by + h + 6 * dpr); ctx.lineTo(sx + 5 * dpr, by + h - 1); ctx.fill();
   ctx.fillStyle = '#3a2614'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  lin.forEach((x, i) => ctx.fillText(x, sx, by + 5 * dpr + i * fs * 1.25));
+  lin.forEach((x, i) => ctx.fillText(x, bx + w / 2, by + 5 * dpr + i * fs * 1.25));
   ctx.restore();
 }
 /** a qué altura va sentado el Rey (píxeles del dibujo): sus golpes salen de ahí y no de las patas de la montura */
