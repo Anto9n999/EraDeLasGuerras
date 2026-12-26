@@ -9027,7 +9027,7 @@ function menuArriba() {
   mc.addEventListener('contextmenu', (e) => { if ((e.target as HTMLElement).closest('[data-ed]')) e.preventDefault(); });
   mc.addEventListener('click', (e) => {
     if (largo) { largo = false; e.preventDefault(); return; } // fue una pulsación larga: solo la ficha
-    if ((e.target as HTMLElement).closest('[data-cerrar]')) return cerrarMenu();
+    if ((e.target as HTMLElement).closest('[data-cerrar]')) { const t = colocando, m = moviendo; cerrarMenu(); colocando = t; moviendo = m; return; } // v0.99.496 (H035): la × cierra el panel; lo que llevas en la mano lo suelta Esc
     if ((e.target as HTMLElement).closest('[data-resto]')) { menuTodo = !menuTodo; localStorage.setItem('era.menuTodo', menuTodo ? '1' : '0'); firmaMenu = ''; A.sonar('menu-abrir'); return pintarMenu(); }
     const sbB = (e.target as HTMLElement).closest<HTMLElement>('[data-sub]');
     if (sbB) {
@@ -19537,6 +19537,7 @@ function marcarPelea() {
   if (pelea && avisosParados) { avisosParados = false; for (const v of $('aviso').children) (v as Toast).contar?.(); }
 }
 function pintarGuia() {
+  document.body.classList.toggle('en-colocar', !!colocando); // v0.99.496 (H035): colocando, los avisos dejan pasar el clic al mapa
   const box = $('guia'), t = performance.now(); $('mini-obj').hidden = true;
   marcarPelea();
   if (enInicio || enTutorial()) { box.hidden = true; firmaGuia = ''; return; }
