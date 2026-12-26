@@ -312,7 +312,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.489: En las cuevas el Rey pica las vetas con el pico en la mano (antes, con la espada) y también vale el clic con el pico, no solo la tecla E
 - v0.99.490: Los jefes de guarida dicen si están a tu alcance antes de desafiarlos y, si son muy duros, piden pulsar dos veces y avisan si no tienes heredero
 - v0.99.491: Títulos cortados en seis ventanas con pantallas bajas; el puerto libre ya no promete una colonia, explica cómo comerciar y se cierra con Escape; en combate no se ofrece pescar
 - v0.99.492: En plena pelea ya no salen fichas de árboles tapando al enemigo; las islas habitadas lo dicen claro al llegar
@@ -324,3 +323,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.498: Las colonias las levanta su propia gente (las lejanas no se acababan nunca); no se puede colocar un edificio donde los obreros no llegan y se dice por qué; en la orilla de tu puerto la E zarpa; la ayuda de las escenas en el móvil no habla de teclas
 - v0.99.499: En plena pelea ningún clic abre menús ni avisos; la tregua vale también para las aventuras y dura hasta que el Rey vuelve a casa, con el mismo tope; infiltrarse se explica en una carta, el Rey se disfraza de verdad y la flecha te saca de la ciudad; los personajes hablan con la cara de su escena; en el móvil los botones de combate no se pisan
 - v0.99.500: El Árbol del Saber cobra una sola vez y siempre enseña (y repara las partidas afectadas); viajar con guía a reinos, historias y colonias; tarjeta para tener hijos tras la boda; el funeral dice de qué murió el Rey; hordas algo mayores desde la tercera solo si vas sobrado; el mercado llega antes y la gente va sola a donde falta; minerales y reliquias con distancia, dirección y «Llévame»; el cofre se cierra con un clic; la tropa ya no anda sobre el agua; botones de combate del móvil recolocados
+- v0.99.501: El atasco de calles se explica, se ve en rojo y castiga menos en las primeras eras; viajar con guía deja siempre fuera del alcance de torres y guardias; una historia empezada lejos no ataca tu ciudad hasta que vuelves; 9 min entre ataques grandes; un ladrón suelto no hace perder un asalto y lo ganado no se repite; buhonero en la primera era; el Árbol dice lo que cuesta cada punto y aconseja lo que pide el castillo; la guía no se queda parada; el Rey tapado se ve con contorno dorado
