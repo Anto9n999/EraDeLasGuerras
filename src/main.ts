@@ -1119,7 +1119,7 @@ const grandeSigue = () => C.hordaGrande(estado.mil.horda.oleada + 1, E.eraDe(est
 /** v0.99.501 (H071): si la próxima noche es de luna roja, el reloj de la horda ya la cuenta */
 function relojLuna() {
   if (!estado.ciudad || lunaHoy || treguaAhora.congela || !RTM.activa(estado.eco, 'luna') || !RTM.activa(estado.eco, 'noches') || estado.final.asedio) return;
-  const t = RLJ.ahora(), n = RSP.proximaNoche(t), dia = NC.diaDe(estado.dip.fundada ?? 0, n); if (NC.esLunaRoja(dia, RT.cadaLuna(estado.retos)) && estado.noche.ultimaNoche !== dia) RSP.antesDeLuna(estado.mil.horda, (n - t) / 1000, grandeSigue());
+  const t = RLJ.ahora(), n = RSP.proximaNoche(t), dia = NC.diaDe(estado.dip.fundada ?? 0, n); if ((estado.noche.lunaDebe || NC.esLunaRoja(dia, RT.cadaLuna(estado.retos))) && estado.noche.ultimaNoche !== dia) RSP.antesDeLuna(estado.mil.horda, (n - t) / 1000, grandeSigue());
 }
 /** v0.26b: al cambiar de estación llega una invasión (horda más grande, pronto). */
 function invasionDeTemporada(est: CL.Estacion) {
@@ -3963,7 +3963,7 @@ function cicloNoche(dt: number) {
     n.impostores += NC.llegaImpostor(nivel, nuevos, Math.random);
     const guardias = estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length;
     // v0.99.19: los guardias beben la pócima contra lo que viene esta noche
-    lunaHoy = RTM.activa(eco, 'luna') && NC.esLunaRoja(dia, RT.cadaLuna(estado.retos)); lunaIds = [];
+    lunaHoy = NC.saleLuna(n, RTM.activa(eco, 'luna') && NC.esLunaRoja(dia, RT.cadaLuna(estado.retos)), treguaAhora.congela); lunaIds = [];
     const inc = ED.ajustarNoche(lunaHoy ? NC.incursionLuna(nivel, dia, CL.estacionDe(RLJ.ahora()) === 'invierno') : NC.incursion(nivel, dia, CL.estacionDe(RLJ.ahora()) === 'invierno'), 1 + ED.efectos(estado.edictos).noche), bebidas = NC.beberPocimas(n, inc, guardias);
     lechuzaHoy = bebidas.includes('lechuza'); azufreHoy = bebidas.includes('azufre'); ceraHoy = bebidas.includes('cera'); sismoHoy = bebidas.includes('sismo'); pozoHoy = bebidas.includes('pozo'); salHoy = bebidas.includes('sal'); vigiliaHoy = bebidas.includes('vigilia'); n.pesadilla = 0;
     if (bebidas.includes('toro')) for (const u of estado.mil.unidades) if (u.tipo === 'guardia' && u.vida > 0) u.toro = true;
@@ -3999,7 +3999,7 @@ function cicloNoche(dt: number) {
       for (const t of Object.keys(ri.escondidos) as IF.TipoInf[]) { verNoc(t); avisar(`${IF.INFILTRADOS[t].icono} ${IF.INFILTRADOS[t].pista} (Hay un ${IF.INFILTRADOS[t].nombre.toLowerCase()} escondido: prepara ${IF.INFILTRADOS[t].remedio.icono} ${IF.INFILTRADOS[t].remedio.nombre} en el Cuerpo de guardia.)`, 'mal'); }
     }
     // la incursión de esta noche
-    const lista = Object.entries(inc) as [NC.TipoNoc, number][];
+    const lista = Object.entries(treguaAhora.congela ? NC.nocheDeTregua(inc) : inc) as [NC.TipoNoc, number][];
     let total = 0;
     for (const [t, k] of lista) for (let i = 0; i < k; i++) {
       const a = Math.random() * Math.PI * 2, R0 = c.radio + 10 + Math.random() * 6;
@@ -4022,7 +4022,8 @@ function cicloNoche(dt: number) {
     if (lunaHoy) {
       const h = estado.mil.horda, s = RSP.adelantar(h, RSP.TRAS_LUNA, grandeSigue()); if (s !== null) h.extra = Math.max(h.extra ?? 0, 2); // H071
       avisar(`¡LUNA ROJA! ${total} criaturas más fuertes${s !== null ? ` y una horda en ${RSP.enCuanto(s)}` : ''}. Abate a la mayoría antes del amanecer y habrá premio.`, 'mal'); A.sonar('horda');
-    } else if (NC.diasHastaLuna(dia, RT.cadaLuna(estado.retos)) === 1) avisar(`Mañana, luna roja${grandeSigue() ? '' : ', y traerá una horda'}: quédate cerca y prepara farolas, guardias, murallas y pócimas.`, 'mal');
+    } else if (n.lunaDebe) avisar('Queda una luna roja pendiente: con la tregua de la historia no sale, y saldrá la primera noche sin ella.', 'mal');
+    else if (NC.diasHastaLuna(dia, RT.cadaLuna(estado.retos)) === 1) avisar(`Mañana, luna roja${grandeSigue() ? '' : ', y traerá una horda'}: quédate cerca y prepara farolas, guardias, murallas y pócimas.`, 'mal');
     if (total) avisar(`🌙 Cae la noche: se acercan ${lista.length > 3 ? `${total} criaturas (${[...lista].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => NC.NOCTURNOS[t].nombre.toLowerCase()).join(', ')} y ${lista.length - 3} ${lista.length === 4 ? 'clase' : 'clases'} más)` : lista.map(([t, k]) => `${k} ${NC.NOCTURNOS[t].nombre.toLowerCase()}`).join(', ')}. ${inc.lamesombras ? '💡 Las farolas los espantan.' : 'Ten guardias y al Rey cerca.'}`, 'mal');
     else if (nivel < NC.NOCTURNOS.lamesombras.dia && !nocheTranquila) { nocheTranquila = true; avisar(`🌙 Noche tranquila. Con ${NC.pobDe('lamesombras')} habitantes vendrán criaturas: pon farolas antes.`, ''); }
   } else {

@@ -170,3 +170,12 @@ describe('coloso de la marea y rey de la noche (v0.99.321)', () => {
     expect(u.fa).toBeCloseTo(1.1 * NC.ATAQUE_TORO); delete u.toro; delete u.fa; NC.conToro(u); expect(u.fa).toBeUndefined();
   });
 });
+describe('v0.99.503 (H083): la noche con tregua de la historia', () => {
+  it('solo unas pocas criaturas y de la clase más corriente', () => {
+    for (let d = 1; d < 60; d++) { const t = NC.nocheDeTregua(NC.incursion(d, d, false)), l = Object.values(t); expect(l.length).toBeLessThanOrEqual(1); expect(l.reduce((a, b) => a + b!, 0)).toBeLessThanOrEqual(NC.MAX_TREGUA); }
+    expect(NC.nocheDeTregua({ lamesombras: 12, bruma: 2 })).toEqual({ lamesombras: 3 }); expect(NC.nocheDeTregua({})).toEqual({});
+  });
+  it('la luna roja no se esquiva: sale la primera noche sin tregua, y una sola vez', () => {
+    const n: { lunaDebe?: boolean } = {}; expect(NC.saleLuna(n, true, true)).toBe(false); expect(NC.saleLuna(n, false, true)).toBe(false); expect(NC.saleLuna(n, false, false)).toBe(true); expect(NC.saleLuna(n, false, false)).toBe(false); expect(NC.saleLuna(n, true, false)).toBe(true);
+  });
+});
