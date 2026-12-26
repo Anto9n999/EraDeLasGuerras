@@ -30,7 +30,7 @@ export function motivoNo(v: Viajes, l: Lugar, precio: number, c: CtxViaje): stri
   if (c.navegando) return 'Desembarca primero.';
   if (Math.hypot(l.x - c.x, l.y - c.y) < LEJOS) return 'Está cerca: ve por tu pie.';
   if (!v.zonas[zona(l.x, l.y, c.ySup)]) return SIN_GUIA;
-  if (v.espera > 0) return `Acabas de viajar: espera ${v.espera > 90 ? `${Math.ceil(v.espera / 60)} min` : `${Math.ceil(v.espera)} s`}.`;
+  if (v.espera > 0 && l.clave !== 'casa') /* v0.99.501 (H072): a casa se vuelve siempre */ return `Acabas de viajar: espera ${v.espera > 90 ? `${Math.ceil(v.espera / 60)} min` : `${Math.ceil(v.espera)} s`}.`;
   if (c.oro < precio) return `El guía pide ${precio} de oro.`;
   return null;
 }

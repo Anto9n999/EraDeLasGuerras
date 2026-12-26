@@ -8,7 +8,7 @@ describe('v0.99.499: viajar con guía', () => {
     expect(VJ.motivoNo(v, L, 250, { ...c, oro: 200 })).toMatch(/250 de oro/); expect(VJ.motivoNo(v, { ...L, x: 8400, y: 8247 }, 5, c)).toMatch(/cerca/);
   });
   it('hay que descansar entre viajes, y a tierras nuevas (norte, cuevas, Poniente) se llega la primera vez por su pie', () => {
-    const v = VJ.nuevo(); v.espera = 170; expect(VJ.motivoNo(v, L, 0, c)).toMatch(/espera 3 min/); v.espera = 0;
+    const v = VJ.nuevo(); v.espera = 170; expect(VJ.motivoNo(v, L, 0, c)).toMatch(/espera 3 min/); expect(VJ.motivoNo(v, { ...L, clave: 'casa' }, 0, c)).toBeNull(); /* H072: a casa se vuelve siempre */ v.espera = 0;
     for (const [x, y, z] of [[9000, -900, 'norte'], [800, 45696, 'cuevas'], [-900, 9000, 'poniente']] as const) {
       expect(VJ.zona(x, y, 40000)).toBe(z); expect(VJ.motivoNo(v, { ...L, x, y }, 0, c)).toMatch(/primera vez/); v.zonas[z] = 1; expect(VJ.motivoNo(v, { ...L, x, y }, 0, c)).toBeNull();
     }

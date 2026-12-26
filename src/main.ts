@@ -15878,9 +15878,11 @@ function destinosViaje(): (VJ.Lugar & { r: number; ed?: 1 })[] {
 }
 const precioViaje = (l: VJ.Lugar & { ed?: 1 }) => VJ.coste(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y), !!l.ed || VJ.conocido(estado.viajes, l.clave), l.clave === 'casa');
 const motivoNoViajar = (l: VJ.Lugar, precio: number) => { const r = estado.rey, m = estado.mil; return VJ.motivoNo(estado.viajes, l, precio, { x: r.x, y: r.y, ySup: M.Y_SUP, oro: estado.eco.rec.oro, muerto: m.rey.muerto > 0, navegando: !!m.navegando, pelea: enPeligro() || m.unidades.some((u) => u.vida > 0 && !u.dormido && C.hostiles('rey', u) && Math.hypot(u.x - r.x, u.y - r.y) < 25), atacan: hordaActiva || !!estado.final.asedio, anunciada: TRG.anunciada(m.horda) || (l.clave !== 'casa' && HIS.asaltoEnCamino(estado.emerg.his)), dentro: enCueva || MZV.dentro() || !!infil }); };
+/** v0.99.501 (H072): ese reino te recibe a flechazos: se dice antes de ir y al llegar */
+const viajeHostil = (clave: string) => { const i = clave.startsWith('h:') ? clave.slice(2) : ''; return !!i && (esReinoH(i) || IM.actitud(IM.imperio(i), estado.imperios[i]) === 'hostil'); };
 function botonViaje(l: VJ.Lugar & { r: number; ed?: 1 }, nombre = false) {
   const p = precioViaje(l), no = motivoNoViajar(l, p), d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y)); if (d < VJ.LEJOS) return '';
-  return `<button class="mini ${no ? '' : 'primario'}" data-viaje="${esc(l.clave)}" data-test="viaje" ${no ? `disabled title="${esc(no)}"` : ''}>${nombre ? esc(l.nombre) : 'Viajar con guía'} ${no === VJ.SIN_GUIA ? '<small>(la primera vez, por tu pie)</small>' : p ? costeHtml({ oro: p }) : '(gratis)'}</button>`;
+  return `<button class="mini ${no ? '' : 'primario'}" data-viaje="${esc(l.clave)}" data-test="viaje" ${no ? `disabled title="${esc(no)}"` : ''}>${nombre ? esc(l.nombre) : 'Viajar con guía'} ${no === VJ.SIN_GUIA ? '<small>(la primera vez, por tu pie)</small>' : p ? costeHtml({ oro: p }) : '(gratis)'}${!no && viajeHostil(l.clave) ? ' <small>(a las puertas: son hostiles)</small>' : ''}</button>`;
 }
 /** en la tarjeta del capítulo o de la aventura */
 const viajeA = (pre: string) => { const l = destinosViaje().find((q) => q.clave.startsWith(pre)); return l ? botonViaje(l) : ''; };
@@ -15906,7 +15908,7 @@ function viajarConGuia(clave: string) {
   estado.eco.rec.oro -= p; const r = estado.rey, van = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 14);
   van.forEach((u, i) => { for (let k = 0; k < 40; k++) { const j = i + k, x = fin.x + ((j % 6) - 2.5) * 0.9, y = fin.y + 1.5 + Math.floor(j / 6) * 0.9; if (k === 39) { u.x = fin.x; u.y = fin.y; } else if (transitable(x, y) && !MAR.navegable(M.tipoEn(x, y))) { u.x = x; u.y = y; break; } } });
   r.x = fin.x; r.y = fin.y; estado.viajes.espera = VJ.DESCANSO; if (clave !== 'casa' && !l.ed) VJ.anotar(estado.viajes, { clave, nombre: l.nombre, x: l.x, y: l.y }); irAlRey(); $('dlg-imperios').hidden = $('dlg-diario').hidden = true; firmaImperios = ''; firmaDiario = ''; A.sonar('objetivo', 0.5);
-  avisar(`${clave === 'casa' ? 'De vuelta en casa' : `El guía os deja cerca: ${l.nombre}`}${van.length ? `, con ${van.length} de tropa` : ''}.`, 'bien'); guardar();
+  avisar(`${clave === 'casa' ? 'De vuelta en casa' : `El guía os deja cerca: ${l.nombre}`}${van.length ? `, con ${van.length} de tropa` : ''}.${viajeHostil(clave) ? ' Son hostiles: si te acercas a la muralla, sus torres disparan.' : ''}`, 'bien'); guardar();
 }
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-viaje]'); if (b) viajarConGuia(b.dataset.viaje!); });
 let viajesT = 0;
