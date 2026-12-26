@@ -28,12 +28,11 @@ export function claveCorte(origen: string, nombre: string): string {
 export const elRey = (a: DatosRetrato): Persona[] => (hayFigura('rey') ? [{ id: 'rey', clave: 'rey', pelo: a.pelo ?? '#5a3a22', ropa: a.ropa ?? '#b8322e', reina: true, cara: a }] : []);
 /** Dónde cae el cuadro del retrato (128) sobre la figura del Rey: son el mismo dibujo. */
 const CARA = { x: 64, y: 15 };
-/** Le pone su cabeza y le tiñe las manos. `false` si la hoja del retrato aún no ha llegado. */
-function ponerCara(c: C2, w: number, a: DatosRetrato): boolean {
-  const k = cabezaRey(a); if (!k) return false;
+/** Le tiñe las manos con su piel. ANTES que la ropa: mientras la túnica sigue en verde puro no se confunde con piel (con una túnica roja salían dos cuadros oscuros). */
+function ponerManos(c: C2, w: number, a: DatosRetrato) {
   const n = parseInt((a.piel ?? '#f0c8a0').slice(1, 7), 16), P = [(n >> 16) & 255, (n >> 8) & 255, n & 255], y0 = 246, im = c.getImageData(0, y0, w, 46), d = im.data;
   for (let i = 0; i < d.length; i += 4) { const x = (i / 4) % w, r = d[i], g = d[i + 1], b = d[i + 2]; if (!d[i + 3] || (x > 82 && x < 172) || r < 90 || r < g || g < b || r - b < 40) continue; const q = (r * 0.3 + g * 0.6 + b * 0.1) / 210; for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, P[j] * Math.pow(q, [0.72, 1.05, 1.15][j])); }
-  c.putImageData(im, 0, y0); c.clearRect(0, 0, w, 78); c.drawImage(k, CARA.x, CARA.y); return true;
+  c.putImageData(im, 0, y0);
 }
 export const etapa = (h: Hijo): 'bebe' | 'nino' | 'mayor' => (!esBebe(h) ? 'mayor' : h.bebe! > (BEBE_S * 2) / 3 ? 'bebe' : 'nino');
 export function claveHijo(h: Hijo): string {
@@ -66,8 +65,9 @@ function cuerpo(p: Persona): HTMLCanvasElement | null {
   const k = p.clave + '|' + (p.pelo ?? '') + (p.ropa ?? '') + (p.luto ? '|l' : '') + (p.cara ? claveRey() : ''), y = hechas.get(k); if (y) return y;
   const f = figura(p.clave); if (!f) return null; const z = document.createElement('canvas'); z.width = figTam.w; z.height = figTam.h; const c = z.getContext('2d', { willReadFrequently: true })!;
   c.drawImage(f.hoja, f.x, f.y, figTam.w, figTam.h, 0, 0, figTam.w, figTam.h);
+  const cara = p.cara ? cabezaRey(p.cara) : null; if (cara) ponerManos(c, z.width, p.cara!); // null: la hoja del retrato aún no ha llegado
   if (p.pelo || p.ropa || p.luto) { const im = c.getImageData(0, 0, z.width, z.height), d = im.data; if (p.pelo) tenir(p.clave === 'hijo:bebe' ? d : d.subarray(0, z.width * CINTURA * 4), p.pelo); if (p.ropa) tenirRopa(d, p.ropa); if (p.luto) for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; for (let j = 0; j < 3; j++) d[i + j] = (l * 0.62 + d[i + j] * 0.38) * (j === 2 ? 0.88 : 0.78); } c.putImageData(im, 0, 0); }
-  if (p.cara) ponerCara(c, z.width, p.cara);
+  if (cara) { c.clearRect(0, 0, z.width, 78); c.drawImage(cara, CARA.x, CARA.y); }
   hechas.set(k, z); return z;
 }
 /** Cuántas figuras caben a la vez sin taparse las caras; si hay más, se enseñan por grupos. */
