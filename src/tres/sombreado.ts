@@ -234,7 +234,7 @@ void main(){ vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1); vec3 A=aP+pos; vec4 c=vi
 export const F_FIG = COMUN + `uniform sampler2D figu,pr; uniform float cueva,esc; uniform vec2 des; in vec2 uv; flat in vec3 tinte; flat in float nb,prof,tras; in float ky; out vec4 o; vec4 l(vec2 p){ return texelFetch(figu,ivec2(p),0); }
 void main(){ bool tapa=prof-(12.+(ky>0.?ky*V.z/max(U.z,.25):-ky*U.z/max(V.z,.25)))/FON*.5>texelFetch(pr,ivec2((gl_FragCoord.xy+des)/esc),0).r; if(tapa&&tras<.5) discard; vec4 c; float w=abs(dFdx(uv.x));
  if(w<1.){ vec2 u=uv-.5,b=floor(u),f=clamp((u-b-.5)/w+.5,0.,1.); c=mix(mix(l(b),l(b+vec2(1.,0.)),f.x),mix(l(b+vec2(0.,1.)),l(b+1.),f.x),f.y); } else { c=vec4(0.); for(int i=0;i<4;i++) c+=l(floor(uv+w*.27*vec2(float((i&1)*2-1),float((i>>1)*2-1))))*.25; }
- if(c.a<.08) discard; if(tapa){ o=vec4(mix(c.rgb,vec3(.55,.8,1.)*c.a,.55),c.a)*.5; return; } o=vec4(mix(min(c.rgb*tinte,vec3(c.a)),(cueva>.5?vec3(.02,.02,.05):tinte*vec3(.86,.85,.79))*c.a,cueva>.5?min(1.,nb*1.16):nb),c.a); }`;
+ if(c.a<.08) discard; if(tapa){ float g=max(1.,w),b=min(min(l(uv+vec2(g,0.)).a,l(uv-vec2(g,0.)).a),min(l(uv+vec2(0.,g)).a,l(uv-vec2(0.,g)).a)); o=b<.5?vec4(1.,.86,.42,1.)*.9:vec4(mix(c.rgb,vec3(.55,.8,1.)*c.a,.25),c.a)*.7; return; } /* el Rey, tapado: contorno dorado, para no perderlo de vista */ o=vec4(mix(min(c.rgb*tinte,vec3(c.a)),(cueva>.5?vec3(.02,.02,.05):tinte*vec3(.86,.85,.79))*c.a,cueva>.5?min(1.,nb*1.16):nb),c.a); }`;
 export const V_TODO = `#version 300 es
 void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }`;
 // contornos y paletas: las mismas reglas que la versión dibujada
