@@ -15961,8 +15961,8 @@ function tickTregua(dt: number) {
   const t = (k.tregua ??= TRG.nueva()), fl = k.activa ? lugarFlecha() : null, antes = treguaAhora, dc = (q: { x: number; y: number }) => Math.hypot(q.x - ci.x, q.y - ci.y), desde = ci.radio + TRG.SALE;
   const hisLejos = HIS.capituloLejos(k, !!fl && dc(fl) > desde); capLejosAhora = hisLejos || SG.capituloLejos(estado.sagas, dc, desde); // H041: las aventuras también
   const gt = HIS.guardiaT(k), guardia = guardiaAntes >= 0 && gt > guardiaAntes; guardiaAntes = gt; // H053
-  treguaAhora = TRG.tick(t, { guardia, hechos: { ...HIS.capsHechos(k), ...SG.capsHechos(estado.sagas) }, capituloLejos: capLejosAhora, asaltoEspera: hisLejos && HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: Math.hypot(r.x - ci.x, r.y - ci.y), radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
-  if (treguaAhora.aviso) avisar(treguaAhora.aviso, TRG.queda(t) <= TRG.AVISO_FIN ? 'mal' : 'bien');
+  treguaAhora = TRG.tick(t, { guardia, hechos: { ...HIS.capsHechos(k), ...SG.capsHechos(estado.sagas) }, capituloLejos: capLejosAhora, asaltoEspera: hisLejos && HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: dc(aLaPuerta(r)) /* H087: en una mazmorra, donde está su puerta */, radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
+  if (treguaAhora.aviso) avisar(treguaAhora.aviso, treguaAhora.mal || TRG.queda(t) <= TRG.AVISO_FIN ? 'mal' : 'bien');
   else if (treguaAhora.quieto && !antes.quieto) avisar('El Rey lleva un rato quieto: la tregua se para hasta que se mueva.', 'mal');
 }
 // ---------------- v0.99.499: viajar con guía (viajes.ts) ----------------
@@ -16035,7 +16035,7 @@ function tickViajes(dt: number) {
   for (const l of destinosViaje()) if (l.clave !== 'casa' && !l.ed && Math.hypot(l.x - r.x, l.y - r.y) < l.r + VJ.CERCA) VJ.anotar(v, { clave: l.clave, nombre: l.nombre, x: l.x, y: l.y });
 }
 const textoTregua = () => HIS.reloj(TRG.queda(estado.emerg.his.tregua ?? TRG.nueva()));
-const reyLejosCasa = () => { const c = estado.ciudad; return !!c && Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) > c.radio + TRG.SALE; }; // H073
+const reyLejosCasa = () => { const c = estado.ciudad; const p = aLaPuerta(estado.rey); return !!c && Math.hypot(p.x - c.x, p.y - c.y) > c.radio + TRG.SALE; }; // H073
 function ctxHistoria(): HIS.Ctx {
   const eco = estado.eco;
   return {

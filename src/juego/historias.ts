@@ -235,7 +235,7 @@ export function empezar(s: Historias, id: IdHist, c: Ctx): string | null {
 /** v0.99.501 (H073): lo que hay que saber ANTES de empezar o retomar una historia cuyo capítulo es un asalto a tu ciudad ('' si no lo es) */
 export function avisoAsalto(s: Historias, id: IdHist, lejosCasa: boolean): string {
   const p = s.prog[id], cap = p?.fin ? undefined : HISTORIAS[id].caps[p?.cap ?? 0]; if (cap?.obj.t !== 'asalto') return '';
-  return `Al empezarla atacan tu ciudad: tendrás ${reloj(AVISO_ASALTO)}${lejosCasa ? ' desde que vuelvas a casa (hay tregua mientras viajas, y el guía te lleva gratis)' : ''}.`;
+  return `Al empezarla atacan tu ciudad: tendrás ${reloj(AVISO_ASALTO)}${lejosCasa ? ' desde que vuelvas cerca de casa (hay tregua mientras viajas, y el guía te lleva gratis)' : ''}.`;
 }
 export const capituloDe = (s: Historias, id: IdHist) => { const p = s.prog[id]; return p && !p.fin ? HISTORIAS[id].caps[p.cap] : null; };
 
@@ -327,7 +327,7 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
         : { texto: `${o.icono} ${o.nombre}: cuesta ${textoRec(o.coste)} · éxito ${pr} %${mejora.length ? ` (sube con: ${mejora.join(', ')})` : ''}${aunNo(o, c)}`, frac: 0 }; }
     case 'asalto': { const lanz = p.lanzado === marcaAsalto(p);
       return lanz ? { texto: `🔥 ${o.nombre}: ¡defiende tu ciudad! Que no lleguen a saquearla${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}`, frac: f(p.ola, o.oleadas) }
-        : p.espera ? { texto: `🔥 ${o.nombre}: hay tregua. Atacarán tu ciudad ${reloj(AVISO_ASALTO - p.t)} después de que vuelvas o de que se acabe`, frac: f(p.ola, o.oleadas) }
+        : p.espera ? { texto: `🔥 ${o.nombre}: hay tregua. Atacarán tu ciudad ${reloj(AVISO_ASALTO - p.t)} después de que vuelvas cerca de casa o de que se acabe`, frac: f(p.ola, o.oleadas) }
         : { texto: `🔥 ${o.nombre}: llegan a tu ciudad en ${reloj(Math.max(0, AVISO_ASALTO - p.t))}${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}: prepara murallas, torres y tropas`, frac: f(p.ola, o.oleadas) }; }
   }
 }
@@ -349,7 +349,7 @@ function avanzar(s: Historias, id: IdHist, c: Ctx, r: Paso) {
   for (const [k, v] of Object.entries(cap.premio ?? {})) r.premio[k as Recurso] = (r.premio[k as Recurso] ?? 0) + (v ?? 0);
   p.cap++; p.t = 0; p.ola = 0; p.op = undefined; p.lanzado = undefined; p.desdeLejos = undefined; p.base = { hordas: c.hordas, abatidos: c.abatidos };
   if (p.cap >= h.caps.length) terminar(s, id, finalDe(p), r);
-  else r.avisos.push({ texto: `📖 ${h.titulo} · capítulo ${p.cap + 1}: «${h.caps[p.cap].titulo}».${h.caps[p.cap].obj.t === 'asalto' ? c.tregua && lejos(cap.obj) ? ` ⚠ Van a por tu ciudad: atacarán ${reloj(AVISO_ASALTO)} después de que vuelvas o de que se acabe la tregua.` : ` ⚠ Atacarán tu ciudad en ${reloj(AVISO_ASALTO)}. ${SOLA}` : lejos(h.caps[p.cap].obj) ? ` ${DEJA_GUARNICION}` : ''}`, tipo: h.caps[p.cap].obj.t === 'asalto' ? 'mal' : 'bien' });
+  else r.avisos.push({ texto: `📖 ${h.titulo} · capítulo ${p.cap + 1}: «${h.caps[p.cap].titulo}».${h.caps[p.cap].obj.t === 'asalto' ? c.tregua && lejos(cap.obj) ? ` ⚠ Van a por tu ciudad: atacarán ${reloj(AVISO_ASALTO)} después de que vuelvas cerca de casa o de que se acabe la tregua.` : ` ⚠ Atacarán tu ciudad en ${reloj(AVISO_ASALTO)}. ${SOLA}` : lejos(h.caps[p.cap].obj) ? ` ${DEJA_GUARNICION}` : ''}`, tipo: h.caps[p.cap].obj.t === 'asalto' ? 'mal' : 'bien' });
 }
 /** Descubre historias (el Rey en su reino) y avanza la activa: relojes de vigilias y guarniciones, y objetivos cumplidos.
  *  Si un reino amistoso se vuelve hostil a mitad de su historia, llega el final trágico. */

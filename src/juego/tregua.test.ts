@@ -3,6 +3,8 @@ import * as T from './tregua';
 import * as H from './historias';
 import * as C from './combate';
 import * as SG from './sagas';
+import * as M from '../mundo/mundo';
+import * as LH from './lugaresHistoria';
 const horda = (x: Partial<T.Horda> = {}): T.Horda => ({ proxima: 600, oleada: 5, ...x });
 let paso = 0;
 /** el Rey lejos, andando, en un capítulo lejano */
@@ -11,8 +13,8 @@ const ctx = (x: Partial<T.Ctx> = {}): T.Ctx => ({ hechos: { laton: 3 }, capitulo
 const correr = (t: T.Tregua, seg: number, x: () => Partial<T.Ctx> = () => ({})) => { let n = 0; const avisos: string[] = []; for (let i = 0; i < seg; i++) { const r = T.tick(t, ctx(x()), 1); if (r.congela) n++; if (r.aviso) avisos.push(r.aviso); } return { n, avisos }; };
 describe('H018: tregua de historia', () => {
   it('solo con capítulo lejano y el Rey lejos, y sin parpadeo en el borde', () => {
-    const t = T.nueva(); expect(T.tick(t, ctx({ capituloLejos: false, dist: 5 }), 1).congela).toBe(false); expect(T.tick(t, ctx({ dist: 75 }), 1).congela).toBe(false);
-    expect(T.tick(t, ctx({ dist: 81 }), 1).congela).toBe(true); expect(T.tick(t, ctx({ dist: 70 }), 1).congela).toBe(true); expect(T.tick(t, ctx({ dist: 64 }), 1).congela).toBe(false); expect(T.tick(t, ctx({ dist: 70 }), 1).congela).toBe(false);
+    const t = T.nueva(); expect(T.tick(t, ctx({ capituloLejos: false, dist: 5 }), 1).congela).toBe(false); expect(T.tick(t, ctx({ dist: 265 }), 1).congela).toBe(false);
+    expect(T.tick(t, ctx({ dist: 271 }), 1).congela).toBe(true); expect(T.tick(t, ctx({ dist: 225 }), 1).congela).toBe(true); expect(T.tick(t, ctx({ dist: 219 }), 1).congela).toBe(false); expect(T.tick(t, ctx({ dist: 260 }), 1).congela).toBe(false);
   });
   it('irse al ver el aviso no sirve: ni anunciada, ni por salir, ni atacando', () => {
     for (const h of [horda({ proxima: 100 }), horda({ prep: {} }), horda({ avisada: 6, proxima: 290 })]) { const t = T.nueva(), r = T.tick(t, ctx({ horda: h }), 1); expect(r.congela).toBe(false); expect(t.g).toBe(0); }
@@ -53,6 +55,19 @@ describe('H018: tregua de historia', () => {
     SG.empezar(e, 'hielo'); e.seguida = 'hielo'; expect(correr(t, 5, () => ({ hechos: hechos(), capituloLejos: lejos() })).n).toBe(0); e.seguida = 'topo';
     SG.avanzar(e, 'topo', 0); expect(correr(t, 5, () => ({ hechos: hechos(), capituloLejos: lejos() })).n).toBe(5); // capítulo nuevo: se recarga
     const m = SG.nuevo(); SG.empezar(m, 'mar'); if (SG.pasoDe(m, 'mar')!.obj.t === 'confesiones') expect(SG.capituloLejos(m, dist, 80)).toBe(false); // en tu calabozo
+  });
+  it('H087: picar en la cueva de al lado (73-110 casillas) ni para la horda ni gasta la tregua', () => {
+    const t = T.nueva(); expect(correr(t, 720, () => ({ dist: 152 })).n).toBe(0); expect(t.g).toBe(0); expect(correr(t, 60).n).toBe(60);
+  });
+  it('H087: al volver se dice cuánto le queda a la horda, una vez, y siempre son más de 2 min', () => {
+    const t = T.nueva(), h = horda({ proxima: 125 }); expect(T.tick(t, ctx({ horda: h }), 1).congela).toBe(true); const r = T.tick(t, ctx({ horda: h, dist: 215 }), 1);
+    expect(r.congela).toBe(false); expect(r.mal).toBe(true); expect(r.aviso).toContain('llega en 2 min'); expect(T.tick(t, ctx({ horda: h, dist: 210 }), 1).aviso).toBeUndefined(); expect(T.MINIMO).toBeGreaterThanOrEqual(120);
+    expect(T.VUELVE / (2.9 * 1.5)).toBeLessThan(60); // corriendo por campo llano, en casa en menos de un minuto
+    const s = T.nueva(); T.tick(s, ctx({ capituloLejos: false }), 1); expect(T.tick(s, ctx({ capituloLejos: false, dist: 5 }), 1).aviso).toBeUndefined(); // sin historia no hay nada que decir
+  });
+  it('H087: todas las ciudades donde se juegan las historias están mucho más lejos que eso de donde empieza la partida', () => {
+    const [x, y] = M.inicio();
+    for (const id of H.IDS) for (const d of ['capital', 'aldea'] as const) { const p = LH.ciudadDe(H.HISTORIAS[id].imperio, d); expect(Math.hypot(p.x - x, p.y - y), `${id} ${d}`).toBeGreaterThan(T.SALE * 4); }
   });
   it('partidas viejas: sin tregua gastada', () => { expect(T.normalizar(undefined)).toEqual(T.nueva()); expect(H.normalizarHistorias({}).tregua).toEqual(T.nueva()); });
   it('la horda parada cuenta el tiempo: ni más floja ni saltándose una grande', () => {

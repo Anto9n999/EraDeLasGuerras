@@ -63,4 +63,5 @@ describe('v0.99.499 (H054): los avisos que explican una regla no se cortan', () 
     expect(sale(t)).toBe(t); expect(sale(`Engranajes y Cenizas · capítulo 5: «El juicio». ${DEJA_GUARNICION}`)).toContain('Deja tropa y torres en casa'); expect(CA.duracion(a(t))).toBeGreaterThan(9);
     const l = 'Una frase cualquiera que se alarga. '.repeat(8); expect(sale(l).length).toBeLessThan(134); expect(CA.duracion(a(l))).toBeLessThanOrEqual(9);
   });
+  it('H087: volver cerca de casa con la horda encima sale enseguida y entero', () => { const a = CA.clasificar('El Rey ya está cerca de casa y la tregua se para: la próxima horda llega en 2 min. Y el ataque de la historia, en unos 2 min.', 'mal', 0); expect(a.clase).toBe('urgente'); expect(CA.cabe(a)).toBeGreaterThan(a.texto.length); });
 });
