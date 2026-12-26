@@ -9,7 +9,7 @@ export interface DefRitmo { id: IdRitmo; nombre: string; min: number; pob: numbe
 export const RITMO: DefRitmo[] = [
   // v0.99.425: repartidos para que en cada rato lleguen uno o dos, y siempre después de los edificios que los previenen (`antes`)
   // v0.99.413: lo que antes pasaba desde el primer minuto (ferias, bandidos, augurios, forasteros, el Rey Rival) también espera su momento
-  { id: 'hordas', nombre: 'Hordas de saurios', min: 29, pob: 14, antes: ['cuartel'], aviso: 'Los saurios de la horda rondan tus tierras: levanta empalizada y entrena lanceros.', llega: 'Desde ahora vendrán a saquearte cada pocos minutos.' },
+  { id: 'hordas', nombre: 'Hordas de saurios', min: 29, pob: 14, antes: ['cuartel'], aviso: 'Los saurios de la horda rondan tus tierras: levanta empalizada y entrena lanceros.', llega: 'Desde ahora vendrán a saquearte cada cierto tiempo: el reloj de arriba dice cuánto falta.' },
   { id: 'asaltadores', nombre: 'Bandidos', min: 39, pob: 15, aviso: 'Se habla de bandidos en los caminos: no te alejes de la ciudad sin un arma y algo de escolta.', llega: 'ya asaltan a quien anda lejos de su ciudad.' },
   { id: 'ferias', nombre: 'Ferias y sucesos del mapa', min: 61, pob: 7, aviso: '', llega: 'ya pasan por los caminos. Salen marcados en el mapa.' },
   { id: 'noches', nombre: 'Monstruos de la noche', min: 67, pob: 32, antes: ['farola', 'torre'], aviso: 'De noche se oyen cosas raras fuera de la muralla: pronto llegarán los monstruos nocturnos y los impostores. Un cuerpo de guardia ayuda.', llega: 'desde hoy salen al oscurecer. Pon farolas y un cuerpo de guardia.' },

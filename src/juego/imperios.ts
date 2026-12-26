@@ -238,6 +238,8 @@ export interface PlanOleada { pospone?: number; mult: number; origen: { x: numbe
 const apaciguado = (r: RelImperio, ahora: number) => r.pacto !== 'ninguno' || r.treguaHasta > ahora;
 /** v0.99.494: ¿sigue pudiendo atacar quien ya había mandado la horda? (con paz, tregua o su capital en tu mano, no) */
 export const sigueHostil = (e: EstadoImperios, id: string, ahora: number, influencia: Influencia = {}) => !!e[id] && !apaciguado(e[id], ahora) && !sometido(influencia, id);
+/** v0.99.495 (H007): todo avisa de saurios: las primeras hordas lo son siempre (si no estás en paz con ellos) */
+export const HORDAS_SAURIAS = 3;
 /** Decide qué imperio envía la siguiente oleada (o la pospone si todos los hostiles están apaciguados). */
 export function planOleada(e: EstadoImperios, ciudad: { x: number; y: number }, ahora: number, oleada: number, azar = Math.random(), influencia: Influencia = {}): PlanOleada {
   const hostiles = IMPERIOS.filter((d) => {
@@ -248,7 +250,7 @@ export function planOleada(e: EstadoImperios, ciudad: { x: number; y: number }, 
   // el responsable manda casi siempre; los otros hostiles se suman de vez en cuando
   const resp = hostiles.find((d) => d.oleadas);
   const otros = hostiles.filter((d) => !d.oleadas);
-  const d = resp && (!otros.length || azar < 0.75) ? resp : otros[Math.floor(azar * 997) % otros.length] ?? resp!;
+  const d = resp && (!otros.length || oleada <= HORDAS_SAURIAS || azar < 0.75) ? resp : otros[Math.floor(azar * 997) % otros.length] ?? resp!;
   const r = e[d.id];
   r.enviadas++;
   r.poder = Math.min(140, r.poder + 1);

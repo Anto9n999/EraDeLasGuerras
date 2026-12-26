@@ -159,4 +159,9 @@ describe('diplomacia en persona (v0.84)', () => {
     expect(I.reinoAtaca('Clanes de la Ceniza')).toBe('Los Clanes de la Ceniza atacan'); expect(I.reinoAtaca('Ciudades de Jade')).toBe('Las Ciudades de Jade atacan');
     expect(I.reinoAtaca('Orden del Escudo')).toBe('La Orden del Escudo ataca'); expect(I.reinoAtaca('Pacto de la Tormenta')).toBe('El Pacto de la Tormenta ataca');
   });
+  it('H007: las tres primeras hordas son siempre de saurios; después, a veces manda otro', () => {
+    for (let o = 1; o <= I.HORDAS_SAURIAS; o++) for (const a of [0, 0.5, 0.8, 0.95, 0.99]) expect(I.planOleada(I.nuevosImperios(), { x: 8000, y: 8000 }, 0, o, a).imperio).toBe('draconis');
+    expect([0.8, 0.9, 0.95, 0.99].some((a) => I.planOleada(I.nuevosImperios(), { x: 8000, y: 8000 }, 0, I.HORDAS_SAURIAS + 1, a).imperio !== 'draconis')).toBe(true);
+    const f = I.nuevosImperios(); f.draconis.pacto = 'paz'; expect(I.planOleada(f, { x: 8000, y: 8000 }, 0, 1, 0.1).imperio).not.toBe('draconis');
+  });
 });
