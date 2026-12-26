@@ -42,6 +42,8 @@ export function normalizar(x: Partial<Estado> | undefined | null): Estado {
 
 const FEM = new Set<TipoEd>(['fuente', 'torre']);
 /** «una granja», «un almacén», «unos baños de vapor» */
+/** v0.99.495 (H015): si ya hay uno, el vecino pide «otra cantera», no «una cantera» */
+export const otro = (t: TipoEd, e: Pick<Economia, 'edificios'>): string => { const s = conArticulo(t); return e.edificios.some((b) => b.tipo === t) ? s.replace(/^un(a|os)? /, (_, f) => `otr${f ?? 'o'} `) : s; };
 export function conArticulo(t: TipoEd): string {
   const nom = E.DEF[t].nombre, pal = nom.split(' ')[0];
   const art = /s$/.test(pal) ? 'unos' : FEM.has(t) || /a$/.test(pal) ? 'una' : 'un';
@@ -66,7 +68,7 @@ export const contar = (e: Economia, tipos: TipoEd[]) => e.edificios.filter((b) =
 type Frase = (ed: string) => string;
 const FRASES: Record<Diagnostico['id'], Frase[]> = {
   comida: [(ed) => `Majestad, en mi barrio pasamos hambre. ¿Podríais construir ${ed}?`, (ed) => `Los graneros se vacían, Majestad. El pueblo pide ${ed}.`],
-  vivienda: [(ed) => `Mis primos quieren venir a vivir aquí, Majestad, pero no caben. Hace falta ${ed} más.`, (ed) => `Hay familias durmiendo al raso fuera de la muralla. Pedimos ${ed} nueva.`],
+  vivienda: [(ed) => `Mis primos quieren venir a vivir aquí, Majestad, pero no caben. Hace falta ${ed}.`, (ed) => `Hay familias durmiendo al raso fuera de la muralla. Pedimos ${ed}.`],
   trabajo: [(ed) => `Hay vecinos parados, Majestad. Con ${ed} tendrían trabajo.`, (ed) => `Estamos mano sobre mano, Majestad. El gremio pide ${ed} para trabajar.`],
   felicidad: [(ed) => `La gente está triste, Majestad. Un poco de alegría: ¡${ed}!`, (ed) => `Aquí no hay nada que hacer después del trabajo. ¿Y si hubiera ${ed}?`],
   lena: [(ed) => `¡Nos congelamos, Majestad! Pedimos ${ed} para tener leña.`, (ed) => `Este invierno es crudo. Sin ${ed} no habrá leña para todos.`],
@@ -86,7 +88,7 @@ export function crear(est: Estado, ds: Diagnostico[], e: Economia, posible: (t: 
   const d = candidatos.find((x) => x.id !== est.ultima) ?? candidatos[0];
   if (!d) return null;
   const tipos = [...new Set(d.sugiere.filter(posible))];
-  const fr = d.id === 'trabajo' && tipos[0] === 'casa' ? FALTAN_MANOS : FRASES[d.id], txt = fr[Math.floor(r * fr.length) % fr.length](conArticulo(tipos[0]));
+  const fr = d.id === 'trabajo' && tipos[0] === 'casa' ? FALTAN_MANOS : FRASES[d.id], txt = fr[Math.floor(r * fr.length) % fr.length](otro(tipos[0], e));
   const urgente = d.nivel === 'mal';
   return { diag: d.id, tipos, base: contar(e, tipos), quien, icono: ICONO[d.id], texto: txt, t: PLAZO, plazo: PLAZO,
     oro: Math.round((urgente ? 60 : 40) * Math.max(1, tier)), xp: urgente ? 30 : 20 };

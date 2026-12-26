@@ -55,4 +55,8 @@ describe('v0.99.438 nombres con su artículo', () => {
     expect(PT.conEl('banos')).toMatch(/^los baños/); expect(PT.conA('almacen')).toBe('al almacén'); expect(PT.conDe('cuartel')).toBe('del cuartel'); expect(PT.conA('casa')).toBe('a la casa');
     expect('reducid' + PT.terminacion('plaza')).toBe('reducida'); expect('reducid' + PT.terminacion('cuartel')).toBe('reducido');
   });
+  it('H015: si ya hay uno, pide otro', () => {
+    const e = (t: string[]) => ({ edificios: t.map((tipo) => ({ tipo })) }) as never;
+    expect(P.otro('cantera', e([]))).toBe('una cantera'); expect(P.otro('cantera', e(['cantera']))).toBe('otra cantera'); expect(P.otro('mercado', e(['mercado']))).toMatch(/^otro /); expect(P.otro('banos', e(['banos']))).toMatch(/^otros /);
+  });
 });
