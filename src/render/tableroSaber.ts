@@ -1,5 +1,6 @@
 // v0.99.281: el tablero del ÁRBOL DEL SABER (como el de Albion): la Corona en el centro y las ramas saliendo en todas
 // direcciones. Se arrastra para moverse, se acerca con la rueda o pellizcando, y al tocar un punto se ve qué da y cuánto cuesta.
+import { SABERES, type IdSaber } from '../juego/islas';
 import { barra } from '../interfaz/piezas';
 import * as SAB from '../juego/arbolSaber';
 import { ERAS, type Saber } from '../juego/economia';
@@ -192,10 +193,11 @@ export function abrirTablero(o: OpcTablero): () => void {
     if (!n) { ficha.hidden = true; return; }
     const sec = n.sector ? SAB.SECTOR[n.sector] : null;
     const rec = n.recursos ? Object.entries(n.recursos).filter(([, v]) => v).map(([k, v]) => `${v} de ${k}`).join(', ') : '';
+    const sabs = sab ? '' : Object.entries(n.saberes ?? {}).map(([k, v]) => { const d = SABERES[k as IdSaber]; return `<span class="${ctx.tieneSaberes?.({ [k]: v }) ? 'si' : 'no'}">${v} de ${d.nombre.toLowerCase()} (${d.de})</span>`; }).join(''); // E054: cuánto saber pide y de dónde sale
     const req = n.req.filter((r) => SAB.NODO_S[r]).map((r) => `<span class="${SAB.sabido(s, r) ? 'ok' : 'no'}">${SAB.NODO_S[r].nombre}</span>`).join(', ');
     ficha.innerHTML = `<div class="ts-fc">${dib(n.id)}<div><h3 style="--sec:${sec?.color ?? '#e6b84e'}">${n.nombre}</h3><p class="sub">${sec ? sec.nombre : 'Centro'} · ${({ raiz: 'centro', sector: 'sector', grupo: 'rama', ed: 'edificio', pieza: 'pieza del Rey', tropa: 'tropa', ax: 'arsenal del ejército', tec: 'tecnología', hab: 'habilidad del Rey', arb: 'mejora del reino' } as Record<string, string>)[n.tipo]}${n.era > 1 ? ` · era ${n.era}` : ''}</p></div></div>
       ${efectos(n.desc)}
-      ${n.tipo === 'ed' ? `<p>Los edificios no se compran: llegan con la población.${rec ? ` Al aprender pide ${rec}.` : ''}</p>` : n.coste ? `<div class="causas"><span class="${(s.pd ?? 0) >= n.coste ? 'si' : 'no'}">${pts(n.coste)} (tienes ${s.pd ?? 0})</span>${rec ? `<span class="gris">${rec}</span>` : ''}</div>` : ''}
+      ${n.tipo === 'ed' ? `<p>Los edificios no se compran: llegan con la población.${rec ? ` Al aprender pide ${rec}.` : ''}</p>` : n.coste ? `<div class="causas"><span class="${(s.pd ?? 0) >= n.coste ? 'si' : 'no'}">${pts(n.coste)} (tienes ${s.pd ?? 0})</span>${rec ? `<span class="gris">${rec}</span>` : ''}${sabs}</div>` : ''}
       ${req ? `<p class="sub">También pide: ${req}</p>` : ''}
       ${sab ? `<p class="ok"><b>${SAB.esReal(n) ? 'Ya lo sabes.' : 'Abierta.'}</b></p>` : n.tipo === 'ed' || !SAB.esReal(n) ? `<p class="no">${no}</p>` : `<button class="primario ts-aprender" data-test="saber-aprender" ${no ? 'disabled' : ''}>Aprender</button>${no ? `<p class="no">${no}</p>` : ''}`}`;
     ficha.hidden = false; pintaDib(ficha);

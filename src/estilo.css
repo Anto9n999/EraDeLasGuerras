@@ -2299,7 +2299,7 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 .tab-saber .ts-ficha .sub { color: var(--tenue); font-size: 12px; }
 .tab-saber .ts-ficha p { margin: 6px 0; }
 .tab-saber .ts-ficha .ok { color: var(--bien); } .tab-saber .ts-ficha .no { color: var(--mal); }
-.tab-saber .ts-ficha span.ok, .tab-saber .ts-ficha span.no { font-weight: 600; }
+.tab-saber .ts-ficha span.ok, .tab-saber .ts-ficha span.no { font-weight: 600; } .tab-saber .ts-ficha .causas > span.no { color: #fff3d2; }
 .tab-saber .ts-fama { left: 50%; bottom: 0; transform: translateX(-50%); max-width: calc(100% - 16px); padding: 7px 14px; gap: 6px 14px; color: var(--tinta);
   background: var(--papel); border: 1px solid #cdbf9f; border-bottom: none; border-radius: 4px 4px 0 0; box-shadow: var(--tostado), 0 -6px 20px #0008; }
 .tab-saber .ts-fama b { color: #8a2f20; }
