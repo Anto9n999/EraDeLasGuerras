@@ -263,9 +263,9 @@ const LISTA_HITOS: [number, string, string, number?][][] = [
   [
     [44, 'Pueblo', 'mina fuente'], [51, 'Pueblo de los sabios', 'biblioteca bomberos herreria'], [56, 'Pueblo devoto', 'oratorio herbolario'], [59, 'Pueblo alegre', 'taberna cuerpo_guardia'],
     [62, 'Pueblo de ganaderos', 'ganaderia molino campo_tiro'], [69, 'Pueblo de artesanos', 'lavadero escuela puesto'], [74, 'Villa', 'comisaria hospital templo'], [80, 'Villa con historia', 'cementerio parque posada'],
-    [86, 'Villa amurallada', 'muralla ballesta dique'], [91, 'Villa de los pescadores', 'almejero mejillonera ahumadero'], [96, 'Villa de los domadores', 'domador refugio'], [99, 'Villa caritativa', 'vertedero hospicio orfanato'],
+    [86, 'Villa amurallada', 'muralla ballesta dique puesto_socorro'], [91, 'Villa de los pescadores', 'almejero mejillonera ahumadero'], [96, 'Villa de los domadores', 'domador refugio'], [99, 'Villa caritativa', 'vertedero hospicio orfanato crematorio'],
     [106, 'Villa próspera', 'fundicion telar bodega'], [111, 'Villa mercante', 'cochera laboratorio ayuntamiento'], [118, 'Burgo', 'embajada puerta_ciudad calabozo'], [125, 'Burgo devoto', 'capilla ermita monasterio'],
-    [132, 'Burgo de las armas', 'sala_armas arsenal incubadora'], [136, 'Ciudad', 'puerto leproseria campanario'], [143, 'Ciudad de las abadías', 'santuario abadia relicario'], [154, 'Ciudad de los ingenios', 'taller academia censo'],
+    [132, 'Burgo de las armas', 'sala_armas arsenal incubadora hospital_militar'], [136, 'Ciudad', 'puerto leproseria campanario'], [143, 'Ciudad de las abadías', 'santuario abadia relicario'], [154, 'Ciudad de los ingenios', 'taller academia censo'],
     [163, 'Ciudad colonial', 'oficina_colonial colonia mina_yac'], [171, 'Ciudad marinera', 'astillero nido_dragones'],
   ],
   [

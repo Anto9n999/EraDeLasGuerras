@@ -13,7 +13,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'gobierno', nombre: 'Gobierno', desc: 'Leyes, trono y relaciones con otros reinos.', eds: ['ayuntamiento', 'trono', 'embajada', 'gremio', 'aduana', 'puerta_ciudad'] },
     { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'lavadero', 'taberna', 'posada', 'teatro', 'banos', 'banos_termales', 'jardin_flotante', 'galeria_comercial', 'hipodromo', 'bodega', 'telar', 'joyeria'] },
     { id: 'fe', nombre: 'Fe, comida y escuela', desc: 'Templos, despensas y escuelas.', eds: ['templo', 'santuario_norte', 'pabellon_princesas', 'despensa', 'escuela'] },
-    { id: 'higiene', nombre: 'Higiene y obras', desc: 'Hospicio, vertedero, dique y cementerio: previenen calamidades.', eds: ['hospicio', 'vertedero', 'dique', 'cementerio', 'monumento', 'censo', 'refugio', 'caldera', 'tuberias'] },
+    { id: 'higiene', nombre: 'Higiene y obras', desc: 'Hospicio, vertedero y dique: previenen calamidades.', eds: ['hospicio', 'vertedero', 'dique', 'monumento', 'censo', 'refugio', 'caldera', 'tuberias'] },
     ...(['culto', 'saber', 'salud', 'guerra', 'misterio'] as const).map((d) => ({ id: 'fe_' + d, nombre: { culto: 'Fe: culto', saber: 'Fe: saber y rito', salud: 'Fe: salud y caridad', guerra: 'Fe: guerra y protección', misterio: 'Fe: misterio y dragones' }[d], desc: 'Edificios religiosos nuevos: cada uno con su efecto y su dibujo en cada era.', eds: FE_IDS.filter((i) => FE[i].dom === d) as TipoEd[] })),
     { id: 'luces', nombre: 'Luces y adornos', desc: 'Farolas y estatuas: calles seguras de noche y vecinos orgullosos.', eds: ['farola', 'estatua'] },
   ] },
@@ -38,8 +38,10 @@ export const APARTADOS: Apartado[] = [
     { id: 'rampas', nombre: 'Rampas', desc: 'Talla una rampa en un acantilado para subir y bajar sin rodear.', eds: [], herramienta: 'rampas' },
     { id: 'colonias', nombre: 'Colonias', desc: 'Ciudades hijas y puestos lejos de tu territorio.', eds: ['oficina_colonial', 'colonia', 'puesto'] },
   ] },
-  { id: 'servicios', nombre: 'Servicios', icono: '🚒', desc: 'Bomberos, guardia y hospital.', subs: [
+  { id: 'servicios', nombre: 'Servicios', icono: '🚒', desc: 'Bomberos, guardia, hospitales y funeraria.', subs: [
     { id: 'emergencias', nombre: 'Emergencias', desc: 'Incendios, crímenes y enfermedades.', eds: ['bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general'] },
+    { id: 'militar', nombre: 'Sanidad militar', desc: 'Curan a tus soldados y salvan a los que caen.', eds: ['puesto_socorro', 'hospital_militar'] },
+    { id: 'funeraria', nombre: 'Funeraria', desc: 'Carros fúnebres que recogen a los fallecidos: cementerios y crematorios.', eds: ['cementerio', 'crematorio'] },
   ] },
   { id: 'ciencia', nombre: 'Ciencia', icono: '📜', desc: 'Investigar tecnologías y entender el mundo.', subs: [
     { id: 'saber', nombre: 'Saber', desc: 'Bibliotecas y universidades: investigan tecnologías.', eds: ['biblioteca', 'universidad'] },

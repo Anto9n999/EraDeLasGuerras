@@ -89,6 +89,16 @@ export function carro(tipo: TipoCarro, dir: number, fr: number, color: string | 
     return conEscala(1, ZF, () => { const l = new Lapiz(CARRO_W, CARRO_H), d: Dets = []; if (dir === 2) LADO[tipo](l, d, fr, color); else recto(l, d, tipo, fr, color, dir === 0); l.px((p) => { for (const f of d) f(p); }); return l.acabar(); });
   });
 }
+/** el carro fúnebre de cada era: el de la cochera, de negro y con el ataúd encima si va cargado */
+export function funebre(era: number, dir: number, fr: number, lleno: boolean): HTMLCanvasElement {
+  fr &= 3; return guarda(`funebre|${era}|${dir}|${fr}|${lleno}`, () => {
+    const s = carro(carroEra(era), dir, fr, null), c = document.createElement('canvas'); c.width = s.width; c.height = s.height; const g = c.getContext('2d')!, z = s.width / CARRO_W; g.drawImage(s, 0, 0);
+    const q = g.getImageData(0, 0, c.width, c.height), d = q.data; for (let i = 0; i < d.length; i += 4) { const v = (d[i] * 0.3 + d[i + 1] * 0.55 + d[i + 2] * 0.15) * 0.5; d[i] = v + 6; d[i + 1] = v; d[i + 2] = v + 14; } g.putImageData(q, 0, 0);
+    const R = (k: string, x: number, y: number, w: number, h: number) => { g.fillStyle = k; g.fillRect(Math.round(x * z), Math.round(y * z), Math.max(1, Math.round(w * z)), Math.max(1, Math.round(h * z))); }, lado = dir >= 2, w = lado ? 9 : 5, x = CARRO_W / 2 - (lado ? (dir === 2 ? 7.5 : 1.5) : 2.5), y = CARRO_H - (lado ? 11.4 : 12.4);
+    if (lleno) { R('#1c0f08', x - 0.5, y - 0.5, w + 1, 4); R('#7a4a26', x, y, w, 3); R('#a06a3a', x, y, w, 0.9); R('#f2c230', x + w / 2 - 0.4, y + 0.4, 0.8, 2.2); R('#f2c230', x + w / 2 - 1.2, y + 1, 2.4, 0.7); }
+    return hereda(s, c);
+  });
+}
 // ---------------- lo que se lleva en la mano ----------------
 export type Objeto = 'cubo' | 'cesta' | 'jarra' | 'farol' | 'vela' | 'cubo_vacio';
 export const OBJ = 8;

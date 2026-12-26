@@ -93,6 +93,7 @@ const EXTRA: Record<string, (e: E) => void> = {
   trampa: (e) => { for (const [x, y] of [[-42, 0], [42, 0]]) { engranaje(e, x, y + 2, 9, 9, P.laton); deposito(e, x, y - 14, 0, 5, 12, P.cobre); } },
   foso: (e) => { for (const [x, y] of [[-38, -38], [38, 38]]) deposito(e, x, y, 0, 6, 16, P.cobre); tubo(e, [[-38, -30, 8], [-38, 38, 8], [30, 38, 8]], 2.2); },
   muralla: (e) => { e.objeto(); e.caja([-47, -18, 42], [47, 18, 46], () => liso(P.laton, 0.3)); },
+  crematorio: (e) => { chimeneon(e, 62, -34, 104, 7); caldera(e, 40, 14, 2, 7, 26, 0); tubo(e, [[40, 4, 26], [58, 4, 26], [58, -26, 26]], 2.4); farol(e, -48, 40, 34); }, puesto_socorro: (e) => { deposito(e, 38, -36, 0, 6, 24, P.cobre); farol(e, -40, 14, 34); }, hospital_militar: (e) => { deposito(e, 86, -58, 0, 7, 40, P.cobre); tubo(e, [[86, -50, 20], [86, -30, 20]], 2); reloj(e, 0, 19.4, 78, 7); farol(e, -80, 46, 34); },
   cementerio: (e) => { farol(e, -24, 56, 34); farol(e, 24, 56, 34); },
   corral: (e) => { deposito(e, 34, -8, 0, 7, 24, P.cobre); },
   mina: (e) => { caldera(e, 34, -2, 4, 8, 26, 1); chimeneon(e, 36, -34, 62, 5, P.metal); },
@@ -125,6 +126,7 @@ const EXTRA4: Record<string, (e: E) => void> = {
 /** lo que la Era del Éter añade a los que apenas cambiarían */
 const EXTRA5: Record<string, (e: E) => void> = {
   k_vt: (e) => gema(e, -20, 20, 12, 5, 24), k_porton: (e) => { for (const x of [-34, 34]) gema(e, x, 6, 66, 4, 18); },
+  crematorio: (e) => { gema(e, -22, 34, 6, 5, 22); }, puesto_socorro: (e) => gema(e, -38, 40, 4, 4, 18), hospital_militar: (e) => { for (const x of [-40, 40]) gema(e, x, 30, 6, 5, 22); },
   mura2b: (e) => { e.objeto(); for (const z of [30, 34]) palo(e, [6.6, 0, z], [6.6, 24, z], 0.7, () => ({ m: P.eter, t: 5, fijo: true })); }, mura2t: (e) => gema(e, 0, 0, 84, 5, 24),
   granja0: (e) => { for (const y of [-36, 0, 36]) { e.objeto(); palo(e, [38, y, 0], [38, y, 18], 1.2, liso(P.laton)); gema(e, 38, y, 20, 3, 12); } }, granja1: (e) => { e.objeto(); palo(e, [38, 38, 0], [38, 38, 24], 1.4, liso(P.laton)); gema(e, 38, 38, 26, 4, 16); },
   fuente: (e) => gema(e, 0, 0, 48, 5, 20), parque: (e) => gema(e, 0, 0, 56, 5, 20), plaza: (e) => gema(e, -34, -34, 70, 6, 24), estatua: (e) => gema(e, 32, -32, 14, 5, 22), monumento: (e) => gema(e, -56, -56, 14, 6, 26),

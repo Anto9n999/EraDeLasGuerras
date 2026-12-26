@@ -28,6 +28,9 @@
 - **U024 · HECHO en 0.99.511 (dicho el 26-12-2026; hacerlo al acabar U021-U023) · El recuadro de recomendaciones se mueve** al aprender cosas o al construir ciertos edificios, y es incómodo: tiene que quedarse quieto en su sitio.
 - **U025 · HECHO en 0.99.511 (dicho el 26-12-2026; hacerlo al acabar lo anterior) · Qué falta, en los botones de mejora:** al pasar el cursor por encima de un botón de mejora, que ponga por su nombre lo que falta para poder hacerla (en el móvil, sin cursor, que se vea al tocarlo).
 - **U026 · PARA LA SESIÓN DEL MÓVIL (dicho el 26-12-2026) · Mejorar los sprites de las armaduras de los animales** (bardas de monturas y bestias).
-- **U027 · EN COLA (dicho el 26-12-2026) · Hospitales militares y similares para curar soldados** (con sus vistas, eras y efecto de verdad; cruz blanca sobre fondo rojo).
-- **U028 · EN COLA (dicho el 26-12-2026) · Lo funerario, como en Cities: Skylines:** los fallecidos esperan en su edificio hasta que un coche fúnebre los recoge, cementerios que se llenan y se vacían, crematorios, y aviso y descontento si tardan.
+- **U027 · HECHO en 0.99.512 (dicho el 26-12-2026) · Hospitales militares y similares para curar soldados** (con sus vistas, eras y efecto de verdad; cruz blanca sobre fondo rojo).
+- **U028 · HECHO en 0.99.512 (dicho el 26-12-2026) · Lo funerario, como en Cities: Skylines:** los fallecidos esperan en su edificio hasta que un coche fúnebre los recoge, cementerios que se llenan y se vacían, crematorios, y aviso y descontento si tardan.
 - **V001 · HECHO (0.99.460) · leve ·** En la portada, el texto «Reinos en el mundo: N» sale azul oscuro sobre madera y casi no se lee (visto en captura, 1366×768).
+- **U029** (26-12) «Hay que revisar toda la decoracion del castillo, la sala del trono entiendo que no sea modificable por el modo historia, pero el resto si tiene que serlo, ademas de que tiene que haber opción de recoger una decoración». EN COLA (sesión del PC).
+- **U030** (26-12) «Tambien que te pida un minimo de estructuras antes de poder pasar de era». EN COLA (sesión del PC).
+- **U031** (26-12) «El juego tiene que reservar mas casillas, xq al ampliar el castillo se come el resto de la ciudad». EN COLA (sesión del PC).

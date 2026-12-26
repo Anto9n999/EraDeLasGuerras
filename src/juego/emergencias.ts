@@ -25,6 +25,8 @@ import { nuevaJusticia, normalizarJus, type Justicia } from './justicia';
 import { nuevasCalamidades, normalizarCal, type Calamidades } from './calamidades';
 import { nuevosDetectives, normalizarDetectives, type Detectives } from './detectives';
 
+import * as FU from './funeraria';
+import * as SMI from './sanidadMilitar';
 export interface Incendio { ed: number; f: number } // f: intensidad 0-100 (a 100 el edificio se quema)
 export interface Emergencias {
   incendios: Incendio[];
@@ -45,6 +47,10 @@ export interface Emergencias {
   fam: Familias;
   /** v0.99.90: leyes de acogida, refugiados, tensión y ceremonias */
   aco: Acogida;
+  /** v0.99.512: fallecidos, carros fúnebres y cementerios */
+  fun: FU.Funeraria;
+  /** v0.99.512: soldados en cama */
+  san: SMI.Sanidad;
   /** v0.99.91: esperanza y descontento */
   esp: Esperanza;
   /** v0.99.93: esclavos, amenazas y sobornos */
@@ -74,8 +80,8 @@ export interface Emergencias {
   /** v0.99.122: esposas de la corte (pueblo, mercaderes, nobles…) */
   cor: Corte;
 }
-export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza(), coa: nuevaCoaccion(), pres: nuevosPresagios(), sit: nuevoSitio(), luj: nuevosLujos(), esc: nuevosEscombros(), fes: nuevoFes(), fac: nuevasFacciones(), hig: nuevaHigiene(), edu: nuevaEducacion(), neu: nuevoNeutrales(), mat: nuevosMatrimonios(), his: nuevasHistorias(), cor: nuevaCorte() });
-export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp), coa: normalizarCoa(x?.coa), pres: normalizarPres(x?.pres), sit: normalizarSitio(x?.sit), luj: normalizarLujos(x?.luj), esc: Array.isArray(x?.esc) ? x!.esc! : [], fes: normalizarFes(x?.fes), fac: normalizarFacciones(x?.fac), hig: normalizarHigiene(x?.hig), edu: normalizarEducacion(x?.edu), neu: normalizarNeutrales(x?.neu), mat: normalizarMat(x?.mat), his: normalizarHistorias(x?.his), cor: normalizarCorte(x?.cor) }; }
+export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza(), coa: nuevaCoaccion(), pres: nuevosPresagios(), sit: nuevoSitio(), luj: nuevosLujos(), esc: nuevosEscombros(), fes: nuevoFes(), fac: nuevasFacciones(), hig: nuevaHigiene(), edu: nuevaEducacion(), neu: nuevoNeutrales(), mat: nuevosMatrimonios(), his: nuevasHistorias(), cor: nuevaCorte(), fun: FU.nueva(), san: SMI.nueva() });
+export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp), coa: normalizarCoa(x?.coa), pres: normalizarPres(x?.pres), sit: normalizarSitio(x?.sit), luj: normalizarLujos(x?.luj), esc: Array.isArray(x?.esc) ? x!.esc! : [], fes: normalizarFes(x?.fes), fac: normalizarFacciones(x?.fac), hig: normalizarHigiene(x?.hig), edu: normalizarEducacion(x?.edu), neu: normalizarNeutrales(x?.neu), mat: normalizarMat(x?.mat), his: normalizarHistorias(x?.his), cor: normalizarCorte(x?.cor), fun: FU.normalizar(x?.fun), san: SMI.normalizar(x?.san) }; }
 
 // v0.99.341 (rendimiento): se pedía cientos de veces por fotograma recorriendo todos los edificios; ahora se agrupan una vez
 // cada 200 ms (o al cambiar el número de edificios) y se reutiliza.

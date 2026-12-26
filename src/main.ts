@@ -155,7 +155,7 @@ import * as V from './juego/vecinos';
 import * as SP from './juego/espionaje';
 import * as ME from './juego/mejorasEra';
 import { valorEra } from './juego/mejorasEra';
-import { giroDe, type CiudadPublica } from './juego/vecinos'; import * as VCI from './juego/vistaCiudad'; import * as HCA from './juego/hijosCasa';
+import { giroDe, type CiudadPublica } from './juego/vecinos'; import * as VCI from './juego/vistaCiudad'; import * as HCA from './juego/hijosCasa'; import * as FUN from './juego/funeraria'; import * as SMI from './juego/sanidadMilitar';
 import { Red, MAX_JUGADORES, type EstadoRed, type Mensaje, type Jugador } from './red/p2p';
 import * as D from './juego/diplomacia';
 import * as K from './juego/caminos';
@@ -5755,6 +5755,51 @@ function dibujarCamion(t: IND.Camion) {
   if (sx < -40 || sy < -40 || sx > cam.W + 40 || sy > cam.H + 40) return;
   pintaCarro(CRR.carro('camion', dir3D(AN.direccion(t) ?? 0), Math.floor(performance.now() / 110 + t.x * 3) & 3, t.carga ? COLOR_MERC[t.carga.m] : null), sx, sy, Math.max(1, cam.s / TS) * 0.9);
 }
+// ---------------- Lo funerario (v0.99.512, U028) ----------------
+let funAviso = { espera: 0, lleno: 0, sano: 0 };
+function tickFuneraria(dt: number) {
+  const eco = estado.eco, em = estado.emerg, f = em.fun; if (!E.sabe(eco, 'ed:cementerio')) return;
+  if (!enTutorial()) f.resto += (FUN.porMinuto(eco.poblacion, em.enfermos) * dt) / 60;
+  while (f.resto >= 1) { f.resto--; if (eco.poblacion < 26 || !FUN.muere(f, eco, Math.random)) break; eco.poblacion--; E.ajustarAsignacion(eco); }
+  const r = FUN.tick(f, eco, dt, transitable, E.eraDe(eco)), n = FUN.tardan(f), hay = eco.edificios.some((b) => FUN.esFunerario(b.tipo) && b.obra <= 0); funAviso.espera -= dt; funAviso.lleno -= dt;
+  if (n) em.enfermos = Math.min(1, em.enfermos + (Math.min(12, n) * 0.0012 * dt) / 60 * 4);
+  if (n && funAviso.espera <= 0) { funAviso.espera = 240; avisar(`${n === 1 ? 'Un fallecido espera' : `${n} fallecidos esperan`} en su casa sin que nadie lo${n === 1 ? '' : 's'} recoja: ${hay ? 'hacen falta más carros fúnebres, una calle que llegue o más sitio' : 'construye un cementerio (Servicios, Funeraria)'}.`, 'mal'); }
+  for (const id of r.llenos) { const b = eco.edificios.find((q) => q.id === id); if (b) avisar('El cementerio está lleno: súbelo de nivel, haz otro o vacíalo en un crematorio.', 'mal'); }
+}
+function dibujarFunebre(t: FUN.Coche) {
+  const [sx, sy] = aPantalla(cam, t.x, t.y); if (sx < -40 || sy < -40 || sx > cam.W + 40 || sy > cam.H + 40) return;
+  pintaCarro(CRR.funebre(E.eraDe(estado.eco), dir3D(AN.direccion(t) ?? 0), Math.floor(performance.now() / 130 + t.id) & 3, t.carga > 0), sx, sy, Math.max(1, cam.s / TS) * 0.9);
+}
+/** un soldado caído, tapado con una manta */
+function dibujarFallecido(x: number, y: number) {
+  const [sx, sy] = aPantalla(cam, x, y), k = Math.max(1, cam.s / TS), R2 = (c: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + a * k), Math.round(sy + b * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  R2('#2a2018', -6, -4, 12, 5); R2('#d8cdb4', -5.4, -3.4, 10.8, 3.8); R2('#efe6d0', -5.4, -3.4, 10.8, 1.2); R2('#b8ac90', -1, -3.4, 0.6, 3.8);
+}
+/** el ataúd que se ve encima de la casa donde alguien espera al carro; en rojo si tarda */
+function cartelFunebre(x: number, y: number, e: number, tarda: boolean) {
+  const R2 = (c: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * e), Math.round(y + b * e), Math.max(1, Math.round(w * e)), Math.max(1, Math.round(h * e))); };
+  R2('#1c0f08', -9, -11, 18, 22); R2(tarda ? '#c8322e' : '#f4ead0', -8, -10, 16, 20); R2('#1c0f08', -4.5, -8, 9, 16); R2('#1c0f08', -5.5, -5, 11, 5); R2('#7a4a26', -3.5, -7, 7, 14); R2('#7a4a26', -4.5, -4, 9, 3); R2('#f2c230', -0.7, -5, 1.4, 7); R2('#f2c230', -2.4, -3, 4.8, 1.4);
+}
+const cartelFun = () => { const m = new Map<number, boolean>(); for (const q of estado.emerg.fun.esperan) if (q.ed !== undefined) m.set(q.ed, !!m.get(q.ed) || q.t > FUN.TARDA_S); return m; };
+function funerariaHtml(b: Edificio) {
+  const f = estado.emerg.fun, era = E.eraDe(estado.eco), mis = f.coches.filter((c) => c.de === b.id), fuera = mis.filter((c) => c.estado !== 'libre').length, esp = f.esperan.length;
+  const caja = b.tipo === 'cementerio' ? { ico: IC.urlIcono('calavera') ?? '', nombre: 'Tumbas ocupadas', valor: `${f.tumbas[b.id] ?? 0}/${FUN.cabenTumbas(b, era)}`, v: (f.tumbas[b.id] ?? 0) / FUN.cabenTumbas(b, era), nota: f.vacia[b.id] ? 'Se está vaciando' : 'Cuando se llene, hará falta más sitio' }
+    : { ico: IC.urlIcono('fuego') ?? '', nombre: 'Esperan en el horno', valor: `${f.horno[b.id] ?? 0}/${FUN.colaHorno(b)}`, v: (f.horno[b.id] ?? 0) / FUN.colaHorno(b), nota: `Uno cada ${Math.round(FUN.segundosHorno(b, era))} segundos` };
+  const hayHorno = estado.eco.edificios.some((q) => q.tipo === 'crematorio' && E.activo(q));
+  return PMN.medidores([{ ...caja, tono: caja.v > 0.85 ? 'mal' : 'bien' }, { ico: iconoUI('camino'), nombre: 'Carros fúnebres', valor: `${fuera}/${mis.length}`, v: fuera / Math.max(1, mis.length), tono: 'aviso', nota: 'Fuera, de camino' }])
+    + `<div class="dato">${esp ? `<b>${esp}</b> ${esp === 1 ? 'fallecido espera' : 'fallecidos esperan'} a que lo${esp === 1 ? '' : 's'} recojan${FUN.tardan(f) ? ` (${FUN.tardan(f)}, demasiado tiempo: ${FUN.animo(f, estado.eco.poblacion)} de ánimo)` : ''}` : 'Nadie espera a que lo recojan'}</div>`
+    + (b.tipo === 'cementerio' ? `<div class="acciones"><button data-acc="vaciar-cem" data-test="vaciar-cem" ${f.vacia[b.id] ? '' : noPuedo(!hayHorno ? 'Te falta: un crematorio' : !(f.tumbas[b.id] > 0) && 'No hay nada que vaciar')}>${f.vacia[b.id] ? 'Dejar de vaciarlo' : 'Vaciarlo en el crematorio'}</button></div>` : '');
+}
+// ---------------- Sanidad militar (v0.99.512, U027) ----------------
+function tickSanidad(dt: number) {
+  const c = estado.ciudad; if (!c || MZV.dentro()) return; const s = estado.emerg.san; if (!s.camas.length && !SMI.edificios(estado.eco).length) return;
+  for (const u of SMI.tick(s, estado.eco, estado.mil.unidades, c, estado.rey, !alarma && !hordaActiva, (t) => MAQUINAS.has(t), E.eraDe(estado.eco), dt)) { u.id = estado.mil.sigId++; estado.mil.unidades.push(u); firmaEj = ''; avisar(`${C.DEFU[u.tipo].nombre} sale del hospital militar y vuelve al servicio.`, 'bien'); }
+}
+function sanidadHtml(b: Edificio) {
+  const era = E.eraDe(estado.eco), n = SMI.camas(b, era), l = estado.emerg.san.camas.filter((q) => q.ed === b.id), c = SMI.centro(b), r = SMI.radio(b), cur = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && !MAQUINAS.has(u.tipo) && u.vida > 0 && u.vida < C.vidaMax(u) && Math.hypot(u.x - c.x, u.y - c.y) <= r).length;
+  return `<div class="dato">Cura un <b>${coma(SMI.cura(b, era) * 100)} %</b> de la vida por segundo a los soldados a <b>${coma(r)}</b> casillas${cur ? ` · ahora, a <b>${cur}</b>` : ''}</div>`
+    + (n ? PMN.medidores([{ ico: IC.urlIcono('cama') ?? '', nombre: 'Camas ocupadas', valor: `${l.length}/${n}`, v: l.length / n, tono: l.length >= n ? 'mal' : 'bien', nota: l.length ? l.map((q) => `${C.DEFU[q.u.tipo].nombre}: ${Math.ceil(q.t)} s`).join(', ') : 'Para los que caen cerca' }]) : '<div class="dato">Con un hospital militar en la ciudad, también se llevan a los que caen aquí cerca.</div>');
+}
 /** un carro o camión (figuras/carros.ts) con su sombra, pisando en (sx, sy) */
 function pintaCarro(spr: HTMLCanvasElement, sx: number, sy: number, k: number) {
   const w = CRR.CARRO_W * k, h = CRR.CARRO_H * k, a = ctx.imageSmoothingEnabled; ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy - 0.6 * k, 9 * k, 2.4 * k, 0, 0, Math.PI * 2); ctx.fill();
@@ -6760,6 +6805,10 @@ function jugoCombate(antes: Map<number, Antes>, reyAntes: number, delRey = false
     if (vivos.has(id)) continue;
     const a = laQueCayo(q);
     if (a.fuera || C.salieron.has(id)) continue; // v0.99.8
+    if (a.bando === 'rey' && !a.bestia && !q.u.helado && !MAQUINAS.has(a.tipo) && estado.ciudad && !MZV.dentro()) { // v0.99.512: al hospital, si llega; si no, lo recoge el carro fúnebre
+      const c = estado.ciudad; if (SMI.recoger(estado.emerg.san, estado.eco, q.u, a.x, a.y, E.eraDe(estado.eco))) { avisar(`Los camilleros se llevan a tiempo a ${C.DEFU[a.tipo].nombre.toLowerCase()}: volverá en poco más de un minuto.`, 'bien'); firmaPanel = ''; continue; }
+      if (E.sabe(estado.eco, 'ed:cementerio') && Math.hypot(a.x - c.x, a.y - c.y) < c.radio) FUN.cae(estado.emerg.fun, a.x, a.y);
+    }
     if (visto(a.x, a.y) && !C.DEFU[a.tipo]?.vuela && caidos.length < 60) caidos.push({ u: a, t: performance.now() }); // v0.99.276: animación de muerte: no murió: saqueó y huyó, o aterrizó su transporte (v0.99.57: no cuenta para la racha)
     if (a.bando !== 'rey') famaS(a.bando === 'salvaje' ? 'bestias' : 'ejercito', 2 + C.DEFU[a.tipo as TipoU]?.vida / 40 || 2); // v0.99.281: cada enemigo abatido da fama
     if (a.var !== undefined && a.bando === 'horda') vencidoDeClan(a);
@@ -9277,6 +9326,7 @@ function pintarPanel() {
       if (b.vial !== undefined) cuerpo += `<div class="dato ch ${b.vial >= K.BONO_CONECTADO ? 'si' : b.vial >= 1 ? 'av' : 'no'}"><img src="${iconoUI('camino')}" alt="">${b.vial === K.CASTIGO_AISLADO ? 'Sin calle al castillo: −50 %' : b.vial >= K.BONO_CONECTADO ? 'Con calle: +25 %' : `Calle con atasco: ${b.vial > 1 ? '+' : '−'}${Math.abs(Math.round((b.vial - 1) * 100))} % (libre, +25 %)`}</div>${b.vial < K.BONO_CONECTADO && analisisVial.peor?.has(b.id) ? atascoHtml(analisisVial.peor.get(b.id)!) : ''}`;
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato ch" title="Mejora al subir de era"><img src="${iconoUI('engranajes')}" alt="">${esc(me)}</div>`; }
       if (b.tipo === 'taller_amuletos') cuerpo += tallerAmuletosHtml(); // v0.99.313
+      if (b.obra <= 0 && FUN.esFunerario(b.tipo)) cuerpo += funerariaHtml(b); if (b.obra <= 0 && SMI.esSanidad(b.tipo)) cuerpo += sanidadHtml(b); // v0.99.512
       if (b.tipo === 'pozo_mina') cuerpo += pozoHtml(b); // v0.99.334
       if (b.tipo === 'cuerpo_guardia') cuerpo += `<div class="dato">💂 ${estado.mil.unidades.filter((u) => u.guardiaDe === b.id && u.vida > 0).length}/${guardiasDe(b)} guardias · 🧪 elixir: <b>${estado.noche.elixir}</b> dosis · día ${diaReino()}</div><div class="fila"><button class="primario" data-acc="elixir">🧪 Preparar Elixir de la verdad (${costeHtml(NC.COSTE_ELIXIR)}) → ${NC.DOSIS_ELIXIR} dosis</button></div><p class="sub">Con elixir, tus guardias desenmascaran a los cambiapieles (${Math.round(NC.probCaza(estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length) * 100)} % cada noche). Bestiario: ⇧Y.</p><h3 class="tec-titulo">Pócimas (${NC.DOSIS_POCIMA} dosis)</h3><div class="tropas mini">${NC.ORDEN_POCIMAS.map((p) => { const d = NC.POCIMAS[p]; return `<button class="tropa" data-acc="pocima" data-v="${p}" title="${esc(d.desc)}"><span class="cas-h"><span class="ico-g">${d.icono}</span></span><span><b>${d.nombre}${estado.noche.pocimas[p] ? ` (${estado.noche.pocimas[p]})` : ''}</b><small>contra ${NC.NOCTURNOS[d.contra].nombre}</small><small>${costeHtml(d.coste)}</small></span></button>`; }).join('')}</div><h3 class="tec-titulo">Remedios (${IF.DOSIS_REMEDIO} noches)</h3><div class="tropas mini">${IF.ORDEN_INF.map((t) => { const d = IF.INFILTRADOS[t]; return `<button class="tropa" data-acc="remedio" data-v="${t}" title="${esc(d.remedio.desc)}"><span class="cas-h"><span class="ico-g">${d.remedio.icono}</span></span><span><b>${d.remedio.nombre}${estado.noche.rem?.[t] ? ` (${estado.noche.rem[t]})` : ''}</b><small>contra ${d.nombre}</small><small>${costeHtml(d.remedio.coste)}</small></span></button>`; }).join('')}</div>`;
       if (b.tipo === 'farola' || b.tipo === 'casa') cuerpo += `<div class="dato">${LU.textoLuces(eco)}${b.tipo === 'casa' ? (LU.iluminado(lucesCiudad().l, b.x + 1, b.y + 1) ? ' · <b>esta casa tiene luz</b>' : ' · <b>esta casa está a oscuras</b>: pon una farola cerca') : ''}</div>`; // v0.99.11
@@ -9557,6 +9607,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'patio':
       if (b && b.tipo === 'casa' && !b.patio && E.pagar(eco, PAT.COSTE_PATIO)) { PAT.hacerPatio(b); A.sonar('terminado', 0.6, 300); avisar('🌻 Empieza a crecer un patio: huerto, gallinero, taller y colmena.', 'bien'); firmaPanel = ''; guardar(); }
       break;
+    case 'vaciar-cem': if (b) { const v = estado.emerg.fun.vacia; if (v[b.id]) delete v[b.id]; else v[b.id] = true; A.sonar('clic', 0.6); firmaPanel = ''; guardar(); } break;
     case 'mejorar':
       if (b && b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) && E.pagar(eco, E.costeMejora(b.tipo, b.nivel))) { b.falta = E.materiales(E.costeMejora(b.tipo, b.nivel)); b.nivel++; b.enMejora = true; b.obraTotal = b.obra = E.obraMejora(b.tipo, b.nivel); A.sonar('mejorar'); }
       break;
@@ -10013,6 +10064,7 @@ function actualizar(dt: number) {
     avisarSinPaso();
     const co = estado.eco.edificios.filter((b) => b.tipo === 'cochera' && E.activo(b)).reduce((m, b) => Math.max(m, b.nivel), 0);
     const veh = co ? ME.valorEra('cochera', E.eraDe(estado.eco)) * (1 + 0.25 * (co - 1)) : 1;
+    if (!ciudadAhorro && estado.ciudad && !enInicio) tickFuneraria(dt);
     if (!ciudadAhorro && estado.ciudad) CAM.actualizarCamiones(estado.eco, estado.ciudad, dt, transitable); // v0.99.304: camiones de la industria
     if (ciudadAhorro) TP.entregarLejos(estado.eco, estado.ciudad, dt, Math.round(TP.CARGA_T * veh));
     else if (!alarma) TP.actualizarTransportistas(estado.eco, estado.ciudad, dt, transitable, Math.round(TP.CARGA_T * veh), TP.VEL_T * Math.min(2.5, Math.sqrt(veh)));
@@ -10070,7 +10122,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), almejero: '#d8c890', mejillonera: '#3a4a7a', ahumadero: '#8a5a3a', langostera: '#c0503a', ostreria: '#c8d0d8', algario: '#4aa86a', pozo_mina: '#6a6a72', bloque_pisos: '#a86a4a', mansion: '#e0c890', taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', cartografo: '#b89a6a', casa_fieras: '#8a9a5a', sala_armas: '#8a6a5a', camara_comercio: '#c8a868', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), almejero: '#d8c890', mejillonera: '#3a4a7a', ahumadero: '#8a5a3a', langostera: '#c0503a', ostreria: '#c8d0d8', algario: '#4aa86a', pozo_mina: '#6a6a72', bloque_pisos: '#a86a4a', mansion: '#e0c890', taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', cartografo: '#b89a6a', casa_fieras: '#8a9a5a', sala_armas: '#8a6a5a', camara_comercio: '#c8a868', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', crematorio: '#6a5a5a', puesto_socorro: '#e8d8d0', hospital_militar: '#d8e0d0', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -11243,6 +11295,8 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
   for (const l of puertosVisibles()) letrero(l.y + 3, () => dibujarPuertoLibre(l)); // v0.99.260
   for (const p of pasosVisibles()) letrero(p.y + 1, () => dibujarPaso(p), false);
+  if (!prest) for (const t of estado.emerg.fun.coches) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, t: [80, 72], p: true, f: () => dibujarFunebre(t) }); // v0.99.512
+  if (!prest) for (const q of estado.emerg.fun.esperan) if (q.ed === undefined && enV(q.x, q.y)) objs.push({ y: q.y, p: true, f: () => dibujarFallecido(q.x, q.y) });
   for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, t: [80, 72], p: true, f: () => dibujarCamion(t) }); // v0.99.304
   objsSaga(objs); objs.push({ y: infil && !v3 ? Math.floor(infil.s.cy) - infil.s.R - 39 : -1e8, f: dibujarSueloSaga }); // v0.99.376
   for (const m of maravillasVisibles()) letrero(m.y + 3, () => dibujarMaravilla(m));
@@ -11428,7 +11482,7 @@ function moverAjena(dt: number) {
   });
 }
 // ---------------- Al colocar un edificio, se iluminan los iguales que ya hay (v0.99.511, U022) ----------------
-const SERVICIO_DE: Partial<Record<TipoEd, EM.Servicio>> = { bomberos: 'bomberos', central_bomberos: 'bomberos', comisaria: 'comisaria', jefatura: 'comisaria', hospital: 'hospital', hospital_general: 'hospital' };
+const SERVICIO_DE: Partial<Record<TipoEd, EM.Servicio | 'militar' | 'funeraria'>> = { puesto_socorro: 'militar', hospital_militar: 'militar', cementerio: 'funeraria', crematorio: 'funeraria', bomberos: 'bomberos', central_bomberos: 'bomberos', comisaria: 'comisaria', jefatura: 'comisaria', hospital: 'hospital', hospital_general: 'hospital' };
 const igualesA = (t: TipoEd): Edificio[] => estado.eco.edificios.filter((b) => b.id !== moviendo && (b.tipo === t || (!!SERVICIO_DE[t] && SERVICIO_DE[b.tipo] === SERVICIO_DE[t])));
 /** el suelo de cada uno, encendido, y hasta dónde llega el que tiene alcance */
 function dibujarIguales(conAlcance = true) {
@@ -11954,10 +12008,12 @@ function cartelCalle(x: number, y: number, e: number) {
   cartelesCalle.push([x, y]); ctx.drawImage(cartelSinCalle(), x - 12 * e, y - 8 * e, 24 * e, 26 * e);
 }
 /** obra, falta de calle, avería y fuego de un edificio en 3D */
+let funEd = { t: -1, m: new Map<number, boolean>() };
 function avisosEdificio(b: Edificio, w: number, h: number) {
   const e = esc3(), [x, y0] = aPantalla(cam, b.x + w / 2, b.y + h / 2), y = y0 - 64 * e;
   if (b.obra > 0) { const L = 44 * e, f = Math.max(0, Math.min(1, 1 - b.obra / b.obraTotal)); ctx.fillStyle = 'rgba(20,12,4,0.8)'; ctx.fillRect(x - L / 2 - e, y - e, L + 2 * e, 6 * e); ctx.fillStyle = '#f2c230'; ctx.fillRect(x - L / 2, y, Math.round(L * f), 4 * e); return; }
   if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); if (prest) return; // los avisos son para el dueño
+  if (funEd.t !== numFot) funEd = { t: numFot, m: cartelFun() }; { const q = funEd.m.get(b.id); if (q !== undefined) { cartelFunebre(x, y, e, q); return; } }
   if (b.repara || (Math.floor(performance.now() / 600) % 3 !== 0 && sinCalle(b))) { if (b.repara) rotulo('En reparación', x, y, 12, '#fff3c4'); else cartelCalle(x, y, e); }
 }
 
@@ -21132,7 +21188,7 @@ function unFotograma(ahora: number) {
   const vt = velocidad(); if (vt !== 1) RLJ.correr(vt ? dt : seg, vt); // en pausa el reloj no avanza aunque la pestaña esté escondida
   { const n = RLJ.pasosDe(dtJ, vt); for (let i = 0; i < n; i++) { dtCam = i ? 0 : dt; actualizar((dtJ * vt) / n); } }
   efectosCombate(dt);
-  tickHijosCasa(dtJ); atenderMirones(); moverAjena(dtJ); planificarTrozos(dt);
+  tickHijosCasa(dtJ); tickSanidad(dtJ); atenderMirones(); moverAjena(dtJ); planificarTrozos(dt);
   actualizarNiebla(dtJ);
   sonarFauna(dtJ);
   sonarFondoRey(dtJ);
@@ -21606,7 +21662,7 @@ function vidaSocial(dt: number) {
         if (rc.avisos.length) { firmaCiu = ''; guardar(); }
       }
       const ce = CAL.efectos(k, ci, RLJ.ahora());
-      eco.prodMult = (eco.prodMult ?? 1) * ce.prod; eco.comidaMult = (eco.comidaMult ?? 0) + (ce.comida - 1); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ce.animo;
+      eco.prodMult = (eco.prodMult ?? 1) * ce.prod; eco.comidaMult = (eco.comidaMult ?? 0) + (ce.comida - 1); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ce.animo + FUN.animo(estado.emerg.fun, eco.poblacion);
     }
     { // v0.99.86: valor del suelo, turismo y educación
       const dv = datosVida(eco);

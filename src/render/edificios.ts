@@ -223,7 +223,7 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
   mina_yac(ctx) { MINAYAC_DIB[0](ctx); },
   colonia(ctx) { COLONIA_DIB[0](ctx); },
   comisaria(ctx) { COMISARIA_DIB[0](ctx); },
-  hospital(ctx) { HOSPITAL_DIB[0](ctx); },
+  hospital(ctx) { HOSPITAL_DIB[0](ctx); }, crematorio() {}, puesto_socorro(ctx) { HOSPITAL_DIB[0](ctx); }, hospital_militar(ctx) { CENTRAL_HOSPITAL_DIB[0](ctx); },
   teatro(ctx) { TEATRO_DIB[0](ctx); },
   fuente(ctx) {
     sombra(ctx, 4, 36, 26);
@@ -1130,7 +1130,7 @@ const ERA_DIB: Record<Exclude<TipoMejorable, TipoRehecho>, Dib[]> & Partial<Reco
   colonia: COLONIA_DIB,
   mina_yac: MINAYAC_DIB,
   bomberos: BOMBEROS_DIB, comisaria: COMISARIA_DIB, hospital: HOSPITAL_DIB,
-  central_bomberos: CENTRAL_BOMBEROS_DIB, jefatura: CENTRAL_POLICIA_DIB, hospital_general: CENTRAL_HOSPITAL_DIB,
+  central_bomberos: CENTRAL_BOMBEROS_DIB, jefatura: CENTRAL_POLICIA_DIB, hospital_general: CENTRAL_HOSPITAL_DIB, puesto_socorro: HOSPITAL_DIB, hospital_militar: CENTRAL_HOSPITAL_DIB,
   plaza: ERA4_DIB.plaza, templo: ERA4_DIB.templo, taberna: ERA4_DIB.taberna, banos: ERA4_DIB.banos,
   fuente: FUENTE_DIB, parque: PARQUE_DIB, despensa: DESPENSA_DIB,
   teatro: TEATRO_DIB,
