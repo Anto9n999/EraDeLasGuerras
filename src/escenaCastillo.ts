@@ -158,12 +158,12 @@ function ponerFlores(c: HTMLCanvasElement, l: { x: number; y: number }[] = []) {
   l.forEach((f, k) => { const X = f.x * P, Y = f.y * P; R('#00000040', X + 3, Y + 12, 11, 3); R('#8a6a4a', X + 4, Y + 8, 8, 6); R('#a8845c', X + 4, Y + 8, 8, 1); R('#2f6a34', X + 2, Y + 1, 12, 8); R('#4a8f48', X + 3, Y, 10, 5);
     [[2, 2], [6, 0], [10, 2], [4, 5], [8, 5], [11, 6]].forEach(([a, b], i) => { R(['#f6eee6', '#f0a0b8', '#e8c84a'][(i + k) % 3], X + a, Y + b, 3, 3); R('#fff8e8', X + a + 1, Y + b + 1, 1, 1); }); });
 }
-/** v0.99.496 (H019): el Rey de incógnito: los colores vivos de su ropa y la corona, en pardo (la cara no cambia). */
+/** v0.99.496 (H019): el Rey de incógnito: los colores vivos de su ropa y la corona, en pardo (la piel, y lo que ya es pardo, no cambia). */
 const pardos = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
 export function deIncognito(s: HTMLCanvasElement): HTMLCanvasElement {
   let c = pardos.get(s); if (c) return c;
   c = document.createElement('canvas'); c.width = s.width; c.height = s.height; const g = c.getContext('2d')!; g.drawImage(s, 0, 0); const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
-  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const [r, v, a] = [d[i], d[i + 1], d[i + 2]], mx = Math.max(r, v, a), mn = Math.min(r, v, a), piel = r > 150 && v > r * 0.58 && a > r * 0.42 && r > a; if (piel || mx - mn < mx * 0.3) continue; const l = 0.25 + (r * 0.4 + v * 0.45 + a * 0.15) / 255; d[i] = Math.min(255, 118 * l * 1.25); d[i + 1] = Math.min(255, 90 * l * 1.25); d[i + 2] = Math.min(255, 62 * l * 1.25); }
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const [r, v, a] = [d[i], d[i + 1], d[i + 2]], mx = Math.max(r, v, a), mn = Math.min(r, v, a), tono = r === mx && mx > mn ? 60 * (v - a) / (mx - mn) : 99, piel = tono >= 9 && tono <= 38; if (piel || mx - mn < mx * 0.3) continue; const l = 0.25 + (r * 0.4 + v * 0.45 + a * 0.15) / 255; d[i] = Math.min(255, 118 * l * 1.25); d[i + 1] = Math.min(255, 90 * l * 1.25); d[i + 2] = Math.min(255, 62 * l * 1.25); }
   g.putImageData(im, 0, 0); pardos.set(s, c); return c;
 }
 /** v0.99.135: gente que pasea por cada interior. */

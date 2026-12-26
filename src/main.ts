@@ -19291,17 +19291,22 @@ function mostrarVictoria() {
     <div class="vic-dat">${datos.map(([k, v]) => `<div><b>${v}</b>${k.replace(/^\S+ /, '')}</div>`).join('')}</div>
     <p><b>${CNC.finalDe(estado.conciencia.valor).titulo}.</b> ${CNC.finalDe(estado.conciencia.valor).texto}</p>
     <p><b>Premio:</b> ${FN.PREMIO_VICTORIA.oro} de oro y ${FN.PREMIO_VICTORIA.esquirlas} esquirlas de luna. ${FN.TEXTO_PAZ}</p>
-    ${metasFinal().length ? `<p><b>Y ahora:</b> ${metasFinal().slice(0, 3).map((m) => esc(m.titulo)).join(' · ')}.</p>` : ''}
+    ${cuentasFinal()}
     <div class="fila"><button class="primario" data-test="victoria-seguir">Seguir jugando</button></div></div>`;
   d.querySelector('button')!.addEventListener('click', () => d.remove());
   document.body.appendChild(d); encajarCine(d.querySelector('canvas')!);
+}
+/** v0.99.496 (H509): «Aún te espera…», con su cuenta */
+function cuentasFinal(): string {
+  const L = estado.lugares, l = FN.cuentas({ trozos: L.trozos.length, trozosTotal: LUG.TROZOS, trono: L.trono === 1, clanesCaidos: estado.clanesCaidos.length, clanes: HO.CLANES.length, sagas: SG.IDS_SAGA.filter((id) => estado.sagas.prog[id]?.fin).length, sagasTotal: SG.IDS_SAGA.length });
+  return l.length ? `<div class="vic-falta" data-test="aun-espera"><b>Aún te espera…</b>${l.map((q) => `<span>${esc(q.texto)}<b>${q.n}/${q.de}</b></span>`).join('')}</div>` : '';
 }
 /** H032: qué queda por hacer tras vencer al Rey Saurio */
 const metasFinal = (): FN.Meta[] => FN.metas({ clanes: HO.CLANES.length - estado.clanesCaidos.length, sagas: SG.IDS_SAGA.map((id) => { const s = SGD.SAGAS[id], p = estado.sagas.prog[id]; return { id, titulo: s.titulo, zona: s.zona, como: s.comoEmpieza, estado: !p ? 'nueva' as const : p.fin ? 'fin' as const : 'curso' as const, paso: SG.pasoDe(estado.sagas, id)?.titulo }; }) });
 function finalHtml(): string {
   const fi = estado.final, req = FN.requisitos(fotoFinal());
   let cuerpo: string;
-  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString('es')}. La guerra ha terminado: las hordas que aún llegan son clanes sueltos, restos de su ejército.</p><p>${FN.TEXTO_PAZ}</p>${metasFinal().slice(0, 3).map((m) => `<div class="dato"><b>${esc(m.titulo)}</b><br>${esc(m.texto)}</div>`).join('')}<div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
+  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString('es')}. La guerra ha terminado: las hordas que aún llegan son clanes sueltos, restos de su ejército.</p><p>${FN.TEXTO_PAZ}</p>${cuentasFinal()}${metasFinal().slice(0, 3).map((m) => `<div class="dato"><b>${esc(m.titulo)}</b><br>${esc(m.texto)}</div>`).join('')}<div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
   else if (fi.asedio) cuerpo = `<p>🏰 <b>Asedio en marcha</b> · fase ${fi.asedio.fase + 1} de 3: ${FN.FASES[fi.asedio.fase].nombre}.${fi.asedio.lanzada ? '' : ` Llegan en ${Math.ceil(fi.asedio.espera)} s.`}</p>`;
   else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p>${fi.ultimo ? ((x) => `<p><b>El último asedio se perdió.</b> ${x.causa}</p><ul class="as-consejos">${x.consejos.map((t) => `<li>${t}</li>`).join('')}</ul>`)(FN.explicar(fi.ultimo)) : ''}${respaldoRey() || !DIFI().fin ? '' : '<p><b>Tu Rey no tiene esposa ni hijos: si muere en el asedio, se acaba la partida.</b> Cásate antes.</p>'}<div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
   else cuerpo = req.map((r) => `<div class="dato">${r.hecho ? '✅' : '⬜'} ${r.texto} <small>(${r.prog})</small></div>`).join('') +
@@ -19532,12 +19537,12 @@ let ahoraSel: AH.Elegida | null = null, ahoraAbierta = false, guiaT = 0;
 const pantallaChica = () => innerWidth <= 760 || innerHeight <= 520;
 /** v0.99.495 (H024): peleando, los avisos no recogen el ratón */
 function marcarPelea() {
+  document.body.classList.toggle('en-colocar', !!colocando); // v0.99.496 (H035): colocando, los avisos dejan pasar el clic al mapa
   const pelea = estado.modo === 'rey' && !enInicio && enPeligro(); if (pelea === document.body.classList.contains('en-pelea')) return;
   document.body.classList.toggle('en-pelea', pelea);
   if (pelea && avisosParados) { avisosParados = false; for (const v of $('aviso').children) (v as Toast).contar?.(); }
 }
 function pintarGuia() {
-  document.body.classList.toggle('en-colocar', !!colocando); // v0.99.496 (H035): colocando, los avisos dejan pasar el clic al mapa
   const box = $('guia'), t = performance.now(); $('mini-obj').hidden = true;
   marcarPelea();
   if (enInicio || enTutorial()) { box.hidden = true; firmaGuia = ''; return; }
