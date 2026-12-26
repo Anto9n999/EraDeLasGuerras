@@ -226,7 +226,7 @@ import * as MQ from './render/maquinas';
 import * as IG from './juego/confin';
 import * as IS from './juego/islas';
 import * as GA from './juego/arboles';
-import * as MAR from './juego/mar';
+import * as MAR from './juego/mar'; import * as ALC from './juego/alcance';
 import * as ET from './juego/eter';
 import * as CL from './juego/clima';
 import * as LY from './juego/leyendas';
@@ -2992,7 +2992,7 @@ function actualizarSolidos() {
   solidoSet = CA.solidos(eds, c ? rectCastillo(c) : undefined); for (const k of AZ.macizas(estado.eco)) solidoSet.add(k);
   for (const v of habitantes) { v.ruta = undefined; v.bloq = undefined; } // con un edificio nuevo en medio, cada uno busca otro camino
   for (const r of recados) r.ruta = undefined;
-  AN.olvidarRutas();
+  AN.olvidarRutas(); alcance.olvidar();
 }
 // v0.99.414: para el Rey, los edificios son lo que se ve de ellos (a octavos de casilla); para construir y para los vecinos sigue contando la casilla entera
 let macizoRey = new Map<number, Uint8Array>(), firmaMacizo = '';
@@ -8132,6 +8132,14 @@ function enColonia(px: number, py: number): boolean {
   const rc = radioColonia();
   return estado.eco.edificios.some((b) => b.tipo === 'colonia' && b.obra <= 0 && Math.hypot(px - (b.x + 1), py - (b.y + 1)) <= rc);
 }
+// v0.99.498 (H704): que los obreros puedan llegar a la puerta. Los muros y puentes cambian el paso sin cambiar los edificios: se vuelve a mirar cada pocos segundos.
+const alcance = ALC.crear((x, y) => transitable(x, y), () => [...OB.bases(estado.eco, estado.ciudad!), ...estado.eco.edificios.filter((b) => b.tipo === 'colonia' && b.obra <= 0).map((b) => HU.puertaPunto(b, 0.2))]); let alcanceF = '';
+function obrerosLlegan(tipo: TipoEd, x: number, y: number, rot: number): boolean {
+  const c = estado.ciudad!, p = HU.puertaPunto({ tipo, x, y, rot }, 0.2), f = `${estado.eco.muros?.length ?? 0}/${estado.eco.puentes?.length ?? 0}/${Math.floor(performance.now() / 5000)}`;
+  if (tipo === 'colonia' || (tipo === 'puesto' && Math.hypot(p.x - c.x, p.y - c.y) > OB.LEJOS)) return true;
+  if (f !== alcanceF) { alcanceF = f; alcance.olvidar(); }
+  const [w, h] = HU.tam({ tipo }, rot); return alcance.llega(p.x, p.y, (a, b) => a >= x && a < x + w && b >= y && b < y + h);
+}
 function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ignorar = moviendo ?? -999): string | null {
   const [fw, fh] = HU.tam({ tipo }, rot);
   for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay una calle (quítala con «Calles», «Eliminar»).';
@@ -8211,6 +8219,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
     if (solapan(puerta, rectCastillo(c)) || AZ.en(estado.eco, puerta.x, puerta.y) || AZ.en(estado.eco, puerta.x + 1, puerta.y)) return 'La puerta quedaría contra el castillo: deja una casilla libre delante.';
     if (estado.eco.edificios.some((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(puerta, rectEd(b)))) return 'La puerta quedaría tapada por otro edificio (deja una casilla libre delante).';
     const tapa = estado.eco.edificios.find((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(r, HU.puertaRect(b)));
+    if (!obrerosLlegan(tipo, x, y, rot)) return 'Los obreros no pueden llegar aquí: no hay paso hasta la puerta. Gíralo o busca otro sitio.'; // H704
     if (tapa) return `Taparías la puerta de ${E.DEF[tapa.tipo].nombre.toLowerCase()} (deja una casilla libre delante).`;
   }
   if (!plat && dentroCiudad(x + 1, y + 1)) { const no = CA.motivoSinCalle(tipo, r, callesUnidas(), rectCastillo(c), todasCalles); if (no) return no; } // v0.99.7: todo edificio, con calle al castillo
@@ -8396,10 +8405,12 @@ function botonesPrioridad(p = OB.PRIO_NORMAL) {
   return `<div class="dato prio-obra">Prioridad ${OB.PRIORIDADES.map((n, i) => `<button class="mini${i === p ? ' primario' : ''}" data-acc="prio" data-p="${i}" title="${n}">${['⏸', '▽', '●', '▲'][i]} ${n}</button>`).join('')}</div>`;
 }
 /** E123: una obra sin paso se quedaba a medias para siempre y solo se decía al abrir su panel: se avisa una vez, con el sitio */
-const sinPasoDicho = new Set<number>();
+const sinPasoDicho = new Set<number>(), paradas = new Set<number>(); // `paradas`: las que siguen sin paso (v0.99.498, H704: el aviso duraba unos segundos y salía una vez; ahora también queda en «Qué hago ahora»)
 function avisarSinPaso() {
+  for (const id of paradas) { const b = estado.eco.edificios.find((e) => e.id === id && e.obra > 0); if (!b || b.prioridad === 0 || (estado.eco.obreros ?? []).some((o) => o.obj === id && (o.estado === 'obra' || (o.estado !== 'vuelve' && o.ruta && Math.hypot(o.x - b.x, o.y - b.y) < 12)))) paradas.delete(id); }
   for (const o of estado.eco.obreros ?? []) for (const id of o.noLlega ?? []) {
-    if (sinPasoDicho.has(id) || !OB.sinCamino(estado.eco, id)) continue; const b = estado.eco.edificios.find((e) => e.id === id && e.obra > 0); if (!b) continue;
+    if ((sinPasoDicho.has(id) && paradas.has(id)) || !OB.sinCamino(estado.eco, id)) continue; const b = estado.eco.edificios.find((e) => e.id === id && e.obra > 0); if (!b) continue;
+    paradas.add(id); if (sinPasoDicho.has(id)) continue;
     sinPasoDicho.add(id); avisar(`Obra parada (${E.DEF[b.tipo].nombre}): los obreros no llegan a su puerta. Muévela, gírala o hazle paso.`, 'mal');
   }
 }
@@ -13407,6 +13418,13 @@ function pintarFrio() {
   el.hidden = !t; document.body.classList.toggle('con-frio', !!t); if (!t) return;
   el.classList.toggle('poco', s < 45); el.innerHTML = `<img src="${IC.urlIcono('copo')}" alt=""><span><b>Frío mortal: ${t.replace('t', '')}</b><small>${tropa ? 'El Rey y tu tropa pierden vida.' : 'El Rey pierde vida.'} Vuelve al sur o busca una hoguera.</small></span>`;
 }
+/** v0.99.498 (H705): de pie junto a tu puerto, la E zarpa: el agua navegable más cercana al Rey (antes había que meterse en el río, y cualquier planta o trofeo de al lado se llevaba la E). */
+const aguaDelPuerto = (): [number, number] | null => {
+  const r = estado.rey; if (estado.modo !== 'rey' || estado.mil.navegando || estado.mil.rey.muerto > 0 || monturaVuela()) return null; if (enRioConPuerto()) return [r.x, r.y];
+  if (!estado.eco.edificios.some((b) => { const [w, h] = HU.tam(b); return b.tipo === 'puerto' && b.obra <= 0 && r.x > b.x - 3 && r.x < b.x + w + 3 && r.y > b.y - 3 && r.y < b.y + h + 3; })) return null;
+  let q: [number, number] | null = null, md = 7; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = Math.floor(r.x) + i + 0.5, y = Math.floor(r.y) + j + 0.5, d = Math.hypot(x - r.x, y - r.y); if (d < md && MAR.navegable(M.tipoEn(x, y)) && !hayPuente(x, y)) { md = d; q = [x, y]; } }
+  return q;
+};
 const enRioConPuerto = () => { const r = estado.rey; return estado.modo === 'rey' && !estado.mil.navegando && !monturaVuela() && M.tipoEn(r.x, r.y) === T.RIO && !hayPuente(r.x, r.y) && hayPuerto(); };
 /** ¿hay un río a mano de este puerto y ningún mar ni lago? */
 const puertoDeRio = (x: number, y: number) => { let rio = false; for (let j = -2; j <= 3; j++) for (let i = -2; i <= 3; i++) { const t = M.tipoEn(x + i, y + j); if (t === T.LAGO || t === T.COSTA || t === T.PROFUNDO) return false; rio ||= t === T.RIO; } return rio; };
@@ -13418,13 +13436,6 @@ function cambiarAguaTierra(x: number, y: number) {
       if (performance.now() - avisoPuertoT > 8000) { avisoPuertoT = performance.now(); avisar(TC.tiene(estado.eco, 'astilleros') ? '⛵ Construye un Puerto en la orilla para poder navegar.' : '⛵ Para navegar hace falta un Puerto (aprende «Astilleros» en el Árbol del Saber).'); }
       return;
     }
-/** v0.99.498 (H705): de pie junto a tu puerto, la E zarpa: el agua navegable más cercana al Rey (antes había que meterse en el río, y cualquier planta o trofeo de al lado se llevaba la E). */
-const aguaDelPuerto = (): [number, number] | null => {
-  const r = estado.rey; if (estado.modo !== 'rey' || estado.mil.navegando || estado.mil.rey.muerto > 0 || monturaVuela()) return null; if (enRioConPuerto()) return [r.x, r.y];
-  if (!estado.eco.edificios.some((b) => { const [w, h] = HU.tam(b); return b.tipo === 'puerto' && b.obra <= 0 && r.x > b.x - 3 && r.x < b.x + w + 3 && r.y > b.y - 3 && r.y < b.y + h + 3; })) return null;
-  let q: [number, number] | null = null, md = 7; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = Math.floor(r.x) + i + 0.5, y = Math.floor(r.y) + j + 0.5, d = Math.hypot(x - r.x, y - r.y); if (d < md && MAR.navegable(M.tipoEn(x, y)) && !hayPuente(x, y)) { md = d; q = [x, y]; } }
-  return q;
-};
     const m = estado.mil;
     // v0.99.60: la flota de guerra limita cuántos suben (y las máquinas solo con un transporte)
     const gav = estado.sagas.gaviota && SG.tieneGaviota(estado.sagas), fl = gav ? [] : (m.flota ?? []).map((u) => u.tipo); // v0.99.376: en la Gaviota Negra, ni escolta ni máquinas
@@ -18815,6 +18826,7 @@ function accion() {
   if (temploLibreCerca()) return entrarTemploLibre();
   if (salonCercaRey()) return entrarMiCastillo(); // v0.99.415
   if (puenteHabCerca()) return poblarPuente(); // v0.99.189
+  { const q = aguaDelPuerto(); if (q) return cambiarAguaTierra(...q); } // v0.99.458 (U004), H705: antes que plantas, trofeos y vetas
   const cu = cuevaCercaRey();
   if (cu) return entrarCueva(cu);
   if (rarezaCerca()) return recogerRareza(); // v0.99.363
@@ -18826,7 +18838,6 @@ function accion() {
   const pl = plantaCerca();
   if (pl && recogerPlanta(pl)) return;
   { const hs = huecoSemilla(); if (hs) return plantarRey(hs); }
-  { const q = aguaDelPuerto(); if (q) return cambiarAguaTierra(...q); } // v0.99.458 (U004), H705: antes que plantas, trofeos y vetas
   const presa = presaCerca();
   if (presa && intentarDomar(presa)) return; // v0.99.64: domesticar al antepasado salvaje del ganado
   if (presa) { atacarRey([presa.x - r.x, presa.y - 0.3 - r.y]); return; } // v0.97: se caza a espadazos
@@ -19528,6 +19539,7 @@ function cosasAhora(): CosaAhora[] {
     const s = sugerenciaPosible(d); if (d.nivel !== 'mal' && (pt?.diag === d.id || (s && (s === edObj || pt?.tipos.includes(s))))) continue; // lo que ya piden el objetivo o una petición no se repite
     l.push({ id: 'd:' + d.id, peso: AH.pesoDe(d), ico: d.icono, foto: s ? fotoEd(s) : undefined, titulo: d.texto, nivel: d.nivel, f: d.barra, cuerpo: `<p>${d.consejo}</p>`, pie: (s ? botonEd(s) : '') + (d.arregla === 'limites' ? '<button class="mini primario" data-bal-limites data-test="quitar-limites">Quitar los límites</button>' : ''), lleva: true });
   }
+  if (pide) for (const id of paradas) { const b = estado.eco.edificios.find((q) => q.id === id); if (!b) continue; l.push({ id: 'p:' + id, peso: AH.PESO.prisa, ico: imgUI('obras'), foto: fotoEd(b.tipo), titulo: `Obra parada: ${E.DEF[b.tipo].nombre.toLowerCase()}`, nivel: 'mal', cuerpo: '<p>Los obreros no llegan a su puerta. Hazles paso, gírala, muévela o derríbala.</p>', pie: '', lleva: true }); break; } // H704
   const pideBoda = obj?.id === 'boda' ? pideDinastia() : null; // H502: el aviso de la dinastía y el objetivo de casarse son lo mismo: una sola tarjeta
   if (pide) for (const t of peticiones()) if (t.id !== pideBoda?.id) l.push({ id: 't:' + t.id, peso: t.prisa ? AH.PESO.prisa : AH.PESO.peticion, ico: t.ico, titulo: t.nombre, reloj: t.reloj, f: t.f, nivel: t.prisa ? 'mal' : undefined, cuerpo: t.cuerpo, pie: t.pie, lleva: true });
   if (obj) {
@@ -19586,6 +19598,7 @@ function irAhora(id: string) {
   const mira = (x: number, y: number, s: typeof seleccion = null) => { irACiudad(x, y, s); A.sonar('clic', 0.6); };
   const al = (k: number | 'castillo' | undefined) => { const b = typeof k === 'number' ? estado.eco.edificios.find((q) => q.id === k) : null; if (b) mira(b.x, b.y, b.id); else mira(c.x, c.y, 'castillo'); };
   if (id.startsWith('d:')) { al(AH.edificioDe(id.slice(2) as BL.Diagnostico['id'], estado.eco)); return; }
+  if (id.startsWith('p:')) { al(+id.slice(2)); return; } // H704
   if (id === 't:rebelion') { const u = estado.mil.unidades.find((q) => q.rebelde); if (u) { mira(u.x, u.y); return; } }
   if (id === 't:madera') { al(estado.eco.edificios.find((b) => b.tipo === 'aserradero')?.id); return; }
   if (id !== 'obj') { mira(c.x, c.y); return; } // lo que se contesta en la propia tarjeta: solo se enseña el castillo
@@ -20410,6 +20423,7 @@ function pintarAccion() {
     else if (temploLibreCerca()) t = `🕯 Entrar en el templo (E)`;
     else if (salonCercaRey()) t = hordaActiva ? 'Refugiarte en el castillo (E)' : 'Entrar en tu castillo (E)';
     else if (puenteHabCerca()) { const q = PH.siguiente(estado.eco.puentesHab ?? [], K.clave(Math.floor(estado.rey.x), Math.floor(estado.rey.y)))!; t = `${q === 'casa' ? '🏠 Levantar una casa sobre el puente (+4 vivienda)' : '🏪 Convertirla en tienda (+2 % oro)'} (E · ${textoCoste(PH.COSTE[q])})`; }
+    else if (aguaDelPuerto()) t = 'Zarpar con tu barco (E)'; // H705
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
     else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)}${mzc.errante ? ` · se cierra en ${MZ.minutosRestantes(mzc, RLJ.ahora() / 1000)} min` : ''}${textoSellada(mzc)} (E)`;
     else if (yac) t = minando?.clave === yac.clave ? `Picando… ${Math.round(minando.t / minando.total * 100)} %` : MI.textoPicar(estado.equipo, yac.kind);
@@ -20422,7 +20436,6 @@ function pintarAccion() {
       // v1.0: también las acciones nuevas, para poder jugar sin teclado
       const p = pasosCerca(12).find((x) => Math.hypot(x.x - r.x, x.y - r.y) < 6);
       const d = p && duenosPasos.get(p.clave);
-    else if (aguaDelPuerto()) t = 'Zarpar con tu barco (E)'; // H705
       if (p && d?.dueno && d.dueno !== yoUid() && !mismaAlianza(d.dueno)) t = asedios.has(p.clave) ? 'Levantar el asedio (E)' : `Asediar ${p.nombre} (E)`;
       else if (maravillaCerca()) { const mc = maravillaCerca()!; t = estadoMaravilla(mc.clave).dueno ? '' : `Aportar a la ${MV.TIPOS[mc.tipo].nombre} (E)`; }
       else if (miEstacion() && (estado.eco.vias ?? []).some((q) => Math.hypot(q.x - r.x, q.y - r.y) <= 3)) t = 'Volver en tren (E)';
