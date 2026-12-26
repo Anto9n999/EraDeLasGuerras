@@ -4250,13 +4250,14 @@ function ingeniosHtml() {
   }).join('')}</div>`).join('')}</div>`).join('')}</div>`;
   return h + `<p class="nota">Los niveles 13, 14 y 15 del castillo también piden estos materiales.</p>`;
 }
+const bonoCaptura = () => B.bonoDomador(estado.eco) + HL.captura(estado.eco) + GA.ef(estado.eco, 'captura');
 /** v0.99.18: el miasma de las Tierras Reinadas (vida por segundo); avisa de vez en cuando. */
 let avisoMiasmaT = 0;
 function miasmaRey() {
   const r = estado.rey;
   if (!M.enReinadas(r.x) || r.y < 0 || estado.mil.rey.muerto > 0) return 0; // v0.99.152: en el norte helado (Z4) no hay miasma del Confín
   const f = GA.miasma(estado.eco, RN.tierEn(r.x), RN.reinoEn(r.x, r.y) === 'corona');
-  if (f > 0 && performance.now() - avisoMiasmaT > 15000) { avisoMiasmaT = performance.now(); avisar(`El MIASMA del Confín te quema los pulmones (${Math.round(f * 100)} % de vida por segundo). Hace falta la «${RN.reinoEn(r.x, r.y) === 'corona' && GA.ef(estado.eco, 'mascara') ? 'Máscara del archimago' : 'Máscara de éter'}» del Árbol del Poniente (saberes de las islas del oeste).`, 'mal'); }
+  if (f > 0 && performance.now() - avisoMiasmaT > 15000) { avisoMiasmaT = performance.now(); avisar(`El miasma te quema los pulmones: pierdes un ${(f * 100).toFixed(1).replace('.0', '').replace('.', ',')} % de vida por segundo. ${RN.reinoEn(r.x, r.y) === 'corona' ? 'En las tierras de la Corona solo lo para la Máscara del archimago (Árbol del Poniente).' : 'Conviene llevar la Máscara de éter (Árbol del Poniente). Sin ella, usa tus curas y no te entretengas.'}`, 'mal'); }
   return f * C.vidaRey(estado.mil);
 }
 /** Puntos de renombre de los grandes árboles. */
@@ -7733,7 +7734,6 @@ function actualizarBotones() {
   barraTrazo();
   document.body.classList.toggle('sin-castillo', !c);
   document.body.classList.toggle('m-rey', estado.modo === 'rey');
-  { const pelea = estado.modo === 'rey' && !enInicio && enPeligro(); if (pelea && avisosParados) { avisosParados = false; for (const v of $('aviso').children) (v as Toast).contar?.(); } document.body.classList.toggle('en-pelea', pelea); } // v0.99.495 (H024): peleando, los avisos no recogen el ratón
   document.body.classList.toggle('m-aerea', estado.modo === 'aerea');
   $('b-vista').querySelector('span')!.textContent = estado.modo === 'rey' ? 'Vista aérea' : 'Modo Rey';
   $('b-vista').classList.toggle('activo', estado.modo === 'aerea');
@@ -13920,7 +13920,7 @@ function actualizarCombate(dt: number) {
     miasma: miasmaRey(), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
-    bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
+    bonoCaptura: bonoCaptura(), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
     noche: luzAhora() < 0.35, visto: enCamara, retoHorda: RT.multHorda(estado.retos) * DIFI().horda, iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
     arsenal: { ataque: (o, b, t) => AX.multAtaque(eco, o, b, t), recibe: (t) => AX.multRecibido(eco, t), vel: AX.multVel(eco) }, // v0.99.21
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', RLJ.ahora()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', RLJ.ahora()) ? 1.15 : 1) * (gritoHasta > RLJ.ahora() ? 1 + H.GRITO.bono : 1),
@@ -19398,7 +19398,7 @@ function clicBalance(e: Event) {
 }
 /** objetivo con el texto desplegado, y dibujo de los que no van de un edificio */
 let guiaLeida = '';
-const ICO_PASO: Record<string, string> = { fundar: 'bandera', soldados: 'espadas', ofrenda: 'pico', horda: 'escudo', campamento: 'espadas', rey3: 'corona', bestia: 'garra', reliquia: 'mapa', boda: 'linaje', castillo5: 'muro', mazmorra: 'mapa', clan1: 'bandera', llama: 'garra', corona: 'corona', rey_saurio: 'trono' };
+const ICO_PASO: Record<string, string> = { mascara: 'aviso', fundar: 'bandera', soldados: 'espadas', ofrenda: 'pico', horda: 'escudo', campamento: 'espadas', rey3: 'corona', bestia: 'garra', reliquia: 'mapa', boda: 'linaje', castillo5: 'muro', mazmorra: 'mapa', clan1: 'bandera', llama: 'garra', corona: 'corona', rey_saurio: 'trono' };
 /** I062: lo que hay que hacer, de lo más urgente a lo menos: problemas, peticiones, el objetivo y el próximo hito, todo en una tarjeta. */
 interface CosaAhora extends AH.Cosa { /** dibujo de la casilla */ ico: string; /** foto grande, si la tiene */ foto?: string; titulo: string; aviso?: string; reloj?: string; f?: number; nivel?: BL.Nivel; cuerpo: string; pie: string; lleva: boolean }
 function cosasAhora(): CosaAhora[] {
@@ -19421,8 +19421,15 @@ function cosasAhora(): CosaAhora[] {
 }
 let ahoraSel: AH.Elegida | null = null, ahoraAbierta = false, guiaT = 0;
 const pantallaChica = () => innerWidth <= 760 || innerHeight <= 520;
+/** v0.99.495 (H024): peleando, los avisos no recogen el ratón */
+function marcarPelea() {
+  const pelea = estado.modo === 'rey' && !enInicio && enPeligro(); if (pelea === document.body.classList.contains('en-pelea')) return;
+  document.body.classList.toggle('en-pelea', pelea);
+  if (pelea && avisosParados) { avisosParados = false; for (const v of $('aviso').children) (v as Toast).contar?.(); }
+}
 function pintarGuia() {
   const box = $('guia'), t = performance.now(); $('mini-obj').hidden = true;
+  marcarPelea();
   if (enInicio || enTutorial()) { box.hidden = true; firmaGuia = ''; return; }
   if (firmaGuia && t - guiaT < (t - marcha.t < 200 ? 3000 : 800)) return;
   guiaT = t;
@@ -20240,7 +20247,7 @@ function pintarAccion() {
     if (hordaActiva && salonCercaRey()) t = 'Refugiarte en el castillo (E)';
     else if (chs) t = `Hablar con ${SGD.NOMBRE_ACTOR[ACTOR_NPC(chs.ps)]} (E)`; // v0.99.376
     else if (textoMarYPozo()) t = textoMarYPozo(); // E075: antes que «Pescar», igual que en accion()
-    else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()} (E)`;
+    else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()}: ${Math.round(B.probCaptura(u.tipo as Especie, u.rareza ?? 0, bonoCaptura(), m.fallosCap?.[u.tipo] ?? 0) * 100)} % (E)`; // H023: se ve la probabilidad
     else if (al) t = '🚨 Defender la mina (E)';
     else if (cas) t = cas.e.enCasa ? `👑 Entrar en tu salón del trono: audiencia con ${cas.h.dama.nombre} (E)` : `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
     else if (tabernaCercaRey()) t = '🍺 Entrar en la taberna, de incógnito (E)';

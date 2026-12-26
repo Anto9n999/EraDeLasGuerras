@@ -141,6 +141,8 @@ export function renombre(o: { nivelRey: number; islas: number; capitales: number
 }
 
 // ---------------- Las llaves de las Tierras Reinadas ----------------
+/** v0.99.495 (H023): lo mismo en la guía, en el consejo y en el aviso */
+export const LLEVA_MIASMA = 'Allí el miasma quita vida: conviene llevar la Máscara de éter (Árbol del Poniente, con saberes de las islas del oeste). Sin ella, lleva muchas curas y no te entretengas.';
 /** Daño por segundo del miasma (fracción de la vida del Rey) según la dureza de la zona del Confín. */
 export function miasma(e: ConArboles, tier: number, enCorona: boolean): number {
   if (tier <= 1) return 0; // la frontera del Estrecho es respirable

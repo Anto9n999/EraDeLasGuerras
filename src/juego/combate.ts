@@ -126,7 +126,7 @@ export const DEFU: Record<TipoU, DefU> = {
   hidra: { nombre: 'Hidra', desc: 'Tres cabezas, tres mordiscos.', vida: 700, ataque: 30, alcance: 2.2, vel: 3.2, cd: 1, fuerte: ['lancero', 'espadachin'] },
   fenix: { nombre: 'Fénix', desc: 'Plumas de fuego.', vida: 300, ataque: 24, alcance: 4, vel: 7, cd: 1.4, distancia: true, vuela: true },
   manticora: { nombre: 'Mantícora', desc: 'Aguijón envenenado.', vida: 420, ataque: 29, alcance: 1.6, vel: 5.4, cd: 1.1, fuerte: ['jinete', 'raptor'] },
-  llama_llamas: { nombre: 'Llama de llamas', desc: 'Llama mística envuelta en fuego de éter.', vida: 380, ataque: 26, alcance: 2.6, vel: 5.6, cd: 1, fuerte: ['saqueador', 'chaman'] },
+  llama_llamas: { nombre: 'Llama de llamas', desc: 'Llama mística envuelta en fuego de éter.', vida: 380, ataque: 26, alcance: 2.6, vel: 5.6, cd: 1.3, fuerte: ['saqueador', 'chaman'] }, // H023: deja un hueco para esquivar o pegar entre golpe y golpe
   quimera: { nombre: 'Quimera', desc: 'León, cabra y serpiente.', vida: 520, ataque: 33, alcance: 1.8, vel: 4.8, cd: 1.2, fuerte: ['saqueador', 'lancero'] },
   // --- v0.42: tropas del mapa mental que faltaban ---
   arquero: { nombre: 'Arquero', desc: 'Arco largo de tejo: dispara más lejos que el hondero y hace más daño, pero es frágil.', vida: 30, ataque: 6, alcance: 6, vel: 4.2, cd: 1.4, coste: { comida: 25, madera: 35, oro: 5 }, entreno: 10, distancia: true, fuerte: ['pterodactilo', 'lanzador', 'raptor'] },
@@ -449,6 +449,8 @@ export interface Combate {
   horda: { proxima: number; oleada: number; /** el clan de la PRÓXIMA */ clan?: string; /** quién trajo la última, para la crónica: «el clan X» o «las Ciudades de Jade» */ quien?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean; /** v0.99.459: cuántos vinieron en la última, y para cuál se ha avisado ya que será grande */ ultTam?: number; avisada?: number; /** v0.99.495 (H018): segundos que ha estado parada por la tregua */ atraso?: number; /** v0.99.494 (H501, H503): lo que ya se ha decidido de la próxima; se borra al salir */ prep?: PrepHorda; /** v0.99.438: oleadas de más solo para la próxima (invasión de temporada, luna roja): antes se sumaban para siempre */ extra?: number };
   /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
   ia?: IA.Memoria;
+  /** v0.99.495 (H023): veces seguidas que se ha soltado cada especie */
+  fallosCap?: Record<string, number>;
   /** v0.99.249: avisos en el suelo de los ataques de los jefes (se dibujan en main.ts) */
   marcas?: { zs: AJ.Zona[]; t: number; dur: number; nombre: string; x: number; y: number; visto?: boolean }[];
   arrasados: Record<string, number>; // campamento o nido -> marca de tiempo en que vuelve a aparecer
@@ -1441,14 +1443,14 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.captura.t -= dt;
       if (c.captura.t <= 0) {
         c.captura = null;
-        const prob = B.probCaptura(u.tipo as Especie, u.rareza ?? 0, env.bonoCaptura ?? 0); // v0.48: casa del domador
+        const prob = B.probCaptura(u.tipo as Especie, u.rareza ?? 0, env.bonoCaptura ?? 0, c.fallosCap?.[u.tipo] ?? 0); // v0.48: casa del domador
         if (Math.random() < prob) {
-          u.vida = 0; u.capturada = true;
+          u.vida = 0; u.capturada = true; if (c.fallosCap) delete c.fallosCap[u.tipo];
           if (u.nido) u.nido = `capturada:${u.nido}`;
           sucesos.push({ tipo: 'captura', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0 });
         } else {
-          u.agotada = 0; u.calma = 0; u.vida = vidaMax(u) * 0.5;
-          sucesos.push({ tipo: 'escapa', texto: esHembra(u.tipo) ? `¡La ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarla.` : `¡El ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarlo.` });
+          u.agotada = 0; u.calma = 0; u.vida = vidaMax(u) * 0.5; const n = ((c.fallosCap ??= {})[u.tipo] ?? 0) + 1, sig = Math.round(B.probCaptura(u.tipo as Especie, u.rareza ?? 0, env.bonoCaptura ?? 0, n) * 100); c.fallosCap[u.tipo] = n;
+          sucesos.push({ tipo: 'escapa', texto: esHembra(u.tipo) ? `¡La ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarla: ahora está más cansada (${sig} % de capturarla).` : `¡El ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarlo: ahora está más cansado (${sig} % de capturarlo).` });
         }
       }
     }
