@@ -9685,7 +9685,7 @@ function famaTiempo(dt: number) { // v0.99.281: fama por tiempo (pueblo y sabios
   if (d > 0 && d < 3) famaS(estado.mil.navegando ? 'mar' : B.montura(estado.establo) ? 'bestias' : 'rey', d * (estado.mil.navegando ? 0.6 : 0.25));
 }
 /** hay alguien contra quien pelear cerca del Rey (entonces el botón derecho es el escudo; si no, gira la cámara) */
-const enPeligro = () => { const r = estado.rey; return estado.mil.unidades.some((u) => u.vida > 0 && C.hostiles('rey', u) && Math.abs(u.x - r.x) < 9 && Math.abs(u.y - r.y) < 9) || faunaViva().some((a) => a.carga > 0); };
+const enPeligro = () => { const r = estado.rey; return estado.mil.unidades.some((u) => u.vida > 0 && !u.dormido && C.hostiles('rey', u) && Math.abs(u.x - r.x) < 9 && Math.abs(u.y - r.y) < 9) || faunaViva().some((a) => a.carga > 0); };
 /** teclas de cámara: se mantienen pulsadas y gira o sube de seguido */
 function teclasCamara(dt: number) {
   if (!en3D() || enInicio || escribiendo()) return; const mo = v3d!.motor.cam;
@@ -19603,7 +19603,7 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 /** v0.99.495 (H024): peleando, los avisos no recogen el ratón */
 function marcarPelea() {
   document.body.classList.toggle('en-colocar', !!colocando); // v0.99.496 (H035): colocando, los avisos dejan pasar el clic al mapa
-  const pelea = estado.modo === 'rey' && !enInicio && enPeligro(); if (pelea === document.body.classList.contains('en-pelea')) return;
+  const pelea = estado.modo === 'rey' && !enInicio && estado.mil.rey.muerto <= 0 && enPeligro(); if (pelea === document.body.classList.contains('en-pelea')) return;
   document.body.classList.toggle('en-pelea', pelea); if (pelea) UIC.recoger();
   if (pelea && avisosParados) { avisosParados = false; for (const v of $('aviso').children) (v as Toast).contar?.(); }
 }
