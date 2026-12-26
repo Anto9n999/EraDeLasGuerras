@@ -12545,14 +12545,23 @@ function usarBoca() {
 function bajarCueva(b: Z5.BocaCueva) {
   const i = Z5.BIOMAS_Z5.findIndex((q) => q.id === b.bioma), e = SB.subterraneo(M.SEMILLA).entradas[Math.max(0, i)];
   estado.z5.regreso = { x: b.x, y: b.y + 1.5 };
-  estado.rey.x = e.x; estado.rey.y = M.Y_SUP + e.y; irAlRey(); A.sonar('puerta', 0.8);
-  avisar(`🕳 Bajas a ${Z5.BIOMAS_Z5[Math.max(0, i)].nombre}. Las galerías se enlazan: sigue los túneles hasta una gran caverna. La escalera de salida está en cada sala de entrada.`, 'bien'); guardar();
+  const con = pasarGrupo(e.x, M.Y_SUP + e.y, 'Baja'); irAlRey(); A.sonar('puerta', 0.8);
+  avisar(`${con ? con + '. ' : ''}Bajas a ${Z5.BIOMAS_Z5[Math.max(0, i)].nombre}. Las galerías se enlazan: sigue los túneles hasta una gran caverna. La escalera de salida está en cada sala de entrada.`, 'bien'); guardar();
 }
 const subtCercaSalida = () => M.enSubt(estado.rey.x, estado.rey.y) && M.tipoEn(estado.rey.x, estado.rey.y) === M.T.SALIDA_SUBT;
 function subirCueva() {
   const g = estado.z5.regreso ?? { x: M.ANCHO_VIEJO / 2, y: M.ALTO + 6000 };
-  estado.rey.x = g.x; estado.rey.y = g.y; asegurarSuelo(); irAlRey(); A.sonar('puerta', 0.8); avisar('🪜 Subes por la escalera: vuelves a la nieve del desierto.', 'bien'); guardar();
+  const con = pasarGrupo(g.x, g.y, 'Sube'); irAlRey(); A.sonar('puerta', 0.8); avisar(`Subes por la escalera: vuelves a la nieve del desierto.${con ? ' ' + con + '.' : ''}`, 'bien'); guardar();
 }
+/** v0.99.496 (H039): el Rey pasa por la boca o la escalera con la tropa que le sigue de cerca. Devuelve cómo contarlo. */
+const grupoCueva = () => Z5.grupoBoca(estado.mil.unidades, estado.rey, (u) => !ARD.esBarco(u.tipo));
+function pasarGrupo(x: number, y: number, verbo: 'Baja' | 'Sube') {
+  const g = grupoCueva(), r = estado.rey; r.x = x; r.y = y; asegurarSuelo();
+  const sitios = Z5.sitiosGrupo(r.x, r.y, g.van.length, transitable, M.nivelEn), n = sitios.length;
+  sitios.forEach((q, i) => { const u = g.van[i]; u.x = q.x; u.y = q.y; delete u.ruta; delete u.foco; u.atasco = 0; delete u.lejos; });
+  firmaEj = ''; return n < g.van.length ? `No caben todos: ${n} de ${g.total}` : Z5.textoGrupo(n, g.total, verbo);
+}
+const conGrupo = (verbo: 'Baja' | 'Sube') => { const g = grupoCueva(), t = Z5.textoGrupo(g.van.length, g.total, verbo); return t ? `. ${t}` : ''; };
 /** Bioma subterráneo de una casilla (o null). */
 const biomaSubtEn = (x: number, y: number) => { const t = M.tipoEn(x, y); return M.esSueloSubt(t) ? Z5.BIOMAS_Z5[t - M.SUELO_SUBT] : null; };
 /** Oscuridad de la cueva: solo se ve lo que alumbra el Rey (más o menos según el bioma). */
@@ -20340,9 +20349,9 @@ function pintarAccion() {
     else if (consejoCercaRey()) t = '🕵 Entrar en la sala del consejo de tu castillo (E)';
     else if (tiendaCercaRey()) t = '⛺ Entrar en tu tienda de campaña y planear el ataque (E)';
     else if (almacenCercaRey()) t = '📦 Entrar en el almacén y hacer la entrega en persona (E)';
-    else if (subtCercaSalida()) t = '🪜 Subir por la escalera a la superficie (E)';
+    else if (subtCercaSalida()) t = 'Subir por la escalera a la superficie (E)' + conGrupo('Sube');
     else if (filonCercaRey()) { const f = filonCercaRey()!; t = Z5.filonAgotado(estado.z5, f.clave, RLJ.ahora()) ? '⛏ Filón agotado: rebrota en unos minutos' : `⛏ Picar ${Z5.mineral(f.mineral)!.nombre} (E)`; }
-    else if (bocaCercaRey()) t = Z5.hayBomba(estado.z5, bocaCercaRey()!.clave) ? (estado.z5.abiertas[bocaCercaRey()!.clave] ? '🕳 Boca de cueva abierta: bajar a las galerías (E)' : `💣 Boca de cueva sellada: abrirla con una bomba (E · tienes ${estado.z5.bombas})`) : '';
+    else if (bocaCercaRey()) t = Z5.hayBomba(estado.z5, bocaCercaRey()!.clave) ? (estado.z5.abiertas[bocaCercaRey()!.clave] ? 'Bajar a las galerías (E)' + conGrupo('Baja') : `💣 Boca de cueva sellada: abrirla con una bomba (E · tienes ${estado.z5.bombas})`) : '';
     else if (antiguoCercaRey()) t = `⛏ Excavar «${antiguoCercaRey()!.nombre}» con arqueólogos (E · ${Z4.COSTE_EXCAVAR.oro} oro, ${Z4.COSTE_EXCAVAR.comida} comida)`;
     else if (jaulaCercaRey()) t = estado.caldera.llevando != null ? '🔒 Jaula de dragones: dejar el que llevas o mirar los demás (E)' : '🔒 Jaula de dragones: coger uno para llevarlo a una colonia del norte (E)';
     else if (calderaCercaRey()) t = estado.caldera.calderas[calderaCercaRey()!.reino] ? '🐉 Entrar en la Gran Caldera del Dragón (E)' : `🏗 Levantar aquí la Gran Caldera del Dragón (E · ${textoCoste(DC.COSTE_CALDERA)})`;
