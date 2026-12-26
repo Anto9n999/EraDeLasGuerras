@@ -25,10 +25,22 @@ export const VILLANOS: Partial<Record<IdHist, Villano>> = {
   corona: { cap: 7, nombre: 'General Engranaje, mano del Rey Relojero', tipo: 'guardia_reloj', fuerza: 3, entra: 'Su Majestad ha decidido que vuestro tiempo se acaba.', cae: 'Tic… tac… se acabó… la cuerda…' },
 };
 
+/** v0.99.495 (H020): los duelos del Rey solo. El rival es uno de la guardia, con nombre, frase y barra; aguanta más, no pega más. */
+export interface Duelo extends Omit<Villano, 'cap' | 'fuerza' | 'sig'> { aguante: number }
+export const DUELOS: Record<string, Duelo> = {
+  'El gólem guardián': { nombre: 'Gólem guardián', tipo: 'golem_laton', aguante: 2.8, entra: 'INTRUSO. PUERTA CERRADA. APLASTAR.', cae: 'Caldera… a… cero…' },
+  'Duelo con el caballero de vapor': { nombre: 'Caballero de vapor', tipo: 'caballero_vapor', aguante: 3, entra: 'Sin trucos ni soldados, forastero. Que gane el mejor.', cae: 'Bien… peleado…' },
+  'Duelo con el campeón': { nombre: 'Campeón de Gharr', tipo: 'caudillo_ceniza', aguante: 2.2, entra: '¡Mi caudillo quiere tu cabeza en una pica!', cae: 'Gharr… no me creerá…' },
+  'Cazador de magos': { nombre: 'Cazador de magos', tipo: 'arcanista', aguante: 5, entra: 'Aparta. Esa maga ya tiene dueño: el Cónclave.', cae: 'El Cónclave… mandará a otro…' },
+};
+/** los demás rivales del Rey solo (matones, capataces…): caían en segundos */
+export const AGUANTE_SOLO = 1.8;
+/** Quita al rival del duelo de la guardia (él sale aparte, como jefe). */
+export const sinRival = <T extends string>(guardia: T[], d: Duelo): T[] => { const i = guardia.indexOf(d.tipo as unknown as T); return i < 0 ? guardia : guardia.filter((_, k) => k !== i); };
 /** Todos los villanos de una historia (el principal y los siguientes). */
 export const villanosDe = (id: IdHist): Villano[] => { const out: Villano[] = []; for (let v: Villano | undefined = VILLANOS[id]; v; v = v.sig) out.push(v); return out; };
 /** Busca un villano por su nombre (para sus avisos y su retrato). */
-export const villanoPorNombre = (id: IdHist, nombre: string): Villano | null => villanosDe(id).find((v) => v.nombre === nombre) ?? null;
+export const villanoPorNombre = (id: IdHist, nombre: string): Pick<Villano, 'nombre' | 'entra' | 'cae'> | null => villanosDe(id).find((v) => v.nombre === nombre) ?? Object.values(DUELOS).find((v) => v.nombre === nombre) ?? null;
 /** Villano que debe salir ahora en la batalla de la historia (sólo en su capítulo y en la última oleada). */
 export function villanoAhora(id: IdHist | null, cap: number, ola: number): Villano | null {
   if (!id) return null;

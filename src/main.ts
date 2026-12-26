@@ -11966,7 +11966,7 @@ function abrirEpilogo(id: HIS.IdHist, aHarem = false) {
 /** v0.99.141: el villano de la historia entra en el campo (y cae): avisos, sonido y comentario de la protagonista. */
 let villanoVisto: { nombre: string; u: Unidad; id: HIS.IdHist } | null = null;
 /** v0.99.147: carta de presentación del villano (con su retrato): sale arriba unos segundos, sin parar la batalla. */
-function cartaVillano(id: HIS.IdHist, v: VIL.Villano) {
+function cartaVillano(id: HIS.IdHist, v: Pick<VIL.Villano, 'nombre' | 'entra'>) {
   if (!opcionCartas()) return;
   const f = RTR.VILLANOS_FICHA[v.nombre]; if (!f) return;
   document.getElementById('carta-vil')?.remove();
@@ -16204,7 +16204,8 @@ function campHistoria(): C.Campamento[] {
   const l = lugarHistoria(b.imperio, b.donde), era = E.eraDe(estado.eco);
   if (b.solo && !(Math.hypot(estado.rey.x - l.x, estado.rey.y - l.y) < HIS_RADIO + 25 && reySinEscolta())) return []; // pelea en solitario: sólo si el Rey va solo
   const k = estado.emerg.his, p = k.activa ? k.prog[k.activa] : null, vi = p ? VIL.villanoAhora(k.activa, p.cap, p.ola) : null, mult = b.mult * (1 + (b.solo ? 0.15 : 0.3) * (era - 1));
-  return [{ clave: b.clave, x: l.x, y: l.y, nivel: 4, guardia: b.guardia as C.TipoU[], mult, ...(vi ? { jefe: { tipo: vi.tipo, nombre: vi.nombre, mult: mult * vi.fuerza } } : {}) }];
+  const du = b.solo ? VIL.DUELOS[b.nombre] : undefined; // v0.99.495 (H020)
+  return [{ clave: b.clave, x: l.x, y: l.y, nivel: 4, guardia: (du ? VIL.sinRival(b.guardia, du) : b.guardia) as C.TipoU[], mult, ...(b.solo ? { aguante: VIL.AGUANTE_SOLO } : {}), ...(du ? { jefe: { tipo: du.tipo, nombre: du.nombre, mult, aguante: du.aguante } } : {}), ...(vi ? { jefe: { tipo: vi.tipo, nombre: vi.nombre, mult: mult * vi.fuerza } } : {}) }];
 }
 /** v0.99.119: enemistad desde casa: el enemigo de la historia asalta tu ciudad (llega por el lado de su reino). */
 let asaltoHis = false;

@@ -28,4 +28,13 @@ describe('villanos en persona (v0.99.141)', () => {
     expect(V.villanoAhora('marfil', v.cap - 1, ol - 1)).toBeNull();
     expect(V.villanoAhora(null, 0, 0)).toBeNull();
   });
+  it('H020: los duelos del Rey solo duran: el rival existe en su batalla y aguanta de 330 a 800 de vida en su era', () => {
+    const vistos = new Set<string>();
+    for (const id of IDS) for (const c of HISTORIAS[id].caps) if (c.obj.t === 'batalla' && c.obj.solo) {
+      const d = V.DUELOS[c.obj.nombre], m = c.obj.mult * 1.45; if (!d) continue; vistos.add(c.obj.nombre);
+      expect(c.obj.guardia).toContain(d.tipo); expect(V.sinRival(c.obj.guardia, d)).toHaveLength(c.obj.guardia.length - 1); expect(V.villanoPorNombre(id, d.nombre)).toBe(d);
+      const v = DEFU[d.tipo].vida * m * d.aguante; expect(v, c.obj.nombre).toBeGreaterThan(330 * (d.tipo === 'arcanista' ? 0.7 : 1)); expect(v, c.obj.nombre).toBeLessThan(800);
+    }
+    expect([...vistos].sort()).toEqual(Object.keys(V.DUELOS).sort());
+  });
 });
