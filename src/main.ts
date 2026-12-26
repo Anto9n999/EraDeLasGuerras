@@ -15714,10 +15714,12 @@ function costaPropia() {
 }
 /** v0.99.495 (H018): tregua de historia: un solo estado para las hordas y para el asalto de historia */
 let treguaAhora: TRG.Estado = TRG.NADA;
+let capLejosAhora = false; // el capítulo de ahora se juega lejos
 function tickTregua(dt: number) {
   const k = estado.emerg.his, ci = estado.ciudad, r = estado.rey; if (!ci) { treguaAhora = TRG.NADA; return; }
   const t = (k.tregua ??= TRG.nueva()), fl = k.activa ? lugarFlecha() : null, antes = treguaAhora;
-  treguaAhora = TRG.tick(t, { hechos: HIS.capsHechos(k), capituloLejos: HIS.capituloLejos(k, !!fl && Math.hypot(fl.x - ci.x, fl.y - ci.y) > ci.radio + TRG.SALE), asaltoEspera: HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: Math.hypot(r.x - ci.x, r.y - ci.y), radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
+  capLejosAhora = HIS.capituloLejos(k, !!fl && Math.hypot(fl.x - ci.x, fl.y - ci.y) > ci.radio + TRG.SALE);
+  treguaAhora = TRG.tick(t, { hechos: HIS.capsHechos(k), capituloLejos: capLejosAhora, asaltoEspera: HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: Math.hypot(r.x - ci.x, r.y - ci.y), radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
   if (treguaAhora.aviso) avisar(treguaAhora.aviso, TRG.queda(t) <= TRG.AVISO_FIN ? 'mal' : 'bien');
   else if (treguaAhora.quieto && !antes.quieto) avisar('El Rey lleva un rato quieto: la tregua se para hasta que se mueva.', 'mal');
 }
@@ -19049,7 +19051,7 @@ function tickCiudadSola() {
   if (avisoSola || d < c.radio + 30 || m.orden !== 'seguir') return;
   const tuyos = m.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && !ARD.esBarco(u.tipo)), quedan = tuyos.filter((u) => Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 8).length;
   avisoSola = true; if (!tuyos.length || quedan) return;
-  const min = Math.ceil(m.horda.proxima / 60);
+  const t = estado.emerg.his.tregua, min = capLejosAhora && t && TRG.queda(t) > 0 && !TRG.anunciada(m.horda) ? 99 : Math.ceil(m.horda.proxima / 60); // H018: si va a haber tregua, no se le mete prisa con una horda que se va a parar
   avisar(`La ciudad se queda sin defensa: ${tuyos.length > 1 ? `tus ${tuyos.length} soldados van` : 'tu único soldado va'} contigo${min <= 12 ? ` y la horda llega en ${min} min` : ''}. ${TACTIL ? 'Toca «Tropas»' : 'Pulsa G'} para que vuelvan a defenderla.`, min <= 5 ? 'mal' : '');
 }
 /** v0.99.460 (D009): recados cortos entre horda y horda (juego/favores.ts) */
