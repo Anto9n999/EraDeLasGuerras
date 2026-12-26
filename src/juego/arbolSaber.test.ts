@@ -130,4 +130,8 @@ describe('Árbol del Saber', () => {
     expect(AS.NODO_S['rs:defensa:2'].desc).toBe('Recibe menos daño (1,2 % menos de daño con este nivel; 2,4 % menos de daño en total).');
     expect(AS.NODO_S['rs:ataque:1'].desc).toContain('(+0,5 de daño con este nivel');
   });
+  it('H004: un hito con todo ya construido regala materiales; con algo nuevo, no', () => {
+    const h = SAB.HITOS[0], t = h.eds.map((id) => SAB.NODO_S[id].ref!); const r = SAB.regaloHito(h, new Set(t))!; expect(r.madera).toBeGreaterThan(30); expect(r.piedra).toBeGreaterThan(10); expect(SAB.regaloHito(h, new Set())).toBeNull();
+    const m = SAB.HITOS.at(-1)!; expect(SAB.regaloHito(m, new Set(m.eds.map((id) => SAB.NODO_S[id].ref!)))!.madera).toBeLessThanOrEqual(400);
+  });
 });

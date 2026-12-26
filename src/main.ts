@@ -8575,7 +8575,7 @@ for (const ev of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventList
 /** v0.99.380: al llegar a un hito sale una tarjeta con los dibujos de lo que se abre (se toca uno y se construye) y lo que vendrá después.
  *  No para el juego: se va sola, y con el cursor encima espera. */
 let cartaHitoT = 0;
-function cartaHito(hs: SAB.Hito[]) {
+function cartaHito(hs: SAB.Hito[], regalo: { madera: number; piedra: number } | null = null) {
   let el = document.getElementById('carta-hito');
   if (!el) {
     el = document.createElement('div'); el.id = 'carta-hito'; el.dataset.test = 'carta-hito'; document.body.append(el);
@@ -8587,10 +8587,11 @@ function cartaHito(hs: SAB.Hito[]) {
     });
   }
   const u = hs[hs.length - 1], eds = hs.flatMap((h) => h.eds).map((id) => SAB.NODO_S[id].ref as TipoEd), pts = hs.reduce((a, h) => a + SAB.puntosHito(h), 0), ver = eds.slice(-8);
+  const nuevos = ver.filter((t) => !estado.eco.edificios.some((b) => b.tipo === t)); // H004
   el.innerHTML = `<button class="ch-x" title="Cerrar">x</button><div class="ch-cab"><img src="${IC.urlIcono('casas') ?? ''}" alt=""><h3>${esc(u.nombre)}</h3></div>
     <div class="ch-pts"><span><img src="${IC.urlIcono('gente') ?? ''}" alt="">${u.pob} habitantes</span>${pts ? `<span class="oro"><img src="${IC.urlIcono('libro') ?? ''}" alt="">+${pts} de saber</span>` : ''}</div>
     <div class="ch-eds">${ver.map((t) => `<button data-hito-ed="${t}" title="${esc(E.DEF[t].desc)}"><img src="${fotoEd(t)}" alt=""><b>${esc(E.DEF[t].nombre)}</b></button>`).join('')}</div>
-    <p>${eds.length > ver.length ? `Y ${eds.length - ver.length} más en el menú de construir. ` : ''}${ver.length ? `Toca ${ver.length > 1 ? 'uno' : 'el dibujo'} para construirlo.` : ''}</p>`;
+    <p>${eds.length > ver.length ? `Y ${eds.length - ver.length} más en el menú de construir. ` : ''}${regalo ? `Ya ${ver.length > 1 ? 'los' : 'lo'} tienes. Tus vecinos te regalan ${regalo.madera} de madera y ${regalo.piedra} de piedra.` : nuevos.length ? `Toca ${ver.length > 1 ? 'uno' : 'el dibujo'} para construirlo.` : ''}</p>`;
   el.classList.remove('fuera'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   clearTimeout(cartaHitoT); cartaHitoT = window.setTimeout(() => el!.classList.add('fuera'), 14000);
   A.sonar('victoria'); JG.confeti(estado.ciudad!.x, estado.ciudad!.y - 1.5, 40);
@@ -8612,7 +8613,9 @@ function mirarHitos(dt: number) {
   }
   const hechos = hitoEspera > 0 ? [] : SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco), 1); // de uno en uno: al entrar en una era con mucha gente no llegan todos de golpe
   if (hechos.length) hitoEspera = SAB.ESPERA_HITO_S;
-  if (hechos.length && !enInicio) { cartaHito(hechos); firmaMenu = ''; firmaBalance = ''; guardar(); }
+  const tengo = new Set<string>(eco.edificios.map((b) => b.tipo)), regalo = hechos.length ? SAB.regaloHito(hechos[0], tengo) : null;
+  if (regalo) { const tope = E.capacidad(eco, estado.ciudad); for (const r of ['madera', 'piedra'] as const) eco.rec[r] = Math.max(eco.rec[r], Math.min(tope, eco.rec[r] + regalo[r])); }
+  if (hechos.length && !enInicio) { cartaHito(hechos, regalo); firmaMenu = ''; firmaBalance = ''; guardar(); }
   else for (const h of hechos) {
     const ns = h.eds.map((id) => SAB.NODO_S[id].nombre);
     A.sonar('victoria');
