@@ -5523,13 +5523,13 @@ function sitioFiesta(c: E.Ciudad, n: number): [number, number][] | undefined {
 }
 let faseVida: VD.Fase = 'trabajo';
 /** v0.99.415: hay una horda encima: todos a casa (juego/refugio.ts) */
-let alarma = false, avisoMuerteT = 0, muertosCalle = 0, muertosHorda = 0;
+let alarma = false, ladoAlarma: string | null = null, avisoMuerteT = 0, muertosCalle = 0, muertosHorda = 0;
 const dentroObr = new Set<number>(), dentroTr = new Set<number>();
 function aCubiertoYa(malos: C.Unidad[], dt: number) {
-  const c = estado.ciudad!, eco = estado.eco, antes = alarma; alarma = RF.hayAlarma(c, malos);
+  const c = estado.ciudad!, eco = estado.eco, antes = alarma; alarma = RF.hayAlarma(c, malos); ladoAlarma = alarma ? RF.ladoPeligro(c, malos) : null;
   if (alarma !== antes) {
     for (const h of habitantes) h.bloq = undefined; dentroObr.clear(); dentroTr.clear();
-    if (!enInicio) { if (alarma) { A.sonar('campana', 1); avisar('Suena la campana: los vecinos corren a sus casas. Si las echan abajo, morirán.', 'mal'); } else avisar('Pasó el peligro: los vecinos vuelven a salir.', 'bien'); }
+    if (!enInicio) { if (alarma) { A.sonar('campana', 1); avisar('Suena la campana: hay enemigos al ' + ladoAlarma + ' y los vecinos corren a sus casas. Si las echan abajo, morirán.', 'mal'); } else avisar('Pasó el peligro: los vecinos vuelven a salir.', 'bien'); }
   }
   if (!alarma) return;
   for (const r of recados) if (r.fase !== 'vuelta' && r.fase !== 'fin') { r.fase = 'vuelta'; r.ruta = undefined; }
@@ -7954,7 +7954,7 @@ function pintarInterfaz() {
   UIC.pintar({
     ciudad: !!c, rey, nombre: c ? esc(c.nombre) : '', sub: c ? `Nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}` : '', escudo: iconoCorona, recursos,
     fecha: `${CL.NOMBRE_ESTACION[CL.estacionDe(ahora)]} · ${CL.NOMBRE_TIEMPO[tiempoRey]}`, hora: dirHora, tiempo: tiempoLibre() ? velTiempo : undefined, fechaAyuda: `${$('i-terreno').textContent} ${$('i-altura').textContent}`,
-    horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : treguaAhora.congela ? `Tregua ${textoTregua()}` : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: ho.className, ayuda: treguaAhora.congela ? `Tregua de historia: las hordas esperan mientras el Rey está lejos por la historia. Quedan ${textoTregua()} en este capítulo.` : ho.title, lado: estado.mil.horda.prep?.avisado && !ho.classList.contains('ataque') ? IAC.NOMBRE_LADO[estado.mil.horda.prep.lado] : undefined } : null, red: { clase: $('red').className, ayuda: $('red').title },
+    horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : alarma ? 'Peligro' : treguaAhora.congela ? `Tregua ${textoTregua()}` : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: alarma ? 'ataque' : ho.className, ayuda: alarma ? `Hay enemigos al ${ladoAlarma} de tu ciudad: los vecinos y los obreros están a cubierto y nadie trabaja hasta que se vayan o los venzas.` : treguaAhora.congela ? `Tregua de historia: las hordas esperan mientras el Rey está lejos por la historia. Quedan ${textoTregua()} en este capítulo.` : ho.title, lado: alarma ? ladoAlarma ?? undefined : estado.mil.horda.prep?.avisado && !ho.classList.contains('ataque') ? IAC.NOMBRE_LADO[estado.mil.horda.prep.lado] : undefined } : null, red: { clase: $('red').className, ayuda: $('red').title },
     calles: c && !$('b-caminos').hidden ? { ico: iconoCaminoUrl ??= iconoCamino(), activo: pintandoCamino && !['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) } : null, aps, ap: tiraAb ? menuAp : null, grupos,
     elegir: c ? null : botonCi('b-elegir'), vista: vb, saber: botonCi('b-arbol', 'Saber'),
   });
@@ -8405,6 +8405,7 @@ function avisarSinPaso() {
 }
 function textoObra(id: number, falta?: Coste) {
   if ((id === OB.ID_CASTILLO ? estado.ciudad?.mejora?.prioridad : estado.eco.edificios.find((b) => b.id === id)?.prioridad) === 0) return '⏸ Obra en pausa: los obreros no vendrán hasta que le quites la pausa.';
+  if (alarma) return `Obreros a cubierto: hay enemigos al ${ladoAlarma}. Volverán cuando pase el peligro.`; // v0.99.496 (H036)
   const n = OB.trabajando(estado.eco, id), lleva = (estado.eco.obreros ?? []).filter((o) => o.obj === id && o.estado === 'lleva').length;
   if (OB.sinCamino(estado.eco, id)) return '⚠ Los obreros no pueden llegar a la puerta: hazles paso o derriba la obra y ponla en otro sitio.';
   if (falta && !OB.vacia(falta)) return `🧱 Faltan por llevar: ${E.RECURSOS.filter((r) => falta[r]).map((r) => `${Math.ceil(falta[r]!)} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}${lleva ? ` · ${lleva} obrero${lleva > 1 ? 's' : ''} de camino` : ' · esperando obreros libres'}`;
