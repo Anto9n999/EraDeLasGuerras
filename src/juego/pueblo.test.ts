@@ -44,4 +44,12 @@ describe('v0.99.4 el pueblo: sin techo, manifestaciones y game over', () => {
   it('una dinastía acabada sigue acabada al guardar y recargar (E111)', () => {
     const p = PB.nuevo(); p.fin = 'Ha muerto sin familia.'; expect(PB.normalizar(JSON.parse(JSON.stringify(p))).fin).toBe('Ha muerto sin familia.');
   });
+  it('H031: en el asedio final no baja la paciencia ni cuentan las caídas, y al acabar hay margen', () => {
+    const p = PB.nuevo(); p.popMax = 640; p.paciencia = 20; p.avisado = 25;
+    for (let i = 0; i < 600; i++) expect(PB.tick(p, info({ pop: 100, animo: 5, asedio: true }))).toEqual([]);
+    for (let i = 0; i < 5; i++) expect(PB.reyMuere(p, true)).toBe(0);
+    expect(p.paciencia).toBe(20); expect(PB.muertesRecientes(p)).toBe(0);
+    PB.trasAsedio(p, 100); expect(p.paciencia).toBe(PB.PACIENCIA_TRAS_ASEDIO); expect(PB.causas(p, { pop: 100, animo: 60 })).toEqual([]);
+    expect(PB.reyMuere(p)).toBe(5); // fuera del asedio, como siempre
+  });
 });

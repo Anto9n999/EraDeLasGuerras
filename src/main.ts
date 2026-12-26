@@ -5219,7 +5219,7 @@ $('dlg-rey').addEventListener('click', (e) => {
   }
   if (que === 'asedio-final') {
     const no = FN.motivoNoAsedio(estado.final); if (no) return avisar(no, 'mal');
-    if (!confirm('¿Desafiar al Rey Saurio? Llegará en 3 oleadas (vanguardia, colosos y él mismo con su guardia). Prepara murallas, torres y tropas. Si el Rey Saurio llega a tu ciudad, el asedio fracasa y podrás volver a intentarlo.')) return;
+    if (!confirm(`¿Desafiar al Rey Saurio? Llegará en 3 oleadas (vanguardia, colosos y él mismo con su guardia). Si llega a tu castillo o saquean demasiado, pierdes el asedio, no el trono, y podrás repetirlo.${respaldoRey() || !DIFI().fin ? '' : ' CUIDADO: tu Rey no tiene esposa ni hijos. Si muere en el asedio, se acaba la partida.'}`)) return; // H031
     FN.empezar(estado.final, tropasAsedio()); estado.final.asedio!.espera = 8;
     avisar('🏰 ¡Has desafiado al Rey Saurio! Sus tribus llegan en unos segundos. Las hordas normales se detienen mientras dure el asedio.', 'mal'); A.sonar('horda');
     cerrarRey(); guardar(); return;
@@ -14131,7 +14131,7 @@ function actualizarCombate(dt: number) {
         if (hr.luto) avisar(`🖤 ${hr.luto.nombre} guarda luto ${HR.LUTO_REINA / 60} min (sin su bono). ${hr.nueva ? `El nuevo Rey reina con ${hr.nueva.nombre}.` : 'No hay otra esposa libre: el nuevo Rey reina sin Reina por ahora.'}${respaldoRey() || !DIFI().fin ? '' : ' Hasta entonces, si el nuevo Rey muere se acaba la partida: cuídalo o cásate otra vez.'}`, 'mal');
         firmaImperios = ''; firmaHarem = '';
       }
-      { const g = PB.reyMuere(estado.pueblo); if (g >= 20) avisar(`⚖️ El pueblo duda de la corona: el Rey ha caído ${PB.muertesRecientes(estado.pueblo)} veces en poco tiempo (paciencia −${g}). ¡Cuidado o te destronarán!`, 'mal'); }
+      { const g = PB.reyMuere(estado.pueblo, !!estado.final.asedio); if (g >= 20) avisar(`⚖️ El pueblo duda de la corona: el Rey ha caído ${PB.muertesRecientes(estado.pueblo)} veces en poco tiempo (paciencia −${g}). ¡Cuidado o te destronarán!`, 'mal'); }
       firmaRey = '';
       if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
     } else if (s.tipo === 'horda') {
@@ -19038,7 +19038,7 @@ function tickPueblo(dt: number) {
   const viv = E.vivienda(eco, c), animo = SO.animoTotal(estado.sociedad, eco) + PB.animo(pb, PB.sinTecho(eco.poblacion, viv));
   // en el tutorial no se puede perder
   const tutorial = !(TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado);
-  for (const ev of PB.tick(pb, { pop: eco.poblacion, viv, animo, dt, diaS: CL.DIA_MS / 1000 })) {
+  for (const ev of PB.tick(pb, { pop: eco.poblacion, viv, animo, dt, diaS: CL.DIA_MS / 1000, asedio: !!estado.final.asedio })) {
     if (ev === 'manif-empieza') { avisar('✊ ¡MANIFESTACIÓN! Hay vecinos sin casa desde hace 2 días: trabajan menos hasta que construyas casas.', 'mal'); A.sonar('horda', 0.5); JG.sacudir(0.3); }
     else if (ev === 'manif-acaba') { avisar('🏠 Todos tienen casa: la manifestación se disuelve. ¡Viva el Rey!', 'bien'); A.tintineo('mision'); }
     else if (ev === 'aviso') avisar(`⚖️ La paciencia del pueblo baja al ${Math.round(pb.paciencia)} %: ${PB.motivoFin(pb, { pop: eco.poblacion, animo })}. Si llega a 0, te destronan.`, 'mal');
@@ -19150,6 +19150,10 @@ function lanzarFaseFinal(f: number) {
   avisar(`🏰 Asedio final · fase ${f + 1} de 3: ${fase.nombre}. ${fase.texto} ${FN.avisoVuelo(f)}`.trim(), 'mal');
 }
 function tickAsedioFinal(dt: number) {
+  const fi = estado.final, habia = !!fi.asedio;
+  pasoAsedioFinal(dt); if (habia && !fi.asedio) PB.trasAsedio(estado.pueblo, estado.eco.poblacion); // H031
+}
+function pasoAsedioFinal(dt: number) {
   const fi = estado.final;
   if (fi.asedio) estado.mil.horda.proxima = Math.max(estado.mil.horda.proxima, C.AVISO_LADO + 30); // sin hordas normales durante el asedio
   if (!reySaurio) reySaurio = estado.mil.unidades.find((u) => u.reySaurio) ?? null; // tras cargar la partida
@@ -19226,7 +19230,7 @@ function finalHtml(): string {
   let cuerpo: string;
   if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString('es')}. La guerra ha terminado.</p><div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
   else if (fi.asedio) cuerpo = `<p>🏰 <b>Asedio en marcha</b> · fase ${fi.asedio.fase + 1} de 3: ${FN.FASES[fi.asedio.fase].nombre}.${fi.asedio.lanzada ? '' : ` Llegan en ${Math.ceil(fi.asedio.espera)} s.`}</p>`;
-  else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p>${fi.ultimo ? ((x) => `<p><b>El último asedio se perdió.</b> ${x.causa}</p><ul class="as-consejos">${x.consejos.map((t) => `<li>${t}</li>`).join('')}</ul>`)(FN.explicar(fi.ultimo)) : ''}<div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
+  else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p>${fi.ultimo ? ((x) => `<p><b>El último asedio se perdió.</b> ${x.causa}</p><ul class="as-consejos">${x.consejos.map((t) => `<li>${t}</li>`).join('')}</ul>`)(FN.explicar(fi.ultimo)) : ''}${respaldoRey() || !DIFI().fin ? '' : '<p><b>Tu Rey no tiene esposa ni hijos: si muere en el asedio, se acaba la partida.</b> Cásate antes.</p>'}<div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
   else cuerpo = req.map((r) => `<div class="dato">${r.hecho ? '✅' : '⬜'} ${r.texto} <small>(${r.prog})</small></div>`).join('') +
     `<div class="fila"><button class="primario" data-rey="coronar" data-test="coronar" ${FN.puedeCoronarse(fotoFinal()) ? '' : 'disabled'}>👑 Coronarte Emperador</button></div>`;
   return `<h3 class="tec-titulo">👑 El final: coronación y asedio final</h3><p class="sub">La meta de la partida: coronarte y vencer al Rey Saurio en el asedio final.</p>${cuerpo}`;

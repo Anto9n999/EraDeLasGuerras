@@ -42,7 +42,7 @@ export const animo = (p: Pueblo, sinCasa: number) => -Math.min(10, sinCasa * 2) 
 /** La producción baja mientras hay manifestación (muchos no van a trabajar). */
 export const factorTrabajo = (p: Pueblo) => (p.manif ? 0.8 : 1);
 
-export interface Info { pop: number; viv: number; animo: number; dt: number; diaS: number }
+export interface Info { pop: number; viv: number; animo: number; dt: number; diaS: number; /** v0.99.496 (H031): en el asedio final el pueblo está con su Rey: la paciencia ni baja ni sube */ asedio?: boolean }
 export interface Causa { id: 'despoblacion' | 'descontento' | 'manifestacion' | 'rey'; texto: string; ritmo: number }
 /** Lo que está agotando la paciencia ahora (ritmo = puntos por minuto). */
 export function causas(p: Pueblo, i: Pick<Info, 'pop' | 'animo'>): Causa[] {
@@ -70,6 +70,7 @@ export function tick(p: Pueblo, i: Info): Evento[] {
   const debe = sc > 0 && p.sinTechoT >= DIAS_MANIF * i.diaS;
   if (debe && !p.manif) { p.manif = true; ev.push('manif-empieza'); }
   else if (!debe && p.manif) { p.manif = false; ev.push('manif-acaba'); }
+  if (i.asedio) { p.tristeT = 0; return ev; }
   // paciencia
   const cs = causas(p, i), ritmo = cs.reduce((a, c) => a + c.ritmo, 0);
   if (ritmo > 0) p.paciencia -= (ritmo * i.dt) / 60;
@@ -81,12 +82,19 @@ export function tick(p: Pueblo, i: Info): Evento[] {
   return ev;
 }
 /** El Rey ha muerto: si ya cayó hace poco, el pueblo pierde la fe en la corona. */
-export function reyMuere(p: Pueblo): number {
+export function reyMuere(p: Pueblo, asedio = false): number {
+  if (asedio) return 0; // H031: caer ante el Rey Saurio no cuesta el trono
   p.muertes.push(p.reloj);
   p.muertes = p.muertes.slice(-10);
   const n = muertesRecientes(p), golpe = n <= 1 ? 5 : n === 2 ? 20 : 35;
   p.paciencia = Math.max(0, p.paciencia - golpe);
   return golpe;
+}
+/** H031: al acabar el asedio, los vecinos perdidos en él no cuentan como abandono y queda margen para rehacerse. */
+export const PACIENCIA_TRAS_ASEDIO = 40;
+export function trasAsedio(p: Pueblo, pop: number) {
+  p.popMax = Math.min(p.popMax, Math.max(12, Math.floor(pop))); p.tristeT = 0;
+  if (p.paciencia < PACIENCIA_TRAS_ASEDIO) { p.paciencia = PACIENCIA_TRAS_ASEDIO; p.avisado = 50; }
 }
 export const motivoFin = (p: Pueblo, i: Pick<Info, 'pop' | 'animo'>) => {
   const c = causas(p, i);
