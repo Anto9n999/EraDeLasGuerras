@@ -73,9 +73,12 @@ export const ERAS: DefEra[] = [
   { nombre: 'Era del Éter', lema: 'Dirigibles de guerra y dragones mecánicos.', coste: { piedra: 1500, hierro: 1200, acero: 300, oro: 20000 }, castillo: 12, requiere: 'fabrica' },
 ];
 export const eraDe = (e: Economia) => e.era ?? 1;
-/** v0.99.513 (U030): edificios terminados que hay que tener para pasar a cada era. No cuentan las farolas ni los muros. */
-export const EDIFICIOS_ERA = [0, 12, 28, 45, 65];
-export const edificiosHechos = (e: Economia) => e.edificios.reduce((n, b) => n + (b.obra <= 0 && b.tipo !== 'farola' && b.tipo !== 'muralla' ? 1 : 0), 0);
+/** v0.99.514 (U030): los servicios que la ciudad tiene que tener ya para pasar de era. Todos se pueden abrir en la era de la que se sale (lo mira eras.test.ts). */
+export const SERVICIOS_ERA: TipoEd[][] = [[], ['almacen', 'cuartel', 'mercado', 'torre', 'despensa'], ['bomberos', 'comisaria', 'hospital', 'escuela', 'cementerio'], ['central_bomberos', 'jefatura', 'hospital_general', 'universidad', 'ayuntamiento'], ['estacion', 'banco', 'hospital_militar', 'vertedero']];
+/** el servicio grande vale por el pequeño */
+const MAYOR: Partial<Record<TipoEd, TipoEd>> = { bomberos: 'central_bomberos', comisaria: 'jefatura', hospital: 'hospital_general' };
+export const tieneServicio = (e: Economia, t: TipoEd) => terminado(e, t) || (!!MAYOR[t] && terminado(e, MAYOR[t]!));
+export const faltanServicios = (e: Economia) => (SERVICIOS_ERA[eraDe(e)] ?? []).filter((t) => !tieneServicio(e, t));
 /** Motivo por el que aún no se puede pasar a la siguiente era (o null si se puede). */
 export function motivoNoEra(e: Economia, ciudad: Ciudad): string | null {
   const n = eraDe(e);
@@ -87,7 +90,7 @@ export function motivoNoEra(e: Economia, ciudad: Ciudad): string | null {
   if (n > 1 && sig.requiere && !e.edificios.some((b) => b.tipo === sig.requiere && activo(b))) return `Necesitas ${DEF[sig.requiere].nombre.toLowerCase()} (de la era actual).`;
   if (n === 4 && e.llamaLlamas === false) return 'Necesitas una Llama de llamas en tu establo: solo vive en un claro escondido de las Tierras Reinadas, el Claro de las Llamas Rosas, y no tiene nidos. Para capturarla hace falta la Máscara de éter.'; // v0.99.44
   if (ciudad.nivel < sig.castillo) return `Tu castillo debe ser de nivel ${sig.castillo} (${ERAS[n - 1].nombre}: mejóralo hasta el final).`;
-  { const hay = edificiosHechos(e), min = EDIFICIOS_ERA[n]; if (hay < min) return `Tu ciudad es pequeña todavía: necesitas ${min} edificios terminados y tienes ${hay}.`; }
+  { const f = faltanServicios(e); if (f.length) return `A tu ciudad le falta${f.length > 1 ? 'n' : ''}: ${f.map((t) => DEF[t].nombre.toLowerCase()).join(', ')}.`; }
   if (!puedePagar(e, sig.coste)) return 'Te faltan recursos.';
   return null;
 }

@@ -7511,7 +7511,13 @@ function vetasOfrenda(c: Ciudad): OFR.SitioVeta[] {
 }
 const verSitio = (x: number, y: number, visto: boolean) => (visto ? ` <button class="mini" data-ver-sitio="${Math.round(x)},${Math.round(y)}">Llévame</button>` : ' <small>sin explorar</small>');
 /** v0.99.502 (H081): lo que pide la era siguiente, con lo que ya tienes */
-const pideEraHtml = (p: PE.PasoEra) => `<div class="req-cast">${p.pide.map((x) => `<span class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✔' : '✘'} ${x.texto}</span>`).join('')}</div>`;
+const pideEraHtml = (p: PE.PasoEra) => `<div class="req-cast">${p.pide.map((x) => `<span class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✔' : '✘'} ${x.texto}${x.ok || !x.ed ? '' : comoServicio(x.ed)}</span>`).join('')}</div>`;
+/** v0.99.514: si el servicio que falta aún no se puede construir, qué hay que hacer antes */
+function comoServicio(t: TipoEd): string {
+  const eco = estado.eco; if (!eco.saber) return '';
+  const n = PDI.vecinosPara(eco.saber, t, eco.poblacion, E.eraDe(eco)); if (n > 0 && n < Infinity) return `: se abre con ${n} vecino${n > 1 ? 's' : ''} más`;
+  const f = E.faltaRequisito(eco, E.REQUISITO[t], estado.ciudad?.nivel ?? 1); return f ? `: antes, ${f}` : '';
+}
 /** Lleva al edificio donde se pasa de era y deja su botón a la vista; si no está hecho, a construirlo. */
 function irEra() {
   const s = PE.sitioEra(estado.eco), b = estado.eco.edificios.find((q) => q.id === s.sitio); A.sonar('clic', 0.6);
@@ -14922,7 +14928,7 @@ function panelBiblioteca() {
   const nuevos = E.ORDEN_ED.filter((t) => E.DEF[t].era === n + 1).map((t) => E.DEF[t].nombre).concat(C.ENTRENABLES.filter((t) => C.DEFU[t].era === n + 1).map((t) => C.DEFU[t].nombre));
   return `<div class="eras">${eras}</div>
     <div class="dato">Siguiente: <b>${sig.nombre}</b> — ${sig.lema}</div>
-    <div class="dato">Requisitos: castillo nivel ${sig.castillo}${sig.requiere ? `, ${E.DEF[sig.requiere].nombre.toLowerCase()}` : ''} y ${E.EDIFICIOS_ERA[n]} edificios terminados (tienes ${E.edificiosHechos(eco)})</div>
+    <div class="dato">Para pasar, tu ciudad necesita:</div>${pideEraHtml({ ...PE.pasoEra(eco, c)!, pide: PE.pasoEra(eco, c)!.pide.filter((x) => !x.r) })}
     <div class="acciones"><button data-acc="avanzar-era" data-test="avanzar-era" class="primario" ${no ? `disabled title="${esc(no)}"` : ''}>Avanzar a la ${sig.nombre}</button><div class="costes">${costeHtml(sig.coste)}</div>${no ? `<div class="dato" style="color:#9a5a20">${no}</div>` : ''}</div>
     <p class="sub">Las hordas de cada era son más grandes y traen enemigos nuevos.</p>${textoPolar}
     ${pliegue('era-sig', `Qué trae la ${sig.nombre} (${nuevos.length})`, `<p class="dato">${nuevos.join(' · ')}</p>`)}`;
