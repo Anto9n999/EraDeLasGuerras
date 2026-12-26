@@ -15972,7 +15972,7 @@ function tickTregua(dt: number) {
   const t = (k.tregua ??= TRG.nueva()), fl = k.activa ? lugarFlecha() : null, antes = treguaAhora, dc = (q: { x: number; y: number }) => Math.hypot(q.x - ci.x, q.y - ci.y), desde = ci.radio + TRG.SALE;
   const hisLejos = HIS.capituloLejos(k, !!fl && dc(fl) > desde); capLejosAhora = hisLejos || SG.capituloLejos(estado.sagas, dc, desde); // H041: las aventuras también
   const gt = HIS.guardiaT(k), guardia = guardiaAntes >= 0 && gt > guardiaAntes; guardiaAntes = gt; // H053
-  treguaAhora = TRG.tick(t, { guardia, hechos: { ...HIS.capsHechos(k), ...SG.capsHechos(estado.sagas) }, capituloLejos: capLejosAhora, asaltoEspera: hisLejos && HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: dc(aLaPuerta(r)) /* H087: en una mazmorra, donde está su puerta */, radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
+  treguaAhora = TRG.tick(t, { guardia, hechos: { ...HIS.capsHechos(k), ...SG.capsHechos(estado.sagas) }, capituloLejos: capLejosAhora, asaltoEspera: hisLejos && HIS.asaltoSinContar(k), x: r.x, y: r.y, dist: dc(aLaPuerta(r)) /* H088: en una mazmorra, donde está su puerta */, radio: ci.radio, pelea: enPeligro(), horda: estado.mil.horda, atacan: hordaActiva || !!estado.final.asedio }, dt);
   if (treguaAhora.aviso) avisar(treguaAhora.aviso, treguaAhora.mal || TRG.queda(t) <= TRG.AVISO_FIN ? 'mal' : 'bien');
   else if (treguaAhora.quieto && !antes.quieto) avisar('El Rey lleva un rato quieto: la tregua se para hasta que se mueva.', 'mal');
 }
@@ -15980,21 +15980,39 @@ function tickTregua(dt: number) {
 /** a dónde se puede ir ahora: casa, el capítulo, la aventura, la Llama, los reinos con historia sin descubrir, tus colonias y donde ya has estado */
 function destinosViaje(): (VJ.Lugar & { r: number; ed?: 1 })[] {
   const c = estado.ciudad; if (!c) return []; const k = estado.emerg.his, l: (VJ.Lugar & { r: number; ed?: 1 })[] = [{ clave: 'casa', nombre: `Volver a ${c.nombre}`, x: c.x, y: c.y, r: c.radio }], enCasa = (q: { x: number; y: number }) => Math.hypot(q.x - c.x, q.y - c.y) < VJ.LEJOS;
-  const fl = k.activa ? lugarFlecha() : null; if (fl && !enCasa(fl)) l.push({ clave: 'h:' + HIS.HISTORIAS[k.activa!].imperio, nombre: HIS.HISTORIAS[k.activa!].titulo, x: fl.x, y: fl.y, r: 30 });
+  const fl = k.activa ? lugarFlecha() : null; if (fl && !enCasa(fl)) l.push({ clave: 'h:' + HIS.HISTORIAS[k.activa!].imperio, nombre: ((p) => HIS.HISTORIAS[k.activa!].titulo + (p ? `: ${p.nombre}` : ''))(plazaEn(fl)), x: fl.x, y: fl.y, r: 30 });
   for (const id of SG.IDS_SAGA) { const p = estado.sagas.prog[id], s = p && !p.fin && !sagaCumplida(id) ? p.sitio : null; if (s && !enCasa(s) && !MAR.navegable(M.tipoEn(s.x, s.y))) l.push({ clave: `s:${id}:${Math.round(s.x / 200)},${Math.round(s.y / 200)}`, nombre: SGD.SAGAS[id].titulo, x: s.x, y: s.y, r: s.r + 30 }); }
   const ll = lugarLlama(); if (ll) l.push({ clave: 'llama', nombre: 'El Claro de las Llamas', x: ll.x, y: ll.y, r: 10 });
   for (const id of HIS.IDS) { const im = HIS.HISTORIAS[id].imperio; if (k.ofrecidas.includes(id) || !conocidoImpH(im) || l.some((q) => q.clave === 'h:' + im)) continue; const q = lugarHistoria(im, 'capital'); if (!enCasa(q)) l.push({ clave: 'h:' + im, nombre: nombreImpH(im), x: q.x, y: q.y, r: 30 }); }
   for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0) l.push({ clave: 'c:' + b.id, nombre: 'Tu colonia', x: b.x + 1, y: b.y + 1, r: 4, ed: 1 });
-  for (const s of estado.viajes.sitios) if (!l.some((q) => q.clave === s.clave)) l.push({ ...s, r: 6 });
+  for (const s of estado.viajes.sitios) if (!l.some((q) => q.clave === s.clave || Math.hypot(q.x - s.x, q.y - s.y) < 60)) l.push({ ...s, r: 6 });
   return l;
 }
-const precioViaje = (l: VJ.Lugar & { ed?: 1 }) => VJ.coste(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y), !!l.ed || VJ.conocido(estado.viajes, l.clave), l.clave === 'casa');
-const motivoNoViajar = (l: VJ.Lugar, precio: number) => { const r = estado.rey, m = estado.mil; return VJ.motivoNo(estado.viajes, l, precio, { x: r.x, y: r.y, ySup: M.Y_SUP, oro: estado.eco.rec.oro, muerto: m.rey.muerto > 0, navegando: !!m.navegando, pelea: enPeligro() || m.unidades.some((u) => u.vida > 0 && !u.dormido && C.hostiles('rey', u) && Math.hypot(u.x - r.x, u.y - r.y) < 25), atacan: hordaActiva || !!estado.final.asedio, anunciada: TRG.anunciada(m.horda) || (l.clave !== 'casa' && HIS.asaltoEnCamino(estado.emerg.his)), dentro: enCueva || MZV.dentro() || !!infil }); };
-/** v0.99.501 (H072): ese reino te recibe a flechazos: se dice antes de ir y al llegar */
-const viajeHostil = (clave: string) => { const i = clave.startsWith('h:') ? clave.slice(2) : ''; return !!i && (esReinoH(i) || IM.actitud(IM.imperio(i), estado.imperios[i]) === 'hostil'); };
+const precioViaje = (l: VJ.Lugar & { ed?: 1 }) => VJ.coste(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y), !!l.ed || VJ.conocido(estado.viajes, claveSitio(l)), l.clave === 'casa');
+/** H087: quién no deja viajar, con su nombre y hacia dónde (o null). Los animales tranquilos y los que no pueden llegar no cuentan. */
+let amenazaV: { t: number; x: number; y: number; txt: string | null } = { t: -1e9, x: 0, y: 0, txt: null };
+function amenazaViaje(): string | null {
+  const r = estado.rey, t = performance.now(); if (t - amenazaV.t < 500 && Math.hypot(r.x - amenazaV.x, r.y - amenazaV.y) < 3) return amenazaV.txt;
+  const l: VJ.Cercano[] = estado.mil.unidades.filter((u) => u.vida > 0 && !u.dormido && C.hostiles('rey', u) && Math.abs(u.x - r.x) < VJ.AMENAZA && Math.abs(u.y - r.y) < VJ.AMENAZA).map((u) => ({ nombre: u.nombre ?? C.DEFU[u.tipo].nombre, x: u.x, y: u.y, tras: !!u.tras, salvaje: u.bando === 'salvaje', vuela: !!C.DEFU[u.tipo].vuela }));
+  for (const a of faunaViva()) if (a.carga > 0) l.push({ nombre: FA.FAUNA[a.id].nombre, x: a.x, y: a.y, tras: true, salvaje: true, vuela: false });
+  const txt = VJ.textoAmenaza(VJ.amenazas(l, r, (q) => !!buscarRuta(q.x, q.y, r.x, r.y, transitable, 3000, false)), r);
+  amenazaV = { t, x: r.x, y: r.y, txt }; return txt;
+}
+const motivoNoViajar = (l: VJ.Lugar, precio: number) => { const r = estado.rey, m = estado.mil; return VJ.motivoNo(estado.viajes, l, precio, { x: r.x, y: r.y, ySup: M.Y_SUP, oro: estado.eco.rec.oro, muerto: m.rey.muerto > 0, navegando: !!m.navegando, pelea: amenazaViaje(), atacan: hordaActiva || !!estado.final.asedio, anunciada: TRG.anunciada(m.horda) || (l.clave !== 'casa' && HIS.asaltoEnCamino(estado.emerg.his)), dentro: enCueva || MZV.dentro() || !!infil }); };
+/** H087: la plaza que hay en ese destino. Un capítulo del Imperio Draconiano puede mandarte a Marfilia: cuenta la de allí, no la del reino de la historia. */
+function plazaEn(q: { x: number; y: number }): { imp: string; nombre: string } | null {
+  const D = 45, d = (p: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);
+  for (const i of IM.IMPERIOS) for (const p of IM.poblados(i)) if (d(p) < D) return { imp: i.id, nombre: p.nombre };
+  const c = q.y >= 0 && q.y < M.ALTO ? RN.ciudadesEn(q.x - D, q.y - D, q.x + D, q.y + D).find((p) => d(p) < D) : undefined; return c ? { imp: 'reino:' + c.reino, nombre: c.nombre } : null;
+}
+/** v0.99.501 (H072): los de ese sitio te reciben a flechazos: se dice antes de ir y al llegar */
+const viajeHostil = (l: { x: number; y: number }) => { const i = plazaEn(l)?.imp; return !!i && (esReinoH(i) ? !estado.reinos.capitales.includes(i.slice(6) as RN.IdReino) : IM.actitud(IM.imperio(i), estado.imperios[i]) === 'hostil'); };
+/** H087: se recuerda por el sitio, no por la historia que te llevó: volver a Marfilia no es volver a la capital draconiana */
+const claveSitio = (l: VJ.Lugar) => { const p = l.clave.startsWith('h:') ? plazaEn(l) : null; return p ? 'h:' + p.imp : l.clave; };
+const anotarSitio = (l: VJ.Lugar) => { const p = l.clave.startsWith('h:') ? plazaEn(l) : null; VJ.anotar(estado.viajes, { clave: claveSitio(l), nombre: p?.nombre ?? l.nombre, x: l.x, y: l.y }); };
 function botonViaje(l: VJ.Lugar & { r: number; ed?: 1 }, nombre = false) {
   const p = precioViaje(l), no = motivoNoViajar(l, p), d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y)); if (d < VJ.LEJOS) return '';
-  return `<button class="mini ${no ? '' : 'primario'}" data-viaje="${esc(l.clave)}" data-test="viaje" ${no ? `disabled title="${esc(no)}"` : ''}>${nombre ? esc(l.nombre) : 'Viajar con guía'} ${no === VJ.SIN_GUIA ? '<small>(la primera vez, por tu pie)</small>' : p ? costeHtml({ oro: p }) : '(gratis)'}${!no && viajeHostil(l.clave) ? ' <small>(a las puertas: son hostiles)</small>' : ''}</button>`;
+  return `<button class="mini ${no ? '' : 'primario'}" data-viaje="${esc(l.clave)}" data-test="viaje" ${no || buscaViaje ? `disabled title="${esc(no ?? 'El guía busca el camino…')}"` : ''}>${buscaViaje?.l.clave === l.clave ? 'Buscando camino…' : nombre ? esc(l.nombre) : 'Viajar con guía'} ${no === VJ.SIN_GUIA ? '<small>(la primera vez, por tu pie)</small>' : p ? costeHtml({ oro: p }) : '(gratis)'}${!no && viajeHostil(l) ? ' <small>(a las puertas: son hostiles)</small>' : ''}</button>${no && !nombre && no !== VJ.SIN_GUIA ? `<small class="nota">${esc(no)}</small>` : ''}`;
 }
 /** en la tarjeta del capítulo o de la aventura */
 const viajeA = (pre: string) => { const l = destinosViaje().find((q) => q.clave.startsWith(pre)); return l ? botonViaje(l) : ''; };
@@ -16017,23 +16035,33 @@ function lejosDeDefensas(x: number, y: number): number {
   return m;
 }
 /** un sitio pisable alrededor desde el que se llega andando a ese lugar (nada de dejar al Rey en lo alto de un peñasco) */
-function llegadaViaje(l: { x: number; y: number; r: number; ed?: 1 }): { x: number; y: number } | null {
-  const seco = (x: number, y: number) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)); let regular: { x: number; y: number } | null = null; const t0 = performance.now(), base = Math.atan2(estado.rey.y - l.y, estado.rey.x - l.x);
-  for (let k = 0; k < 432 && performance.now() - t0 < 1500; k++) {
-    const a = base + (k % 16) * 0.3927 * (k % 2 ? 1 : -1), rr = l.r + 6 + (k < 224 ? Math.floor(k / 16) : 13 - Math.floor(k / 16)) * 6 /* en una isla pequeña, hacia dentro */, x = Math.floor(l.x + Math.cos(a) * rr) + 0.5, y = Math.floor(l.y + Math.sin(a) * rr) + 0.5; if (!seco(x, y) || (l.ed ? ciudadNpcEn(x, y, 12) : lejosDeDefensas(x, y) < HOLGURA_GUIA) || (k >= 224 && (rr < 6 || regular))) continue; // v0.99.500 y H072: ni dentro ni a tiro de nadie (junto a tus colonias, basta con no caer en una muralla)
-    const vis = new Set<number>([Math.floor(x) * 1e6 + Math.floor(y)]), cola: [number, number][] = [[x, y]], cerca = Math.max(8, l.r * 0.6);
-    for (let i = 0; i < cola.length && i < 12000; i++) { const [qx, qy] = cola[i]; if (Math.hypot(qx - l.x, qy - l.y) < cerca) return { x, y }; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy, q = Math.floor(nx) * 1e6 + Math.floor(ny); if (Math.hypot(nx - l.x, ny - l.y) > rr + 20 || vis.has(q) || !seco(nx, ny)) continue; vis.add(q); cola.push([nx, ny]); } }
-    if (!regular && cola.length > 300 && rr <= l.r + 48) regular = { x, y };
-  }
-  return regular;
+function buscaLlegada(l: { x: number; y: number; r: number; ed?: 1 }) { // H072: ni dentro ni a tiro de nadie (junto a tus colonias, basta con no caer en una muralla)
+  return VJ.buscarLlegada(l, Math.atan2(estado.rey.y - l.y, estado.rey.x - l.x), { seco: (x, y) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)), libre: (x, y) => (l.ed ? !ciudadNpcEn(x, y, 12) : lejosDeDefensas(x, y) >= HOLGURA_GUIA) });
+}
+/** de una vez, para las pruebas */
+function llegadaViaje(l: { x: number; y: number; r: number; ed?: 1 }) { const g = buscaLlegada(l); for (;;) { const q = g.next(); if (q.done) return q.value; } }
+/** H087: el guía busca el camino a ratitos, sin parar el juego y sin tope de tiempo: un equipo lento tarda más, pero llega */
+let buscaViaje: { l: VJ.Lugar & { r: number; ed?: 1 }; g: ReturnType<typeof buscaLlegada>; /** cuándo acabó el último trozo */ t: number } | null = null;
+function sigueBuscando() {
+  const b = buscaViaje; if (!b) return;
+  const t = performance.now(), rato = Math.max(10, Math.min(150, (t - b.t) * 0.5)); let q = b.g.next(); while (!q.done && performance.now() - t < rato) q = b.g.next(); // si los fotogramas ya van largos, trozos mayores: si no, un equipo lento esperaría medio minuto
+  if (!q.done) { b.t = performance.now(); setTimeout(sigueBuscando, 16); return; }
+  buscaViaje = null; firmaImperios = ''; firmaDiario = '';
+  if (!q.value) return avisar(`El guía no encuentra camino hasta ${plazaEn(b.l)?.nombre ?? b.l.nombre}.`, 'mal');
+  const p = precioViaje(b.l), no = motivoNoViajar(b.l, p); if (no) return avisar(no, 'mal'); // mientras buscaba ha podido pasar de todo
+  hacerViaje(b.l, p, q.value);
 }
 function viajarConGuia(clave: string) {
-  const l = destinosViaje().find((q) => q.clave === clave); if (!l) return; const p = precioViaje(l), no = motivoNoViajar(l, p); if (no) return avisar(no, 'mal');
-  const c = estado.ciudad!, fin = clave === 'casa' ? frenteCastillo(c, 2.6) : llegadaViaje(l); if (!fin) return avisar('El guía no encuentra camino hasta allí.', 'mal');
+  const l = destinosViaje().find((q) => q.clave === clave); if (!l || buscaViaje) return; const p = precioViaje(l), no = motivoNoViajar(l, p); if (no) return avisar(no, 'mal');
+  if (clave === 'casa') return hacerViaje(l, p, frenteCastillo(estado.ciudad!, 2.6));
+  buscaViaje = { l, g: buscaLlegada(l), t: performance.now() }; firmaImperios = ''; firmaDiario = ''; avisar(`El guía busca el camino a ${plazaEn(l)?.nombre ?? l.nombre}…`); setTimeout(sigueBuscando, 16);
+}
+function hacerViaje(l: VJ.Lugar & { r: number; ed?: 1 }, p: number, fin: { x: number; y: number }) {
+  const clave = l.clave, plaza = plazaEn(l);
   estado.eco.rec.oro -= p; const r = estado.rey, van = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 14);
   van.forEach((u, i) => { for (let k = 0; k < 40; k++) { const j = i + k, x = fin.x + ((j % 6) - 2.5) * 0.9, y = fin.y + 1.5 + Math.floor(j / 6) * 0.9; if (k === 39) { u.x = fin.x; u.y = fin.y; } else if (transitable(x, y) && !MAR.navegable(M.tipoEn(x, y))) { u.x = x; u.y = y; break; } } });
-  r.x = fin.x; r.y = fin.y; estado.viajes.espera = VJ.DESCANSO; if (clave !== 'casa' && !l.ed) VJ.anotar(estado.viajes, { clave, nombre: l.nombre, x: l.x, y: l.y }); irAlRey(); $('dlg-imperios').hidden = $('dlg-diario').hidden = true; firmaImperios = ''; firmaDiario = ''; A.sonar('objetivo', 0.5);
-  avisar(`${clave === 'casa' ? 'De vuelta en casa' : `El guía os deja cerca: ${l.nombre}`}${van.length ? `, con ${van.length} de tropa` : ''}.${viajeHostil(clave) ? ' Son hostiles: si te acercas a la muralla, sus torres disparan.' : ''}`, 'bien'); guardar();
+  r.x = fin.x; r.y = fin.y; estado.viajes.espera = VJ.DESCANSO; if (clave !== 'casa' && !l.ed) anotarSitio(l); irAlRey(); $('dlg-imperios').hidden = $('dlg-diario').hidden = true; firmaImperios = ''; firmaDiario = ''; A.sonar('objetivo', 0.5);
+  avisar(`${clave === 'casa' ? 'De vuelta en casa' : plaza ? `El guía os deja cerca de ${plaza.nombre}` : `El guía os deja cerca: ${l.nombre}`}${van.length ? `, con ${van.length} de tropa` : ''}.${clave !== 'casa' && viajeHostil(l) ? ' Son hostiles: si te acercas a la muralla, sus torres disparan.' : ''}`, 'bien'); guardar();
 }
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-viaje]'); if (b) viajarConGuia(b.dataset.viaje!); });
 let viajesT = 0;
@@ -16043,7 +16071,7 @@ function tickViajes(dt: number) {
   for (const [id, z] of [['hielo', 'norte'], ['topo', 'cuevas'], ['mar', 'poniente']] as const) if (estado.sagas.prog[id]) v.zonas[z] = 1; // quien ya tiene la aventura, ya ha estado allí
   for (const id of HIS.IDS) { const im = HIS.HISTORIAS[id].imperio, q = conocidoImpH(im) ? lugarHistoria(im, 'capital') : null; if (q && Math.hypot(q.x - r.x, q.y - r.y) < 30 + VJ.CERCA) VJ.anotar(v, { clave: 'h:' + im, nombre: nombreImpH(im), x: q.x, y: q.y }); }
   if (estado.mil.navegando) return; const isla = r.x < 0 ? M.islas().find((q) => PL.esPuertoLibre(q) && Math.hypot(q.x - r.x, q.y - r.y) < Math.max(q.rx, q.ry) + 10) : null; if (isla) VJ.anotar(v, { clave: 'p:' + Math.round(isla.x), nombre: PL.nombrePuerto(isla), x: r.x, y: r.y });
-  for (const l of destinosViaje()) if (l.clave !== 'casa' && !l.ed && Math.hypot(l.x - r.x, l.y - r.y) < l.r + VJ.CERCA) VJ.anotar(v, { clave: l.clave, nombre: l.nombre, x: l.x, y: l.y });
+  for (const l of destinosViaje()) if (l.clave !== 'casa' && !l.ed && Math.hypot(l.x - r.x, l.y - r.y) < l.r + VJ.CERCA) anotarSitio(l);
 }
 const textoTregua = () => HIS.reloj(TRG.queda(estado.emerg.his.tregua ?? TRG.nueva()));
 const reyLejosCasa = () => { const c = estado.ciudad; const p = aLaPuerta(estado.rey); return !!c && Math.hypot(p.x - c.x, p.y - c.y) > c.radio + TRG.SALE; }; // H073

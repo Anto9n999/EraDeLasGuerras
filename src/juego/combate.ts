@@ -415,7 +415,7 @@ export interface Unidad {
   /** Camino que sigue para rodear acantilados (solo tropas a pie). */
   ruta?: { tx: number; ty: number; pts: [number, number][]; i: number; t: number; fallos?: number };
   /** Segundos que le quedan agotada (capturable) y de calma tras recuperarse. */
-  agotada?: number; calma?: number;
+  agotada?: number; calma?: number; /** v0.99.504 (H087): enemigo que va ahora mismo a por el Rey o a por los que tiene al lado */ tras?: boolean;
   rumbo?: { x: number; y: number; t: number };
   /** v0.40 órdenes tácticas (solo tropas del Rey): punto que defienden y enemigo al que van a por él. */
   orden?: { x: number; y: number };
@@ -1235,6 +1235,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (!obj || obj === 'rey' || dObj <= d.alcance + 0.3 || puesto === 'apostado') { if (harto) harto.t = 0; }
       else { const h = harto ?? { id: 0, t: 0, deja: 0, hasta: 0 }; if (!harto) mente.harto.set(u, h); if (h.id !== obj.id) { h.id = obj.id; h.t = 0; } if ((h.t += dt) > MS.SE_HARTA && dist(u, ancla ?? rey) > MS.LEJOS_REY) { h.deja = obj.id; h.hasta = agr.t + MS.OLVIDA; h.t = 0; obj = null; } }
     }
+    if (u.bando !== 'rey') u.tras = (!!obj && (obj === 'rey' || dist(obj, rey) < 14)) || undefined;
     if (u.bando !== 'rey' && obj && (obj === 'rey' || obj.bando === 'rey')) PA.seMete(agr, u); // va a por el Rey o a por uno de los suyos
     u.apunta = obj && obj !== 'rey' ? obj.id : undefined; // fuego concentrado (lo leen los demás el siguiente fotograma)
     // v0.99.249: JEFES CON MUCHOS ATAQUES: preparan un ataque especial (avisado en el suelo) y lo sueltan
