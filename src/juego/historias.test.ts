@@ -140,6 +140,15 @@ describe('modos historia', () => {
       expect(H.tick(s, c, 1).avisos[0].texto).toContain('2:30'); H.tick(s, T, H.AVISO_ASALTO); expect(H.asaltoPendiente(s)).not.toBeNull(); // empezada la cuenta, volver a irse no la para
     }
   });
+  it('H073: una historia que empieza con un asalto a casa espera si el Rey está lejos, lo avisa antes y sobrevive a guardar', () => {
+    const l = H.IDS.filter((id) => H.HISTORIAS[id].caps[0].obj.t === 'asalto'); expect(l).toContain('draconis');
+    for (const id of l) {
+      const s = H.nuevasHistorias(); descubrir(s); const c = todo(), T = { ...c, tregua: true }; expect(H.avisoAsalto(s, id, true)).toContain('vuelvas'); H.empezar(s, id, { ...T, lejosCasa: true });
+      const g = H.normalizarHistorias(JSON.parse(JSON.stringify(s))); expect(H.capituloLejos(g)).toBe(true); H.tick(g, T, 3000); expect(H.asaltoPendiente(g)).toBeNull(); expect(H.asaltoEnCamino(g)).toBe(false);
+      H.tick(g, c, H.AVISO_ASALTO); expect(H.asaltoPendiente(g)).not.toBeNull();
+      const e = H.nuevasHistorias(); descubrir(e); H.empezar(e, id, c); expect(H.capituloLejos(e)).toBe(false); // empezada en casa, sin tregua
+    }
+  });
   it('H018: el primer reintento de un asalto perdido llega a los 2:30 y los demás a los 10:00', () => {
     const s = H.nuevasHistorias(); descubrir(s); const c = todo(); H.empezar(s, 'tormenta', c); const p = s.prog.tormenta!; p.cap = 4;
     const pierde = () => { H.tick(s, c, H.AVISO_ASALTO - p.t); expect(H.asaltoPendiente(s)).not.toBeNull(); H.asaltoLanzado(s); return H.asaltoAcabado(s, true, c).perdida!.sigue; };

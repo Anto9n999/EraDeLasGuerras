@@ -15921,6 +15921,7 @@ function tickViajes(dt: number) {
   for (const l of destinosViaje()) if (l.clave !== 'casa' && !l.ed && Math.hypot(l.x - r.x, l.y - r.y) < l.r + VJ.CERCA) VJ.anotar(v, { clave: l.clave, nombre: l.nombre, x: l.x, y: l.y });
 }
 const textoTregua = () => HIS.reloj(TRG.queda(estado.emerg.his.tregua ?? TRG.nueva()));
+const reyLejosCasa = () => { const c = estado.ciudad; return !!c && Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) > c.radio + TRG.SALE; }; // H073
 function ctxHistoria(): HIS.Ctx {
   const eco = estado.eco;
   return {
@@ -15932,7 +15933,7 @@ function ctxHistoria(): HIS.Ctx {
     tropasEn: (i, d) => { const l = lugarHistoria(i, d); return estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && Math.hypot(u.x - l.x, u.y - l.y) < HIS_RADIO).length; },
     reySoloEn: (i, d) => { const l = lugarHistoria(i, d); return estado.mil.rey.muerto <= 0 && Math.hypot(estado.rey.x - l.pueblo.x, estado.rey.y - l.pueblo.y) < HIS_RADIO + 8 && reySinEscolta(); },
     victorias: (i) => (esReinoH(i) ? estado.reinos.victorias[i.slice(6) as RN.IdReino] ?? 0 : 0), capitalReino: (i) => esReinoH(i) && estado.reinos.capitales.includes(i.slice(6) as RN.IdReino),
-    sinCosta: !costaPropia(), tregua: treguaAhora.derecho,
+    sinCosta: !costaPropia(), tregua: treguaAhora.derecho, lejosCasa: reyLejosCasa(),
     plazas: (i) => (esReinoH(i) ? 0 : IM.poblados_en_influencia(estado.influencia, i)), sometido: (i) => !esReinoH(i) && IM.sometido(estado.influencia, i), capitales: estado.reinos.capitales.length,
   };
 }
@@ -16491,7 +16492,7 @@ function revisarCartaHistoria() {
     const c = ctxHistoria(), sig = HIS.IDS.find((i) => i !== id && !k.prog[i]?.fin && k.ofrecidas.includes(i) && !HIS.motivoNoEmpezar(k, i, c));
     const quedan = HIS.IDS.filter((i) => !k.ofrecidas.includes(i)).length;
     const mas = sig ? ` Te espera «${HIS.HISTORIAS[sig].titulo}» (${nombreImpH(HIS.HISTORIAS[sig].imperio)}).` : quedan ? ` Quedan ${quedan} historias por descubrir: viaja con el Rey a otros reinos.` : ' Has descubierto todas las historias.';
-    const siguiente = sig && !k.activa ? { texto: `📖 Empezar «${HIS.HISTORIAS[sig].titulo}»`, f: () => { const e = noCambiarHistoria() ?? HIS.empezar(k, sig, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[sig!].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } } : undefined;
+    const siguiente = sig && !k.activa ? { texto: `📖 Empezar «${HIS.HISTORIAS[sig].titulo}»`, f: () => { const e = noCambiarHistoria() ?? HIS.empezar(k, sig, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`Empieza «${HIS.HISTORIAS[sig!].titulo}». ${HIS.avisoAsalto(k, sig!, reyLejosCasa())}`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } } : undefined;
     const boton = [f.esposa ? { texto: '💍 Ir a la boda', f: () => abrirBoda(id, true) } : { texto: '📖 Epílogo', f: () => abrirEpilogo(id) }, ...(siguiente ? [siguiente] : [])];
     mostrarCartaHistoria(id, `${h.titulo} · ${fin === 'tragico' ? 'Final trágico' : 'Final'}`, f.titulo, f.texto, (f.esposa ? '💍 Se casa con el Rey. ' : '') + (tb ? 'Bono: ' + tb + '.' : '') + mas, fin === 'tragico', boton);
     return;
@@ -16499,8 +16500,8 @@ function revisarCartaHistoria() {
   const nv = nuevasPendientes.shift();
   if (nv) { // v0.99.131: la protagonista de una historia nueva se presenta
     const h = HIS.HISTORIAS[nv], c = ctxHistoria(), no = HIS.motivoNoEmpezar(k, nv, c);
-    mostrarCartaHistoria(nv, `Nueva historia · ${nombreImpH(h.imperio)}`, h.titulo, h.encuentro, no ? `Cuando puedas, empiézala desde Imperios (tecla I). Ahora: ${no}` : `${h.resumen} · ${HIS.NOMBRE_DINAMICA[h.dinamica]}`, false,
-      no ? undefined : { texto: k.activa ? '📖 Empezarla (pausa la actual)' : '📖 Empezarla ahora', f: () => { const e = noCambiarHistoria() ?? HIS.empezar(k, nv, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`📖 Empieza «${h.titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } });
+    mostrarCartaHistoria(nv, `Nueva historia · ${nombreImpH(h.imperio)}`, h.titulo, h.encuentro, no ? `Cuando puedas, empiézala desde Imperios (tecla I). Ahora: ${no}` : `${h.resumen} · ${HIS.NOMBRE_DINAMICA[h.dinamica]}. ${HIS.avisoAsalto(k, nv, reyLejosCasa())}`, false,
+      no ? undefined : { texto: k.activa ? '📖 Empezarla (pausa la actual)' : '📖 Empezarla ahora', f: () => { const e = noCambiarHistoria() ?? HIS.empezar(k, nv, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`Empieza «${h.titulo}». ${HIS.avisoAsalto(k, nv, reyLejosCasa())}`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } });
     return;
   }
   const id = k.activa; if (!id) return;
@@ -16594,7 +16595,7 @@ function panelHistorias() {
     if (k.activa === id) return [true, ''];
     if (!k.ofrecidas.includes(id)) { const l = lugarHistoria(h.imperio, 'capital'); return [false, `<div class="dato">❔ <i>Algo pasa en ${esc(IM.conArticulo(imp.nombre))}: ve con el Rey a su reino para descubrirlo.</i> <small>🧭 ${rumboA(l.pueblo.x, l.pueblo.y)}</small></div>`]; }
     const no = HIS.motivoNoEmpezar(k, id, c);
-    return [true, `<div class="gente-fila boda"><span class="cas-h cara g">${retratoDama(id, 128)}</span><div><b>${esc(h.titulo)}</b> <small>${esc(imp.nombre)}, ${HIS.NOMBRE_TAM[h.tam]} · ${HIS.NOMBRE_DINAMICA[h.dinamica]}</small>${p ? PMN.barra(p.cap / h.caps.length, 'oro', `En pausa: capítulo ${p.cap + 1} de ${h.caps.length}`) : ''}<p>${esc(h.resumen)}</p></div><button class="mini ${no ? '' : 'primario'}" data-his="empezar:${id}" ${no ? `disabled title="${esc(no)}"` : ''}>${p ? 'Retomar' : 'Empezar'}</button></div>`];
+    return [true, `<div class="gente-fila boda"><span class="cas-h cara g">${retratoDama(id, 128)}</span><div><b>${esc(h.titulo)}</b> <small>${esc(imp.nombre)}, ${HIS.NOMBRE_TAM[h.tam]} · ${HIS.NOMBRE_DINAMICA[h.dinamica]}</small>${p ? PMN.barra(p.cap / h.caps.length, 'oro', `En pausa: capítulo ${p.cap + 1} de ${h.caps.length}`) : ''}<p>${esc(h.resumen)}${no ? '' : ` <b>${HIS.avisoAsalto(k, id, reyLejosCasa())}</b>`}</p></div><button class="mini ${no ? '' : 'primario'}" data-his="empezar:${id}" ${no ? `disabled title="${esc(no)}"` : ''}>${p ? 'Retomar' : 'Empezar'}</button></div>`];
   }), 'por descubrir en los reinos que conoces'), ocultas = HIS.IDS.filter((id) => !conocidoImpH(HIS.HISTORIAS[id].imperio)).length;
   const co = estado.emerg.cor, esposasCorte = co.esposas.map((e) => {
     const d = CRT.DEF[e.origen], reina = co.reina === e.origen;
@@ -16830,7 +16831,7 @@ $('dlg-imperios').addEventListener('click', (e) => {
   if (hb) {
     const [acc, arg] = hb.dataset.his!.split(':'), k = estado.emerg.his, c = ctxHistoria();
     if (acc === 'epilogo') { $('dlg-imperios').hidden = true; abrirEpilogo(arg as HIS.IdHist); return; }
-    if (acc === 'empezar') { const no = noCambiarHistoria() ?? HIS.empezar(k, arg as HIS.IdHist, c); if (no) return avisar(no, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[arg as HIS.IdHist].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); pintarImperios(); return; }
+    if (acc === 'empezar') { const no = noCambiarHistoria() ?? HIS.empezar(k, arg as HIS.IdHist, c); if (no) return avisar(no, 'mal'); avisar(`Empieza «${HIS.HISTORIAS[arg as HIS.IdHist].titulo}». ${HIS.avisoAsalto(k, arg as HIS.IdHist, reyLejosCasa())}`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); pintarImperios(); return; }
     if (acc === 'reina') { const no = HR.coronar(k, estado.emerg.cor, HR.claveHis(arg as HIS.IdHist), RLJ.ahora() / 1000); firmaHarem = ''; if (no) return avisar(no, 'mal'); avisar(`👑 ${HIS.HISTORIAS[arg as HIS.IdHist].dama.nombre} es ahora la Reina.`, 'bien'); firmaImperios = ''; guardar(); pintarImperios(); return; }
     if (acc === 'consejo') { $('dlg-imperios').hidden = true; entrarConsejo(); return; }
     if (acc === 'tienda' || acc === 'almacen' || acc === 'templo') { (document.querySelector('dialog[open]') as HTMLDialogElement | null)?.close(); $('dlg-imperios').hidden = true; (acc === 'tienda' ? entrarTienda : acc === 'almacen' ? entrarAlmacen : entrarTemplo)(); return; }

@@ -178,7 +178,7 @@ export const HISTORIAS: Record<IdHist, Historia> = {
   ...HIST_MIXTAS,
 };
 
-export interface Prog { cap: number; /** v0.99.495 (H018): el asalto espera a que acabe la tregua */ espera?: boolean; /** v0.99.135: plan de batalla hecho en la tienda de campaña (enemigo más débil en ese capítulo) */ plan?: { cap: number; v: number }; /** v0.99.135: capítulo en el que ya se hizo la ofrenda del templo */ ofrenda?: number; /** v0.99.134: probabilidad extra de la operación en marcha (informes de la sala del consejo) */ opExtra?: number; /** v0.99.130: último capítulo cuya carta ya vio el jugador */ visto?: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string; /** E109: la carta del final aún no se ha enseñado (se guarda por si se cierra el juego justo entonces) */ porVer?: boolean }
+export interface Prog { cap: number; /** v0.99.495 (H018): el asalto espera a que acabe la tregua */ espera?: boolean; /** v0.99.501 (H073): el capítulo del asalto se empezó con el Rey lejos: la vuelta a casa cuenta como parte del viaje */ desdeLejos?: boolean; /** v0.99.135: plan de batalla hecho en la tienda de campaña (enemigo más débil en ese capítulo) */ plan?: { cap: number; v: number }; /** v0.99.135: capítulo en el que ya se hizo la ofrenda del templo */ ofrenda?: number; /** v0.99.134: probabilidad extra de la operación en marcha (informes de la sala del consejo) */ opExtra?: number; /** v0.99.130: último capítulo cuya carta ya vio el jugador */ visto?: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string; /** E109: la carta del final aún no se ha enseñado (se guarda por si se cierra el juego justo entonces) */ porVer?: boolean }
 export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number; /** v0.99.136: esposas de luto tras la muerte del Rey (clave del harén → segundo en que acaba) */ luto?: Record<string, number>; /** historias descubiertas (el Rey pasó por su reino) */ ofrecidas: IdHist[]; /** v0.99.495 (H018): tregua de historia (tregua.ts) */ tregua?: TRG.Tregua }
 export const nuevasHistorias = (): Historias => ({ prog: {}, activa: null, esposas: [], reina: null, cambioReina: 0, ofrecidas: [] });
 export const GOLPES_MAX = 2;
@@ -188,7 +188,7 @@ export function normalizarHistorias(x?: Partial<Historias>): Historias {
     const p = x?.prog?.[id]; if (!p) continue;
     const n = HISTORIAS[id].caps.length;
     prog[id] = { cap: Math.min(n - 1, +p.cap || 0), t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined, ola: +p.ola || 0, golpes: +p.golpes || 0, intento: +p.intento || 0, ...(typeof p.op === 'number' && p.op > 0 ? { op: p.op, ...(typeof p.opExtra === 'number' ? { opExtra: Math.max(0, Math.min(0.15, p.opExtra)) } : {}) } : {}), ...(p.plan && typeof p.plan.v === 'number' ? { plan: { cap: +p.plan.cap || 0, v: Math.max(0, Math.min(PLAN_MAX, p.plan.v)) } } : {}), ...(typeof p.ofrenda === 'number' ? { ofrenda: p.ofrenda } : {}),
-      ...(typeof p.lanzado === 'string' ? { lanzado: p.lanzado } : {}) /* E106: el asalto en marcha sigue siendo el mismo */, ...(typeof p.visto === 'number' ? { visto: p.visto } : {}) /* E107: la carta ya leída no vuelve a salir */, ...(p.fin && p.porVer ? { porVer: true } : {}) };
+      ...(p.desdeLejos ? { desdeLejos: true } : {}), ...(typeof p.lanzado === 'string' ? { lanzado: p.lanzado } : {}) /* E106: el asalto en marcha sigue siendo el mismo */, ...(typeof p.visto === 'number' ? { visto: p.visto } : {}) /* E107: la carta ya leída no vuelve a salir */, ...(p.fin && p.porVer ? { porVer: true } : {}) };
   }
   // H018: partidas de antes de la tregua, a mitad de la cuenta de un asalto: la cuenta empieza de nuevo, con el aviso entero
   if (!x?.tregua) for (const id of IDS) { const p = prog[id]; if (p && !p.lanzado && HISTORIAS[id].caps[p.cap].obj.t === 'asalto') p.t = 0; }
@@ -198,7 +198,7 @@ export function normalizarHistorias(x?: Partial<Historias>): Historias {
 
 /** Lo que la historia necesita saber de la partida en este momento. */
 export interface Ctx {
-  /** v0.99.495 (H018): hay tregua de historia: el asalto espera */ tregua?: boolean;
+  /** v0.99.495 (H018): hay tregua de historia: el asalto espera */ tregua?: boolean; /** v0.99.501 (H073): el Rey está lejos de su ciudad */ lejosCasa?: boolean;
   pob: number; soldados: number; eds: (tipo: string) => number; rel: (imp: string) => number; pacto: (imp: string) => string; hordas: number; abatidos: number; era: number; rec: Record<string, number>;
   enPersona: (imp: string) => boolean; hostil: (imp: string) => boolean;
   /** v0.99.131: tu ciudad no toca el mar (no puede tener puerto) */
@@ -229,7 +229,13 @@ export function empezar(s: Historias, id: IdHist, c: Ctx): string | null {
   const no = motivoNoEmpezar(s, id, c); if (no) return no;
   if (!s.prog[id]) s.prog[id] = nuevoProg(c);
   else s.prog[id]!.base = { hordas: c.hordas, abatidos: c.abatidos }; // al retomar, el contador del capítulo vuelve a empezar
+  const p = s.prog[id]!; if (c.lejosCasa && HISTORIAS[id].caps[p.cap]?.obj.t === 'asalto' && p.t <= 0 && !p.lanzado) p.desdeLejos = true;
   s.activa = id; return null;
+}
+/** v0.99.501 (H073): lo que hay que saber ANTES de empezar o retomar una historia cuyo capítulo es un asalto a tu ciudad ('' si no lo es) */
+export function avisoAsalto(s: Historias, id: IdHist, lejosCasa: boolean): string {
+  const p = s.prog[id], cap = p?.fin ? undefined : HISTORIAS[id].caps[p?.cap ?? 0]; if (cap?.obj.t !== 'asalto') return '';
+  return `Al empezarla atacan tu ciudad: tendrás ${reloj(AVISO_ASALTO)}${lejosCasa ? ' desde que vuelvas a casa (hay tregua mientras viajas, y el guía te lleva gratis)' : ''}.`;
 }
 export const capituloDe = (s: Historias, id: IdHist) => { const p = s.prog[id]; return p && !p.fin ? HISTORIAS[id].caps[p.cap] : null; };
 
@@ -269,7 +275,7 @@ export const DEJA_GUARNICION = `Se juega lejos: las hordas esperan ${TRG.TOPE / 
 export function capituloLejos(s: Historias, flechaLejos = false): boolean {
   const p = s.activa ? s.prog[s.activa] : undefined, caps = s.activa ? HISTORIAS[s.activa].caps : [], cap = p && !p.fin ? caps[p.cap] : undefined;
   if (!p || !cap) return false;
-  return cap.obj.t === 'asalto' ? p.cap > 0 && lejos(caps[p.cap - 1].obj) : lejos(cap.obj) || flechaLejos;
+  return cap.obj.t === 'asalto' ? !!p.desdeLejos || (p.cap > 0 && lejos(caps[p.cap - 1].obj)) : lejos(cap.obj) || flechaLejos;
 }
 /** el primer reintento llega a los 2:30; desde el segundo, a los 10 min: con el Rey a media hora de casa te saqueaban la ciudad cada 3 min */
 const RESPIRO = 450;
@@ -341,7 +347,7 @@ function terminar(s: Historias, id: IdHist, fin: IdFinal, r: Paso) {
 function avanzar(s: Historias, id: IdHist, c: Ctx, r: Paso) {
   const h = HISTORIAS[id], p = s.prog[id]!, cap = h.caps[p.cap];
   for (const [k, v] of Object.entries(cap.premio ?? {})) r.premio[k as Recurso] = (r.premio[k as Recurso] ?? 0) + (v ?? 0);
-  p.cap++; p.t = 0; p.ola = 0; p.op = undefined; p.lanzado = undefined; p.base = { hordas: c.hordas, abatidos: c.abatidos };
+  p.cap++; p.t = 0; p.ola = 0; p.op = undefined; p.lanzado = undefined; p.desdeLejos = undefined; p.base = { hordas: c.hordas, abatidos: c.abatidos };
   if (p.cap >= h.caps.length) terminar(s, id, finalDe(p), r);
   else r.avisos.push({ texto: `📖 ${h.titulo} · capítulo ${p.cap + 1}: «${h.caps[p.cap].titulo}».${h.caps[p.cap].obj.t === 'asalto' ? c.tregua && lejos(cap.obj) ? ` ⚠ Van a por tu ciudad: atacarán ${reloj(AVISO_ASALTO)} después de que vuelvas o de que se acabe la tregua.` : ` ⚠ Atacarán tu ciudad en ${reloj(AVISO_ASALTO)}. ${SOLA}` : lejos(h.caps[p.cap].obj) ? ` ${DEJA_GUARNICION}` : ''}`, tipo: h.caps[p.cap].obj.t === 'asalto' ? 'mal' : 'bien' });
 }
