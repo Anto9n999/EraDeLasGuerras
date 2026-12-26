@@ -14004,7 +14004,7 @@ function actualizarCombate(dt: number) {
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
     nivelEn: M.nivelEn,
-    ciudad: c, topeOleada: c ? FHO.topeOleada(eco.poblacion) : undefined,
+    ciudad: c, topeOleada: c ? FHO.topeOleada(eco.poblacion) : undefined, refuerzoHorda: (o, n) => FHO.refuerzo(o, n, estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && u.vida > 0).length, respaldoRey()),
     torres: cadaRato('torres', () => eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', foso: b.tipo === 'foso', alto: M.esMeseta(b.x + 1, b.y + 1), era: b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'foso' || b.tipo === 'trampa' || b.tipo === 'canon' || b.tipo === 'tesla' ? E.eraDe(eco) : undefined }))
       .concat(MU.torreones(eco).map((m) => { const [x, y] = K.deClave(m.k); return { x: x + 0.5, y: y + 0.5, nivel: 1, alto: true, era: E.eraDe(eco) }; })).concat(AZ.torres(eco).map((q) => ({ x: q.x, y: q.y, nivel: q.nivel, alto: true, era: E.eraDe(eco) }))))
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: gaviotaMar() ? SG.GAVIOTA.nivelCanon : E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: !gaviotaMar() && E.eraDe(eco) >= 3, id: 'barco' }] : [])

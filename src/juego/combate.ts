@@ -649,7 +649,7 @@ export interface Entorno {
   /** v0.99.65: lo que para la armadura del Rey por tipo de daño (0-0,75) y daño que devuelve (púas) */ resistRey?: Partial<Record<AG.TipoDano, number>>; espinasRey?: number;
   rey: { x: number; y: number };
   /** C020: pasando frío mortal: el Rey no se cura solo */ helado?: boolean;
-  /** fuerza máxima de la próxima horda (topeOleada) */ topeOleada?: number;
+  /** fuerza máxima de la próxima horda (topeOleada) */ topeOleada?: number; /** v0.99.500: cuánto crece la horda ante un ejército que le saca ventaja (fuerzaHorda.ts) */ refuerzoHorda?: (oleada: number, enemigos: number) => number;
   ciudad: { x: number; y: number; radio: number; nivel: number; rot?: number } | null;
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; alto?: boolean; era?: number; id?: string }[];
   /** v0.50: puestos avanzados: cerca de ellos el Rey se cura deprisa. */
@@ -986,6 +986,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       const fuerza = Math.min(c.horda.oleada, env.topeOleada ?? Infinity);
       const era = env.era ?? 1;
       let n = Math.max(2, Math.round(tamHorda(fuerza + (c.horda.extra ?? 0), Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
+      if (!c.horda.extra) n = Math.round(n * (env.refuerzoHorda?.(c.horda.oleada, n) ?? 1));
       const pedida = c.horda.extra; c.horda.extra = undefined;
       const grande = hordaGrande(c.horda.oleada, era), fuera = EJS.hordaPropia(plan?.imperio), cuantos = (k: number) => k + (fuera ? 0 : AS.deMas(AS.planAsedio(fuerza, era, k)));
       if (!pedida) while (n > 2 && cuantos(n) > topeTam(c.horda.ultTam)) n--; // las invasiones y las provocadas vienen como vengan

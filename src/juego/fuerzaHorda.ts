@@ -5,6 +5,10 @@ import { ENTRE_HORDAS, PRIMERA_HORDA } from './combate';
 /** Hasta qué oleada cuenta la fuerza de la horda: la que le tocaría a una ciudad con esos vecinos que hubiera crecido sin parar, y un poco menos.
  *  Así quien va al ritmo previsto no lo nota, y si la ciudad se queda atrás o mengua, la horda también. */
 export const topeOleada = (vecinos: number) => 2 + Math.round(0.9 * Math.max(0, 1 + (segundosHasta(vecinos) - PRIMERA_HORDA) / ENTRE_HORDAS));
+/** v0.99.500: desde la TERCERA horda, si el ejército dobla o más a los que vienen, vienen algunos más (hasta un 35 %). Nunca en las dos primeras ni con un Rey sin heredero. */
+export const REFUERZO_MAX = 0.35;
+export const refuerzo = (oleada: number, enemigos: number, soldados: number, conHeredero: boolean) =>
+  oleada < 3 || !conHeredero || enemigos <= 0 ? 1 : 1 + Math.min(REFUERZO_MAX, Math.max(0, (soldados / enemigos - 1) * REFUERZO_MAX));
 /** Lo menos que deja una horda en los almacenes, por muchos que lleguen al castillo (antes cada uno se llevaba un 6 % y una horda grande lo vaciaba todo). */
 export const DEJA = 0.65;
 /** v0.99.458 (D014): las primeras hordas roban menos: hay que dar tiempo a aprender a defenderse */
