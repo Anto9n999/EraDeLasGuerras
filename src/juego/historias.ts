@@ -322,7 +322,7 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
 export const textoRec = (r: Rec) => Object.entries(r).map(([k, v]) => `${v} ${(NOMBRE_RECURSO[k as Recurso] ?? k).toLowerCase()}`).join(', ');
 const falta = (rec: Record<string, number>, r: Rec) => Object.entries(r).some(([k, v]) => (v ?? 0) > 0 && (rec[k] ?? 0) < (v ?? 0));
 
-export interface Paso { avisos: { texto: string; tipo: 'bien' | 'mal' }[]; premio: Rec; rel: number; final?: { id: IdHist; fin: IdFinal }; /** historia recién descubierta (para abrir su panel) */ nueva?: IdHist }
+export interface Paso { avisos: { texto: string; tipo: 'bien' | 'mal' }[]; premio: Rec; rel: number; final?: { id: IdHist; fin: IdFinal }; /** v0.99.495 (H022): combate perdido: sale en una sola carta, con el capítulo por el que se sigue */ perdida?: { id: IdHist; titulo: string; texto: string; sigue: string }; /** historia recién descubierta (para abrir su panel) */ nueva?: IdHist }
 const vacio = (): Paso => ({ avisos: [], premio: {}, rel: 0 });
 /** Qué final toca según las dos grandes decisiones. */
 export const finalDe = (p: Prog): IdFinal => ((p.marcas[0] ?? 'a') + (p.marcas[1] ?? 'a')) as IdFinal;
@@ -443,7 +443,7 @@ export function asaltoAcabado(s: Historias, saqueado: boolean, c: Ctx): Paso {
   const p = s.prog[id]!, o = cap.obj;
   if (p.lanzado !== marcaAsalto(p)) return r;
   p.t = 0; p.lanzado = undefined;
-  if (saqueado) { p.intento++; p.ola = 0; r.avisos.push({ texto: `🔥 ${o.nombre}: han saqueado tu ciudad. Repites este capítulo: volverán en ${reloj(AVISO_ASALTO)}. Refuerza las defensas.`, tipo: 'mal' }); return r; }
+  if (saqueado) { p.intento++; p.ola = 0; r.avisos.push({ texto: `🔥 ${o.nombre}: han saqueado tu ciudad. Repites este capítulo: volverán en ${reloj(AVISO_ASALTO)}. Refuerza las defensas.`, tipo: 'mal' }); r.perdida = { id, titulo: 'Han saqueado tu ciudad', texto: `${o.nombre}: han entrado en tu ciudad y se han llevado lo que han podido. No pierdes la historia: solo se repite este capítulo.`, sigue: `Repites el capítulo ${p.cap + 1}, «${cap.titulo}». Volverán en ${reloj(AVISO_ASALTO)}: refuerza murallas, torres y tropa.` }; return r; }
   p.ola++;
   if (p.ola >= o.oleadas) { r.avisos.push({ texto: `🛡 ${o.nombre}: ¡asalto rechazado!`, tipo: 'bien' }); avanzar(s, id, c, r); }
   else r.avisos.push({ texto: `🛡 ${o.nombre}: asalto ${p.ola}/${o.oleadas} rechazado. Preparan otro: llegará en ${reloj(AVISO_ASALTO)}.`, tipo: 'bien' });
@@ -459,6 +459,7 @@ export function golpe(s: Historias, motivo: string, c?: Ctx): Paso {
   const n = reinicios(p) + 1;
   s.prog[id] = { ...(c ? nuevoProg(c) : { cap: 0, t: 0, base: { hordas: 0, abatidos: 0 }, marcas: [], fin: false, ola: 0, golpes: 0, intento: 0 }), intento: n * 1000 };
   r.avisos.push({ texto: `💀 ${motivo}: has perdido en «${h.titulo}». La historia empieza de nuevo desde el capítulo 1 (derrotas: ${n}).`, tipo: 'mal' });
+  r.perdida = { id, titulo: 'Has perdido la historia', texto: `${motivo} en el capítulo ${p.cap + 1}, «${cap.titulo}». Al perder una batalla de la historia, se vuelve al principio.`, sigue: `Empiezas otra vez por el capítulo 1, «${h.caps[0].titulo}». Derrotas: ${n}. Antes de volver a la batalla, prepara más tropa y curas.` };
   return r;
 }
 /** Cuántas veces has perdido y reiniciado esta historia. */

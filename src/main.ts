@@ -16225,12 +16225,14 @@ function filtrarIncognito(l: C.Campamento[]): C.Campamento[] {
   const m = estado.mil; m.unidades = m.unidades.filter((u) => u.bando === 'rey' || !u.campamento || u.campamento.startsWith('hist:') || lejos(u) || u.vida < C.vidaMax(u));
   return l.filter((k) => k.clave.startsWith('hist:') || lejos(k));
 }
+let perdidaPendiente: HIS.Paso['perdida'] | null = null;
 function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
   const rec = estado.eco.rec as Record<string, number>;
   for (const [k, v] of Object.entries(coste ?? {})) rec[k] = Math.max(0, (rec[k] ?? 0) - (v ?? 0));
   for (const [k, v] of Object.entries(r.premio)) rec[k] = (rec[k] ?? 0) + (v ?? 0);
   const id = estado.emerg.his.activa ?? r.final?.id;
   if (r.rel && id) { const q = estado.imperios[HIS.HISTORIAS[id].imperio]; if (q) q.rel = Math.max(-100, Math.min(100, q.rel + r.rel)); }
+  if (r.perdida && opcionCartas()) { perdidaPendiente = r.perdida; r = { ...r, avisos: r.avisos.filter((m) => m.tipo !== 'mal') }; A.sonar('derrota', 0.6); } // v0.99.495 (H022): lo dice su carta
   for (const m of r.avisos) if (!(r.nueva && opcionCartas() && m.texto.includes(`Nueva historia: «${HIS.HISTORIAS[r.nueva].titulo}»`))) avisar(m.texto, m.tipo); // la historia nueva sale en su carta
   if (r.nueva) nuevasPendientes.push(r.nueva);
   if (r.final) {
@@ -16272,9 +16274,13 @@ function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto
 }
 /** Se llama a menudo: enseña la carta del capítulo nuevo si el jugador aún no la ha visto. */
 function revisarCartaHistoria() {
-  if (enInicio || enCueva || document.getElementById('carta-his') || (estado.modo === 'rey' && enPeligro())) return; // v0.99.493: no en plena pelea
+  if (enInicio || enCueva || document.getElementById('carta-his') || document.getElementById('carta-esc') || (estado.modo === 'rey' && enPeligro())) return; // v0.99.493: no en plena pelea
   const k = estado.emerg.his;
   if (!opcionCartas()) { finalPendiente = null; nuevasPendientes.length = 0; for (const i of HIS.IDS) delete k.prog[i]?.porVer; const a = k.activa, pa = a ? k.prog[a] : undefined; if (pa) pa.visto = pa.cap; return; }
+  if (perdidaPendiente) { // H022: después del entierro, una sola carta: qué se ha perdido y por dónde se sigue (la del capítulo no sale además)
+    const q = perdidaPendiente, pq = k.prog[q.id]; perdidaPendiente = null; if (pq) pq.visto = pq.cap;
+    mostrarCartaHistoria(q.id, HIS.HISTORIAS[q.id].titulo, q.titulo, q.texto, q.sigue, true); return;
+  }
   finalPendiente ??= HIS.finalPorVer(k); // E109
   if (finalPendiente) {
     delete k.prog[finalPendiente.id]?.porVer;

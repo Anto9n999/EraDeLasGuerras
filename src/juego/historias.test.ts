@@ -127,7 +127,7 @@ describe('modos historia', () => {
       expect(H.tick(s, c, 1).avisos.some((a) => a.texto.includes('en un minuto') && a.texto.includes('torres'))).toBe(true); expect(H.asaltoPendiente(s)).toBeNull();
       expect(H.golpe(s, 'Han saqueado tu ciudad', c).avisos).toHaveLength(0); // una horda normal durante la cuenta no cuenta
       H.tick(s, c, 60); expect(H.asaltoPendiente(s)).not.toBeNull(); H.asaltoLanzado(s); p.ola = cap.obj.oleadas - 1; H.asaltoLanzado(s);
-      H.golpe(s, 'Han saqueado tu ciudad', c); H.asaltoAcabado(s, true, c);
+      H.golpe(s, 'Han saqueado tu ciudad', c); const pe = H.asaltoAcabado(s, true, c).perdida!; expect(pe.sigue).toContain(`Repites el capítulo ${k + 1}`);
       expect(s.activa).toBe(id); expect(s.prog[id]!.cap).toBe(k); expect(s.prog[id]!.ola).toBe(0); expect(H.reinicios(s.prog[id]!)).toBe(0); expect(H.asaltoPendiente(s)).toBeNull();
     });
     expect(vistos).toBeGreaterThan(12);
@@ -161,7 +161,7 @@ describe('modos historia', () => {
     const k = H.HISTORIAS.laton.caps.findIndex((x) => x.obj.t === 'batalla');
     s.prog.laton!.cap = k; s.prog.laton!.ola = 1;
     const r = H.golpe(s, 'Han saqueado tu ciudad', todo());
-    expect(r.avisos[0].tipo).toBe('mal'); expect(s.prog.laton!.cap).toBe(0); expect(s.prog.laton!.ola).toBe(0);
+    expect(r.avisos[0].tipo).toBe('mal'); expect(r.perdida!.titulo).toBe('Has perdido la historia'); expect(r.perdida!.texto).toContain(`capítulo ${k + 1}`); expect(s.prog.laton!.cap).toBe(0); expect(s.prog.laton!.ola).toBe(0);
     expect(H.reinicios(s.prog.laton!)).toBe(1); expect(s.activa).toBe('laton'); expect(s.prog.laton!.fin).toBe(false);
   });
   it('perder fuera de un capítulo de combate no reinicia nada', () => {
