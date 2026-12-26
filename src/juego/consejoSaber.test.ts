@@ -23,4 +23,9 @@ describe('consejos del Árbol del Saber', () => {
     s.pd = 9; expect(consejos(s, { era: 1 }, q({ util: () => false }), 9).some((x) => x.tema === 'pieza')).toBe(false);
   });
   it('casi todo lo que no son piezas tiene un tema claro', () => { const l = SAB.NODOS_S.filter((n) => SAB.esReal(n) && !['ed', 'pieza', 'tropa'].includes(n.tipo)), o = l.filter((n) => temaDe(n) === 'otro'); expect(o.length / l.length).toBeLessThan(0.35); });
+  it('v0.99.499 (H060): con cuartel y una sola clase de soldado, aconseja otra; y la frase del golpe va con los soldados que hay', () => {
+    const s = SAB.nuevo(); SAB.alcanzarHitos(s, 38, 1); s.ap = s.ap.filter((x) => !x.startsWith('tr:')); s.ap.push('tr:lancero'); s.pd = 9; const eds = new Set(['cuartel', 'casa', 'granja']);
+    expect(consejos(s, { era: 1 }, q({ eds, soldados: 12 })).map((x) => x.tema)).toContain('tropa');
+    for (const x of consejos(s, { era: 1 }, q({ eds, soldados: 12 }), 12)) expect(x.porque).not.toMatch(/pocos soldados/);
+  });
 });

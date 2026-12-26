@@ -22,14 +22,14 @@ export function temaDe(n: SAB.NodoS): Tema {
 }
 /** Cuánto interesa cada tema según cómo va el reino, y por qué. */
 function interes(t: Tema, q: Situacion, s: Saber): [number, string] {
-  const sinTropas = !s.ap.some((x) => x.startsWith('tr:'));
+  const clases = s.ap.filter((x) => x.startsWith('tr:')).length, sinTropas = !clases;
   switch (t) {
-    case 'tropa': return !q.eds.has('cuartel') ? [2, 'Para cuando levantes el cuartel.'] : sinTropas ? [12, 'Tienes cuartel, pero aún no sabes entrenar a nadie.'] : [3.4, 'Una tropa distinta cubre lo que las otras no pueden.'];
+    case 'tropa': return !q.eds.has('cuartel') ? [2, 'Para cuando levantes el cuartel.'] : sinTropas ? [12, 'Tienes cuartel, pero aún no sabes entrenar a nadie.'] : clases === 1 ? [6.4, 'Solo sabes entrenar una clase de soldado: otra distinta cubre lo que la primera no puede.'] /* v0.99.499 (H060) */ : [clases === 2 ? 5 : 3.4, 'Una tropa distinta cubre lo que las otras no pueden.'];
     case 'pieza': return [6, 'Mejor que lo que lleva tu Rey. Luego fórjala en su menú: te alcanza.'];
     case 'comida': return q.comida < 0 ? [10, 'Tu pueblo gasta más comida de la que produce.'] : [4.5, 'Con más comida puede crecer el pueblo.'];
     case 'oro': return q.oro < 0 ? [10, 'Pierdes oro cada minuto.'] : [4.2, 'Más oro para todo lo demás.'];
     case 'obras': return [q.poblacion < 40 ? 5 : 3.5, 'Estás construyendo mucho: acabarás antes.'];
-    case 'golpe': return [q.soldados < 6 ? 5.2 : 3.6, 'Con pocos soldados, la pelea la gana tu Rey.'];
+    case 'golpe': return [q.soldados < 6 ? 5.2 : 3.6, q.soldados < 6 ? 'Con pocos soldados, la pelea la gana tu Rey.' : 'Tu Rey también pelea: que pegue más.'];
     case 'vida': return [q.soldados < 6 ? 5 : 3.6, 'Para que tu Rey aguante más en la pelea.'];
     case 'andar': return [4, 'El mundo es grande: llegarás antes a todas partes.'];
     case 'ejercito': return [q.soldados >= 5 ? 5.4 : 2.5, 'Ya tienes tropas: que peguen más.'];
