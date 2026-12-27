@@ -76,9 +76,9 @@ describe('Árbol del Saber', () => {
       AS.alcanzarHitos(s, 60, 1); expect((s.pd ?? 0) - pd).toBeLessThanOrEqual(14);
     }
   });
-  it('la Tribal reparte 17 de sus 25 edificios (los otros 8 llegan en la del Hierro) y nada de lo suyo pide hierro ni cosas de después', () => {
+  it('la Tribal reparte 18 de sus 26 edificios (los otros 8 llegan en la del Hierro) y nada de lo suyo pide hierro ni cosas de después', () => {
     const LEJOS = ['aeropuerto', 'santuario_norte', 'pabellon_princesas', 'forja_ascenso'], T = Object.keys(DEF).filter((t) => (DEF[t as 'casa'].era ?? 1) === 1 && !LEJOS.includes(t));
-    expect(T.length).toBe(25);
+    expect(T.length).toBe(26);
     for (const t of T) { expect(DEF[t as 'casa'].coste.hierro, t).toBeUndefined(); for (const r of REQUISITO[t as 'casa']?.ed ?? []) expect(T, `${t} pide ${r}`).toContain(r); }
     for (const [u, d] of Object.entries(DEFU)) if ((d.era ?? 1) === 1) expect(d.coste?.hierro, u).toBeUndefined();
     const s = AS.nuevo(); AS.alcanzarHitos(s, 1000, 1); const luego = T.filter((t) => !s.ap.includes('ed:' + t));
@@ -113,7 +113,7 @@ describe('Árbol del Saber', () => {
     for (const n of AS.NODOS_S) if (n.tipo === 'grupo') expect(n.coste, n.id).toBe(0);
     expect(AS.motivoNo(s, 'tr:lancero', c)).toMatch(/14 habitantes/); expect(AS.sabido(s, 'sec:ejercito')).toBe(false); expect(AS.sabido(s, 'sec:rey')).toBe(true);
     AS.alcanzarHitos(s, 14, 1); expect(AS.motivoNo(s, 'tr:lancero', c)).toBeNull(); expect(AS.aprender(s, 'tr:lancero', c)).toBe(true);
-    expect(AS.motivoNo(s, 'tec:doma', c)).toMatch(/34 habitantes/); expect(AS.sabido(s, 'sec:mar')).toBe(false);
+    expect(AS.motivoNo(s, 'tec:doma', c)).toMatch(/36 habitantes/); expect(AS.sabido(s, 'sec:mar')).toBe(false);
     for (const k of Object.values(AS.LLAVE_SECTOR)) expect(AS.HITO_DE[k!], k).toBeGreaterThanOrEqual(0);
   });
   it('todas las eras tienen bastante que aprender (sin contar piezas sueltas del Rey)', () => {
@@ -144,9 +144,9 @@ describe('v0.99.496 (H014): la pantalla de la era dice qué llega', () => {
   });
 });
 describe('los primeros hitos llegan también por tiempo (v0.99.501)', () => {
-  it('con 20 vecinos el mercado se abre en el minuto 32; con muy poca gente, no; y sin tiempo, como siempre', () => {
+  it('con 20 vecinos el mercado se abre en el minuto 31; con muy poca gente, no; y sin tiempo, como siempre', () => {
     const h = AS.HITOS.findIndex((x) => x.eds.includes('ed:mercado')), con = (pob: number, min: number) => { const s = AS.nuevo(); AS.alcanzarHitos(s, pob, 1, Infinity, min); return s.ap.includes('ed:mercado'); };
-    expect(AS.HITOS[h].pob).toBe(25); expect(con(20, 31)).toBe(false); expect(con(20, 32)).toBe(true); expect(con(12, 60)).toBe(false); expect(con(24, 0)).toBe(false); expect(con(25, 0)).toBe(true);
+    expect(AS.HITOS[h].pob).toBe(25); expect(con(20, 30)).toBe(false); expect(con(20, 31)).toBe(true); expect(con(12, 60)).toBe(false); expect(con(24, 0)).toBe(false); expect(con(25, 0)).toBe(true);
     const l = AS.HITOS.filter((x) => x.min).map((x) => x.min!); expect(l).toEqual([...l].sort((a, b) => a - b)); expect(l.length).toBe(5);
   });
 });

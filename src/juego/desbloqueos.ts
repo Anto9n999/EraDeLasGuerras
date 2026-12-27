@@ -13,7 +13,7 @@ export const PIEZAS: Record<IdPieza, Pieza> = {
   caminos: { nombre: 'Calles', icono: '🛤', pista: 'Todo edificio tiene que tocar una calle que llegue al castillo.', ok: (p) => p.ciudad, falta: 'Funda tu ciudad' }, // v0.99.7: desde el principio (las calles son obligatorias)
   orden: { nombre: 'Órdenes a las tropas', icono: '⚔', pista: 'Haz que tus soldados te sigan o defiendan la ciudad.', ok: (p) => p.soldados >= 1, falta: 'Ten un soldado' },
   mochila: { nombre: 'Mochila', icono: '🎒', pista: 'Ingredientes, pociones, minerales y picos.', ok: (p) => p.items > 0 || p.minerales > 0 || p.edificios >= 7, falta: 'Recoge una planta o construye 7 edificios' },
-  ciudadanos: { nombre: 'Vecinos', icono: '👥', pista: 'Ánimo, horarios, religión y revueltas de tu gente.', ok: (p) => p.poblacion >= 28, falta: 'Llega a 28 habitantes', pob: 28 },
+  ciudadanos: { nombre: 'Vecinos', icono: '👥', pista: 'Ánimo, horarios, religión y revueltas de tu gente.', ok: (p) => p.poblacion >= 30, falta: 'Llega a 30 habitantes', pob: 30 },
   rey: { nombre: 'Mi Rey', icono: '👑', pista: 'Está en Palacio: nivel, equipo, héroes y linaje.', ok: (p) => p.nivelRey >= 2, falta: 'Sube al Rey a nivel 2' },
   imperios: { nombre: 'Imperios', icono: '🏰', pista: 'Los imperios que has descubierto, sus ofertas y su religión.', ok: (p) => p.imperiosVistos >= 1 || p.nivelCiudad >= 3, falta: 'Descubre un imperio explorando' },
   reinos: { nombre: 'Reinos', icono: '🌍', pista: 'Alianzas, guerras y mensajes con otros jugadores.', ok: (p) => p.enLinea, falta: 'Conéctate a internet' },
@@ -22,7 +22,7 @@ export const PIEZAS: Record<IdPieza, Pieza> = {
   // v0.99.380: antes estos botones estaban desde el primer minuto; ahora cada uno aparece cuando empieza a servir para algo
   saber: { nombre: 'Árbol del Saber', icono: '', pista: 'Tres consejos para gastar tus puntos según cómo va tu reino. Los edificios llegan solos al crecer.', ok: (p) => p.poblacion >= 11 || p.era > 1, falta: 'Llega a 11 habitantes', pob: 11 },
   libro: { nombre: 'Libro del mundo', icono: '', pista: 'Todo lo que descubres queda escrito aquí: gentes, bestias, plantas y lugares.', ok: (p) => p.edificios >= 13 || p.items > 0 || p.era > 1, falta: 'Construye 13 edificios o recoge algo' },
-  diario: { nombre: 'Diario', icono: '', pista: 'Tres encargos cada día y las aventuras que tienes a medias.', ok: (p) => p.poblacion >= 29 || p.era > 1, falta: 'Llega a 29 habitantes', pob: 29 },
+  diario: { nombre: 'Diario', icono: '', pista: 'Tres encargos cada día y las aventuras que tienes a medias.', ok: (p) => p.poblacion >= 31 || p.era > 1, falta: 'Llega a 31 habitantes', pob: 31 },
   salon: { nombre: 'Salón del trono', icono: '', pista: 'Lleva al Rey a la puerta del castillo y entra: audiencias y visitas te esperan.', ok: (p) => p.poblacion >= 40 || p.era > 1, falta: 'Llega a 40 habitantes', pob: 40 },
   capas: { nombre: 'Mapas de información', icono: '', pista: 'Tiñe el mapa con la temperatura, el tráfico, el aire, la belleza o el precio del suelo.', ok: (p) => p.poblacion >= 49 || p.era > 2, falta: 'Llega a 49 habitantes', pob: 49 },
   tactico: { nombre: 'Modo táctico', icono: '', pista: 'Elige soldados con un recuadro y mándalos adonde quieras.', ok: (p) => p.soldados >= 6, falta: 'Ten 6 soldados' },

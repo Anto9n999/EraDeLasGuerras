@@ -46,7 +46,7 @@ export type Coste = Partial<Record<Recurso, number>>;
 export type TipoEd = 'bloque_pisos' | 'mansion' | 'pozo_mina' | 'taller_amuletos' | 'fabrica_bombas' | 'sastreria' | 'taller_real' | 'conserveria_imperial' | 'fabrica_locomotoras' | 'tablonera' | 'ebanisteria' | 'molino_vapor' | 'conservera' | 'laminadora' | 'fabrica_maquinaria' | 'terminal_carga' | 'plataforma_secuoya' | 'fuerte_ladrillo' | 'hilanderia' | 'galeria_comercial' | 'colegio_eter' | 'destileria_eter' | 'jardin_flotante' | 'bastion_nieve' | 'invernadero_termal' | 'banos_termales' | 'forja_ascenso' | 'aeropuerto' | 'santuario_norte' | 'pabellon_princesas' | 'fabrica_automatas' | 'taller_zepelines' | 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'aceria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
-  | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
+  | 'plaza_armas' | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
   | 'domador' | 'establo' | 'corral' | 'nido_dragones' | 'trono' | 'puesto' | 'farola' | 'estatua' | 'cuerpo_guardia'
   | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'almejero' | 'mejillonera' | 'ahumadero' | 'langostera' | 'ostreria' | 'algario' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'central_bomberos' | 'jefatura' | 'hospital_general' | 'mina_yac' | 'colonia' | 'molino' | 'escuela' | 'posada' | 'lavadero' | 'ganaderia' | 'oficina_colonial' | 'astillero' | 'hospicio' | 'vertedero' | 'dique' | 'cementerio' | 'crematorio' | 'puesto_socorro' | 'hospital_militar' | 'monumento' | 'bodega' | 'telar' | 'joyeria' | 'hipodromo' | 'censo' | 'cartografo' | 'casa_fieras' | 'sala_armas' | 'camara_comercio' | 'aduana' | 'refugio' | 'puerta_ciudad' | 'caldera' | 'tuberias' | 'escuela_naval' | 'calabozo' | 'molino_coral' | 'faro_costa' | IdFe;
 
@@ -227,6 +227,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   taberna: { nombre: 'Taberna del Dragón Dormido', desc: 'Cerveza, canciones y rumores: +8 de felicidad por nivel. Una por ciudad.', coste: { madera: 90, oro: 60 }, obra: 12, trabajadores: 1, unico: true },
   // v0.44: edificios del mapa mental (centro, militar y defensa); mejoran con la era (mejorasEra.ts)
   ayuntamiento: { nombre: 'Ayuntamiento', desc: 'Cobra los impuestos con orden: más oro de tus vecinos (sube con la era). Uno por ciudad.', coste: { madera: 200, piedra: 200, oro: 150 }, obra: 24, trabajadores: 2, unico: true },
+  plaza_armas: { nombre: 'Plaza de armas', desc: 'Patio donde forma la tropa que defiende la ciudad, sin llenar las calles. Desde aquí se mandan también las rondas. Si se acerca el enemigo, sale a pelear. Se puede andar por encima y hacer varias.', coste: { madera: 50, piedra: 30 }, obra: 12, trabajadores: 0 }, // v0.99.523
   campo_tiro: { nombre: 'Campo de tiro', desc: 'Dianas y prácticas: tus tropas a distancia (honderos, arqueros, ballesteros, mosqueteros…) pegan más. Uno por ciudad.', coste: { madera: 120, piedra: 60, oro: 40 }, obra: 14, trabajadores: 1, unico: true },
   arsenal: { nombre: 'Arsenal', desc: 'Guarda armaduras y escudos para todo el ejército: tus tropas reciben menos daño. Uno por ciudad.', coste: { piedra: 250, hierro: 120, oro: 100 }, obra: 24, trabajadores: 2, unico: true, era: 2 },
   ballesta: { nombre: 'Ballesta pesada', desc: 'Dispara virotes enormes muy lejos: mucho daño a un solo enemigo, pero recarga despacio.', coste: { madera: 150, piedra: 80, hierro: 40 }, obra: 16, trabajadores: 1, era: 2 },
@@ -382,7 +383,7 @@ export const DE_LA_MEDIEVAL: TipoEd[] = ['mina', 'mina_yac', 'molino', 'taberna'
   // y los que cuelgan de ellos o cuestan hierro
   'trono', 'oficina_colonial', 'colonia', 'plataforma_secuoya', 'altar_eter', 'templo_escamas', 'sala_armas', 'puerta_ciudad', 'aduana'];
 for (const t of DE_LA_MEDIEVAL) DEF[t].era = 2;
-export const ORDEN_ED: TipoEd[] = ['pozo_mina', 'tablonera', 'ebanisteria', 'molino_vapor', 'conservera', 'laminadora', 'fabrica_maquinaria', 'terminal_carga', 'casa', 'bloque_pisos', 'mansion', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'forja_ascenso', 'fuerte_ladrillo', 'hilanderia', 'galeria_comercial', 'colegio_eter', 'destileria_eter', 'jardin_flotante', 'bastion_nieve', 'invernadero_termal', 'banos_termales', 'aeropuerto', 'fabrica_automatas', 'taller_zepelines', 'santuario_norte', 'pabellon_princesas', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'almejero', 'pesqueria', 'mejillonera', 'ahumadero', 'langostera', 'ostreria', 'algario', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero', 'hospicio', 'vertedero', 'dique', 'cementerio', 'crematorio', 'puesto_socorro', 'hospital_militar', 'monumento', 'bodega', 'telar', 'joyeria', 'hipodromo', 'censo', 'cartografo', 'casa_fieras', 'sala_armas', 'camara_comercio', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias', ...FE_IDS];
+export const ORDEN_ED: TipoEd[] = ['pozo_mina', 'tablonera', 'ebanisteria', 'molino_vapor', 'conservera', 'laminadora', 'fabrica_maquinaria', 'terminal_carga', 'casa', 'bloque_pisos', 'mansion', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'plaza_armas', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'forja_ascenso', 'fuerte_ladrillo', 'hilanderia', 'galeria_comercial', 'colegio_eter', 'destileria_eter', 'jardin_flotante', 'bastion_nieve', 'invernadero_termal', 'banos_termales', 'aeropuerto', 'fabrica_automatas', 'taller_zepelines', 'santuario_norte', 'pabellon_princesas', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'almejero', 'pesqueria', 'mejillonera', 'ahumadero', 'langostera', 'ostreria', 'algario', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero', 'hospicio', 'vertedero', 'dique', 'cementerio', 'crematorio', 'puesto_socorro', 'hospital_militar', 'monumento', 'bodega', 'telar', 'joyeria', 'hipodromo', 'censo', 'cartografo', 'casa_fieras', 'sala_armas', 'camara_comercio', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias', ...FE_IDS];
 export const NIVEL_MAX = 3;
 /** Una parte de los vecinos son niños y no trabaja (hogares.ts): cada edificio pide menos manos, para que la ciudad rinda lo mismo que antes. */
 export const MANOS = 0.65;
@@ -438,7 +439,8 @@ export const DE_SERVICIO = new Set<TipoEd>(['bomberos', 'comisaria', 'hospital',
 export function gastosOro(e: Economia) { const era = eraDe(e); if (era < 2) return 0; let n = 0; for (const b of e.edificios) if (activo(b) && DE_SERVICIO.has(b.tipo)) n++; return era * (n + 0.5 * (e.soldados ?? 0)); }
 /** v0.99.494 (H006, pedido del usuario): UN POCO MÁS DE GENTE EN LA PRIMERA MEDIA HORA, para que haya brazos y qué construir. Los primeros llegan 46 s antes; esos
  *  minutos se devuelven entre los 24 y los 60 vecinos, así que con 60 se está en el mismo minuto que antes. Los hitos de hasta 59 se movieron para seguir llegando a su hora. */
-export const primerRato = (pob: number) => (pob <= 12 ? -46 : pob < 28 ? -46 + 77.6 * (pob - 12) / 16 : pob < 60 ? 31.6 * (60 - pob) / 32 : 0);
+/** v0.99.523 (pedido del usuario: «el inicio se siente lento»): más todavía (72 s antes), y se devuelve poco a poco hasta los 100 vecinos. */
+export const primerRato = (pob: number) => (pob <= 10 ? -72 : pob < 34 ? -72 + 101.6 * (pob - 10) / 24 : pob < 100 ? 29.6 * (100 - pob) / 66 : 0);
 const llegadaBase = (pob: number) => Math.min(118, 17 + 101 * Math.exp((20 - pob) / 130));
 export const ritmoLlegada = (pob: number) => llegadaBase(pob) + primerRato(pob);
 const segundosPob = [0, 0, 0, 0, 0];
@@ -449,7 +451,7 @@ export const esperaVecino = (e: Economia) => ritmoLlegada(e.poblacion) * llegada
 /** segundos entre vecino y vecino que se van por hambre: el invierno dura media hora y antes (uno cada 10 s) dejaba la ciudad vacía */
 export const esperaHambre = (pob: number) => Math.max(20, Math.min(90, 1800 / Math.max(1, pob)));
 export function nuevaEconomia(): Economia {
-  return { rec: { comida: 200, madera: 350, piedra: 200, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
+  return { rec: { comida: 270, madera: 350, piedra: 200, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
 }
 
 // ---------------- Cálculos ----------------
@@ -694,7 +696,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   lavadero: { ed: ['fuente'], casas: 4 },
   taberna: { casas: 5 },
   ayuntamiento: { casas: 8 },
-  campo_tiro: { ed: ['cuartel'] },
+  campo_tiro: { ed: ['cuartel'] }, plaza_armas: { ed: ['cuartel'] },
   arsenal: { ed: ['herreria'] },
   ballesta: { ed: ['torre'], tec: 'torsion' },
   canon: { tec: 'polvora' },

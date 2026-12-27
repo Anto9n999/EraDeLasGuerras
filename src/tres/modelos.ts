@@ -24,7 +24,7 @@ import { INDUSTRIAL } from './industrial';
 import { ETEREO } from './etereo';
 import { BOREAL } from './boreal';
 export { P, TINTES };
-const TRIBALES = ['granja0', 'granja1', 'pesqueria', 'almejero', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
+const TRIBALES = ['granja0', 'granja1', 'pesqueria', 'almejero', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'plaza_armas', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
 export const ESC = 52; // lo que sube cada nivel del terreno
 
 const piedraRedonda = (e: Escena, x: number, y: number, i: number) => { e.objeto(); e.bola([x, y, 1.4], 3.2 + azar(i, 3) * 1.2, liso(P.piedra, 0.3)); };
@@ -80,7 +80,7 @@ export function modelos(): Modelo[] {
   m('flores', (e) => { e.objeto(); for (let i = 0; i < 11; i++) { const x = (azar(i, 1, 5) - 0.5) * 34, y = (azar(i, 2, 5) - 0.5) * 34, h = 5 + azar(i, 3, 5) * 4; palo(e, [x, y, 0], [x, y, h], 0.5, liso(P.hoja)); florecita(e, x, y, h + 0.6, 2, [P.flor, P.oro, P.cal, P.azul, P.roja][i % 5]); florecita(e, x + 1.5, y, 1.4, 1.6, P.hoja); } });
   m('macetas', (e) => { for (const x of [-14, 0, 14]) { e.objeto(); e.cilindro([x, 0, 0], 2, 7, (t) => 3.4 + t * 1.4, liso(P.roja, 0.3), liso(P.barro, -1), 4); mata(e, [x, 0, 6], 4.4, x + 20, 4); } });
   // andamio de las obras, según lo que ocupa el edificio
-  for (const [w, h] of [[2, 2], [3, 2], [3, 3], [4, 3], [4, 4], [5, 4], [6, 4], [5, 2], [4, 2], [5, 3], [6, 3]]) m(`obra${w}${h}`, (e) => { const X = w * 24 - 5, Y = h * 24 - 5, H = 44; e.objeto(); for (const x of [-X, X]) for (const y of [-Y, Y]) palo(e, [x, y, 0], [x, y, H], 1.6, viga(x + y)); for (const z of [20, 38]) { e.objeto(); for (const y of [-Y, Y]) palo(e, [-X - 3, y, z], [X + 3, y, z], 1.2, viga(z)); for (const x of [-X, X]) palo(e, [x, -Y - 3, z + 2], [x, Y + 3, z + 2], 1.2, viga(z + 1)); }
+  for (const [w, h] of [[2, 2], [3, 2], [3, 3], [4, 3], [4, 4], [5, 4], [6, 4], [6, 5], [5, 2], [4, 2], [5, 3], [6, 3]]) m(`obra${w}${h}`, (e) => { const X = w * 24 - 5, Y = h * 24 - 5, H = 44; e.objeto(); for (const x of [-X, X]) for (const y of [-Y, Y]) palo(e, [x, y, 0], [x, y, H], 1.6, viga(x + y)); for (const z of [20, 38]) { e.objeto(); for (const y of [-Y, Y]) palo(e, [-X - 3, y, z], [X + 3, y, z], 1.2, viga(z)); for (const x of [-X, X]) palo(e, [x, -Y - 3, z + 2], [x, Y + 3, z + 2], 1.2, viga(z + 1)); }
     e.objeto(); e.caja([-X, Y - 10, 21.5], [X, Y - 1, 23], (c) => (c === 'z' ? tabla(P.clara, 3, 5) : liso(P.madera))); lenos(e, -X + 4, Y + 6, 18, 1); });
   // solo los que el juego enseña ya: los demás bocetos de aldea.ts son de la Era del Hierro y entrarán con ella
   for (const [n, f] of Object.entries({ ...ALDEA, ...MURALLAS })) if (n in MURALLAS || TRIBALES.includes(n)) m(n, f);

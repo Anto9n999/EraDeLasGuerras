@@ -166,6 +166,9 @@ import * as LN from './juego/lineas';
 import * as MO from './juego/modelos';
 import * as VH from './render/vehiculos';
 import * as FC from './juego/ferrocarril';
+import * as CRE from './juego/caminoReal';
+import * as PLZ from './juego/plazaArmas';
+import * as RONC from './juego/rondasCalle';
 import * as HC from './juego/hitosCiudad';
 import * as DI from './juego/distritos';
 import * as MPI from './juego/mapasInfo';
@@ -470,7 +473,7 @@ const estado = {
   fauna: FM.nuevo(), // v0.99.262: fauna y bestias marinas
   nauf: NF.nuevo(), // v0.99.261: mapas de naufragio
   piratas: PL.nuevo(), // v0.99.260: reputación con los piratas
-  viajes: VJ.nuevo(), sagas: SG.nuevo(), // v0.99.376: aventuras de la Z2, la Z4 y la Z5
+  viajes: VJ.nuevo(), enlaces: [] as CRE.Enlace[], guardia: RONC.nueva(), sagas: SG.nuevo(), // v0.99.376: aventuras de la Z2, la Z4 y la Z5
   calabozo: CZ.nuevo(), // v0.99.253: presos piratas, misiones de secuestro e interrogatorios
   paso: PCF.nuevo(), // v0.99.252: Estrecho de las Olas (Carta de Mareas)
   turnos: nuevoTurnosCol(), // v0.99.176: turnos de las colonias del norte y colonias rebeldes
@@ -682,7 +685,7 @@ function cargar(d: Datos | null) {
     estado.bandas = BND.normalizarBandas(d.bandas);
     estado.turnos = normalizarTurnosCol(d.turnos);
     estado.paso = PCF.normalizar(d.paso);
-    estado.calabozo = CZ.normalizar(d.calabozo); estado.sagas = SG.normalizar(d.sagas); estado.viajes = VJ.normalizar(d.viajes);
+    estado.calabozo = CZ.normalizar(d.calabozo); estado.sagas = SG.normalizar(d.sagas); estado.viajes = VJ.normalizar(d.viajes); estado.enlaces = CRE.normalizar(d.enlaces); estado.guardia = RONC.normalizar(d.guardia); trazaR = null;
     estado.hijos = HJ.normalizar(d.hijos); estado.piratas = PL.normalizar(d.piratas); estado.nauf = NF.normalizar(d.nauf); estado.fauna = FM.normalizar(d.fauna); estado.bajamar = d.bajamar ?? {}; estado.armasMaz = AM.normalizar(d.armasMaz);
     estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
@@ -760,7 +763,7 @@ function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, desfaseEst: CL.verDesfaseEstacion() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey' || ATQ.seGuarda(u)).map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, favores: estado.favores, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), picadas: M.picadasLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    avisos: colaAv.historia, sagas: estado.sagas, viajes: estado.viajes, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado, ataque: ataqueActual(), cofres: cofresMapa, dentro: dentroActual() }; // v0.99.355: los territorios no se guardaban
+    avisos: colaAv.historia, sagas: estado.sagas, viajes: estado.viajes, enlaces: estado.enlaces, guardia: estado.guardia, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado, ataque: ataqueActual(), cofres: cofresMapa, dentro: dentroActual() }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1319,13 +1322,14 @@ function recibirDip(de: string, nombre: string, acc: AccionDip) {
       // v0.45: el regalo viaja en caravana desde la ciudad de quien lo manda
       const carga: TR.Carga = {};
       for (const r of E.RECURSOS) { const v = Math.max(0, Math.floor(acc.rec[r] ?? 0)); if (v) carga[r] = v; }
-      const viaje = estado.ciudad ? caravanaHacia(nombre, o.ciudad ?? { x: o.vx, y: o.vy }, carga) : null;
+      const viaje = estado.ciudad ? caravanaHacia(nombre, o.ciudad ?? { x: o.vx, y: o.vy }, carga, 'j:' + o.uid) : null;
       if (!viaje) { for (const r of E.RECURSOS) estado.eco.rec[r] += carga[r] ?? 0; }
       avisar(`🎁 ${nombre} te regala ${textoRec(acc.rec)}${viaje ? ` · la caravana llega en ${tiempoTexto(viaje.dur)}` : ''}`, 'bien');
       A.sonar('monedas');
       guardar();
       break;
     }
+    case 'camino': recibirCamino(o, acc); break;
     case 'asalto': defenderAsalto(o, acc.fuerza, acc.id); break;
     case 'resultado-asalto': {
       if (acc.exito) {
@@ -1433,7 +1437,7 @@ function motivoNoAsaltarLejano(c: CiudadPublica, incursion = false) {
   });
 }
 function firmaPestana() {
-  if (pestanaReinos === 'mundo') return 'm' + tratados.length + vecinas.map((c) => c.uid + (motivoNoAsaltarLejano(c) ?? '') + (motivoNoAsaltarLejano(c, true) ?? '') + (c.puntos ?? 0)).join('|') + Math.round(estado.rey.x / 8) + Math.round(estado.rey.y / 8);
+  if (pestanaReinos === 'mundo') return 'm' + firmaViaRey() + tratados.length + vecinas.map((c) => c.uid + (motivoNoAsaltarLejano(c) ?? '') + (motivoNoAsaltarLejano(c, true) ?? '') + (c.puntos ?? 0)).join('|') + Math.round(estado.rey.x / 8) + Math.round(estado.rey.y / 8);
   if (pestanaReinos === 'tratados') return 't' + tratados.map((t) => t.id + t.estado).join('|') + vecinas.length;
   if (pestanaReinos === 'alianza') return firmaAlianza();
   if (pestanaReinos === 'temporada') return 'tp' + rankingT.map((j) => j.uid + j.puntos).join('|') + (estado.logros.temporada?.puntos ?? 0) + miembros.length;
@@ -1466,11 +1470,12 @@ function pintarPestanaExtra() {
           <div class="acciones-dip">
             <button class="mini primario" data-mundo="asaltar" data-uid="${c.uid}" data-test="mundo-asaltar" ${no || asaltando ? `disabled title="${esc(no ?? 'Asaltando…')}"` : ''}>⚔ Asaltar</button>
             ${(() => { const ni = motivoNoAsaltarLejano(c, true); return `<button class="mini" data-mundo="incursion" data-uid="${c.uid}" title="${esc(ni ?? 'Golpe rápido: poco ejército, poco botín (4-8 %), sin tregua para él. Cada 3 min.')}" ${ni || asaltando ? 'disabled' : ''}>🏹 Incursión</button>`; })()}
-            <button class="mini" data-mundo="ir" data-uid="${c.uid}">Ver su ciudad</button>
+            <button class="mini" data-mundo="ir" data-uid="${c.uid}">Ver su ciudad</button>${viajeRey(c.uid)}
             <button class="mini" data-mundo="espiar" data-uid="${c.uid}" data-test="mundo-espiar">🕵 Espiar (${SP.COSTE_ESPIA} oro)</button>
             <button class="mini" data-mundo="sabotear" data-uid="${c.uid}" data-test="mundo-sabotear">💣 Sabotear (${SP.COSTE_SABOTAJE} oro)</button>
           </div>
           <div class="regalo"><input type="text" maxlength="300" placeholder="Mensaje para ${esc(c.jugador)}…" data-msg="${c.uid}" /><button class="mini" data-mundo="mensaje" data-uid="${c.uid}" data-test="mundo-mensaje">✉ Enviar</button></div>
+          ${caminoRey(c.uid, c)}
           <div class="regalo"><select data-car-r>${opcionesRecurso()}</select><input type="number" min="1" step="50" value="200" data-car-v /><button class="mini" data-mundo="caravana" data-uid="${c.uid}" data-test="mundo-caravana">🐪 Enviar caravana</button><select data-ruta-m title="Cada cuánto se repite la ruta fija">${RUT.INTERVALOS_MIN.map((m) => `<option value="${m}">cada ${m} min</option>`).join('')}</select><button class="mini" data-mundo="ruta" data-uid="${c.uid}" data-test="mundo-ruta" title="Manda esa misma caravana sola, cada cierto tiempo">🔁 Ruta fija</button></div>
           <div class="regalo"><select data-trat><option value="no-agresion">📜 No agresión</option><option value="tributo-yo">💰 Ofrecer tributo</option><option value="tributo-el">💰 Pedir tributo</option></select><input type="number" min="1" max="500" value="20" title="Cantidad por hora (tributo)" data-trat-v /><select data-trat-r>${opcionesRecurso()}</select><button class="mini" data-mundo="tratado" data-uid="${c.uid}" data-test="mundo-tratado">Proponer</button></div>
         </div>`;
@@ -1713,7 +1718,12 @@ async function enviarCaravanaUI(uid: string, r: Recurso, v: number, desdeRuta = 
   const carga = { [r]: Math.floor(v) } as Partial<Record<Recurso, number>>;
   const no = !estado.ciudad ? 'Funda tu ciudad antes de comerciar.' : CO.motivoNoCarga(estado.eco.rec, carga);
   if (no) { if (!desdeRuta) avisar(no, 'mal'); return false; }
-  const res = await N.enviarCaravana(uid, carga as Record<string, number>);
+  const porCamino = !!caminoHecho('j:' + uid);
+  if (!N.mundoCompartido()) { // v0.99.523: con amigos no hay servidor: la caravana se le manda a él, que la ve llegar
+    const o = red.lista().find((q) => q.uid === uid); if (!o?.ciudad) { if (!desdeRuta) avisar('Tiene que estar conectado y tener ciudad.', 'mal'); return false; }
+    estado.eco.rec[r] -= Math.floor(v); enviarDip(o, { a: 'regalo', rec: carga }); avisar(`Sale una caravana con ${textoRec(carga)} para ${o.nombre}${porCamino ? ', por vuestro camino' : ''}.`, 'bien'); guardar(); return true;
+  }
+  const res = await N.enviarCaravana(uid, { ...(carga as Record<string, number>), ...(porCamino ? { camino: 1 } : {}) });
   if (!res.ok) { if (!desdeRuta) avisar(/DEMASIADAS_CARAVANAS/.test(res.error) ? 'Ya tienes 3 caravanas en camino.' : D.textoErrorAsalto(res.error), 'mal'); return false; }
   estado.eco.rec[r] -= Math.floor(v);
   avisar(`🐪 ${desdeRuta ? 'Ruta comercial: caravana' : 'Caravana'} en camino hacia ${nombreDe(uid)} con ${textoRec(carga)}. ¡Cuidado con los asaltantes!`, 'bien');
@@ -1757,12 +1767,12 @@ async function tickInvasion(t: number) {
   } finally { invOcupada = false; }
 }
 // v0.99.374: rutas comerciales fijas (se guardan en este navegador, por cuenta) y escolta de caravanas
-const claveRutas = () => `era.rutas.v1:${N.cuentaActual()?.uid ?? ''}`;
+const claveRutas = () => `era.rutas.v1:${N.cuentaActual()?.uid ?? ''}${N.mundoCompartido() ? '' : ':amigos'}`;
 let rutas: RUT.Ruta[] = [], rutasDe = '', rutasT = -1e9, rutaOcupada = false;
 function cargarRutas() {
-  const uid = N.cuentaActual()?.uid ?? '';
-  if (uid === rutasDe) return;
-  rutasDe = uid;
+  const uid = N.cuentaActual()?.uid ?? '', cl = uid && claveRutas();
+  if (cl === rutasDe) return;
+  rutasDe = cl;
   try { rutas = uid ? RUT.limpiarRutas(JSON.parse(localStorage.getItem(claveRutas()) ?? '[]')) : []; } catch { rutas = []; }
 }
 const guardarRutas = () => { try { localStorage.setItem(claveRutas(), JSON.stringify(rutas)); } catch { /* sin espacio */ } };
@@ -1832,7 +1842,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   const val = (sel: string) => b.parentElement!.querySelector<HTMLInputElement | HTMLSelectElement>(sel)?.value ?? '';
   if (a === 'caravana') void enviarCaravanaUI(uid, val('[data-car-r]') as Recurso, Number(val('[data-car-v]')));
   else if (a === 'ruta') anadirRutaUI(uid, val('[data-car-r]') as Recurso, Number(val('[data-car-v]')), Number(val('[data-ruta-m]')));
-  else if (a === 'quitar-ruta') { rutas = rutas.filter((r) => r.id !== b.dataset.rid); guardarRutas(); pintarTratados(); }
+  else if (a === 'quitar-ruta') { rutas = rutas.filter((r) => r.id !== b.dataset.rid); guardarRutas(); firmaReinos = ''; pintarTratados(); }
   else if (a === 'tratado') void proponerTratadoUI(uid, val('[data-trat]'), Number(val('[data-trat-v]')), val('[data-trat-r]') as Recurso);
   else if (a === 'aceptar' && tratados.filter((t) => t.estado === 'activo').length >= E.maxTratados(estado.eco)) avisar(`No puedes tener más de ${E.maxTratados(estado.eco)} tratados a la vez: mejora la Embajada o rompe alguno.`, 'mal');
   else if (a === 'aceptar' || a === 'rechazar') void N.responderTratado(id, a === 'aceptar').then((r) => { if (!r.ok) avisar(D.textoErrorAsalto(r.error), 'mal'); else avisar(a === 'aceptar' ? '📜 Tratado en vigor.' : 'Tratado rechazado.', a === 'aceptar' ? 'bien' : ''); void refrescarTratados(); });
@@ -1840,7 +1850,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
 });
 /** Caravana en el mapa: un carro con cajas tirado por un raptor de carga, con banderín. */
 function dibujarCaravana(k: Caravana) {
-  const p = CO.posicionCaravana(k, RLJ.ahora());
+  const p = sitioCaravana(k);
   const [sx, sy] = aPantalla(cam, p.x, p.y);
   if (p.llegada || sx < -40 || sy < -40 || sx > cam.W + 40 || sy > cam.H + 40) return;
   const s = cam.s;
@@ -1958,7 +1968,7 @@ function pintarReinos() {
   if (dlg.hidden) return;
   if (pestanaReinos !== 'conectados') { const fp = firmaPestana(); if (fp !== firmaReinos) { firmaReinos = fp; pintarPestanaExtra(); } return; }
   const lista = red.lista();
-  const firma = red.estado + lista.map((o) => o.id + relacionCon(o.uid) + (motivoNoAsaltar(o) ?? '') + (o.ciudad?.nombre ?? '')).join('|');
+  const firma = red.estado + firmaViaRey() + lista.map((o) => o.id + relacionCon(o.uid) + (motivoNoAsaltar(o) ?? '') + (o.ciudad?.nombre ?? '')).join('|');
   if (firma === firmaReinos) return;
   firmaReinos = firma;
   const opciones = E.RECURSOS_BASE.map((r) => `<option value="${r}">${E.NOMBRE_RECURSO[r]}</option>`).join('');
@@ -1976,8 +1986,9 @@ function pintarReinos() {
         <div class="quien"><b>${esc(o.nombre)}</b><span class="rel">${D.NOMBRE_RELACION[rel]}</span></div>
         <div class="datos">${o.ciudad ? `Ciudad: ${esc(o.ciudad.nombre)} (nv ${o.ciudad.nivel})` : 'Sin ciudad'} · a ${dist} casillas · fuerza ${o.fuerza ?? 0} · defensa ${o.defensa ?? 0}</div>
         ${rel === 'guerra' && no ? `<div class="motivo">${esc(no)}</div>` : ''}
-        <div class="acciones-dip">${acciones}${btn('ir', o.ciudad ? 'Ver su ciudad' : 'Ver a su Rey')}</div>
-        <div class="regalo"><select data-reg="${o.id}">${opciones}</select><input type="number" min="1" step="10" value="100" data-regv="${o.id}" />${btn('regalo', '🎁 Regalar')}</div>
+        <div class="acciones-dip">${acciones}${btn('ir', o.ciudad ? 'Ver su ciudad' : 'Ver a su Rey')}${viajeRey(o.uid)}</div>
+        ${o.ciudad ? caminoRey(o.uid, o.ciudad) : ''}
+        <div class="regalo"><select data-reg="${o.id}" data-car-r>${opciones}</select><input type="number" min="1" step="10" value="100" data-regv="${o.id}" data-car-v />${btn('regalo', 'Enviar caravana')}${N.mundoCompartido() || !N.cuentaActual() ? '' : `<select data-ruta-m title="Cada cuánto se repite">${RUT.INTERVALOS_MIN.map((m) => `<option value="${m}">cada ${m} min</option>`).join('')}</select><button class="mini" data-mundo="ruta" data-uid="${o.uid}" data-test="dip-ruta" title="Manda esa misma caravana sola, cada cierto tiempo, mientras estéis los dos jugando">Ruta fija</button>`}</div>${N.mundoCompartido() ? '' : rutas.filter((r) => r.destino === o.uid).map((r) => `<div class="regalo">Ruta fija: ${r.cantidad} de ${esc(E.NOMBRE_RECURSO[r.recurso].toLowerCase())} cada ${r.cadaMin} min <button class="mini" data-mundo="quitar-ruta" data-rid="${esc(r.id)}">Quitar</button></div>`).join('')}
       </div>`;
     }).join('');
 }
@@ -1996,7 +2007,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
     if (!D.regaloValido(estado.eco.rec, regalo)) return avisar('No tienes tanto para regalar.', 'mal');
     estado.eco.rec[r] -= v;
     enviarDip(o, { a: 'regalo', rec: regalo });
-    avisar(`🎁 Has regalado ${v} ${E.NOMBRE_RECURSO[r].toLowerCase()} a ${o.nombre}`, 'bien');
+    avisar(`Sale una caravana con ${v} de ${E.NOMBRE_RECURSO[r].toLowerCase()} para ${o.nombre}${caminoHecho('j:' + o.uid) ? ', por vuestro camino' : ''}.`, 'bien');
     guardar();
     return;
   }
@@ -3322,7 +3333,7 @@ function quitarCamino(x: number, y: number) {
   const l = estado.eco.caminos ?? [], i = l.indexOf(K.clave(x, y));
   if (i < 0) return false;
   l.splice(i, 1);
-  estado.eco.rec.piedra += K.COSTE_CAMINO.piedra;
+  if (!CRE.esAjeno(estado.enlaces, x, y)) estado.eco.rec.piedra += K.COSTE_CAMINO.piedra; // el que hizo otro rey no lo pagaste tú
   firmaVial = '';
   return true;
 }
@@ -5520,6 +5531,7 @@ interface Ciudadano { ruta: [number, number][]; t: number; vel: number; ropa: nu
 let ciudadanos: Ciudadano[] = [];
 /** v0.47: vecinos con oficio (habitantes.ts): uno por trabajador, con casa y puesto. */
 let habitantes: HB.Habitante[] = [];
+let juegoT = 0;
 let recados: RC.Recado[] = [], sigRecado = 1, recadoT = 0, trabajoT = 0;
 // v0.99.2: vecinos con nombre y pensamientos (bocadillos)
 const bocadillos = new Map<string, { p: VC.Pensamiento; hasta: number }>();
@@ -5567,8 +5579,8 @@ function dibujarBocadillo(k: string, sx: number, sy: number, kk: number) {
 }
 /** v0.99: un vecino de recados; a la vuelta lleva lo que fue a buscar (cubo de agua, cesta, jarra…). */
 function dibujarRecado(r: RC.Recado) {
-  const t = performance.now(), anda = r.fase !== 'alli';
-  const dir = anda ? AN.direccion(r) ?? 0 : 0;
+  const t = performance.now(), juega = r.fase === 'alli' && r.nec === 'juego', anda = r.fase !== 'alli' || juega;
+  const dir = juega ? AN.direccion({ x: r.x, y: r.y, ruta: [[RC.corro(r, 0.5).x, RC.corro(r, 0.5).y]] }) ?? 0 : anda ? AN.direccion(r) ?? 0 : 0;
   const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 65 : 85) + r.id) % 4 : -1, r.ropa, r.id, VC.claseVecino(r.id * 7 + 2, E.eraDe(estado.eco), false, r.nino), r.nino);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
@@ -5580,6 +5592,7 @@ function dibujarRecado(r: RC.Recado) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(sx + 3 * k, sy - 7 * k, 0, sx + 3 * k, sy - 7 * k, 22 * k); gr.addColorStop(0, 'rgba(255,200,100,0.35)'); gr.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - 20 * k, sy - 30 * k, 46 * k, 46 * k); ctx.restore();
     return;
   }
+  if (r.nec === 'juego') return;
   if (r.fase === 'alli') {
     const g = Math.floor(t / 400 + r.id) % 2;
     if (r.nec === 'fe') R2('#ffe9a0', -1, -20 - g, 2, 2); // reza
@@ -5693,8 +5706,9 @@ function moverCiudadanos(dt: number) {
   }
   recadoT += dt;
   if (alarma) recadoT = 0; else if (fase === 'trabajo' || fase === 'comida' || fase === 'fiesta') { // v0.99.379: en los ratos libres también sale la gente
-    const max = RC.maxRecados(estado.eco, E.asignados(estado.eco), topeGente() >> 1);
-    if (recadoT > (recados.length * 3 < max ? 0.12 : 0.4) && recados.length < max) { recadoT = 0; const r = RC.nuevo(estado.eco, sigRecado++, Math.random, casaALaVista); if (r) recados.push(r); }
+    const max = RC.maxRecados(estado.eco, E.asignados(estado.eco), topeGente() >> 1), van = recados.filter((r) => r.nec !== 'juego').length;
+    if (recadoT > (van * 3 < max ? 0.12 : 0.4) && van < max) { recadoT = 0; const r = RC.nuevo(estado.eco, sigRecado++, Math.random, casaALaVista); if (r) { recados.push(r); if (!r.nino && HOG.ninos(estado.eco) > 0 && Math.random() < 0.3) recados.push(RC.acompana(r, sigRecado++)); } }
+    juegoT += dt; if (juegoT > 2.5) { juegoT = 0; const g = RC.juego(estado.eco, sigRecado, RC.maxJuego(estado.eco, topeGente() >> 2) - recados.filter((r) => r.nec === 'juego').length, Math.random, casaALaVista); sigRecado += g.length; recados.push(...g); } // v0.99.523: los niños salen a jugar
   } else if (fase === 'sueno' && estado.ciudad && recadoT > 2 && recados.filter((r) => r.nec === 'ronda').length < RC.maxRondas(estado.eco)) {
     recadoT = 0; const r = RC.ronda(estado.eco, frenteCastillo(estado.ciudad, 1.6), sigRecado++, Math.random); if (r) recados.push(r);
   }
@@ -6351,6 +6365,7 @@ function panelColonia(b: E.Edificio) {
     <div class="dato">🍞 Gasta por minuto: ${lista(k)} · reserva justa: ${lista(res)}</div>
     <div class="dato">${aereo ? '🎈' : '🚂'} ${COL.nombreConvoy(era, aereo)} (carga ${COL.cargaConvoy(era, aereo)})${aereo ? ` · en línea recta, quema ${COL.DIRIGIBLE.carbon} de carbón por viaje` : col.camino ? ' · por camino, más rápido' : ' · campo a través (un camino hasta el castillo lo acelera)'}${!aereo && TC.tiene(eco, 'dirigibles') ? ' <span style="color:var(--mal)">(sin carbón, el dirigible no sale)</span>' : ''} · ${ida ? 'va a la colonia' : 'vuelve a la capital'}, llega en ${falta} s</div>
     ${col.ult ? `<div class="dato">Último viaje → capital: ${lista(col.ult.aCiudad)}${col.ult.asalto ? ' <span style="color:var(--mal)">(¡asaltado!)</span>' : ''} · → colonia: ${lista(col.ult.aColonia)}</div>` : ''}
+    ${aereo ? '' : `<div class="dato regalo">${caminoHtml('c:' + b.id, { x: b.x + 1, y: b.y + 1 })}</div>`}
     <p class="nota">Los edificios dentro del círculo de la colonia trabajan con sus colonos y guardan en su almacén. El convoy le deja la comida y la madera justas hasta el siguiente viaje y trae todo lo demás a la capital.</p>`;
 }
 /** v0.78: ruta por camino del convoy de cada colonia (si la hay); si no, va campo a través en línea recta. */
@@ -7562,6 +7577,12 @@ function dibujarSenal() {
   rotulo(senal.texto, x, y - r - 12 * dpr, 14, '#ffe6a8');
 }
 const vetasHtml = (c: Ciudad) => vetasOfrenda(c).map((v) => `<div class="dato">${esc(MI.MINERALES[v.id].nombre)}: ${rumboA(v.x, v.y)}${verSitio(v.x, v.y, v.visto)}</div>`).join('');
+/** v0.99.523: lo que venden los mercaderes para este castillo: algunos, y solo lo que no tiene ninguna veta a 240 casillas */
+let vendeM: { f: string; l: string[] } | null = null;
+function vendeOfrenda(c: Ciudad): string[] {
+  const f = `${c.x},${c.y},${c.nivel}`; if (vendeM?.f !== f) { const R = 240; vendeM = { f, l: OFR.vendibles(c.nivel + 1, new Set(MN.yacimientosEn(c.x - R, c.y - R, c.x + R, c.y + R, M.tipoEn).map((y) => y.kind))) }; }
+  return vendeM.l;
+}
 const faltaOfrenda = (c: Ciudad) => OFR.falta(c.nivel + 1, estado.equipo);
 /** Al cazar o recoger: suma piezas de esa especie al registro del reino (para la armería y el recetario). */
 function registrar(tipo: 'fauna' | 'plantas', id: string, nombre: string, n = 1) {
@@ -7592,7 +7613,7 @@ function ofrendaHtml(c: Ciudad) {
   if (!o) return '';
   const eq = estado.equipo, n = OFR.cuentaFalta(faltaOfrenda(c));
   const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), m = MI.MINERALES[id]; return PMN.casilla({ img: imgMineral(id, 48), n: `<u class="${t >= q ? 'hay' : 'falta'}">${Math.min(t, q)}/${q}</u>`, pie: m.nombre, titulo: `${m.nombre}: ${MI.NOMBRE_TIER[m.tier].toLowerCase()} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}` }); }).join('');
-  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${picoOfrendaHtml(c)}${n ? `<p class="nota">Pícalos con el Rey (${TACTIL ? 'junto a una veta sale el botón' : 'E junto a una veta'}) o sácalos con minas y expediciones. ${vetasOfrenda(c).length >= n ? '' : OFR.dondeBuscar({ minerales: faltaOfrenda(c).minerales.filter(([id]) => !vetasOfrenda(c).some((v) => v.id === id)) })}</p>${vetasHtml(c)}${(() => { const q = OFR.compra(faltaOfrenda(c)); return q.ids.length ? `<button class="mini" data-acc="comprar-ofrenda" ${siPaga({ oro: q.oro })}>Comprar ${q.ids.length === n ? 'lo que falta' : `${q.ids.length} de los que faltan`} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
+  return `<div class="dato ofr-t"><b>Ofrenda de minerales</b> · ${n ? `<span style="color:var(--mal)">faltan ${n}</span>` : '<span style="color:var(--bien)">completa</span>'}</div><div class="cas-rej ofr">${mins}</div>${picoOfrendaHtml(c)}${n ? `<p class="nota">Pícalos con el Rey (${TACTIL ? 'junto a una veta sale el botón' : 'E junto a una veta'}) o sácalos con minas y expediciones. ${vetasOfrenda(c).length >= n ? '' : OFR.dondeBuscar({ minerales: faltaOfrenda(c).minerales.filter(([id]) => !vetasOfrenda(c).some((v) => v.id === id)) })}</p>${vetasHtml(c)}${(() => { const q = OFR.compra(faltaOfrenda(c), vendeOfrenda(c)), v = vendeOfrenda(c).map((id) => MI.MINERALES[id].nombre.toLowerCase()); return q.ids.length ? `<p class="nota">No hay ${v.join(', ')} cerca de tu ciudad: los mercaderes lo traen. El resto hay que ir a buscarlo.</p>` + `<button class="mini" data-acc="comprar-ofrenda" ${siPaga({ oro: q.oro })}>Comprar ${q.ids.map(([id, k]) => `${k} de ${MI.MINERALES[id].nombre.toLowerCase()}`).join(', ')} ${costeHtml({ oro: q.oro })}</button>` : ''; })()}` : ''}` + confinCastilloHtml(nivel);
 }
 /** v0.99.15: los niveles 13-15 del castillo piden materiales de las Tierras Reinadas. */
 function confinCastilloHtml(nivel: number) {
@@ -8427,7 +8448,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
       if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No se puede construir sobre ' + M.NOMBRE_TIPO[t].toLowerCase() + '.';
     }
   if (tipo === 'faro_costa' && estado.eco.edificios.filter((b) => b.tipo === 'faro_costa').length >= 4) return 'Como mucho 4 faros de señales.';
-  if ((tipo === 'puerto' || tipo === 'astillero') && !MAR.orillaPuerto(x, y, M.tipoEn) && !costaPropia() && !enColonia(x + 1, y + 1)) return `Tu ciudad queda lejos del agua: funda una colonia junto a la orilla y haz allí ${tipo === 'puerto' ? 'el puerto' : 'el astillero'}.`; // v0.99.496 (H037)
+  if ((tipo === 'puerto' || tipo === 'astillero') && !MAR.orillaPuerto(x, y, M.tipoEn) && !costaPropia() && !enColonia(x + 1, y + 1)) return `Tu ciudad queda lejos del agua: funda una colonia junto a la orilla y haz allí ${tipo === 'puerto' ? 'el puerto' : 'el astillero'}.${textoOrilla()}`; // v0.99.496 (H037)
   if ((tipo === 'puerto' || E.DEL_MAR.has(tipo) || tipo === 'astillero' || tipo === 'faro_costa') && !MAR.orillaPuerto(x, y, M.tipoEn)) return `${tipo === 'puerto' ? 'El puerto' : tipo === 'astillero' ? 'El astillero' : tipo === 'faro_costa' ? 'El faro' : E.DEF[tipo].nombre} tiene que tocar el agua (mar, lago o río).`;
   if (tipo === 'colonia') {
     if (Math.hypot(x + 1 - c.x, y + 1 - c.y) < c.radio + 25) return 'Una colonia se funda lejos de tu ciudad (a más de 25 casillas de tu territorio).';
@@ -8501,9 +8522,9 @@ const casillaRaton = () => (raton ? anclaDe(raton.x, raton.y) : null);
 
 /** v0.45: caravanas. Llegan al almacén (o castillo) más cercano a su origen. */
 const destinoCaravana = (desde: TR.Punto) => TR.masCercano(OB.bases(estado.eco, estado.ciudad!), desde);
-function caravanaHacia(de: string, desde: TR.Punto, carga: TR.Carga) {
-  if (!estado.ciudad || TR.vacia(carga)) return null;
-  return TR.enviar(estado.transporte, de, desde, destinoCaravana(desde), carga, velCaravanas());
+function caravanaHacia(de: string, desde: TR.Punto, carga: TR.Carga, enlace = '') {
+  if (!estado.ciudad || TR.vacia(carga)) return null; const e = caminoHecho(enlace), hasta = destinoCaravana(desde);
+  return TR.enviar(estado.transporte, de, desde, hasta, carga, velCaravanas(), e ? CRE.via(e, desde, hasta) : undefined);
 }
 const velCaravanas = () => TR.velCaravana(E.eraDe(estado.eco)) * E.velGremio(estado.eco) * E.multCaravanaAerea(estado.eco); // v0.79: dirigibles de carga
 const tiempoTexto = (s: number) => (s < 90 ? `${Math.ceil(s)} s` : `${Math.round(s / 60)} min`);
@@ -9428,6 +9449,7 @@ function pintarPanel() {
     }
     if (b.obra <= 0 && (b.tipo === 'universidad' || b.tipo === 'academia')) cuerpo += panelEstudios(b.tipo); // v0.99.288
     if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel') + pliegue('arsenal', 'Arsenal del ejército', sinTitulo(panelArsenal())) + pliegue('expediciones', 'Expediciones', sinTitulo(panelExpediciones())); // v0.80 / v0.99.21
+    if (b.obra <= 0 && b.tipo === 'plaza_armas') cuerpo += panelArmas(b);
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
     if (b.obra <= 0 && b.tipo === 'bastion_nieve') cuerpo += panelCuartel('bastion_nieve'); // v0.99.290
     if (b.obra <= 0 && b.tipo === 'colegio_eter') cuerpo += panelCuartel('colegio_eter'); // v0.99.291
@@ -9465,6 +9487,7 @@ function pintarPanel() {
     if (b.obra <= 0 && E.ANIMO_VIVIENDA[b.tipo]) cuerpo += `<div class="dato">${E.ANIMO_VIVIENDA[b.tipo]! > 0 ? 'Sus vecinos están contentos de vivir aquí' : 'Sus vecinos viven apretados y están menos contentos'}: <b>${E.ANIMO_VIVIENDA[b.tipo]! > 0 ? '+' : '−'}${Math.abs(E.ANIMO_VIVIENDA[b.tipo]!)}</b> de felicidad por cada uno · media de la ciudad por la vivienda: <b>${E.animoVivienda(eco)}</b></div>`; // v0.99.344
     if (b.obra <= 0 && b.tipo === 'bloque_pisos') cuerpo += `<div class="dato">Viven <b>${Math.round(30 * b.nivel * ME.valorEra('bloque_pisos', E.eraDe(eco)))}</b> vecinos · mantenerlo cuesta <b>${2 * b.nivel}</b> de oro por minuto</div>`;
     if (b.obra <= 0 && b.tipo === 'mansion') cuerpo += `<div class="dato">La familia noble paga <b>${(ME.valorEra('mansion', E.eraDe(eco)) * b.nivel * (eco.sueloMult ?? 1)).toFixed(1).replace('.', ',')}</b> de oro por minuto (más con el suelo caro)</div>`;
+    if (b.obra <= 0 && b.tipo === 'oficina_colonial') cuerpo += puertoLejosHtml();
     if (b.obra <= 0 && b.tipo === 'colonia') cuerpo += panelColonia(b); // v0.78: miniciudad
     if (b.obra <= 0 && b.tipo === 'pesqueria') cuerpo += panelCanas(); // v0.99.358
     if (b.obra <= 0 && b.tipo === 'cartografo') cuerpo += panelCartografo(); // v0.99.359
@@ -9626,7 +9649,7 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     case 'ampliar-castillo': cerrarMenu(); seleccionar(null); alternarCaminos(true, true); if (pintandoCamino) { trazo = 'castillo'; barraTrazo(); avisar('Elige una estancia y arrastra pegado al castillo. Encima de otra, le sube una planta.', ''); } break;
     case 'comprar-ofrenda': { // v0.99.462 (P011)
-      const q = OFR.compra(faltaOfrenda(c)); if (!q.ids.length || !E.pagar(eco, { oro: q.oro })) break;
+      const q = OFR.compra(faltaOfrenda(c), vendeOfrenda(c)); if (!q.ids.length || !E.pagar(eco, { oro: q.oro })) break;
       for (const [id, n] of q.ids) MI.dar(estado.equipo, id, n);
       A.sonar('construir'); avisar(`Los mercaderes traen ${q.ids.map(([id, n]) => `${n} de ${MI.MINERALES[id].nombre.toLowerCase()}`).join(', ')} por ${q.oro} de oro.`, 'bien'); firmaPanel = ''; firmaMochila = ''; guardar(); break;
     }
@@ -10201,7 +10224,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), almejero: '#d8c890', mejillonera: '#3a4a7a', ahumadero: '#8a5a3a', langostera: '#c0503a', ostreria: '#c8d0d8', algario: '#4aa86a', pozo_mina: '#6a6a72', bloque_pisos: '#a86a4a', mansion: '#e0c890', taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', cartografo: '#b89a6a', casa_fieras: '#8a9a5a', sala_armas: '#8a6a5a', camara_comercio: '#c8a868', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', crematorio: '#6a5a5a', puesto_socorro: '#e8d8d0', hospital_militar: '#d8e0d0', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), plaza_armas: '#a8824e', almejero: '#d8c890', mejillonera: '#3a4a7a', ahumadero: '#8a5a3a', langostera: '#c0503a', ostreria: '#c8d0d8', algario: '#4aa86a', pozo_mina: '#6a6a72', bloque_pisos: '#a86a4a', mansion: '#e0c890', taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', cartografo: '#b89a6a', casa_fieras: '#8a9a5a', sala_armas: '#8a6a5a', camara_comercio: '#c8a868', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', crematorio: '#6a5a5a', puesto_socorro: '#e8d8d0', hospital_militar: '#d8e0d0', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -11422,7 +11445,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   if (v3) for (const q of cargas3) if (enV(q.x, q.y)) objs.push({ y: q.y, f: () => { const [x, y] = aPantalla(cam, q.x, q.y); dibujarCarga(x, y, (cam.s / 16) * ESCALA_VEHICULO, q.ie, q.izq, q.id, q.mineral); } });
   if (v3) for (const q of sueltos3) if (enV(q.x, q.y)) objs.push(q); // v0.99.438: flota atracada, expediciones, bandidos, cofres…
   if (m3) for (const o of objetosLinea()) if (enV(o.x, o.y)) objs.push({ y: o.y, g: o.veh, f: o.f }); // v0.99.438: de pie, no tumbados en el suelo
-  for (const k of caravanas) { const p = CO.posicionCaravana(k, RLJ.ahora()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
+  for (const k of caravanas) { const p = sitioCaravana(k); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, cas: true, f: () => dibujarCastillo(c) });
   if (c && !v3) for (const q of estado.eco.alcazar ?? []) { const [x, y] = K.deClave(q.k); objs.push({ y: y + 0.99, f: () => dibujarEstancia(x, y, q.p) }); }
   if (c && zDet() >= 4) { // v0.99.4: los sin techo, a la puerta del castillo
@@ -12718,8 +12741,8 @@ function ordenRueda(id: string) {
   const sinOficial = () => { const enComp = new Set(estado.mando.companias.flatMap((c) => c.miembros)); return m.unidades.filter((u) => tropaPropia(u) && !enComp.has(u.id)).map((u) => u.id); };
   if (id === 'seguir' || id === 'defender') {
     C.quitarOrdenes(m, sinOficial()); m.orden = id;
-    if (comp) { delete comp.mision; comp.escolta = id === 'seguir'; if (id === 'defender' && estado.ciudad) { const f = frenteCastillo(estado.ciudad, 3); formar(comp, f.x, f.y); } }
-    avisar(id === 'seguir' ? '«¡Seguidme!»' : '«¡Al castillo!»: defienden la ciudad.', 'bien');
+    if (comp) { delete comp.mision; comp.escolta = id === 'seguir'; if (id === 'defender' && estado.ciudad) { if (sitiosPlaza().length) aLaPlaza(comp); else { const f = frenteCastillo(estado.ciudad, 3); formar(comp, f.x, f.y); } } }
+    avisar(id === 'seguir' ? '«¡Seguidme!»' : sitiosPlaza().length ? '«¡A la plaza de armas!»: forman allí y defienden la ciudad.' : '«¡Al castillo!»: defienden la ciudad.', 'bien');
   } else if (comp) {
     const ids = miembrosDe(comp).map((u) => u.id), quien = `${MD.rango(comp.rango).nombre} ${comp.oficial}`;
     if (id === 'ir') { comp.escolta = false; delete comp.mision; formar(comp, p.x, p.y); JG.flotar(p.x, p.y - 1, `${comp.nombre}: ¡en marcha!`, '#fff3c4'); }
@@ -14508,6 +14531,7 @@ function actualizarCombate(dt: number) {
     hielo: M.HIELO,
     golpearMuro: (x, y, d) => { if (MU.golpear(eco, x, y, d)) { avisar('💥 ¡El enemigo ha derribado un tramo de tu muralla!', 'mal'); A.sonar('menu-abrir'); } },
     muroCerca: (x, y) => MU.muroCerca(eco, x, y),
+    plaza: sitiosPlaza(), guardia: sitiosPlaza().length ? guardiaCalle : undefined,
     refugios: eco.edificios.filter((b) => b.tipo === 'puesto' && E.activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 1.5 })),
     ahora: RLJ.ahora(),
   }, dt);
@@ -14732,6 +14756,59 @@ function aplicarMando(dt: number) {
     }
   }
 }
+// ---------------- v0.99.523: plaza de armas (plazaArmas.ts) ----------------
+let plazaM: { f: string; l: PLZ.P[] } = { f: '', l: [] };
+function sitiosPlaza() { const l = PLZ.plazas(estado.eco.edificios), era = E.eraDe(estado.eco), f = era + l.map((b) => `${b.x},${b.y},${b.rot ?? 0},${b.nivel}`).join('|'); if (f !== plazaM.f) plazaM = { f, l: PLZ.todosLosSitios(l, era) }; return plazaM.l; }
+/** la vuelta de la ronda (se rehace al cambiar las calles) y las puertas que se guardan: el castillo, las de la muralla y los edificios con más que robar */
+let rondaM: { s: Set<number> | null; v: RONC.P[] } = { s: null, v: [] }, puertasM: { f: string; l: RONC.P[] } = { f: '', l: [] };
+function vueltaRonda() { const s = callesUnidas(); if (rondaM.s !== s) rondaM = { s, v: estado.ciudad ? RONC.vuelta(s, frenteCastillo(estado.ciudad, 1.5)) : [] }; return rondaM.v; }
+const CON_GUARDIA: TipoEd[] = ['mercado', 'almacen', 'plaza', 'banco', 'ayuntamiento', 'arsenal'];
+function puertasGuardia() {
+  const eco = estado.eco, c = estado.ciudad!, eds = CON_GUARDIA.flatMap((t) => { const b = eco.edificios.find((q) => q.tipo === t && E.activo(q) && q.colonia === undefined); return b ? [b] : []; }), pu = (eco.muros ?? []).filter((m) => m.puerta).slice(0, 6);
+  const f = `${c.x},${c.y},${c.nivel}|${eds.map((b) => `${b.id}:${b.x},${b.y},${b.rot ?? 0}`).join()}|${pu.map((m) => m.k).join()}`; if (puertasM.f === f) return puertasM.l;
+  const l = [frenteCastillo(c, 1.5), ...pu.map((m) => { const [x, y] = K.deClave(m.k); return { x: x + 0.5, y: y + 0.5 }; }), ...eds.map((b) => HU.puertaPunto(b, 0.6))].flatMap((p) => [{ x: p.x - 0.8, y: p.y }, { x: p.x + 0.8, y: p.y }]).filter((p) => transitable(p.x, p.y));
+  puertasM = { f, l }; return l;
+}
+let deRonda = 0; // cuántos hay ahora mismo de ronda o en las puertas
+function guardiaCalle(ids: number[]) { const g = estado.guardia, m = g.ronda || g.puertas || RONC.desfila(g, RLJ.ahora()) ? RONC.repartir(ids, g, vueltaRonda(), g.puertas ? puertasGuardia() : [], RLJ.ahora()) : new Map<number, RONC.P>(); deRonda = m.size; return m; }
+/** una compañía entera, cada uno en un hueco libre de la plaza; los que no caben, junto al castillo */
+function aLaPlaza(c: MD.Compania) {
+  const us = miembrosDe(c), ids = new Set(us.map((u) => u.id)), t = (v: boolean) => us.filter((u) => !!C.DEFU[u.tipo].distancia === v).map((u) => u.id), m = PLZ.repartir(sitiosPlaza(), t(false), t(true), estado.mil.unidades.flatMap((u) => (u.bando === 'rey' && u.orden && !ids.has(u.id) ? [u.orden] : [])));
+  const f = frenteCastillo(estado.ciudad!, 3); us.forEach((u, i) => { delete u.foco; u.orden = m.get(u.id) ?? { x: f.x + ((i % 7) - 3) * 0.9, y: f.y + Math.floor(i / 7) * 0.9 }; }); delete c.destino;
+}
+function guardiaHtml(n: number): string {
+  const g = estado.guardia, no = n ? '' : 'disabled title="Aún no tienes tropa."', calle = vueltaRonda().length, esp = Math.ceil(RONC.esperaDesfile(g, RLJ.ahora()) / 60), va = RONC.desfila(g, RLJ.ahora());
+  const bt = (v: number, t: string) => `<button class="mini${g.ronda === v ? ' primario' : ''}" data-guardia="ronda:${v}" data-test="ronda-${v}" ${v && !calle ? 'disabled title="Hacen falta calles unidas al castillo."' : no}>${t}</button>`;
+  return `<div class="dato"><b>Rondas por las calles</b><br>${bt(0, 'Ninguna')} ${bt(0.25, 'Un cuarto')} ${bt(0.5, 'La mitad')} ${bt(1, 'Todos')}</div>
+    <div class="dato"><button class="mini${g.puertas ? ' primario' : ''}" data-guardia="puertas" data-test="guardia-puertas" ${no}>Guardia en las puertas: ${g.puertas ? 'sí' : 'no'}</button> <button class="mini" data-guardia="desfile" data-test="desfile" ${n < RONC.MIN_DESFILE ? `disabled title="Hacen falta ${RONC.MIN_DESFILE} soldados."` : !calle ? 'disabled title="Hacen falta calles unidas al castillo."' : esp ? 'disabled' : ''}>${va ? 'Desfilando…' : esp ? `Desfile (en ${esp} min)` : 'Desfile por la ciudad'}</button></div>
+    <p class="nota">${deRonda && estado.mil.orden === 'defender' ? `Ahora hay ${deRonda} por las calles: la delincuencia baja ${RONC.bajaCrimen(deRonda).toFixed(1).replace('.', ',')} por minuto. ` : 'Los que vigilan bajan la delincuencia. '}El desfile da +${RONC.ANIMO} de ánimo durante ${RONC.ANIMO_S / 60} minutos.</p>`;
+}
+document.addEventListener('click', (e) => {
+  const a = (e.target as HTMLElement).closest?.<HTMLButtonElement>('[data-guardia]')?.dataset.guardia; if (!a) return; const g = estado.guardia;
+  if (a.startsWith('ronda:')) { g.ronda = +a.slice(6); avisar(g.ronda ? '«¡De ronda!»: la tropa vigila las calles por parejas.' : 'Se acabaron las rondas: la tropa vuelve a la plaza.', 'bien'); }
+  else if (a === 'puertas') { g.puertas = !g.puertas; avisar(g.puertas ? 'Parejas de guardia en las puertas.' : 'Las puertas quedan sin guardia.', 'bien'); }
+  else { if (RONC.esperaDesfile(g, RLJ.ahora()) > 0) return; g.desfile = RLJ.ahora(); avisar('Empieza el desfile: la gente sale a verlo.', 'bien'); }
+  if ((g.ronda || g.puertas || a === 'desfile') && estado.mil.orden !== 'defender') aFormar();
+  A.sonar('horda', 0.35); firmaPanel = ''; guardar();
+});
+/** toda la tropa que no esté lejos en una misión, a defender la ciudad */
+function aFormar() {
+  const m = estado.mil; for (const c of estado.mando.companias) if (!c.mision) { c.escolta = false; delete c.destino; }
+  const lejos = new Set(estado.mando.companias.filter((c) => c.mision).flatMap((c) => c.miembros)); C.quitarOrdenes(m, m.unidades.filter((u) => tropaPropia(u) && !lejos.has(u.id)).map((u) => u.id)); m.orden = 'defender'; pintarEjercito(true);
+}
+function panelArmas(b: Edificio): string {
+  const l = sitiosPlaza(), us = estado.mil.unidades.filter(tropaPropia), aqui = us.filter((u) => HU.contiene(b, u.x, u.y)).length, def = estado.mil.orden === 'defender';
+  return `<div class="dato">Formados aquí: <b>${aqui}</b> de ${PLZ.caben(b.nivel, E.eraDe(estado.eco))}. Tienes ${us.length} de tropa y ${l.length} sitios entre todas tus plazas.</div>${us.length > l.length ? '<div class="dato" style="color:var(--aviso)">No caben todos: mejora la plaza o haz otra. Los demás se quedan junto al castillo.</div>' : ''}
+    <div class="dato"><button class="mini primario" data-plaza="formar" data-test="plaza-formar" ${us.length ? '' : 'disabled title="Aún no tienes tropa."'}>Formar aquí a toda la tropa</button> <button class="mini" data-plaza="seguir" data-test="plaza-seguir" ${us.length ? '' : 'disabled'}>Que me sigan</button></div>
+    ${guardiaHtml(us.length)}
+    <p class="nota">${def ? 'La tropa está defendiendo la ciudad: la nueva viene aquí sola.' : 'Ahora la tropa te sigue a ti.'} Si el enemigo llega al castillo, salen a pelear.</p>`;
+}
+document.addEventListener('click', (e) => {
+  const a = (e.target as HTMLElement).closest?.<HTMLButtonElement>('[data-plaza]')?.dataset.plaza; if (!a) return; const m = estado.mil;
+  if (a === 'formar') { aFormar(); avisar('«¡A formar!»: la tropa va a la plaza de armas.', 'bien'); }
+  else { for (const c of estado.mando.companias) if (!c.mision) c.escolta = true; C.quitarOrdenes(m, m.unidades.filter((u) => u.orden && !estado.mando.companias.some((c) => c.mision && c.miembros.includes(u.id))).map((u) => u.id)); m.orden = 'seguir'; avisar('«¡Seguidme!»', 'bien'); }
+  A.sonar('horda', 0.35); firmaPanel = ''; pintarEjercito(true); guardar();
+});
 /** Pone a la compañía en formación con el centro en (x, y): a cada puesto va el soldado libre más cercano. */
 function formar(c: MD.Compania, x: number, y: number, ang?: number) {
   const us = miembrosDe(c);
@@ -16349,21 +16426,22 @@ function destinosViaje(): (VJ.Lugar & { r: number; ed?: 1 })[] {
   const ll = lugarLlama(); if (ll) l.push({ clave: 'llama', nombre: 'El Claro de las Llamas', x: ll.x, y: ll.y, r: 10 });
   for (const id of HIS.IDS) { const im = HIS.HISTORIAS[id].imperio; if (k.ofrecidas.includes(id) || !conocidoImpH(im) || l.some((q) => q.clave === 'h:' + im)) continue; const q = lugarHistoria(im, 'capital'); if (!enCasa(q)) l.push({ clave: 'h:' + im, nombre: nombreImpH(im), x: q.x, y: q.y, r: 30 }); }
   for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0) l.push({ clave: 'c:' + b.id, nombre: 'Tu colonia', x: b.x + 1, y: b.y + 1, r: 4, ed: 1 });
-  for (const s of estado.viajes.sitios) if (!l.some((q) => q.clave === s.clave)) l.push({ ...s, r: 6 });
+  for (const v of todasVecinas()) if (VJ.conocido(estado.viajes, 'j:' + v.uid)) l.push({ clave: 'j:' + v.uid, nombre: `${v.nombre}, de ${v.jugador}`, x: v.x, y: v.y, r: v.radio, min: VJ.LEJOS_REY }); // v0.99.523: las ciudades de otros reyes en las que ya has estado
+  for (const s of estado.viajes.sitios) if (!l.some((q) => q.clave === s.clave)) l.push(s.clave.startsWith('j:') ? { ...s, r: 24, min: VJ.LEJOS_REY } : { ...s, r: 6 });
   return l;
 }
 const precioViaje = (l: VJ.Lugar & { ed?: 1 }) => VJ.coste(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y), !!l.ed || VJ.conocido(estado.viajes, l.clave), l.clave === 'casa');
-const motivoNoViajar = (l: VJ.Lugar, precio: number) => { const r = estado.rey, m = estado.mil; return VJ.motivoNo(estado.viajes, l, precio, { x: r.x, y: r.y, ySup: M.Y_SUP, oro: estado.eco.rec.oro, muerto: m.rey.muerto > 0, navegando: !!m.navegando, pelea: enPeligro() || m.unidades.some((u) => u.vida > 0 && !u.dormido && C.hostiles('rey', u) && Math.hypot(u.x - r.x, u.y - r.y) < 25), atacan: hordaActiva || !!estado.final.asedio, anunciada: TRG.anunciada(m.horda) || (l.clave !== 'casa' && HIS.asaltoEnCamino(estado.emerg.his)), dentro: enCueva || MZV.dentro() || !!infil }); };
+const motivoNoViajar = (l: VJ.Lugar, precio: number) => { if (l.clave.startsWith('j:') && !esAliado(l.clave.slice(2))) return N.mundoCompartido() ? 'Un guía solo te lleva a la ciudad de un aliado.' : 'Estáis en guerra: ningún guía te lleva.'; const r = estado.rey, m = estado.mil; return VJ.motivoNo(estado.viajes, l, precio, { x: r.x, y: r.y, ySup: M.Y_SUP, oro: estado.eco.rec.oro, muerto: m.rey.muerto > 0, navegando: !!m.navegando, pelea: enPeligro() || m.unidades.some((u) => u.vida > 0 && !u.dormido && C.hostiles('rey', u) && Math.hypot(u.x - r.x, u.y - r.y) < 25), atacan: hordaActiva || !!estado.final.asedio, anunciada: TRG.anunciada(m.horda) || (l.clave !== 'casa' && HIS.asaltoEnCamino(estado.emerg.his)), dentro: enCueva || MZV.dentro() || !!infil }); };
 /** v0.99.501 (H072): ese reino te recibe a flechazos: se dice antes de ir y al llegar */
-const viajeHostil = (clave: string) => { const i = clave.startsWith('h:') ? clave.slice(2) : ''; return !!i && (esReinoH(i) || IM.actitud(IM.imperio(i), estado.imperios[i]) === 'hostil'); };
+const viajeHostil = (clave: string) => { if (clave.startsWith('r:')) return true; const i = clave.startsWith('h:') ? clave.slice(2) : ''; return !!i && (esReinoH(i) || IM.actitud(IM.imperio(i), estado.imperios[i]) === 'hostil'); };
 function botonViaje(l: VJ.Lugar & { r: number; ed?: 1 }, nombre = false) {
-  const p = precioViaje(l), no = motivoNoViajar(l, p), d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y)); if (d < VJ.LEJOS) return '';
+  const p = precioViaje(l), no = motivoNoViajar(l, p), d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y)); if (d < VJ.lejos(l)) return '';
   return `<button class="mini ${no ? '' : 'primario'}" data-viaje="${esc(l.clave)}" data-test="viaje" ${no ? `disabled title="${esc(no)}"` : ''}>${nombre ? esc(l.nombre) : 'Viajar con guía'} ${no === VJ.SIN_GUIA ? '<small>(la primera vez, por tu pie)</small>' : p ? costeHtml({ oro: p }) : '(gratis)'}${!no && viajeHostil(l.clave) ? ' <small>(a las puertas: son hostiles)</small>' : ''}</button>`;
 }
 /** en la tarjeta del capítulo o de la aventura */
 const viajeA = (pre: string) => { const l = destinosViaje().find((q) => q.clave.startsWith(pre)); return l ? botonViaje(l) : ''; };
 function seccionViajar(): string {
-  const l = destinosViaje().filter((q) => Math.hypot(q.x - estado.rey.x, q.y - estado.rey.y) >= VJ.LEJOS); if (!l.length) return '';
+  const l = destinosViaje().filter((q) => Math.hypot(q.x - estado.rey.x, q.y - estado.rey.y) >= VJ.lejos(q)); if (!l.length) return '';
   const no = motivoNoViajar(l[0], 0);
   return `<h3>Viajar con guía</h3><p class="nota">Un guía os deja cerca al Rey y a la tropa que tenga al lado. A donde ya has estado cuesta la mitad y volver a casa es gratis. No sale nadie con enemigos cerca ni con una horda en camino.${no ? ` <b>${esc(no)}</b>` : ''}</p><div class="contr">${l.map((q) => botonViaje(q, true)).join('')}</div>`;
 }
@@ -16396,7 +16474,7 @@ function viajarConGuia(clave: string) {
   const c = estado.ciudad!, fin = clave === 'casa' ? frenteCastillo(c, 2.6) : llegadaViaje(l); if (!fin) return avisar('El guía no encuentra camino hasta allí.', 'mal');
   estado.eco.rec.oro -= p; const r = estado.rey, van = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 14);
   van.forEach((u, i) => { for (let k = 0; k < 40; k++) { const j = i + k, x = fin.x + ((j % 6) - 2.5) * 0.9, y = fin.y + 1.5 + Math.floor(j / 6) * 0.9; if (k === 39) { u.x = fin.x; u.y = fin.y; } else if (transitable(x, y) && !MAR.navegable(M.tipoEn(x, y))) { u.x = x; u.y = y; break; } } });
-  r.x = fin.x; r.y = fin.y; estado.viajes.espera = VJ.DESCANSO; if (clave !== 'casa' && !l.ed) VJ.anotar(estado.viajes, { clave, nombre: l.nombre, x: l.x, y: l.y }); irAlRey(); $('dlg-imperios').hidden = $('dlg-diario').hidden = true; firmaImperios = ''; firmaDiario = ''; A.sonar('objetivo', 0.5);
+  r.x = fin.x; r.y = fin.y; estado.viajes.espera = VJ.DESCANSO; if (clave !== 'casa' && !l.ed) VJ.anotar(estado.viajes, { clave, nombre: l.nombre, x: l.x, y: l.y }); irAlRey(); $('dlg-imperios').hidden = $('dlg-diario').hidden = true; if (!$('dlg-reinos').hidden) cerrarReinos(); firmaImperios = ''; firmaDiario = ''; A.sonar('objetivo', 0.5);
   avisar(`${clave === 'casa' ? 'De vuelta en casa' : `El guía os deja cerca: ${l.nombre}`}${van.length ? `, con ${van.length} de tropa` : ''}.${viajeHostil(clave) ? ' Son hostiles: si te acercas a la muralla, sus torres disparan.' : ''}`, 'bien'); guardar();
 }
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-viaje]'); if (b) viajarConGuia(b.dataset.viaje!); });
@@ -16407,8 +16485,100 @@ function tickViajes(dt: number) {
   for (const [id, z] of [['hielo', 'norte'], ['topo', 'cuevas'], ['mar', 'poniente']] as const) if (estado.sagas.prog[id]) v.zonas[z] = 1; // quien ya tiene la aventura, ya ha estado allí
   for (const id of HIS.IDS) { const im = HIS.HISTORIAS[id].imperio, q = conocidoImpH(im) ? lugarHistoria(im, 'capital') : null; if (q && Math.hypot(q.x - r.x, q.y - r.y) < 30 + VJ.CERCA) VJ.anotar(v, { clave: 'h:' + im, nombre: nombreImpH(im), x: q.x, y: q.y }); }
   if (estado.mil.navegando) return; const isla = r.x < 0 ? M.islas().find((q) => PL.esPuertoLibre(q) && Math.hypot(q.x - r.x, q.y - r.y) < Math.max(q.rx, q.ry) + 10) : null; if (isla) VJ.anotar(v, { clave: 'p:' + Math.round(isla.x), nombre: PL.nombrePuerto(isla), x: r.x, y: r.y });
+  for (const q of todasVecinas()) if (Math.hypot(q.x - r.x, q.y - r.y) < q.radio + 40) { // v0.99.523: has llegado a la ciudad de otro rey
+    if (!VJ.conocido(v, 'j:' + q.uid)) { avisar(`Has llegado a ${q.nombre}, la ciudad de ${q.jugador}. Desde ahora un guía te puede traer: botón «Viajar con guía» en Reinos.`, 'bien'); firmaReinos = ''; }
+    VJ.anotar(v, { clave: 'j:' + q.uid, nombre: `${q.nombre}, de ${q.jugador}`, x: q.x, y: q.y });
+  }
+  if (r.x > M.ANCHO_VIEJO - 110) for (const q of RN.ciudadesEn(r.x - 110, r.y - 110, r.x + 110, r.y + 110)) if (q.rango !== 'puesto' && !v.sitios.some((s) => s.clave !== 'r:' + q.clave && Math.hypot(s.x - q.x, s.y - q.y) < 60)) VJ.anotar(v, { clave: 'r:' + q.clave, nombre: q.nombre, x: q.x, y: q.y }); // y a las de las Tierras Reinadas
   for (const l of destinosViaje()) if (l.clave !== 'casa' && !l.ed && Math.hypot(l.x - r.x, l.y - r.y) < l.r + VJ.CERCA) VJ.anotar(v, { clave: l.clave, nombre: l.nombre, x: l.x, y: l.y });
 }
+// ---------------- v0.99.523: camino real entre dos ciudades (caminoReal.ts) ----------------
+const esAliado = (uid: string) => relacionCon(uid) === 'alianza' || mismaAlianza(uid) || noAgresionCon(uid) || (!N.mundoCompartido() && relacionCon(uid) !== 'guerra'); // con amigos basta con no estar en guerra
+function caminoHecho(clave: string) { return clave ? estado.enlaces.find((e) => e.clave === clave && CRE.hecho(e)) : undefined; }
+/** por dónde va una caravana del Mundial: si es mía (o viene a mí) y hay camino, por él */
+function sitioCaravana(k: Caravana) {
+  const p = CO.posicionCaravana(k, RLJ.ahora()), yo = N.cuentaActual()?.uid, e = yo && (k.de === yo || k.para === yo) ? caminoHecho('j:' + (k.de === yo ? k.para : k.de)) : undefined; if (!e) return p;
+  const q = CRE.enVia(CRE.via(e, { x: k.x0, y: k.y0 }, { x: k.x1, y: k.y1 }), p.t); return { ...p, x: q.x, y: q.y, mira: q.dx < 0 ? -1 : q.dx > 0 ? 1 : p.mira };
+}
+interface TrazaR { clave: string; nombre: string; gen: Generator<void, [number, number][] | null>; coste: (x: number, y: number) => number; l?: [number, number][]; p?: ReturnType<typeof CRE.presupuesto> }
+let trazaR: TrazaR | null = null, obraRT = 0, avisoRT = -1e9;
+/** lo que se cruza con un puente de madera o abriendo paso en la roca (el mar abierto y las cumbres, no) */
+const conObra = (x: number, y: number) => { const t = M.tipoEn(x, y); return (t === T.RIO && !M.esVado(x, y)) || t === T.LAGO || t === T.COSTA || t === T.ACANTILADO; };
+function costeReal(x: number, y: number): number {
+  if (hayCamino(x, y) || hayPuente(x, y)) return 0.6; const c = estado.ciudad!; if (solido(x, y) || MU.bloquea(estado.eco, x, y, false)) return Infinity;
+  if (conObra(x, y)) return CRE.OBRA; const t = M.tipoEn(x, y); if (M.VELOCIDAD[t] <= 0 || MAR.navegable(t) && t !== T.RIO) return Infinity;
+  if (Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) <= c.radio + 6) return motivoNoCamino(x, y) ? Infinity : 1;
+  if (ciudadNpcEn(x, y) || todasVecinas().some((q) => Math.hypot(q.x - x, q.y - y) < q.radio + 1)) return Infinity;
+  return enColonia(x, y) && estado.eco.edificios.some((b) => PA.enParcela(b, x, y)) ? Infinity : 1;
+}
+const motivoNoReal = (clave: string, q: { x: number; y: number }) => { const c = estado.ciudad; return !c ? 'Primero funda tu ciudad.' : M.enPoniente(q.x) || M.enNorte(q.y) || q.y >= M.Y_SUP ? 'Hasta allí no se llega por tierra.' : CRE.motivoNo({ era: E.eraDe(estado.eco), dist: Math.hypot(q.x - c.x, q.y - c.y), enlaces: estado.enlaces, clave }); };
+function trazarReal(clave: string) {
+  const c = estado.ciudad, d = destinoReal(clave); if (!c || !d) return; const no = motivoNoReal(clave, d); if (no) return avisar(no, 'mal');
+  const mem = new Map<number, number>(), coste = (x: number, y: number) => { const k = K.clave(x, y); let v = mem.get(k); if (v === undefined) mem.set(k, v = costeReal(x, y)); return v; };
+  let sal = [...callesUnidas()].map((k) => K.deClave(k)).filter(([x, y]) => Math.hypot(x - c.x, y - c.y) <= c.radio + 6);
+  if (!sal.length) { const r = rectCastillo(c); for (let i = -1; i <= r.w; i++) sal.push([r.x + i, r.y - 1], [r.x + i, r.y + r.h]); for (let j = 0; j < r.h; j++) sal.push([r.x - 1, r.y + j], [r.x + r.w, r.y + j]); sal = sal.filter(([x, y]) => coste(x, y) < Infinity); }
+  trazaR = { clave, nombre: d.nombre, coste, gen: CRE.trazar({ coste, salidas: sal, meta: d.meta }) }; repintarReal();
+}
+/** a dónde va: la frontera de la ciudad de otro rey o la puerta de una colonia */
+function destinoReal(clave: string): { nombre: string; x: number; y: number; meta: { x: number; y: number; r: number } } | null {
+  if (clave.startsWith('j:')) { const v = todasVecinas().find((q) => 'j:' + q.uid === clave); return v ? { nombre: `${v.nombre}, de ${v.jugador}`, x: v.x, y: v.y, meta: { x: v.x, y: v.y, r: v.radio + 2 } } : null; }
+  const b = estado.eco.edificios.find((q) => 'c:' + q.id === clave && q.tipo === 'colonia' && q.obra <= 0); if (!b) return null; const [w, h] = HU.tam(b);
+  return { nombre: 'tu colonia', x: b.x + 1, y: b.y + 1, meta: { x: b.x + (w - 1) / 2, y: b.y + (h - 1) / 2, r: Math.max(w, h) / 2 + 0.6 } };
+}
+const repintarReal = () => { firmaPanel = ''; if (!(document.activeElement instanceof HTMLInputElement && $('dlg-reinos').contains(document.activeElement))) firmaReinos = ''; };
+const firmaViaRey = () => { cargarRutas(); return [estado.enlaces.map((e) => e.clave + e.hechas).join(), trazaR ? trazaR.clave + !!trazaR.p : '', rutas.length, Math.ceil(estado.viajes.espera / 30), estado.viajes.sitios.length, motivoNoViajar({ clave: 'casa', nombre: '', x: 1e9, y: 0 }, 0) ?? '', Math.round(estado.rey.x / 100), Math.round(estado.rey.y / 100)].join('/'); };
+/** «Viajar con guía» a la ciudad de otro rey, en su tarjeta */
+function viajeRey(uid: string): string {
+  const l = destinosViaje().find((q) => q.clave === 'j:' + uid); if (l) return botonViaje(l);
+  return todasVecinas().some((q) => q.uid === uid) && estado.ciudad ? `<button class="mini" disabled title="${esc('Llega una vez por tu pie (o en barco, tren o dragón) y desde entonces te podrá llevar un guía.')}">Viajar con guía <small>(la primera vez, por tu pie)</small></button>` : '';
+}
+const caminoRey = (uid: string, c: { x: number; y: number }) => (estado.ciudad && (esAliado(uid) || estado.enlaces.some((e) => e.clave === 'j:' + uid)) ? `<div class="regalo">${caminoHtml('j:' + uid, c)}</div>` : '');
+function caminoHtml(clave: string, q: { x: number; y: number }): string {
+  const e = estado.enlaces.find((v) => v.clave === clave), b = (a: string, t: string, no = '', prim = false) => `<button class="mini${prim ? ' primario' : ''}" data-real="${a}" data-clave="${esc(clave)}" data-test="real-${a}" ${no ? `disabled title="${esc(no)}"` : ''}>${t}</button>`;
+  if (e) return CRE.hecho(e) ? `<span><b>Camino real</b>: ${CRE.total(e)} casillas${e.ajeno ? ', lo hizo él' : ''}. Las caravanas van por él y tardan mucho menos.</span>` : `<span><b>Camino en obras</b>: ${e.hechas} de ${CRE.total(e)} casillas.</span>${b('dejar', 'Dejarlo')}`;
+  if (trazaR?.clave === clave) return trazaR.p ? `<span><b>Camino real</b>: ${trazaR.l!.length} casillas${trazaR.p.obras ? `, ${trazaR.p.obras} de puente o roca` : ''}. Se paga según se hace: ${textoRec({ piedra: trazaR.p.piedra, madera: trazaR.p.madera }) || 'nada'}. Unos ${tiempoTexto(trazaR.l!.length / CRE.ritmo(E.eraDe(estado.eco)))} de obra.</span>${b('hacer', 'Construir', '', true)}${b('no', 'No')}` : '<span>Buscando el mejor camino…</span>';
+  const no = motivoNoReal(clave, q); return `<span>Sin camino entre las dos.</span>${b('trazar', 'Trazar un camino', no ?? '')}${no ? ` <small>${esc(no)}</small>` : ''}`;
+}
+document.addEventListener('click', (ev) => {
+  const b = (ev.target as HTMLElement).closest?.<HTMLButtonElement>('[data-real]'); if (!b || b.disabled) return; const a = b.dataset.real, clave = b.dataset.clave!;
+  if (a === 'trazar') return trazarReal(clave);
+  if (a === 'hacer' && trazaR?.clave === clave && trazaR.l) { const d = destinoReal(clave), no = d ? motivoNoReal(clave, d) : 'Ya no está ahí.'; if (no) avisar(no, 'mal'); else { estado.enlaces.push({ clave, nombre: trazaR.nombre, ini: trazaR.l[0], pasos: CRE.aPasos(trazaR.l), hechas: 0 }); obraRT = CRE.TANDA_S; avisar(`Los peones salen a hacer el camino hasta ${trazaR.nombre}.`, 'bien'); A.sonar('construir'); guardar(); } trazaR = null; }
+  if (a === 'no') trazaR = null;
+  if (a === 'dejar') { estado.enlaces = estado.enlaces.filter((e) => e.clave !== clave || CRE.hecho(e)); avisar('Los peones vuelven a casa. Lo que ya está hecho se queda.'); guardar(); }
+  repintarReal();
+});
+function ponerReal(x: number, y: number) { const k = K.clave(x, y); if (conObra(x, y)) (estado.eco.puentes ??= []).push(k); else (estado.eco.caminos ??= []).push(k); }
+function tickCaminoReal(dt: number) {
+  if (!estado.ciudad) return;
+  if (trazaR && !trazaR.p) { const t0 = performance.now(), q = trazaR; while (performance.now() - t0 < 5) { const r = q.gen.next(); if (!r.done) continue; const p = r.value && CRE.presupuesto(r.value, q.coste); if (r.value && p && p.obras <= CRE.PUENTES_MAX) { q.l = r.value; q.p = p; } else { trazaR = null; avisar(p ? `Haría falta un puente de ${p.obras} casillas: es demasiado. Hay que ir en barco.` : `No hay camino por tierra hasta ${q.nombre}: hay mar de por medio, o tu muralla no tiene puerta.`, 'mal'); } repintarReal(); break; } }
+  if ((obraRT += dt) < CRE.TANDA_S) return; obraRT = 0;
+  for (const e of estado.enlaces) if (CRE.hecho(e) && !e.ajeno && !e.dicho && e.clave.startsWith('j:')) { const o = red.lista().find((q) => 'j:' + q.uid === e.clave); if (o?.ciudad && esAliado(o.uid)) { enviarDip(o, { a: 'camino', ini: e.ini, pasos: e.pasos }); e.dicho = 1; } }
+  const e = estado.enlaces.find((q) => !CRE.hecho(q)); if (!e) return; const l = CRE.casillas(e), rec = estado.eco.rec; let n = Math.ceil(CRE.ritmo(E.eraDe(estado.eco)) * CRE.TANDA_S);
+  while (n > 0 && e.hechas < l.length) {
+    const [x, y] = l[e.hechas]; if (hayCamino(x, y) || hayPuente(x, y)) { e.hechas++; continue; }
+    if (costeReal(x, y) === Infinity) { estado.enlaces = estado.enlaces.filter((q) => q !== e); avisar(`Hay algo en medio del camino hasta ${e.nombre}: vuelve a trazarlo (lo hecho se aprovecha).`, 'mal'); break; }
+    if (!E.pagar(estado.eco, conObra(x, y) ? CRE.COSTE_OBRA : CRE.COSTE_CASILLA)) { if (performance.now() - avisoRT > 180000) { avisoRT = performance.now(); avisar(`El camino hasta ${e.nombre} está parado: falta ${rec.piedra < CRE.COSTE_OBRA.piedra ? 'piedra' : 'madera'}.`, 'mal'); } break; }
+    ponerReal(x, y); e.hechas++; n--;
+  }
+  firmaVial = ''; repintarReal();
+  if (CRE.hecho(e)) { obraRT = CRE.TANDA_S; avisar(`Camino terminado hasta ${e.nombre}: las caravanas ya van por él.`, 'bien'); A.sonar('victoria', 0.5); guardar(); }
+}
+/** el camino que ha hecho el otro rey hasta mi ciudad: también es mío */
+function recibirCamino(o: Jugador, q: unknown) {
+  const c = estado.ciudad, clave = 'j:' + o.uid; if (!c || !o.ciudad || relacionCon(o.uid) === 'guerra' || estado.enlaces.some((e) => e.clave === clave && CRE.hecho(e))) return;
+  const e = CRE.recibido(q, clave, `${o.ciudad.nombre}, de ${o.nombre}`, o.ciudad, c); if (!e) return;
+  for (const [x, y] of CRE.casillas(e)) if (!hayCamino(x, y) && !hayPuente(x, y) && !solido(x, y) && (conObra(x, y) || M.VELOCIDAD[M.tipoEn(x, y)] > 0)) ponerReal(x, y);
+  estado.enlaces = [...estado.enlaces.filter((v) => v.clave !== clave), e]; if (trazaR?.clave === clave) trazaR = null; firmaVial = ''; repintarReal(); avisar(`${o.nombre} ha hecho un camino hasta tu ciudad: vuestras caravanas ya van por él.`, 'bien'); A.sonar('objetivo'); guardar();
+}
+// ---------------- v0.99.523: puerto con la ciudad tierra adentro ----------------
+let orillaM: { f: string; q: ReturnType<typeof MAR.orillaColonia> } = { f: '', q: null };
+function orillaCerca() { const c = estado.ciudad; if (!c) return null; const f = `${c.x},${c.y},${c.radio}`; if (orillaM.f !== f) orillaM = { f, q: MAR.orillaColonia(c.x, c.y, M.tipoEn, c.radio + 26) }; return orillaM.q; }
+const textoOrilla = () => { const c = estado.ciudad, q = orillaCerca(); return c && q ? ` La más cercana está a ${q.d} casillas al ${MAR.rumbo(q.x - c.x, q.y - c.y)}.` : ''; };
+function puertoLejosHtml(): string {
+  if (costaPropia() || hayPuerto()) return ''; const c = estado.ciudad!, q = orillaCerca(), tope = Math.max(...E.CASTILLO.map((n) => n.radio)), d = MAR.aguaCerca(c.x, c.y, M.tipoEn, tope);
+  return `<h4>Un puerto tierra adentro</h4><div class="dato">${d !== null && d < tope - 1 ? `Tu ciudad llegará al agua cuando crezca: está a ${d} casillas (ahora llegas a ${c.radio}). O, sin esperar:` : 'Tu ciudad no llega al agua, pero una colonia sí:'}</div><div class="dato">1. Funda una colonia en la orilla (mar, lago o río; hasta ${MAR.COLONIA_ORILLA} casillas mientras no tengas puerto).${textoOrilla()}<br>2. Haz el puerto dentro del círculo de la colonia: desde allí se zarpa y se comercia igual.<br>3. En el panel de la colonia, «Trazar un camino»: el convoy irá más rápido.</div>${q ? `<div class="dato"><button class="mini primario" data-orilla="1" data-test="ver-orilla">Ver esa orilla</button></div>` : ''}`;
+}
+document.addEventListener('click', (e) => { const q = (e.target as HTMLElement).closest?.('[data-orilla]') ? orillaCerca() : null; if (q && saltarA(q.x, q.y, 16)) avisar(`Aquí cabe un puerto. Trae al Rey, funda la colonia al lado y haz el puerto en su círculo.`, ''); });
 const textoTregua = () => HIS.reloj(TRG.queda(estado.emerg.his.tregua ?? TRG.nueva()));
 const reyLejosCasa = () => { const c = estado.ciudad; return !!c && Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) > c.radio + TRG.SALE; }; // H073
 function ctxHistoria(): HIS.Ctx {
@@ -21680,6 +21850,7 @@ function vidaSocial(dt: number) {
   const causas = SO.causas(so, eco), pideAnimo = PT.animoExtra(estado.peticiones), sinTecho = PB.sinTecho(eco.poblacion, E.vivienda(eco, c));
   const anima = (causa: string, v: number, ir?: string) => E.sumarAnimo(eco, causa, v, ir); // COM-02: todo lo que toca el ánimo entra por aquí, con su nombre, y es lo que se lee en Vecinos
   E.vaciarAnimo(eco); for (const x of causas) anima(x.texto, x.valor, x.ir);
+  if (RONC.alegra(estado.guardia, RLJ.ahora())) anima('Desfile de la tropa', RONC.ANIMO);
   anima(pideAnimo > 0 ? 'Les cumpliste su petición' : 'No atendiste su petición', pideAnimo); PB.animo(estado.pueblo, sinTecho, anima);
   tickPeticiones(paso);
   comprobarCampana();
@@ -21833,7 +22004,7 @@ function vidaSocial(dt: number) {
         for (const m of ESP.tick(e, en, paso)) { eco.poblacion = Math.max(1, eco.poblacion - 1); avisar(m, 'mal'); firmaCiu = ''; }
         const ta = ESP.trabajoAnimal(en);
         if (ta.n) eco.rec.comida = Math.max(0, eco.rec.comida - (ta.comidaPorMin * paso) / 60);
-        estado.emerg.crimen = Math.max(0, estado.emerg.crimen - (ESP.bajaCrimen(en) * paso) / 60);
+        estado.emerg.crimen = Math.max(0, estado.emerg.crimen - ((ESP.bajaCrimen(en) + (estado.mil.orden === 'defender' ? RONC.bajaCrimen(deRonda) : 0)) * paso) / 60); // v0.99.523: y las rondas de la tropa
       }
       const fe = ESP.efectos(e, anima), ta = ESP.trabajoAnimal(en), bo = FAM.bonoOficios(estado.emerg.fam);
       eco.prodMult = (eco.prodMult ?? 1) * fe.prod * ta.prod * (1 + bo.prod); eco.oroMult = (eco.oroMult ?? 0) + fe.oro + bo.oro;
@@ -21857,7 +22028,7 @@ function vidaSocial(dt: number) {
     { // v0.99.116: modos historia y esposas del Rey
       if (estado.ciudad && !enInicio) {
         const k = estado.emerg.his;
-        tickTregua(paso); relojLuna(); tickViajes(paso); aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
+        tickTregua(paso); relojLuna(); tickViajes(paso); tickCaminoReal(paso); aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
         tickAsaltoHistoria(); // v0.99.119
         tickRival(paso); tickEscenas(); // v0.99.369
         { // v0.99.122: esposas de la corte

@@ -257,14 +257,14 @@ export interface Hito { /** v0.99.501: minuto de juego en que se abre aunque fal
  *  La forma se mira con `forma()` de lineaTiempo.ts, y su test avisa si un rato trae demasiado o demasiado poco. */
 const LISTA_HITOS: [number, string, string, number?][][] = [
   [ // principio alargado: en la primera media hora, casi solo lo que pide el tutorial; almejas, ganado, fe y domador pasan al Hierro
-    [5, 'Primeras chozas', 'aserradero'], [9, 'Campamento', 'cantera'], [14, 'Campamento en guardia', 'cuartel'], [21, 'Caserío', 'almacen', 24],
-    [25, 'Caserío con mercado', 'mercado', 32] /* v0.99.500: antes 30; así el oro, la madera y la comida que sobran sirven ya para comprar piedra */, [26, 'Campamento cercado', 'torre farola', 34], [27, 'Caserío con plaza', 'plaza', 37], [30, 'Caserío de pescadores', 'pesqueria', 43],
-    [32, 'Aldea', 'despensa'], [34, 'Aldea de criadores', 'criadero'], [36, 'Aldea grande', 'establo corral'], [39, 'Aldea bien guardada', 'foso trampa'],
+    [5, 'Primeras chozas', 'aserradero'], [9, 'Campamento', 'cantera'], [14, 'Campamento en guardia', 'cuartel plaza_armas'], [22, 'Caserío', 'almacen', 23],
+    [25, 'Caserío con mercado', 'mercado', 31] /* v0.99.500: antes 30; así el oro, la madera y la comida que sobran sirven ya para comprar piedra */, [29, 'Campamento cercado', 'torre farola', 33], [30, 'Caserío con plaza', 'plaza', 36], [32, 'Caserío de pescadores', 'pesqueria', 42],
+    [34, 'Aldea', 'despensa'], [36, 'Aldea de criadores', 'criadero'], [38, 'Aldea grande', 'establo corral'], [41, 'Aldea bien guardada', 'foso trampa'],
   ],
   [
-    [44, 'Pueblo', 'mina fuente'], [51, 'Pueblo de los sabios', 'biblioteca bomberos herreria'], [56, 'Pueblo devoto', 'oratorio herbolario'], [59, 'Pueblo alegre', 'taberna cuerpo_guardia'],
-    [62, 'Pueblo de ganaderos', 'ganaderia molino campo_tiro'], [69, 'Pueblo de artesanos', 'lavadero escuela puesto'], [74, 'Villa', 'comisaria hospital templo'], [80, 'Villa con historia', 'cementerio parque posada'],
-    [86, 'Villa amurallada', 'muralla ballesta dique puesto_socorro'], [91, 'Villa de los pescadores', 'almejero mejillonera ahumadero'], [96, 'Villa de los domadores', 'domador refugio'], [99, 'Villa caritativa', 'vertedero hospicio orfanato crematorio'],
+    [48, 'Pueblo', 'mina fuente'], [51, 'Pueblo de los sabios', 'biblioteca bomberos herreria'], [56, 'Pueblo devoto', 'oratorio herbolario'], [59, 'Pueblo alegre', 'taberna cuerpo_guardia'],
+    [62, 'Pueblo de ganaderos', 'ganaderia molino campo_tiro'], [69, 'Pueblo de artesanos', 'lavadero escuela puesto'], [71, 'Villa', 'comisaria hospital templo'], [80, 'Villa con historia', 'cementerio parque posada'],
+    [86, 'Villa amurallada', 'muralla ballesta dique puesto_socorro'], [91, 'Villa de los pescadores', 'almejero mejillonera ahumadero'], [95, 'Villa de los domadores', 'domador refugio'], [99, 'Villa caritativa', 'vertedero hospicio orfanato crematorio'],
     [106, 'Villa próspera', 'fundicion telar bodega'], [111, 'Villa mercante', 'cochera laboratorio ayuntamiento'], [118, 'Burgo', 'embajada puerta_ciudad calabozo'], [125, 'Burgo devoto', 'capilla ermita monasterio'],
     [132, 'Burgo de las armas', 'sala_armas arsenal incubadora hospital_militar'], [136, 'Ciudad', 'puerto leproseria campanario'], [143, 'Ciudad de las abadías', 'santuario abadia relicario'], [154, 'Ciudad de los ingenios', 'taller academia censo'],
     [163, 'Ciudad colonial', 'oficina_colonial colonia mina_yac'], [171, 'Ciudad marinera', 'astillero nido_dragones'],
@@ -378,7 +378,7 @@ export const ESPERA_HITO_S = 120;
 export const SUELO_MIN = 0.7;
 export const cumple = (h: Hito, pob: number, minutos = 0) => pob >= h.pob || (!!h.min && minutos >= h.min && pob >= h.pob * SUELO_MIN);
 export function alcanzarHitos(s: Saber, pob: number, era: number, max = Infinity, minutos = 0): Hito[] {
-  normalizar(s); ponerAlDia(s, pob, era);
+  normalizar(s); ponerAlDia(s, pob, era); if (s.ap.includes('ed:cuartel') && !s.ap.includes('ed:plaza_armas')) s.ap = [...s.ap, 'ed:plaza_armas']; // v0.99.523: llega con el cuartel, también a quien ya lo tenía
   const nuevos: Hito[] = [], ap = new Set(s.ap);
   while ((s.hitos ?? 0) < HITOS.length && nuevos.length < max) {
     const h = HITOS[s.hitos ?? 0]; if (!cumple(h, pob, minutos) || era < h.era) break;
@@ -405,7 +405,7 @@ export function bonoRey(s: Saber | undefined): Record<StatRey, number> {
 }
 /** El siguiente hito que trae algo nuevo (o null): el tutorial abre antes de tiempo algunos edificios, y anunciarlos de premio no tiene sentido. */
 export function siguienteHito(s: Saber): Hito | null {
-  const ap = new Set(s.ap);
+  const ap = new Set(s.ap); if (ap.has('ed:cuartel')) ap.add('ed:plaza_armas'); // llega con el cuartel
   return HITOS.slice(s.hitos ?? 0).find((h) => h.eds.some((id) => !ap.has(id))) ?? null;
 }
 /** v0.99.496 (H014): al entrar en una era, qué llega ya, qué es lo siguiente y con cuántos vecinos. `mejoran`: clases de edificio que ya tienes y mejoran con la era. */

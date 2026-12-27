@@ -2,12 +2,15 @@
  *  más rápido, sin nada que hacer. Un guía lleva al Rey (y a la tropa que tiene al lado) cerca de donde pide la historia, o a un sitio en el que ya ha estado.
  *  Como el tren, pero desde cualquier parte. Para que no se abuse: ni peleando, ni con una horda anunciada o atacando, con un rato entre viajes y pagando la ida;
  *  y por el norte, las cuevas y el Poniente solo guía a quien ya ha llegado allí por su pie. Sin DOM. */
-export interface Lugar { clave: string; nombre: string; x: number; y: number }
+export interface Lugar { clave: string; nombre: string; x: number; y: number; /** más cerca que esto se va andando (si no, LEJOS) */ min?: number }
 export type Zona = 'reinos' | 'norte' | 'cuevas' | 'poniente';
 export interface Viajes { /** donde ya ha estado, lo último primero */ sitios: Lugar[]; zonas: Partial<Record<Zona, 1>>; /** segundos hasta poder volver a viajar */ espera: number }
 export const nuevo = (): Viajes => ({ sitios: [], zonas: { reinos: 1 }, espera: 0 });
 /** más cerca que esto se va andando · segundos entre viajes · sitios que se recuerdan */
-export const LEJOS = 600, DESCANSO = 180, MAX_SITIOS = 10, CERCA = 80;
+export const LEJOS = 600, DESCANSO = 180, MAX_SITIOS = 24, CERCA = 80;
+/** v0.99.523: las ciudades de otros reyes están desde a 480 casillas: también se viaja a las de al lado */
+export const LEJOS_REY = 150;
+export const lejos = (l: Lugar) => l.min ?? LEJOS;
 export function normalizar(v?: Partial<Viajes>): Viajes {
   const n = (q: unknown): q is number => typeof q === 'number' && Number.isFinite(q);
   return { sitios: (Array.isArray(v?.sitios) ? v!.sitios : []).filter((s) => s && typeof s.clave === 'string' && typeof s.nombre === 'string' && n(s.x) && n(s.y)).slice(0, MAX_SITIOS), zonas: { reinos: 1, ...v?.zonas }, espera: n(v?.espera) ? Math.max(0, Math.min(DESCANSO, v!.espera!)) : 0 };
@@ -28,7 +31,7 @@ export function motivoNo(v: Viajes, l: Lugar, precio: number, c: CtxViaje): stri
   if (c.atacan) return 'No se puede viajar con tu ciudad bajo ataque.';
   if (c.anunciada) return 'Viene una horda: ningún guía sale ahora.';
   if (c.navegando) return 'Desembarca primero.';
-  if (Math.hypot(l.x - c.x, l.y - c.y) < LEJOS) return 'Está cerca: ve por tu pie.';
+  if (Math.hypot(l.x - c.x, l.y - c.y) < lejos(l)) return 'Está cerca: ve por tu pie.';
   if (!v.zonas[zona(l.x, l.y, c.ySup)]) return SIN_GUIA;
   if (v.espera > 0 && l.clave !== 'casa') /* v0.99.501 (H072): a casa se vuelve siempre */ return `Acabas de viajar: espera ${v.espera > 90 ? `${Math.ceil(v.espera / 60)} min` : `${Math.ceil(v.espera)} s`}.`;
   if (c.oro < precio) return `El guía pide ${precio} de oro.`;

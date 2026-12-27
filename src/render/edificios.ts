@@ -397,6 +397,7 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     puerta(ctx, 15, 28, 4, 8);
     R(ctx, O, 2, 35, 30, 2); R(ctx, '#b3a796', 3, 35, 28, 1); // escalinata
   },
+  plaza_armas(ctx) { ERA_DIB.plaza_armas![0](ctx); },
   campo_tiro(ctx) {
     sombra(ctx, 1, 36, 32);
     R(ctx, O, 1, 26, 32, 11); R(ctx, '#8aa04a', 2, 27, 30, 9); R(ctx, '#a8b860', 2, 27, 30, 2); // césped
@@ -1104,6 +1105,14 @@ const ERA_DIB: Record<Exclude<TipoMejorable, TipoRehecho>, Dib[]> & Partial<Reco
     sobre('ayuntamiento', (ctx) => { R(ctx, '#ffe08a', 15, 6, 4, 4); R(ctx, O, 17, 6, 1, 3); R(ctx, O, 1, 0, 1, 12); R(ctx, '#aab2bd', 0, 10, 3, 1); for (const x of [4, 24]) { R(ctx, '#ffe08a', x, 22, 5, 3); } }),
     sobre('ayuntamiento', (ctx) => { crist(ctx, 15, -2); R(ctx, '#7fe0ff', 3, 19, 28, 1); R(ctx, '#c47aff', 5, 25, 2, 6); R(ctx, '#c47aff', 27, 25, 2, 6); }),
   ],
+  plaza_armas: [ // v0.99.523: patio de tropas: de tierra con estacas a explanada del éter
+    ['#a8824e', '#96703e', '#7d5230', '#d8432e', ''], ['#b8b0a4', '#a29a8e', '#8c8984', '#3a6ab8', ''], ['#b0a48c', '#988c76', '#7a4a38', '#d8b040', '#ffe08a'], ['#8e8e92', '#7c7c82', '#5a5e68', '#d8432e', '#ffffff'], ['#c8cce0', '#aab0cc', '#6a6a9a', '#c47aff', '#7fe0ff'],
+  ].map(([su, ra, bo, ba, luz]) => (ctx: Ctx) => {
+    R(ctx, O, 0, 8, 34, 30); R(ctx, bo, 1, 9, 32, 28); R(ctx, su, 3, 12, 28, 23); for (let y = 15; y < 34; y += 4) for (let x = 4 + (y % 8 ? 2 : 0); x < 30; x += 4) R(ctx, ra, x, y, 2, 1); // suelo
+    R(ctx, su, 13, 35, 8, 2); // salida
+    for (const x of [2, 30]) { R(ctx, O, x, 0, 2, 12); R(ctx, ba, x === 2 ? 4 : 25, 1, 5, 4); if (luz) R(ctx, luz, x, 33, 2, 2); }
+    R(ctx, O, 11, 5, 12, 5); for (let x = 12; x < 22; x += 2) R(ctx, '#aab2bd', x, 3, 1, 6); // armero
+  }),
   campo_tiro: [
     (ctx) => DIBUJO.campo_tiro(ctx),
     sobre('campo_tiro', (ctx) => { R(ctx, O, 2, 18, 4, 9); R(ctx, '#7d5230', 3, 19, 2, 7); R(ctx, O, 1, 17, 6, 2); R(ctx, '#aab2bd', 2, 17, 4, 1); }), // soporte de ballestas
@@ -1374,7 +1383,7 @@ const cacheRot = new WeakMap<HTMLCanvasElement, ({ c: HTMLCanvasElement; boca: [
 const ESTRECHO = 0.78;
 /** v0.99.104b: objetos casi simétricos (fuentes, cañones, torres, estatuas, minas, puertos…): de lado se ven casi igual de anchos;
  *  no se «estrechan» como una casa, solo cambian el sombreado y los detalles. Revisado edificio por edificio. */
-const SIMETRICOS = new Set<string>(['fuente', 'parque', 'plaza', 'trampa', 'canon', 'ballesta', 'tesla', 'foso', 'farola', 'estatua', 'coloso', 'faro', 'reloj', 'monumento', 'pozo_eter', 'observatorio', 'fosil', 'hangar', 'nido_dragones', 'corral', 'puerto', 'astillero', 'dique', 'mina', 'mina_carbon', 'mina_cobre', 'mina_yac', 'cantera', 'muralla', 'banos', 'vertedero', 'garaje', 'cementerio', 'torre', 'puesto', 'fundicion', 'aceria', 'colonia', 'trono', 'criadero', 'ganaderia', 'granja', 'pesqueria', 'hipodromo', 'estacion', 'fabrica', 'altar_piedra', 'santuario', 'laberinto', 'fuente_bendita', 'herbolario', 'banos_rituales', 'jardin_sanacion', 'circulo_piedras', 'refugio', 'puerta_ciudad', 'monasterio', 'monolito', 'cripta_heroes', 'nido_sagrado', 'oraculo', 'aduana', 'estandarte_sagrado', 'altar_sacrificio', 'altar_eter', 'pozo_profecias', 'torre_vigilia', 'torre_estrellas']);
+const SIMETRICOS = new Set<string>(['plaza_armas', 'fuente', 'parque', 'plaza', 'trampa', 'canon', 'ballesta', 'tesla', 'foso', 'farola', 'estatua', 'coloso', 'faro', 'reloj', 'monumento', 'pozo_eter', 'observatorio', 'fosil', 'hangar', 'nido_dragones', 'corral', 'puerto', 'astillero', 'dique', 'mina', 'mina_carbon', 'mina_cobre', 'mina_yac', 'cantera', 'muralla', 'banos', 'vertedero', 'garaje', 'cementerio', 'torre', 'puesto', 'fundicion', 'aceria', 'colonia', 'trono', 'criadero', 'ganaderia', 'granja', 'pesqueria', 'hipodromo', 'estacion', 'fabrica', 'altar_piedra', 'santuario', 'laberinto', 'fuente_bendita', 'herbolario', 'banos_rituales', 'jardin_sanacion', 'circulo_piedras', 'refugio', 'puerta_ciudad', 'monasterio', 'monolito', 'cripta_heroes', 'nido_sagrado', 'oraculo', 'aduana', 'estandarte_sagrado', 'altar_sacrificio', 'altar_eter', 'pozo_profecias', 'torre_vigilia', 'torre_estrellas']);
 let tipoActual = '';
 const anchoDe = (lado: number) => (lado === 2 ? 1 : SIMETRICOS.has(tipoActual) ? 0.94 : ESTRECHO);
 /** Convierte el dibujo frontal en la vista del lado pedido. Devuelve también dónde queda la boca de humo. */

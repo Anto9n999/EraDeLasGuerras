@@ -18,6 +18,7 @@ export type AccionDip =
   | { a: 'aceptar-paz' }
   | { a: 'rechazar-paz' }
   | { a: 'regalo'; rec: Partial<Record<Recurso, number>> }
+  | { a: 'camino'; ini: [number, number]; pasos: string }
   | { a: 'asalto'; fuerza: number; id: string }
   | { a: 'resultado-asalto'; id: string; exito: boolean; botin: Partial<Record<Recurso, number>>; texto: string };
 

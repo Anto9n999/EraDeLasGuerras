@@ -28,11 +28,13 @@ describe('v0.92 ofrendas del castillo', () => {
     OF.entregar(2, eq);
     expect(OF.OFRENDAS[2].minerales.every(([m]) => MI.tiene(eq, m) === 1)).toBe(true);
   });
-  it('v0.99.462: los primeros castillos piden pocos tipos y se puede comprar lo que falta', () => {
+  it('v0.99.523: los primeros castillos piden pocos tipos y solo se compran algunos, los que no hay cerca', () => {
     for (const n of [2, 3, 4]) expect(OF.OFRENDAS[n].minerales.length).toBeLessThanOrEqual(5);
     expect(OF.OFRENDAS[15].minerales.length).toBeGreaterThan(7);
-    const eq = MI.nuevoEquipo(), a = OF.compra(OF.falta(3, eq)), b = OF.compra(OF.falta(6, eq)); expect(a.oro).toBeGreaterThan(200); expect(a.oro).toBeLessThan(2500); expect(b.oro).toBeGreaterThan(a.oro);
-    for (const [id, n] of a.ids) MI.dar(eq, id, n); expect(OF.completa(OF.falta(3, eq))).toBe(true); expect(OF.compra(OF.falta(15, eq)).ids).toEqual([]);
+    const eq = MI.nuevoEquipo(), nada = new Set<string>(), c = (n: number, cerca = nada) => OF.compra(OF.falta(n, eq), OF.vendibles(n, cerca)), a = c(3), b = c(6); expect(a.oro).toBeGreaterThan(100); expect(a.oro).toBeLessThan(2500); expect(b.oro).toBeGreaterThan(a.oro);
+    for (let n = 2; n <= 15; n++) expect(OF.vendibles(n, nada).length, String(n)).toBeLessThanOrEqual(OF.OFRENDAS[n].minerales.length / 2);
+    const todos = new Set(OF.OFRENDAS[3].minerales.map(([m]) => m)); expect(c(3, todos).ids).toEqual([]); todos.delete(OF.OFRENDAS[3].minerales[0][0]); expect(c(3, todos).ids.map((q) => q[0])).toEqual([OF.OFRENDAS[3].minerales[0][0]]);
+    for (const [id, n] of a.ids) MI.dar(eq, id, n); expect(OF.completa(OF.falta(3, eq))).toBe(false); expect(c(3).ids).toEqual([]); expect(c(15).ids).toEqual([]); // comprados esos, el resto hay que buscarlo
   });
   it('v0.99.462: la cueva de al lado siempre lleva lo que pide el castillo 3', () => {
     const pide = OF.OFRENDAS[3].minerales.map(([m]) => m);

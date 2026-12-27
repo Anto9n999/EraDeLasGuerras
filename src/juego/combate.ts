@@ -43,6 +43,7 @@ import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import * as HO from './hordas';
 import * as IA from './ia';
+import * as PLZ from './plazaArmas';
 import * as AJ from './ataquesJefe';
 import * as AS from './asedio';
 import type { EfectosGlobal } from './eventosGlobales';
@@ -663,6 +664,8 @@ export interface Entorno {
   /** fuerza máxima de la próxima horda (topeOleada) */ topeOleada?: number; /** v0.99.500: cuánto crece la horda ante un ejército que le saca ventaja (fuerzaHorda.ts) */ refuerzoHorda?: (oleada: number, enemigos: number) => number;
   ciudad: { x: number; y: number; radio: number; nivel: number; rot?: number } | null;
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; alto?: boolean; era?: number; id?: string }[];
+  /** v0.99.523: quién sale de ronda o a las puertas, y adónde (rondasCalle.ts) */ guardia?: (ids: number[]) => Map<number, { x: number; y: number }>;
+  /** v0.99.523: sitios de las plazas de armas, donde forma quien defiende (plazaArmas.ts) */ plaza?: readonly { x: number; y: number }[];
   /** v0.50: puestos avanzados: cerca de ellos el Rey se cura deprisa. */
   refugios?: { x: number; y: number }[];
   /** v0.60: ¿hay puente en esta casilla? (cruzar un río por puente o vado no frena) */
@@ -1091,11 +1094,16 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   const velRey: PA.Rey = { x: rey.x, y: rey.y, vx: grupo.vx, vy: grupo.vy, vivo: reyVivo };
   const slots = new Map<number, { x: number; y: number }>();
   { // v0.99.246: los que defienden la aldea (y la flota), en formación por clase (ia.ts): cuerpo a cuerpo delante, hacia el peligro; tiradores detrás
-    const deRey = c.unidades.filter((u) => u.bando === 'rey' && !u.orden && (sinReglas || puestoDe(u) === 'defiende'));
+    let deRey = c.unidades.filter((u) => u.bando === 'rey' && !u.orden && (sinReglas || puestoDe(u) === 'defiende'));
     if (deRey.length) {
       const base = defiende ? frenteCastillo(ciudad!, 2.5) : rey;
       let fx = 0, fy = 0, nf = 0;
       for (const e of c.unidades) if (e.vida > 0 && e.bando !== 'rey' && hostiles('rey', e) && Math.abs(e.x - base.x) < 18 && Math.abs(e.y - base.y) < 18 && (sinReglas || e.bando !== 'salvaje' || PA.agresor(agr, e))) { fx += e.x - base.x; fy += e.y - base.y; nf++; }
+      if (defiende && !sinReglas && !nf && env.guardia) { const m = env.guardia(deRey.filter((u) => !MAQUINAS.has(u.tipo)).map((u) => u.id)); for (const [k, p] of m) slots.set(k, p); if (m.size) deRey = deRey.filter((u) => !m.has(u.id)); } // v0.99.523: rondas por las calles
+      if (defiende && !sinReglas && !nf && env.plaza?.length) { // v0.99.523: sin peligro a la puerta, forman en la plaza de armas y no tapan las calles
+        const id = (l: Unidad[]) => l.map((u) => u.id), m = PLZ.repartir(env.plaza, id(deRey.filter((u) => !DEFU[u.tipo].distancia)), id(deRey.filter((u) => DEFU[u.tipo].distancia)), c.unidades.flatMap((u) => (u.bando === 'rey' && u.orden && !u.esc ? [u.orden] : [])));
+        for (const [k, p] of m) slots.set(k, p); deRey = deRey.filter((u) => !m.has(u.id));
+      }
       const cuerpo = deRey.filter((u) => !DEFU[u.tipo].distancia), lejos = deRey.filter((u) => DEFU[u.tipo].distancia);
       const fm = IA.formacion(cuerpo.length, lejos.length, base, nf && Math.hypot(fx, fy) > 0.5 ? { x: fx / nf, y: fy / nf } : null);
       cuerpo.forEach((u, i) => slots.set(u.id, fm.cuerpo[i]));

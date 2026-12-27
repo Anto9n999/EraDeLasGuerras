@@ -77,6 +77,8 @@ export const MEJORAS = {
     valores: [1, 1.15, 1.3, 1.5, 1.8], texto: (v) => `ánimo ×${x(v)}` },
   ayuntamiento: { nombres: ['Consejo de ancianos', 'Casa del concejo', 'Ayuntamiento de vapor', 'Ayuntamiento con reloj eléctrico', 'Ayuntamiento de éter'],
     valores: [0.1, 0.15, 0.2, 0.27, 0.35], texto: (v) => `impuestos +${Math.round(v * 100)} %` },
+  plaza_armas: { nombres: ['Corro de los guerreros', 'Plaza de armas', 'Patio de revista', 'Explanada militar', 'Explanada del éter'],
+    valores: [24, 30, 36, 42, 48], texto: (v) => `caben ${v} soldados formados` },
   campo_tiro: { nombres: ['Dianas de paja', 'Campo de ballesteros', 'Galería de tiro de vapor', 'Campo de fusileros', 'Campo de tiro de éter'],
     valores: [0.1, 0.15, 0.2, 0.27, 0.35], texto: (v) => `tus tropas a distancia pegan +${Math.round(v * 100)} %` },
   arsenal: { nombres: ['Arsenal de pieles', 'Armería de hierro', 'Arsenal de vapor', 'Arsenal industrial', 'Arsenal de éter'],
