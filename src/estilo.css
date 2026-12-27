@@ -1546,6 +1546,7 @@ body:not(.m-rey) #mapa-caja { background: none !important; border: none !importa
 #horda .hd-def.d3 { color: #2e6a1e; border-color: #7aa860; background: #d8ecc4; }
 #horda .hd-flecha { font-style: normal; color: var(--tenue); font-size: 12px; }
 #horda .hd-barra { height: 7px; margin: 6px 0 4px; border-radius: 4px; background: #f2ede2; box-shadow: inset 0 1px 2px #0004; overflow: hidden; }
+#horda .hd-cast { font-size: 12px; font-weight: 700; color: #a02818; }
 #horda .hd-barra i { display: block; height: 100%; background: linear-gradient(90deg, #d8a83a, #c8642e); transition: width 1s linear; }
 #horda .hd-clan-n { font-size: 11.5px; color: var(--tenue); line-height: 1.25; }
 #horda .hd-clan-n b { color: var(--tinta); font-size: 12px !important; font-family: inherit !important; }

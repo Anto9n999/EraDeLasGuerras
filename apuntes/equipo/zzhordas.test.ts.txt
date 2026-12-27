@@ -1,0 +1,31 @@
+import { it } from 'vitest'; import fs from 'fs'; import * as C from './juego/combate'; import * as AC from './juego/asaltoCasa';
+const X = 8000, OUT = process.env.OUT!;
+type R = { gana: number; reyVivo: number; cast: number; sold: number; n: number; t: number };
+function sim(era: number, ol: number, ej: C.TipoU[], rey: 'quieto' | 'torpe' | 'bueno' | 'fuera', nivelRey: number, seed: number): R {
+  let s = seed; const old = Math.random; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  try {
+    const c = C.nuevoCombate(); c.horda.oleada = ol - 1; c.horda.proxima = 0.5; c.reyExtra = { vida: 6 * (nivelRey - 1), ataque: nivelRey - 1 + (nivelRey > 2 ? nivelRey : 0) }; c.rey.vida = C.vidaRey(c); // con el nivel, algo de equipo
+    const nivel = Math.max(1, era * 3 - 2), ciudad = { nombre: '', x: X, y: X, radio: 20, nivel, golpes: 0 }, eco = { edificios: Array.from({ length: 14 }, (_, i) => ({ id: i + 1, tipo: 'casa', x: Math.round(X + Math.cos(i * 0.45) * 10), y: Math.round(X + Math.sin(i * 0.45) * 10), nivel: 1, obra: 0 })) } as never;
+    ej.forEach((t, i) => C.crearUnidad(c, t, 'rey', X - 4 + (i % 9), X + 4 + Math.floor(i / 9)));
+    const p = { x: X, y: X + 6 }; let cae = false, muerto = false, cd = 0;
+    const env = { rey: p, ciudad, torres: Array.from({ length: era >= 3 ? 4 : era === 2 ? 1 : 0 }, (_, i) => ({ x: X + [9, -9, 0, 0][i], y: X + [0, 0, 9, -9][i], nivel: era, era, alto: true })), cuartel: null, transitable: () => true, ahora: 0, era, amago: 0.42, reduccionRey: rey === 'bueno' ? 0.35 : 1, intocable: false, casa: { blanco: (x: number, y: number, a: boolean) => AC.blanco(eco, ciudad as never, x, y, a), golpear: (id: number | 'castillo', d: number) => { const r = AC.golpear(eco, ciudad as never, id, d); if (r === 'castillo') cae = true; else if (r) (eco as any).edificios = (eco as any).edificios.filter((b: any) => b !== r); } } } as unknown as C.Entorno;
+    if (rey === 'fuera') { p.x += 200; }
+    let ini = 0, t = 0; const dt = 0.1;
+    for (; t < 400; t += dt) {
+      const ev = C.actualizarCombate(c, env, dt); if (ev.some((e) => e.tipo === 'rey-muere')) { muerto = true; p.x = X + 300; c.rey.muerto = 999; }
+      const mal = c.unidades.filter((u) => u.horda && u.vida > 0); ini = Math.max(ini, mal.length); if (cae || (ini && !mal.length)) break;
+      if (!muerto && rey !== 'fuera') { cd -= dt; const m = mal.map((u) => ({ u, d: Math.hypot(u.x - p.x, u.y - p.y) })).sort((a, b) => a.d - b.d)[0]; if (m && (m.d < 25)) { if (m.d > 1.2) { p.x += (m.u.x - p.x) / m.d * Math.min(m.d - 1, 3 * dt); p.y += (m.u.y - p.y) / m.d * Math.min(m.d - 1, 3 * dt); } if (m.d < 1.6) C.espadazo(c, p, 0, m.u.x - p.x, m.u.y - p.y); } }
+    }
+    const viva = c.unidades.filter((u) => u.bando === 'rey' && u.vida > 0).length; const q = c.unidades.filter((u) => u.horda && u.vida > 0).length;
+    return { gana: !cae && !q ? 1 : 0, reyVivo: muerto ? 0 : 1, cast: 1 - (ciudad.golpes ?? 0), sold: ej.length ? viva / ej.length : 1, n: ini, t };
+  } finally { Math.random = old; }
+}
+const mezcla = (f: C.TipoU, g: C.TipoU, n: number) => Array.from({ length: n }, (_, i) => (i % 5 < 3 ? f : g));
+it('sim', () => {
+  const l: string[] = [], SEM = 4;
+  for (const [era, ol, nr, f, g] of [[1, 1, 1, 'lancero', 'hondero'], [1, 2, 2, 'lancero', 'hondero'], [1, 4, 3, 'lancero', 'hondero'], [2, 6, 5, 'espadachin', 'arquero'], [2, 9, 6, 'espadachin', 'arquero'], [3, 13, 8, 'guardia_real', 'ballestero']] as [number, number, number, C.TipoU, C.TipoU][]) {
+    const N = Math.round(8 + 1.3 * ol), casos: [string, C.TipoU[], 'torpe' | 'bueno' | 'fuera'][] = [['rey torpe solo', [], 'torpe'], ['rey bueno solo', [], 'bueno'], [`torpe+${N >> 1}`, mezcla(f, g, N >> 1), 'torpe'], [`bueno+${N >> 1}`, mezcla(f, g, N >> 1), 'bueno'], [`torpe+${N}`, mezcla(f, g, N), 'torpe'], [`${N} sin rey`, mezcla(f, g, N), 'fuera']];
+    for (const [nom, ej, r] of casos) { const q = Array.from({ length: SEM }, (_, i) => sim(era, ol, ej, r, nr, 1000 + i * 77777)), m = (k: keyof R) => q.reduce((a, b) => a + b[k], 0) / SEM; l.push(`era${era} ol${ol} n=${m('n').toFixed(0)} ${nom.padEnd(15)} gana ${m('gana').toFixed(1)} rey ${m('reyVivo').toFixed(1)} castillo ${m('cast').toFixed(2)} soldados ${m('sold').toFixed(2)} t=${m('t').toFixed(0)}`); }
+  }
+  fs.writeFileSync(OUT, l.join('\n'));
+}, 600000);

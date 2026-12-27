@@ -82,6 +82,8 @@ import * as TR from './juego/transporte';
 import * as MC from './juego/mercantes';
 import * as TF from './juego/trofeos';
 import * as SU from './juego/suministros';
+import * as ACS from './juego/asaltoCasa';
+import * as DOM from './juego/doma';
 import * as MT from './juego/mantenimiento';
 import { tamCastillo, rectDeCastillo, reservaCastillo, enReserva, girado, frenteCastillo, pasoCastillo, deFrente, casillaCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
@@ -2460,6 +2462,7 @@ function avisarSinFamilia() {
 }
 function defensaRey(d: number, desde?: { x: number; y: number }): number {
   if (invulT > 0) return 0; // esquivando: invulnerable
+  if (desde && C.bestiaGrande(desde as Unidad) && !guarecido) d /= Math.min(1, estado.pueblo.dano ?? 1); // v0.99.522 (U041): lo suave que es el juego con un Rey sin heredero no vale contra las bestias grandes
   d *= 1 - Math.min(0.5, SAB.bonoRey(estado.eco.saber).defensa); // v0.99.287: Piel de hierro (Árbol del Saber)
   if (!bloqueando() || !desde) { if (estado.modo === 'rey' && desde && d >= 1) invulT = Math.max(invulT, 0.2); return desde ? golpeMontura(d) : d; } // un respiro tras cada golpe: una manada no lo clava en el sitio
   const r = estado.rey, [vx, vy] = miraRey;
@@ -10545,7 +10548,7 @@ function tickRival(paso: number) {
     if (estado.mil.unidades.some((q) => q.id === idR)) return; // hasta que el combate lo retire no se sabe si murió o se fue
     rivalId = null;
     const fin = RV.acaba(r, rivalSalio);
-    if (fin === 'gana') { avisar(`${r.nombre} se retira con su botín, riéndose: «${CNC.voz('enemigo', estado.conciencia.valor)}»`, 'mal'); anotarCronica('saqueo', r.nombre); guardar(); return; }
+    if (fin === 'gana') { avisar(`${r.nombre} golpea tu castillo y se retira, riéndose: «${CNC.voz('enemigo', estado.conciencia.valor)}»`, 'mal'); anotarCronica('saqueo', r.nombre); guardar(); return; }
     const preso = fin === 'preso'; JG.confeti(ci.x, ci.y - 2, 80); A.sonar('victoria', 0.8);
     const oro = 300 * E.eraDe(estado.eco) * r.vencido; estado.eco.rec.oro += oro; ganarXp(150 * r.vencido);
     if (preso) { avisar(`${r.nombre} cae de rodillas: «${RV.FRASE_CAE[2]}» Está en tus manos.`, 'bien'); anotarCronica('victoria', r.nombre); mostrarPreso(); }
@@ -14512,7 +14515,7 @@ function actualizarCombate(dt: number) {
     miasma: miasmaRey(), sinMascara: GA.motivoNoCaptura(eco, 'llama_llamas'), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
-    bonoCaptura: bonoCaptura(), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
+    noDomable: noDomar, bonoCaptura: bonoCaptura(), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
     noche: luzAhora() < 0.35, visto: enCamara, retoHorda: RT.multHorda(estado.retos) * DIFI().horda, iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
     arsenal: { ataque: (o, b, t) => AX.multAtaque(eco, o, b, t), recibe: (t) => AX.multRecibido(eco, t), vel: AX.multVel(eco) }, // v0.99.21
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', RLJ.ahora()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', RLJ.ahora()) ? 1.15 : 1) * (gritoHasta > RLJ.ahora() ? 1 + H.GRITO.bono : 1),
@@ -14534,8 +14537,10 @@ function actualizarCombate(dt: number) {
     plaza: sitiosPlaza(), guardia: sitiosPlaza().length ? guardiaCalle : undefined,
     refugios: eco.edificios.filter((b) => b.tipo === 'puesto' && E.activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 1.5 })),
     ahora: RLJ.ahora(),
+    casa: estado.ciudad ? { blanco: (x, y, arrasa) => ACS.blanco(eco, estado.ciudad!, x, y, arrasa), golpear: golpeaCasa } : undefined, // U039
   }, dt);
-  for (const id of C.salieron) { if (id === rivalId) rivalSalio = true; if (asedioIds.has(id)) { asedioSalidos++; if (asedioIds.get(id)) asedioVuelan++; asedioIds.delete(id); } } // antes de jugoCombate, que vacía la lista
+  if (!hordaActiva && estado.ciudad) ACS.reparar(eco, estado.ciudad, dt);
+  for (const id of C.salieron) { if (id === rivalId) { rivalSalio = true; if (estado.ciudad) estado.ciudad.golpes = Math.max(estado.ciudad.golpes ?? 0, Math.min(0.9, (estado.ciudad.golpes ?? 0) + 0.25)); } if (asedioIds.has(id)) { asedioSalidos++; if (asedioIds.get(id)) asedioVuelan++; asedioIds.delete(id); } } // antes de jugoCombate, que vacía la lista
   jugoCombate(antesJ, reyAntesJ);
   actualizarMar(dt); tickSagas(dt);
   { const subs = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'submarino'); if (subs.length) { estado.mil.abordo = [...(estado.mil.abordo ?? []), ...subs]; estado.mil.unidades = estado.mil.unidades.filter((u) => !subs.includes(u)); avisar('🌊 El submarino espera a bordo: acompañará a tu barco cuando navegues.', ''); } }
@@ -14545,14 +14550,14 @@ function actualizarCombate(dt: number) {
   if (estado.final.asedio || reySaurio) tickAsedioFinal(dt); // v0.99.41
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
   let finDicho = false; // el final de la horda, en un solo aviso
-  if (hordaActiva) for (const s of sucesos) { caidosHorda += s.casa ?? 0; if (s.tipo === 'saqueo') { entranHorda++; if (asaltoHis) { const lim = ATQ.limiteEntran(totalHorda); if (entranHorda === 1 && lim > 1 || entranHorda === lim) avisar(entranHorda < lim ? `Un atacante ha llegado a los almacenes. Si llegan ${lim} de los ${totalHorda}, pierdes el asalto.` : `Han llegado ${lim} a los almacenes: el asalto está perdido.`, 'mal'); } } } // H075, H074
+  if (hordaActiva) for (const s of sucesos) { caidosHorda += s.casa ?? 0; if (s.tipo === 'saqueo') { entranHorda++; if (asaltoHis) { const lim = ATQ.limiteEntran(totalHorda); if (entranHorda === 1 && lim > 1 || entranHorda === lim) avisar(entranHorda < lim ? `Un atacante ha llegado al castillo. Si llegan ${lim} de los ${totalHorda}, pierdes el asalto.` : `Han llegado ${lim} al castillo: el asalto está perdido.`, 'mal'); } } } // H075, H074
   if (ATQ.huboSaqueo(sucesos)) hordaSaqueada = true; // los sucesos se leen más abajo, y el último en llegar también cuenta
   if (hordaActiva && !estado.mil.unidades.some(ATQ.esAtacante)) {
     hordaActiva = false;
     PRP.acabar(estado.preparativos); firmaPanel = '';
     const saqueoJ = hordaSaqueada; let crece = '';
     if (hordaImperio) {
-      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), crece = `; ${IM.imperio(hordaImperio).nombre} se va con el botín y tardará en rehacerse`, '') : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
+      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), crece = `; ${IM.imperio(hordaImperio).nombre} presume de su ataque y tardará en rehacerse`, '') : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
       if (msg) avisar(msg, hordaSaqueada ? 'mal' : 'bien');
       hordaImperio = null; // el tope de robo se reinicia al empezar el siguiente ataque (empezarAtaque), no aquí: falta el botín de los últimos
       firmaImperios = '';
@@ -14560,10 +14565,10 @@ function actualizarCombate(dt: number) {
     estado.logros.hordas++;
     if (!saqueoJ && estado.ciudad) { const oro = 20 + 10 * Math.max(1, estado.mil.horda.oleada); estado.eco.rec.oro += oro; JG.flotar(estado.ciudad.x, estado.ciudad.y - 3, `+${oro} oro de los caídos`, '#f2c230', true); } // v0.99.458 (D005): defenderse compensa
     if (!saqueoJ && gActual?.ev.id === 'gran_invasion') void aportarInvasion();
-    if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han saqueado tu ciudad', ctxHistoria())); // v0.99.117
+    if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han golpeado tu castillo', ctxHistoria())); // v0.99.117
     let aguanto = false;
     if (asaltoHis) { // v0.99.119; v0.99.501 (H074): un ladrón suelto no hace perder el asalto
-      asaltoHis = false; const frac = E.defensaMuralla(eco) > 0 ? 0.5 : 1, mal = saqueoJ && ATQ.asaltoPerdido(quedaSaqueo, sucesos.filter((s) => s.tipo === 'saqueo').map((s) => (s.fraccion ?? 0.05) * frac), DIF.dejaCon(FHO.dejaDe(estado.mil.horda.oleada), DIFI()), entranHorda, totalHorda);
+      asaltoHis = false; const mal = saqueoJ && entranHorda >= ATQ.limiteEntran(totalHorda);
       aguanto = saqueoJ && !mal; aplicarPasoHistoria(HIS.asaltoAcabado(estado.emerg.his, mal, ctxHistoria()));
     }
     TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : 6); if (!saqueoJ) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40
@@ -14572,8 +14577,8 @@ function actualizarCombate(dt: number) {
     { // v0.99.4: premio por defender y racha de defensas perfectas
       const oro = Math.round(HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco)) * (1 + ED.efectos(estado.edictos).premioHorda));
       if (oro) { finDicho = true; estado.eco.rec.oro += oro; avisar(`${ATQ.textoRechazo(muertosHorda, caidosHorda, reyCaidoAtaque)} El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${coma(1 + 0.25 * Math.min(8, estado.cronica.racha - 1))})` : ''}.`, 'bien'); }
-      else if (aguanto) { finDicho = true; avisar('Algún atacante se ha llevado algo del almacén, pero la ciudad ha aguantado.', ''); }
-      else if (saqueoJ) { finDicho = true; avisar(`💔 La horda se va con su botín${crece}. Refuerza las defensas antes de la próxima.`, 'mal'); }
+      else if (aguanto) { finDicho = true; avisar('Algún atacante ha llegado al castillo, pero la ciudad ha aguantado.', ''); }
+      else if (saqueoJ) { finDicho = true; avisar(`La horda ha acabado, pero ha golpeado tu castillo${estado.ciudad?.golpes ? ` (queda al ${Math.max(1, Math.round((1 - estado.ciudad.golpes) * 100))} %; se repara solo)` : ''}${crece}. Entrena más soldados antes de la próxima.`, 'mal'); }
     }
     if (!saqueoJ && estado.ciudad) { const c = estado.ciudad; JG.confeti(c.x, c.y - 2, 70); JG.flotar(c.x, c.y - 3, '¡HORDA REPELIDA!', '#ffe680', true); JG.sacudir(0.3); A.tintineo('subir'); }
     A.musicaBatalla(false);
@@ -14660,13 +14665,8 @@ function actualizarCombate(dt: number) {
       for (const r of E.RECURSOS) if (s.botin[r]) eco.rec[r] = r === 'oro' ? eco.rec[r] + s.botin[r]! : Math.min(Math.max(cap, eco.rec[r]), eco.rec[r] + s.botin[r]!);
       avisar(`${s.texto} ${E.RECURSOS.filter((r) => s.botin![r]).map((r) => `+${s.botin![r]} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}`);
     } else if (s.tipo === 'botin') avisar('¡Campamento saurio arrasado!');
-    else if (s.tipo === 'saqueo') {
-      const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
-      if (!hordaSaqueadaAviso) { hordaSaqueadaAviso = true; avisar(estadoDefensa().cerrada ? 'Han llegado al castillo. Pon fosos (frenan a los escaladores) y torres (derriban los globos).' : 'Han llegado al castillo sin que nada los pare: cierra la ciudad con murallas y fosos.', 'mal'); } // v0.99.416: los vecinos solo mueren si los pillan en la calle o tiran su casa
-      const suelo = DIF.dejaCon(FHO.dejaDe(estado.mil.horda.oleada), DIFI()), antesQ = quedaSaqueo, sq = FHO.saquear(quedaSaqueo, frac, suelo); quedaSaqueo = sq.queda;
-      for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * sq.mult); // E110: esta línea se había quedado dentro de un comentario y la horda no robaba nada
-      if (antesQ > suelo && sq.queda <= suelo) { const l = MT.destrozar(eco, estado.mil.horda.oleada); if (l.length) avisar(`Antes de irse destrozan ${l.map((b) => E.DEF[b.tipo].nombre.toLowerCase()).join(', ')}: producirá${l.length > 1 ? 'n' : ''} menos hasta que se repare.`, 'mal'); } // v0.99.460 (D005)
-      if (performance.now() - saqueoAvisoT > 20000) { saqueoAvisoT = performance.now(); avisar(s.texto, 'mal'); } // v0.99.438: salía diez veces seguidas
+    else if (s.tipo === 'saqueo') { // v0.99.522 (U039): ya no roban: han llegado al castillo y lo golpean (golpeaCasa)
+      if (!hordaSaqueadaAviso) { hordaSaqueadaAviso = true; avisar(`${s.texto} ${estadoDefensa().cerrada ? 'Las torres y los fosos frenan a los que saltan la muralla.' : 'Una muralla cerrada y más soldados los pararían antes.'}`, 'mal'); }
       if (s.fuego && c && estado.emerg.incendios.length < 3 + E.eraDe(eco) && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.438: con tope: una horda de 50 quemaba la ciudad entera // v0.99.4: clan de la Ceniza
         const cand = eco.edificios.filter((b) => E.activo(b) && !estado.emerg.incendios.some((i) => i.ed === b.id) && Math.hypot(b.x - c.x, b.y - c.y) < 12);
         const b = cand[Math.floor(Math.random() * cand.length)];
@@ -16111,7 +16111,7 @@ function pintarHorda(t: number, atacando: boolean) {
   const era = E.eraDe(estado.eco);
   if (!estado.mil.horda.clan || HO.clanCaido(estado.mil.horda.clan) || !HO.CLANES.some((x) => x.id === estado.mil.horda.clan && x.era <= era)) estado.mil.horda.clan = HO.siguienteClan(era, Math.random);
   const prox = HO.CLANES.find((x) => x.id === estado.mil.horda.clan)!, aqui = atacando ? HO.clanQueAtaca(estado.mil.unidades) : prox, cl = aqui ?? prox; // E073: mientras atacan, el clan que está atacando (o ninguno), no el de la próxima
-  const pista = `Cada pocos minutos llega una horda de saurios a saquear tu ciudad.\nPróxima: clan ${prox.nombre}. ${prox.texto.charAt(0).toUpperCase() + prox.texto.slice(1)}.\nContra ellos: ${prox.contra}.\nBestiario de hordas: ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos · racha de defensas perfectas: ${estado.cronica.racha}`;
+  const pista = `Cada pocos minutos llega una horda de saurios a destruir tu ciudad. Si cae el castillo, pierdes el reino.\nPróxima: clan ${prox.nombre}. ${prox.texto.charAt(0).toUpperCase() + prox.texto.slice(1)}.\nContra ellos: ${prox.contra}.\nBestiario de hordas: ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos · racha de defensas perfectas: ${estado.cronica.racha}`;
   const df = estadoDefensa(), colDef = ['#ff8a70', '#ffcf9a', '#d8f0a0', '#9fdc7a'][df.nivel];
   h.title = pista + `\n\nDefensa: ${AS.TEXTO_DEFENSA[df.nivel]}.\nMuralla ${df.cerrada ? 'cerrada' : 'ABIERTA (entran por el hueco)'} · ${df.fosos} fosos · ${df.torres} torres.\nLos escaladores saltan las murallas (un foso al lado los frena mucho); los globos las cruzan por el aire: derríbalos con torres.`;
   // v0.99.208: recuadro de la horda rehecho: retrato del clan, cuenta atrás grande con barra, defensas y desplegable
@@ -16121,6 +16121,7 @@ function pintarHorda(t: number, atacando: boolean) {
   const pct = atacando ? 100 : Math.max(0, Math.min(100, 100 - (t / Math.max(1, hordaIni)) * 100));
   ponerHTML(h, `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : lado ? `Por el ${lado}` : treguaAhora.congela ? 'Tregua de historia' : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : treguaAhora.congela ? textoTregua() : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
     + `<div class="hd-barra"><i style="width:${pct}%"></i></div>`
+    + ((estado.ciudad.golpes ?? 0) > 0.01 ? `<div class="hd-cast" data-test="cast">Castillo: ${Math.max(1, Math.round((1 - estado.ciudad.golpes!) * 100))} %</div>` : '')
     + (hordaAbierta ? `<div class="hd-mas">${aqui ? `<div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div>` : ''}<div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div>${pr ? `<div data-test="prep"><span>${CH.TEXTO_RIESGO[CH.riesgo(pr)]}</span>${listaPrep(pr)}${CH.primero(pr)?.consejo ?? ''}</div>` : ''}<div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.VARIANTES.length} enemigos conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : ''));
   void colDef;
 }
@@ -16358,6 +16359,8 @@ function dibujarUnidad(u: Unidad) {
       }
       const cerca = Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) <= C.DIST_CAPTURA;
       const rot = cerca ? B.rotuloAgotada(...puedeCapturar(u)) : 'Agotado'; rotulo(rot, x, arriba - (u.rareza ? 20 : 10) * k, 12, rot.startsWith('E') ? '#d8ffc0' : '#f2e45c');
+    } else if (!u.huida && estado.mil.rey.muerto <= 0 && Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) < 11) { // U041: se ve venir
+      const g = C.golpesParaMatar(estado.mil, u, C.bestiaGrande(u) ? 1 / Math.min(1, estado.pueblo.dano ?? 1) : 1); if (g <= 5) rotulo(g <= 1 ? 'Te mata de un golpe' : `Te mata en ${g} golpes`, x, arriba - (u.rareza ? 20 : 10) * k, 12, '#ff9a8a');
     }
     return;
   }
@@ -16390,7 +16393,7 @@ function nidosVisibles0() {
     .filter((n) => !estado.ciudad || Math.hypot(n.x - estado.ciudad.x, n.y - estado.ciudad.y) > estado.ciudad.radio + 10);
 }
 // ---------------- v1.2: imperios NPC (diplomacia, oleadas, mapa) ----------------
-let hordaImperio: string | null = null, quedaSaqueo = 1, hordaSaqueada = false, hordaSaqueadaAviso = false, saqueoAvisoT = -1e9, firmaImperios = '';
+let hordaImperio: string | null = null, quedaSaqueo = 1, hordaSaqueada = false, hordaSaqueadaAviso = false, firmaImperios = '';
 const EMOJI_ACTITUD: Record<IM.Actitud, string> = { hostil: '⚔ Hostil', neutral: '😐 Neutral', amistoso: '🤝 Amistoso' };
 function abrirImperios() { if (bloqueada('imperios')) return; firmaImperios = ''; pintarImperios(); $('dlg-imperios').hidden = false; A.sonar('menu-abrir'); }
 function cerrarImperios() { $('dlg-imperios').hidden = true; }
@@ -19642,10 +19645,12 @@ document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).
 /** v0.99.501 (H077): lo mismo para la tecla E y para el botón */
 function nidoOBestia() {
   const m = estado.mil, r = estado.rey, u = C.capturable(m, r), n = C.nidoCercano(nidosCercaDelRey(), r), plaza = B.hayPlaza(estado.establo, estado.eco);
-  return { u, n, plaza, que: B.queHaceE(!!u, !!u && plaza && !GA.motivoNoCaptura(estado.eco, u.tipo), !!n && C.huevosEn(m, n, RLJ.ahora()) > 0) };
+  return { u, n, plaza, que: B.queHaceE(!!u, !!u && plaza && !noDomar(u), !!n && C.huevosEn(m, n, RLJ.ahora()) > 0) };
 }
 /** H077: [cabe en el criadero, se tiene lo que pide esa especie] */
-const puedeCapturar = (u: Unidad): [boolean, boolean] => [B.hayPlaza(estado.establo, estado.eco), !GA.motivoNoCaptura(estado.eco, u.tipo)];
+const puedeCapturar = (u: Unidad): [boolean, boolean, boolean] => [B.hayPlaza(estado.establo, estado.eco), !noDomar(u), !GA.motivoNoCaptura(estado.eco, u.tipo)];
+/** v0.99.522 (U041): domar se gana: la Máscara, el nivel del Rey y la casa de esa familia */
+const noDomar = (u: Pick<Unidad, 'tipo' | 'rareza'>) => GA.motivoNoCaptura(estado.eco, u.tipo) ?? DOM.motivoNoDomar(estado.eco, H.nivelDe(estado.reino.xp), u.tipo, u.rareza ?? 0);
 const SIN_PLAZA = () => `No queda sitio para más bestias (${B.capacidadEstablo(estado.eco)}). Construye o mejora un Criadero de reptiles.`;
 function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
@@ -19664,7 +19669,7 @@ function accion() {
   if (usarPozo()) return; // v0.99.334
   if (recogerSantuario()) return;
   if (nidoOBestia().que === 'capturar') {
-    { const no = GA.motivoNoCaptura(estado.eco, C.capturable(m, r)!.tipo); if (no) return avisar(`${no} Puedes luchar o huir.`, 'mal'); } // E054
+    { const no = noDomar(C.capturable(m, r)!); if (no) return avisar(`${no} Puedes luchar o huir.`, 'mal'); } // E054
     if (!B.hayPlaza(est, estado.eco)) return avisar(SIN_PLAZA());
     const u = C.empezarCaptura(m, r);
     if (u) { A.sonar('entrenar'); if (u.tipo in B.DEFE) A.voz(B.DEFE[u.tipo as Especie].voz, 0.9, 0); avisar(`Capturando ${C.DEFU[u.tipo].nombre.toLowerCase()}… no te alejes`); }
@@ -19673,7 +19678,7 @@ function accion() {
   const n = C.nidoCercano(nidosCercaDelRey(), r);
   if (n) {
     if (est.huevos.length >= B.MAX_HUEVOS * 2) return avisar('No puedes cargar con más huevos. Llévalos a una Incubadora.');
-    const no = C.cogerHuevo(m, n, r, RLJ.ahora());
+    const no = DOM.motivoNoDomar(estado.eco, H.nivelDe(estado.reino.xp), n.especie) ?? C.cogerHuevo(m, n, r, RLJ.ahora());
     if (no) return avisar(no);
     est.huevos.push(n.especie);
     A.sonar('botin');
@@ -20010,7 +20015,7 @@ function sugerenciaPosible(d: BL.Diagnostico): TipoEd | null {
 // v0.99.4 «El pueblo»: sin techo a la puerta del castillo, manifestaciones y fin de la partida
 function tickPueblo(dt: number) {
   const c = estado.ciudad, eco = estado.eco, pb = estado.pueblo;
-  if (!enInicio && pb.fin) gameOver(pb.fin, 'dinastia'); // E111
+  if (!enInicio && pb.fin) gameOver(pb.fin, pb.fin.startsWith(CAIDO) ? 'castillo' : 'dinastia'); // E111
   if (!c || enInicio || finPartida) return;
   const viv = E.vivienda(eco, c), animo = SO.animoTotal(estado.sociedad, eco) + PB.animo(pb, PB.sinTecho(eco.poblacion, viv));
   // en el tutorial no se puede perder
@@ -20022,18 +20027,38 @@ function tickPueblo(dt: number) {
     else if (ev === 'fin') { if (tutorial) pb.paciencia = 30; else gameOver(PB.motivoFin(pb, { pop: eco.poblacion, animo })); }
   }
 }
+/** v0.99.522 (U039): un enemigo golpea un edificio o el castillo. Un edificio sin vida se derrumba; sin castillo, se acaba la partida. */
+const CAIDO = 'Tu castillo ha caído';
+let derrumbeT = -1e9;
+function golpeaCasa(id: number | 'castillo', dano: number, x: number, y: number) {
+  const c = estado.ciudad, eco = estado.eco; if (!c || finPartida) return;
+  const antes = c.golpes ?? 0, q = ACS.golpear(eco, c, id, dano * (DIFI().roban / DIF.DIFICULTADES.normal.roban) * (id === 'castillo' && E.defensaMuralla(eco) > 0 ? 0.5 : 1));
+  JG.chispas(x, y - 0.4, 3);
+  if (id === 'castillo') for (const p of [0.5, 0.75]) if (antes < p && (c.golpes ?? 0) >= p) { avisar(`Tu castillo está al ${Math.round((1 - p) * 100)} %. Si cae, pierdes el reino: vuelve y defiéndelo.`, 'mal'); A.sonar('horda', 0.8); JG.sacudir(0.4); }
+  if (q === 'castillo') {
+    if (!DIFI().fin || enTutorial()) { // en Tranquilo y en el tutorial no se pierde
+      c.golpes = 0.5; for (const u of estado.mil.unidades) if (u.horda && !u.nocturno) { u.vida = 0; u.fuera = true; }
+      return avisar('El castillo no aguantaba más y el enemigo se ha retirado, por esta vez. Entrena soldados: fuera del tutorial, si cae, se acaba la partida.', 'mal');
+    }
+    c.golpes = 1; estado.pueblo.fin = `${CAIDO}. ${estado.mil.horda.quien ? `${estado.mil.horda.quien.charAt(0).toUpperCase()}${estado.mil.horda.quien.slice(1)}` : 'El enemigo'} lo ha derribado en la horda número ${Math.max(1, estado.mil.horda.oleada)}.`;
+    gameOver(estado.pueblo.fin, 'castillo'); guardar(); return;
+  }
+  if (!q) return;
+  eco.edificios = eco.edificios.filter((b) => b !== q); ESC.crear(estado.emerg.esc, q.tipo, HU.rectDe(q), E.DEF[q.tipo].coste); JG.sacudir(0.35); A.sonar('derrota', 0.4, 1500); firmaPanel = '';
+  if (performance.now() - derrumbeT > 6000) { derrumbeT = performance.now(); avisar(`La horda ha derribado ${E.DEF[q.tipo].nombre.toLowerCase()}: quedan escombros que se pueden reciclar.`, 'mal'); }
+}
 let finPartida = false;
-function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
+function gameOver(motivo: string, tipo: 'trono' | 'dinastia' | 'castillo' = 'trono') {
   if (finPartida) return;
   finPartida = true;
   A.sonar('derrota'); A.musicaBatalla(false);
   const c = estado.ciudad, pb = estado.pueblo, min = Math.round(pb.reloj / 60);
-  $('dlg-fin').querySelector('h2')!.textContent = tipo === 'dinastia' ? 'Fin de la dinastía' : 'Has perdido el trono'; // v0.99.238
+  $('dlg-fin').querySelector('h2')!.textContent = tipo === 'castillo' ? 'Tu castillo ha caído' : tipo === 'dinastia' ? 'Fin de la dinastía' : 'Has perdido el trono'; // v0.99.238
   { const df = $('dlg-fin'), z = document.createElement('div'); df.querySelector('.cine-esc')?.remove(); df.classList.add('cine'); z.className = 'cine-esc'; z.innerHTML = htmlEscena(tipo === 'dinastia' ? 'esc_funeral' : 'esc_derrota'); df.prepend(z); z.nextElementSibling!.className = 'cine-txt fin-partida'; if (tipo === 'dinastia') z.querySelector('canvas')!.dataset.foco = '0.62'; } // v0.99.435: a pantalla completa
   $('fin-cuerpo').innerHTML = `<p class="fin-motivo">${motivo}</p>
-    <p>${tipo === 'dinastia' ? `Sin nadie que herede la corona, <b>${esc(estado.reino.linaje.imperio ?? c?.nombre ?? 'tu reino')}</b> se deshace en luchas por el trono.` : `El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.`}</p>
+    <p>${tipo === 'dinastia' ? `Sin nadie que herede la corona, <b>${esc(estado.reino.linaje.imperio ?? c?.nombre ?? 'tu reino')}</b> se deshace en luchas por el trono.` : tipo === 'castillo' ? `Sin castillo no hay reino: <b>${esc(c?.nombre ?? 'tu ciudad')}</b> queda en ruinas y sus vecinos huyen.` : `El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.`}</p>
     <div class="fin-dat"><div><img src="${IC.urlIcono('gente') ?? ''}" alt=""><b>${pb.popMax}</b>vecinos, tu récord</div><div><img src="${IC.urlIcono('corona') ?? ''}" alt=""><b>${c?.nivel ?? 1}</b>nivel del castillo</div><div><img src="${iconoUI('reloj')}" alt=""><b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b>de reinado</div></div>
-    <p class="nota">${tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Harén / corte, o en las historias de los reinos). Con esposa o con hijos, si el Rey muere, su hijo o su hermano toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
+    <p class="nota">${tipo === 'castillo' ? 'Para que no vuelva a pasar: ten siempre soldados en la ciudad (mira cuántos pide el recuadro de la horda), ciérrala con murallas y pon torres. El Rey solo no puede con una horda.' : tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Harén / corte, o en las historias de los reinos). Con esposa o con hijos, si el Rey muere, su hijo o su hermano toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
   $('dlg-fin').hidden = false;
 }
 async function empezarDeCero() {
@@ -21353,6 +21378,7 @@ function pintarAccion() {
     else if (chs) t = `Hablar con ${SGD.NOMBRE_ACTOR[ACTOR_NPC(chs.ps)]} (E)`; // v0.99.376
     else if (textoMarYPozo()) t = textoMarYPozo(); // E075: antes que «Pescar», igual que en accion()
     else if (u && GA.motivoNoCaptura(estado.eco, u.tipo)) t = 'Te falta la Máscara de éter: se hace en el Árbol del Saber, rama del Mar (E)'; // E054
+    else if (u && noDomar(u)) t = 'Todavía no puedes domar a esta bestia (E: qué falta)'; // U041
     else if (u && !nb.plaza) t = `Sin sitio para más bestias (${B.capacidadEstablo(estado.eco)}): amplía el Criadero (E)`; // H077
     else if (nb.u && nb.que === 'huevo') t = `Coger huevo de ${B.DEFE[nb.n!.especie].nombre.toLowerCase()} (E)`;
     else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()}: ${Math.round(B.probCaptura(u.tipo as Especie, u.rareza ?? 0, bonoCaptura(), m.fallosCap?.[u.tipo] ?? 0) * 100)} % (E)`; // H023: se ve la probabilidad
