@@ -1,7 +1,7 @@
 // Conexión con Supabase (plan gratuito, proyecto propio EraDeLasGuerras: cuentas SOLO de este juego).
 // Configuración en .env.local (no se sube): VITE_SUPABASE_URL y VITE_SUPABASE_KEY (clave pública por diseño;
 // la protección son las políticas RLS de supabase/esquema.sql). Sin configuración, el juego va solo en local.
-import { nombreOfensivo } from './moderacion';
+import { nombreVisible, usarFiltroNombres } from './moderacion';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { deFila, nombreDeError, type CiudadPublica, type EdificioPublico } from '../juego/vecinos';
 import type { Caravana, Tratado } from '../juego/comercio';
@@ -27,7 +27,7 @@ let cuenta: Cuenta | null = null;
 /** v0.99.293: solo el modo Mundial usa el mundo compartido (partida en la nube, ciudades, asaltos, buzón, alianzas…).
  *  En Un jugador y en Privado todo eso queda apagado aquí, en un solo sitio; la cuenta y los amigos siguen funcionando. */
 let compartido = true;
-export function usarMundoCompartido(si: boolean) { compartido = si; }
+export function usarMundoCompartido(si: boolean) { compartido = si; usarFiltroNombres(si); }
 export const mundoCompartido = () => compartido;
 const SOLO_MUNDIAL = 'Solo en el modo Mundial.';
 export const cuentaActual = () => cuenta;
@@ -72,7 +72,6 @@ export type Resultado = { ok: true; aviso?: string } | { ok: false; error: strin
 export async function crearCuenta(email: string, clave: string, nombre: string): Promise<Resultado> {
   const n = nombre.trim().slice(0, 20);
   if (!n) return { ok: false, error: 'Elige un nombre de Rey.' };
-  if (nombreOfensivo(n)) return { ok: false, error: 'Ese nombre no está permitido: elige otro.' };
   try {
     const { data, error } = await db().auth.signUp({ email: email.trim(), password: clave, options: { data: { username: n.slice(0, 16), era_nombre: n } } });
     if (error) return { ok: false, error: textoError(error.message) };
@@ -97,7 +96,7 @@ export async function salir(): Promise<void> {
 /** Cambia el nombre de Rey (se guarda en la cuenta). */
 export async function cambiarNombre(nombre: string): Promise<boolean> {
   const n = nombre.trim().slice(0, 20);
-  if (!n || !cuenta || nombreOfensivo(n)) return false;
+  if (!n || !cuenta) return false;
   const { error } = await db().auth.updateUser({ data: { era_nombre: n } });
   if (!error) cuenta = { ...cuenta, nombre: n };
   return !error;
@@ -157,7 +156,7 @@ export async function publicarCiudad(c: MiCiudad): Promise<ResultadoCiudad> {
   if (!cuenta) return { ok: false, error: 'Sin cuenta' };
   try {
     const { error } = await db().from('era_ciudades').upsert({
-      user_id: cuenta.uid, jugador: cuenta.nombre, nombre: c.nombre.slice(0, 24), x: c.x, y: c.y,
+      user_id: cuenta.uid, jugador: nombreVisible(cuenta.nombre, cuenta.uid), nombre: c.nombre.slice(0, 24), x: c.x, y: c.y,
       nivel: c.nivel, radio: c.radio, edificios: c.edificios.slice(0, 400),
       puntos: Math.round(c.puntos), defensa: Math.round(c.defensa), riqueza: c.riqueza, era: c.era,
       ...(c.bandera ? { bandera: c.bandera } : {}), reto: !!c.reto, rot: c.rot ?? 0,

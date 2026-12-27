@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { nombreOfensivo, nombreSustituto, normalizarNombre } from './moderacion';
+import { afterEach, describe, expect, it } from 'vitest';
+import { nombreOfensivo, nombreSustituto, nombreVetado, nombreVisible, normalizarNombre } from './moderacion';
+import { usarMundoCompartido } from './nube';
+import { limpiarJugador } from './p2p';
+import type { CiudadPublica } from '../juego/vecinos';
 
 const MALOS = [
   'hitler', 'Hitler88', 'H1tl3r', 'h i t l e r', 'AdolfHitler', 'nigga', 'N1gg@', 'niiiiigga', 'Nigger_', 'puta', 'PUTA',
@@ -31,5 +34,24 @@ describe('moderación de nombres (la de Colecpulpos)', () => {
     const n = nombreSustituto(() => 0.5);
     expect(n).toMatch(/^Rey \d{4,6}$/);
     expect(nombreOfensivo(n)).toBe(false);
+  });
+});
+
+describe('el filtro solo actúa en el Mundial (usuario, 27-12-2026)', () => {
+  afterEach(() => usarMundoCompartido(true));
+  const j = { id: 'abc', nombre: 'Folla', ciudad: { nombre: 'Villa Folla', jugador: 'Folla' } as unknown as CiudadPublica };
+  it('en Un jugador y con amigos vale cualquier nombre', () => {
+    usarMundoCompartido(false);
+    for (const n of ['Folla', 'Rey Folla', ...MALOS]) { expect(nombreVetado(n), n).toBe(false); expect(nombreVisible(n, 'u1')).toBe(n); }
+    expect(limpiarJugador(j)).toMatchObject({ nombre: 'Folla', ciudad: { nombre: 'Villa Folla', jugador: 'Folla' } });
+  });
+  it('en el Mundial se sigue ocultando, siempre con el mismo sustituto', () => {
+    usarMundoCompartido(true);
+    expect(nombreVetado('Folla')).toBe(true);
+    expect(nombreVisible('Folla', 'u1')).toMatch(/^Rey \d{4,6}$/);
+    expect(nombreVisible('Folla', 'u1')).toBe(nombreVisible('Folla', 'u1'));
+    expect(nombreVisible('Ana', 'u1')).toBe('Ana');
+    expect(limpiarJugador(j).nombre).toMatch(/^Rey \d+$/);
+    expect(limpiarJugador(j).ciudad!.nombre).toMatch(/^Ciudad \d+$/);
   });
 });

@@ -175,7 +175,7 @@ import * as COL from './juego/colonias';
 import * as EX from './juego/expediciones';
 import * as PV from './juego/perspectiva';
 import * as GR from './juego/gremios';
-import { nombreOfensivo, nombreSustituto } from './red/moderacion';
+import { nombreSustituto, nombreVetado, nombreVisible } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
 import * as MG from './juego/mercado';
@@ -788,10 +788,10 @@ function miUid() {
 }
 function miNombre() {
   const cu = N.cuentaActual();
-  if (cu?.nombre) return nombreOfensivo(cu.nombre) ? nombreSustituto(() => 0.37) : cu.nombre;
+  if (cu?.nombre) return nombreVisible(cu.nombre, cu.uid);
   try {
     let n = localStorage.getItem(CLAVE + '.nombre');
-    if (!n || nombreOfensivo(n)) { n = 'Rey ' + M.nombreProcedural(Math.floor(Math.random() * 1e6), 7, 3); if (nombreOfensivo(n)) n = nombreSustituto(); localStorage.setItem(CLAVE + '.nombre', n); }
+    if (!n || nombreVetado(n)) { n = 'Rey ' + M.nombreProcedural(Math.floor(Math.random() * 1e6), 7, 3); if (nombreVetado(n)) n = nombreSustituto(); localStorage.setItem(CLAVE + '.nombre', n); }
     return n;
   } catch { return 'Rey sin nombre'; }
 }
@@ -1514,8 +1514,8 @@ $('dlg-reinos').addEventListener('click', (e) => {
     const inp = b.parentElement!.querySelector<HTMLInputElement>(`[data-msg="${uid}"]`);
     const texto = (inp?.value ?? '').trim();
     if (!texto) return avisar('Escribe el mensaje primero.');
-    if (nombreOfensivo(texto)) return avisar('Ese mensaje tiene palabras no permitidas.', 'mal');
-    void N.enviarMensaje(uid, 'Mensaje de ' + (N.cuentaActual()?.nombre ?? 'un rey'), texto).then((err) => {
+    if (nombreVetado(texto)) return avisar('Ese mensaje tiene palabras no permitidas.', 'mal');
+    void N.enviarMensaje(uid, 'Mensaje de ' + (N.cuentaActual() ? miNombre() : 'un rey'), texto).then((err) => {
       if (err) return avisar(D.textoErrorAsalto(err), 'mal');
       if (inp) inp.value = '';
       avisar('✉ Mensaje enviado.', 'bien');
@@ -1931,7 +1931,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   };
   if (a === 'crear') {
     const nombre = $<HTMLInputElement>('al-nombre').value.trim(), tag = $<HTMLInputElement>('al-tag').value.trim();
-    const no = CO.motivoNoAlianza(nombre, tag) ?? (nombreOfensivo(nombre) || nombreOfensivo(tag) ? 'Ese nombre no está permitido.' : null);
+    const no = CO.motivoNoAlianza(nombre, tag) ?? (nombreVetado(nombre) || nombreVetado(tag) ? 'Ese nombre no está permitido.' : null);
     if (no) return avisar(no, 'mal');
     void N.crearAlianza(nombre, tag).then(fin(`🛡 ¡Has fundado la alianza ${nombre}!`));
   } else if (a === 'unirse') void N.unirseAlianza(id).then(fin('🛡 ¡Ya eres de la alianza!'));
@@ -1945,7 +1945,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   else if (a === 'chat') {
     const inp = $<HTMLInputElement>('al-chat'), t = inp.value.trim();
     if (!t) return;
-    if (nombreOfensivo(t)) return avisar('Ese mensaje tiene palabras no permitidas.', 'mal');
+    if (nombreVetado(t)) return avisar('Ese mensaje tiene palabras no permitidas.', 'mal');
     inp.value = '';
     void N.enviarChatAlianza(t).then((r) => { if (!r.ok) avisar(D.textoErrorAsalto(r.error), 'mal'); void refrescarChatAlianza(); });
   }
@@ -5357,7 +5357,7 @@ $('dlg-rey').addEventListener('click', (e) => {
   else if (que === 'linaje') {
     const n = $<HTMLInputElement>('rey-nombre').value.trim(), d = $<HTMLInputElement>('rey-dinastia').value.trim();
     if (n.length < 2 || d.length < 2) return avisar('Nombre y dinastía: al menos 2 letras.', 'mal');
-    if (nombreOfensivo(n) || nombreOfensivo(d)) return avisar('Ese nombre no está permitido.', 'mal');
+    if (nombreVetado(n) || nombreVetado(d)) return avisar('Ese nombre no está permitido.', 'mal');
     r.linaje.nombre = n; r.linaje.dinastia = d;
     avisar(`👑 Larga vida a ${H.nombreRey(r.linaje)}.`, 'bien');
   } else if (que === 'equipo') {
@@ -7811,7 +7811,7 @@ async function confirmarFundar(): Promise<boolean> {
   if (fundando) return false;
   if (motivoNoFundable()) { cerrarFundar(); return false; }
   const nombre = $<HTMLInputElement>('nombre-ciudad').value.trim() || 'Nueva Corona';
-  if (nombreOfensivo(nombre)) { avisar('Ese nombre de ciudad no está permitido: elige otro.', 'mal'); return false; }
+  if (nombreVetado(nombre)) { avisar('Ese nombre de ciudad no está permitido: elige otro.', 'mal'); return false; }
   const antes = { ciudad: estado.ciudad, eco: estado.eco, mil: estado.mil };
   const fs = sitio!;
   estado.ciudad = { nombre, x: fs.tx + 0.5, y: fs.ty - 0.5, radio: E.CASTILLO[0].radio, nivel: 1, ...(rotCastillo ? { rot: rotCastillo } : {}) };
@@ -11500,7 +11500,7 @@ async function publicarMiVista() {
 }
 function llegaVista(uid: string, crudo: unknown, f: string) {
   const a = ajenas.get(uid), v = a && VCI.leerVista(crudo, a.pub); if (!a || !v) return;
-  for (const d of v.eco.distritos ?? []) if (nombreOfensivo(d.nombre)) d.nombre = '';
+  for (const d of v.eco.distritos ?? []) if (nombreVetado(d.nombre)) d.nombre = '';
   for (const b of v.eco.edificios) if (b.obra <= 0) for (const [x, y] of M.malezaDe(b.x, b.y)) M.despejar(x, y);
   const ya = RLJ.ahora(); for (const [x, y, t] of v.talados) if (M.talar(x, y, Math.min(t, ya), true)) invalidar(x, y); for (const [x, y, t] of v.picadas) if (M.picar(x, y, Math.min(t, ya))) invalidar(x, y);
   const era = a.c; a.v = v; a.f = f; a.mala = 0; a.c = prestadoDe(v); if (era) { a.c.hab = era.hab; a.c.rec = era.rec; a.c.dam = era.dam; } a.tRep = 0; if (!a.gente) a.suyas = unidadesDe(v.tropas); tCeldas = tCapa3 = 0; sitios3.t = 0;
@@ -11511,8 +11511,8 @@ function llegaGente(uid: string, crudo: unknown) {
   const a = ajenas.get(uid); if (!a?.c) return;
   const n = VCI.leerGente(crudo, (k, q) => (k === 'uni' ? Object.hasOwn(C.DEFU, String(q.tipo)) : k === 'hab' ? typeof q.oficio === 'string' : k === 'dam' ? typeof q.clave === 'string' && typeof q.nombre === 'string' : k === 'rec' ? typeof q.nec === 'string' : true)), c = a.c;
   for (const q of n.uni) q.id = Number(q.id) + 5e7; const g = VCI.unir(a.gente, n);
-  a.gente = g; a.tGente = performance.now(); a.suyas = unidadesDe(g.uni); for (const q of g.uni) if (typeof q.mote === 'string' && nombreOfensivo(q.mote)) q.mote = '';
-  for (const q of g.dam) if (nombreOfensivo(String(q.nombre))) q.nombre = ''; for (const q of g.hab) q.ropa = Math.abs(Math.floor(Number(q.ropa) || 0)); for (const q of g.rec) q.ropa = Math.abs(Math.floor(Number(q.ropa) || 0));
+  a.gente = g; a.tGente = performance.now(); a.suyas = unidadesDe(g.uni); for (const q of g.uni) if (typeof q.mote === 'string' && nombreVetado(q.mote)) q.mote = '';
+  for (const q of g.dam) if (nombreVetado(String(q.nombre))) q.nombre = ''; for (const q of g.hab) q.ropa = Math.abs(Math.floor(Number(q.ropa) || 0)); for (const q of g.rec) q.ropa = Math.abs(Math.floor(Number(q.ropa) || 0));
   c.hab = g.hab as unknown as HB.Habitante[]; c.rec = g.rec as unknown as RC.Recado[]; c.dam = g.dam as unknown as DAMC.Dama[]; c.eco.obreros = g.obr as unknown as E.Obrero[]; c.eco.transportistas = g.por as unknown as E.Transportista[]; c.eco.camiones = g.cam as unknown as IND.Camion[];
   const env = VCI.limpiar((crudo as { env?: unknown } | null)?.env) as TR.Envio[] | undefined, p = (q: unknown) => !!q && Number.isFinite((q as { x: number }).x) && Number.isFinite((q as { y: number }).y);
   c.transporte = { envios: (Array.isArray(env) ? env : []).filter((q) => q && p(q.desde) && p(q.hasta) && Number.isFinite(q.t) && q.dur > 0 && Number.isFinite(q.id)).slice(0, 30).map((q) => ({ ...q, carga: q.carga ?? {}, vagones: Array.isArray(q.vagones) ? q.vagones : undefined })), pendiente: {}, sig: 1 };
@@ -12947,7 +12947,7 @@ function misPasos() { let n = 0; for (const p of duenosPasos.values()) if (p.due
 function pasoTomado(clave: string) {
   const p = pasosCerca(80).find((x) => x.clave === clave);
   if (!p) return;
-  duenosPasos.set(clave, { clave, dueno: yoUid(), duenoNombre: N.cuentaActual()?.nombre ?? 'Tú', tomado: RLJ.ahora() });
+  duenosPasos.set(clave, { clave, dueno: yoUid(), duenoNombre: N.cuentaActual() ? miNombre() : 'Tú', tomado: RLJ.ahora() });
   asedios.delete(clave);
   estado.logros.pasos++; hazana('paso');
   A.sonar('victoria');
@@ -20819,7 +20819,7 @@ function bautizarImperio() {
     $('bau-ok').onclick = () => {
       const v = (id: string, def: string) => $<HTMLInputElement>(id).value.trim().replace(/\s+/g, ' ') || def;
       const imperio = v('bau-imperio', 'Imperio de Escama'), capital = v('bau-capital', 'Nueva Corona'), rey = v('bau-rey', 'Aldric'), din = v('bau-dinastia', 'Escama');
-      const malo = [imperio, capital, rey, din].find((n) => nombreOfensivo(n));
+      const malo = [imperio, capital, rey, din].find((n) => nombreVetado(n));
       if (malo) { avisar(`«${malo}» no está permitido: elige otro nombre.`, 'mal'); return; }
       Object.assign(estado.reino.linaje, { imperio, capital, nombre: rey, dinastia: din, bautizado: true });
       $<HTMLInputElement>('nombre-ciudad').value = capital;

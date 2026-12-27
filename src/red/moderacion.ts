@@ -87,3 +87,18 @@ export function nombreOfensivo(nombre: string): boolean {
 
 /** Nombre de sustitución: «Rey» + un número de 4–6 cifras. */
 export const nombreSustituto = (azar: () => number = Math.random) => `Rey ${Math.floor(1000 + azar() * 999000)}`;
+
+/**
+ * DÓNDE SE FILTRA (usuario, 27-12-2026): solo en el Mundial, donde juega gente desconocida. En Un jugador y en las salas
+ * privadas con amigos vale cualquier nombre (un amigo suyo se llama Folla de verdad). Lo enciende y apaga
+ * `usarMundoCompartido` (nube.ts), a la vez que el resto del mundo compartido.
+ */
+let filtrar = true;
+export function usarFiltroNombres(si: boolean) { filtrar = si; }
+/** ¿Hay que rechazar u ocultar este nombre (o mensaje) en el modo en el que se está jugando? */
+export const nombreVetado = (nombre: string) => filtrar && nombreOfensivo(nombre);
+
+/** Número fijo de 4-5 cifras para un id: el mismo jugador lleva siempre el mismo sustituto. */
+export function numeroDe(id: string): number { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0; return 1000 + (Math.abs(h) % 99000); }
+/** El nombre de la cuenta tal y como se ve en este modo: la cuenta admite cualquiera, pero el Mundial enseña «Rey» + número. */
+export const nombreVisible = (nombre: string, uid: string) => (nombreVetado(nombre) ? `Rey ${numeroDe(uid)}` : nombre);
