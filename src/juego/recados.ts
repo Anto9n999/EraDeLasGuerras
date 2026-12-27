@@ -23,7 +23,7 @@ export const maxRecados = (e: Economia, asignados: number, tope = 24) => Math.ma
 /** Puerta de un edificio de 2×2 (abajo en el centro). */
 export const puerta = (b: Edificio): Punto => HU.puertaPunto(b, 0.1);
 
-/** v0.99.524: solo salen niños si los hay (las partidas viejas no los cuentan) */
+/** v0.99.525: solo salen niños si los hay (las partidas viejas no los cuentan) */
 const hayNinos = (e: Economia) => e.ninos === undefined || HOG.ninos(e) > 0;
 /** Crea un recado nuevo desde una casa al azar hacia uno de los servicios que la cubren (null si no hay ninguno). */
 export function nuevo(e: Economia, id: number, azar: () => number, cerca?: (b: Edificio) => boolean): Recado | null {
@@ -46,7 +46,7 @@ export function nuevo(e: Economia, id: number, azar: () => number, cerca?: (b: E
   const p = puerta(casa), q = puerta(s), a = azar() * 6.28, r = 0.3 + azar() * 0.6;
   return { id, x: p.x, y: p.y, casa: p, sitio: { x: q.x + Math.cos(a) * r, y: q.y + Math.abs(Math.sin(a)) * r * 0.6 }, nec: n.id, ropa: Math.floor(azar() * 8), vel: 1.3 + azar() * 0.6, fase: 'ida', t: 0, nino: (n.id === 'educacion' || azar() < 0.25) && hayNinos(e) };
 }
-/** v0.99.524 (pedido del usuario): LOS HIJOS DE LOS VECINOS, A LA CALLE. Salen en grupo de su casa, corretean en la plaza, el parque, la fuente o la calle de un
+/** v0.99.525 (pedido del usuario): LOS HIJOS DE LOS VECINOS, A LA CALLE. Salen en grupo de su casa, corretean en la plaza, el parque, la fuente o la calle de un
  *  vecino, y vuelven. Nunca hay más jugando que niños tiene la ciudad. */
 export const maxJuego = (e: Economia, tope = 24) => Math.min(tope, Math.ceil(HOG.ninos(e) * 0.6));
 export const DE_JUEGO = new Set(['plaza', 'parque', 'fuente', 'estatua']);

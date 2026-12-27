@@ -1,4 +1,4 @@
-/** v0.99.524 (idea del usuario): LO QUE HACE LA TROPA QUE GUARDA LA CIUDAD cuando no hay peligro: rondas por las calles, guardia en las puertas y desfiles.
+/** v0.99.525 (idea del usuario): LO QUE HACE LA TROPA QUE GUARDA LA CIUDAD cuando no hay peligro: rondas por las calles, guardia en las puertas y desfiles.
  *  Se manda desde la plaza de armas. La ronda es una vuelta cerrada por casillas de calle; cada pareja va por un punto de la vuelta según el reloj, así que
  *  no hace falta guardar por dónde anda cada uno. Con el enemigo cerca del castillo todos vuelven a defender (combate.ts). Sin DOM. */
 import { clave, deClave } from './caminos';

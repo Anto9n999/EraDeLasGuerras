@@ -7,7 +7,7 @@ import { VEL as VEL_CAMINO, enVia, largo } from './caminoReal';
 
 export type Carga = Partial<Record<Recurso, number>>;
 export interface Punto { x: number; y: number }
-export interface Envio { id: number; /** v0.99.524: va por un camino real */ via?: Punto[]; de: string; desde: Punto; hasta: Punto; carga: Carga; t: number; dur: number; /** v0.51: barco o tren mercante (sin definir: caravana) */ medio?: 'barco' | 'tren'; /** edificio al que va */ ed?: number; /** v0.99.54: dibujo del modelo (modelos.ts) */ dib?: number; /** v0.99.57: tren: vagones enganchados y familias que trae */ vagones?: import('./ferrocarril').TipoVagon[]; familias?: number; /** v0.99.58: los bandidos asaltan este tren (se ve y se resuelve al llegar) */ asalto?: 'rechazado' | 'robado' }
+export interface Envio { id: number; /** v0.99.525: va por un camino real */ via?: Punto[]; de: string; desde: Punto; hasta: Punto; carga: Carga; t: number; dur: number; /** v0.51: barco o tren mercante (sin definir: caravana) */ medio?: 'barco' | 'tren'; /** edificio al que va */ ed?: number; /** v0.99.54: dibujo del modelo (modelos.ts) */ dib?: number; /** v0.99.57: tren: vagones enganchados y familias que trae */ vagones?: import('./ferrocarril').TipoVagon[]; familias?: number; /** v0.99.58: los bandidos asaltan este tren (se ve y se resuelve al llegar) */ asalto?: 'rechazado' | 'robado' }
 /** Lo que se va juntando de una fuente que paga poco a poco (comercio, tributos…) hasta que sale una caravana. */
 export interface Pendiente { de: string; desde: Punto; carga: Carga; t: number }
 export interface Transporte { envios: Envio[]; pendiente: Record<string, Pendiente>; sig: number }

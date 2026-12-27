@@ -1,4 +1,4 @@
-/** v0.99.524 (idea del usuario): PLAZA DE ARMAS. Un patio grande, desde la primera era, donde la tropa que se queda a defender la ciudad forma en filas
+/** v0.99.525 (idea del usuario): PLAZA DE ARMAS. Un patio grande, desde la primera era, donde la tropa que se queda a defender la ciudad forma en filas
  *  en vez de amontonarse a la puerta del castillo y tapar las calles. Caben tantos según la era y el nivel; con varias plazas se llenan por orden, y los que
  *  no caben siguen junto al castillo. Si se acerca el enemigo, salen a pelear como siempre. Sin DOM. */
 import * as HU from './huella';

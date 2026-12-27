@@ -49,7 +49,7 @@ const cabePuerto = (x: number, y: number, tipoEn: (x: number, y: number) => numb
   for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const t = tipoEn(x + i, y + j); if (navegable(t) || !(VELOCIDAD[t] > 0)) return false; }
   return orillaPuerto(x, y, tipoEn);
 };
-/** v0.99.524: la orilla más cercana donde cabe un puerto, a más de `min` casillas (donde ya se puede fundar una colonia). Se busca en anillos; sin ninguna, null. */
+/** v0.99.525: la orilla más cercana donde cabe un puerto, a más de `min` casillas (donde ya se puede fundar una colonia). Se busca en anillos; sin ninguna, null. */
 export function orillaColonia(x: number, y: number, tipoEn: (x: number, y: number) => number, min: number, max = COLONIA_ORILLA - 10): { x: number; y: number; d: number } | null {
   for (let r = min; r <= max; r += 6) for (let k = 0, n = Math.ceil(r * 1.05); k < n; k++) {
     const a = (k / n) * Math.PI * 2, px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r); if (!navegable(tipoEn(px, py))) continue;

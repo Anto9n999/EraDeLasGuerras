@@ -1,4 +1,4 @@
-/** v0.99.524 (camino real): UN CAMINO DE VERDAD ENTRE DOS CIUDADES. Las ciudades de los jugadores están a 480 casillas o más: trazarlo a mano no es jugar.
+/** v0.99.525 (camino real): UN CAMINO DE VERDAD ENTRE DOS CIUDADES. Las ciudades de los jugadores están a 480 casillas o más: trazarlo a mano no es jugar.
  *  Se busca solo el mejor trazado (rodea lagos y riscos, aprovecha los vados y tus calles), se enseña lo que cuesta y los peones lo van haciendo tramo a tramo,
  *  gastando la piedra según avanzan. Une tu castillo con la ciudad de otro rey (hasta su frontera) o con una colonia tuya. Terminado, las caravanas van por él
  *  y tardan mucho menos; y tu aliado recibe el mismo camino, así que las suyas también. Sin DOM ni red. */
@@ -11,7 +11,7 @@ export interface Enlace { clave: string; nombre: string; ini: [number, number]; 
 export const ERA_CAMINO = 2, LEJOS_MAX = 3000, PASOS_MAX = 6000, MAX_ENLACES = 6, PUENTES_MAX = 160;
 /** veces que corre una caravana por el camino */
 export const VEL = 2.5;
-/** lo que descuenta el servidor en las caravanas del Mundial (= supabase/caminos_v099524.sql) */
+/** lo que descuenta el servidor en las caravanas del Mundial (= supabase/caminos_v099525.sql) */
 export const FACTOR_MUNDIAL = 0.5;
 export const COSTE_CASILLA = { piedra: 2 } as const, COSTE_OBRA = { madera: 10, piedra: 8 } as const; // la obra: puente de madera sobre el agua o paso abierto en la roca
 /** casillas por segundo que hacen los peones en cada era */

@@ -1722,7 +1722,7 @@ async function enviarCaravanaUI(uid: string, r: Recurso, v: number, desdeRuta = 
   const no = !estado.ciudad ? 'Funda tu ciudad antes de comerciar.' : CO.motivoNoCarga(estado.eco.rec, carga);
   if (no) { if (!desdeRuta) avisar(no, 'mal'); return false; }
   const porCamino = !!caminoHecho('j:' + uid);
-  if (!N.mundoCompartido()) { // v0.99.524: con amigos no hay servidor: la caravana se le manda a él, que la ve llegar
+  if (!N.mundoCompartido()) { // v0.99.525: con amigos no hay servidor: la caravana se le manda a él, que la ve llegar
     const o = red.lista().find((q) => q.uid === uid); if (!o?.ciudad) { if (!desdeRuta) avisar('Tiene que estar conectado y tener ciudad.', 'mal'); return false; }
     estado.eco.rec[r] -= Math.floor(v); enviarDip(o, { a: 'regalo', rec: carga }); avisar(`Sale una caravana con ${textoRec(carga)} para ${o.nombre}${porCamino ? ', por vuestro camino' : ''}.`, 'bien'); guardar(); return true;
   }
@@ -5718,7 +5718,7 @@ function moverCiudadanos(dt: number) {
   if (alarma) recadoT = 0; else if (fase === 'trabajo' || fase === 'comida' || fase === 'fiesta') { // v0.99.379: en los ratos libres también sale la gente
     const max = RC.maxRecados(estado.eco, E.asignados(estado.eco), topeGente() >> 1), van = recados.filter((r) => r.nec !== 'juego').length;
     if (recadoT > (van * 3 < max ? 0.12 : 0.4) && van < max) { recadoT = 0; const r = RC.nuevo(estado.eco, sigRecado++, Math.random, casaALaVista); if (r) { recados.push(r); if (!r.nino && HOG.ninos(estado.eco) > 0 && Math.random() < 0.3) recados.push(RC.acompana(r, sigRecado++)); } }
-    juegoT += dt; if (juegoT > 2.5) { juegoT = 0; const g = RC.juego(estado.eco, sigRecado, RC.maxJuego(estado.eco, topeGente() >> 2) - recados.filter((r) => r.nec === 'juego').length, Math.random, casaALaVista); sigRecado += g.length; recados.push(...g); } // v0.99.524: los niños salen a jugar
+    juegoT += dt; if (juegoT > 2.5) { juegoT = 0; const g = RC.juego(estado.eco, sigRecado, RC.maxJuego(estado.eco, topeGente() >> 2) - recados.filter((r) => r.nec === 'juego').length, Math.random, casaALaVista); sigRecado += g.length; recados.push(...g); } // v0.99.525: los niños salen a jugar
   } else if (fase === 'sueno' && estado.ciudad && recadoT > 2 && recados.filter((r) => r.nec === 'ronda').length < RC.maxRondas(estado.eco)) {
     recadoT = 0; const r = RC.ronda(estado.eco, frenteCastillo(estado.ciudad, 1.6), sigRecado++, Math.random); if (r) recados.push(r);
   }
@@ -6691,7 +6691,7 @@ function apuntar(v: [number, number], alcance: number, libre = false): { v: [num
 const REMATE = 3, golpesRemate = new Map<number, number>();
 function rematarBestias(ang: number, g: import("./juego/armasGuerra").Golpe, antes: Map<number, Antes>): number {
   const r = estado.rey, vx = Math.cos(ang), vy = Math.sin(ang), l = estado.mil.unidades.filter((u) => u.bando === 'salvaje' && u.agotada! > 0 && u.vida > 0 && (antes.get(u.id)?.vida ?? 0) <= u.vida + 0.01).map((u) => ({ u, dx: u.x - r.x, dy: u.y - 0.3 - r.y })).filter(({ dx, dy }) => { const d = Math.hypot(dx, dy); return d < g.alcance + 0.4 && (d < 0.6 || (dx * vx + dy * vy) / d > 0.5); }).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
-  const q = l[0]; if (!q || estado.mil.captura?.id === q.u.id) return 0; const u = q.u, n = (u.vida >= C.vidaMax(u) * 0.249 ? 0 : golpesRemate.get(u.id) ?? 0) + 1; golpesRemate.set(u.id, n); if (n < REMATE) u.vida = C.vidaMax(u) * 0.25 * (1 - n / REMATE); // v0.99.524: la barra baja con cada golpe (parecía inmortal)
+  const q = l[0]; if (!q || estado.mil.captura?.id === q.u.id) return 0; const u = q.u, n = (u.vida >= C.vidaMax(u) * 0.249 ? 0 : golpesRemate.get(u.id) ?? 0) + 1; golpesRemate.set(u.id, n); if (n < REMATE) u.vida = C.vidaMax(u) * 0.25 * (1 - n / REMATE); // v0.99.525: la barra baja con cada golpe (parecía inmortal)
   JG.flotar(u.x + 0.5, u.y - 1.1, `-${Math.max(1, Math.round(C.vidaMax(u) * 0.25 / REMATE))}`, '#ffe680'); JG.estallido(u.x, u.y - 0.4, 7, JG.COLOR.sangre, 4, { vida: 0.4, t: 0.15 });
   if (n < REMATE) { JG.flotar(u.x, u.y - 1.6, `Rematar ${n}/${REMATE}${B.rotuloAgotada(...puedeCapturar(u)).startsWith('E') ? (TACTIL ? ' · o captúrala' : ' · E: capturar') : ''}`, '#ffe680'); return 1; }
   golpesRemate.delete(u.id); u.vida = 0; u.agotada = 0; const mx = C.vidaMax(u), k = 1 + Math.round((u.rareza ?? 0) / 3), com = Math.round(10 + mx * 0.25) * k, oro = Math.round(mx * 0.08) * k;
@@ -7588,7 +7588,7 @@ function dibujarSenal() {
   rotulo(senal.texto, x, y - r - 12 * dpr, 14, '#ffe6a8');
 }
 const vetasHtml = (c: Ciudad) => vetasOfrenda(c).map((v) => `<div class="dato">${esc(MI.MINERALES[v.id].nombre)}: ${rumboA(v.x, v.y)}${verSitio(v.x, v.y, v.visto)}</div>`).join('');
-/** v0.99.524: lo que venden los mercaderes para este castillo: algunos, y solo lo que no tiene ninguna veta a 240 casillas */
+/** v0.99.525: lo que venden los mercaderes para este castillo: algunos, y solo lo que no tiene ninguna veta a 240 casillas */
 let vendeM: { f: string; l: string[] } | null = null;
 function vendeOfrenda(c: Ciudad): string[] {
   const f = `${c.x},${c.y},${c.nivel}`; if (vendeM?.f !== f) { const R = 240; vendeM = { f, l: OFR.vendibles(c.nivel + 1, new Set(MN.yacimientosEn(c.x - R, c.y - R, c.x + R, c.y + R, M.tipoEn).map((y) => y.kind))) }; }
@@ -14764,7 +14764,7 @@ function aplicarMando(dt: number) {
     }
   }
 }
-// ---------------- v0.99.524: plaza de armas (plazaArmas.ts) ----------------
+// ---------------- v0.99.525: plaza de armas (plazaArmas.ts) ----------------
 let plazaM: { f: string; l: PLZ.P[] } = { f: '', l: [] };
 function sitiosPlaza() { const l = PLZ.plazas(estado.eco.edificios), era = E.eraDe(estado.eco), f = era + l.map((b) => `${b.x},${b.y},${b.rot ?? 0},${b.nivel}`).join('|'); if (f !== plazaM.f) plazaM = { f, l: PLZ.todosLosSitios(l, era) }; return plazaM.l; }
 /** la vuelta de la ronda (se rehace al cambiar las calles) y las puertas que se guardan: el castillo, las de la muralla y los edificios con más que robar */
@@ -16437,7 +16437,7 @@ function destinosViaje(): (VJ.Lugar & { r: number; ed?: 1 })[] {
   const ll = lugarLlama(); if (ll) l.push({ clave: 'llama', nombre: 'El Claro de las Llamas', x: ll.x, y: ll.y, r: 10 });
   for (const id of HIS.IDS) { const im = HIS.HISTORIAS[id].imperio; if (k.ofrecidas.includes(id) || !conocidoImpH(im) || l.some((q) => q.clave === 'h:' + im)) continue; const q = lugarHistoria(im, 'capital'); if (!enCasa(q)) l.push({ clave: 'h:' + im, nombre: nombreImpH(im), x: q.x, y: q.y, r: 30 }); }
   for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0) l.push({ clave: 'c:' + b.id, nombre: 'Tu colonia', x: b.x + 1, y: b.y + 1, r: 4, ed: 1 });
-  for (const v of todasVecinas()) if (VJ.conocido(estado.viajes, 'j:' + v.uid)) l.push({ clave: 'j:' + v.uid, nombre: `${v.nombre}, de ${v.jugador}`, x: v.x, y: v.y, r: v.radio, min: VJ.LEJOS_REY }); // v0.99.524: las ciudades de otros reyes en las que ya has estado
+  for (const v of todasVecinas()) if (VJ.conocido(estado.viajes, 'j:' + v.uid)) l.push({ clave: 'j:' + v.uid, nombre: `${v.nombre}, de ${v.jugador}`, x: v.x, y: v.y, r: v.radio, min: VJ.LEJOS_REY }); // v0.99.525: las ciudades de otros reyes en las que ya has estado
   for (const s of estado.viajes.sitios) if (!l.some((q) => q.clave === s.clave)) l.push(s.clave.startsWith('j:') ? { ...s, r: 24, min: VJ.LEJOS_REY } : { ...s, r: 6 });
   return l;
 }
@@ -16496,14 +16496,14 @@ function tickViajes(dt: number) {
   for (const [id, z] of [['hielo', 'norte'], ['topo', 'cuevas'], ['mar', 'poniente']] as const) if (estado.sagas.prog[id]) v.zonas[z] = 1; // quien ya tiene la aventura, ya ha estado allí
   for (const id of HIS.IDS) { const im = HIS.HISTORIAS[id].imperio, q = conocidoImpH(im) ? lugarHistoria(im, 'capital') : null; if (q && Math.hypot(q.x - r.x, q.y - r.y) < 30 + VJ.CERCA) VJ.anotar(v, { clave: 'h:' + im, nombre: nombreImpH(im), x: q.x, y: q.y }); }
   if (estado.mil.navegando) return; const isla = r.x < 0 ? M.islas().find((q) => PL.esPuertoLibre(q) && Math.hypot(q.x - r.x, q.y - r.y) < Math.max(q.rx, q.ry) + 10) : null; if (isla) VJ.anotar(v, { clave: 'p:' + Math.round(isla.x), nombre: PL.nombrePuerto(isla), x: r.x, y: r.y });
-  for (const q of todasVecinas()) if (Math.hypot(q.x - r.x, q.y - r.y) < q.radio + 40) { // v0.99.524: has llegado a la ciudad de otro rey
+  for (const q of todasVecinas()) if (Math.hypot(q.x - r.x, q.y - r.y) < q.radio + 40) { // v0.99.525: has llegado a la ciudad de otro rey
     if (!VJ.conocido(v, 'j:' + q.uid)) { avisar(`Has llegado a ${q.nombre}, la ciudad de ${q.jugador}. Desde ahora un guía te puede traer: botón «Viajar con guía» en Reinos.`, 'bien'); firmaReinos = ''; }
     VJ.anotar(v, { clave: 'j:' + q.uid, nombre: `${q.nombre}, de ${q.jugador}`, x: q.x, y: q.y });
   }
   if (r.x > M.ANCHO_VIEJO - 110) for (const q of RN.ciudadesEn(r.x - 110, r.y - 110, r.x + 110, r.y + 110)) if (q.rango !== 'puesto' && !v.sitios.some((s) => s.clave !== 'r:' + q.clave && Math.hypot(s.x - q.x, s.y - q.y) < 60)) VJ.anotar(v, { clave: 'r:' + q.clave, nombre: q.nombre, x: q.x, y: q.y }); // y a las de las Tierras Reinadas
   for (const l of destinosViaje()) if (l.clave !== 'casa' && !l.ed && Math.hypot(l.x - r.x, l.y - r.y) < l.r + VJ.CERCA) VJ.anotar(v, { clave: l.clave, nombre: l.nombre, x: l.x, y: l.y });
 }
-// ---------------- v0.99.524: camino real entre dos ciudades (caminoReal.ts) ----------------
+// ---------------- v0.99.525: camino real entre dos ciudades (caminoReal.ts) ----------------
 const esAliado = (uid: string) => relacionCon(uid) === 'alianza' || mismaAlianza(uid) || noAgresionCon(uid) || (!N.mundoCompartido() && relacionCon(uid) !== 'guerra'); // con amigos basta con no estar en guerra
 function caminoHecho(clave: string) { return clave ? estado.enlaces.find((e) => e.clave === clave && CRE.hecho(e)) : undefined; }
 /** por dónde va una caravana del Mundial: si es mía (o viene a mí) y hay camino, por él */
@@ -16581,7 +16581,7 @@ function recibirCamino(o: Jugador, q: unknown) {
   for (const [x, y] of CRE.casillas(e)) if (!hayCamino(x, y) && !hayPuente(x, y) && !solido(x, y) && (conObra(x, y) || M.VELOCIDAD[M.tipoEn(x, y)] > 0)) ponerReal(x, y);
   estado.enlaces = [...estado.enlaces.filter((v) => v.clave !== clave), e]; if (trazaR?.clave === clave) trazaR = null; firmaVial = ''; repintarReal(); avisar(`${o.nombre} ha hecho un camino hasta tu ciudad: vuestras caravanas ya van por él.`, 'bien'); A.sonar('objetivo'); guardar();
 }
-// ---------------- v0.99.524: puerto con la ciudad tierra adentro ----------------
+// ---------------- v0.99.525: puerto con la ciudad tierra adentro ----------------
 let orillaM: { f: string; q: ReturnType<typeof MAR.orillaColonia> } = { f: '', q: null };
 function orillaCerca() { const c = estado.ciudad; if (!c) return null; const f = `${c.x},${c.y},${c.radio}`; if (orillaM.f !== f) orillaM = { f, q: MAR.orillaColonia(c.x, c.y, M.tipoEn, c.radio + 26) }; return orillaM.q; }
 const textoOrilla = () => { const c = estado.ciudad, q = orillaCerca(); return c && q ? ` La más cercana está a ${q.d} casillas al ${MAR.rumbo(q.x - c.x, q.y - c.y)}.` : ''; };
@@ -21602,7 +21602,7 @@ IC.vigilar(); aquietarDom(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticono
   medirDibujo: (n = 60) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); ctx.getImageData(0, 0, 1, 1); } return (performance.now() - t0) / n; }, // v0.99.339: ms por fotograma de dibujo
   terr: { est: () => estado.terr, ganar: ganarTerritorio, oro: oroTerritoriosMin, panel: panelTerritorios, guarniciones: guarnicionesTerr }, // v0.99.333
   arcana: { liberar: liberarArcana, est: paEst, accion: accionArcana, guaridas: guaridasArcanas, cita: () => citaComp }, // v0.99.332 (pruebas)
-  recados: () => recados, transitable, // v0.99.524 (pruebas)
+  recados: () => recados, transitable, // v0.99.525 (pruebas)
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
   recetario: () => RR.RECETAS_REINO, // pruebas
   fama: { est: () => estado.renombre, sumar: famaComarca, bajas: bajasComarca, abrir: abrirFama }, // v0.99.355 (pruebas)
@@ -22039,7 +22039,7 @@ function vidaSocial(dt: number) {
         for (const m of ESP.tick(e, en, paso)) { eco.poblacion = Math.max(1, eco.poblacion - 1); avisar(m, 'mal'); firmaCiu = ''; }
         const ta = ESP.trabajoAnimal(en);
         if (ta.n) eco.rec.comida = Math.max(0, eco.rec.comida - (ta.comidaPorMin * paso) / 60);
-        estado.emerg.crimen = Math.max(0, estado.emerg.crimen - ((ESP.bajaCrimen(en) + (estado.mil.orden === 'defender' ? RONC.bajaCrimen(deRonda) : 0)) * paso) / 60); // v0.99.524: y las rondas de la tropa
+        estado.emerg.crimen = Math.max(0, estado.emerg.crimen - ((ESP.bajaCrimen(en) + (estado.mil.orden === 'defender' ? RONC.bajaCrimen(deRonda) : 0)) * paso) / 60); // v0.99.525: y las rondas de la tropa
       }
       const fe = ESP.efectos(e, anima), ta = ESP.trabajoAnimal(en), bo = FAM.bonoOficios(estado.emerg.fam);
       eco.prodMult = (eco.prodMult ?? 1) * fe.prod * ta.prod * (1 + bo.prod); eco.oroMult = (eco.oroMult ?? 0) + fe.oro + bo.oro;

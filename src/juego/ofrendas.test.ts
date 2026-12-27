@@ -28,7 +28,7 @@ describe('v0.92 ofrendas del castillo', () => {
     OF.entregar(2, eq);
     expect(OF.OFRENDAS[2].minerales.every(([m]) => MI.tiene(eq, m) === 1)).toBe(true);
   });
-  it('v0.99.524: los primeros castillos piden pocos tipos y solo se compran algunos, los que no hay cerca', () => {
+  it('v0.99.525: los primeros castillos piden pocos tipos y solo se compran algunos, los que no hay cerca', () => {
     for (const n of [2, 3, 4]) expect(OF.OFRENDAS[n].minerales.length).toBeLessThanOrEqual(5);
     expect(OF.OFRENDAS[15].minerales.length).toBeGreaterThan(7);
     const eq = MI.nuevoEquipo(), nada = new Set<string>(), c = (n: number, cerca = nada) => OF.compra(OF.falta(n, eq), OF.vendibles(n, cerca)), a = c(3), b = c(6); expect(a.oro).toBeGreaterThan(100); expect(a.oro).toBeLessThan(2500); expect(b.oro).toBeGreaterThan(a.oro);

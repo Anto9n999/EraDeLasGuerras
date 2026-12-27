@@ -1,4 +1,4 @@
--- v0.99.524: con un camino real entre las dos ciudades, la caravana tarda la mitad (carga.camino = 1). Lo demás, igual que antes.
+-- v0.99.525: con un camino real entre las dos ciudades, la caravana tarda la mitad (carga.camino = 1). Lo demás, igual que antes.
 -- envía una caravana a la ciudad de otro rey: tarda 1,2 s por casilla (mín. 1 min). Carga máx. 3000 en total.
 create or replace function public.era_enviar_caravana(destino uuid, carga jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -18,7 +18,7 @@ begin
   if tot <= 0 then raise exception 'ERA_CARGA_VACIA'; end if;
   if tot > 3000 then raise exception 'ERA_CARGA_GRANDE'; end if;
   dist := sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2);
-  if (carga ->> 'camino') = '1' then dist := dist * 0.5; end if; -- v0.99.524: hay camino real entre las dos ciudades
+  if (carga ->> 'camino') = '1' then dist := dist * 0.5; end if; -- v0.99.525: hay camino real entre las dos ciudades
   lleg := now() + make_interval(secs => greatest(60, dist * 1.2));
   insert into public.era_caravanas (de, para, de_nombre, para_nombre, x0, y0, x1, y1, llegada, carga)
   values (yo, destino, a.jugador, b.jugador, a.x, a.y + 2, b.x, b.y + 2, lleg, c) returning id into nid;
