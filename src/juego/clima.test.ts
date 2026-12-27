@@ -61,3 +61,13 @@ describe('clima por bioma (v0.99.183)', () => {
     expect(CL2.factorComida('arena', true)).toBe(CL2.factorComida('despejado'));
   });
 });
+describe('v0.99.521: en línea también se empieza en primavera', () => {
+  it('a cualquier hora que se funde, toca primavera entera, y luego verano, otoño e invierno', () => {
+    for (let k = 0; k < 200; k++) {
+      const t = 1.79e12 + k * 7.3 * 60000; CL.ponerDesfaseEstacion(CL.desfasePrimavera(t));
+      expect([0, 1, 2, 3, 4].map((i) => CL.estacionDe(t + i * CL.ESTACION_MS))).toEqual(['primavera', 'verano', 'otono', 'invierno', 'primavera']);
+      expect(CL.estacionDe(t + CL.ESTACION_MS - 1)).toBe('primavera'); expect(CL.quedaEstacion(t)).toBe(CL.ESTACION_MS);
+    }
+    CL.ponerDesfaseEstacion(0);
+  });
+});

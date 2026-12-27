@@ -1,7 +1,7 @@
 // v1.9: eventos de temporada. Salen del reloj real (como el clima): todos los jugadores ven el mismo evento a la vez.
 // Cada media hora hay un 65 % de que ocurra uno (de la estación actual) durante sus primeros 10 minutos.
 import { azar } from '../mundo/mundo';
-import { estacionDe, type Estacion } from './clima';
+import { estacionDe, verDesfaseEstacion, type Estacion } from './clima';
 
 export interface EventoEst {
   id: string; estacion: Estacion; nombre: string; icono: string; texto: string;
@@ -24,7 +24,7 @@ export const malo = (e: EventoEst) => (e.comida ?? 1) < 1 || (e.felicidad ?? 0) 
 export const BLOQUE_MS = 30 * 60 * 1000, DURACION_MS = 10 * 60 * 1000;
 /** Evento activo en el instante t (o null) y cuándo acaba. */
 export function eventoEn(t: number): { ev: EventoEst; hasta: number } | null {
-  const b = Math.floor(t / BLOQUE_MS), ini = b * BLOQUE_MS;
+  const d = verDesfaseEstacion(), b = Math.floor((t + d) / BLOQUE_MS), ini = b * BLOQUE_MS - d; // va con las estaciones del reino
   if (t - ini >= DURACION_MS) return null;
   const est = estacionDe(ini);
   if (azar(b, 3, 777) >= 0.65) return null;

@@ -646,7 +646,7 @@ function cargar(d: Datos | null) {
     if (d.eco && E.adoptarHogares(estado.eco) && d.ciudad) setTimeout(() => { const e = estado.eco, llenas = !!estado.ciudad && Math.floor(e.poblacion) > E.vivienda(e, estado.ciudad) - HOG.perdon(e); avisar(`Desde ahora en cada casa caben 2 adultos y 2 niños por planta.${llenas ? ' Tus casas llenas tienen dos horas de juego para adaptarse: construye más o súbelas de nivel.' : ' A tus vecinos les sobra sitio.'}`); }, 6000);
     if (d.eco && (d.mapaV ?? 1) < 2) migrarClaves(d); // v0.99.13: el mundo es el doble de ancho
     if ((d.mapaV ?? 1) === 2) d.nieblaVieja = 2048; // v0.99.16: la niebla cuenta también el Mar del Poniente
-    RLJ.ponerDesfase(MODO_JUEGO.modo === 'solo' ? d.desfase ?? 0 : 0);
+    RLJ.ponerDesfase(MODO_JUEGO.modo === 'solo' ? d.desfase ?? 0 : 0); CL.ponerDesfaseEstacion(MODO_JUEGO.modo === 'solo' ? 0 : (d as { desfaseEst?: number }).desfaseEst ?? 0);
     if (d.cam) { cam.x = d.cam.x; cam.y = d.cam.y; zoomObjetivo = cam.s = Math.min(d.cam.s, sMax()); }
     if (d.modo) estado.modo = d.modo;
     if (d.mil) estado.mil = { ...C.nuevoCombate(), ...d.mil, proyectiles: [], captura: null };
@@ -758,7 +758,7 @@ function cargar(d: Datos | null) {
 }
 function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
-  return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey' || ATQ.seGuarda(u)).map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, favores: estado.favores, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), picadas: M.picadasLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 4, desfase: RLJ.verDesfase() || undefined, desfaseEst: CL.verDesfaseEstacion() || undefined, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: RLJ.ahora(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey' || ATQ.seGuarda(u)).map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, favores: estado.favores, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), picadas: M.picadasLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     avisos: colaAv.historia, sagas: estado.sagas, viajes: estado.viajes, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado, ataque: ataqueActual(), cofres: cofresMapa, dentro: dentroActual() }; // v0.99.355: los territorios no se guardaban
 }
@@ -1094,7 +1094,7 @@ function actualizarClima() {
   if (c && !enInicio && E.sinLena(estado.eco) && t - avisoLenaT > 90000) { avisoLenaT = t; avisar('🥶 ¡Sin madera! Las casas pasan frío y el ánimo cae. Pon más aserraderos o talar leña.', 'mal'); }
   const efe = EV.efectosDe(evActual?.ev ?? null);
   E.ponerEstacion(estAhora() === 'invierno' ? efe.lena * CR.efectos(estado.crisis).lena : 0, efe.oro, efe.felicidad); // v0.99.33: invierno largo
-  { const est = estAhora(); COS.ponerTemporada(est, (CL.ESTACION_MS - (t % CL.ESTACION_MS)) / 60000); }
+  { const est = estAhora(); COS.ponerTemporada(est, CL.quedaEstacion(t) / 60000); }
   E.ponerClima((c ? (() => { const tc = tiempoAqui(c.x, c.y, t); return CL.factorComida(tc, protegidaDe(tc)) * (migraPisa ? MGR.PISOTEO : 1); })() : 1) * FL.bonoComida(estado.efectos, t) * efe.comida);
   const ie = CL.indiceEstacion(t);
   if (estacionVista >= 0 && ie !== estacionVista) {
@@ -7618,7 +7618,7 @@ function elegirSitio(on?: boolean) {
     zoomObjetivo = 20;
     if (!inicioVisto) { inicioVisto = true; sitioLibre(240, true, true); } // la primera vez se empieza mirando un sitio con piedra
     sitio = { tx: Math.floor(cam.x), ty: Math.floor(cam.y), fijo: false };
-    if (!TACTIL) avisar('Haz clic dentro del marco verde para poner tu castillo (R lo gira). Si tocas en lo rojo, se pone en el hueco bueno más cercano.');
+    if (!TACTIL) avisar('Haz clic donde quieras tu castillo (R lo gira). Si justo ahí no cabe, se pone al lado. En lo rojo no se puede.');
   } else sitio = null;
   actualizarBotones();
 }
@@ -7645,24 +7645,45 @@ function piedraCerca(tx: number, ty: number) {
   }
   return (piedraK.si = false);
 }
+/** v0.99.521: qué tiene el primer territorio de ese sitio: piedra, árboles y cuánto llano para construir */
+const valorK = new Map<string, ZC.Valoracion>();
+function valorSitio(tx: number, ty: number): ZC.Valoracion {
+  const k = tx + ',' + ty, ya = valorK.get(k); if (ya) return ya;
+  const R = E.CASTILLO[0].radio; let n = 0, b = 0, l = 0; // árboles de verdad, no el tipo de suelo
+  for (let j = -R; j <= R; j += 2) for (let i = -R; i <= R; i += 2) { if (i * i + j * j > R * R) continue; const t = M.tipoEn(tx + i, ty + j); n++; if (silvestreEn(tx + i, ty + j)) b++; if (FUNDABLE.has(t)) l++; }
+  if (valorK.size > 400) valorK.clear(); const v = ZC.valorar(piedraCerca(tx, ty), b / n, l / n); valorK.set(k, v); return v;
+}
+function valorHtml(tx: number, ty: number) {
+  const v = valorSitio(tx, ty), q = (si: boolean, a: string, b: string) => `<span class="${si ? 'bien' : 'mal'}">${si ? a : b}</span>`;
+  return `<b class="${v.nota >= 2 ? 'bien' : 'mal'}">${['Sitio malo', 'Sitio difícil', 'Buen sitio', 'Sitio excelente'][v.nota]}</b><span class="cc-valor">${q(v.piedra, 'Piedra cerca', 'Sin piedra')} · ${q(v.bosque, 'Muchos árboles', 'Pocos árboles')} · ${q(v.llano >= 0.75, 'Mucho llano', 'Poco llano')}</span>`;
+}
 /** Busca el sitio válido más cercano a la cámara (en espiral) y lo deja fijado para confirmar: antes, uno con piedra que no quede lejos. */
 function buscarSitioLibre() { if (!sitioLibre(240, true)) sitioLibre(1400, false); }
+/** los que ya ha enseñado «Buscar un sitio», para no volver a ellos */
+const sitiosVistos: { tx: number; ty: number }[] = [];
 function sitioLibre(rMax: number, conPiedra: boolean, soloMirar = false): boolean {
   if (estado.ciudad) return true;
-  const cx = Math.floor(cam.x), cy = Math.floor(cam.y), vec = todasVecinas();
-  for (let r = 0; r <= rMax; r += 12) {
+  // v0.99.521: de los primeros sitios buenos se queda con el mejor (no con el primero), y si se vuelve a pulsar busca otro distinto
+  const cx = Math.floor(cam.x), cy = Math.floor(cam.y), vec = todasVecinas(), t0 = performance.now(); let mejor: { tx: number; ty: number; r: number; v: number } | null = null, vistos = 0;
+  buscar: for (let r = 0; r <= rMax; r += 12) {
     const n = Math.max(1, Math.round((2 * Math.PI * r) / 12));
     for (let a = 0; a < n; a++) {
       const tx = Math.floor(cx + Math.cos((a / n) * Math.PI * 2) * r), ty = Math.floor(cy + Math.sin((a / n) * Math.PI * 2) * r);
       if (tx < 40 || ty < 40 || tx > M.ANCHO - 40 || ty > M.ALTO - 40) continue; // (solo el mundo viejo)
+      if (!soloMirar && sitiosVistos.some((q) => Math.hypot(q.tx - tx, q.ty - ty) < 48)) continue;
       if (V.ciudadDemasiadoCerca(tx + 0.5, ty - 0.5, vec, miUid())) continue;
       if (motivoSitio(tx, ty) || (conPiedra && !piedraCerca(tx, ty))) continue;
-      if (soloMirar) { cam.x = tx + 0.5; cam.y = ty; return true; }
-      sitio = { tx, ty, fijo: true }; cam.x = tx + 0.5; cam.y = ty; zoomObjetivo = Math.max(zoomObjetivo, 18); A.sonar('clic');
-      avisar(r > 40 ? `Sitio libre a unas ${Math.round(r)} casillas de donde mirabas. Puedes moverlo tocando otro punto.` : 'Sitio válido aquí mismo.');
-      pintarColocarCastillo();
-      return true;
+      const q = valorSitio(tx, ty), v = q.nota + q.llano - r / 200;
+      if (!mejor || v > mejor.v) mejor = { tx, ty, r, v };
+      if (++vistos >= 400 || (mejor.v > 3.6 && r >= 24) || performance.now() - t0 > 250) break buscar;
     }
+    if (mejor && r > mejor.r + 72) break;
+  }
+  if (mejor) {
+    const { tx, ty, r } = mejor; cam.x = tx + 0.5; cam.y = ty; if (soloMirar) return true;
+    sitio = { tx, ty, fijo: true }; sitiosVistos.push({ tx, ty }); if (sitiosVistos.length > 30) sitiosVistos.shift(); zoomObjetivo = Math.max(zoomObjetivo, 18); A.sonar('clic');
+    avisar(r > 40 ? `Sitio libre a unas ${Math.round(r)} casillas de donde mirabas. Pulsa otra vez para ver otro.` : 'Sitio válido aquí mismo.');
+    pintarColocarCastillo(); return true;
   }
   if (!conPiedra) avisar('No encuentro un sitio libre cerca: prueba a mover la cámara a otro continente.', 'mal');
   return false;
@@ -7708,7 +7729,7 @@ function ocupadasCerca(x: number, y: number, R: number): ZC.Ocupada[] {
 interface CuadroS { f: string; x0: number; y0: number; w: number; h: number; paso: number }
 let zonasS: (CuadroS & { c: HTMLCanvasElement; b: [number, number, number, number][] }) | null = null;
 /** el cuadro que se está mirando: el suelo se lee poco a poco, unas filas por fotograma, para que elegir sitio no dé tirones */
-let mideS: (CuadroS & { q: Uint8Array; m: number; fila: number; falta: boolean }) | null = null;
+let mideS: (CuadroS & { q: Uint8Array; m: number; /** puntos de más por cada lado, para saber si hay un sitio bueno justo fuera */ e: number; fila: number; falta: boolean }) | null = null;
 let tMideS = 0;
 function medirZonas() {
   const z = mideS; if (!z) return;
@@ -7723,10 +7744,11 @@ function medirZonas() {
     z.fila++;
   }
   if (z.fila < H) return;
-  const { x0, y0, w, h, paso, q, m } = z, R = Math.max(w, h) * paso, v = ZC.zonas(x0, y0, w, h, paso, (x, y) => q[(Math.floor((y - y0) / paso) + m) * W + Math.floor((x - x0) / paso) + m] === 1, ocupadasCerca(x0 + (w * paso) / 2, y0 + (h * paso) / 2, R), rotCastillo);
-  const l = lienzo(w, h) as unknown as { c: HTMLCanvasElement }, g = l.c.getContext('2d')!, d = g.createImageData(w, h);
-  for (let k = 0; k < v.length; k++) { const raya = ((k % w) + Math.floor(k / w)) % 4 < 2; d.data.set(v[k] ? [232, 36, 30, raya ? 158 : 112] : [120, 235, 90, 46], k * 4); }
-  g.putImageData(d, 0, 0); zonasS = { f: z.f, x0, y0, w, h, paso, c: l.c, b: ZC.borde(v, w, h) }; mideS = null; tCapa3 = tVia3 = 0;
+  const { x0, y0, w, h, paso, q, m, e } = z, R = Math.max(w, h) * paso, v0 = ZC.zonas(x0, y0, w, h, paso, (x, y) => q[(Math.floor((y - y0) / paso) + m) * W + Math.floor((x - x0) / paso) + m] === 1, ocupadasCerca(x0 + (w * paso) / 2, y0 + (h * paso) / 2, R), rotCastillo);
+  const v = ZC.recorte(ZC.ablandar(v0, w, h, (ZC.ALCANCE - 1) / paso), w, h, e), w2 = w - e * 2, h2 = h - e * 2;
+  const l = lienzo(w2, h2) as unknown as { c: HTMLCanvasElement }, g = l.c.getContext('2d')!, d = g.createImageData(w2, h2);
+  for (let k = 0; k < v.length; k++) if (v[k]) d.data.set([190, 40, 30, ((k % w2) + Math.floor(k / w2)) % 4 < 2 ? 128 : 92], k * 4); // lo bueno, sin teñir: se ve el terreno tal cual es
+  g.putImageData(d, 0, 0); zonasS = { f: z.f, x0: x0 + e * paso, y0: y0 + e * paso, w: w2, h: h2, paso, c: l.c, b: ZC.borde(v, w2, h2) }; mideS = null; tCapa3 = tVia3 = 0;
   if (z.falta) setTimeout(() => { if (zonasS?.f === z.f) { zonasS.f = ''; tCapa3 = tVia3 = 0; } }, 900); // había trozos del mapa sin calcular: se vuelve a mirar
 }
 /** al elegir reino, en el suelo del mapa: dónde se puede (verde, con su marco) y dónde no (velado en rojo, a rayas) */
@@ -7736,7 +7758,7 @@ function dibujarZonasSitio() {
   const capa = enCapa && !lejos3, an = capa ? LADO_CAPA : cam.W / cam.s, al = capa ? LADO_CAPA : cam.H / cam.s, mx = capa ? capaXY[0] : cam.x, my = capa ? capaXY[1] : cam.y;
   const paso = Math.max(1, Math.ceil(Math.max(an, al) / 224)), x0 = Math.floor((mx - an / 2) / paso) * paso, y0 = Math.floor((my - al / 2) / paso) * paso, w = Math.ceil(an / paso) + 1, h = Math.ceil(al / paso) + 1;
   const f = [x0, y0, paso, w, h, rotCastillo, todasVecinas().length].join();
-  if (zonasS?.f !== f && mideS?.f !== f) { const m = paso > 1 ? 0 : ZC.MARGEN; mideS = { f, x0, y0, w, h, paso, m, q: new Uint8Array((w + m * 2) * (h + m * 2)), fila: 0, falta: false }; }
+  if (zonasS?.f !== f && mideS?.f !== f) { const m = paso > 1 ? 0 : ZC.MARGEN, e = Math.ceil(ZC.ALCANCE / paso) + 1; mideS = { f, x0: x0 - e * paso, y0: y0 - e * paso, w: w + e * 2, h: h + e * 2, e, paso, m, q: new Uint8Array((w + e * 2 + m * 2) * (h + e * 2 + m * 2)), fila: 0, falta: false }; }
   const z = zonasS; if (!z || z.paso * 2 < paso) return;
   const [px, py] = aPantalla(cam, z.x0, z.y0), q = z.paso * cam.s;
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(z.c, px, py, z.w * q, z.h * q);
@@ -7767,7 +7789,7 @@ function pintarColocarCastillo() {
   document.body.classList.toggle('colocando-castillo', on);
   if (!on || !sitio) return;
   const no = motivoSitio(sitio.tx, sitio.ty);
-  $('cc-texto').innerHTML = !sitio.fijo && TACTIL ? 'Toca dentro del marco verde para poner el castillo' : !sitio.fijo && !no ? '<b class="bien">✔ Aquí se puede.</b> Haz clic para elegirlo.' : no ? `<b class="mal">✖ ${no}</b>` : piedraCerca(sitio.tx, sitio.ty) ? '<b class="bien">✔ Sitio válido, con piedra cerca</b>. Pulsa ✔ para confirmar.' : '<b class="bien">✔ Sitio válido</b>, pero <b class="mal">sin piedra cerca</b>: la cantera casi no dará. Mejor junto a colinas.';
+  $('cc-texto').innerHTML = !sitio.fijo && TACTIL ? 'Toca donde quieras poner el castillo' : no ? `<b class="mal">${no}</b>` : `${valorHtml(sitio.tx, sitio.ty)}<span class="cc-valor">${sitio.fijo ? 'Pulsa el botón verde para confirmar.' : 'Haz clic para elegirlo.'}</span>`;
   $<HTMLButtonElement>('cc-ok').disabled = !sitio.fijo || !!no;
 }
 /** El bioma principal (el terreno de tierra firme más abundante) alrededor del sitio. */
@@ -7808,8 +7830,8 @@ function cerrarFundar() {
   (document.activeElement as HTMLElement | null)?.blur();
 }
 let fundando = false;
-/** en «Un jugador», toda partida nueva empieza en la primera mañana de primavera (en línea el reloj es el mismo para todos) */
-function porLaManana() { if (MODO_JUEGO.modo !== 'solo') return; const t = RLJ.ahora(); RLJ.ponerDesfase(RLJ.verDesfase() + CL.primeraManana(t) - t); }
+/** toda partida nueva empieza en primavera. En «Un jugador», además, por la mañana; en línea el reloj es el mismo para todos, pero las estaciones son de cada reino */
+function porLaManana() { const t = RLJ.ahora(); if (MODO_JUEGO.modo !== 'solo') return CL.ponerDesfaseEstacion(CL.desfasePrimavera(t)); RLJ.ponerDesfase(RLJ.verDesfase() + CL.primeraManana(t) - t); }
 async function confirmarFundar(): Promise<boolean> {
   if (fundando) return false;
   if (motivoNoFundable()) { cerrarFundar(); return false; }
@@ -7848,7 +7870,7 @@ async function confirmarFundar(): Promise<boolean> {
   actualizarBotones();
   A.sonar('victoria');
   eligiendoSitio = false;
-  porLaManana();
+  porLaManana(); estacionVista = -1;
   estado.dip.fundada = RLJ.ahora();
   anotarCronica('fundacion', nombre);
   avisar(`¡Larga vida al Rey de ${nombre}!${TACTIL ? '' : ' Pulsa B para construir.'}`);

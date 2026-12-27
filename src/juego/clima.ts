@@ -10,13 +10,22 @@ export type Estacion = 'primavera' | 'verano' | 'otono' | 'invierno';
 export const ESTACIONES: Estacion[] = ['primavera', 'verano', 'otono', 'invierno'];
 export const NOMBRE_ESTACION: Record<Estacion, string> = { primavera: 'Primavera', verano: 'Verano', otono: 'Otoño', invierno: 'Invierno' };
 
-export const estacionDe = (t: number): Estacion => ESTACIONES[Math.floor(t / ESTACION_MS) % 4];
+/** v0.99.521: con amigos y en el Mundial el reloj (el día y la noche) es el mismo para todos, pero cada reino lleva SUS estaciones,
+ *  contadas desde que se fundó: así nadie empieza en invierno. En Un jugador es 0: allí se mueve el reloj entero (primeraManana). */
+let desfaseEst = 0;
+export const ponerDesfaseEstacion = (ms: number) => { desfaseEst = Number.isFinite(ms) ? ms : 0; };
+export const verDesfaseEstacion = () => desfaseEst;
+/** lo que hay que correr las estaciones para que la primavera empiece justo en `t` */
+export const desfasePrimavera = (t: number) => -(t % (ESTACION_MS * 4));
+export const estacionDe = (t: number): Estacion => ESTACIONES[Math.floor((t + desfaseEst) / ESTACION_MS) % 4];
+/** milisegundos que le quedan a la estación */
+export const quedaEstacion = (t: number) => ESTACION_MS - ((t + desfaseEst) % ESTACION_MS);
 /** El primer amanecer de primavera desde `t` (las 8:00 del primer día): ahí empieza toda partida nueva. Si ya se está en esa mañana, `t`. */
 export function primeraManana(t: number): number {
   const anio = ESTACION_MS * 4, ini = Math.floor(t / anio) * anio, a = ini + DIA_MS * (8 / 24), b = ini + DIA_MS * 0.5;
   return t < a ? a : t <= b ? t : a + anio;
 }
-export const indiceEstacion = (t: number) => Math.floor(t / ESTACION_MS);
+export const indiceEstacion = (t: number) => Math.floor((t + desfaseEst) / ESTACION_MS);
 /** Hora del día 0-24. */
 export const horaDe = (t: number) => ((t % DIA_MS) / DIA_MS) * 24;
 /** Luz 0 (noche cerrada) a 1 (mediodía): amanece a las 6 y anochece a las 20. */
