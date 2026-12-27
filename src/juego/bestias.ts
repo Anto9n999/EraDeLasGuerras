@@ -1,5 +1,6 @@
 // Bestiario y domesticación: especies, nidos por bioma, el establo del jugador (criadero), la incubadora y las crías.
 // Funciones puras (sin DOM). El combate contra las bestias salvajes y la captura viven en combate.ts.
+import { COME } from './racion';
 import { azar, T, ampliarTerreno, ALTO } from '../mundo/mundo';
 import type { Economia } from './economia';
 import { activo, eraDe, efectosClases } from './economia';
@@ -311,7 +312,7 @@ export const INCUBAR = 90; // s
 export const CRECER = 180; // s que tarda una cría en hacerse adulta
 export const CRIAR = 360; // s entre huevo y huevo de una pareja del criadero
 export const MAX_HUEVOS = 6;
-export const COMEN = 0.4; // comida/min por bestia del establo
+export const COMEN = COME.fiera; // comida/min por bestia del establo
 
 export const nuevoEstablo = (): Establo => ({ lista: [], huevos: [], incubando: [], sigId: 1, cria: 0, montura: null, diez: 1 });
 

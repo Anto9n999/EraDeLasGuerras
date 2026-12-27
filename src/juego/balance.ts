@@ -1,6 +1,9 @@
 // v0.98 «Balance»: la ciudad dice lo que le falta y por qué. Cada cosa que construyes arregla un problema y a menudo
 // crea otro (más casas → más bocas y más manos; más talleres → más humo…). Este módulo lo diagnostica (lógica pura)
 // y main.ts lo enseña en el panel «Tu ciudad pide» y en la vista previa al colocar.
+import { COME } from './racion';
+import { cosecha, enEstacion, temporada, textoTemporada } from './cosechas';
+import { ESTACION_MS } from './clima';
 import { teFaltan } from './faltaGente';
 import { coma } from './numeros';
 import * as E from './economia';
@@ -30,6 +33,13 @@ const ALEGRES: TipoEd[] = ['plaza', 'taberna', 'templo', 'parque', 'fuente', 'ba
 export const COMIDA_AVISO_MIN = 45;
 /** v0.99.500: por debajo de esta parte de su rendimiento, la cantera está mal puesta */
 export const CANTERA_FLOJA = 0.35;
+/** Comida que se va a gastar en todo el invierno, quitando lo que sí da en invierno. */
+export const gastoInvierno = (e: Economia, c: Ciudad) => Math.max(0, -enEstacion('invierno', () => E.tasas(e, c)).comida) * (ESTACION_MS / 60000);
+/** En otoño: lo que faltará si todo sigue como ahora (con lo guardado y lo que quede de cosecha, hasta donde cabe). Fuera del otoño, 0. */
+export function faltaInvierno(e: Economia, c: Ciudad): number {
+  const q = temporada(); if (q?.est !== 'otono') return 0;
+  return Math.max(0, gastoInvierno(e, c) - Math.min(E.capacidad(e, c), e.rec.comida + E.tasas(e, c).comida * q.quedan));
+}
 /** Diagnóstico de la ciudad, de lo más urgente a lo que va bien. */
 export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   const out: Diagnostico[] = [], t = E.tasas(e, c), cap = E.capacidad(e, c), viv = E.vivienda(e, c), pob = e.poblacion;
@@ -40,8 +50,12 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
     if (min <= COMIDA_AVISO_MIN) {
       out.push({ id: 'comida', icono: '🍞', nivel: min < 3 ? 'mal' : 'aviso', barra: Math.max(0, Math.min(1, min / 15)),
         texto: `Comida ${tc.toFixed(0)}/min${r < 1 ? ': ¡se acabó!' : ` · se acaba en ${min < 1 ? 'menos de 1' : Math.floor(min)} min`}`,
-        consejo: r < 1 ? 'La gente pasa hambre y se marcha. Construye una granja ya o pon más trabajadores en las que tienes.' : 'Gastas más comida de la que produces. Una granja más, o un pesquero junto al agua.',
-        sugiere: productoresDe('comida') });
+        consejo: temporada()?.est === 'invierno' ? `En invierno el campo no da nada. ${r < 1 ? 'La gente pasa hambre y se marcha: compra' : 'Compra'} comida en la despensa o el mercado, caza, pesca o busca marisco; el ganado sí da.` : r < 1 ? 'La gente pasa hambre y se marcha. Construye una granja ya o pon más trabajadores en las que tienes.' : 'Gastas más comida de la que produces. Una granja más, o un pesquero junto al agua.',
+        sugiere: productoresDe('comida').filter((q) => cosecha(q)) });
+    } else if (faltaInvierno(e, c) > 0) {
+      const f = faltaInvierno(e, c), gasta = gastoInvierno(e, c);
+      out.push({ id: 'comida', icono: '🍞', nivel: 'aviso', barra: Math.max(0, 1 - f / gasta), texto: `Para el invierno faltan ${Math.ceil(f / 10) * 10} de comida`,
+        consejo: `En invierno las granjas no dan nada y gastarás unas ${Math.ceil(gasta / 10) * 10}. ${gasta > cap ? `En tu almacén solo caben ${cap}: haz otro almacén.` : 'Llena el almacén antes de que hiele.'}`, sugiere: gasta > cap ? ['almacen'] : productoresDe('comida').filter((q) => cosecha(q)) });
     } else out.push({ id: 'comida', icono: '🍞', nivel: 'bien', barra: 1, texto: `Comida ${tc < 0 ? '' : '+'}${tc.toFixed(0)}/min`, consejo: min < Infinity ? `Gastas un poco más de lo que produces, pero tienes para ${min < 120 ? `${Math.floor(min)} min` : `${Math.floor(min / 60)} horas`}.` : 'Hay comida de sobra: la ciudad puede crecer.', sugiere: [] });
   }
   // 🏠 vivienda: sin casas libres no llega nadie
@@ -128,7 +142,9 @@ export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y
   const d = E.DEF[tipo], bien: string[] = [], mal: string[] = [], servidas: number[] = [];
   if (d.produce) {
     const v = E.produccionEd({ id: -1, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor } as E.Edificio, E.eraDe(e)) * (1 + E.bonoProduccion(e)) * (d.produce.r === 'comida' ? E.climaDeComida() : 1); // v0.99.494 (H005): con el tiempo que hace
-    bien.push(`+${Math.round(v)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min${d.trabajadores ? ' con todos sus trabajadores' : ''}`);
+    const k = cosecha(tipo), tt = textoTemporada(tipo);
+    bien.push(`+${Math.round(v * (k || 1))} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min${k ? '' : ' en su temporada'}${d.trabajadores ? ' con todos sus trabajadores' : ''}`);
+    if (tt) (k ? bien : mal).push(k ? tt : `ahora no es su temporada. ${tt}`);
   }
   if (d.vivienda) bien.push(`sitio para ${HOG.texto(d.vivienda)}`);
   if (d.almacen) bien.push(`+${d.almacen} de almacén`);
@@ -165,7 +181,7 @@ export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y
     bien.push(`aquí sería «${CF.CATEGORIAS[Math.min(4, tiene.length)]}»${tiene.length ? ` (${tiene.join(', ')})` : ''}`);
     if (faltan.length) mal.push(`sin ${faltan.join(', ')} cerca`);
     const t = E.tasas(e, c);
-    if (t.comida < d.vivienda! * 0.5) mal.push(`cada vecino come: ya vas justo de comida`);
+    if (t.comida < d.vivienda! * COME.vecino) mal.push(`cada vecino come: ya vas justo de comida`);
   }
   return { bien, mal, servidas };
 }

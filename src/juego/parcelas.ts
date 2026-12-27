@@ -17,10 +17,11 @@ export function parcelaDe(b: { tipo: string; x: number; y: number }): Rect {
 type Granja = { tipo?: string; x: number; y: number; nivel?: number; campos?: number[] };
 /** casillas de campo de una granja */
 export const camposDe = (b: Granja): number[] => b.campos ?? bloquesDe(b).flatMap((q) => [0, 1, 2, 3].map((i) => clave(q.x + (i & 1), q.y + (i >> 1))));
-/** cuántas casillas de campo puede llevar y hasta dónde llegan sus labradores */
-export const maxCampos = (nivel = 1) => 20 + (nivel - 1) * 6, ALCANCE_CAMPO = 9;
-/** lo que rinde la granja según su tierra: con 20 casillas, el 25 % más de siempre; con ninguna, solo el huerto del patio */
-export const bonoCampos = (b: Granja): number => { const n = b.campos ? b.campos.length : 20; return n <= 20 ? 0.35 + n * 0.045 : BONO_PARCELA + (n - 20) * 0.015; };
+/** v0.99.518: el sitio cuenta (pedido del usuario): una granja a pleno rendimiento pide 40 casillas (antes 20), así que hay que pensar dónde va cada cosa.
+ *  Cuántas casillas de campo puede llevar y hasta dónde llegan sus labradores */
+export const CAMPOS_LLENA = 40, maxCampos = (nivel = 1) => CAMPOS_LLENA + (nivel - 1) * 10, ALCANCE_CAMPO = 9;
+/** lo que rinde la granja según su tierra: con 40 casillas, el 25 % más de siempre; con ninguna, solo el huerto del patio */
+export const bonoCampos = (b: Granja): number => { const n = b.campos ? b.campos.length : CAMPOS_LLENA; return n <= CAMPOS_LLENA ? 0.35 + n * 0.0225 : BONO_PARCELA + (n - CAMPOS_LLENA) * 0.009; };
 /** ¿toca la casilla el edificio o un campo suyo? (los campos van seguidos) */
 export function tocaGranja(b: Granja, x: number, y: number): boolean {
   if (x >= b.x - 1 && x <= b.x + 2 && y >= b.y - 1 && y <= b.y + 2 && ((x >= b.x && x < b.x + 2) || (y >= b.y && y < b.y + 2))) return true;

@@ -23,7 +23,7 @@ export const CLASES_EJ = [
 /** módulos del cuartel donde se entrena a caballo de una bestia */
 const DE_MONTAR = new Set<IdModulo>(['cuadras', 'foso']);
 /** edificios cuya descripción del juego es larga o habla de otra cosa */
-const TEXTO_ED: Partial<Record<TipoEd, string>> = { fabrica_bombas: 'Fabrica las bombas que abren las bocas de cueva selladas del sur. Gasta materiales de las colonias del norte.', sala_armas: 'Aquí el Rey elige su clase: guerrero, cazador, arcanista, caudillo… Cada una da bonos y un golpe especial.', cuartel: 'Aquí se entrena casi todo el ejército. Cada soldado es un ciudadano menos y come 0,3 de comida por minuto. Sus módulos abren tropas nuevas.' };
+const TEXTO_ED: Partial<Record<TipoEd, string>> = { fabrica_bombas: 'Fabrica las bombas que abren las bocas de cueva selladas del sur. Gasta materiales de las colonias del norte.', sala_armas: 'Aquí el Rey elige su clase: guerrero, cazador, arcanista, caudillo… Cada una da bonos y un golpe especial.', cuartel: 'Aquí se entrena casi todo el ejército. Cada soldado es un ciudadano menos y come 0,75 de comida por minuto (0,45 en guerra). Sus módulos abren tropas nuevas.' };
 const enDe = (t: TipoU) => (DEFU[t].en ?? 'cuartel') as TipoEd;
 const materiales = (m: Partial<Record<IdMat, number>>) => Object.entries(m).map(([k, n]) => `${n} de ${MATERIALES[k as IdMat].nombre.toLowerCase()}`).join(', ');
 const ordinal = (n: number) => `rendir ${n === 1 ? 'un reino' : `${n} reinos`} del hielo`;

@@ -9,7 +9,7 @@ describe('trabajadores asignados y logística', () => {
     const base = E.tasas(eco, c).comida;
     expect(E.asignar(eco, g.id, 99)).toBe(true);
     expect(g.asig).toBe(E.puestos(g));
-    expect(E.tasas(eco, c).comida).toBeGreaterThan(base + 20);
+    expect(E.tasas(eco, c).comida).toBeGreaterThan(base + 10);
   });
   it('no se asignan más ciudadanos de los que hay', () => {
     const eco = E.nuevaEconomia(); eco.poblacion = 2;

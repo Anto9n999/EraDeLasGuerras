@@ -394,6 +394,7 @@ import './hud.css';
 import * as CAV from './juego/colaAvisos';
 import * as PDI from './juego/pedidos';
 import * as PDF from './juego/produccionFicha';
+import * as COS from './juego/cosechas'; import * as AVR from './juego/avanceReino'; import * as ORB from './render/orbe';
 import { coma } from './juego/numeros';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
@@ -1093,12 +1094,13 @@ function actualizarClima() {
   if (c && !enInicio && E.sinLena(estado.eco) && t - avisoLenaT > 90000) { avisoLenaT = t; avisar('🥶 ¡Sin madera! Las casas pasan frío y el ánimo cae. Pon más aserraderos o talar leña.', 'mal'); }
   const efe = EV.efectosDe(evActual?.ev ?? null);
   E.ponerEstacion(estAhora() === 'invierno' ? efe.lena * CR.efectos(estado.crisis).lena : 0, efe.oro, efe.felicidad); // v0.99.33: invierno largo
-  E.ponerClima((c ? (() => { const tc = tiempoAqui(c.x, c.y, t); return CL.factorComida(t, tc, protegidaDe(tc)) * (migraPisa ? MGR.PISOTEO : 1); })() : 1) * FL.bonoComida(estado.efectos, t) * efe.comida);
+  { const est = estAhora(); COS.ponerTemporada(est, (CL.ESTACION_MS - (t % CL.ESTACION_MS)) / 60000); }
+  E.ponerClima((c ? (() => { const tc = tiempoAqui(c.x, c.y, t); return CL.factorComida(tc, protegidaDe(tc)) * (migraPisa ? MGR.PISOTEO : 1); })() : 1) * FL.bonoComida(estado.efectos, t) * efe.comida);
   const ie = CL.indiceEstacion(t);
   if (estacionVista >= 0 && ie !== estacionVista) {
     const est = CL.estacionDe(t);
     invasionDeTemporada(est);
-    const EXTRA = { primavera: 'los árboles florecen, brotan flores nuevas y las cosechas suben un 15 %', verano: 'flores de verano, noches de luciérnagas y tiempo despejado', otono: 'las hojas se vuelven naranjas, salen 50 especies de setas y las cosechas suben un 10 %', invierno: 'los ríos se hielan: ¡también los cruzan los enemigos, vigila los vados y los puentes! Nieve en las alturas, las cosechas bajan un 25 % y las casas gastan madera para calentarse' }[est];
+    const EXTRA = { primavera: 'los árboles florecen, brotan flores nuevas y el campo vuelve a dar, todavía poco; los peces desovan y no se pescan', verano: 'flores de verano, noches de luciérnagas y los campos a pleno rendimiento; no hay marisco', otono: 'las hojas se vuelven naranjas, salen 50 especies de setas y llega la gran cosecha: llena el almacén, que en invierno el campo no da nada', invierno: 'los ríos se hielan: ¡también los cruzan los enemigos, vigila los vados y los puentes! Nieve en las alturas, las granjas no dan nada y las casas gastan madera para calentarse' }[est];
     avisar(`${est === 'otono' ? '🍂' : est === 'invierno' ? '❄' : est === 'verano' ? '☀' : '🌸'} Llega ${est === 'otono' ? 'el otoño' : est === 'invierno' ? 'el invierno' : est === 'verano' ? 'el verano' : 'la primavera'}: ${EXTRA}.`, '');
 
   }
@@ -1131,7 +1133,7 @@ function relojLuna() {
 }
 /** v0.26b: al cambiar de estación llega una invasión (horda más grande, pronto). */
 function invasionDeTemporada(est: CL.Estacion) {
-  if (!estado.ciudad || !RTM.activa(estado.eco, 'hordas')) return; // v0.99.438: no antes de que empiecen las hordas
+  if (est !== 'otono' || !estado.ciudad || !RTM.activa(estado.eco, 'hordas')) return; // una al año, a por la cosecha · v0.99.438: no antes de que empiecen las hordas
   const h = estado.mil.horda; if (!FHO.hayInvasion(h.oleada)) return;
   const s = RSP.adelantar(h, 90, grandeSigue()); if (s === null) return; // H071: nunca pegada a otro ataque; si viene la gran horda, con esa basta
   h.extra = Math.max(h.extra ?? 0, 2);
@@ -8155,6 +8157,17 @@ function botonCi(id: string, nombre?: string): UIC.BotonCi | null {
   const b = document.getElementById(id); if (!b || b.hidden) return null;
   return { id, nombre: nombre ?? b.querySelector('span')?.textContent?.trim() ?? '', ico: id === 'b-mochila' ? iconoUI('mochila') : id === 'b-corona' ? urlDe(spritesRey[0][0]) : id === 'b-reinos' ? iconoUI('bandera') : id === 'b-ciudadania' ? iconoPanel.gente : b.querySelector('img')?.src ?? '', tecla: b.querySelector('kbd')?.textContent ?? '', nuevo: b.classList.contains('nuevo'), activo: b.classList.contains('activo'), ayuda: b.title.replace(/\s*\([^)]*\)$/, '') };
 }
+let avanceOrbe = 0;
+setInterval(() => { const o = document.getElementById('orbe') as HTMLCanvasElement | null; if (o && o.offsetWidth && !document.hidden) ORB.pintarOrbe(o, avanceOrbe, E.eraDe(estado.eco), performance.now(), matchMedia('(prefers-reduced-motion: reduce)').matches); }, 130);
+/** v0.99.518: parte del suelo útil de la ciudad (sin agua ni paredes) que ya tiene algo encima, en %. Se rehace solo si cambia algo. */
+let sueloMemo = { f: '', v: 0 }, tierraMemo = { f: '', v: 1 };
+function sueloCiudad(c: E.Ciudad): number {
+  const eds = estado.eco.edificios, ft = `${c.x},${c.y},${c.radio}`; let campos = 0; for (const b of eds) campos += b.tipo === 'granja' ? PA.camposDe(b).length : b.tipo === 'ganaderia' ? 20 : 0;
+  const calles = [...(estado.eco.caminos ?? [])], f = `${ft}|${eds.length}|${campos}|${calles.length}|${estado.eco.muros?.length ?? 0}|${c.nivel}`; if (f === sueloMemo.f) return sueloMemo.v;
+  if (tierraMemo.f !== ft) { let n = 0; const R = Math.ceil(c.radio); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (i * i + j * j <= c.radio * c.radio && M.VELOCIDAD[M.tipoEn(Math.floor(c.x) + i, Math.floor(c.y) + j)] > 0) n++; tierraMemo = { f: ft, v: Math.max(1, n) }; }
+  const q = rectDeCastillo(c.x, c.y, c.tam ?? c.nivel, c.rot), dentro = calles.filter((k) => { const [x, y] = K.deClave(k as number); return Math.hypot(x - c.x, y - c.y) <= c.radio; }).length;
+  sueloMemo = { f, v: Math.min(100, Math.round((100 * (q.w * q.h + eds.filter((b) => b.colonia === undefined).length * 4 + campos + dentro + (estado.eco.muros?.length ?? 0))) / tierraMemo.v)) }; return sueloMemo.v;
+}
 function pintarInterfaz() {
   document.body.classList.toggle('poniendo', !!colocando);
   const c = estado.ciudad, ahora = RLJ.ahora(), h = CL.horaDe(ahora), rey = estado.modo === 'rey' && !!c, tiraAb = !$('tira-ed').hidden;
@@ -8170,8 +8183,10 @@ function pintarInterfaz() {
   if (tiraAb && menuAp && !apVistos.has(menuAp)) { apVistos.add(menuAp); localStorage.setItem('era.apVistos', JSON.stringify([...apVistos])); }
   const dirHora = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 6) * 10).padStart(2, '0')}`, ho = $('horda');
   const vb = botonCi('b-vista', rey ? 'Ciudad' : 'Rey'); if (vb) { vb.ayuda = rey ? 'Volver a la ciudad, desde arriba' : 'Baja a la calle y mueve a tu Rey'; vb.activo = false; vb.ico = urlDe(rey ? spriteCastillo[4] : spritesRey[0][0]); }
+  const av = c ? AVR.avance(estado.eco, c) : null, avP = av ? Math.floor(av.parte * 100) : 100, su = c ? sueloCiudad(c) : null; avanceOrbe = av ? av.parte : 1;
   UIC.pintar({
-    ciudad: !!c, rey, nombre: c ? esc(c.nombre) : '', sub: c ? `Nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}` : '', escudo: iconoCorona, recursos,
+    avance: c ? `${av ? `${av.meta}: ${av.parte >= 1 ? 'ya puedes. Pulsa para ir al castillo.' : `${avP} %\nFalta: ${av.faltan.slice(0, 6).join(', ')}${av.faltan.length > 6 ? ' y más' : ''}.`}` : 'Tu reino ha llegado a lo más alto.'}${su ? `\nSuelo ocupado: ${su} %` : ''}\n(Q: ir al castillo)` : undefined,
+    ciudad: !!c, rey, nombre: c ? esc(c.nombre) : '', sub: c ? `Nivel ${c.nivel} · ${!av ? 'al máximo' : av.parte >= 1 ? '¡a mejorar!' : `${avP} %`}` : '', escudo: iconoCorona, recursos,
     fecha: `${CL.NOMBRE_ESTACION[CL.estacionDe(ahora)]} · ${CL.NOMBRE_TIEMPO[tiempoRey]}`, hora: dirHora, tiempo: tiempoLibre() ? velTiempo : undefined, fechaAyuda: `${$('i-terreno').textContent} ${$('i-altura').textContent}`,
     horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : alarma ? 'Peligro' : treguaAhora.congela ? `Tregua ${textoTregua()}` : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: alarma ? 'ataque' : ho.className, ayuda: alarma ? `Hay enemigos al ${ladoAlarma} de tu ciudad: los vecinos y los obreros están a cubierto y nadie trabaja hasta que se vayan o los venzas.` : treguaAhora.congela ? `Tregua de historia: las hordas esperan mientras el Rey está lejos por la historia. Quedan ${textoTregua()} en este capítulo.` : ho.title, lado: alarma ? ladoAlarma ?? undefined : estado.mil.horda.prep?.avisado && !ho.classList.contains('ataque') ? IAC.NOMBRE_LADO[estado.mil.horda.prep.lado] : undefined } : null, red: { clase: $('red').className, ayuda: $('red').title },
     calles: c && !$('b-caminos').hidden ? { ico: iconoCaminoUrl ??= iconoCamino(), activo: pintandoCamino && !['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) } : null, aps, ap: tiraAb ? menuAp : null, grupos,
@@ -14476,6 +14491,7 @@ function actualizarCombate(dt: number) {
   actualizarMar(dt); tickSagas(dt);
   { const subs = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'submarino'); if (subs.length) { estado.mil.abordo = [...(estado.mil.abordo ?? []), ...subs]; estado.mil.unidades = estado.mil.unidades.filter((u) => !subs.includes(u)); avisar('🌊 El submarino espera a bordo: acompañará a tu barco cuando navegues.', ''); } }
   eco.soldados = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length + estado.mil.cola.length + (estado.mil.abordo?.filter((u) => !u.bestia).length ?? 0);
+  { const c = estado.ciudad; eco.enGuerra = casaAtacada() || !c ? eco.soldados : estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && Math.hypot(u.x - c.x, u.y - c.y) > c.radio + 14).length + (estado.mil.abordo?.filter((u) => !u.bestia).length ?? 0); } // v0.99.518: ración de guerra
   if (hordaActiva && estado.preparativos.activos.length) aplicarPreparativos(dt); // v0.99.39
   if (estado.final.asedio || reySaurio) tickAsedioFinal(dt); // v0.99.41
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía

@@ -4,13 +4,11 @@ import { azar } from '../mundo/mundo';
 
 /** Un día del juego dura 24 minutos reales (1 min = 1 h). */
 export const DIA_MS = 24 * 60 * 1000;
-/** Cada estación dura 2 horas reales (el año, 8 h). */
-export const ESTACION_MS = 2 * 60 * 60 * 1000;
+/** Cada estación dura 30 minutos reales (el año, 2 h: cinco días justos). v0.99.518: antes eran 2 horas, y un invierno sin cosecha no lo aguantaba ningún almacén. */
+export const ESTACION_MS = 30 * 60 * 1000;
 export type Estacion = 'primavera' | 'verano' | 'otono' | 'invierno';
 export const ESTACIONES: Estacion[] = ['primavera', 'verano', 'otono', 'invierno'];
 export const NOMBRE_ESTACION: Record<Estacion, string> = { primavera: 'Primavera', verano: 'Verano', otono: 'Otoño', invierno: 'Invierno' };
-/** Comida según la estación (las cosechas). */
-export const COMIDA_ESTACION: Record<Estacion, number> = { primavera: 1.15, verano: 1, otono: 1.1, invierno: 0.75 };
 
 export const estacionDe = (t: number): Estacion => ESTACIONES[Math.floor(t / ESTACION_MS) % 4];
 /** El primer amanecer de primavera desde `t` (las 8:00 del primer día): ahí empieza toda partida nueva. Si ya se está en esa mañana, `t`. */
@@ -65,6 +63,6 @@ export const EFECTO: Record<Tiempo, { vel: number; comida: number }> = {
   ventisca: { vel: 0.6, comida: 0.8 },
   monzon: { vel: 0.8, comida: 0.8 },
 };
-/** Multiplicador total de comida en una ciudad. */
+/** Lo que el tiempo sube o baja la comida de una ciudad (la estación va aparte, por alimento: cosechas.ts). */
 /** `protegido`: la ciudad tiene el edificio que frena ese temporal (entonces no quita comida). */
-export const factorComida = (t: number, tiempo: Tiempo, protegido = false) => COMIDA_ESTACION[estacionDe(t)] * (esTemporal(tiempo) && protegido ? 1 : EFECTO[tiempo].comida);
+export const factorComida = (tiempo: Tiempo, protegido = false) => (esTemporal(tiempo) && protegido ? 1 : EFECTO[tiempo].comida);

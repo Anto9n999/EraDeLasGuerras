@@ -15,7 +15,7 @@ describe('economía de la ciudad', () => {
     const sin = E.tasas(eco, c).comida;
     expect(sin).toBeLessThan(0);
     ed(eco, 'granja');
-    expect(E.tasas(eco, c).comida).toBeGreaterThan(30);
+    expect(E.tasas(eco, c).comida).toBeGreaterThan(10);
   });
 
   it('las casas hacen crecer la población hasta llenarse', () => {
@@ -31,7 +31,7 @@ describe('economía de la ciudad', () => {
   it('sin comida la gente se marcha', () => {
     const eco = E.nuevaEconomia(), c = ciudad();
     eco.poblacion = 10; eco.rec.comida = 0;
-    correr(eco, c, 60);
+    correr(eco, c, 200); // se van poco a poco: uno cada minuto y medio en una aldea
     expect(eco.poblacion).toBeLessThan(10);
   });
 

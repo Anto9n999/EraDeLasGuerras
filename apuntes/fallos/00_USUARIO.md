@@ -35,3 +35,16 @@
 - **U030** (26-12) «Tambien que te pida un minimo de estructuras antes de poder pasar de era». HECHO en 0.99.513 y corregido en 0.99.514 (el usuario quería servicios concretos: policía, bomberos…, no un número).
 - **U031** (26-12) «El juego tiene que reservar mas casillas, xq al ampliar el castillo se come el resto de la ciudad». HECHO en 0.99.513.
 - **U032** (26-12) «Hay que mejorar que en el borde de los acantilados se pueda construir murallas». HECHO en 0.99.513.
+
+## Dicho el 27-12-2026 (revisión de Alejandro Moyano, desarrollador, y del usuario). Lo hace la sesión del móvil
+- **U033 · HECHO en 0.99.518 · Sobra comida.** Un vecino come 1 por minuto (antes 0,5), un soldado 0,75 (0,45 en guerra). La granja de nivel 1 daba para 105 vecinos; ahora, para unos 20. Todo en `src/juego/racion.ts`.
+- **U034 · HECHO en 0.99.518 · Que no se produzca comida todo el año.** `src/juego/cosechas.ts`: cada alimento tiene su temporada; estaciones de 30 min (antes 2 h). En otoño avisa de lo que falta para el invierno.
+- **U035 · HECHO en 0.99.518 · Que se vea el avance (esfera que se llena).** Arriba a la izquierda (`avanceReino.ts`, `render/orbe.ts`).
+- **U036 · EMPEZADO en 0.99.518 · Que el espacio cuente, sin agobiar.** Los campos piden 40 casillas (antes 20) y la esfera dice el suelo ocupado. No se encoge el terreno (U001). Falta verlo en una ciudad llena.
+- **U037 · PENDIENTE · grave · Murallas.** Mejorar su construcción, sobre todo en acantilados; poder poner muralla encima de muralla; en rampas a veces quedan flotando; desde la 2.ª era, el Rey y los soldados caminan por encima y suben por escaleras.
+- **U038 · PENDIENTE · grave · Las hordas son demasiado fáciles: el Rey lo hace todo solo.** Tienen que hacer falta soldados para sobrevivir, y los soldados tienen que hacer cosas en la horda (ahora casi no hacen). Medir con el simulador de `apuntes/equipo/zzsim.test.ts.txt`: Rey solo pierde, Rey con tropa razonable gana.
+- **U039 · PENDIENTE · grave · Las hordas van a destruir el castillo y la ciudad; si cae el castillo, pierdes la partida.** Robar recursos queda solo para el PvP del modo mundo (ver `ataque.ts`, `quedaSaqueo`, `entranHorda`).
+- **U040 · PENDIENTE · grave · Los enemigos del mapa no son un reto;** tiene que ser difícil.
+- **U041 · PENDIENTE · grave · El Rey está demasiado fuerte: progresión de verdad.** Nada más empezar no se puede domar un estegosaurio, ni un raptor raro o superior; que se gane con nivel, equipo, edificios o saber.
+- **U042 · PENDIENTE · media · Modo mundo: no se ve a otro jugador ni cómo avanza su ciudad** salvo con alianza, o si hay allí una tropa tuya o tu Rey va en persona.
+- Orden propuesto: U038, U039 y U041 juntos (es el mismo equilibrio), luego U040, U037 y U042.

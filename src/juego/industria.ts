@@ -90,7 +90,7 @@ export function simular(a: Almacen, edificios: readonly EdI[], poblacion: number
 /** Comida que ponen las conservas por minuto: solo cuando la comida escasea (menos de la mitad del almacén). Devuelve la comida a sumar y gasta las conservas. */
 export function comerConservas(a: Almacen, poblacion: number, cap: number, dt: number): number {
   const c = a.merc?.conservas ?? 0; if (c <= 0 || (a.rec.comida ?? 0) >= cap * 0.5) return 0;
-  const n = Math.min(c, poblacion * 0.1 * dt / 60); poner(a, 'conservas', -n); return n * 5;
+  const n = Math.min(c, poblacion * 0.2 * dt / 60); poner(a, 'conservas', -n); return n * 5;
 }
 /** Ánimo que dan los muebles (0 a 8): lleno si hay unos 0,3 por habitante. */
 export const animoMuebles = (a: Almacen, poblacion: number) => Math.round(8 * Math.min(1, (a.merc?.muebles ?? 0) / Math.max(1, poblacion * 0.3)));

@@ -24,6 +24,7 @@ import * as MC from './mercantes';
 import { valorEra } from './mejorasEra';
 import * as MN from './minas';
 import { coma } from './numeros';
+import { cosecha, enEstacion } from './cosechas';
 import * as PA from './parcelas';
 import { produccionDe } from './produccionFicha';
 import * as VOC from './vocacion';
@@ -54,8 +55,8 @@ export interface Medida { nombre: string; v: number; /** decimales */ dec?: numb
 /** Todo lo que este edificio da con su nivel de ahora. Solo sirve comparado con lo mismo a otro nivel. */
 export function medidas(e: Economia, c: Ciudad, b: Edificio, x: Contexto = {}): Medida[] {
   const era = E.eraDe(e), niv = nivEra(e), t = b.tipo, l: Medida[] = [], m = (nombre: string, v: number, o: Partial<Medida> = {}) => { if (Number.isFinite(v)) l.push({ nombre, v, ...o }); }, pc = { dec: 0, unidad: '%', signo: true };
-  const def = E.DEF[t], pro = t === 'fabrica' ? null : produccionDe(e, c, b), pp = b.yac ? E.produccionPorEdificio(e, c).get(b.id) : undefined, pr = pro ?? (pp ? { r: pp.r, v: pp.v } : null);
-  if (pr) m(E.NOMBRE_RECURSO[pr.r], pr.v, { dec: 1, unidad: 'por minuto' });
+  const def = E.DEF[t], pro = t === 'fabrica' ? null : cosecha(t) ? produccionDe(e, c, b) : enEstacion(null, () => produccionDe(e, c, b)), pp = b.yac ? E.produccionPorEdificio(e, c).get(b.id) : undefined, pr = pro ?? (pp ? { r: pp.r, v: pp.v } : null);
+  if (pr) m(E.NOMBRE_RECURSO[pr.r] + (cosecha(t) ? '' : ' en su temporada'), pr.v, { dec: 1, unidad: 'por minuto' });
   if (def.vivienda) { if (t === 'casa') m('Familias', b.nivel); m('Caben', b.colonia === undefined ? E.vivienda(e, c) - E.vivienda({ ...e, edificios: e.edificios.filter((q) => q !== b) }, c) : def.vivienda * b.nivel, { unidad: 'vecinos' }); }
   if (def.almacen) m('Almacén', E.cabeAlmacen(b, era), { unidad: 'de cada recurso', signo: true });
   if (IND.esPlanta(t)) { const r = IND.PLANTAS[t]; for (const [k, n] of Object.entries(r.entra)) m('Gasta', n * b.nivel, { unidad: `de ${((IND.NOMBRE_MERC as Record<string, string>)[k] ?? E.NOMBRE_RECURSO[k as Recurso]).toLowerCase()} por minuto`, alReves: true }); for (const [k, n] of Object.entries(r.sale)) m(IND.NOMBRE_MERC[k as IND.Merc], n! * b.nivel, { unidad: 'por minuto' }); m('Sitio en su puerta', IND.PUERTA_MAX * b.nivel); }
