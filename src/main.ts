@@ -82,6 +82,7 @@ import * as TR from './juego/transporte';
 import * as MC from './juego/mercantes';
 import * as TF from './juego/trofeos';
 import * as SU from './juego/suministros';
+import * as VRE from './juego/verReinos';
 import * as ACS from './juego/asaltoCasa';
 import * as DOM from './juego/doma';
 import * as MT from './juego/mantenimiento';
@@ -1439,7 +1440,7 @@ function motivoNoAsaltarLejano(c: CiudadPublica, incursion = false) {
   });
 }
 function firmaPestana() {
-  if (pestanaReinos === 'mundo') return 'm' + firmaViaRey() + tratados.length + vecinas.map((c) => c.uid + (motivoNoAsaltarLejano(c) ?? '') + (motivoNoAsaltarLejano(c, true) ?? '') + (c.puntos ?? 0)).join('|') + Math.round(estado.rey.x / 8) + Math.round(estado.rey.y / 8);
+  if (pestanaReinos === 'mundo') return 'm' + firmaViaRey() + tratados.length + vecinas.map((c) => c.uid + (seVeReino(c) ? 'v' : '') + (motivoNoAsaltarLejano(c) ?? '') + (motivoNoAsaltarLejano(c, true) ?? '') + (c.puntos ?? 0)).join('|') + Math.round(estado.rey.x / 8) + Math.round(estado.rey.y / 8);
   if (pestanaReinos === 'tratados') return 't' + tratados.map((t) => t.id + t.estado).join('|') + vecinas.length;
   if (pestanaReinos === 'alianza') return firmaAlianza();
   if (pestanaReinos === 'temporada') return 'tp' + rankingT.map((j) => j.uid + j.puntos).join('|') + (estado.logros.temporada?.puntos ?? 0) + miembros.length;
@@ -1461,18 +1462,18 @@ function pintarPestanaExtra() {
       : !lista.length ? '<p class="vacio">Todavía no hay más reinos en el mundo.</p>'
       : `<p class="consejo">Puedes asaltar a reyes que NO estén conectados: lleva tu ejército a su territorio. Defienden su castillo, sus torres y las tropas que dejaron defendiendo. Tras un saqueo tienen 2 h de tregua, y no puedes asaltar a quien tenga menos de la mitad de tus puntos. La 🏹 incursión es un golpe rápido a sus afueras: basta un puñado de soldados, solo pelea contra la mitad de sus defensas y se lleva poco, pero no le da tregua y puedes repetirla cada 3 min.</p>`
       + lista.map((c) => {
-        const no = motivoNoAsaltarLejano(c), dist = Math.round(Math.hypot(c.x - r.x, c.y - r.y)), rel = relacionCon(c.uid);
+        const ve = seVeReino(c), no = motivoNoAsaltarLejano(c), dist = Math.round(Math.hypot(c.x - r.x, c.y - r.y)), rel = relacionCon(c.uid);
         const tregua = (c.tregua ?? 0) > RLJ.ahora() ? ` · 🕊 tregua ${Math.ceil(((c.tregua ?? 0) - RLJ.ahora()) / 60000)} min` : '' + (c.reto ? ' · 🎯 en modo reto' : '');
         const enLinea = red.lista().some((o) => o.uid === c.uid) ? ' · <span class="en-linea">conectado</span>' : '';
         return `<div class="reino-fila rel-${rel}">
           <div class="quien"><b>${esc(etiquetaDe(c.uid) + c.jugador)}</b><span class="rel">${mismaAlianza(c.uid) ? '🛡 Tu alianza' : D.NOMBRE_RELACION[rel]}</span></div>
-          <div class="datos">${esc(c.nombre)} · nv ${c.nivel} · era ${c.era ?? 1} · <b>${c.puntos ?? 0}</b> puntos · defensa ${E.defensaVista(estado.eco, c.defensa ?? 20)} · a ${dist} casillas${tregua}${enLinea}</div>
+          <div class="datos">${ve ? `${esc(c.nombre)} · nv ${c.nivel} · era ${c.era ?? 1} · <b>${c.puntos ?? 0}</b> puntos · defensa ${E.defensaVista(estado.eco, c.defensa ?? 20)} · a ${dist} casillas` : `No se sabe cómo va su ciudad. Dicen que está ${VRE.rumores(r, c)}`}${tregua}${enLinea}</div>
           ${no ? `<div class="motivo">${esc(no)}</div>` : ''}
           ${informeEspiaHtml(c.uid)}
           <div class="acciones-dip">
             <button class="mini primario" data-mundo="asaltar" data-uid="${c.uid}" data-test="mundo-asaltar" ${no || asaltando ? `disabled title="${esc(no ?? 'Asaltando…')}"` : ''}>⚔ Asaltar</button>
             ${(() => { const ni = motivoNoAsaltarLejano(c, true); return `<button class="mini" data-mundo="incursion" data-uid="${c.uid}" title="${esc(ni ?? 'Golpe rápido: poco ejército, poco botín (4-8 %), sin tregua para él. Cada 3 min.')}" ${ni || asaltando ? 'disabled' : ''}>🏹 Incursión</button>`; })()}
-            <button class="mini" data-mundo="ir" data-uid="${c.uid}">Ver su ciudad</button>${viajeRey(c.uid)}
+            <button class="mini" data-mundo="ir" data-uid="${c.uid}" ${ve ? '' : `disabled title="${NO_SE_VE}"`}>Ver su ciudad</button>${viajeRey(c.uid)}
             <button class="mini" data-mundo="espiar" data-uid="${c.uid}" data-test="mundo-espiar">🕵 Espiar (${SP.COSTE_ESPIA} oro)</button>
             <button class="mini" data-mundo="sabotear" data-uid="${c.uid}" data-test="mundo-sabotear">💣 Sabotear (${SP.COSTE_SABOTAJE} oro)</button>
           </div>
@@ -1490,10 +1491,10 @@ function pintarPestanaExtra() {
     const filas = [...vecinas.map((c) => ({ uid: c.uid, rey: c.jugador, ciudad: c.nombre, era: c.era ?? 1, puntos: c.puntos ?? 0 })),
       ...(estado.ciudad ? [{ uid: yo.uid, rey: yo.nombre, ciudad: estado.ciudad.nombre, era: E.eraDe(estado.eco), puntos: misPuntos() }] : [])]
       .sort((a, b) => b.puntos - a.puntos);
-    const pos = filas.findIndex((f) => f.uid === yo.uid);
+    const pos = filas.findIndex((f) => f.uid === yo.uid), vistos = new Set(vecinas.filter(seVeReino).map((c) => c.uid));
     $('reinos-ranking').innerHTML = `<p class="consejo">Puntos: 10 por nivel de cada edificio, 50 por nivel del castillo, 250 por era y 1 por habitante.${pos >= 0 ? ` Vas <b>${pos + 1}.º</b> de ${filas.length}.` : ''}</p>
       <table class="clasif"><tr><th>#</th><th>Rey</th><th>Ciudad</th><th>Era</th><th>Puntos</th></tr>
-      ${filas.slice(0, 50).map((f, i) => `<tr class="${f.uid === yo.uid ? 'yo' : ''}"><td>${i + 1}</td><td>${esc(f.rey)}</td><td>${esc(f.ciudad)}</td><td>${f.era}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</table>`;
+      ${filas.slice(0, 50).map((f, i) => `<tr class="${f.uid === yo.uid ? 'yo' : ''}"><td>${i + 1}</td><td>${esc(f.rey)}</td><td>${esc(f.ciudad)}</td>${f.uid === yo.uid || vistos.has(f.uid) ? `<td>${f.era}</td><td><b>${f.puntos}</b></td>` : `<td title="${NO_SE_VE}">?</td><td title="${NO_SE_VE}">?</td>`}</tr>`).join('')}</table>`;
     return;
   }
   $('reinos-buzon').innerHTML = !buzon.length ? `<p class="vacio">${buzonLeyendo ? 'Abriendo el buzón…' : 'El buzón está vacío. Aquí llegan los informes de batalla y los mensajes de otros reyes.'}</p>`
@@ -1514,7 +1515,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.mundo!, uid = b.dataset.uid ?? '';
   if (a === 'asaltar' || a === 'incursion') { const c = vecinas.find((v) => v.uid === uid); if (c) void asaltarLejano(c, a === 'incursion'); return; }
-  if (a === 'ir') { const c = vecinas.find((v) => v.uid === uid); cerrarReinos(); if (!c) return void avisar('Ese reino ya no está en el mundo.', ''); if (saltarA(c.x, c.y, Math.max(14, Math.min(24, zoomObjetivo)))) avisar(`${c.nombre}, la ciudad de ${c.jugador}.`, ''); return; }
+  if (a === 'ir') { const c = vecinas.find((v) => v.uid === uid); if (c && !seVeReino(c)) return void avisar(NO_SE_VE, 'mal'); cerrarReinos(); if (!c) return void avisar('Ese reino ya no está en el mundo.', ''); if (saltarA(c.x, c.y, Math.max(14, Math.min(24, zoomObjetivo)))) avisar(`${c.nombre}, la ciudad de ${c.jugador}.`, ''); return; }
   if (a === 'sabotear') { const c = vecinas.find((v) => v.uid === uid); if (c) void enviarSaboteador(c); return; }
   if (a === 'espiar') { const c = vecinas.find((v) => v.uid === uid); if (c) enviarEspia(c); return; }
   if (a === 'mensaje') {
@@ -1970,7 +1971,7 @@ function pintarReinos() {
   if (dlg.hidden) return;
   if (pestanaReinos !== 'conectados') { const fp = firmaPestana(); if (fp !== firmaReinos) { firmaReinos = fp; pintarPestanaExtra(); } return; }
   const lista = red.lista();
-  const firma = red.estado + firmaViaRey() + lista.map((o) => o.id + relacionCon(o.uid) + (motivoNoAsaltar(o) ?? '') + (o.ciudad?.nombre ?? '')).join('|');
+  const firma = red.estado + firmaViaRey() + lista.map((o) => o.id + (seVeOtroRey(o) || (o.ciudad && seVeReino({ ...o.ciudad, uid: o.uid })) ? 'v' : '') + relacionCon(o.uid) + (motivoNoAsaltar(o) ?? '') + (o.ciudad?.nombre ?? '')).join('|');
   if (firma === firmaReinos) return;
   firmaReinos = firma;
   const opciones = E.RECURSOS_BASE.map((r) => `<option value="${r}">${E.NOMBRE_RECURSO[r]}</option>`).join('');
@@ -1978,7 +1979,7 @@ function pintarReinos() {
     ? `<p class="vacio">${red.estado === 'conectando' ? 'Conectando con el mundo…' : 'Sin conexión: no se ve a otros reyes ahora mismo.'}</p>`
     : !lista.length ? '<p class="vacio">Ahora mismo no hay más reyes conectados. Cuando entren, aparecerán aquí.</p>'
     : lista.map((o) => {
-      const rel = relacionCon(o.uid), no = motivoNoAsaltar(o);
+      const rel = relacionCon(o.uid), no = motivoNoAsaltar(o), ve = o.ciudad ? seVeReino({ ...o.ciudad, uid: o.uid }) : seVeOtroRey(o);
       const dist = Math.round(Math.hypot(o.x - estado.rey.x, o.y - estado.rey.y));
       const btn = (acc: string, txt: string, clase = '', extra = '') => `<button class="mini ${clase}" data-dip="${acc}" data-id="${o.id}" data-test="dip-${acc}" ${extra}>${txt}</button>`;
       const acciones = rel === 'paz' ? btn('proponer-alianza', 'Proponer alianza') + btn('declarar-guerra', 'Declarar guerra', 'peligro')
@@ -1986,9 +1987,9 @@ function pintarReinos() {
         : btn('proponer-paz', 'Proponer paz') + btn('asaltar', '⚔ Asaltar su ciudad', 'primario', no ? `disabled title="${esc(no)}"` : '');
       return `<div class="reino-fila rel-${rel}">
         <div class="quien"><b>${esc(o.nombre)}</b><span class="rel">${D.NOMBRE_RELACION[rel]}</span></div>
-        <div class="datos">${o.ciudad ? `Ciudad: ${esc(o.ciudad.nombre)} (nv ${o.ciudad.nivel})` : 'Sin ciudad'} · a ${dist} casillas · fuerza ${o.fuerza ?? 0} · defensa ${o.defensa ?? 0}</div>
+        <div class="datos">${ve ? `${o.ciudad ? `Ciudad: ${esc(o.ciudad.nombre)} (nv ${o.ciudad.nivel})` : 'Sin ciudad'} · a ${dist} casillas · fuerza ${o.fuerza ?? 0} · defensa ${o.defensa ?? 0}` : `No se sabe cómo va su reino. Dicen que está ${VRE.rumores(estado.rey, o.ciudad ?? o)}`}</div>
         ${rel === 'guerra' && no ? `<div class="motivo">${esc(no)}</div>` : ''}
-        <div class="acciones-dip">${acciones}${btn('ir', o.ciudad ? 'Ver su ciudad' : 'Ver a su Rey')}${viajeRey(o.uid)}</div>
+        <div class="acciones-dip">${acciones}${btn('ir', o.ciudad ? 'Ver su ciudad' : 'Ver a su Rey', '', ve ? '' : `disabled title="${NO_SE_VE}"`)}${viajeRey(o.uid)}</div>
         ${o.ciudad ? caminoRey(o.uid, o.ciudad) : ''}
         <div class="regalo"><select data-reg="${o.id}" data-car-r>${opciones}</select><input type="number" min="1" step="10" value="100" data-regv="${o.id}" data-car-v />${btn('regalo', 'Enviar caravana')}${N.mundoCompartido() || !N.cuentaActual() ? '' : `<select data-ruta-m title="Cada cuánto se repite">${RUT.INTERVALOS_MIN.map((m) => `<option value="${m}">cada ${m} min</option>`).join('')}</select><button class="mini" data-mundo="ruta" data-uid="${o.uid}" data-test="dip-ruta" title="Manda esa misma caravana sola, cada cierto tiempo, mientras estéis los dos jugando">Ruta fija</button>`}</div>${N.mundoCompartido() ? '' : rutas.filter((r) => r.destino === o.uid).map((r) => `<div class="regalo">Ruta fija: ${r.cantidad} de ${esc(E.NOMBRE_RECURSO[r.recurso].toLowerCase())} cada ${r.cadaMin} min <button class="mini" data-mundo="quitar-ruta" data-rid="${esc(r.id)}">Quitar</button></div>`).join('')}
       </div>`;
@@ -2001,7 +2002,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   if (!o) return;
   const a = b.dataset.dip!;
   if (a === 'asaltar') return asaltar(o);
-  if (a === 'ir') { cerrarReinos(); const c = vecinas.find((v) => v.uid === o.uid) ?? o.ciudad; if (saltarA(c?.x ?? o.vx, c?.y ?? o.vy, Math.max(14, Math.min(24, zoomObjetivo)))) avisar(c ? `${c.nombre}, la ciudad de ${o.nombre}.` : `${o.nombre} aún no tiene ciudad: aquí está su Rey.`, ''); return; }
+  if (a === 'ir') { const c = vecinas.find((v) => v.uid === o.uid) ?? o.ciudad; if (!(c ? seVeReino({ ...c, uid: o.uid }) : seVeOtroRey(o))) return avisar(NO_SE_VE, 'mal'); cerrarReinos(); if (saltarA(c?.x ?? o.vx, c?.y ?? o.vy, Math.max(14, Math.min(24, zoomObjetivo)))) avisar(c ? `${c.nombre}, la ciudad de ${o.nombre}.` : `${o.nombre} aún no tiene ciudad: aquí está su Rey.`, ''); return; }
   if (a === 'regalo') {
     const r = ($(`dlg-reinos`).querySelector(`[data-reg="${o.id}"]`) as HTMLSelectElement).value as Recurso;
     const v = Math.floor(+($(`dlg-reinos`).querySelector(`[data-regv="${o.id}"]`) as HTMLInputElement).value);
@@ -2060,6 +2061,12 @@ function pintarRed() {
     ? `Reyes conectados ahora:\n· ${miNombre()} (tú${red.estado === 'anfitrion' ? ', anfitrión' : ''})\n${red.lista().map((o) => '· ' + o.nombre).join('\n')}`
     : 'El mundo es compartido: cuando haya otros reyes conectados los verás aquí (máximo 4 a la vez).');
 }
+/** v0.99.523 (U042): sin alianza, a otro rey solo se le ve si hay allí una tropa tuya o vas tú */
+const ojosMios = (): VRE.Ojos => ({ rey: estado.mil.rey.muerto > 0 ? null : estado.rey, tropas: estado.mil.unidades.filter((u) => u.bando === 'rey' && u.vida > 0) });
+const aliadoMio = (uid: string) => relacionCon(uid) === 'alianza' || mismaAlianza(uid);
+const seVeReino = (v: { uid: string; x: number; y: number; radio?: number }) => VRE.seVeCiudad(aliadoMio(v.uid), ojosMios(), v);
+const seVeOtroRey = (o: { uid: string; vx: number; vy: number }) => VRE.seVeRey(aliadoMio(o.uid), ojosMios(), { x: o.vx, y: o.vy });
+const NO_SE_VE = 'No puedes ver ese reino. Haz una alianza, manda allí una tropa o ve tú en persona.';
 /** Ciudades ajenas: las de la nube y las de los reyes conectados ahora (estas mandan, son más recientes). */
 function todasVecinas(): CiudadPublica[] {
   const m = new Map<string, CiudadPublica>();
@@ -7422,7 +7429,7 @@ function pinsMapaRey(x0: number, y0: number, dentro: (x: number, y: number) => b
   for (const c of cuevasConocidasLista()) if (dentro(c.x, c.y)) pins.push([c.x, c.y, '#4a4a52']);
   for (const z of mazmorrasConocidasLista()) if (dentro(z.x, z.y)) pins.push([z.x, z.y, '#2a2a30', 'Mazmorra']);
   for (const ce of ciudadesEnemigasCerca(MR_LADO)) if (dentro(ce.x, ce.y) && visto(ce.x, ce.y)) pins.push([ce.x, ce.y, '#c8402a', ce.nombre]);
-  for (const v of todasVecinas()) if (dentro(v.x, v.y)) pins.push([v.x, v.y, '#3f6ea8', v.nombre]);
+  for (const v of todasVecinas()) if (dentro(v.x, v.y) && seVeReino(v)) pins.push([v.x, v.y, '#3f6ea8', v.nombre]);
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (dentro(cp.x, cp.y) && visto(cp.x, cp.y)) pins.push([cp.x, cp.y, '#8a4aa0', d.nombre]); }
   for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0 && dentro(b.x, b.y)) pins.push([b.x + 1, b.y + 1, '#d8903a', 'Colonia']);
   { const l = lugarFlecha(); if (l && dentro(l.x, l.y)) pins.push([l.x, l.y, '#f2c230', l.nombre]); const sl = lugarSaga(); if (sl && dentro(sl.x, sl.y)) pins.push([sl.x, sl.y, '#7fd8ff', sl.nombre]); const ll = lugarLlama(); if (ll && dentro(ll.x, ll.y)) pins.push([ll.x, ll.y, '#ff7ac0', ll.nombre]); }
@@ -7459,7 +7466,7 @@ function dibujarMinimapa() {
   mctx.lineWidth = 1.5;
   mctx.strokeRect(cam.x * kx - w / 2, cam.y * ky - h / 2, Math.max(3, w), Math.max(3, h));
   mctx.fillStyle = '#6fb4f0';
-  for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
+  for (const v of todasVecinas()) if (seVeReino(v)) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
   for (const k of Object.keys(estado.minas.alertas)) { const b = estado.eco.edificios.find((x) => x.id === +k); if (b) { mctx.fillStyle = Math.floor(performance.now() / 400) % 2 ? '#ff2a2a' : '#ffd0d0'; mctx.beginPath(); mctx.arc(b.x * kx, b.y * ky, 5, 0, 7); mctx.fill(); } }
   { const lg = lugarCampana(); if (lg && lg.x > v.x0 && lg.x < v.x0 + v.L && lg.y > v.y0 && lg.y < v.y0 + v.L) { mctx.fillStyle = '#000'; mctx.fillRect(lg.x * kx - 4, lg.y * ky - 4, 8, 8); mctx.fillStyle = Math.floor(performance.now() / 500) % 2 ? '#ffd84a' : '#fff6c0'; mctx.fillRect(lg.x * kx - 3, lg.y * ky - 3, 6, 6); } }
   for (const f of fortalezas()) if (DS.sabe(estado.descubierto, f.clave) && f.x > v.x0 && f.x < v.x0 + v.L && f.y > v.y0 && f.y < v.y0 + v.L) { const caida = estado.clanesCaidos.includes(f.clan); mctx.fillStyle = '#000'; mctx.fillRect(f.x * kx - 3.5, f.y * ky - 3.5, 7, 7); mctx.fillStyle = caida ? '#777' : HO.CLANES[f.ci].color; mctx.fillRect(f.x * kx - 2.5, f.y * ky - 2.5, 5, 5); }
@@ -7472,7 +7479,7 @@ function dibujarMinimapa() {
   { const l = lugarLlama(); if (l && l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#ff7ac0'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } // E051
   { const l = lugarFlecha(); if (l) { if (l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#ffd24a'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } } // v0.99.117
   mctx.fillStyle = '#9cd8ff';
-  for (const o of red.lista()) if (visto(o.vx, o.vy)) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
+  for (const o of red.lista()) if (visto(o.vx, o.vy) && seVeOtroRey(o)) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
   mctx.fillStyle = '#c87a3a'; for (const x of estado.eco.expediciones ?? []) { const p = EX.posicion(x); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); } // v0.80: expediciones mineras
   mctx.fillStyle = '#f2c230'; // v0.45: caravanas que vienen a tu ciudad
   for (const v of estado.transporte.envios) { const p = TR.posicion(v); mctx.fillRect(p.x * kx - 1.5, p.y * ky - 1.5, 3, 3); }
@@ -11468,7 +11475,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   if (rareza) objs.push({ y: rareza.y, f: dibujarRareza }); // v0.99.363
   if (!m3) for (const l of lugaresVista()) if (NB.descubierta(niebla, l.x, l.y)) objs.push({ y: l.y, f: () => dibujarLugar(l, false) }); // v0.99.361
   if (citaComp) objs.push({ y: citaComp.y, fino: true, f: dibujarCita }); // v0.99.332
-  for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, fino: true, f: () => dibujarOtroRey(o) });
+  for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy) && seVeOtroRey(o)) objs.push({ y: o.vy, fino: true, f: () => dibujarOtroRey(o) });
   return objs;
 }
 /** al colocar farolas y servicios: hasta dónde llegan */
@@ -11573,7 +11580,7 @@ function llegaGente(uid: string, crudo: unknown) {
 function buscarAjena(): Ajena | null {
   if (enInicio || !estado.ciudad || colocando || pintandoCamino || campoDe !== null || eligiendoSitio || capaInfo || MZV.dentro() || cam.y >= M.Y_SUP) return null;
   const alc = en3D() && !lejos3 ? VE3 + 12 : Math.hypot(cam.W, cam.H * 1.8) / 2 / cam.s; if (Math.hypot(cam.x - estado.ciudad.x, cam.y - estado.ciudad.y) < estado.ciudad.radio + alc) return null;
-  let v: CiudadPublica | null = null, m = Infinity; for (const q of todasVecinas()) { const d = Math.hypot(q.x - cam.x, q.y - cam.y) - q.radio; if (d < Math.min(alc, 230) && d < m) { m = d; v = q; } } if (!v || !visto(v.x, v.y) && !visto(cam.x, cam.y)) return null;
+  let v: CiudadPublica | null = null, m = Infinity; for (const q of todasVecinas()) { const d = Math.hypot(q.x - cam.x, q.y - cam.y) - q.radio; if (d < Math.min(alc, 230) && d < m && seVeReino(q)) { m = d; v = q; } } if (!v || !visto(v.x, v.y) && !visto(cam.x, cam.y)) return null;
   let a = ajenas.get(v.uid); if (a && Math.hypot(a.pub.x - v.x, a.pub.y - v.y) > 2) { ajenas.delete(v.uid); a = undefined; }
   if (!a) { ajenas.set(v.uid, (a = { uid: v.uid, pub: v, v: null, f: '', c: null, gente: null, tGente: -1e9, suyas: [], tPide: 0, tNube: 0, tRep: 0, tRec: 0, sig: 1, mala: 0 })); if (ajenas.size > 6) for (const k of ajenas.keys()) if (k !== v.uid) { ajenas.delete(k); break; } } a.pub = v;
   const t = performance.now(), o = red.lista().find((q) => q.uid === v!.uid);
@@ -12085,7 +12092,7 @@ function objetosLejos(ajenas: CiudadPublica[], c: Ciudad | null, chica: boolean)
   if (cam.y >= M.Y_SUP && s >= 2) { for (const b of bocasVisibles()) pon(b.y, () => dibujarBoca(b)); if (s >= 3) for (const y of yacimientosVisibles()) pon(y.y, () => dibujarYacimiento(y)); }
   if (volcanCiudad && volcanFase !== 'calma') pon(1e9, dibujarVolcan);
   if (c) objs.push({ y: c.y + 1.5, cas: true, f: () => dibujarCastillo(c) }); if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, rey: true, f: () => propio(dibujarRey) });
-  for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) pon(cp.mision.y, () => dibujarPuestoComp(cp)); for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) pon(o.vy, () => dibujarOtroRey(o));
+  for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) pon(cp.mision.y, () => dibujarPuestoComp(cp)); for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy) && seVeOtroRey(o)) pon(o.vy, () => dibujarOtroRey(o));
   return objs;
 }
 /** trazando la primera calle: hay que saber dónde está la puerta */
@@ -12297,7 +12304,7 @@ function dibujarCastillo(c: Ciudad) {
 // ---------------- Ciudades de otros jugadores ----------------
 function vecinasEnVista(): CiudadPublica[] {
   const m = 60 / cam.s + 30, w = cam.W / cam.s / 2 + m, h = cam.H / cam.s / 2 + m;
-  return todasVecinas().filter((v) => v.uid !== prest?.uid && Math.abs(v.x - cam.x) < w + v.radio && Math.abs(v.y - cam.y) < h + v.radio);
+  return todasVecinas().filter((v) => v.uid !== prest?.uid && Math.abs(v.x - cam.x) < w + v.radio && Math.abs(v.y - cam.y) < h + v.radio && seVeReino(v));
 }
 function territorioAjeno(v: CiudadPublica) {
   const s = cam.s;

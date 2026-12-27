@@ -654,6 +654,8 @@ const GUARDIAS: TipoU[][] = [
   // 8: guarnición de una isla fortaleza (v0.62): más numerosa que la de un paso, con piratas y tres jefes
   ['saqueador', 'saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'raptor', 'pirata', 'pirata', 'jefe', 'jefe', 'jefe'],
 ];
+/** v0.99.523 (U040): los campamentos son un reto: el pequeño, para un Rey solo; el mediano pide algo de tropa o nivel; el grande, un ejército */
+export const durezaCampamento = (nivel: number, propia = false): { vida: number; ataque: number } => (propia ? { vida: 1.3, ataque: 1.4 } : [{ vida: 1.5, ataque: 1.6 }, { vida: 2, ataque: 2.3 }, { vida: 2.4, ataque: 2.6 }][nivel - 1] ?? { vida: 1.6, ataque: 1.6 });
 export const BOTIN: Partial<Record<Recurso, number>>[] = [
   { comida: 60, madera: 60, oro: 40 },
   { comida: 120, madera: 100, piedra: 60, oro: 90 },
@@ -937,14 +939,14 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if ((c.arrasados[k.clave] ?? 0) > env.ahora) continue;
     const vivos = c.unidades.some((u) => u.campamento === k.clave);
     if (!vivos && dist(k, rey) < 45) {
-      const lista = k.guardia ?? GUARDIAS[k.nivel - 1], rad = lista.length > 14 ? 4.4 : lista.length > 8 ? 3.2 : 2.2;
+      const dur = durezaCampamento(k.nivel, !!k.guardia), lista = k.guardia ?? GUARDIAS[k.nivel - 1], rad = lista.length > 14 ? 4.4 : lista.length > 8 ? 3.2 : 2.2;
       lista.forEach((t, i) => {
         const a = (i / lista.length) * Math.PI * 2;
         const vi = k.vars?.[i], pv = vi !== undefined ? HO.VARIANTES[vi]?.papel.vida ?? 1 : 1;
         const [gx, gy] = pisaCerca(k, k.x + Math.cos(a) * rad, k.y + Math.sin(a) * rad * 0.75, transitable);
-        crear(c, t, 'horda', gx, gy, { campamento: k.clave, ...(k.mult ? { mult: k.mult * pv } : {}), ...(k.aguante ? { aguante: k.aguante } : {}), ...(vi !== undefined ? { var: vi } : {}) });
+        crear(c, t, 'horda', gx, gy, { campamento: k.clave, ...(k.mult ? { mult: k.mult * pv } : {}), aguante: (k.aguante ?? 1) * dur.vida, fa: dur.ataque, ...(vi !== undefined ? { var: vi } : {}) });
       });
-      if (k.jefe) crear(c, k.jefe.tipo, 'horda', k.x, k.y, { campamento: k.clave, mult: k.jefe.mult, nombre: k.jefe.nombre, ...(k.jefe.aguante ? { aguante: k.jefe.aguante } : {}) });
+      if (k.jefe) crear(c, k.jefe.tipo, 'horda', k.x, k.y, { campamento: k.clave, mult: k.jefe.mult, nombre: k.jefe.nombre, aguante: (k.jefe.aguante ?? 1) * dur.vida, fa: dur.ataque });
     }
   }
   // --- nidos de bestias cercanos: sus guardianes deambulan alrededor ---
