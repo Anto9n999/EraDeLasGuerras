@@ -20,7 +20,7 @@ export const OFRENDAS: Record<number, Ofrenda> = Object.fromEntries(NIVELES.map(
 /** v0.99.462 (P011): comprarle a los mercaderes lo que falta. Caro a propósito: ir a buscarlo sale gratis. Lo de nivel 7 o más no se vende. */
 export const TIER_VENTA = 6;
 export const precio = (id: string) => 25 * (MI.MINERALES[id].tier + 1) ** 2;
-/** v0.99.523 (pedido del usuario): no se vende todo, solo ALGUNOS: lo que no tiene ninguna veta cerca de la ciudad (`cerca`), y como mucho la mitad de los que pide
+/** v0.99.524 (pedido del usuario): no se vende todo, solo ALGUNOS: lo que no tiene ninguna veta cerca de la ciudad (`cerca`), y como mucho la mitad de los que pide
  *  ese castillo; si hay más, los más raros, que son los que peor se encuentran. Lo demás hay que ir a por ello. */
 export function vendibles(nivel: number, cerca: ReadonlySet<string>): string[] {
   const l = (OFRENDAS[nivel]?.minerales ?? []).map(([id]) => id);

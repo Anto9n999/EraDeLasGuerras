@@ -7,3 +7,4 @@
 - (26-12, H018) Perder un ASALTO a tu ciudad repite ahora solo ese capítulo (antes, por la 0.99.147, volvía al capítulo 1). Perder una BATALLA lejos sigue volviendo al capítulo 1. ¿Te parece bien así?
 - (26-12, viajes) Los reinos están a 1-4 horas andando, así que ahora hay «Viajar con guía» (Imperios, Historias): te deja cerca, cuesta oro, y no vale peleando ni con una horda en camino. ¿Te parece bien, o prefieres que el viaje sea siempre andando y los sitios estén más cerca?
 - (26-12, .502) Si el Rey solo tiene a su madre (la Reina Madre), sin esposa ni hijos, y muere: hoy no se acaba la partida, hereda un hermano. ¿Lo dejamos así o se acaba?
+- (27-12, U043) Cuando dijiste «que sean más difíciles, son demasiado fáciles», ¿eran las mejoras del castillo, las hordas u otra cosa?

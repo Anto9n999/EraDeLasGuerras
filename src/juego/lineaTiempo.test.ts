@@ -29,7 +29,7 @@ describe('Línea del tiempo', () => {
   // Pedido por el usuario (23-12-2026): que el triángulo salga también por reloj y la primera media hora sea de las más ligeras.
   it('por reloj también: la primera media hora no va cargada y después sigue suave, sin abrirse mucho', () => {
     const h = LT.mediasHoras(), t = h.join(' '), llenas = h.slice(0, -1), media = (a: number, b: number) => llenas.slice(a, b).reduce((x, y) => x + y, 0) / (b - a);
-    expect(h[0], t).toBeLessThanOrEqual(17); expect(h[1], t).toBeLessThanOrEqual(17); // v0.99.523: antes 14; el usuario notaba lento el principio
+    expect(h[0], t).toBeLessThanOrEqual(17); expect(h[1], t).toBeLessThanOrEqual(17); // v0.99.524: antes 14; el usuario notaba lento el principio
     expect(h[0], t).toBeLessThanOrEqual(media(1, llenas.length) + 2);
     for (let i = 1; i < llenas.length; i++) { expect(llenas[i], `media hora ${i}: ${t}`).toBeLessThanOrEqual(llenas[i - 1] + 4); expect(llenas[i], `media hora ${i}: ${t}`).toBeGreaterThanOrEqual(llenas[i - 1] - 5); }
     expect(Math.max(...h), t).toBeLessThanOrEqual(18);

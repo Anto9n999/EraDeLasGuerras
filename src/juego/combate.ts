@@ -670,8 +670,8 @@ export interface Entorno {
   /** fuerza máxima de la próxima horda (topeOleada) */ topeOleada?: number; /** v0.99.500: cuánto crece la horda ante un ejército que le saca ventaja (fuerzaHorda.ts) */ refuerzoHorda?: (oleada: number, enemigos: number) => number;
   ciudad: { x: number; y: number; radio: number; nivel: number; rot?: number } | null;
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; alto?: boolean; era?: number; id?: string }[];
-  /** v0.99.523: quién sale de ronda o a las puertas, y adónde (rondasCalle.ts) */ guardia?: (ids: number[]) => Map<number, { x: number; y: number }>;
-  /** v0.99.523: sitios de las plazas de armas, donde forma quien defiende (plazaArmas.ts) */ plaza?: readonly { x: number; y: number }[];
+  /** v0.99.524: quién sale de ronda o a las puertas, y adónde (rondasCalle.ts) */ guardia?: (ids: number[]) => Map<number, { x: number; y: number }>;
+  /** v0.99.524: sitios de las plazas de armas, donde forma quien defiende (plazaArmas.ts) */ plaza?: readonly { x: number; y: number }[];
   /** v0.50: puestos avanzados: cerca de ellos el Rey se cura deprisa. */
   refugios?: { x: number; y: number }[];
   /** v0.60: ¿hay puente en esta casilla? (cruzar un río por puente o vado no frena) */
@@ -856,6 +856,8 @@ export function hostiles(a: Bando, b: Unidad) {
   return true; // rey <-> horda
 }
 
+/** v0.99.524: a esta distancia del Rey, la tropa remata a la bestia agotada en vez de dejarla recuperarse */
+export const LEJOS_REMATE = 12;
 /** Aplica daño. Las bestias salvajes no mueren: al bajar del 25 % quedan agotadas. */
 function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false, por?: TipoU) {
   if (por && dmg > 0) u.por = por;
@@ -1123,8 +1125,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       const base = defiende ? frenteCastillo(ciudad!, 2.5) : rey;
       let fx = 0, fy = 0, nf = 0;
       for (const e of c.unidades) if (e.vida > 0 && e.bando !== 'rey' && hostiles('rey', e) && Math.abs(e.x - base.x) < 18 && Math.abs(e.y - base.y) < 18 && (sinReglas || e.bando !== 'salvaje' || PA.agresor(agr, e))) { fx += e.x - base.x; fy += e.y - base.y; nf++; }
-      if (defiende && !sinReglas && !nf && env.guardia) { const m = env.guardia(deRey.filter((u) => !MAQUINAS.has(u.tipo)).map((u) => u.id)); for (const [k, p] of m) slots.set(k, p); if (m.size) deRey = deRey.filter((u) => !m.has(u.id)); } // v0.99.523: rondas por las calles
-      if (defiende && !sinReglas && !nf && env.plaza?.length) { // v0.99.523: sin peligro a la puerta, forman en la plaza de armas y no tapan las calles
+      if (defiende && !sinReglas && !nf && env.guardia) { const m = env.guardia(deRey.filter((u) => !MAQUINAS.has(u.tipo)).map((u) => u.id)); for (const [k, p] of m) slots.set(k, p); if (m.size) deRey = deRey.filter((u) => !m.has(u.id)); } // v0.99.524: rondas por las calles
+      if (defiende && !sinReglas && !nf && env.plaza?.length) { // v0.99.524: sin peligro a la puerta, forman en la plaza de armas y no tapan las calles
         const id = (l: Unidad[]) => l.map((u) => u.id), m = PLZ.repartir(env.plaza, id(deRey.filter((u) => !DEFU[u.tipo].distancia)), id(deRey.filter((u) => DEFU[u.tipo].distancia)), c.unidades.flatMap((u) => (u.bando === 'rey' && u.orden && !u.esc ? [u.orden] : [])));
         for (const [k, p] of m) slots.set(k, p); deRey = deRey.filter((u) => !m.has(u.id));
       }
@@ -1168,6 +1170,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // bestia agotada: quieta hasta que se recupera (o la capturan)
     if (u.agotada! > 0) {
       u.agotada! -= dt;
+      if (u.agotada! <= 0 && dist(u, rey) > LEJOS_REMATE && c.unidades.some((o) => o.bando === 'rey' && o.vida > 0 && dist(o, u) < 6)) { u.agotada = 0; u.vida = 0; continue; } // v0.99.524: sin el Rey delante para capturarla, la remata la tropa (antes se recuperaba una y otra vez)
       if (u.agotada! <= 0) { u.agotada = 0; u.vida = vidaMax(u) * 0.5; u.calma = 20; }
       continue;
     }

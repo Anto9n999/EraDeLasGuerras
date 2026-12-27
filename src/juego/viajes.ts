@@ -8,7 +8,7 @@ export interface Viajes { /** donde ya ha estado, lo último primero */ sitios: 
 export const nuevo = (): Viajes => ({ sitios: [], zonas: { reinos: 1 }, espera: 0 });
 /** más cerca que esto se va andando · segundos entre viajes · sitios que se recuerdan */
 export const LEJOS = 600, DESCANSO = 180, MAX_SITIOS = 24, CERCA = 80;
-/** v0.99.523: las ciudades de otros reyes están desde a 480 casillas: también se viaja a las de al lado */
+/** v0.99.524: las ciudades de otros reyes están desde a 480 casillas: también se viaja a las de al lado */
 export const LEJOS_REY = 150;
 export const lejos = (l: Lugar) => l.min ?? LEJOS;
 export function normalizar(v?: Partial<Viajes>): Viajes {

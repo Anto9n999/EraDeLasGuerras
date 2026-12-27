@@ -324,3 +324,11 @@ describe('v0.99.501 (H077): el huevo con el criadero lleno', () => {
     expect(B.rotuloAgotada(true, true)).toBe('E: capturar'); expect(B.rotuloAgotada(false, true)).toBe('Criadero lleno'); expect(B.rotuloAgotada(true, false, false)).toBe('Falta la Máscara'); expect(B.rotuloAgotada(true, false)).toBe('Aún no se puede domar');
   });
 });
+describe('v0.99.524: la bestia agotada lejos del Rey', () => {
+  it('la remata la tropa que tiene al lado; con el Rey cerca, se recupera', () => {
+    for (const lejos of [true, false]) {
+      const c = C.nuevoCombate(); poner(c, 'lancero', 'rey', 101, 100); const b = poner(c, 'raptor', 'salvaje', 100, 100, { agotada: 1, vida: 7.5 });
+      correr(c, env({ rey: lejos ? { x: 0, y: 0 } : { x: 104, y: 100 } }), 1.2); expect(c.unidades.includes(b)).toBe(!lejos);
+    }
+  });
+});

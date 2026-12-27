@@ -141,7 +141,7 @@ describe('v0.99.344: ánimo según la vivienda', () => {
 describe('más vecinos en la primera media hora', () => {
   const antes = (p: number) => Math.min(118, 17 + 101 * Math.exp((20 - p) / 130));
   const enMin = (f: (p: number) => number, m: number) => { let p = 4, s = 0; while ((s += f(p)) <= m * 60) p++; return p; };
-  it('v0.99.523: de media, la mitad más del minuto 5 al 30, y lo mismo que antes desde los 100 vecinos', () => {
+  it('v0.99.524: de media, la mitad más del minuto 5 al 30, y lo mismo que antes desde los 100 vecinos', () => {
     for (const m of [5, 10, 15, 20, 25, 30]) { const x = enMin(E.ritmoLlegada, m) / enMin(antes, m); expect(x, `min ${m}`).toBeGreaterThanOrEqual(1.4); expect(x, `min ${m}`).toBeLessThanOrEqual(1.75); }
     expect(enMin(E.ritmoLlegada, 45) / enMin(antes, 45)).toBeLessThan(1.35); expect(enMin(E.ritmoLlegada, 60) / enMin(antes, 60)).toBeLessThan(1.25);
     let s = 0; for (let p = 4; p < 100; p++) s += antes(p); expect(Math.abs(E.segundosHasta(100) - s)).toBeLessThan(20);

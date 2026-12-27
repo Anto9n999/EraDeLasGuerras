@@ -3,7 +3,7 @@ import * as RG from './rondasCalle';
 import { clave } from './caminos';
 
 const calles = new Set<number>(); for (let i = 0; i < 24; i++) { calles.add(clave(100 + i, 100)); calles.add(clave(110, 90 + i)); calles.add(clave(100 + i, 108)); }
-describe('rondas de la tropa (v0.99.523)', () => {
+describe('rondas de la tropa (v0.99.524)', () => {
   const v = RG.vuelta(calles, { x: 100, y: 101 });
   it('la vuelta va siempre por la calle, de casilla en casilla, y se cierra', () => {
     expect(v.length).toBeGreaterThan(40);

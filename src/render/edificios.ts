@@ -1105,7 +1105,7 @@ const ERA_DIB: Record<Exclude<TipoMejorable, TipoRehecho>, Dib[]> & Partial<Reco
     sobre('ayuntamiento', (ctx) => { R(ctx, '#ffe08a', 15, 6, 4, 4); R(ctx, O, 17, 6, 1, 3); R(ctx, O, 1, 0, 1, 12); R(ctx, '#aab2bd', 0, 10, 3, 1); for (const x of [4, 24]) { R(ctx, '#ffe08a', x, 22, 5, 3); } }),
     sobre('ayuntamiento', (ctx) => { crist(ctx, 15, -2); R(ctx, '#7fe0ff', 3, 19, 28, 1); R(ctx, '#c47aff', 5, 25, 2, 6); R(ctx, '#c47aff', 27, 25, 2, 6); }),
   ],
-  plaza_armas: [ // v0.99.523: patio de tropas: de tierra con estacas a explanada del éter
+  plaza_armas: [ // v0.99.524: patio de tropas: de tierra con estacas a explanada del éter
     ['#a8824e', '#96703e', '#7d5230', '#d8432e', ''], ['#b8b0a4', '#a29a8e', '#8c8984', '#3a6ab8', ''], ['#b0a48c', '#988c76', '#7a4a38', '#d8b040', '#ffe08a'], ['#8e8e92', '#7c7c82', '#5a5e68', '#d8432e', '#ffffff'], ['#c8cce0', '#aab0cc', '#6a6a9a', '#c47aff', '#7fe0ff'],
   ].map(([su, ra, bo, ba, luz]) => (ctx: Ctx) => {
     R(ctx, O, 0, 8, 34, 30); R(ctx, bo, 1, 9, 32, 28); R(ctx, su, 3, 12, 28, 23); for (let y = 15; y < 34; y += 4) for (let x = 4 + (y % 8 ? 2 : 0); x < 30; x += 4) R(ctx, ra, x, y, 2, 1); // suelo

@@ -31,6 +31,7 @@ import * as VOC from './vocacion';
 import * as Z5 from './z5';
 import * as SMI from './sanidadMilitar';
 import * as SO from './sociedad';
+import * as PLZ from './plazaArmas';
 import * as VC from './vidaCiudad';
 import * as VET from './veteranos';
 
@@ -69,6 +70,7 @@ export function medidas(e: Economia, c: Ciudad, b: Edificio, x: Contexto = {}): 
     m('Basura recogida de', CAL.limpieza(ci), { unidad: 'vecinos' }); m('Mendigos atendidos', CAL.beneficencia(ci));
     m('Protección contra la sequía', CAL.prot.sequia(ci) * 100, { unidad: '%' }); m('Protección contra las plagas', CAL.prot.plaga(ci) * 100, { unidad: '%' }); m('Protección contra las riadas', CAL.prot.inundacion(ci) * 100, { unidad: '%' }); m('Protección contra las huelgas', CAL.prot.huelga(ci) * 100, { unidad: '%' });
     const en = { niv, policia: 0, nivelCastillo: c.nivel } as never; m('Presos que caben', JUS.capacidadCarcel(en)); m('Vigilancia', JUS.vigilancia(en) * 100, { unidad: '%' }); m('Sin casa que caben en el castillo', ACO.refugioCastillo(en)); }
+  if (t === 'plaza_armas') m('Soldados que forman', PLZ.caben(b.nivel, era));
   m('Humo de la ciudad', E.contaminacion(e), { dec: 1, alReves: true });
   m('Producción de toda la ciudad', (E.bonoProduccion(e) - 1) * 100, pc); m('Ataque de tus tropas y torres', (E.bonoAtaque(e) - 1) * 100, pc); m('Defensa de la muralla', E.defensaMuralla(e)); m('Tratados a la vez', E.maxTratados(e));
   m('Agua para', SO.capacidadAgua(e), { unidad: 'vecinos' }); m('Atractivo para los turistas', VC.atractivo(e.edificios), { dec: 1 });

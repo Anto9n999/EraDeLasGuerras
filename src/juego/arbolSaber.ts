@@ -378,7 +378,7 @@ export const ESPERA_HITO_S = 120;
 export const SUELO_MIN = 0.7;
 export const cumple = (h: Hito, pob: number, minutos = 0) => pob >= h.pob || (!!h.min && minutos >= h.min && pob >= h.pob * SUELO_MIN);
 export function alcanzarHitos(s: Saber, pob: number, era: number, max = Infinity, minutos = 0): Hito[] {
-  normalizar(s); ponerAlDia(s, pob, era); if (s.ap.includes('ed:cuartel') && !s.ap.includes('ed:plaza_armas')) s.ap = [...s.ap, 'ed:plaza_armas']; // v0.99.523: llega con el cuartel, también a quien ya lo tenía
+  normalizar(s); ponerAlDia(s, pob, era); if (s.ap.includes('ed:cuartel') && !s.ap.includes('ed:plaza_armas')) s.ap = [...s.ap, 'ed:plaza_armas']; // v0.99.524: llega con el cuartel, también a quien ya lo tenía
   const nuevos: Hito[] = [], ap = new Set(s.ap);
   while ((s.hitos ?? 0) < HITOS.length && nuevos.length < max) {
     const h = HITOS[s.hitos ?? 0]; if (!cumple(h, pob, minutos) || era < h.era) break;
