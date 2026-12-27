@@ -4,16 +4,16 @@ export type IdDificultad = 'tranquilo' | 'normal' | 'dificil';
 export interface Dificultad {
   nombre: string; desc: string;
   /** cuántos vienen en cada horda y cada cuánto (×) */ horda: number; entreHordas: number;
-  /** lo que dejan como poco en los almacenes: 1 − esto es lo máximo que roban */ roban: number;
+  /** lo fuerte que golpean las casas y el castillo (0,35 = normal) */ roban: number;
   /** probabilidad de incendios, crisis y calamidades (×) */ desgracias: number;
   /** lo rápido que crecen el fuego y la enfermedad (×) */ avance: number;
   /** daño que recibe el Rey (×) */ danoRey: number;
   /** ¿se puede perder la partida si el Rey muere sin familia? */ fin: boolean;
 }
 export const DIFICULTADES: Record<IdDificultad, Dificultad> = {
-  tranquilo: { nombre: 'Tranquilo', desc: 'Hordas pequeñas y más separadas, pocos robos y desgracias, y la partida nunca se acaba. Para construir a gusto.', horda: 0.6, entreHordas: 1.4, roban: 0.15, desgracias: 0.5, avance: 0.5, danoRey: 0.6, fin: false },
+  tranquilo: { nombre: 'Tranquilo', desc: 'Hordas pequeñas y más separadas, golpes más flojos al castillo, pocas desgracias, y la partida nunca se acaba. Para construir a gusto.', horda: 0.6, entreHordas: 1.4, roban: 0.15, desgracias: 0.5, avance: 0.5, danoRey: 0.6, fin: false },
   normal: { nombre: 'Normal', desc: 'El juego tal como está pensado.', horda: 1, entreHordas: 1, roban: 0.35, desgracias: 1, avance: 1, danoRey: 1, fin: true },
-  dificil: { nombre: 'Difícil', desc: 'Hordas mayores y más seguidas, robos y desgracias más duros, y el Rey aguanta menos.', horda: 1.35, entreHordas: 0.85, roban: 0.45, desgracias: 1.3, avance: 1.2, danoRey: 1.25, fin: true },
+  dificil: { nombre: 'Difícil', desc: 'Hordas mayores y más seguidas, golpes más fuertes al castillo, desgracias más duras, y el Rey aguanta menos.', horda: 1.35, entreHordas: 0.85, roban: 0.45, desgracias: 1.3, avance: 1.2, danoRey: 1.25, fin: true },
 };
 export const ORDEN_DIFICULTAD = Object.keys(DIFICULTADES) as IdDificultad[];
 export const normalizarDif = (x: unknown): IdDificultad => (typeof x === 'string' && x in DIFICULTADES ? (x as IdDificultad) : 'normal');
