@@ -28,7 +28,7 @@ export const PIEZAS: Record<IdPieza, Pieza> = {
   tactico: { nombre: 'Modo táctico', icono: '', pista: 'Elige soldados con un recuadro y mándalos adonde quieras.', ok: (p) => p.soldados >= 6, falta: 'Ten 6 soldados' },
   mando: { nombre: 'Cadena de mando', icono: '', pista: 'Nombra oficiales y forma compañías con su formación.', ok: (p) => p.soldados >= 10, falta: 'Ten 10 soldados' },
   genealogia: { nombre: 'Árbol genealógico', icono: '', pista: 'Las familias de tu pueblo y la tuya, generación a generación.', ok: (p) => p.poblacion >= 62 || p.era > 2, falta: 'Llega a 62 habitantes', pob: 62 },
-  harem: { nombre: 'Harén', icono: '', pista: 'Tus damas, la Reina y vuestros hijos.', ok: (p) => (p.damas ?? 0) >= 1, falta: 'Conoce a una dama' },
+  harem: { nombre: 'Tu familia', icono: '', pista: 'Tus damas, la Reina y vuestros hijos.', ok: (p) => (p.damas ?? 0) >= 1, falta: 'Conoce a una dama' },
   panteon: { nombre: 'Panteón', icono: '', pista: 'Los dioses de tu fe: su favor, sus rituales y su enfado.', ok: (p) => (p.dioses ?? 0) >= 1, falta: 'Funda tu religión' },
   fama: { nombre: 'Fama en las comarcas', icono: '', pista: 'Qué piensa de ti cada comarca y qué encargos te da.', ok: (p) => (p.fama ?? 0) >= 1, falta: 'Haz algo que se recuerde en una comarca' },
 };

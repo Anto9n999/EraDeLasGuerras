@@ -1,10 +1,10 @@
 // LOS HIJOS EN EL CASTILLO (v0.99.511, U023): los que ya no están en la cuna y viven en casa van de sala en sala mientras el Rey está dentro. Sin DOM.
 import * as AN from './andar';
-import { esBebe, type Hijo } from './hijos';
+import { etapa, type Hijo } from './hijos';
 import { SUELO } from './mazmorra3d';
 
-/** se han ido los casados fuera y los que gobiernan una colonia; el oficial y el héroe siguen viviendo en el castillo */
-export const enCasa = (l: readonly Hijo[]) => l.filter((h) => !esBebe(h) && h.virrey === undefined && (!h.destino || h.destino === 'oficial' || h.destino === 'heroe')).slice(0, 10);
+/** los niños, desde que salen de la cuna; se han ido los casados fuera y los que gobiernan una colonia; el oficial y el héroe siguen viviendo en el castillo */
+export const enCasa = (l: readonly Hijo[]) => l.filter((h) => etapa(h) !== 'bebe' && h.virrey === undefined && (!h.destino || h.destino === 'oficial' || h.destino === 'heroe')).slice(0, 10);
 
 export interface Paseante extends AN.Andante { id: number; /** segundos que le quedan de estar quieto */ t: number; dir: number }
 interface Casa { capa: { w: number; h: number; t: Uint8Array }; tapas: readonly number[]; ini: { x: number; y: number }; cunas: readonly { x: number; y: number }[]; damas: readonly { x: number; y: number }[] }

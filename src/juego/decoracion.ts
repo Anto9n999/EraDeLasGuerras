@@ -19,7 +19,7 @@ export const MUEBLES: Record<IdMueble, Mueble> = {
   trofeo_bestia: { nombre: 'Trofeo de bestia', icono: '🦌', desc: 'Una cornamenta de las tierras salvajes.', como: 'Una por cada 5 bestias capturadas (máx. 4).', cuantos: (c) => Math.min(4, Math.floor(c.capturas / 5)) },
   cabeza_jefe: { nombre: 'Cabeza de caudillo', icono: '👹', desc: 'El casco de un jefe de horda vencido.', como: 'Una por cada 3 jefes vencidos (máx. 3).', cuantos: (c) => Math.min(3, Math.floor(c.jefes / 3)) },
   cofre: { nombre: 'Cofre del tesoro', icono: '💰', desc: 'Lleno de monedas de ruinas olvidadas.', como: 'Encuentra 5 tesoros o ruinas.', cuantos: (c) => si(c.tesoros + c.ruinas >= 5) },
-  cuadro_reina: { nombre: 'Retrato de una reina', icono: '🖼', desc: 'Pintado al óleo para el salón.', como: 'Uno por cada dama de tu harén (máx. 4).', cuantos: (c) => Math.min(4, c.reinas) },
+  cuadro_reina: { nombre: 'Retrato de una reina', icono: '🖼', desc: 'Pintado al óleo para el salón.', como: 'Uno por cada dama de tu familia (máx. 4).', cuantos: (c) => Math.min(4, c.reinas) },
   estatua: { nombre: 'Estatua del Rey', icono: '🗿', desc: 'Tú, en mármol, algo más alto.', como: 'Llega a la era 3.', cuantos: (c) => si(c.era >= 3) },
   fuente: { nombre: 'Fuente interior', icono: '⛲', desc: 'El agua canta en el salón.', como: 'Rechaza 25 hordas.', cuantos: (c) => si(c.hordas >= 25) },
   reloj: { nombre: 'Reloj de latón', icono: '🕰', desc: 'Engranajes a la vista: tic, tac.', como: 'Llega a la era 4.', cuantos: (c) => si(c.era >= 4) },

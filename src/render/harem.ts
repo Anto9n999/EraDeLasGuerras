@@ -1,4 +1,4 @@
-/** v0.99.136: dibujos del harén: la sala (idílica, con plantas, ventanas al jardín y una fuente). */
+/** v0.99.136: dibujos de la familia: la sala (idílica, con plantas, ventanas al jardín y una fuente). */
 const lz = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; return { c, R: (col: string, x: number, y: number, ww: number, hh: number) => { g.fillStyle = col; g.fillRect(x, y, ww, hh); } }; };
 let sala: string | null = null;
 
@@ -50,7 +50,7 @@ export function fondoSala(): string {
   for (const wx of [30, 130, 230]) { for (let y = suelo; y < H; y++) { const d = (y - suelo) * 0.4; R('rgba(255,240,200,0.10)', wx + d, y, 60, 1); } }
   sala = c.toDataURL(); return sala;
 }
-/** v0.99.257 (rehecho en v0.99.266, más detalle): el Dormitorio y el Comedor del harén (320×150, se escalan en píxel). */
+/** v0.99.257 (rehecho en v0.99.266, más detalle): el Dormitorio y el Comedor de Tu familia (320×150, se escalan en píxel). */
 let dormi: string | null = null, come: string | null = null;
 const lz2 = (w: number, h: number) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!;

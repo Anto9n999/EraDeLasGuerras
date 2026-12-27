@@ -1,7 +1,7 @@
-// v0.99.169 — LAS PRINCESAS DEL NORTE (pedido del usuario). Una princesa por cada reino del hielo para el harén: las MEJORES
+// v0.99.169 — LAS PRINCESAS DEL NORTE (pedido del usuario). Una princesa por cada reino del hielo para la familia: las MEJORES
 // reinas del juego. Rendir su reino es una muestra de fuerza, no un sometimiento: ella decide. Solo acepta que le pidas la mano
 // si tu linaje tiene sangre real de las historias (una princesa de un modo historia ha sido tu Reina) y hay al menos DOS
-// princesas de los modos historia en tu harén. Entonces te pone tres ENCARGOS DIFICILÍSIMOS:
+// princesas de los modos historia en tu familia. Entonces te pone tres ENCARGOS DIFICILÍSIMOS:
 //  · EL RAMO: flores rarísimas que solo nacen en un JARDÍN ESCONDIDO de su reino (guardado por criaturas nuevas), más una flor
 //    rara de tu propio continente.
 //  · LA CABEZA: la de un MONSTRUO LEGENDARIO nuevo que vive en su reino (más fuerte que los jefes del norte).
@@ -167,7 +167,7 @@ export function darObj(e: EstadoPN, da: Partial<Record<IdObjN, number>>) { for (
 /** Lo que el Pabellón necesita saber de la partida. */
 export interface CtxPN {
   rendido: (id: IdHielo) => boolean;
-  /** princesas de los modos historia en el harén */
+  /** princesas de los modos historia en Tu familia */
   esposasHistoria: number;
   casada: (id: IdHielo) => boolean;
   pabellon: boolean;
@@ -183,7 +183,7 @@ export function motivoPedir(e: EstadoPN, id: IdHielo, c: CtxPN): string | null {
   if (!c.pabellon) return 'Construye el Pabellón de las Princesas para recibir a su embajada.';
   if (!c.rendido(id)) return 'Su reino aún no se te ha rendido: demuéstrale tu fuerza.';
   if (!e.sangre) return 'Tu linaje no tiene sangre real: una princesa de un modo historia tiene que haber sido tu Reina.';
-  if (c.esposasHistoria < ESPOSAS_HISTORIA_MIN) return `Necesitas al menos ${ESPOSAS_HISTORIA_MIN} princesas de los modos historia en tu harén (tienes ${c.esposasHistoria}).`;
+  if (c.esposasHistoria < ESPOSAS_HISTORIA_MIN) return `Necesitas al menos ${ESPOSAS_HISTORIA_MIN} princesas de los modos historia en tu familia (tienes ${c.esposasHistoria}).`;
   return null;
 }
 export function pedirMano(e: EstadoPN, id: IdHielo, c: CtxPN): string | null {

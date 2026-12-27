@@ -11,7 +11,7 @@ function harem() {
   return { his, cor };
 }
 
-describe('v0.99.136: el harén del Rey', () => {
+describe('v0.99.136: la familia del Rey', () => {
   it('junta en una fila las esposas de las historias y de la corte, con una sola Reina', () => {
     const { his, cor } = harem(), l = HR.consortes(his, cor, 0);
     expect(l.map((c) => c.clave)).toEqual(['h:marfil', 'h:jade', 'c:pueblo']);

@@ -96,7 +96,7 @@ export function normalizarPA(x?: Partial<EstadoPA> | null): EstadoPA {
   const a = x?.alicornio, ok = a && Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.hasta);
   return { libre: !!x?.libre, caida: !!x?.caida || !!x?.libre, vista: !!x?.vista, hecho, guaridas: { hielo: n(x?.guaridas?.hielo), prado: n(x?.guaridas?.prado) }, corazon: !!x?.corazon, alicornio: ok ? { x: a!.x, y: a!.y, hasta: a!.hasta } : null, cita: null, casada: !!x?.casada };
 }
-// ---------------- el sello de la celda (pedido del usuario): solo se abre si en tu harén hay princesas de los otros confines ----------------
+// ---------------- el sello de la celda (pedido del usuario): solo se abre si en tu familia hay princesas de los otros confines ----------------
 /** Princesas de historia de las Tierras Reinadas (zona 3). */
 export const PRINCESAS_Z3 = ['legion', 'corona', 'laton', 'brea', 'eter'] as const;
 export const PIDE_POLAR = 1, PIDE_Z3 = 4;

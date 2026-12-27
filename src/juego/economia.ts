@@ -743,7 +743,7 @@ export function faltaRequisito(e: Economia, r: Requisito | undefined, nivelCasti
   if (r.casas && casas < r.casas) f.push(`${r.casas - casas} casa${r.casas - casas === 1 ? '' : 's'} más`);
   if (r.castillo && nivelCastillo < r.castillo) f.push(`castillo de nivel ${r.castillo}`);
   if (r.tec && !TC.tiene(e, r.tec)) f.push(`aprender «${TC.TEC[r.tec].nombre}» en el Árbol del Saber`);
-  if (r.hallazgo && !(e.hallazgos ?? []).includes(r.hallazgo)) f.push(r.hallazgo === 'era_polar' ? 'llegar a la Era Polar (el continente helado)' : r.hallazgo === 'forja' ? 'descubrir la forja de los Antiguos en las ruinas del continente helado (Z4)' : r.hallazgo === 'vuelo_polar' ? 'conseguir el vuelo polar (que se rindan los cuatro reinos del hielo)' : r.hallazgo === 'santuario_norte' ? 'que se te rinda un reino del hielo (Z4)' : r.hallazgo === 'princesas_norte' ? 'que se te rinda un reino del hielo y tengas dos princesas de los modos historia en tu harén' : `descubrir «${r.hallazgo}»`);
+  if (r.hallazgo && !(e.hallazgos ?? []).includes(r.hallazgo)) f.push(r.hallazgo === 'era_polar' ? 'llegar a la Era Polar (el continente helado)' : r.hallazgo === 'forja' ? 'descubrir la forja de los Antiguos en las ruinas del continente helado (Z4)' : r.hallazgo === 'vuelo_polar' ? 'conseguir el vuelo polar (que se rindan los cuatro reinos del hielo)' : r.hallazgo === 'santuario_norte' ? 'que se te rinda un reino del hielo (Z4)' : r.hallazgo === 'princesas_norte' ? 'que se te rinda un reino del hielo y tengas dos princesas de los modos historia en tu familia' : `descubrir «${r.hallazgo}»`);
   return f.length ? f.join(', ') : null;
 }
 /** ¿Está desbloqueado (aunque aún no se pueda pagar)? */

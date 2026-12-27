@@ -8,7 +8,7 @@ import { SUELO } from './mazmorra3d';
 const hijo = (id: number, mas: Partial<Hijo> = {}): Hijo => ({ id, nombre: 'H' + id, mujer: id % 2 === 0, madre: 'h:x', madreNombre: 'X', nivel: 2, ...mas });
 describe('los hijos dentro del castillo', () => {
   it('están los crecidos que viven en casa; ni bebés, ni casados fuera, ni virreyes', () => {
-    expect(enCasa([hijo(1), hijo(2, { bebe: 50 }), hijo(3, { destino: 'reino' }), hijo(4, { destino: 'heroe' }), hijo(5, { virrey: 8 })]).map((h) => h.id)).toEqual([1, 4]);
+    expect(enCasa([hijo(1), hijo(2, { bebe: 3600 }), hijo(3, { destino: 'reino' }), hijo(4, { destino: 'heroe' }), hijo(5, { virrey: 8 })]).map((h) => h.id)).toEqual([1, 4]);
   });
   it('pasean por las salas sin pisar muros ni muebles, en castillos pequeños y grandes', () => {
     for (const nivel of [1, 5, 12]) {
@@ -18,4 +18,11 @@ describe('los hijos dentro del castillo', () => {
       expect(l.length).toBe(4); expect(andado).toBeGreaterThan(20);
     }
   });
+});
+it('0.99.524: el bebé está en la cuna; en cuanto es niño sale de ella y anda por el castillo', async () => {
+  const { etapa, anos, BEBE_S } = await import('./hijos'), { enCasa } = await import('./hijosCasa');
+  const h = (bebe: number) => ({ id: 1, nombre: 'A', mujer: false, madre: 'm', madreNombre: 'M', nivel: 1, bebe });
+  expect(etapa(h(BEBE_S))).toBe('bebe'); expect(enCasa([h(BEBE_S)])).toHaveLength(0);
+  expect(etapa(h(BEBE_S / 2))).toBe('nino'); expect(anos(h(BEBE_S / 2))).toBe(9); expect(enCasa([h(BEBE_S / 2)])).toHaveLength(1);
+  expect(etapa(h(0))).toBe('mayor'); expect(enCasa([h(0)])).toHaveLength(1);
 });
