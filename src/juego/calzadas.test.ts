@@ -10,7 +10,7 @@ const linea = (s: Set<number>, x0: number, x1: number, y: number) => { for (let 
 describe('gestión de carreteras (v0.73)', () => {
   it('una calzada principal aguanta el tráfico que atasca un camino', () => {
     const s = new Set<number>(); linea(s, 3, 30, 1);
-    const eds = [ed('mina', 10, 2, 3), ed('mina', 14, 2, 3), ed('cantera', 18, 2, 3), ed('aserradero', 22, 2, 3)];
+    const eds = [ed('mina', 10, 2, 3), ed('mina', 14, 2, 3), ed('cantera', 18, 2, 3), ed('aserradero', 22, 2, 3)].map((b) => ({ ...b, asig: 20 }));
     const sin = K.analizar(s, castillo, eds, 1);
     const con = K.analizar(s, castillo, eds, 1, new Set(s));
     expect(sin.atascos.size).toBeGreaterThan(0);

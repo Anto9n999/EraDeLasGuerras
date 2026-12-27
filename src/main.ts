@@ -3004,6 +3004,8 @@ function barraTrazo() {
   $('bt-texto').innerHTML = txt + (trazo === 'puerta' ? ' · toca para ponerla: tus vecinos pasan, el enemigo no · toca una ya puesta para girarla' : trazo === 'muro' ? ' · arrastra para trazar' : trazo === 'torreon' ? ' · toca para levantarlo: dispara desde lo alto, en la línea del muro' : '');
   if (modAb) $('bt-texto').querySelector('.bt-modelos')?.setAttribute('open', '');
 }
+/** personas que caben ahora en una casilla de camino */
+const capCalle = () => analisisVial.capacidad ?? K.capacidadCamino(E.eraDe(estado.eco));
 let analisisVial: K.Analisis = { vial: new Map(), rutas: new Map(), carga: new Map(), atascos: new Set() };
 let vialT = 0, firmaVial = '';
 // v0.99.4: los caminos en un Set (antes se buscaba en la lista entera cada vez) y la gente los PREFIERE al andar
@@ -3179,7 +3181,7 @@ function entradaInfo(x0: number, y0: number, w: number, h: number): MPI.Entrada 
     x0, y0, w, h, tipoEn: M.tipoEn, nivelEn: M.nivelEn,
     edificios: estado.eco.edificios.filter((b) => b.obra <= 0),
     carga: (x, y) => { const k = K.clave(x, y); return hay.has(k) ? carga.get(k) ?? 0 : -1; },
-    capacidad: K.capacidadCamino(E.eraDe(estado.eco)),
+    capacidad: capCalle(),
     calderas: estado.hielo.colonias.map((c) => ({ ...posCaldera(c), grados: DC.calorCaldera(estado.caldera, c.reino, ahora) > 0 ? 18 + 12 * DC.calorCaldera(estado.caldera, c.reino, ahora) : 0 })).filter((c) => c.grados > 0),
     castillo: estado.ciudad ? { x: estado.ciudad.x, y: estado.ciudad.y } : null,
     gente: (() => { const lleno = estado.ciudad ? Math.min(1, estado.eco.poblacion / Math.max(1, E.vivienda(estado.eco, estado.ciudad))) : 0; return (b: MPI.Fuente) => (E.DEF[b.tipo as TipoEd]?.vivienda ?? 0) * b.nivel * lleno; })(),
@@ -3258,7 +3260,7 @@ function dibujarCapaInfo() {
 function dibujarNumerosInfo() {
   if (!capaInfo || !cacheInfo || cacheInfo.capa !== capaInfo) return;
   const q = cacheInfo, [ax, ay] = aPantalla(cam, cam.x, cam.y), [bx, by] = aPantalla(cam, cam.x + 1, cam.y), px = Math.max(2, Math.hypot(bx - ax, by - ay)), n = [1, 2, 3, 4, 6, 8, 12, 16, 24].find((k) => k * px >= (capaInfo === 'gente' ? 34 : 74) * dpr) ?? 32;
-  const cap = K.capacidadCamino(E.eraDe(estado.eco));
+  const cap = capCalle();
   if (numInfo.t !== q.t || numInfo.n !== n || numInfo.capa !== capaInfo) numInfo = { t: q.t, n, capa: capaInfo, l: MPI.numeros(capaInfo, q.vals, q.x0, q.y0, q.w, q.h, n) };
   const tam = Math.round(15 * dpr); ctx.save(); ctx.font = `700 ${tam}px 'Atkinson Hyperlegible', system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const u of numInfo.l) {
@@ -5490,6 +5492,7 @@ function actualizarVial(dt: number) {
   for (const d of estado.eco.distritos ?? []) { mz(d.casillas.length); mz(d.normas.length); for (const n of d.normas) mz(n.length + n.charCodeAt(0) + n.charCodeAt(n.length - 1)); }
   for (const b of estado.eco.edificios) { mz(b.id); mz(b.nivel * 2 + (b.obra > 0 ? 1 : 0)); mz(b.x * 9 + b.y * 5 + (b.rot ?? 0)); }
   const larga = vialT >= 2;
+  if (larga) for (const b of estado.eco.edificios) mz(b.asig ?? -1); // v0.99.520: el tráfico es la gente que trabaja de verdad
   if (firmaVial === '') firmaVialL = -1; // alguien pide rehacerlo
   if (!larga && firmaVial === String(h)) return;
   const ya = !analisisVial.vial.size; // la primera vez, entero (al cargar)
@@ -6133,7 +6136,7 @@ function dibujarCaminos() {
   }
   ctx.imageSmoothingEnabled = false;
   if (analTC !== analisisVial) { // tramos cargados: se apuntan una vez por análisis
-    analTC = analisisVial; cargadasTC = []; const cap0 = K.capacidadCamino(E.eraDe(estado.eco));
+    analTC = analisisVial; cargadasTC = []; const cap0 = capCalle();
     for (const k of l) { const q = (analisisVial.carga.get(k) ?? 0) / (cap0 * (setCalz.has(k) ? K.CAP_CALZADA : 1)); const [x, y] = K.deClave(k); cargadasTC.push({ x, y, q }); }
   }
   for (const { x, y, q } of cargadasTC) {
@@ -9376,7 +9379,7 @@ function pintarPanel() {
       if (d.vivienda) cuerpo += `<div class="dato">Caben <b>${HOG.texto(d.vivienda * b.nivel)}</b>${b.tipo === 'casa' ? ` · <b>${b.nivel}</b> ${b.nivel > 1 ? 'familias (una por planta)' : 'familia'}${b.nivel >= E.nivelMax('casa', E.eraDe(eco)) && E.eraDe(eco) < 3 ? ' · la 4.ª planta llega con la Era del Vapor' : ''}` : ''}</div>`;
       if (E.lenaCasa(b) > 0) cuerpo += `<div class="dato" style="color:${E.sinLena(eco) ? 'var(--mal)' : 'var(--agua)'}">❄ Invierno: gasta <b>${coma(E.lenaCasa(b))} madera/min</b> en leña${E.sinLena(eco) ? ' — ¡sin madera pasan frío!' : ''}</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${Math.round(E.cabeAlmacen(b, E.eraDe(eco)))}</b> de cada recurso</div>`;
-      if (b.vial !== undefined) cuerpo += `<div class="dato ch ${b.vial >= K.BONO_CONECTADO ? 'si' : b.vial >= 1 ? 'av' : 'no'}"><img src="${iconoUI('camino')}" alt="">${b.vial === K.CASTIGO_AISLADO ? 'Sin calle al castillo: −50 %' : b.vial >= K.BONO_CONECTADO ? 'Con calle: +25 %' : `Calle con atasco: ${b.vial > 1 ? '+' : '−'}${Math.abs(Math.round((b.vial - 1) * 100))} % (libre, +25 %)`}</div>${b.vial < K.BONO_CONECTADO && analisisVial.peor?.has(b.id) ? atascoHtml(analisisVial.peor.get(b.id)!) : ''}`;
+      if (b.vial !== undefined) cuerpo += `<div class="dato ch ${b.vial >= K.BONO_CONECTADO ? 'si' : b.vial >= 1 ? 'av' : 'no'}"><img src="${iconoUI('camino')}" alt="">${b.vial === K.CASTIGO_AISLADO ? 'Sin calle al castillo: −50 %' : b.vial >= K.BONO_CONECTADO ? 'Con calle: +25 %' : `${analisisVial.peor?.has(b.id) ? 'Calle con atasco' : 'Lejos del castillo'}: ${b.vial > 1 ? '+' : '−'}${Math.abs(Math.round((b.vial - 1) * 100))} % (${analisisVial.peor?.has(b.id) ? 'libre' : 'cerca'}, +25 %)`}</div>${b.vial < K.BONO_CONECTADO && analisisVial.peor?.has(b.id) ? atascoHtml(analisisVial.peor.get(b.id)!) : ''}`;
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato ch" title="Mejora al subir de era"><img src="${iconoUI('engranajes')}" alt="">${esc(me)}</div>`; }
       if (b.tipo === 'taller_amuletos') cuerpo += tallerAmuletosHtml(); // v0.99.313
       if (b.obra <= 0 && FUN.esFunerario(b.tipo)) cuerpo += funerariaHtml(b); if (b.obra <= 0 && SMI.esSanidad(b.tipo)) cuerpo += sanidadHtml(b); // v0.99.512
@@ -20117,12 +20120,15 @@ function pideBuhonero(): PDE.Tarjeta | null {
 const remedioEn = (k: number) => K.remedio(analisisVial.tapon?.clave === k ? analisisVial.tapon.puerta : enPuertaCastillo(k), !!estado.eco.calzadas?.includes(k), E.eraDe(estado.eco));
 const enPuertaCastillo = (k: number) => { const c = estado.ciudad; if (!c) return false; const [x, y] = K.deClave(k), q = rectCastillo(c); return x >= q.x - 1 && x <= q.x + q.w && y >= q.y - 1 && y <= q.y + q.h; };
 const atascoHtml = (k: number) => `<div class="dato">${remedioEn(k)}</div><button class="mini primario" data-atasco="${k}">Ver el atasco</button>`;
-let taponT = 0;
+/** v0.99.520: el aviso no sale en ciudades pequeñas, espera a que el atasco dure, y «Ahora no» lo calla un buen rato */
+const ATASCO_GENTE = 100, ATASCO_DURA = 90000, ATASCO_CALLA = 30 * 60000;
+let taponT = 0, taponCalla = 0;
 function pideAtasco(): PDE.Tarjeta | null {
-  const t = analisisVial.tapon, ok = estado.ciudad && !enTutorial() && t && estado.eco.poblacion >= 40 && estado.mil.rey.muerto <= 0 && K.ciudadAtascada(analisisVial, estado.eco.edificios); if (!ok || !t) { taponT = 0; return null; }
-  if (!taponT) taponT = performance.now(); if (performance.now() - taponT < 5000) return null; // que no parpadee mientras se construye
-  return { id: 'atasco', ico: '', nombre: t.puerta ? 'Calles atascadas junto al castillo' : 'Calles atascadas', prisa: E.eraDe(estado.eco) >= 3, cuerpo: `<p>Tus talleres rinden menos. ${remedioEn(t.clave)}</p>`, pie: `<button class="mini primario" data-atasco="${t.clave}">Ver el atasco</button>` };
+  const t = analisisVial.tapon, ya = performance.now(), ok = estado.ciudad && !enTutorial() && t && estado.eco.poblacion >= ATASCO_GENTE && estado.mil.rey.muerto <= 0 && !alarma && K.ciudadAtascada(analisisVial, estado.eco.edificios); if (!ok || !t) { taponT = 0; return null; }
+  if (!taponT) taponT = ya; if (ya - taponT < ATASCO_DURA || ya < taponCalla) return null;
+  return { id: 'atasco', ico: '', nombre: t.puerta ? 'Calles atascadas junto al castillo' : 'Calles atascadas', cuerpo: `<p>Tus talleres rinden menos. ${remedioEn(t.clave)}</p>`, pie: `<button class="mini primario" data-atasco="${t.clave}">Ver el atasco</button><button class="mini" data-atasco-no="1">Ahora no</button>` };
 }
+document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest?.('[data-atasco-no]')) { taponCalla = performance.now() + ATASCO_CALLA; firmaBalance = ''; balanceT = 0; pintarBalance(); } });
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-atasco]'); if (b) verAtasco(+b.dataset.atasco!); });
 function verAtasco(k: number) {
   if (estado.modo === 'rey') cambiarModo('aerea'); if (!camaraLibre()) return; const [x, y] = K.deClave(k); seleccionar(null); cam.x = x + 0.5; cam.y = y + 0.5; zoomObjetivo = Math.max(zoomObjetivo, 32); alternarCaminos(true, true);

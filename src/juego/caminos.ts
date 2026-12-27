@@ -1,7 +1,7 @@
 // Caminos de la ciudad (reglas puras, sin DOM): conexión con el castillo, tráfico y atascos.
 // - Un edificio conectado por camino al castillo produce más; uno aislado, menos.
-// - Los trabajadores de cada edificio van y vienen por el camino más barato; cada casilla de camino
-//   aguanta un tráfico. Si se pasa, se ATASCA y los edificios que dependen de ella rinden menos.
+// - v0.99.520: el tráfico es la gente QUE HAY (no los puestos vacíos): cada trabajador va de su casa a su trabajo, como se le
+//   ve andar (habitantes.ts), y los géneros van del taller al castillo. Cada casilla de camino aguanta un tráfico. Si se pasa, se ATASCA y los edificios que dependen de ella rinden menos.
 // - Al buscar ruta, las casillas cargadas cuestan más: con caminos alternativos el tráfico se reparte.
 import * as HU from './huella';
 import { DEF, type Edificio } from './economia';
@@ -15,7 +15,12 @@ export const deClave = (k: number): [number, number] => { const x = ((k % ANCHO_
 export const BONO_CONECTADO = 1.25;
 export const CASTIGO_AISLADO = 0.5; // v0.99.7: sin calle al castillo rinde la mitad (antes 0,85)
 /** Personas por casilla de camino antes de atascarse (tierra / piedra desde la Era del Hierro). */
-export const capacidadCamino = (era: number) => (era >= 2 ? 24 : 12);
+export const capacidadCamino = (era: number) => (era >= 2 ? 40 : 20);
+/** v0.99.520: en una ciudad pequeña las calles van holgadas: caben hasta cuatro veces más; con GENTE_HOLGADA trabajando, lo normal. */
+export const GENTE_HOLGADA = 120;
+export const holgura = (gente: number) => 1 + 3 * Math.max(0, 1 - gente / GENTE_HOLGADA);
+/** parte de los trabajadores de un taller que además lleva los géneros al castillo */
+export const PARTE_GENEROS = 1 / 3;
 export const COSTE_CAMINO = { piedra: 2 } as const;
 /** v0.73 (Cities Skylines): calzada principal = camino ancho: aguanta mucho más tráfico y se recorre más deprisa,
  *  así que las rutas la prefieren. Se pone encima de un camino. */
@@ -34,6 +39,8 @@ export interface Analisis {
   rutas: Map<number, number[]>;
   /** casilla de camino → personas que pasan por ella. */
   carga: Map<number, number>;
+  /** v0.99.520: personas que caben ahora en una casilla de camino (la calzada, CAP_CALZADA veces más) */
+  capacidad?: number;
   /** casillas atascadas (carga > capacidad). */
   atascos: Set<number>;
   /** v0.99.501 (H076): id del edificio → la casilla que lo frena (la peor de su ruta, si está atascada) */
@@ -52,7 +59,7 @@ export function remedio(puerta: boolean, calzada: boolean, era: number): string 
 }
 /** ¿El atasco es de toda la ciudad? (la mitad o más de los edificios con calle, y al menos seis) */
 export function ciudadAtascada(a: Analisis, edificios: readonly Edificio[]): boolean {
-  const con = edificios.filter((b) => b.obra <= 0 && b.tipo !== 'casa' && a.rutas.has(b.id)), n = con.filter((b) => a.peor?.has(b.id) && (b.vial ?? 1) < 1.05).length;
+  const con = edificios.filter((b) => b.obra <= 0 && b.tipo !== 'casa' && a.rutas.has(b.id) && viajeros(b) > 0), n = con.filter((b) => a.peor?.has(b.id) && (b.vial ?? 1) < 1.05).length;
   return n >= 6 && n * 2 >= con.length;
 }
 
@@ -66,12 +73,15 @@ function contorno(r: Rect): number[] {
 }
 const toca = (a: Rect, b: Rect) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
 
-/** Personas que van y vienen a un edificio (sus trabajadores; las casas, sus vecinos al mercado). */
+/** Personas que van y vienen a un edificio: los que trabajan en él de verdad (en las partidas sin reparto, los que pide). Las casas no
+ *  suman (sus vecinos ya cuentan en su trabajo) ni las colonias (trabajan a pie de mina, lejos de estas calles). */
 export function viajeros(b: Edificio) {
   const d = DEF[b.tipo];
-  if (d.vivienda) return Math.ceil((d.vivienda * b.nivel) / 4);
-  return Math.round(d.trabajadores * (1 + 0.5 * (b.nivel - 1)));
+  if (d.vivienda || b.colonia !== undefined) return 0;
+  return b.asig ?? Math.round(d.trabajadores * (1 + 0.5 * (b.nivel - 1)));
 }
+/** los que llevan los géneros al castillo */
+const generos = (b: Edificio, v: number) => (DEF[b.tipo].produce || b.yac ? v * PARTE_GENEROS : 0);
 
 /** v0.99.379: grafo de calles en listas de números (sin Map ni Set por casilla): en una ciudad de 600 edificios el análisis
  *  pasa de casi 400 ms a unas decenas, y además se puede repartir en varios fotogramas (analizarPoco). Mismo resultado de siempre. */
@@ -115,19 +125,28 @@ class Grafo {
 type ArgsAnalisis = [caminos: ReadonlySet<number>, castillo: Rect, edificios: readonly Edificio[], era: number, calzadas?: ReadonlySet<number>, sinCoche?: ReadonlyMap<number, number>];
 /** El análisis por pasos: devuelve el control después de cada edificio, para repartirlo entre fotogramas sin parones. */
 export function* analizarPoco(...[caminos, castillo, edificios, era, calzadas = new Set(), sinCoche = new Map()]: ArgsAnalisis): Generator<void, Analisis> {
-  const g = new Grafo(caminos, capacidadCamino(era), calzadas), vial = new Map<number, number>(), rutas = new Map<number, number[]>(), porIdx = new Map<number, number[]>(), carga = new Map<number, number>(), atascos = new Set<number>();
-  const deRect = (r: Rect) => { const o: number[] = []; for (const k of contorno(r)) { const i = g.idx.get(k); if (i !== undefined) o.push(i); } return o; };
-  const fuentes = deRect(castillo);
   // primero los que más gente mueven: se quedan las rutas buenas
   const orden = edificios.filter((b) => b.obra <= 0).map((b) => ({ b, v: viajeros(b) })).sort((a, b) => b.v - a.v);
+  const capacidad = capacidadCamino(era) * holgura(orden.reduce((n, q) => n + q.v, 0));
+  const g = new Grafo(caminos, capacidad, calzadas), vial = new Map<number, number>(), rutas = new Map<number, number[]>(), porIdx = new Map<number, number[]>(), carga = new Map<number, number>(), atascos = new Set<number>();
+  const deRect = (r: Rect) => { const o: number[] = []; for (const k of contorno(r)) { const i = g.idx.get(k); if (i !== undefined) o.push(i); } return o; };
+  const fuentes = deRect(castillo);
+  // cada uno vive en la casa más cercana a su trabajo (igual que en habitantes.ts)
+  const casas = edificios.filter((b) => b.obra <= 0 && b.tipo === 'casa' && b.colonia === undefined).map((b) => ({ x: b.x + 1, y: b.y + 1, r: HU.rectDe(b) }));
+  /** id → tramos por los que pasa su gente o sus géneros: solo esos lo pueden frenar */
+  const usa = new Map<number, number[]>(), pasan = (id: number, ruta: number[], n: number) => { if (n <= 0) return; for (const i of ruta) { g.sumar(i, n); carga.set(g.claves[i], g.carga[i]); } const u = usa.get(id); if (u) u.push(...ruta); else usa.set(id, [...ruta]); };
   yield;
   for (const { b, v } of orden) {
     const r: Rect = HU.rectDe(b);
-    if (toca(r, castillo)) { vial.set(b.id, BONO_CONECTADO); rutas.set(b.id, []); continue; }
-    const metas = deRect(r), ruta = metas.length && fuentes.length ? g.ruta(fuentes, metas) : null;
+    const gente = Math.max(0, v - (sinCoche.get(b.id) ?? 0)); // v0.74: los que van en transporte público no llenan el camino
+    const metas = deRect(r), junto = toca(r, castillo);
+    let casa: (typeof casas)[number] | null = null, mc = Infinity;
+    if (gente > 0) for (const c of casas) { const d = Math.hypot(c.x - r.x - r.w / 2, c.y - r.y - r.h / 2); if (d < mc) { mc = d; casa = c; } }
+    if (casa && metas.length && !toca(casa.r, r)) { const q = g.ruta(deRect(casa.r), metas); if (q) pasan(b.id, q, gente); }
+    if (junto) { vial.set(b.id, BONO_CONECTADO); rutas.set(b.id, []); continue; }
+    const ruta = metas.length && fuentes.length ? g.ruta(fuentes, metas) : null;
     if (!ruta) { vial.set(b.id, CASTIGO_AISLADO); continue; }
-    const n = Math.max(0, v - (sinCoche.get(b.id) ?? 0)); // v0.74: los que van en transporte público no llenan el camino
-    for (const i of ruta) { g.sumar(i, n); carga.set(g.claves[i], g.carga[i]); }
+    pasan(b.id, ruta, generos(b, v) + (casa ? 0 : gente)); // sin casas todavía, viven en el castillo
     porIdx.set(b.id, ruta); rutas.set(b.id, ruta.map((i) => g.claves[i]));
     yield;
   }
@@ -136,20 +155,21 @@ export function* analizarPoco(...[caminos, castillo, edificios, era, calzadas = 
   const peores = new Map<number, number>(), veces = new Map<number, number>(), suelo = sueloAtasco(era);
   for (const [id, ruta] of porIdx) {
     let peor = 1, pasos = 0, cual = -1;
-    for (const i of ruta) { const q = g.carga[i] / g.cap[i]; if (q > peor) { peor = q; cual = i; } pasos += g.base[i]; }
+    for (const i of ruta) pasos += g.base[i];
+    for (const i of usa.get(id) ?? []) { const q = g.carga[i] / g.cap[i]; if (q > peor) { peor = q; cual = i; } }
     if (cual >= 0) { peores.set(id, g.claves[cual]); veces.set(cual, (veces.get(cual) ?? 0) + 1); }
     vial.set(id, BONO_CONECTADO * (peor <= 1 ? 1 : Math.max(suelo, 1 / peor)) * factorDistancia(pasos));
   }
   let tapon: Analisis['tapon']; const puertas = new Set(fuentes);
   for (const [i, n] of veces) if (!tapon || n > tapon.frena) tapon = { clave: g.claves[i], puerta: puertas.has(i), frena: n };
-  return { vial, rutas, carga, atascos, peor: peores, tapon };
+  return { vial, rutas, carga, capacidad, atascos, peor: peores, tapon };
 }
 export function analizar(...a: ArgsAnalisis): Analisis { const g = analizarPoco(...a); for (;;) { const r = g.next(); if (r.done) return r.value; } }
 /** v0.73: resumen del tráfico para el jugador: tramos atascados, edificios aislados o frenados y rendimiento medio. */
 export function resumen(a: Analisis, edificios: readonly Edificio[]) {
   const con = edificios.filter((b) => b.obra <= 0 && b.tipo !== 'casa' && a.vial.has(b.id));
   const aislados = con.filter((b) => !a.rutas.has(b.id)).length;
-  const frenados = con.filter((b) => a.rutas.has(b.id) && a.vial.get(b.id)! < BONO_CONECTADO - 0.001).length;
+  const frenados = con.filter((b) => a.peor?.has(b.id)).length; // los que están lejos no están atascados
   const media = con.length ? con.reduce((s, b) => s + a.vial.get(b.id)!, 0) / con.length : 1;
   return { atascos: a.atascos.size, aislados, frenados, media };
 }
