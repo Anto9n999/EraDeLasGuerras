@@ -40,7 +40,7 @@ describe('princesas del norte', () => {
     expect(PRN.motivoPedir(e, 'mamut', ctx({ pabellon: false }))).toMatch(/Pabellón/);
     expect(PRN.pedirMano(e, 'mamut', ctx())).toBeNull();
   });
-  it('los lugares dan los objetos, se entregan los encargos y acaba en boda en el harén', () => {
+  it('los lugares dan los objetos, se entregan los encargos y acaba en boda en Tu familia', () => {
     const co = CO.nuevaCorte(), e = co.norte!; e.sangre = true;
     PRN.pedirMano(e, 'colmillo', ctx());
     expect(PRN.lugarActivo(e, 'colmillo', 'jardin', false)).toBe(true);

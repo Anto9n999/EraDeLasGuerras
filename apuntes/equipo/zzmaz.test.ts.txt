@@ -1,0 +1,11 @@
+import { it } from 'vitest'; import fs from 'fs'; import * as C from './juego/combate'; import * as MZ from './juego/mazmorras'; import { PREFIJO } from './juego/mazmorra3d';
+it('maz', () => { const l: string[] = [];
+  for (const [nv, nr] of [[1, 1], [1, 5], [3, 9], [6, 15]]) for (const [i, t] of Object.values(MZ.TEMAS).entries()) { const tipo = (PREFIJO + t.jefe) as C.TipoU; let g = 0, tt = 0, v = 0, u0 = 0;
+    for (let s0 = 1; s0 <= 2; s0++) { let s = s0; const old = Math.random; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      const c = C.nuevoCombate(); c.reyExtra = { vida: 6 * (nr - 1), ataque: nr - 1 + (nr > 2 ? nr : 0) }; c.rey.vida = C.vidaRey(c); const p = { x: 5000, y: 5000 };
+      const u = C.crearUnidad(c, tipo, 'horda', 5003, 5000, { zona: process.env.ZN, casa: { x: 5003, y: 5000 }, mult: MZ.multNivel(nv), despierto: true, nombre: 'J' } as never);
+      const env = { rey: p, ciudad: null, torres: [], cuartel: null, transitable: () => true, ahora: 0, era: 1, amago: 0.42, reduccionRey: 0.35, pasos: [] } as unknown as C.Entorno; let q = 0;
+      for (; q < 150 && u.vida > 0 && c.rey.muerto <= 0; q += 0.1) { C.actualizarCombate(c, env, 0.1); const d = Math.hypot(u.x - p.x, u.y - p.y); if (d > 1.2) { p.x += ((u.x - p.x) / d) * 0.4; p.y += ((u.y - p.y) / d) * 0.4; } C.espadazo(c, p, 0, u.x - p.x, u.y - p.y); }
+      Math.random = old; if (u.vida <= 0 && c.rey.muerto <= 0) { g++; v += c.rey.vida / C.vidaRey(c); } tt += q; u0 += Math.max(0, u.vida) / C.vidaMax(u) / 2; }
+    l.push(`[${Math.round(100*u0)}%] maz ${nv} rey ${nr} ${i} ${t.jefe}: gana ${g}/4 vida ${(v / Math.max(1, g)).toFixed(2)} ${(tt / 4).toFixed(0)}s`); }
+  fs.writeFileSync(process.env.OUT!, l.join('\n')); });

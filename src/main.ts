@@ -83,6 +83,7 @@ import * as MC from './juego/mercantes';
 import * as TF from './juego/trofeos';
 import * as SU from './juego/suministros';
 import * as VRE from './juego/verReinos';
+import * as ADV from './juego/adarve';
 import * as ACS from './juego/asaltoCasa';
 import * as DOM from './juego/doma';
 import * as MT from './juego/mantenimiento';
@@ -450,7 +451,7 @@ const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 
 // ---------------- Estado ----------------
 const estado = {
-  rey: { x: INICIO[0] + 0.5, y: INICIO[1] + 0.5, dir: 0, paso: 0, moviendo: false },
+  rey: { x: INICIO[0] + 0.5, y: INICIO[1] + 0.5, dir: 0, paso: 0, moviendo: false } as { x: number; y: number; dir: number; paso: number; moviendo: boolean; /** U037: 1 en lo alto de la muralla, 2 en una escalera */ capa?: ADV.Capa },
   ciudad: null as Ciudad | null,
   eco: E.nuevaEconomia() as Economia,
   mil: C.nuevoCombate() as C.Combate,
@@ -2266,7 +2267,7 @@ let anclaZoom: [number, number] | null = null, anclaPara = 0; // punto de la pan
 function saltarA(x: number, y: number, zoom?: number) { if (estado.modo === 'rey') cambiarModo('aerea'); if (estado.modo === 'rey') return false; anclaZoom = null; velCam.x = velCam.y = velCam.g = 0; arrastre = null; cam.x = x; cam.y = y; if (zoom) cam.s = zoomObjetivo = Math.min(sMax(), zoom); return true; }
 function cargarVista3D() {
   if (v3d || v3dCarga) return; v3dCarga = true; const programas = import('./tres/lejos').then((L) => L.compilarLejos($<HTMLCanvasElement>('juegolejos'))); programas.catch(() => { /* salta más abajo */ });
-  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; ALTO_PLATAFORMA3 = m.SOBRE_PLATAFORMA; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), await programas, v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar(esDescarga(e) ? 'No se ha podido descargar el mundo en 3D: sale el dibujo antiguo. Revisa tu conexión y recarga la página.' : 'Este navegador no puede mostrar el juego en 3D: sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
+  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; V3M = m; ALTO_PLATAFORMA3 = m.SOBRE_PLATAFORMA; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; v.encima.f = sobreMuralla; v.enMuralla.f = cimaMuralla; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), await programas, v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar(esDescarga(e) ? 'No se ha podido descargar el mundo en 3D: sale el dibujo antiguo. Revisa tu conexión y recarga la página.' : 'Este navegador no puede mostrar el juego en 3D: sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
 }
 /** ¿ese movimiento del mapa va hacia la izquierda de la pantalla? (con la cámara girada no basta con mirar la x) */
 function aIzq3(dx: number, dy: number) { if (!en3D()) return dx < 0; const g = v3d!.motor.cam.giro; return dx * Math.sin(g) - dy * Math.cos(g) < 0; }
@@ -2809,7 +2810,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && document.getElementById('dlg-equipo-rey')?.hidden === false) { $('dlg-equipo-rey').hidden = true; return; }
   if (e.code === 'Tab' && estado.modo === 'rey' && estado.ciudad) { e.preventDefault(); const dq = document.getElementById('dlg-equipo-rey'); if (dq && !dq.hidden) { dq.hidden = true; A.sonar('menu-cerrar'); } else abrirEquipoRey(); }
   if (e.code === 'KeyR' && colocando && !escribiendo()) girarNuevo();
-  else if (e.code === 'KeyR' && pintandoCamino && trazo === 'puerta' && !escribiendo()) girarLaPuerta();
+  else if (e.code === 'KeyR' && pintandoCamino && (trazo === 'puerta' || trazo === 'escalera') && !escribiendo()) girarLaPuerta();
   else if (e.code === 'KeyR' && eligiendoSitio && !estado.ciudad && !escribiendo() && $('dlg-fundar').hidden) girarCastillo();
   else if (e.code === 'KeyR' && estado.modo === 'rey' && !escribiendo()) usarRapido('cura'); // v0.99.222: R = girar al colocar / curarse en modo rey; Reinos va en el libro Mundo (sin tecla en ningún modo)
   if (e.code === 'KeyF' && estado.modo === 'rey' && estado.ciudad && !e.repeat && !escribiendo()) usarRapido('vigor');
@@ -3013,8 +3014,8 @@ function barraTrazo() {
   const am = ARD.amarres(estado.eco.muelles?.length ?? 0);
   $('bt-castillo').hidden = !estado.ciudad || !AZ.abierto(era, estado.ciudad.nivel);
   const txt = trazo === 'castillo' ? barraCastillo() : trazo === 'muelle' ? `⚓ Muelle · ${cs(ARD.costeMuelle(era))} por casilla · arrastra sobre el agua desde la orilla (cerca de tu ciudad o de una colonia) · cada ${ARD.CASILLAS_AMARRE} casillas, un amarre para un barco de guerra · tienes ${am} amarre${am === 1 ? '' : 's'}` : trazo === 'rampa' ? `⛰ Rampa · ${cs(M.COSTE_RAMPA)} · toca el borde recto de un acantilado para tallar una rampa: tu gente, tus tropas y tú podréis subir y bajar por ahí` : trazo === 'distrito' ? `🗺 Distritos · gratis · arrastra para pintar el distrito elegido (sobre él, lo borra) · ${distrito}` : trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
-  $('bt-modo').hidden = trazo === 'parada' || trazo === 'rampa' || trazo === 'castillo'; $('bt-girar').hidden = trazo !== 'puerta' || trazoQuita; $('bt-poner').classList.toggle('activo', !trazoQuita); $('bt-quitar').classList.toggle('activo', trazoQuita);
-  { const def = ['muro', 'puerta', 'torreon'].includes(trazo), pob = estado.eco.poblacion, ve: Record<string, boolean> = { camino: !def, calzada: !def && era >= K.ERA_TRAZO.calzada, rampa: !def, parada: !def && (era >= K.ERA_TRAZO.parada || !!estado.eco.lineas?.length), distrito: !def && (pob >= 40 || era >= 2), muelle: !def && (era >= K.ERA_TRAZO.muelle || !!estado.eco.muelles?.length), muro: def, puerta: def, torreon: def }; b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => { if (x.id !== 'bt-castillo') x.hidden = ve[x.dataset.trazo!] === false && x.dataset.trazo !== trazo; }); }
+  $('bt-modo').hidden = trazo === 'parada' || trazo === 'rampa' || trazo === 'castillo'; $('bt-girar').hidden = (trazo !== 'puerta' && trazo !== 'escalera') || trazoQuita; $('bt-poner').classList.toggle('activo', !trazoQuita); $('bt-quitar').classList.toggle('activo', trazoQuita);
+  { const def = ['muro', 'puerta', 'torreon', 'escalera', 'piso'].includes(trazo), pob = estado.eco.poblacion, ve: Record<string, boolean> = { camino: !def, calzada: !def && era >= K.ERA_TRAZO.calzada, rampa: !def, parada: !def && (era >= K.ERA_TRAZO.parada || !!estado.eco.lineas?.length), distrito: !def && (pob >= 40 || era >= 2), muelle: !def && (era >= K.ERA_TRAZO.muelle || !!estado.eco.muelles?.length), muro: def, puerta: def, torreon: def, piso: def && !!estado.eco.muros?.length, escalera: def && era >= MU.ERA_ADARVE }; b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => { if (x.id !== 'bt-castillo') x.hidden = ve[x.dataset.trazo!] === false && x.dataset.trazo !== trazo; }); }
   b.classList.toggle('pocas', era < K.ERA_TRAZO.calzada && trazo === 'camino'); b.classList.toggle('corta', trazo === 'camino' || trazo === 'calzada'); b.classList.toggle('de-castillo', trazo === 'castillo'); // solo las estancias: así tapa menos
   const firma = trazo + '|' + trazoQuita + '|' + lineaSel + '|' + distritoSel + '|' + txt;
   if (b.dataset.f === firma) return;
@@ -3022,7 +3023,7 @@ function barraTrazo() {
   b.dataset.f = firma;
   b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => x.classList.toggle('activo', x.dataset.trazo === trazo));
   const modAb = !!$('bt-texto').querySelector('.bt-modelos[open]'); // al repintar no se cierra la lista de vehículos
-  $('bt-texto').innerHTML = txt + (trazo === 'puerta' ? ' · toca para ponerla: tus vecinos pasan, el enemigo no · toca una ya puesta para girarla' : trazo === 'muro' ? ' · arrastra para trazar' : trazo === 'torreon' ? ' · toca para levantarlo: dispara desde lo alto, en la línea del muro' : '');
+  $('bt-texto').innerHTML = txt + (trazo === 'puerta' ? ' · toca para ponerla: tus vecinos pasan, el enemigo no · toca una ya puesta para girarla' : trazo === 'muro' ? ' · arrastra para trazar' : trazo === 'piso' ? ' · arrastra sobre un muro ya puesto para levantar otro piso encima: aguanta el doble' : trazo === 'escalera' ? ' · toca al lado de un muro, por dentro: tú y tus soldados subiréis por ella y andaréis por lo alto · R la gira' : trazo === 'torreon' ? ' · toca para levantarlo: dispara desde lo alto, en la línea del muro' : '');
   if (modAb) $('bt-texto').querySelector('.bt-modelos')?.setAttribute('open', '');
 }
 /** personas que caben ahora en una casilla de camino */
@@ -3164,14 +3165,18 @@ function motivoNoMuro(x: number, y: number, clase: MU.Clase): string | null {
   if (RT.activa(estado.retos, 'sin_murallas')) return 'Modo reto «Sin murallas»: en este reino no se levantan muros ni puertas.';
   const c = estado.ciudad; if (c && Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.radio) return 'La muralla se levanta dentro de los límites de tu reino (el círculo del castillo).';
   const roca = M.tipoEn(x, y) === T.ACANTILADO, no = roca ? (clase === 'puerta' ? 'En el borde de un acantilado no se puede poner una puerta: solo muro o torreón.' : motivoNoCamino(x, y, true)) : motivoNoCamino(x, y); // v0.99.513 (U032): los muros llegan hasta el borde de los acantilados
+  if (clase === 'piso') return MU.motivoNoClase(estado.eco, x, y, clase);
+  if (clase === 'escalera') { const m0 = MU.motivoNoClase(estado.eco, x, y, clase); if (m0) return m0; const [a, b] = MU.DIRS[subidaDe(x, y)], n = M.nivelEn(x, y); if (roca || M.tipoEn(x, y) === T.ESCALERA || M.nivelEn(x + a, y + b) !== n || M.nivelEn(x - a, y - b) !== n || !transitable(x - a + 0.5, y - b + 0.5)) return 'La escalera necesita suelo llano y sitio libre delante, a la misma altura que el muro.'; }
   if (no) return no.replace('hacer camino', 'levantar un muro');
   if (hayPuente(x, y)) return 'No se puede levantar un muro sobre un puente.';
   if (clase !== 'puerta' && hayCamino(x, y)) return 'Ahí hay un camino: pon una puerta o quita el camino.';
   if (Math.hypot(x + 0.5 - estado.rey.x, y + 0.5 - estado.rey.y) < 0.9) return 'El Rey está ahí.';
   return null;
 }
+/** U037: hacia dónde subirá la escalera que se ponga ahí: lo elegido con R si se puede; si no, el primer lado con muro */
+function subidaDe(x: number, y: number) { const l = MU.subidas(estado.eco, x, y); return rotPuerta !== undefined && l.length ? l[rotPuerta % l.length] : l[0] ?? 0; }
 function ponerMuro(x: number, y: number, clase: MU.Clase, avisa: boolean) {
-  const no = motivoNoMuro(x, y, clase) ?? MU.poner(estado.eco, x, y, clase);
+  const no = motivoNoMuro(x, y, clase) ?? MU.poner(estado.eco, x, y, clase, clase === 'escalera' ? subidaDe(x, y) : undefined);
   if (no) { if (avisa || no.startsWith('Te falta')) avisar(no, 'mal'); if (no.startsWith('Te falta')) { pintandoCamino = false; actualizarBotones(); } return false; }
   return true;
 }
@@ -3368,7 +3373,7 @@ function hayAlgoParaQuitar(x: number, y: number, tz = trazo) {
   if (tz === 'muelle') return hayMuelle(x, y);
   if (tz === 'camino') return hayCamino(x, y) || hayPuente(x, y);
   const m = MU.muroEn(estado.eco, x, y);
-  return !!m && MU.claseDe(m) === tz;
+  return tz === 'piso' ? (m?.alto ?? 1) > 1 : !!m && MU.claseDe(m) === tz;
 }
 /** Qué pasaría en esa casilla: 'ok' se hace, 'puente' (o túnel) sobre agua o roca, 'no' no se puede, 'ya' ya está hecho. */
 function veredicto(x: number, y: number, quitar: boolean, tz: TrazoPlan = trazo as TrazoPlan): 'ok' | 'puente' | 'no' | 'ya' {
@@ -3431,13 +3436,13 @@ let rotPuerta: number | undefined;
 /** R o el botón «Girar»: la puerta que hay bajo el ratón o, si no hay ninguna, la que se va a poner */
 function girarLaPuerta(aqui = true) {
   const x = raton ? Math.floor(raton.x) : 0, y = raton ? Math.floor(raton.y) : 0;
-  if (aqui && raton && MU.girarPuerta(estado.eco, x, y) !== null) { guardar(); A.sonar('girar', 1, 120); return; }
-  rotPuerta = (MU.giroPuerta(rotPuerta, raton ? MU.vecinos(estado.eco, x, y) : 0) + 1) % 4; A.sonar('girar', 1, 120); barraTrazo();
+  if (aqui && raton && (MU.girarPuerta(estado.eco, x, y) ?? MU.girarEscalera(estado.eco, x, y)) !== null) { guardar(); A.sonar('girar', 1, 120); return; }
+  rotPuerta = trazo === 'escalera' ? ((rotPuerta ?? 0) + 1) % 4 : (MU.giroPuerta(rotPuerta, raton ? MU.vecinos(estado.eco, x, y) : 0) + 1) % 4; A.sonar('girar', 1, 120); barraTrazo();
 }
 function ponerSuelto(x: number, y: number) {
   const tz = trazo as MU.Clase, m = MU.muroEn(estado.eco, x, y);
   if (quitando()) { if (!m) return avisar('Ahí no hay nada que quitar.', 'mal'); MU.quitar(estado.eco, x, y); A.sonar('borrar'); }
-  else { if (tz === 'puerta' && m?.puerta) { MU.girarPuerta(estado.eco, x, y); A.sonar('girar', 1, 120); guardar(); return; } if (m && MU.claseDe(m) === tz) return avisar('Ya hay uno ahí.', 'mal'); if (!ponerMuro(x, y, tz, true)) return; avisarReserva([K.clave(x, y)], 'muro'); if (tz === 'puerta' && rotPuerta !== undefined) { const q = MU.muroEn(estado.eco, x, y); if (q) q.rot = rotPuerta; } A.sonar('construir'); JG.polvo(x + 0.5, y + 0.5, 10); JG.sacudir(0.05); }
+  else { if (tz === 'escalera' && m?.escalera) { MU.girarEscalera(estado.eco, x, y); A.sonar('girar', 1, 120); guardar(); return; } if (tz === 'puerta' && m?.puerta) { MU.girarPuerta(estado.eco, x, y); A.sonar('girar', 1, 120); guardar(); return; } if (m && MU.claseDe(m) === tz) return avisar('Ya hay uno ahí.', 'mal'); if (!ponerMuro(x, y, tz, true)) return; avisarReserva([K.clave(x, y)], 'muro'); if (tz === 'puerta' && rotPuerta !== undefined) { const q = MU.muroEn(estado.eco, x, y); if (q) q.rot = rotPuerta; } A.sonar('construir'); JG.polvo(x + 0.5, y + 0.5, 10); JG.sacudir(0.05); }
   guardar(); barraTrazo();
 }
 function cerrarTramo() {
@@ -3469,7 +3474,7 @@ function confirmarPlan() {
     const [x, y] = K.deClave(k), v = veredicto(x, y, p.quitar, tz);
     if (v === 'no' || v === 'ya') continue;
     let ok = false;
-    if (p.quitar) ok = tz === 'distrito' ? (DI.borrar(estado.eco, x, y), true) : tz === 'calzada' ? quitarCalzada(x, y) : tz === 'muelle' ? quitarMuelle(x, y) : tz === 'camino' ? quitarCamino(x, y) : (MU.quitar(estado.eco, x, y), true);
+    if (p.quitar) ok = tz === 'distrito' ? (DI.borrar(estado.eco, x, y), true) : tz === 'calzada' ? quitarCalzada(x, y) : tz === 'muelle' ? quitarMuelle(x, y) : tz === 'camino' ? quitarCamino(x, y) : (tz === 'piso' ? MU.quitarPiso(estado.eco, x, y) : MU.quitar(estado.eco, x, y), true);
     else ok = tz === 'distrito' ? !!pintarDistrito(x, y) : tz === 'camino' ? !!ponerCamino(x, y) : tz === 'calzada' ? ponerCalzada(x, y, false) : tz === 'muelle' ? ponerMuelle(x, y) : ponerMuro(x, y, tz, false);
     if (ok) { hechas++; puestas.push(k); }
     if (!pintandoCamino) break; // se acabó el material (ya avisaron)
@@ -4742,12 +4747,12 @@ function tickHijos(dt: number) {
     A.sonar('victoria', 0.5); JG.flotar(estado.rey.x, estado.rey.y - 3, h.mujer ? '¡HA NACIDO UNA PRINCESA!' : '¡HA NACIDO UN PRÍNCIPE!', '#ffd8f0', true);
     avisar(`${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}: ${h.nombre}. ${HJ.esNoble(h) ? (h.mujer ? 'Sangre noble: podrá gobernar una colonia o casarse bien' : 'Sangre noble: podrá gobernar y luchar') : 'Sin sangre noble: servirá para bodas'} cuando crezca, en ${HJ.BEBE_S / 60} min.`, 'bien');
     // v0.99.444: escena del nacimiento, salvo en plena pelea, en una cueva o con otro menú abierto (ahí basta el aviso)
-    if (!enCueva && !enPeligro() && ![...document.querySelectorAll<HTMLElement>('.dlg:not([hidden])')].some((d) => d.id !== 'dlg-harem')) cartaEscena('esc_nacimiento', h.mujer ? 'Ha nacido una princesa' : 'Ha nacido un príncipe', h.nombre, `${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}. Lo tienes en el Comedor del harén, con el resto de la familia.`.replace('Lo tienes', h.mujer ? 'La tienes' : 'Lo tienes'), tonosMadre(h)); // v0.99.501 (H065)
+    if (!enCueva && !enPeligro() && ![...document.querySelectorAll<HTMLElement>('.dlg:not([hidden])')].some((d) => d.id !== 'dlg-harem')) cartaEscena('esc_nacimiento', h.mujer ? 'Ha nacido una princesa' : 'Ha nacido un príncipe', h.nombre, `${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}. Lo tienes en el Comedor de Tu familia, con el resto de la familia.`.replace('Lo tienes', h.mujer ? 'La tienes' : 'Lo tienes'), tonosMadre(h)); // v0.99.501 (H065)
     firmaHarem = ''; guardar();
   }
-  for (const h of crecian) if (!HJ.esBebe(h)) { avisar(`${h.nombre} ya tiene 18 años: decide su destino en el Comedor del harén.`, 'bien'); firmaHarem = ''; guardar(); }
+  for (const h of crecian) if (!HJ.esBebe(h)) { avisar(`${h.nombre} ya tiene 18 años: decide su destino en el Comedor de Tu familia.`, 'bien'); firmaHarem = ''; guardar(); }
 }
-/** Ficha de retrato de la madre (la misma que en el harén): dama de historia, princesa del norte o dama de la corte. */
+/** Ficha de retrato de la madre (la misma que en Tu familia): dama de historia, princesa del norte o dama de la corte. */
 /** v0.99.501 (H065): pelo y piel de la madre, para teñir la escena del nacimiento */
 function tonosMadre(h: HJ.Hijo): string { const f = fichaMadre(h); return (h.madre.startsWith('h:') ? undefined : TONOS_MADRE[SF.claveCorte(h.madre.slice(2), h.madreNombre)])?.join(' ') ?? `${f.pelo} ${f.piel}`; }
 function fichaMadre(h: HJ.Hijo): RTR.Ficha {
@@ -4826,7 +4831,7 @@ function htmlComedor(): string {
   const junto = estado.mil.rey.muerto > 0 ? null : todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
   const carta = (h: HJ.Hijo) => {
     const n = HJ.fuerza(h), estrellas = '★'.repeat(h.nivel) + '☆'.repeat(5 - h.nivel), bebe = HJ.esBebe(h);
-    const des = bebe ? `<div class="est">Bebé · 18 años en ${Math.ceil(h.bebe! / 60)} min</div>`
+    const des = bebe ? `<div class="est">${HJ.etapa(h) === 'bebe' ? 'Bebé' : `${h.mujer ? 'Niña' : 'Niño'} de ${HJ.anos(h)} años`} · 18 años en ${Math.ceil(h.bebe! / 60)} min</div>`
       : h.destino ? `<div class="est"><b>${HJ.DESTINOS[h.destino].nombre}${h.con ? ` (${esc(h.con)})` : ''}</b></div><div class="bono">${HJ.DESTINOS[h.destino].texto(n)}</div>`
       : `<div class="est">${HJ.heredero(estado.hijos) === h ? "<b>Heredero de la corona</b> · si no le das otro destino, reinará él" : "18 años · elige su destino:"}</div><div class="hijo-destinos">` + (HJ.puedeReinar(h) && HJ.heredero(estado.hijos) !== h ? `<button class="mini" data-heredero="${h.id}"><b>Nombrar heredero</b><small>Reinará él cuando muera el Rey</small></button>` : '') + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : ''}><b>${HJ.DESTINOS[d].corto}</b><small>${esc(HJ.DESTINOS[d].texto(n, HJ.dote(h, d, oroMin)))}</small></button>`; }).join('') + '</div>';
     return `<div data-quien="n${h.id}" class="consorte hijo"><div class="corona"></div><div class="ret">${retratoHijo(h)}</div><div class="cojin"></div>
@@ -4904,7 +4909,7 @@ function nobleRescatado(isla: M.Isla) {
     if (esp) {
       const dd = CRT.DEF[esp.origen]; estado.eco.rec.oro += dd.dote; if (!estado.emerg.his.reina && !co.reina) co.reina = esp.origen;
       A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 140); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡RESCATE Y BODA!', '#ffd8a0', true);
-      avisar(d.mujer ? `¡Rescatas a ${d.nombre}! Agradecida, acepta casarse con el Rey (dote: ${dd.dote} oro). ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}` : `¡Rescatas al ${d.nombre}! En agradecimiento te da la mano de su hija, ${d.hija} (dote: ${dd.dote} oro). ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
+      avisar(d.mujer ? `¡Rescatas a ${d.nombre}! Agradecida, acepta casarse con el Rey (dote: ${dd.dote} oro). ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en Tu familia para tener su bono entero.'}` : `¡Rescatas al ${d.nombre}! En agradecimiento te da la mano de su hija, ${d.hija} (dote: ${dd.dote} oro). ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en Tu familia para tener su bono entero.'}`, 'bien');
       firmaHarem = ''; firmaImperios = ''; firmaPanel = ''; guardar(); return;
     }
   }
@@ -6576,7 +6581,7 @@ function dibujarMuros() {
       R(dx, dy, dw, dh, '#6a4426');
       if (s >= 6) { R(dx + dw / 2 - q / 2, dy, q, dh, '#3a2414'); R(dx, dy + dh * 0.3, dw, q, '#2a2c32'); R(dx, dy + dh * 0.7, dw, q, '#2a2c32'); }
     }
-    const max = MU.vidaMax(era, MU.claseDe(m)), f = m.vida / max;
+    const max = MU.vidaDe(era, m), f = m.vida / max;
     if (f < 0.6 && s >= 6) { // grietas
       ctx.strokeStyle = '#1a120c'; ctx.lineWidth = Math.max(1, q); ctx.beginPath();
       ctx.moveTo(px + 4 * q, top + 2 * q); ctx.lineTo(px + 7 * q, top + 7 * q); ctx.lineTo(px + 5 * q, top + 12 * q);
@@ -6727,6 +6732,7 @@ function atacarRey(hacia?: [number, number] | null) {
   // combo: el tercer golpe seguido pega más fuerte, más lejos y los manda atrás
   const golpeN = comboT > 0 ? (comboN + 1) % 3 : 0; if (!disparo && !vara && estado.modo === 'rey') { const b = gg ?? GOLPE_BASE; gg = golpeN === 2 ? { ...b, mult: b.mult * 1.6, cd: b.cd * 1.5, empuje: b.empuje > 0 ? b.empuje * 2.2 : b.empuje, alcance: b.alcance * 1.12 } : { ...b }; }
   const esp = CLR.listo(estado.clase) && estado.mil.rey.cd <= 0 ? CLR.CLASES[estado.clase.actual!].especial : null; if (esp) gg = esp.golpe; // v0.99.365: golpe especial de la clase
+  C.golpeRey.arriba = !!r.capa && !vara;
   const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, gg, esp ? esp.efectos : pz?.efectos);
   estado.mil.rey.cd *= 1 - Math.min(0.4, SAB.bonoRey(estado.eco.saber).ritmo); // v0.99.287: Destreza (Árbol del Saber)
   if (n0 > 0) { famaS('combate', n0 * 3); const ea = estado.reino.equipo.arma; famaS((ea && SAB.NODO_S['pz:' + ea]?.pool) || 'combate', n0 * 6); } // v0.99.281: fama del arma con la que golpeas
@@ -7146,7 +7152,7 @@ canvas.addEventListener('pointerdown', (e) => {
       else { M.hacerRampa(tx, ty); for (const [a, b] of r.celdas) if (!hayCamino(a, b)) (estado.eco.caminos ??= []).push(K.clave(a, b)); /* la rampa ya es camino */ firmaVial = ''; MP.olvidarMascaras(); cacheCamino.clear(); trozosCalle.clear(); firmaTC = ''; A.sonar('construir'); avisar('Rampa tallada: ya cuenta como camino.', 'bien'); if (N.cuentaActual()) void N.ponerRampa(M.SEMILLA, r.celdas, r.d).catch(() => {}); guardar(); }
       arrastre = null; return;
     }
-    if (trazo === 'torreon' || trazo === 'puerta') { ponerSuelto(tx, ty); arrastre = null; return; }
+    if (trazo === 'torreon' || trazo === 'puerta' || trazo === 'escalera') { ponerSuelto(tx, ty); arrastre = null; return; }
     if (trazo !== 'parada') { empezarTramo(tx, ty); arrastre = null; return; } // v0.99.7: se traza en línea y luego se confirma
     if (trazo === 'parada') { // v0.74: paradas del transporte público (una por clic)
       const ls = LN.lineasDe(estado.eco), k = K.clave(tx, ty);
@@ -8059,7 +8065,7 @@ function actualizarBotones() {
 const GRUPOS_DOCK: { id: string; ico: () => string; nombre: string; que: string; ids: string[] }[] = [
   { id: 'ciudad', ico: () => spriteCastillo[4].toDataURL(), nombre: 'Ciudad', que: 'Vecinos, caminos, colonias', ids: ['b-ciudad', 'b-ciudadania', 'b-caminos', 'b-capas', 'b-diario'] },
   { id: 'ejercito', ico: () => iconoUI('espadas'), nombre: 'Ejército', que: 'Tropas, órdenes, Rey', ids: ['b-orden', 'b-tactico', 'b-mando', 'b-rey', 'b-mochila'] },
-  { id: 'palacio', ico: () => iconoCorona, nombre: 'Palacio', que: 'Trono, harén, linaje', ids: ['b-corona', 'b-salon', 'b-harem', 'b-panteon', 'b-genealogia'] }, // v0.99.201
+  { id: 'palacio', ico: () => iconoCorona, nombre: 'Palacio', que: 'Trono, familia, linaje', ids: ['b-corona', 'b-salon', 'b-harem', 'b-panteon', 'b-genealogia'] }, // v0.99.201
   { id: 'mundo', ico: () => iconoUI('mundo'), nombre: 'Mundo', que: 'Imperios, reinos, libro', ids: ['b-imperios', 'b-reinos', 'b-libro', 'b-fama'] },
 ];
 let dockAbierto: string | null = null;
@@ -8246,14 +8252,14 @@ function pintarInterfaz() {
     ciudad: !!c, rey, nombre: c ? esc(c.nombre) : '', sub: c ? `Nivel ${c.nivel} · ${!av ? 'al máximo' : av.parte >= 1 ? '¡a mejorar!' : `${avP} %`}` : '', escudo: iconoCorona, recursos,
     fecha: `${CL.NOMBRE_ESTACION[CL.estacionDe(ahora)]} · ${CL.NOMBRE_TIEMPO[tiempoRey]}`, hora: dirHora, tiempo: tiempoLibre() ? velTiempo : undefined, fechaAyuda: `${$('i-terreno').textContent} ${$('i-altura').textContent}`,
     horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : alarma ? 'Peligro' : treguaAhora.congela ? `Tregua ${textoTregua()}` : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: alarma ? 'ataque' : ho.className, ayuda: alarma ? `Hay enemigos al ${ladoAlarma} de tu ciudad: los vecinos y los obreros están a cubierto y nadie trabaja hasta que se vayan o los venzas.` : treguaAhora.congela ? `Tregua de historia: las hordas esperan mientras el Rey está lejos por la historia. Quedan ${textoTregua()} en este capítulo.` : ho.title, lado: alarma ? ladoAlarma ?? undefined : estado.mil.horda.prep?.avisado && !ho.classList.contains('ataque') ? IAC.NOMBRE_LADO[estado.mil.horda.prep.lado] : undefined } : null, red: { clase: $('red').className, ayuda: $('red').title },
-    calles: c && !$('b-caminos').hidden ? { ico: iconoCaminoUrl ??= iconoCamino(), activo: pintandoCamino && !['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) } : null, aps, ap: tiraAb ? menuAp : null, grupos,
+    calles: c && !$('b-caminos').hidden ? { ico: iconoCaminoUrl ??= iconoCamino(), activo: pintandoCamino && !['muro', 'puerta', 'torreon', 'escalera', 'piso', 'castillo'].includes(trazo) } : null, aps, ap: tiraAb ? menuAp : null, grupos,
     elegir: c ? null : botonCi('b-elegir'), vista: vb, saber: botonCi('b-arbol', 'Saber'),
   });
 }
 let iconoCaminoUrl: string | undefined;
 function montarInterfaz() {
   UIC.montar({
-    ap: tocarApartado, velocidad: ponerVelocidad, calles: () => { if (!$('tira-ed').hidden) cerrarMenu(); if (['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) && !pintandoCamino) trazo = 'camino'; alternarCaminos(); pintarInterfaz(); }, boton: (id) => { $(id).click(); pintarInterfaz(); },
+    ap: tocarApartado, velocidad: ponerVelocidad, calles: () => { if (!$('tira-ed').hidden) cerrarMenu(); if (['muro', 'puerta', 'torreon', 'escalera', 'piso', 'castillo'].includes(trazo) && !pintandoCamino) trazo = 'camino'; alternarCaminos(); pintarInterfaz(); }, boton: (id) => { $(id).click(); pintarInterfaz(); },
     ciudad: () => { if (estado.ciudad) { if (estado.modo === 'rey') cambiarModo('aerea'); verCiudad(); seleccionar('castillo'); } }, recursos: (r) => { if (r) abrirDetalleRec(r as Recurso, true); else abrirInventarioRec(); }, sobre: (r, a) => { if (!r) detCerrado = null; if (r) abrirDetalleRec(r as Recurso, false); else if (!detRec?.fijo && !(a && document.getElementById('rec-det')?.contains(a))) cerrarDetalleRec(); }, horda: () => alternarHorda(), icono: iconoUI, sonido: () => A.sonar('clic'),
     extra: (el) => { const b = estado.eco.edificios.find((x) => x.id === +el.dataset.ciExtra!); if (b && camaraLibre()) { cam.x = b.x + 1; cam.y = b.y + 1; if (zoomObjetivo < 16) zoomObjetivo = 24; seleccionar(b.id); } },
   });
@@ -9694,7 +9700,7 @@ $('panel-ed').addEventListener('click', (e) => {
       const d = CRT.DEF[esp.origen]; estado.eco.rec.oro += d.dote; if (!estado.emerg.his.reina && !co.reina) co.reina = esp.origen;
       A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 160); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡BODA EN EL NORTE!', '#bfe8ff', true);
       cartaEscena(escenaBoda(esp.origen), 'Boda real', `${esp.nombre}, ${d.titulo}`, 'Las campanas suenan en los dos reinos.', PELO_NOVIA[id]);
-      avisar(`💍 El Rey se casa con ${esp.nombre}, ${d.titulo}. Dote: +${d.dote} oro. ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
+      avisar(`💍 El Rey se casa con ${esp.nombre}, ${d.titulo}. Dote: +${d.dote} oro. ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en Tu familia para tener su bono entero.'}`, 'bien');
       firmaImperios = ''; firmaHarem = ''; firmaPanel = ''; guardar(); break; }
     case 'campos': if (b?.tipo === 'granja') elegirCampos(b.id); break;
     case 'guarda+': case 'guarda-': if (b) { const i = +el.dataset.v!; GN.ponerGuarda(b, i, (b.corral?.[i]?.guarda ?? 0) + (el.dataset.acc === 'guarda+' ? 1 : -1)); guardar(); } break;
@@ -10134,23 +10140,27 @@ function actualizar(dt: number) {
   if (r.moviendo && dashT <= 0) { ultDX = dx; ultDY = dy; }
   if (r.moviendo) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
-    const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
+    const ex = B.extrasRey(estado.establo, estado.eco), t = r.capa ? T.PRADERA : M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (tieneEscuelaNaval() ? 1 + 0.05 * ME.valorEra('escuela_naval', E.eraDe(estado.eco)) : 1) * (r.y < 0 && rompeHielo() ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
     const vel0 = (VEL_REY * (1 + FIE.bonoDe(estado.comp, 'vel')) * (1 + bonoColec('flora')) * (1 + bonoClase('vel')) * (correrRey ? 1.5 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (1 + SAB.bonoRey(estado.eco.saber).vel) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', RLJ.ahora()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel * (1 + Z5.bonosZ5(estado.z5).velocidad); // v0.99.235: la altura; v0.99.313: amuletos Z5
     const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1) * (estado.modo === 'rey' && (estado.mil.rey.tajo ?? 0) > 0 && !nav ? 0.3 : 1); // v0.99.211: esquiva y guardia
     const vn = nav ? (gaviotaMar() ? SG.GAVIOTA.vel : VZ.velFlota(flotaTipos(), r.y < 0)) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) * factorEter(r.x, r.y, dx, dy) : 1), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
-    const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, rompeHielo(), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || (monturaVuela() && M.tipoEn(x, y) === T.ACANTILADO) || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
+    r.capa = ADV.capaEn(estado.eco, r.capa ?? 0, r.x, r.y); // U037: ¿va por lo alto de la muralla?
+    const pisa = (x: number, y: number) => { const pm = nav ? null : ADV.paso(estado.eco, r.capa ?? 0, r.x, r.y, x, y, M.nivelEn); return pm ?? pisaSuelo(x, y); };
+    const pisaSuelo = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, rompeHielo(), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || (monturaVuela() && M.tipoEn(x, y) === T.ACANTILADO) || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
     // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
     const vuelaR = !nav && monturaVuela(), palmo = MZV.lugar()?.clase === 'castillo' ? 0.2 : 0.27, roca = (x: number, y: number) => { const q = M.tipoEn(x, y); return q === T.ACANTILADO || q === M.T.PARED_SUBT; }, enRoca = !nav && !vuelaR && ![[palmo, 0], [-palmo, 0], [0, palmo], [0, -palmo]].some(([a, b]) => roca(r.x + a, r.y + b));
     // las paredes de roca tienen cuerpo: no basta con que la casilla sea otra, el Rey se queda a un palmo
     const chocaRoca = (x: number, y: number) => enRoca && M.tipoEn(x, y) !== T.ESCALERA && [[palmo, 0], [-palmo, 0], [0, palmo], [0, -palmo]].some(([a, b]) => roca(x + a, y + b));
     const toca = (x: number, y: number) => CUERPO_REY.some(([a, b]) => solidoRey(x + a, y + b));
-    const atascado = nav || toca(r.x, r.y), choca = (x: number, y: number) => (!atascado && toca(x, y)) || chocaRoca(x, y);
-    if (hieloMalRey(nx, r.y)) { /* v0.99.152: la montura pesada no pisa el hielo */ } else if (pisa(nx, r.y) && !choca(nx, r.y)) r.x = nx; else if (!pisa(nx, r.y)) cambiarAguaTierra(nx, r.y);
-    if (hieloMalRey(r.x, ny)) { /* idem */ } else if (pisa(r.x, ny) && !choca(r.x, ny)) r.y = ny; else if (!pisa(r.x, ny)) cambiarAguaTierra(r.x, ny);
-    { const g = MZV.ladear(r.x, r.y, dx, dy); if (g) { const x = r.x + g[0] * vel * dt * 0.5, y = r.y + g[1] * vel * dt * 0.5; if (pisa(x, y) && !choca(x, y)) { r.x = x; r.y = y; } } } // en el castillo se pasa por las puertas sin tener que atinar
+    const atascado = nav || toca(r.x, r.y), choca = (x: number, y: number) => !(r.capa || ADV.paso(estado.eco, 0, r.x, r.y, x, y, M.nivelEn)) && ((!atascado && toca(x, y)) || chocaRoca(x, y));
+    const capaTras = (x: number, y: number) => ADV.capaEn(estado.eco, r.capa || (ADV.paso(estado.eco, 0, r.x, r.y, x, y, M.nivelEn) ? 2 : 0), x, y);
+    if (hieloMalRey(nx, r.y)) { /* v0.99.152: la montura pesada no pisa el hielo */ } else if (pisa(nx, r.y) && !choca(nx, r.y)) { r.capa = capaTras(nx, r.y); r.x = nx; } else if (!r.capa && !pisa(nx, r.y)) cambiarAguaTierra(nx, r.y);
+    if (hieloMalRey(r.x, ny)) { /* idem */ } else if (pisa(r.x, ny) && !choca(r.x, ny)) { r.capa = capaTras(r.x, ny); r.y = ny; } else if (!r.capa && !pisa(r.x, ny)) cambiarAguaTierra(r.x, ny);
+    ADV.centrar(estado.eco, r.capa ?? 0, r);
+    { const g = r.capa ? null : MZV.ladear(r.x, r.y, dx, dy); if (g) { const x = r.x + g[0] * vel * dt * 0.5, y = r.y + g[1] * vel * dt * 0.5; if (pisa(x, y) && !choca(x, y)) { r.x = x; r.y = y; } } } // en el castillo se pasa por las puertas sin tener que atinar
     if (!estado.logros.navegado && (!avisoPuertoT || performance.now() - avisoPuertoT > 60000) && enRioConPuerto()) { avisoPuertoT = performance.now(); avisar('Estás en el río: pulsa E para zarpar con tu barco.'); } // U004
-    if (estado.modo === 'rey' && !nav && !vuelaR) { // v0.99.412: ¿empuja contra el borde de un acantilado?
+    if (estado.modo === 'rey' && !nav && !vuelaR && !r.capa) { // v0.99.412: ¿empuja contra el borde de un acantilado?
       const fx = dx * vel * vn * dt - (r.x - antesX), fy = dy * vel * vn * dt - (r.y - antesY), libre = (x: number, y: number) => pisa(x, y) && !toca(x, y); // lo que la roca no le ha dejado avanzar
       if (Math.hypot(fx, fy) < vel * vn * dt * 0.5) bordeT = Math.max(0, bordeT - dt * 2);
       else { const q = SAL.bajada(r.x, r.y, dx, dy, M.tipoEn, M.nivelEn, libre) ?? SAL.bajada(r.x, r.y, fx * 1e3, fy * 1e3, M.tipoEn, M.nivelEn, libre); if (q && ((bordeT += dt) > SAL.EMPUJE_SALTO || dashT > 0)) saltar(q); else if (!q) bordeT = 0; }
@@ -10734,7 +10744,7 @@ const jefeDeLugar = (l: LUG.Lugar) => (l.tipo === 'guarida' ? JB.jefeDeBioma(M.t
 const multJefe = (j: JB.IdJefe, l: LUG.Lugar) => JB.JEFES[j].mult * (1 + 0.25 * (l.zona - 1));
 /** cómo de peligroso es ese jefe para el Rey de ahora, contando a los soldados que lleva cerca */
 function dueloJefe(j: JB.IdJefe, l: LUG.Lugar) {
-  const m = estado.mil, r = estado.rey, f = C.DEFU[JB.JEFES[j].tipo], k = multJefe(j, l), yo = { vida: m.rey.vida, dano: (C.REY.ataque + (m.reyExtra?.ataque ?? 0)) / C.REY.cd };
+  const m = estado.mil, r = estado.rey, f = C.DEFU[JB.JEFES[j].tipo], k = multJefe(j, l), yo = { vida: m.rey.vida, dano: ((C.REY.ataque + (m.reyExtra?.ataque ?? 0)) * C.FUERZA_REY) / C.REY.cd };
   for (const u of m.unidades) if (u.bando === 'rey' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 12) { const d = C.DEFU[u.tipo]; yo.vida += u.vida; yo.dano += d.ataque / Math.max(0.3, d.cd); }
   return JB.medirDuelo(yo, { vida: f.vida * k, dano: (f.ataque * k) / Math.max(0.3, f.cd) });
 }
@@ -11920,12 +11930,14 @@ function preparar3D(dt: number, gasto = 6): SitioMapa[] {
   v.sinSuelo.f = lejos3 ? faltaTerreno : null; faltan3 = v.preparar(cam.x, cam.y, eds, era, c, libre, cam.y >= M.Y_SUP ? vistoSubt : visto, dt, `${calles.size},${estado.eco.vias?.length ?? 0},${estado.eco.muelles?.length ?? 0},${estado.eco.puentes?.length ?? 0},${estado.z4.trenPolar?.loco ? estado.hielo.colonias.length : 0},${estado.eco.muros?.length ?? 0},${AZ.firma(estado.eco)},${eds.reduce((n, b) => (b.arboles ? b.arboles.reduce((q, a) => (a.s ? q : (q * 31 + a.k) % 1e9), n) : b.tipo === 'granja' ? (n * 31 + (b.campos ? b.campos.length * 7 + (b.campos.at(-1) ?? 0) : 1)) % 1e9 : n), 0)},${ciudadesCerca.map((q) => (q.ajena ? q.f : '')).join('')}`, patios, tramosMuro(), sit, gasto); return sit;
 }
 /** vista previa en 3D de lo que se está trazando: el muro, la puerta o el torreón de verdad, y las casillas en verde o rojo */
+let V3M: typeof import('./tres/vista') | null = null;
 function previaTrazo3(era: number) {
-  const quitar = plan?.quitar ?? tramo?.quitar ?? quitando(), sueltas = trazo === 'torreon' || trazo === 'puerta', l = casillasPlan(), P: Parameters<NonNullable<typeof v3d>['poner3']>[0] = [], Q: [number, number, boolean][] = [];
+  const quitar = plan?.quitar ?? tramo?.quitar ?? quitando(), sueltas = trazo === 'torreon' || trazo === 'puerta' || trazo === 'escalera', l = casillasPlan(), P: Parameters<NonNullable<typeof v3d>['poner3']>[0] = [], Q: [number, number, boolean][] = [];
   if (raton && !tramo && !dedoUltimo && trazo !== 'parada' && trazo !== 'castillo') { const k = K.clave(Math.floor(raton.x), Math.floor(raton.y)); if (k !== recienBorrada) { l.push(k); recienBorrada = NaN; } }
-  const plano = new Set(l), n = 'mura' + Math.max(1, Math.min(era, 6)), def = trazo === 'muro' || sueltas;
+  const plano = new Set(l), n = 'mura' + Math.max(1, Math.min(era, 6)), def = trazo === 'muro' || trazo === 'piso' || sueltas;
   for (const k of plano) { const [x, y] = K.deClave(k), v = trazo === 'rampa' ? (typeof M.rampaPosible(x, y) === 'string' ? 'no' : 'ok') : veredicto(x, y, quitar); Q.push([x, y, v !== 'no']); if (!def || quitar || v === 'no' || v === 'ya') continue; const hay = (a: number, b: number) => plano.has(K.clave(x + a, y + b)) || !!MU.muroEn(estado.eco, x + a, y + b), b = [hay(0, 1), hay(-1, 0), hay(0, -1), hay(1, 0)], q = { x: x + 0.5, y: y + 0.5, dx: 0, dy: 0 };
-    if (trazo === 'puerta') { P.push({ m: n + 'p', ...q, r: MU.giroPuerta(rotPuerta, b.reduce((a, si, i) => a | (si ? 1 << i : 0), 0)) }); continue; } P.push({ m: n + (trazo === 'torreon' ? 't' : 'c'), ...q, r: 0 }); b.forEach((si, r) => { if (si) P.push({ m: n + 'b', ...q, r }); }); }
+    if (trazo === 'piso' || trazo === 'escalera') { const w = MU.muroEn(estado.eco, x, y); for (const p of V3M!.piezasMuro(trazo === 'piso' ? { x, y, v: MU.vecinos(estado.eco, x, y), torreon: w?.torreon } : { x, y, v: 0, r: subidaDe(x, y), sube: letraEscalera(x, y, subidaDe(x, y)) }, era, 0)) P.push({ m: p.m, ...q, r: p.r, h: p.h + (trazo === 'piso' ? (era < 2 ? 27 : 40) * (w?.alto ?? 1) : 0) }); continue; }
+    if (trazo === 'puerta') { P.push({ m: n + 'p', ...q, r: MU.giroPuerta(rotPuerta, b.reduce((a, si, i) => a | (si ? 1 << i : 0), 0)) }); continue; } for (const p of V3M!.piezasMuro({ x, y, v: b.reduce((a, si, i) => a | (si ? 1 << i : 0), 0), torreon: trazo === 'torreon' }, era, v3d!.honda(x, y))) P.push({ m: p.m, ...q, r: p.r, h: p.h }); }
   v3d!.poner3(P, Q);
 }
 /** v0.99.416: la capa del suelo son hasta 2048x2048 puntos que hay que dibujar y mandar a la tarjeta: solo se rehace cuando cambia algo de lo que enseña */
@@ -12099,18 +12111,27 @@ function objetosLejos(ajenas: CiudadPublica[], c: Ciudad | null, chica: boolean)
 const faltaPrimeraCalle = () => !!estado.ciudad && pintandoCamino && (trazo === 'camino' || trazo === 'calzada') && !plan && !tramo && !callesUnidas().size; // con la calle ya en plano, la flecha la taparía
 /** las calles vistas de lejos: una raya del color del firme de cada era */
 function callesLejos(calles: Set<number>, era: number) { if (cam.s < 1.2) return; ctx.fillStyle = ['#b8885c', '#b8885c', '#d8b87c', '#9a948e', '#6a6670', '#dcd8e4', '#8aa4c4'][era] ?? '#9a948e'; for (const k of calles) { const [x, y] = K.deClave(k), [a, b] = aPantalla(cam, x, y); if (a > -9 && b > -9 && a < cam.W && b < cam.H) ctx.fillRect(a, b, Math.ceil(cam.s), Math.ceil(cam.s)); } }
+/** U037: qué modelo de escalera toca según lo que haya que subir */
+function letraEscalera(x: number, y: number, r: number) { const [a, b] = MU.DIRS[r], m = MU.muroEn(estado.eco, x + a, y + b), h = m ? ADV.cimaDe(m) : 40; return h > 100 ? 'g' : h > 60 ? 'f' : 'e'; }
+/** U037: a qué altura se pisa en ese punto de la muralla (bajo una puerta, el suelo, salvo que haya alguien encima) */
+function sobreMuralla(x: number, y: number): number | null {
+  const eco = estado.eco, m = eco.muros?.length ? MU.muroEn(eco, x, y) : undefined; if (!m) return null;
+  if (m.puerta) { const cerca = (p: { x: number; y: number; capa?: number }) => p.capa === 1 && Math.abs(p.x - x) < 0.06 && Math.abs(p.y - y) < 0.06; if (!cerca(estado.rey) && !estado.mil.unidades.some(cerca)) return null; }
+  return ADV.altura(eco, x, y, M.nivelEn);
+}
+const cimaMuralla = (x: number, y: number) => { const m = estado.eco.muros?.length ? MU.muroEn(estado.eco, x, y) : undefined; return !m || m.escalera ? null : M.nivelEn(x, y) * ADV.ESC + (m.torreon ? ADV.cimaDe(m) + 2 : ADV.cimaDe(m)); };
 /** VISTA 3D: los muros como tramos con sus vecinos (se recalcula solo si cambian) */
 let tramos3: { f: string; l: import('./tres/vista').Tramo[] } = { f: '', l: [] };
 function tramosMuro() {
-  const eco = estado.eco, l = eco.muros ?? [], f = l.length + '|' + l.reduce((a, m) => (a * 31 + m.k + (m.puerta ? 7 + 17 * ((m.rot ?? -1) + 1) : 0) + (m.torreon ? 13 : 0)) % 1000000007, 0); if (f === tramos3.f) return tramos3.l;
-  tramos3 = { f, l: l.map((m) => { const [x, y] = K.deClave(m.k); const v = MU.vecinos(eco, x, y); return { x, y, puerta: m.puerta, torreon: m.torreon, r: m.puerta ? MU.giroPuerta(m.rot, v) : undefined, v }; }) }; return tramos3.l;
+  const eco = estado.eco, l = eco.muros ?? [], f = l.length + '|' + l.reduce((a, m) => (a * 31 + m.k + (m.puerta ? 7 + 17 * ((m.rot ?? -1) + 1) : 0) + (m.torreon ? 13 : 0) + (m.alto ?? 1) * 101 + (m.escalera ? 211 + 307 * (m.rot ?? 0) : 0)) % 1000000007, 0); if (f === tramos3.f) return tramos3.l;
+  tramos3 = { f, l: l.map((m) => { const [x, y] = K.deClave(m.k); const v = MU.vecinos(eco, x, y); return m.escalera ? { x, y, v: 0, r: m.rot ?? 0, sube: letraEscalera(x, y, m.rot ?? 0) } : { x, y, alto: m.alto, puerta: m.puerta, torreon: m.torreon, r: m.puerta ? MU.giroPuerta(m.rot, v) : undefined, v }; }) }; return tramos3.l;
 }
 /** la barra de vida de los tramos dañados */
 function vidaMuros3D() {
   const e = esc3(), era = E.eraDe(estado.eco);
   for (const m of estado.eco.muros ?? []) {
-    const f = m.vida / MU.vidaMax(era, MU.claseDe(m)); if (f >= 0.999) continue; const [mx, my] = K.deClave(m.k); if (Math.abs(mx - cam.x) > 30 || Math.abs(my - cam.y) > 30) continue;
-    const [x, y0] = aPantalla(cam, mx + 0.5, my + 0.5), y = y0 - (m.torreon ? 80 : 44) * e, w = 26 * e; ctx.fillStyle = '#000a'; ctx.fillRect(x - w / 2, y, w, 4 * e); ctx.fillStyle = f > 0.5 ? '#6fc04a' : f > 0.25 ? '#e0b030' : '#d8432e'; ctx.fillRect(x - w / 2, y, w * f, 4 * e);
+    const f = m.vida / MU.vidaDe(era, m); if (f >= 0.999) continue; const [mx, my] = K.deClave(m.k); if (Math.abs(mx - cam.x) > 30 || Math.abs(my - cam.y) > 30) continue;
+    const [x, y0] = aPantalla(cam, mx + 0.5, my + 0.5), y = y0 - (m.puerta ? 60 : 10) * e, w = 26 * e; ctx.fillStyle = '#000a'; ctx.fillRect(x - w / 2, y, w, 4 * e); ctx.fillStyle = f > 0.5 ? '#6fc04a' : f > 0.25 ? '#e0b030' : '#d8432e'; ctx.fillRect(x - w / 2, y, w * f, 4 * e);
   }
 }
 const MP3 = 32; // píxeles pequeños por casilla
@@ -12490,7 +12511,7 @@ function abrirBoda(id: HIS.IdHist, conEpilogo = false) {
     cumplir: () => { A.sonar('aplauso', 0.7); },
     salir: (res) => {
       enCueva = false; teclas.clear(); A.musicaEscena(null);
-      if (res.cumplio) { JG.confeti(ci.x, ci.y - 2, 80); JG.flotar(ci.x, ci.y - 3, `💍 ¡Viva ${h.dama.nombre}!`, '#ffe08a', true); avisar(`💍 ${ci.nombre} celebra la boda del Rey con ${h.dama.nombre}. Mírala en Tu harén.`, 'bien'); }
+      if (res.cumplio) { JG.confeti(ci.x, ci.y - 2, 80); JG.flotar(ci.x, ci.y - 3, `💍 ¡Viva ${h.dama.nombre}!`, '#ffe08a', true); avisar(`💍 ${ci.nombre} celebra la boda del Rey con ${h.dama.nombre}. Mírala en Tu familia.`, 'bien'); }
       guardar(); if (res.cumplio && conEpilogo) abrirEpilogo(id, true); else abrirHarem();
     },
   });
@@ -13529,7 +13550,7 @@ function tickNorte(dt: number) {
     const e = pnEst(); if (estado.emerg.his.reina) e.sangre = true;
     if (estado.hielo.capitales.length && estado.emerg.his.esposas.length >= PRN.ESPOSAS_HISTORIA_MIN && !(estado.eco.hallazgos ?? []).includes('princesas_norte')) {
       estado.eco.hallazgos = [...new Set([...(estado.eco.hallazgos ?? []), 'princesas_norte'])];
-      avisar('💌 Las princesas del norte han oído hablar de tu harén y de tu fuerza: ya puedes levantar el PABELLÓN DE LAS PRINCESAS (menú Fe) para recibir a sus embajadas.', 'bien');
+      avisar('💌 Las princesas del norte han oído hablar de tu familia y de tu fuerza: ya puedes levantar el PABELLÓN DE LAS PRINCESAS (menú Fe) para recibir a sus embajadas.', 'bien');
     }
   }
   if (estado.hielo.capitales.length && !(estado.eco.hallazgos ?? []).includes('santuario_norte')) { estado.eco.hallazgos = [...new Set([...(estado.eco.hallazgos ?? []), 'santuario_norte'])]; avisar('✶ Los dioses del norte te miran: ya puedes levantar el SANTUARIO DEL NORTE (menú Fe) y honrar al panteón del reino que se te ha rendido.', 'bien'); } // v0.99.166
@@ -14538,7 +14559,7 @@ function actualizarCombate(dt: number) {
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
     nieve: nieveTropa, // v0.99.152
-    cerrado: (x, y) => MU.bloquea(eco, x, y, true),
+    cerrado: (x, y) => MU.bloquea(eco, x, y, true), adarve: ADV.hayAdarve(eco, E.eraDe(eco)) ? { eco, nivel: M.nivelEn } : undefined, // U037
     hielo: M.HIELO,
     golpearMuro: (x, y, d) => { if (MU.golpear(eco, x, y, d)) { avisar('💥 ¡El enemigo ha derribado un tramo de tu muralla!', 'mal'); A.sonar('menu-abrir'); } },
     muroCerca: (x, y) => MU.muroCerca(eco, x, y),
@@ -15889,7 +15910,7 @@ function panelPabellon() {
     const boda = PRN.encargosHechos(e, id) ? `<div class="acciones"><button class="primario" data-acc="boda-pn" data-p="${id}">💍 Celebrar la boda con ${p.nombre}</button></div>` : '';
     return `${cab}</div>${piezas}<div class="dato"><small>${lugares}</small></div>${boda}`;
   }).join('');
-  return `<h3 class="tec-titulo">❄ Las princesas del norte</h3><p class="sub">Rendir su reino fue una muestra de fuerza, no un sometimiento: ellas deciden. Solo escuchan a un Rey con <b>sangre real de las historias</b> (${e.sangre ? '✔' : '✘'} una princesa de un modo historia ha sido tu Reina) y con <b>al menos ${PRN.ESPOSAS_HISTORIA_MIN} princesas de los modos historia</b> en su harén (tienes ${c.esposasHistoria}). Son las mejores reinas que existen.</p>${filas}`;
+  return `<h3 class="tec-titulo">❄ Las princesas del norte</h3><p class="sub">Rendir su reino fue una muestra de fuerza, no un sometimiento: ellas deciden. Solo escuchan a un Rey con <b>sangre real de las historias</b> (${e.sangre ? '✔' : '✘'} una princesa de un modo historia ha sido tu Reina) y con <b>al menos ${PRN.ESPOSAS_HISTORIA_MIN} princesas de los modos historia</b> en su familia (tienes ${c.esposasHistoria}). Son las mejores reinas que existen.</p>${filas}`;
 }
 /** v0.99.162: el panel del aeropuerto: la pista y el convoy aéreo. */
 function panelAeropuerto() {
@@ -16841,7 +16862,7 @@ function montarCastillo(c: Ciudad): ICA.Interior {
   const v = esposaEnCasa(); if (v) pon.push({ ...l.damas[0], r: 1.3, id: 'visita', texto: `Visitar a ${HIS.HISTORIAS[v.id].dama.nombre} (E)` });
   return l;
 }
-const bebes = () => estado.hijos.lista.filter((h) => HJ.esBebe(h)).slice(0, 6);
+const bebes = () => estado.hijos.lista.filter((h) => HJ.etapa(h) === 'bebe').slice(0, 6);
 let firmaCuna = ''; const firmaCunas = () => bebes().map((h) => h.id).join();
 /** la gente de la casa: los bebés en su cuna, en la alcoba, y las esposas que no han salido, en el salón */
 function genteCastillo(objs: Obj[]) {
@@ -16860,7 +16881,7 @@ function tickHijosCasa(dt: number) {
   enCasa3.l = HCA.mover(enCasa3.l, HCA.enCasa(estado.hijos.lista), q, enCasa3.s, dt, Math.random);
 }
 function dibujarHijo(h: HJ.Hijo, p: HCA.Paseante, x: number, y: number) {
-  const anda = !!p.ruta, q = dibujarPersona(x, y, p.dir, anda ? Math.floor(performance.now() / 95 + h.id) % 4 : -1, (h.mujer ? 11 : h.id % 2 ? 0 : 8) * 8 + (h.id % 8), h.id);
+  const anda = !!p.ruta, q = dibujarPersona(x, y, p.dir, anda ? Math.floor(performance.now() / 95 + h.id) % 4 : -1, (h.mujer ? 11 : h.id % 2 ? 0 : 8) * 8 + (h.id % 8), h.id, -1, HJ.etapa(h) === 'nino');
   if (!q) return; const { sx, sy, k } = q; for (const [c, a, b, w, al] of [['#7a5210', -2.2, -14.6, 4.4, 1.1], ['#f2c230', -2.2, -15.4, 4.4, 1]] as const) { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + a * k), Math.round(sy + b * k), Math.round(w * k), Math.max(1, Math.round(al * k))); } // un aro de oro
   if (cam.s >= 16) rotulo(h.nombre, sx, sy + 6 * k, 11, HJ.heredero(estado.hijos) === h ? '#f2d250' : '#ffe6a8');
 }
@@ -17380,7 +17401,7 @@ function pintarHarem() {
     Si el Rey muere, su Reina guarda <b>luto ${HR.LUTO_REINA / 60} min</b> (sin bono ni corona) y el heredero reina con la siguiente de la fila.</p>
     <div class="harem-sala${claseSala('sala_trono')}" style="background-image:url(${RHR.fondoSala()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">La sala está vacía… Cásate en los finales de boda de las historias de los reinos (Imperios) o corteja a una dama de tu corte.</div>'}</div></div>${recuerdo}`;
 }
-let recuerdoHarem: HIS.IdHist | null = null; // (v0.99.256: los hijos se pintan al final del harén)
+let recuerdoHarem: HIS.IdHist | null = null; // (v0.99.256: los hijos se pintan al final de la familia)
 function abrirHarem() { firmaHarem = ''; pintarHarem(); $('dlg-harem').hidden = false; A.sonar('menu-abrir'); clearInterval(relojHarem); relojHarem = window.setInterval(() => { if ($('dlg-harem').hidden) clearInterval(relojHarem); else { pintarHarem(); pintarGente(); } }, 1000); pintarGente(); clearInterval(relojGente); relojGente = window.setInterval(() => { if ($('dlg-harem').hidden) clearInterval(relojGente); else pintarGente(); }, 125); }
 $('b-harem').onclick = abrirHarem;
 $('b-cerrar-harem').onclick = () => { $('dlg-harem').hidden = true; clearInterval(relojHarem); };
@@ -17388,7 +17409,7 @@ $('dlg-harem').addEventListener('click', (e) => {
   const sg = (e.target as HTMLElement).closest<HTMLCanvasElement>('.sala-gente');
   if (sg) { const q = sg.getBoundingClientRect(), g = SF.quienEn(genteSala, (e.clientX - q.left) / q.width, (e.clientY - q.top) / q.height), c = g && document.querySelector<HTMLElement>(`#harem-cuerpo [data-quien="${g.id}"]`);
     if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); c.classList.remove('elegida'); void c.offsetWidth; c.classList.add('elegida'); A.sonar('pagina', 0.4); } return; }
-  const sl = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sala]'); // v0.99.257: salas del harén
+  const sl = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sala]'); // v0.99.257: salas de la familia
   const pg = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-pagsala]');
   if (pg) { pagSala += +pg.dataset.pagsala!; A.sonar('pagina', 0.5); firmaHarem = ''; pintarHarem(); pintarGente(); return; }
   if (sl) { salaHarem = sl.dataset.sala as typeof salaHarem; pagSala = 0; A.sonar('pagina', 0.5); firmaHarem = ''; pintarHarem(); pintarGente(); return; }
@@ -19250,7 +19271,7 @@ function entrarMazmorra(z: MZ.Mazmorra) {
     if (!jefe && Math.random() > AM.PROB_COFRE) return null;
     const a = AM.botin(z.errante!.zona, nivel, jefe, Math.random(), Math.random(), Math.random());
     estado.armasMaz.tengo.push(a.id); guardar();
-    avisar(`Arma de mazmorra: ${a.nombre} (${AM.CALIDADES[a.calidad]}). Dásela a un hijo (o al Rey) con «Armar» en el Comedor del harén.`, 'bien');
+    avisar(`Arma de mazmorra: ${a.nombre} (${AM.CALIDADES[a.calidad]}). Dásela a un hijo (o al Rey) con «Armar» en el Comedor de Tu familia.`, 'bien');
     return `¡${a.nombre}!`;
   } : undefined, ['cripta', 'catacumba_real', 'faro_maldito', 'pecio_hundido'].includes(z.tema) ? 'lamento.mp3' : 'noche.mp3');
   if (MZV.dentro()) dentroDe = { z };
@@ -20066,7 +20087,7 @@ function gameOver(motivo: string, tipo: 'trono' | 'dinastia' | 'castillo' = 'tro
   $('fin-cuerpo').innerHTML = `<p class="fin-motivo">${motivo}</p>
     <p>${tipo === 'dinastia' ? `Sin nadie que herede la corona, <b>${esc(estado.reino.linaje.imperio ?? c?.nombre ?? 'tu reino')}</b> se deshace en luchas por el trono.` : tipo === 'castillo' ? `Sin castillo no hay reino: <b>${esc(c?.nombre ?? 'tu ciudad')}</b> queda en ruinas y sus vecinos huyen.` : `El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.`}</p>
     <div class="fin-dat"><div><img src="${IC.urlIcono('gente') ?? ''}" alt=""><b>${pb.popMax}</b>vecinos, tu récord</div><div><img src="${IC.urlIcono('corona') ?? ''}" alt=""><b>${c?.nivel ?? 1}</b>nivel del castillo</div><div><img src="${iconoUI('reloj')}" alt=""><b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b>de reinado</div></div>
-    <p class="nota">${tipo === 'castillo' ? 'Para que no vuelva a pasar: ten siempre soldados en la ciudad (mira cuántos pide el recuadro de la horda), ciérrala con murallas y pon torres. El Rey solo no puede con una horda.' : tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Harén / corte, o en las historias de los reinos). Con esposa o con hijos, si el Rey muere, su hijo o su hermano toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
+    <p class="nota">${tipo === 'castillo' ? 'Para que no vuelva a pasar: ten siempre soldados en la ciudad (mira cuántos pide el recuadro de la horda), ciérrala con murallas y pon torres. El Rey solo no puede con una horda.' : tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Tu familia, o en las historias de los reinos). Con esposa o con hijos, si el Rey muere, su hijo o su hermano toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
   $('dlg-fin').hidden = false;
 }
 async function empezarDeCero() {
