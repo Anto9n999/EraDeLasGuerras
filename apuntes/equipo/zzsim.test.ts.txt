@@ -1,0 +1,21 @@
+import {it} from 'vitest'; import * as C from './juego/combate'; import * as HO from './juego/hordas'; import * as CH from './juego/consejoHorda'; import fs from 'fs';
+const X=8000, OUT='/tmp/claude-0/s/813981952464/scratchpad/sim.txt';
+function sim(era:number,clan:string,ej:C.TipoU[],ol:number,seed:number){
+  let s=seed; const old=Math.random; Math.random=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  try{ const c=C.nuevoCombate(); c.horda.oleada=ol-1; c.horda.clan=clan; c.horda.proxima=0.5; c.rey.vida=C.vidaRey(c);
+   const ciudad={x:X,y:X,radio:24,nivel:Math.min(12,era*3)};
+   ej.forEach((t,i)=>C.crearUnidad(c,t,'rey',X-4+(i%9),X+4+Math.floor(i/9)));
+   const env:C.Entorno={rey:{x:X,y:X+6},ciudad,torres:[],cuartel:null,transitable:()=>true,ahora:0,era,intocable:true} as C.Entorno;
+   let ini=0; for(let t=0;t<200;t+=0.15){ C.actualizarCombate(c,env,0.15); const m=c.unidades.filter(u=>u.horda&&u.vida>0).length; if(m>ini)ini=m; if(ini&&!m)break; if(!c.unidades.some(u=>u.bando==='rey'&&u.vida>0))break; }
+   const v=c.unidades.filter(u=>u.bando==='rey'&&u.vida>0).length/ej.length, m=c.unidades.filter(u=>u.horda&&u.vida>0).length/Math.max(1,ini); return v-m;
+  } finally{Math.random=old}
+}
+const n=(t:C.TipoU,k:number)=>Array(k).fill(t) as C.TipoU[];
+const OL=[0,3,6,10,16,22], F0:C.TipoU[]=['lancero','lancero','espadachin','espadachin','guardia_real','guardia_real'],T0:C.TipoU[]=['hondero','hondero','arquero','ballestero','mosquetero','fusilero'];
+const FR:C.TipoU[]=['lancero','alabardero','espadachin','rodelero','guardia_real','automata','mecha'],TI:C.TipoU[]=['hondero','arquero','ballestero','granadero','mosquetero','fusilero','catapulta','artilleria'];
+const SEM=+(process.env.SEM??6);
+for(const era of (process.env.ERAS??'2,3,4,5').split(',').map(Number)) it('e'+era,()=>{
+  for(const cl of HO.CLANES.filter(c=>(process.env.CL??"").split(",").includes(c.id))){ const N=Math.round(CH.soldadosPara(OL[era])*+(process.env.K??0.75)), r:string[]=[];
+   for(const [k,L] of [['F',FR],['T',TI]] as const){ const res=L.filter(t=>(C.DEFU[t].era??1)<=era).map(t=>{ const a=Math.round(N*0.5), ej=k==='F'?[...n(t,a),...n(T0[era],N-a)]:[...n(F0[era],N-a),...n(t,a)]; let q=0; for(let i=0;i<SEM;i++)q+=sim(era,cl.id,ej,OL[era],1000+i*77777); return [t,q/SEM] as const}).sort((a,b)=>b[1]-a[1]); r.push(k+': '+res.map(([t,q])=>`${t} ${q.toFixed(2)}`).join(', ')); }
+   fs.appendFileSync(OUT,`era ${era} ${cl.id} N=${N}\n  ${r.join('\n  ')}\n`); }
+},7200000);

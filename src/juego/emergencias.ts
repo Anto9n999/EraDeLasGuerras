@@ -194,8 +194,10 @@ export function riesgoCrimen(e: E.Economia, animo: number) {
   return Math.max(0, Math.min(100, 8 + Math.min(70, e.poblacion * 0.25) + (50 - animo) * 0.6 - 18 * coberturaMedia(e, 'comisaria') - LU.menosCrimen(e))); // v0.99.11: calles iluminadas
 }
 /** Efectos para la economía: producción (enfermos, fuegos), ánimo (delitos, enfermos, fuegos). */
-export function efectos(em: Emergencias) {
-  return { prod: Math.max(0.3, 1 - em.enfermos * 0.6), animo: -Math.round(em.crimen / 10) - Math.round(em.enfermos * 30) - Math.min(10, em.incendios.length * 4), fuegos: em.incendios.map((i) => i.ed) };
+export function efectos(em: Emergencias, apunta?: (causa: string, v: number, ir?: string) => void) {
+  let animo = 0; const s = (causa: string, v: number, ir?: string) => { animo += v; if (v) apunta?.(causa, v, ir); };
+  s('Delincuencia', -Math.round(em.crimen / 10), 'haz:comisaria'); s('Vecinos enfermos', -Math.round(em.enfermos * 30), 'haz:hospital'); s('Incendios', -Math.min(10, em.incendios.length * 4), 'haz:bomberos');
+  return { prod: Math.max(0.3, 1 - em.enfermos * 0.6), animo, fuegos: em.incendios.map((i) => i.ed) };
 }
 
 /** Avanza dt segundos. Devuelve avisos para el jugador. `azar()` debe dar valores en [0,1). */

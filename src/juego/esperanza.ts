@@ -16,8 +16,10 @@ export function tick(e: Esperanza, c: Ent, dt: number, azar: () => number = Math
   return av;
 }
 export const abandonos = (e: Esperanza, av: string[]) => av.length;
-export function efectos(e: Esperanza): { prod: number; animo: number; oro: number } {
-  return { prod: e.esperanza >= 80 ? 1.03 : 1, oro: e.esperanza >= 80 ? 0.03 : 0, animo: (e.descontento >= 70 ? -Math.round((e.descontento - 60) / 5) : 0) + (e.esperanza >= 70 ? 2 : 0) - (e.esperanza < 20 ? 4 : 0) };
+export function efectos(e: Esperanza, apunta?: (causa: string, v: number, ir?: string) => void): { prod: number; animo: number; oro: number } {
+  let animo = 0; const s = (causa: string, v: number, ir?: string) => { animo += v; if (v) apunta?.(causa, v, ir); };
+  s('Descontento acumulado', e.descontento >= 70 ? -Math.round((e.descontento - 60) / 5) : 0, 'ap:barrios'); s('Tienen esperanza', e.esperanza >= 70 ? 2 : 0); s('Han perdido la esperanza', e.esperanza < 20 ? -4 : 0, 'ap:barrios');
+  return { prod: e.esperanza >= 80 ? 1.03 : 1, oro: e.esperanza >= 80 ? 0.03 : 0, animo };
 }
 // ---------------- bestias de trabajo y mascotas ----------------
 /** Bestias de trabajo: cada animal domesticado con establo da producción y come comida. */

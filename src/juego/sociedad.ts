@@ -113,39 +113,39 @@ export function factorCarne(s: Sociedad) {
 }
 export const factorTrabajo = (s: Sociedad) => Math.min(1.25, horasTrabajo(s.horario) / 13);
 
-export interface Causa { texto: string; valor: number }
+export interface Causa { texto: string; valor: number; /** dónde se arregla (economia.ts, `ApuntaAnimo`) */ ir?: string }
 /** Ajuste de ánimo que no viene de edificios (horario, hambre, agua, comida a mano, religión) y su lista de causas. */
 export function causas(s: Sociedad, e: E.Economia): Causa[] {
   const c: Causa[] = [];
   const h = s.horario, pob = Math.floor(e.poblacion);
-  if (h.sueno < 7) c.push({ texto: `Duermen poco (${h.sueno} h)`, valor: -(7 - h.sueno) * 7 });
-  if (h.ocio < 2) c.push({ texto: `Casi sin tiempo libre (${h.ocio} h)`, valor: -(2 - h.ocio) * 7 });
-  if (horasTrabajo(h) > 14) c.push({ texto: `Trabajan demasiado (${horasTrabajo(h)} h)`, valor: -(horasTrabajo(h) - 14) * 3 });
+  if (h.sueno < 7) c.push({ texto: `Duermen poco (${h.sueno} h)`, valor: -(7 - h.sueno) * 7, ir: 'ap:horario' });
+  if (h.ocio < 2) c.push({ texto: `Casi sin tiempo libre (${h.ocio} h)`, valor: -(2 - h.ocio) * 7, ir: 'ap:horario' });
+  if (horasTrabajo(h) > 14) c.push({ texto: `Trabajan demasiado (${horasTrabajo(h)} h)`, valor: -(horasTrabajo(h) - 14) * 3, ir: 'ap:horario' });
   if (h.ocio >= 4) c.push({ texto: 'Mucho tiempo libre', valor: 4 });
   if (h.horas) { // v0.67: horario por horas
     const com = cuenta(h, 'comida');
-    if (com === 0) c.push({ texto: 'Comen a deshoras (sin hora de comida)', valor: -6 });
+    if (com === 0) c.push({ texto: 'Comen a deshoras (sin hora de comida)', valor: -6, ir: 'ap:horario' });
     else c.push({ texto: `Comen a su hora (${com} h)`, valor: com >= 2 ? 5 : 3 });
     const tz = bloques(h, 'sueno');
-    if (tz > 1) c.push({ texto: `Duermen a trozos (${tz} veces)`, valor: -(tz - 1) * 5 });
+    if (tz > 1) c.push({ texto: `Duermen a trozos (${tz} veces)`, valor: -(tz - 1) * 5, ir: 'ap:horario' });
   }
-  if ((e.rec.comida ?? 0) <= 0 && pob > 0) c.push({ texto: '¡Pasan hambre!', valor: -30 });
+  if ((e.rec.comida ?? 0) <= 0 && pob > 0) c.push({ texto: '¡Pasan hambre!', valor: -30, ir: 'haz:granja' });
   if (e.distritos?.length) c.push(...animoDistritos(e)); // v0.77
   const agua = capacidadAgua(e);
   if (E.eraDe(e) < 2 && agua < pob) { /* v0.99.388: la aldea tribal bebe del río; las fuentes llegan en la Era del Hierro */ }
-  else if (pob > agua) c.push({ texto: `Falta agua (${agua}/${pob}): construye fuentes`, valor: -Math.min(20, Math.round(((pob - agua) / pob) * 25)) });
+  else if (pob > agua) c.push({ texto: `Falta agua (${agua}/${pob}): construye fuentes`, valor: -Math.min(20, Math.round(((pob - agua) / pob) * 25)), ir: 'haz:fuente' });
   else if (pob > 0) c.push({ texto: 'Tienen agua cerca', valor: 3 });
-  if (pob > 15 && (E.sabe(e, 'ed:mercado') || E.sabe(e, 'ed:despensa')) && !e.edificios.some((b) => (b.tipo === 'despensa' || b.tipo === 'mercado') && E.activo(b))) c.push({ texto: 'No hay dónde comprar comida (despensa)', valor: -8 });
+  if (pob > 15 && (E.sabe(e, 'ed:mercado') || E.sabe(e, 'ed:despensa')) && !e.edificios.some((b) => (b.tipo === 'despensa' || b.tipo === 'mercado') && E.activo(b))) c.push({ texto: 'No hay dónde comprar comida (despensa)', valor: -8, ir: 'haz:despensa' });
   const tiene = (t: string) => e.edificios.filter((b) => b.tipo === t && E.activo(b)).length;
   for (const r of religiones(s)) {
     const share = fe(s, r.id);
     if (share < 0.02) continue;
-    if ((s.ira[r.id] ?? 0) > 1) c.push({ texto: `Enfado de ${r.nombre}`, valor: -Math.round(share * s.ira[r.id] * 0.5) });
+    if ((s.ira[r.id] ?? 0) > 1) c.push({ texto: `Enfado de ${r.nombre}`, valor: -Math.round(share * s.ira[r.id] * 0.5), ir: 'ap:religion' });
     if (templos(e) > 0) c.push({ texto: `Fe en ${r.nombre}`, valor: Math.round(share * 8) });
     for (const d of r.dogmas) {
       const f = DOGMAS[d] as Efectos;
       if (f.animo) c.push({ texto: `${r.nombre}: ${DOGMAS[d].nombre}`, valor: Math.round(share * f.animo) });
-      for (const [t, v] of Object.entries(f.molesta ?? {})) if (tiene(t)) c.push({ texto: `${r.nombre}: les molesta ${E.DEF[t as E.TipoEd].nombre.toLowerCase()}`, valor: -Math.round(share * (v as number)) });
+      for (const [t, v] of Object.entries(f.molesta ?? {})) if (tiene(t)) c.push({ texto: `${r.nombre}: les molesta ${E.DEF[t as E.TipoEd].nombre.toLowerCase()}`, valor: -Math.round(share * (v as number)), ir: 'ver:' + t });
       for (const [t, v] of Object.entries(f.gusta ?? {})) if (tiene(t)) { const texto = `${r.nombre}: les gusta ${E.DEF[t as E.TipoEd].nombre.toLowerCase()}`, valor = Math.round(share * (v as number)), ya = c.find((q) => q.texto === texto); if (ya) ya.valor += valor; else c.push({ texto, valor }); }
     }
   }

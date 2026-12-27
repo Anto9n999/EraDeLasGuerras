@@ -78,14 +78,14 @@ export function tick(k: Calamidades, c: Ciudad, dt: number, ahora: number, azar:
   return r;
 }
 /** Efectos continuos sobre la economía. */
-export function efectos(k: Calamidades, c: Ciudad, ahora: number): { prod: number; animo: number; comida: number } {
-  let prod = 1, comida = 1, animo = 0;
+export function efectos(k: Calamidades, c: Ciudad, ahora: number, apunta?: (causa: string, v: number, ir?: string) => void): { prod: number; animo: number; comida: number } {
+  let prod = 1, comida = 1, animo = 0; const s = (causa: string, v: number, ir?: string) => { animo += v; if (v) apunta?.(causa, v, ir); };
   if (k.sequia > ahora) comida *= 0.6;
   if (k.plaga > ahora) comida *= 0.7;
   if (k.huelga > ahora) prod *= 0.6;
-  if (c.invierno && c.era >= 3 && c.poblacion >= 15) animo -= Math.round(5 * (1 - Math.min(1, n(c, 'caldera') / Math.max(1, Math.ceil(c.casas / 10))))); // v0.99.95: calderas de barrio
-  if (n(c, 'cementerio') > 0) { if (c.poblacion >= 30) animo += Math.min(6, Math.round(2 * n(c, 'cementerio'))); } else if (c.poblacion >= 30 && c.puedeCementerio !== false) animo -= 3; // sin cementerio, la gente sufre (si ya se puede hacer)
-  animo -= Math.round(k.basura / 12) + Math.min(10, Math.round((k.mendigos / Math.max(1, c.poblacion)) * 40));
+  if (c.invierno && c.era >= 3 && c.poblacion >= 15) s('Frío en las casas: faltan calderas', -Math.round(5 * (1 - Math.min(1, n(c, 'caldera') / Math.max(1, Math.ceil(c.casas / 10))))), 'haz:caldera'); // v0.99.95: calderas de barrio
+  if (n(c, 'cementerio') > 0) { if (c.poblacion >= 30) s('Los difuntos descansan en el cementerio', Math.min(6, Math.round(2 * n(c, 'cementerio'))), 'ver:cementerio'); } else if (c.poblacion >= 30 && c.puedeCementerio !== false) s('No hay cementerio', -3, 'haz:cementerio'); // sin cementerio, la gente sufre (si ya se puede hacer)
+  s('Basura en las calles', -Math.round(k.basura / 12), 'haz:vertedero'); s('Mendigos sin ayuda', -Math.min(10, Math.round((k.mendigos / Math.max(1, c.poblacion)) * 40)), 'haz:hospicio');
   return { prod, animo, comida };
 }
 /** Filas del panel: icono, nombre, estado y qué hace falta para frenarla. */

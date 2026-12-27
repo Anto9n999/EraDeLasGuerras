@@ -83,6 +83,8 @@ export function reservaCastillo(cx: number, cy: number, tam: number, rot = 0) {
   const r = rectDeCastillo(cx, cy, Math.max(4, tam), rot), m = MARGEN_CASTILLO, d = [0, 1, 2, 3].map((k) => (k === rot ? 2 : m)); // sur, oeste, norte, este
   return { x: r.x - d[1], y: r.y - d[2], w: r.w + d[1] + d[3], h: r.h + d[2] + d[0] };
 }
+/** ¿cae la casilla en lo que se guarda para el castillo? */
+export function enReserva(c: { x: number; y: number; nivel: number; tam?: number; rot?: number }, x: number, y: number) { const q = reservaCastillo(c.x, c.y, c.tam ?? c.nivel, c.rot); return x + 1 > q.x && x < q.x + q.w && y + 1 > q.y && y < q.y + q.h; }
 /** gira (dx, dy), pensado con la puerta al sur, a como mira el castillo */
 export const girado = (dx: number, dy: number, rot = 0): [number, number] => (rot === 1 ? [-dy, dx] : rot === 2 ? [-dx, -dy] : rot === 3 ? [dy, -dx] : [dx, dy]);
 /** punto delante de la puerta: a `lejos` casillas del centro (la pared está a 1,5) y `lado` hacia un lado */

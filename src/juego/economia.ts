@@ -579,13 +579,14 @@ export function distAlmacen(e: Economia, ciudad: Ciudad, b: Edificio) {
   for (const o of e.edificios) if (o.tipo === 'almacen' && activo(o)) d = Math.min(d, Math.hypot(b.x - o.x, b.y - o.y));
   return d;
 }
+/** Lo que multiplica la mejor cochera a los transportistas (1 = sin cochera). */
+export function multCochera(e: Economia) { const co = e.edificios.filter((o) => o.tipo === 'cochera' && activo(o)).reduce((m, o) => Math.max(m, o.nivel), 0); return co ? valorEra('cochera', eraDe(e)) * (1 + 0.25 * (co - 1)) : 1; }
 /** Los porteadores tardan más si el almacén queda lejos (los caminos conectados alargan el alcance). Entre 0.5 y 1. */
 export function logistica(e: Economia, ciudad: Ciudad, b: Edificio) {
   if (b.asig === undefined || b.colonia !== undefined || !(DEF[b.tipo].produce || b.yac)) return 1;
   if (e.porteo) return 1; // v0.47: con transportistas de verdad la distancia ya se nota en el viaje
   // v1.4: la cochera (carretas, vapor, camiones…) alarga el alcance según la era y su nivel
-  const co = e.edificios.filter((o) => o.tipo === 'cochera' && activo(o)).reduce((m, o) => Math.max(m, o.nivel), 0);
-  const veh = co ? valorEra('cochera', eraDe(e)) * (1 + 0.25 * (co - 1)) : 1;
+  const veh = multCochera(e), co = veh !== 1;
   const alcance = 16 * ((b.vial ?? 1) > 1 ? 1.8 : 1) * veh;
   return Math.max(co ? 0.7 : 0.5, Math.min(1, 1 - (distAlmacen(e, ciudad, b) - alcance) / (alcance * 2)));
 }
@@ -933,6 +934,12 @@ export function simularColonias(e: Economia, ciudad: Ciudad, dt: number, azar: (
   return av;
 }
 /** v0.47: cuánto cabe en la puerta de un edificio antes de que deje de producir (si nadie lo recoge). */
+/** Lo deprisa que se investiga por los edificios de saber (1 = solo la biblioteca de la primera era). */
+export function sabios(e: Economia, biblio = Math.max(0, ...e.edificios.filter((b) => b.tipo === 'biblioteca' && activo(b)).map((b) => b.nivel))) {
+  let n = 1 + (tiene(e, 'gabinete') ? valorEra('gabinete', eraDe(e)) : 0); // v0.46: gabinete de inventores
+  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'universidad') n += valorEra('universidad', eraDe(e)) * b.nivel; if (b.tipo === 'observatorio') n += valorEra('observatorio', eraDe(e)) * b.nivel; }
+  return biblio > 0 ? n * valorEra('biblioteca', eraDe(e)) : n; // v0.99.52
+}
 export const stockMax = (b: Edificio) => 60 * b.nivel;
 /** Lo que se gana o se gasta por minuto, para enseñarlo: por debajo de uno, con un decimal (la leña de una casa en invierno); nunca «-0». */
 export function textoRitmo(v: number): string {
@@ -1014,11 +1021,13 @@ export function factorTerreno(tipo: TipoEd, x: number, y: number, tipoEn: (x: nu
 export const CARBON_MIN: Partial<Record<TipoEd, number>> = { forja: 1, fabrica: 2, banos: 1, caldera: 2, invernadero_termal: 1, destileria_eter: 2, hilanderia: 1 };
 /** Humo de cada edificio por nivel. */
 export const HUMO: Partial<Record<TipoEd, number>> = { fabrica_bombas: 3, sastreria: 1, conserveria_imperial: 4, fabrica_locomotoras: 8, tablonera: 2, molino_vapor: 2, laminadora: 5, fabrica_maquinaria: 6, forja: 4, fabrica: 6, latoneria: 5, aceria: 5, mina_carbon: 4, canon: 1, hangar: 3, estacion: 3 };
+/** Parte del humo que quitan los filtros de los talleres (0 a 1). */
+export const filtros = (e: Economia) => Math.min(1, valorEra('taller', eraDe(e)) * e.edificios.reduce((a, b) => a + (b.tipo === 'taller' && activo(b) ? b.nivel : 0), 0));
 /** Contaminación de la ciudad (0 o más): humo de los edificios menos los filtros del taller (−20 % por nivel). */
 export function contaminacion(e: Economia) {
-  let h = 0, filtros = 0;
-  for (const b of e.edificios) if (activo(b)) { h += (HUMO[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'taller') filtros += b.nivel; }
-  return Math.round(h * Math.max(0, 1 - valorEra('taller', eraDe(e)) * filtros));
+  let h = 0;
+  for (const b of e.edificios) if (activo(b)) h += (HUMO[b.tipo] ?? 0) * b.nivel;
+  return Math.round(h * (1 - filtros(e)));
 }
 /** Felicidad que da cada edificio por nivel (v1.0: plaza, templo, baños; el Gran Reloj, fijo). */
 export const ALEGRIA: Partial<Record<TipoEd, number>> = { ...(Object.fromEntries(FE_IDS.filter((id) => FE[id].ef.animo).map((id) => [id, FE[id].ef.animo])) as Partial<Record<IdFe, number>>), lavadero: 2, fuente: 2, parque: 7, plaza: 6, templo: 10, banos: 14, taberna: 8, banos_termales: 20, jardin_flotante: 16, galeria_comercial: 10 };
@@ -1038,12 +1047,36 @@ export function animoVivienda(e: Economia) {
 }
 /** v0.99.458 (D004): sin oro para los sueldos hay malestar, pero nada más: basta con volver a tener algo guardado */
 export const sinPaga = (e: Economia) => (e.rec.oro ?? 0) < 1 && gastosOro(e) > 0;
-export function felicidad(e: Economia) {
-  let f = 80 - 2 * contaminacion(e) + animoVivienda(e) - (sinPaga(e) ? 8 : 0);
-  for (const b of e.edificios) if (activo(b)) { f += b.tipo === 'teatro' ? 6 * bonoTeatro(eraDe(e)) * b.nivel : b.tipo === 'parque' ? 7 * valorEra('parque', eraDe(e)) * b.nivel : (b.tipo === 'plaza' || b.tipo === 'templo' || b.tipo === 'taberna' || b.tipo === 'banos') ? (ALEGRIA[b.tipo] ?? 0) * valorEra(b.tipo, eraDe(e)) * b.nivel : b.tipo === 'estatua' ? valorEra('estatua', eraDe(e)) * b.nivel : (ALEGRIA[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'reloj') f += 15; if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) f -= ALEGRIA.banos! * b.nivel; }
-  f += IND.bonoUnicas(e.indUnicas, 'animo') + IND.animoMuebles({ rec: e.rec as Record<string, number>, merc: e.merc }, e.poblacion) + (e.ajusteAnimo ?? 0) + evAnimo - (sinLena(e) ? 22 : 0) + HB.felicidad(e) + LU.animoLuces(e) + IG.felicidad(e) + AR.ef(e, 'felicidad') + AZ.ef(e, 'felicidad'); // v0.99.10: Carisma del Rey; v0.99.11: calles iluminadas
+/** COM-02: una causa del ánimo. `ir` = dónde se arregla o se ve: «ver:tipo» (ese edificio), «haz:tipo» (construirlo) o «ap:apartado» (de Vecinos). */
+export type ApuntaAnimo = (causa: string, v: number, ir?: string) => void;
+/** De dónde sale el `ajusteAnimo` de esta partida, causa a causa. No se guarda: se rehace cada segundo, con el propio ajuste. */
+const causasAjuste = new WeakMap<Economia, { causa: string; v: number; ir?: string }[]>();
+/** Empieza la cuenta del ajuste de ánimo desde cero. */
+export function vaciarAnimo(e: Economia) { e.ajusteAnimo = 0; causasAjuste.set(e, []); }
+/** Suma (o resta) al ajuste de ánimo diciendo por qué: es la única forma de tocarlo, para que la lista de Vecinos siempre cuadre. */
+export function sumarAnimo(e: Economia, causa: string, v: number, ir?: string) {
+  if (!v) return;
+  e.ajusteAnimo = (e.ajusteAnimo ?? 0) + v; let l = causasAjuste.get(e); if (!l) causasAjuste.set(e, (l = [])); l.push({ causa, v, ir });
+}
+const ALEGRES_ERA = new Set<TipoEd>(['plaza', 'templo', 'taberna', 'banos']);
+/** Con `apunta` avisa de cada sumando con su nombre (los de edificio, «ed:tipo»), como `tasas`: la lista sale de la misma cuenta. */
+export function felicidad(e: Economia, apunta?: ApuntaAnimo) {
+  let f = 0; const era = eraDe(e), s = (causa: string, v: number, ir?: string) => { f += v; if (v) apunta?.(causa, v, ir); };
+  s('Punto de partida', 80); s('Humo de los talleres', -2 * contaminacion(e), apunta && masHumo(e));
+  const viv = animoVivienda(e); s(viv < 0 ? 'Viven apretados en bloques de pisos' : 'Viven bien en sus casas', viv, 'ver:bloque_pisos'); s('Sin oro para los sueldos', sinPaga(e) ? -8 : 0, 'haz:mercado');
+  for (const b of e.edificios) if (activo(b)) {
+    const v = b.tipo === 'teatro' ? 6 * bonoTeatro(era) * b.nivel : b.tipo === 'parque' ? 7 * valorEra('parque', era) * b.nivel : ALEGRES_ERA.has(b.tipo) ? (ALEGRIA[b.tipo] ?? 0) * valorEra(b.tipo as 'plaza', era) * b.nivel : b.tipo === 'estatua' ? valorEra('estatua', era) * b.nivel : (ALEGRIA[b.tipo] ?? 0) * b.nivel; f += v; if (v) apunta?.('ed:' + b.tipo, v, 'ver:' + b.tipo);
+    if (b.tipo === 'reloj') s('ed:reloj', 15); if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) s('Baños fríos: no hay carbón', -ALEGRIA.banos! * b.nivel, 'haz:mina_carbon');
+  }
+  s('Fábricas únicas', IND.bonoUnicas(e.indUnicas, 'animo')); s('Tienen muebles', IND.animoMuebles({ rec: e.rec as Record<string, number>, merc: e.merc }, e.poblacion));
+  const aj = e.ajusteAnimo ?? 0; f += aj; if (apunta) { let q = aj; for (const c of causasAjuste.get(e) ?? []) { q -= c.v; apunta(c.causa, c.v, c.ir); } if (Math.abs(q) > 0.01) apunta('Otras cosas', q); }
+  s('Fiestas y tiempo de la estación', evAnimo); s('Pasan frío: no hay leña', sinLena(e) ? -22 : 0, 'haz:aserradero'); s('Habilidades y familia del Rey', HB.felicidad(e)); // v0.99.10: Carisma del Rey
+  const luz = LU.animoLuces(e); s(luz < 0 ? 'Calles a oscuras' : 'Calles iluminadas', luz, 'haz:farola'); // v0.99.11
+  s('Obras del Confín', IG.felicidad(e)); s('Árboles de habilidades', AR.ef(e, 'felicidad')); s('Estancias del castillo', AZ.ef(e, 'felicidad'));
   return Math.max(0, Math.min(100, Math.round(f)));
 }
+/** El edificio que más humo echa (para ir a él desde la lista). */
+function masHumo(e: Economia) { const b = e.edificios.filter((q) => activo(q) && HUMO[q.tipo]).sort((a, q) => HUMO[q.tipo]! * q.nivel - HUMO[a.tipo]! * a.nivel)[0]; return b && 'ver:' + b.tipo; }
 /** Impuestos: menos si la gente está descontenta (por debajo de 60); hasta +10 % si está muy contenta (90-100). */
 export const factorFelicidad = (e: Economia) => { const f = felicidad(e); return f >= 60 ? 1 + Math.max(0, f - 90) / 100 : 0.5 + f / 120; };
 
@@ -1098,10 +1131,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
     }
   // v0.21: investigación en la Biblioteca
   const biblio = Math.max(0, ...e.edificios.filter((b) => b.tipo === 'biblioteca' && activo(b)).map((b) => b.nivel));
-  let sabios = 1 + (tiene(e, 'gabinete') ? valorEra('gabinete', eraDe(e)) : 0); // v0.46: gabinete de inventores
-  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'universidad') sabios += valorEra('universidad', eraDe(e)) * b.nivel; if (b.tipo === 'observatorio') sabios += valorEra('observatorio', eraDe(e)) * b.nivel; }
-  if (biblio > 0) sabios *= valorEra('biblioteca', eraDe(e)); // v0.99.52
-  const hecha = TC.avanzar(e, dt * sabios * TC.ritmoInvestigacion(e), biblio); // v0.81: sabiduría del éter
+  const hecha = TC.avanzar(e, dt * sabios(e, biblio) * TC.ritmoInvestigacion(e), biblio); // v0.81: sabiduría del éter
   if (hecha) avisos.push(`🔬 Investigación terminada: ${TC.TEC[hecha].nombre}. ${TC.TEC[hecha].desc}`);
   { const sig = TC.seguirCola(e, eraDe(e), biblio > 0, (k) => pagar(e, k)); if (sig) avisos.push(`Siguiente de la cola: investigas ${TC.TEC[sig].nombre}.`); } // v0.99.495 (H505)
   avanzarBosques(e, dt);

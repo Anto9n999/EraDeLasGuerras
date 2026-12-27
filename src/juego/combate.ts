@@ -529,6 +529,11 @@ export const REY = { vida: 120, ataque: 10, alcance: 1.3, cd: 0.8 };
 export const vidaRey = (c: Combate) => REY.vida + (c.reyExtra?.vida ?? 0);
 /** alcance base de una torre (v0.99.458: 11 en vez de 9, porque el territorio es un 30 % más ancho) */
 export const ALCANCE_TORRE = 11;
+export type Defensa = 'torre' | 'canon' | 'tesla' | 'ballesta' | 'trampa';
+const DANO_DEF: Record<Defensa, number> = { torre: 8, canon: 40, tesla: 18, ballesta: 40, trampa: 45 };
+/** Daño de cada golpe de una defensa y casillas a las que llega (sin el bono de ataque de la ciudad ni la meseta). La ficha del edificio usa las mismas dos cuentas. */
+export const danoDefensa = (q: Defensa, nivel: number, era = 1) => DANO_DEF[q] * (1 + 0.5 * (nivel - 1)) * (q === 'torre' ? danoTorre(era) : valorEra(q, era));
+export const alcanceDefensa = (q: Defensa, nivel: number, era = 1) => (q === 'trampa' ? 1.8 : (q === 'ballesta' ? 16 : q === 'tesla' ? 11 : q === 'canon' ? 14 : ALCANCE_TORRE + alcanceTorre(era)) + nivel);
 /** primera oleada a los 30 minutos de juego y luego una cada 18 (v0.99.458: van con el ritmo de llegada de vecinos) */
 export const PRIMERA_HORDA = 1800, ENTRE_HORDAS = 1080;
 /** v0.99.459 (D012): desde la Era del Vapor una de cada cuatro hordas es grande: más dura y anunciada cinco minutos antes */
@@ -601,6 +606,11 @@ export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
 export const CELDA_CAMP = 44;
 export interface Campamento { clave: string; x: number; y: number; nivel: number; /** v0.99.14: guarnición propia (ciudades de los reinos, fauna) y su fuerza. */ guardia?: TipoU[]; mult?: number; /** v0.99.28: variantes de clan de cada guardia (fortalezas) */ vars?: number[]; /** v0.99.141: villano con nombre que baja al campo (historias) */ jefe?: { tipo: TipoU; nombre: string; mult: number; aguante?: number }; /** H020: de toda la guardia */ aguante?: number }
 export const campamentosEn = (...a: Parameters<typeof campamentosEn0>) => fuera(campamentosEn0(...a));
+/** B6: si el sitio de un guardia cae dentro de la roca, se acerca al centro de su campamento hasta poder pisar (si ni el centro se pisa, como en el mar, se queda como estaba) */
+export function pisaCerca(k: { x: number; y: number }, x: number, y: number, pisa: (x: number, y: number) => boolean): [number, number] {
+  for (let f = 1; f >= 0; f -= 0.125) { const px = k.x + (x - k.x) * f, py = k.y + (y - k.y) * f; if (pisa(px, py)) return [px, py]; }
+  return [x, y];
+}
 function campamentosEn0(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean): Campamento[] {
   const out: Campamento[] = [];
   for (let j = Math.floor(y0 / CELDA_CAMP); j <= Math.floor(y1 / CELDA_CAMP); j++)
@@ -905,7 +915,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       lista.forEach((t, i) => {
         const a = (i / lista.length) * Math.PI * 2;
         const vi = k.vars?.[i], pv = vi !== undefined ? HO.VARIANTES[vi]?.papel.vida ?? 1 : 1;
-        crear(c, t, 'horda', k.x + Math.cos(a) * rad, k.y + Math.sin(a) * rad * 0.75, { campamento: k.clave, ...(k.mult ? { mult: k.mult * pv } : {}), ...(k.aguante ? { aguante: k.aguante } : {}), ...(vi !== undefined ? { var: vi } : {}) });
+        const [gx, gy] = pisaCerca(k, k.x + Math.cos(a) * rad, k.y + Math.sin(a) * rad * 0.75, transitable);
+        crear(c, t, 'horda', gx, gy, { campamento: k.clave, ...(k.mult ? { mult: k.mult * pv } : {}), ...(k.aguante ? { aguante: k.aguante } : {}), ...(vi !== undefined ? { var: vi } : {}) });
       });
       if (k.jefe) crear(c, k.jefe.tipo, 'horda', k.x, k.y, { campamento: k.clave, mult: k.jefe.mult, nombre: k.jefe.nombre, ...(k.jefe.aguante ? { aguante: k.jefe.aguante } : {}) });
     }
@@ -1483,9 +1494,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (cd > 0) { torreCd.set(k, cd); continue; }
     if (t.trampa) {
       // v1.0.0-rc.7: pinchos ocultos: hieren a todos los enemigos a ≤1,8 casillas y tardan 7 s en rearmarse
-      const pisan = c.unidades.filter((e) => hostiles('rey', e) && !DEFU[e.tipo].vuela && dist(e, t) < 1.8);
+      const pisan = c.unidades.filter((e) => hostiles('rey', e) && !DEFU[e.tipo].vuela && dist(e, t) < alcanceDefensa('trampa', t.nivel));
       if (pisan.length) {
-        sucesos.push({ tipo: 'golpe', texto: 'trampa', desde: { x: t.x, y: t.y } }); for (const o of pisan) herir(o, 45 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('trampa', t.era ?? 1), sucesos);
+        sucesos.push({ tipo: 'golpe', texto: 'trampa', desde: { x: t.x, y: t.y } }); for (const o of pisan) herir(o, danoDefensa('trampa', t.nivel, t.era) * bonoRey, sucesos);
         torreCd.set(k, 7);
       } else torreCd.set(k, 0);
       continue;
@@ -1494,29 +1505,29 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (t.ballesta) {
       // v0.44: ballesta pesada: mucho alcance y daño a un solo enemigo (el más fuerte a tiro), recarga lenta; mejora con la era
       let obj: Unidad | null = null;
-      for (const e of c.unidades) if (hostiles('rey', e) && dist(e, t) < 16 + t.nivel && (!obj || vidaMax(e) > vidaMax(obj))) obj = e;
+      for (const e of c.unidades) if (hostiles('rey', e) && dist(e, t) < alcanceDefensa('ballesta', t.nivel) && (!obj || vidaMax(e) > vidaMax(obj))) obj = e;
       if (obj) {
-        herir(obj, 40 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('ballesta', t.era ?? 1) * (DEFU[obj.tipo].vuela ? antiaereo : 1) * aOscuras(obj), sucesos, true);
+        herir(obj, danoDefensa('ballesta', t.nivel, t.era) * bonoRey * (DEFU[obj.tipo].vuela ? antiaereo : 1) * aOscuras(obj), sucesos, true);
         c.proyectiles.push({ x: t.x, y: t.y - 1.6, tx: obj.x, ty: obj.y - 0.5, t: 0, dur: dist(obj, t) / 20, lanza: true, de: 'ballesta', h: 1.6 });
         torreCd.set(k, 3.5);
       } else torreCd.set(k, 0);
       continue;
     }
     const eraT = !t.canon && !t.tesla && !t.id ? t.era ?? 1 : 1; // v1.0.0-rc.9: solo la torre de vigía mejora con la era
-    let mejor: Unidad | null = null, dm = (t.canon ? 14 : ALCANCE_TORRE) + t.nivel + (t.id === 'barco' ? 5 : 0) + alcanceTorre(eraT) + (t.alto ? ALCANCE_MESETA : 0); // v0.64: torre en meseta
+    let mejor: Unidad | null = null, dm = alcanceDefensa(t.canon ? 'canon' : 'torre', t.nivel, eraT) + (t.id === 'barco' ? 5 : 0) + (t.alto ? ALCANCE_MESETA : 0); // v0.64: torre en meseta
     for (const e of c.unidades) { if (!hostiles('rey', e)) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
     if (mejor && t.tesla) {
       // rayo que salta a los 3 enemigos más cercanos de la torre
-      const objetivos = c.unidades.filter((e) => hostiles('rey', e) && dist(e, t) < 11 + t.nivel).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, 3);
+      const objetivos = c.unidades.filter((e) => hostiles('rey', e) && dist(e, t) < alcanceDefensa('tesla', t.nivel)).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, 3);
       let px = t.x, py = t.y - 2.6;
       for (const o of objetivos) {
-        herir(o, 18 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('tesla', t.era ?? 1), sucesos, true);
+        herir(o, danoDefensa('tesla', t.nivel, t.era) * bonoRey, sucesos, true);
         c.proyectiles.push({ x: px, y: py, tx: o.x, ty: o.y - 0.5, t: 0, dur: 0.18, rayo: true, de: 'tesla', h: o === objetivos[0] ? 2.6 : 0.5 });
         px = o.x; py = o.y - 0.5;
       }
       torreCd.set(k, 1.8);
     } else if (mejor) {
-      herir(mejor, (t.canon ? 40 * (t.id ? 1 : valorEra('canon', t.era ?? 1)) : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT) * (DEFU[mejor.tipo].vuela ? antiaereo : 1) * aOscuras(mejor), sucesos, true);
+      herir(mejor, danoDefensa(t.canon ? 'canon' : 'torre', t.nivel, t.canon ? (t.id ? 1 : t.era) : eraT) * bonoRey * (DEFU[mejor.tipo].vuela ? antiaereo : 1) * aOscuras(mejor), sucesos, true);
       c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon, de: t.id === 'barco' ? 'barco' : t.canon ? 'canon' : 'torre', h: 2.2 });
       torreCd.set(k, t.canon ? 2.6 : 1.2);
     } else torreCd.set(k, 0);

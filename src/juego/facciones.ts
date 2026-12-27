@@ -28,6 +28,10 @@ export interface Facciones { favor: Record<IdFac, number>; actual: Audiencia | n
 export const nuevasFacciones = (): Facciones => ({ favor: { gremios: 50, clero: 50, militares: 50, campesinos: 50 }, actual: null, reloj: 0, turno: 0, atendidas: 0, ignoradas: 0 });
 export const normalizarFacciones = (x?: Partial<Facciones>): Facciones => { const b = nuevasFacciones(); return { ...b, ...(x ?? {}), favor: { ...b.favor, ...(x?.favor ?? {}) } }; };
 export const CADA_S = 420, VALIDA_S = 240, MIN_POB = 15;
+/** Lo que cambia el favor con cada respuesta (COM-04: la tarjeta lo enseña antes de contestar). */
+export const FAVOR = { conceder: 15, rival: -4, rechazar: -10, caduca: -8 };
+const mover = (s: Facciones, f: IdFac, v: number) => { s.favor[f] = limite(s.favor[f] + v); };
+const caducar = (s: Facciones, a: Audiencia) => { mover(s, a.fac, FAVOR.caduca); s.actual = null; s.ignoradas++; s.reloj = 0; };
 export const limite = (v: number) => Math.max(0, Math.min(100, v));
 export const bonoDe = (favor: number) => (favor >= 70 ? 1 : favor <= 25 ? -1 : 0);
 export const coste = (a: Audiencia) => Object.fromEntries(Object.entries(DEF[a.fac].peticiones[a.i].coste(a.era)).map(([k, v]) => [k, Math.round(v)]));
@@ -36,7 +40,7 @@ export function tick(s: Facciones, pob: number, era: number, dt: number, azar: (
   for (const f of FACS) s.favor[f] += (50 - s.favor[f]) * 0.0004 * dt; // con el tiempo todo se enfría hacia la neutralidad
   if (s.actual) {
     s.actual.queda -= dt;
-    if (s.actual.queda <= 0) { const a = s.actual; s.actual = null; s.favor[a.fac] = limite(s.favor[a.fac] - 8); s.ignoradas++; s.reloj = 0; return { caduca: a }; }
+    if (s.actual.queda <= 0) { const a = s.actual; caducar(s, a); return { caduca: a }; }
     return {};
   }
   if (pob < MIN_POB) return {};
@@ -55,10 +59,10 @@ export function resolver(s: Facciones, conceder: boolean, tiene: Record<string, 
   if (conceder) {
     const c = coste(a);
     for (const [k, v] of Object.entries(c)) if ((tiene[k] ?? 0) < v) return { ok: false, aviso: `Te falta ${k} para conceder (${v}).` };
-    s.favor[a.fac] = limite(s.favor[a.fac] + 15); s.favor[d.rival] = limite(s.favor[d.rival] - 4); s.actual = null; s.atendidas++; s.reloj = 0;
+    mover(s, a.fac, FAVOR.conceder); mover(s, d.rival, FAVOR.rival); s.actual = null; s.atendidas++; s.reloj = 0;
     return { ok: true, gasto: c, aviso: `${d.icono} Concedes la petición ${uno ? 'del clero: está encantado' : `de los ${d.nombre.toLowerCase()}: están encantados`} (${d.rival === 'clero' ? 'el clero lo mira' : `los ${DEF[d.rival].nombre.toLowerCase()} lo miran`} con recelo).` };
   }
-  s.favor[a.fac] = limite(s.favor[a.fac] - 10); s.actual = null; s.atendidas++; s.reloj = 0;
+  mover(s, a.fac, FAVOR.rechazar); s.actual = null; s.atendidas++; s.reloj = 0;
   return { ok: true, aviso: `${d.icono} Rechazas ${uno ? 'al clero: se marcha ofendido' : `a los ${d.nombre.toLowerCase()}: se marchan ofendidos`}.` };
 }
 export interface EfectosFac { prod: number; animo: number; ataque: number; comida: number }
@@ -66,3 +70,23 @@ export function efectos(s: Facciones): EfectosFac {
   const b = (f: IdFac) => bonoDe(s.favor[f]);
   return { prod: 0.06 * b('gremios') + (b('gremios') < 0 ? -0.02 : 0), animo: 4 * b('clero'), ataque: 0.06 * b('militares') + (b('militares') < 0 ? -0.02 : 0), comida: 0.06 * b('campesinos') + (b('campesinos') < 0 ? -0.02 : 0) };
 }
+// ---- COM-04: qué pasa con cada respuesta, antes de darla ----
+export type Respuesta = 'conceder' | 'rechazar' | 'caduca';
+export interface Cambio { fac: IdFac; antes: number; despues: number; /** lo que pasa con sus ventajas o problemas; vacío si no cambia nada */ efecto: string; /** cruza el límite de contentos o enfadados */ cruza: boolean; tono: 'bien' | 'mal' | '' }
+/** Lo que da (o quita) ahora mismo una facción: «comida −8 %». Sale de `efectos`, lo que se aplica de verdad. */
+export function textoEfecto(s: Facciones, f: IdFac): string {
+  const sola = nuevasFacciones(); sola.favor[f] = s.favor[f]; const e = efectos(sola), pc = (v: number) => `${v > 0 ? '+' : '−'}${Math.abs(Math.round(v * 100))} %`;
+  return [e.prod && `producción ${pc(e.prod)}`, e.animo && `ánimo ${e.animo > 0 ? '+' : '−'}${Math.abs(e.animo)}`, e.ataque && `ataque ${pc(e.ataque)}`, e.comida && `comida ${pc(e.comida)}`].filter(Boolean).join(', ');
+}
+/** Contesta de mentira sobre una copia, con las mismas reglas, y cuenta qué ha cambiado. */
+export function consecuencias(s: Facciones, r: Respuesta): Cambio[] {
+  const a = s.actual; if (!a) return [];
+  const c: Facciones = { ...s, favor: { ...s.favor }, actual: { ...a } };
+  if (r === 'caduca') caducar(c, a); else resolver(c, r === 'conceder', coste(a));
+  return FACS.filter((f) => f === a.fac || c.favor[f] !== s.favor[f]).sort((x, y) => +(y === a.fac) - +(x === a.fac)).map((f) => {
+    const b0 = bonoDe(s.favor[f]), b1 = bonoDe(c.favor[f]), uno = f === 'clero', o = uno ? 'o' : 'os', cruza = b0 !== b1;
+    const efecto = b1 ? `${cruza ? '' : uno ? 'sigue ' : 'siguen '}${b1 > 0 ? 'content' : 'enfadad'}${o}: ${textoEfecto(c, f)}` : cruza ? (b0 < 0 ? `ya no ${uno ? 'está enfadado' : 'están enfadados'}: se acaba lo de ${textoEfecto(s, f)}` : `${uno ? 'deja' : 'dejan'} de dar ${textoEfecto(s, f)}`) : '';
+    return { fac: f, antes: Math.round(s.favor[f]), despues: Math.round(c.favor[f]), efecto, cruza, tono: b1 > b0 || (!cruza && b1 > 0) ? 'bien' : b1 < b0 || b1 < 0 ? 'mal' : '' };
+  });
+}
+export const TITULO: Record<Respuesta, string> = { conceder: 'Si concedes', rechazar: 'Si rechazas', caduca: 'Si no contestas' };

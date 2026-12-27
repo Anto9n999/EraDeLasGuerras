@@ -10,9 +10,15 @@ import type { Pisable } from './ruta';
 export interface Fallecido { id: number; x: number; y: number; /** la casa donde espera (sin ella, en la calle) */ ed?: number; /** segundos que lleva esperando */ t: number; soldado?: boolean }
 export interface Coche extends AN.Andante { id: number; /** el edificio al que pertenece */ de: number; estado: 'libre' | 'va' | 'vuelve' | 'lleva'; obj?: number; carga: number; /** fallecidos a los que no llega */ no?: number[]; /** segundos hasta volver a mirar */ esp?: number }
 export interface Funeraria { esperan: Fallecido[]; sig: number; /** muertes a medias (décimas de vecino) */ resto: number; /** tumbas ocupadas de cada cementerio */ tumbas: Record<number, number>; /** los que esperan dentro de cada crematorio */ horno: Record<number, number>; /** lo que lleva hecho el horno de cada uno (s) */ quema: Record<number, number>; /** cementerios que se están vaciando */ vacia: Record<number, boolean>; coches: Coche[]; enterrados: number; incinerados: number; sinRecoger: number }
+/** B7: al quitar un carro, los que lleva no se pierden: los restos vuelven a sus tumbas y los recién recogidos esperan donde esté el carro */
+function devolver(f: Funeraria, c: Coche) {
+  if (!(c.carga > 0)) return;
+  if (c.estado === 'lleva') f.tumbas[c.de] = (f.tumbas[c.de] ?? 0) + c.carga; else for (let i = 0; i < c.carga; i++) f.esperan.push({ id: f.sig++, x: c.x, y: c.y, t: 0 });
+  c.carga = 0;
+}
 export const nueva = (): Funeraria => ({ esperan: [], sig: 1, resto: 0, tumbas: {}, horno: {}, quema: {}, vacia: {}, coches: [], enterrados: 0, incinerados: 0, sinRecoger: 0 });
 export function normalizar(x: Partial<Funeraria> | undefined): Funeraria {
-  const f = { ...nueva(), ...(x ?? {}) }; f.esperan = (Array.isArray(f.esperan) ? f.esperan : []).filter((q) => Number.isFinite(q?.x) && Number.isFinite(q?.y)); f.coches = []; // los carros salen de nuevo de su cochera
+  const f = { ...nueva(), ...(x ?? {}) }; f.esperan = (Array.isArray(f.esperan) ? f.esperan : []).filter((q) => Number.isFinite(q?.x) && Number.isFinite(q?.y)); for (const c of Array.isArray(f.coches) ? f.coches : []) devolver(f, c); f.coches = []; // los carros salen de nuevo de su cochera
   return f;
 }
 /** a partir de aquí el barrio lo nota */ export const TARDA_S = 100;
@@ -48,9 +54,10 @@ export const tardan = (f: Funeraria) => f.esperan.filter((q) => q.t > TARDA_S).l
 export const animo = (f: Funeraria, poblacion: number) => { const n = tardan(f); return n ? -Math.min(8, Math.max(1, Math.round((n * 60) / Math.max(30, poblacion)))) : 0; };
 
 /** Un paso de la vida funeraria. Devuelve los sucesos que hay que contar. */
-export function tick(f: Funeraria, e: Economia, dt: number, pisable: Pisable, era: number): { hartos: number; llenos: number[] } {
-  const eds = vivos(e), porId = new Map(eds.map((b) => [b.id, b])), out = { hartos: 0, llenos: [] as number[] };
+export function tick(f: Funeraria, e: Economia, dt: number, pisable: Pisable, era: number): { hartos: number; llenos: number[]; /** cementerios que dejan de vaciarse porque ya no hay crematorio */ reabre: number[] } {
+  const eds = vivos(e), porId = new Map(eds.map((b) => [b.id, b])), out = { hartos: 0, llenos: [] as number[], reabre: [] as number[] };
   for (const l of [f.tumbas, f.horno, f.quema, f.vacia] as Record<number, unknown>[]) for (const k of Object.keys(l)) if (!e.edificios.some((b) => b.id === +k)) delete l[+k];
+  if (!e.edificios.some((b) => b.tipo === 'crematorio')) for (const k of Object.keys(f.vacia)) { delete f.vacia[+k]; out.reabre.push(+k); } // B4: si no, no recogería a nadie nunca más
   for (const q of f.esperan) q.t += dt;
   { const antes = f.esperan.length; f.esperan = f.esperan.filter((q) => q.t < HARTOS_S || f.coches.some((c) => c.obj === q.id && c.estado === 'va')); out.hartos = antes - f.esperan.length; f.sinRecoger += out.hartos; }
   // el horno, de uno en uno
@@ -58,7 +65,7 @@ export function tick(f: Funeraria, e: Economia, dt: number, pisable: Pisable, er
     if (!(f.horno[b.id] > 0)) { f.quema[b.id] = 0; continue; }
     f.quema[b.id] = (f.quema[b.id] ?? 0) + dt; const s = segundosHorno(b, era); while (f.quema[b.id] >= s && f.horno[b.id] > 0) { f.quema[b.id] -= s; f.horno[b.id]--; f.incinerados++; }
   }
-  f.coches = f.coches.filter((c) => porId.has(c.de));
+  f.coches = f.coches.filter((c) => porId.has(c.de) || (devolver(f, c), false));
   for (const b of eds) { const n = f.coches.filter((c) => c.de === b.id).length; for (let i = n; i < numCoches(b); i++) { const p = puerta(b); f.coches.push({ id: f.sig++, de: b.id, x: p.x, y: p.y, estado: 'libre', carga: 0 }); } }
   const pillados = new Set(f.coches.filter((c) => c.estado === 'va').map((c) => c.obj));
   for (const c of f.coches) {
