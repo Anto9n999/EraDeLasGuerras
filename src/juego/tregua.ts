@@ -9,8 +9,9 @@ export const TOPE = 2400;
 export const QUIETO = 180, MINIMO = 120, AVISO_FIN = 120;
 
 /** v0.99.527 (H094): la tregua solo cuenta yendo de verdad al capítulo: sin acercarse `PASO` casillas más que antes,
- *  a los `MARGEN` segundos la horda vuelve a contar (da para rodear un monte o pararse en un cofre). A menos de `ZONA` del sitio cuenta siempre. */
-export const PASO = 40, MARGEN = 120, ZONA = 400;
+ *  a los `MARGEN` segundos la horda vuelve a contar (da para rodear un monte o pararse en un cofre: a pie y por el mejor camino, casi todas las rutas a las capitales y por los túneles
+ *  tardan menos de 160 s en volver a acercarse; con 120 se cortaban muchas). A menos de `ZONA` del sitio cuenta siempre. */
+export const PASO = 40, MARGEN = 180, ZONA = 400;
 /** ya apartado: hay que acercarse esto de golpe para que vuelva, y con cuánto margen: ir y venir por una mazmorra no la enciende */
 export const VUELTA = 150, FIA = 60;
 export interface Tregua {
