@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import * as COS from './cosechas';
 import * as E from './economia';
-import { faltaInvierno } from './balance';
+import { faltaInvierno, llegaran } from './balance';
 import { avance } from './avanceReino';
 import { ESTACIONES, ESTACION_MS } from './clima';
 
@@ -30,6 +30,16 @@ describe('La comida va por temporadas', () => {
     const e = E.nuevaEconomia(); e.poblacion = 30; e.rec.comida = 100; COS.ponerTemporada('otono', 5); expect(faltaInvierno(e, c)).toBeGreaterThan(500);
     COS.ponerTemporada('verano', 5); expect(faltaInvierno(e, c)).toBe(0);
   });
+});
+describe('Primer aviso del invierno (v0.99.528)', () => {
+  it('cuenta a los vecinos que van a llegar: lo que dice al empezar el otoño es, más o menos, lo que se gasta', () => {
+    const e = E.nuevaEconomia(); e.poblacion = 40; e.rec.comida = 800; pon(e, 'granja', 2); pon(e, 'almacen', 3);
+    COS.ponerTemporada('otono', 30); const dice = faltaInvierno(e, c); expect(llegaran(e, 45)).toBeGreaterThan(20);
+    let falta = 0; for (let s = 0; s < 3600; s += 5) { const ot = s < 1800; COS.ponerTemporada(ot ? 'otono' : 'invierno', 30 - (s % 1800) / 60); const p = 40 + llegaran({ ...e, poblacion: 40 }, s / 60), t = E.tasas({ ...e, poblacion: p }, c).comida * 5 / 60;
+      const v = e.rec.comida + t; if (ot) e.rec.comida = Math.min(E.capacidad(e, c), v); else { falta += Math.max(0, -v); e.rec.comida = Math.max(0, v); } }
+    expect(falta).toBeGreaterThan(200); expect(dice).toBeGreaterThan(falta * 0.8); expect(dice).toBeLessThan(falta * 1.3);
+  });
+  it('si no puede llegar nadie, no los cuenta', () => { const e = E.nuevaEconomia(); e.poblacion = 40; e.sinCrecer = true; expect(llegaran(e, 45)).toBe(0); });
 });
 describe('La esfera del avance', () => {
   it('se llena con lo que pide el castillo y llega a 100 justo cuando se puede mejorar', () => {

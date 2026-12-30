@@ -35,10 +35,21 @@ export const COMIDA_AVISO_MIN = 45;
 export const CANTERA_FLOJA = 0.35;
 /** Comida que se va a gastar en todo el invierno, quitando lo que sí da en invierno. */
 export const gastoInvierno = (e: Economia, c: Ciudad) => Math.max(0, -enEstacion('invierno', () => E.tasas(e, c)).comida) * (ESTACION_MS / 60000);
-/** En otoño: lo que faltará si todo sigue como ahora (con lo guardado y lo que quede de cosecha, hasta donde cabe). Fuera del otoño, 0. */
+/** v0.99.528: vecinos que habrán llegado dentro de esos minutos si sigue habiendo casas. El primer aviso del otoño no los contaba: decía «faltan 20» y acababan faltando 520. */
+export function llegaran(e: Economia, minutos: number): number {
+  const an = E.felicidad(e); if (e.sinCrecer || an < 30) return 0;
+  const q = { poblacion: e.poblacion, soldados: e.soldados } as Economia; let s = minutos * 60; while (s > 0 && (s -= E.esperaVecino(q) * E.animoLlegada(an)) >= 0) q.poblacion++;
+  return q.poblacion - e.poblacion;
+}
+/** la ciudad con esos vecinos de más, solo para echar la cuenta de la comida */
+const con = (e: Economia, n: number): Economia => ({ ...e, poblacion: e.poblacion + n });
+const INVIERNO_MIN = ESTACION_MS / 60000;
+/** Lo que se gastará en el invierno que viene dentro de `quedan` minutos, con la gente que habrá a mitad de él. */
+export const gastoInviernoQueViene = (e: Economia, c: Ciudad, quedan: number) => gastoInvierno(con(e, llegaran(e, quedan + INVIERNO_MIN / 2)), c);
+/** En otoño: lo que faltará si todo sigue como ahora y siguen llegando vecinos (con lo guardado y lo que quede de cosecha, hasta donde cabe). Fuera del otoño, 0. */
 export function faltaInvierno(e: Economia, c: Ciudad): number {
   const q = temporada(); if (q?.est !== 'otono') return 0;
-  return Math.max(0, gastoInvierno(e, c) - Math.min(E.capacidad(e, c), e.rec.comida + E.tasas(e, c).comida * q.quedan));
+  return Math.max(0, gastoInviernoQueViene(e, c, q.quedan) - Math.min(E.capacidad(e, c), e.rec.comida + E.tasas(con(e, llegaran(e, q.quedan / 2)), c).comida * q.quedan));
 }
 /** Diagnóstico de la ciudad, de lo más urgente a lo que va bien. */
 export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
@@ -53,9 +64,9 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
         consejo: temporada()?.est === 'invierno' ? `En invierno el campo no da nada. ${r < 1 ? 'La gente pasa hambre y se marcha: compra' : 'Compra'} comida en la despensa o el mercado, caza, pesca o busca marisco; el ganado sí da.` : r < 1 ? 'La gente pasa hambre y se marcha. Construye una granja ya o pon más trabajadores en las que tienes.' : 'Gastas más comida de la que produces. Una granja más, o un pesquero junto al agua.',
         sugiere: productoresDe('comida').filter((q) => cosecha(q)) });
     } else if (faltaInvierno(e, c) > 0) {
-      const f = faltaInvierno(e, c), gasta = gastoInvierno(e, c);
+      const f = faltaInvierno(e, c), quedan = temporada()!.quedan, gasta = gastoInviernoQueViene(e, c, quedan), mas = llegaran(e, quedan + INVIERNO_MIN / 2);
       out.push({ id: 'comida', icono: '🍞', nivel: 'aviso', barra: Math.max(0, 1 - f / gasta), texto: `Para el invierno faltan ${Math.ceil(f / 10) * 10} de comida`,
-        consejo: `En invierno las granjas no dan nada y gastarás unas ${Math.ceil(gasta / 10) * 10}. ${gasta > cap ? `En tu almacén solo caben ${cap}: haz otro almacén.` : 'Llena el almacén antes de que hiele.'}`, sugiere: gasta > cap ? ['almacen'] : productoresDe('comida').filter((q) => cosecha(q)) });
+        consejo: `En invierno las granjas no dan nada y gastarás unas ${Math.ceil(gasta / 10) * 10}${mas > 1 ? `, contando ${mas} vecinos más que llegarán` : ''}. ${gasta > cap ? `En tu almacén solo caben ${cap}: haz otro almacén.` : 'Llena el almacén antes de que hiele.'}`, sugiere: gasta > cap ? ['almacen'] : productoresDe('comida').filter((q) => cosecha(q)) });
     } else out.push({ id: 'comida', icono: '🍞', nivel: 'bien', barra: 1, texto: `Comida ${tc < 0 ? '' : '+'}${tc.toFixed(0)}/min`, consejo: min < Infinity ? `Gastas un poco más de lo que produces, pero tienes para ${min < 120 ? `${Math.floor(min)} min` : `${Math.floor(min / 60)} horas`}.` : 'Hay comida de sobra: la ciudad puede crecer.', sugiere: [] });
   }
   // 🏠 vivienda: sin casas libres no llega nadie
