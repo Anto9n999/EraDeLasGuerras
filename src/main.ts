@@ -16523,6 +16523,7 @@ function llegadaViaje(l: { x: number; y: number; r: number; ed?: 1 }) { const g 
 let buscaViaje: { l: VJ.Lugar & { r: number; ed?: 1 }; g: ReturnType<typeof buscaLlegada>; /** cuándo acabó el último trozo */ t: number } | null = null;
 function sigueBuscando() {
   const b = buscaViaje; if (!b) return;
+  if (leyendo()) { b.t = performance.now(); setTimeout(sigueBuscando, 250); return; } // no sale con una escena delante
   const t = performance.now(), rato = Math.max(10, Math.min(150, (t - b.t) * 0.5)); let q = b.g.next(); while (!q.done && performance.now() - t < rato) q = b.g.next(); // si los fotogramas ya van largos, trozos mayores: si no, un equipo lento esperaría medio minuto
   if (!q.done) { b.t = performance.now(); setTimeout(sigueBuscando, 16); return; }
   buscaViaje = null; firmaImperios = ''; firmaDiario = ''; repintarReal();

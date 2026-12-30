@@ -4,7 +4,7 @@ export type TipoAviso = 'bien' | 'mal' | '';
 export interface Aviso { texto: string; tipo: TipoAviso; clase: 'urgente' | 'respuesta' | 'normal'; t: number; grupo?: string; items?: string[] }
 export interface Hecho { texto: string; tipo: TipoAviso; t: number; /** veces seguidas que ha salido */ n?: number }
 
-const URGENTE = /horda|fr[ií]o mortal|muerto de fr[ií]o|invasi[oó]n|asedio|saque|prendido|incendio|fuego|arde |campana|rey ha ca[ií]do|rey (est[aá] )?(mal)?herido|destrona|manifestaci|alzado|rebeli[oó]n|bajo ataque|os atacan|te atacan|declara la guerra|muert[oa] de hambre|han llegado al castillo|el clan .+ ataca|¡hambre|cae la noche: se acercan|¡luna roja!/i;
+const URGENTE = /^Tu castillo ha estado|^Atacan tu ciudad y estás lejos|^Tu castillo está al |horda|fr[ií]o mortal|muerto de fr[ií]o|invasi[oó]n|asedio|saque|prendido|incendio|fuego|arde |campana|rey ha ca[ií]do|rey (est[aá] )?(mal)?herido|destrona|manifestaci|alzado|rebeli[oó]n|bajo ataque|os atacan|te atacan|declara la guerra|muert[oa] de hambre|han llegado al castillo|el clan .+ ataca|¡hambre|cae la noche: se acercan|¡luna roja!/i;
 const NO_URGENTE = /rechazad|sofocad|apagad|se disuelve|termina|arreglado|has perdido lo invertido/i;
 const RESPUESTA = /^(No |Necesitas|Te faltan?|Faltan?|Demasiado|Aqu[ií] no|Primero|Nada que|Coloca )/;
 /** Los que se juntan en uno: [clave, qué se saca del texto, principio en singular y en plural] */
@@ -50,7 +50,7 @@ function textoGrupo(a: Aviso): string {
   return n < 2 ? a.texto : `${n > 1 ? g[3] : g[2]}: ${n > 4 ? `${a.items!.slice(0, 3).join(', ')} y ${n - 3} más` : lista(a.items!)}.`;
 }
 /** v0.99.499 (H054): los que explican una regla salen enteros (y duran más): cortados se comían justo la regla */
-const REGLA = /la tregua se para: |^Tregua de historia|Se juega lejos: |atacarán .+ después de que vuelvas|Atacarán tu ciudad en /;
+const REGLA = /^Tu castillo ha estado a punto de caer|^Atacan tu ciudad y estás lejos|^El castillo no aguantaba más|la tregua se para: |^Tregua de historia|Se juega lejos: |atacarán .+ después de que vuelvas|Atacarán tu ciudad en /;
 export const cabe = (a: Aviso) => (REGLA.test(a.texto) ? 420 : a.clase === 'urgente' ? 180 : LARGO);
 /** Segundos en pantalla: lo que se tarda en leerlo. */
 export const duracion = (a: Aviso) => Math.min(REGLA.test(a.texto) ? 16 : 9, 2.4 + Math.min(a.texto.length, REGLA.test(a.texto) ? cabe(a) : LARGO) * 0.045 + (a.clase === 'urgente' ? 1 : 0));

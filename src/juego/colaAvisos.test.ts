@@ -63,5 +63,6 @@ describe('v0.99.499 (H054): los avisos que explican una regla no se cortan', () 
     expect(sale(t)).toBe(t); expect(sale(`Engranajes y Cenizas · capítulo 5: «El juicio». ${DEJA_GUARNICION}`)).toContain('Deja tropa y torres en casa'); expect(CA.duracion(a(t))).toBeGreaterThan(9);
     const l = 'Una frase cualquiera que se alarga. '.repeat(8); expect(sale(l).length).toBeLessThan(134); expect(CA.duracion(a(l))).toBeLessThanOrEqual(9);
   });
+  it('v0.99.526: lo del castillo sale urgente y entero', () => { for (const t of ['Tu castillo ha estado a punto de caer. El enemigo se retira, pero solo por esta vez: la próxima, si cae, se acaba la partida. Entrena soldados y levanta torres.', 'Atacan tu ciudad y estás lejos. Si cae el castillo, pierdes el reino: el guía te lleva a casa gratis, en Imperios, «Historias».']) { const a = CA.clasificar(t, 'mal', 0); expect(a.clase).toBe('urgente'); expect(CA.cabe(a)).toBeGreaterThan(t.length); } });
   it('H088: volver cerca de casa con la horda encima sale enseguida y entero', () => { const a = CA.clasificar('El Rey ya está cerca de casa y la tregua se para: la próxima horda llega en 2 min. Y el ataque de la historia, en unos 2 min.', 'mal', 0); expect(a.clase).toBe('urgente'); expect(CA.cabe(a)).toBeGreaterThan(a.texto.length); });
 });
