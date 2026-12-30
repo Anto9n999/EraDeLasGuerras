@@ -8869,7 +8869,7 @@ function dibujarCofres() {
 }
 /** La gran apertura: el cofre tiembla, revienta en luz y salen los premios uno a uno. */
 let abriendoCofre = false;
-const peleaCofre = () => estado.modo === 'rey' && estado.mil.rey.muerto <= 0 && !MZV.dentro() && enPeligro();
+const peleaCofre = () => !!estado.final.asedio || estado.modo === 'rey' && estado.mil.rey.muerto <= 0 && !MZV.dentro() && enPeligro();
 function abrirCofreAnim(p: DR.Premio, titulo: string, alCerrar?: () => void, dado?: string[]) {
   const lista = dado ?? darPremio(p); if (!dado) guardar(); // el premio se cobra ya; si hay otro cofre abierto, solo espera la animación (E105)
   if (peleaCofre()) { // v0.99.495 (H026): en plena pelea la ventana lo tapaba todo: un aviso, y se abre al acabar (los corrientes, solo el aviso)
@@ -8971,7 +8971,7 @@ function mirarHitos(dt: number) {
     const nv = PDI.abrir(s, PDI.hayQueAbrir(G.PASOS[G.actual(estado.guia)]?.id, estado.tutorial.saltado ? undefined : TU.NUCLEO[estado.tutorial.paso]?.id, eco.edificios.some((b) => b.tipo === 'cuartel' && b.obra <= 0)));
     if (nv.length) { firmaMenu = ''; firmaPanel = ''; guardar(); }
   }
-  const hechos = hitoEspera > 0 ? [] : SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco), 1, (eco.tActivo ?? 0) / 60); // de uno en uno: al entrar en una era con mucha gente no llegan todos de golpe
+  const hechos = hitoEspera > 0 || hordaActiva || estado.final.asedio ? [] : SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco), 1, (eco.tActivo ?? 0) / 60); // la carta no sale en mitad de un ataque (se tapaba el asedio final) · de uno en uno: al entrar en una era con mucha gente no llegan todos de golpe
   if (hechos.length) hitoEspera = SAB.ESPERA_HITO_S;
   const tengo = new Set<string>(eco.edificios.map((b) => b.tipo)), regalo = hechos.length ? SAB.regaloHito(hechos[0], tengo) : null;
   if (regalo) { const tope = E.capacidad(eco, estado.ciudad); for (const r of ['madera', 'piedra'] as const) eco.rec[r] = Math.max(eco.rec[r], Math.min(tope, eco.rec[r] + regalo[r])); }
@@ -20278,6 +20278,7 @@ function pasoAsedioFinal(dt: number) {
   else if (r?.t === 'repite') avisar(`Han saqueado demasiado: «${FN.FASES[fi.asedio!.fase].nombre}» vuelve en ${FN.PAUSA_S} s. Si vuelven a entrar tantos, el asedio fracasa.`, 'mal');
   else if (r?.t === 'fracaso') { for (const u of deAsedio) { u.vida = 0; u.fuera = true; } A.sonar('derrota'); avisar('El asedio fracasa: han vuelto a saquear la ciudad.', 'mal'); anotarCronica('asedio', `Fue el intento número ${fi.intentos}.`); guardar(); setTimeout(mostrarAsedioPerdido, 1200); }
   else if (r?.t === 'victoria') {
+    fi.jugado = Math.round(estado.eco.tActivo ?? 0); // el tiempo jugado de verdad, no los días que han pasado desde que se fundó
     estado.eco.rec.oro += FN.PREMIO_VICTORIA.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + FN.PREMIO_VICTORIA.esquirlas;
     anotarCronica('victoria', estado.ciudad?.nombre ?? 'tu reino'); A.sonar('victoria'); A.musicaBatalla(false);
     guardar(); setTimeout(mostrarVictoria, 1500);
@@ -20314,7 +20315,7 @@ function mostrarVictoria() {
   document.getElementById('dlg-victoria')?.remove();
   const fi = estado.final, eco = estado.eco, lg = estado.logros;
   const datos: [string, string][] = [
-    ['⏱ Tiempo de partida', estado.dip.fundada ? FN.duracion((fi.victoria ?? RLJ.ahora()) - estado.dip.fundada) : '—'], ['📅 Días del reino', String(diaReino())],
+    fi.jugado ? ['⏱ Tiempo jugado', FN.duracion(fi.jugado * 1000)] : ['⏱ Tiempo de partida', estado.dip.fundada ? FN.duracion((fi.victoria ?? RLJ.ahora()) - estado.dip.fundada) : '—'], ['📅 Días del reino', String(diaReino())],
     ['🏘 Habitantes', String(Math.floor(eco.poblacion))], ['🏗 Edificios', String(eco.edificios.length)], ['🏰 Castillo', KS.nombreCastillo(estado.ciudad?.nivel ?? 1)],
     ['⚔ Hordas rechazadas', String(lg.hordas)], ['💀 Enemigos abatidos', String(lg.abatidos)], ['👹 Jefes vencidos', String(lg.jefes)],
     ['🏴 Clanes caídos', String(estado.clanesCaidos.length)], ['🏅 Medallas ganadas', String(estado.medallas.ganadas.length)], ['📖 Hechos en la crónica', String(estado.anales.hechos.length)], ['🔁 Intentos del asedio', String(fi.intentos)],
