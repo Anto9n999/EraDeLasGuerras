@@ -7,7 +7,7 @@ import { T } from '../mundo/mundo';
 export interface Sitio { x: number; y: number; f: number }
 /** por debajo de esto, un sitio no merece la pena */
 export const FLOJO = 0.35;
-/** lo que resta cada casilla de calle: entre dos sitios parecidos, el de más cerca; pasar del 120 % no compensa irse lejos */
+/** lo que resta cada casilla de calle que haya que hacer: entre dos sitios parecidos, el de más cerca; pasar del 120 % no compensa irse lejos */
 const LEJOS = 0.012, SOBRA = 1.2;
 /** Qué edificios tienen un sitio bueno que buscar (minas, canteras, pesquerías…), qué lo hace bueno, y cómo se dice. El aserradero no: planta sus árboles. */
 export function rocasDe(tipo: TipoEd): string | null {
@@ -15,9 +15,9 @@ export function rocasDe(tipo: TipoEd): string | null {
   return p.terreno.includes(T.COSTA) ? 'el agua' : tipo === 'cantera' || tipo === 'mina' ? 'las rocas' : 'el terreno bueno';
 }
 /** El mejor sitio del círculo, o null si no hay ninguno que rinda. `vale`: se podría construir ahí (o solo le falta la calle); se mira solo en los mejores. */
-export function mejorSitio(cx: number, cy: number, radio: number, factor: (x: number, y: number) => number, vale: (x: number, y: number) => boolean): Sitio | null {
+export function mejorSitio(cx: number, cy: number, radio: number, factor: (x: number, y: number) => number, /** casillas de calle que faltan hasta ahí */ calle: (x: number, y: number) => number, vale: (x: number, y: number) => boolean): Sitio | null {
   const l: (Sitio & { v: number })[] = [], R = Math.ceil(radio), X = Math.floor(cx), Y = Math.floor(cy);
-  for (let j = -R; j <= R; j += 2) for (let i = -R; i <= R; i += 2) { const d = Math.hypot(i, j); if (d > radio) continue; const f = factor(X + i, Y + j); if (f >= FLOJO) l.push({ x: X + i, y: Y + j, f, v: Math.min(f, SOBRA) - d * LEJOS }); }
+  for (let j = -R; j <= R; j += 2) for (let i = -R; i <= R; i += 2) { const d = Math.hypot(i, j); if (d > radio) continue; const f = factor(X + i, Y + j); if (f < FLOJO) continue; const n = calle(X + i, Y + j); if (n < Infinity) l.push({ x: X + i, y: Y + j, f, v: Math.min(f, SOBRA) - n * LEJOS }); }
   l.sort((a, b) => b.v - a.v);
   for (const q of l) if (vale(q.x, q.y)) return { x: q.x, y: q.y, f: q.f };
   return null;

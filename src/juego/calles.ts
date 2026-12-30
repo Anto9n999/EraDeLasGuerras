@@ -38,6 +38,21 @@ export function conectadas(calles: ReadonlySet<number>, castillo: Rect): Set<num
   return vistas;
 }
 
+/** v0.99.528: cuántas casillas de calle nueva hacen falta para llegar a cada sitio, desde las calles que ya llegan al castillo (o desde sus lados). Lo que no sale, no tiene calle posible (un acantilado, un río). */
+export function pasosDeCalle(unidas: ReadonlySet<number>, castillo: Rect, pasa: (x: number, y: number) => boolean, max = 60): Map<number, number> {
+  const m = new Map<number, number>(); let capa: number[] = [];
+  for (const k of unidas) { m.set(k, 0); capa.push(k); }
+  const sig0 = lados(castillo).filter((k) => !m.has(k) && pasa(...deClave(k)));
+  for (let d = 1; d <= max && (capa.length || d === 1); d++) {
+    const sig: number[] = []; if (d === 1) for (const k of sig0) { m.set(k, 1); sig.push(k); }
+    for (const q of capa) { const [x, y] = deClave(q); for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const n = clave(a, b); if (!m.has(n) && pasa(a, b)) { m.set(n, d); sig.push(n); } } }
+    capa = sig;
+  }
+  return m;
+}
+/** Calle que falta para que ese edificio la toque (Infinity: no hay por dónde). */
+export const calleHasta = (r: Rect, pasos: ReadonlyMap<number, number>) => Math.min(...lados(r).map((k) => pasos.get(k) ?? Infinity));
+
 /** ¿Llegaría al castillo alguna de estas casillas, contando las calles que ya hay? */
 export function llegaria(casillas: readonly number[], todas: ReadonlySet<number>, castillo: Rect) {
   const u = conectadas(new Set([...todas, ...casillas]), castillo);

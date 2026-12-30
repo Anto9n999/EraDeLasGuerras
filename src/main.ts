@@ -9146,7 +9146,7 @@ let sitioQuiero: TipoEd | null = null, sitioC: { k: string; s: MSI.Sitio | null 
 function mejorSitioDe(t: TipoEd): MSI.Sitio | null {
   const c = estado.ciudad; if (!c || c.y >= M.Y_SUP || !MSI.rocasDe(t)) return null;
   const e = estado.eco, k = [t, c.radio, c.nivel, e.edificios.length, e.caminos?.length, rotNuevo, moviendo].join();
-  if (sitioC.k !== k) sitioC = { k, s: MSI.mejorSitio(c.x, c.y, c.radio, (x, y) => E.factorTerreno(t, x, y, M.tipoEn), (x, y) => dentroCiudad(x + 1, y + 1) && MSI.soloFalta(motivoNoColocar(t, x, y))) };
+  if (sitioC.k !== k) { const R = c.radio + 2, pasos = CA.pasosDeCalle(callesUnidas(), rectCastillo(c), (x, y) => Math.hypot(x - c.x, y - c.y) <= R && /^(ok|ya)$/.test(veredicto(x, y, false, 'camino'))); sitioC = { k, s: MSI.mejorSitio(c.x, c.y, c.radio, (x, y) => E.factorTerreno(t, x, y, M.tipoEn), (x, y) => CA.calleHasta(rectEd({ tipo: t, x, y, rot: rotNuevo }), pasos), (x, y) => dentroCiudad(x + 1, y + 1) && MSI.soloFalta(motivoNoColocar(t, x, y))) }; }
   return sitioC.s;
 }
 const flojoAhi = (t: TipoEd, q: { x: number; y: number }) => !!MSI.rocasDe(t) && q.y < M.Y_SUP && MSI.rindePoco(E.factorTerreno(t, q.x, q.y, M.tipoEn));
