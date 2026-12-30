@@ -89,7 +89,7 @@ export function motivoNoEra(e: Economia, ciudad: Ciudad): string | null {
   const lugares: TipoEd[] = n === 1 ? ['plaza', 'biblioteca'] : ['biblioteca'];
   if (!e.edificios.some((b) => lugares.includes(b.tipo) && activo(b))) return n === 1 ? 'Necesitas una Plaza terminada.' : 'Necesitas una Biblioteca terminada.';
   if (n > 1 && sig.requiere && !e.edificios.some((b) => b.tipo === sig.requiere && activo(b))) return `Necesitas ${DEF[sig.requiere].nombre.toLowerCase()} (de la era actual).`;
-  if (n === 4 && e.llamaLlamas === false) return 'Necesitas una Llama de llamas en tu establo: solo vive en un claro escondido de las Tierras Reinadas, el Claro de las Llamas Rosas, y no tiene nidos. Para capturarla hacen falta la Máscara de éter, un Rey de nivel 12, un Nido de dragones y la Casa del domador.'; // v0.99.44
+  if (n === 4 && e.llamaLlamas === false) return 'Necesitas una Llama de llamas en tu establo: solo vive en un claro escondido de las Tierras Reinadas, el Claro de las Llamas Rosas, y no tiene nidos. Para capturarla hacen falta la Máscara de éter, un Rey de nivel 19, un Nido de dragones y la Casa del domador.'; // v0.99.44
   if (ciudad.nivel < sig.castillo) return `Tu castillo debe ser de nivel ${sig.castillo} (${ERAS[n - 1].nombre}: mejóralo hasta el final).`;
   { const f = faltanServicios(e); if (f.length) return `A tu ciudad le falta${f.length > 1 ? 'n' : ''}: ${f.map((t) => DEF[t].nombre.toLowerCase()).join(', ')}.`; }
   if (!puedePagar(e, sig.coste)) return 'Te faltan recursos.';

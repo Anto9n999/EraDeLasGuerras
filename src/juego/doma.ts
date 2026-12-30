@@ -11,8 +11,7 @@ export const NIVEL_DOMA: Partial<Record<Especie, number>> = {
 const NIVEL_FAMILIA: Record<Familia, number> = { lagarto: 5, dinosaurio: 9, dragon: 15, mitico: 13 };
 const TOPE = 20;
 /** Cada rareza por encima de la común pide un nivel más, y desde «Rara», otro. */
-/** v0.99.527 (H089): la Llama no la suma: es siempre legendaria y es la llave de la Era del Éter; con la rareza pedía un Rey de nivel 19. */
-export const nivelDoma = (especie: Especie, rareza = 0) => especie === 'llama_llamas' ? NIVEL_DOMA.llama_llamas! : Math.min(TOPE, (NIVEL_DOMA[especie] ?? NIVEL_FAMILIA[DEFE[especie].familia]) + rareza + (rareza >= 2 ? 1 : 0));
+export const nivelDoma = (especie: Especie, rareza = 0) => Math.min(TOPE, (NIVEL_DOMA[especie] ?? NIVEL_FAMILIA[DEFE[especie].familia]) + rareza + (rareza >= 2 ? 1 : 0));
 /** Desde esta rareza hace falta la Casa del domador. */
 export const RAREZA_DOMADOR = 2;
 const NOMBRE_CASA = { criadero: 'un Criadero de reptiles', establo: 'un Establo de raptores', corral: 'un Corral de dinosaurios', nido_dragones: 'un Nido de dragones', domador: 'la Casa del domador' } as const;
@@ -35,7 +34,7 @@ export function motivoNoDomar(eco: Pick<Economia, 'edificios'>, nivelRey: number
 
 /** H089: lo que pide capturar la Llama, uno por uno, para enseñarlo ANTES de ir (en la Biblioteca, en el objetivo y junto al guía). */
 export function pideLlama(eco: Pick<Economia, 'edificios'>, nivelRey: number, mascara: boolean): { ok: boolean; texto: string }[] {
-  const n = nivelDoma('llama_llamas'), nom = (c: Casa) => { const t = NOMBRE_CASA[c].replace(/^(un|la) /, ''); return t[0].toUpperCase() + t.slice(1); };
+  const n = nivelDoma('llama_llamas', LEGENDARIA), nom = (c: Casa) => { const t = NOMBRE_CASA[c].replace(/^(un|la) /, ''); return t[0].toUpperCase() + t.slice(1); };
   return [{ ok: mascara, texto: 'Máscara de éter' }, { ok: nivelRey >= n, texto: `Rey de nivel ${n}${nivelRey < n ? ` (tiene ${nivelRey})` : ''}` },
     ...casasDoma('llama_llamas', LEGENDARIA).map((c) => ({ ok: eco.edificios.some((b) => b.tipo === c && activo(b)), texto: nom(c) }))];
 }

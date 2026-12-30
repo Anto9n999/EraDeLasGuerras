@@ -131,7 +131,7 @@ export const DEFU: Record<TipoU, DefU> = {
   hidra: { nombre: 'Hidra', desc: 'Tres cabezas, tres mordiscos.', vida: 700, ataque: 30, alcance: 2.2, vel: 3.2, cd: 1, fuerte: ['lancero', 'espadachin'] },
   fenix: { nombre: 'Fénix', desc: 'Plumas de fuego.', vida: 300, ataque: 24, alcance: 4, vel: 7, cd: 1.4, distancia: true, vuela: true },
   manticora: { nombre: 'Mantícora', desc: 'Aguijón envenenado.', vida: 420, ataque: 29, alcance: 1.6, vel: 5.4, cd: 1.1, fuerte: ['jinete', 'raptor'] },
-  llama_llamas: { nombre: 'Llama de llamas', desc: 'Llama mística envuelta en fuego de éter. Capturarla pide la Máscara de éter, un Rey de nivel 12, un Nido de dragones y la Casa del domador.', vida: 380, ataque: 26, alcance: 2.6, vel: 5.6, cd: 1.3, fuerte: ['saqueador', 'chaman'] }, // H023: deja un hueco para esquivar o pegar entre golpe y golpe
+  llama_llamas: { nombre: 'Llama de llamas', desc: 'Llama mística envuelta en fuego de éter. Capturarla pide la Máscara de éter, un Rey de nivel 19, un Nido de dragones y la Casa del domador.', vida: 380, ataque: 26, alcance: 2.6, vel: 5.6, cd: 1.3, fuerte: ['saqueador', 'chaman'] }, // H023: deja un hueco para esquivar o pegar entre golpe y golpe
   quimera: { nombre: 'Quimera', desc: 'León, cabra y serpiente.', vida: 520, ataque: 33, alcance: 1.8, vel: 4.8, cd: 1.2, fuerte: ['saqueador', 'lancero'] },
   // --- v0.42: tropas del mapa mental que faltaban ---
   arquero: { nombre: 'Arquero', desc: 'Arco largo de tejo: dispara más lejos que el hondero y hace más daño, pero es frágil.', vida: 30, ataque: 6, alcance: 6, vel: 4.2, cd: 1.4, coste: { comida: 25, madera: 35, oro: 5 }, entreno: 10, distancia: true, fuerte: ['pterodactilo', 'lanzador', 'raptor'] },

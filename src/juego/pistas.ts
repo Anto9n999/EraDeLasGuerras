@@ -9,7 +9,7 @@ export interface CtxPista {
   /** segundos que faltan para la próxima horda (Infinity si no se sabe) */ hordaEn: number; soldados: number;
   fuegos: number; animo: number; era: number;
   /** ya se cumplen los requisitos para pasar de era */ eraLista: boolean;
-  /** solo falta la Llama de llamas para pasar a la Era del Éter */ faltaLlama: boolean;
+  /** Era Industrial y aún sin Llama de llamas: se dice desde el principio (H089), que lo que pide lleva tiempo */ faltaLlama: boolean;
   /** bestias adultas del establo sin barda (solo cuenta si ya puede pagarse la de cuero) */ sinBarda: number;
   /** la lealtad más baja de los nobles (0-100) */ lealtadMin: number;
   puedeCoronar: boolean; castilloListo: boolean; murallas: number; reliquias: number; madera: number;
@@ -26,7 +26,7 @@ export const PISTAS: Pista[] = [
   { id: 'muralla', titulo: 'Ciérrate con murallas', texto: () => 'Desde la Era del Hierro las hordas son más duras. Una muralla cerrada alrededor de la ciudad (con puertas) y fosos al lado frenan mucho a los saurios.', cuando: (c) => c.era >= 2 && c.murallas === 0 },
   { id: 'castillo', titulo: 'Puedes mejorar el castillo', texto: () => 'Ya tienes lo que pide la siguiente mejora del castillo: más territorio y más vivienda. Ábrelo y pulsa «Mejorar».', cuando: (c) => c.castilloListo },
   { id: 'era', titulo: 'Puedes cambiar de era', texto: () => 'Cumples todo para la siguiente era. Ve a la Biblioteca (en la Era Tribal, a la Plaza) y avanza: tendrás edificios y tropas nuevas (y hordas más fuertes).', cuando: (c) => c.eraLista },
-  { id: 'llama', titulo: 'Falta la Llama de llamas', texto: () => 'Para la Era del Éter necesitas una Llama de llamas en el establo. Solo vive en un sitio del mundo: el Claro de las Llamas Rosas, un claro de cristales en las Tierras Reinadas, muy lejos al este. La flecha rosa y el mapa te llevan cerca. Antes de ir, ten un Rey de nivel 12, un Nido de dragones y la Casa del domador: sin eso no se puede capturar. Quédate por allí hasta que salga una. ' + LLEVA_MIASMA + ' Debilítala y captúrala con E: si se suelta, la próxima vez es más fácil.', cuando: (c) => c.faltaLlama },
+  { id: 'llama', titulo: 'Falta la Llama de llamas', texto: () => 'Para la Era del Éter necesitas una Llama de llamas en el establo. Solo vive en un sitio del mundo: el Claro de las Llamas Rosas, un claro de cristales en las Tierras Reinadas, muy lejos al este. La flecha rosa y el mapa te llevan cerca. Antes de ir, ten un Rey de nivel 19, un Nido de dragones y la Casa del domador: sin eso no se puede capturar. Quédate por allí hasta que salga una. ' + LLEVA_MIASMA + ' Debilítala y captúrala con E: si se suelta, la próxima vez es más fácil.', cuando: (c) => c.faltaLlama },
   { id: 'barda', titulo: 'Protege a tus bestias', texto: (c) => `${c.sinBarda} bestia${c.sinBarda === 1 ? '' : 's'} sin barda. En el establo puedes ponerles armadura: más vida, y en eras altas más ataque.`, cuando: (c) => c.sinBarda > 0 },
   { id: 'noble', titulo: 'Un noble conspira', texto: () => 'La lealtad de uno de tus nobles está muy baja. Mira «La Corte» en el panel del Rey: un regalo a tiempo evita una rebelión.', cuando: (c) => c.lealtadMin < 35 },
   { id: 'reliquia', titulo: 'Busca reliquias', texto: () => 'Las ruinas antiguas (columnas rotas) guardan reliquias con bonos permanentes. Vence a sus guardianes con el Rey y tu ejército.', cuando: (c) => c.era >= 2 && c.reliquias === 0 },
