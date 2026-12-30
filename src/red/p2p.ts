@@ -6,13 +6,12 @@
 // - Cada uno simula su propia partida; por la red viajan el Rey (posición, montura), la ciudad y los mensajes.
 import Peer, { type DataConnection } from 'peerjs';
 import type { CiudadPublica } from '../juego/vecinos';
-import { nombreOfensivo } from './moderacion';
+import { nombreVetado, nombreVisible, numeroDe } from './moderacion';
 
-/** Lo que llega de otro jugador: nombres de rey y de ciudad limpios (filtro anti nombres obscenos). */
+/** Lo que llega de otro jugador: nombres de rey y de ciudad limpios (filtro anti nombres obscenos, solo en el Mundial). */
 export function limpiarJugador<J extends { id: string; nombre: string; ciudad: CiudadPublica | null }>(j: J): J {
-  const num = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return 1000 + (Math.abs(h) % 99000); };
-  const nombre = nombreOfensivo(j.nombre) ? `Rey ${num(j.id)}` : j.nombre.slice(0, 24);
-  const ciudad = j.ciudad && nombreOfensivo(j.ciudad.nombre) ? { ...j.ciudad, nombre: `Ciudad ${num(j.id)}`, jugador: nombre } : j.ciudad ? { ...j.ciudad, jugador: nombre } : null;
+  const nombre = nombreVisible(j.nombre, j.id).slice(0, 24);
+  const ciudad = j.ciudad && nombreVetado(j.ciudad.nombre) ? { ...j.ciudad, nombre: `Ciudad ${numeroDe(j.id)}`, jugador: nombre } : j.ciudad ? { ...j.ciudad, jugador: nombre } : null;
   return { ...j, nombre, ciudad };
 }
 

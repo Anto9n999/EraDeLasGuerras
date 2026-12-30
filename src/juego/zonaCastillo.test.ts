@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ALCANCE, borde, huecoCerca, huellaSitio, zonas } from './zonaCastillo';
-import { casillaCastillo, deFrente, frenteCastillo, pasoCastillo, rectDeCastillo } from './escalas';
+import { ablandar, ALCANCE, borde, huecoCerca, huellaSitio, recorte, valorar, zonas } from './zonaCastillo';
+import { casillaCastillo, deFrente, frenteCastillo, pasoCastillo, rectDeCastillo, reservaCastillo } from './escalas';
+import { cabida, plantasMax } from './alcazar';
 import { solidos } from './calles';
 import { nucleo } from './alcazar';
 import { clave, deClave } from './caminos';
@@ -16,6 +17,11 @@ describe('el castillo girado', () => {
       expect([Math.sign(Math.round(fuera.x - c.x)), Math.sign(Math.round(fuera.y - c.y))]).toEqual([a, b]);
       expect(en(pasoCastillo(r, 1), fuera.x, fuera.y)).toBe(true); expect(r.w * r.h).toBe(rectDeCastillo(c.x, c.y, tam).w * rectDeCastillo(c.x, c.y, tam).h);
     }
+  });
+  it('v0.99.513: la reserva guarda todo lo que crecerá el castillo, mire donde mire, y caben todas las estancias', () => {
+    for (const rot of ROT) for (let tam = 1; tam <= 15; tam++) { const z = reservaCastillo(100.5, 50.5, tam, rot), r = rectDeCastillo(100.5, 50.5, Math.max(4, tam), rot), p = pasoCastillo(r, 2);
+      for (const q of [r, p, rectDeCastillo(100.5, 50.5, 1, rot)]) { expect(q.x).toBeGreaterThanOrEqual(z.x); expect(q.y).toBeGreaterThanOrEqual(z.y); expect(q.x + q.w).toBeLessThanOrEqual(z.x + z.w); expect(q.y + q.h).toBeLessThanOrEqual(z.y + z.h); } }
+    const z = reservaCastillo(100.5, 50.5, 4), r = rectDeCastillo(100.5, 50.5, 4); for (let n = 3; n <= 15; n++) expect((z.w * z.h - r.w * r.h - 6) * plantasMax(n)).toBeGreaterThan(cabida(n) * 1.5);
   });
   it('sin girar es exactamente como siempre', () => { expect(rectDeCastillo(100.5, 50.5, 1)).toEqual({ x: 98, y: 48, w: 5, h: 4 }); expect(huellaSitio(100, 51)).toEqual({ x: 98, y: 48, w: 5, h: 6 }); });
   it('las paredes tapan todo menos la fila de la puerta', () => {
@@ -48,4 +54,16 @@ describe('el hueco más cercano', () => {
     expect(huecoCerca(5, 5, (x) => x >= 8)).toEqual({ tx: 8, ty: 5 });
     expect(huecoCerca(5, 5, (x) => x > 5 + ALCANCE)).toBeNull();
   });
+});
+describe('v0.99.521: solo se marca en rojo donde de verdad no se puede', () => {
+  const W = 90, H = 60, sueloR = (x: number) => x < 30 || (x > 33 && x < 60); // un risco de 4 casillas y un mar desde x = 60
+  it('un risco no se pinta (al tocarlo, el castillo se pone al lado) y el mar de lejos sí', () => {
+    const v = zonas(0, 0, W, H, 1, sueloR, []), o = ablandar(v, W, H, ALCANCE - 1), f = 30 * W;
+    expect(v[f + 31]).toBe(1); for (let x = 0; x < 55; x++) expect(o[f + x], 'x ' + x).toBe(0); expect(o[f + 85]).toBe(1);
+  });
+  it('lo que sale sin marcar tiene siempre un hueco al alcance', () => {
+    const v = zonas(0, 0, W, H, 1, sueloR, []), o = ablandar(v, W, H, ALCANCE - 1);
+    for (let j = 20; j < 40; j++) for (let i = 0; i < W; i++) if (!o[j * W + i]) expect(huecoCerca(i, j, (x, y) => x >= 0 && y >= 0 && x < W && y < H && !v[y * W + x])).not.toBeNull();
+  });
+  it('recorta y valora', () => { expect([...recorte(Uint8Array.from([1, 1, 1, 1, 7, 1, 1, 1, 1]), 3, 3, 1)]).toEqual([7]); expect(valorar(true, 0.5, 0.9).nota).toBe(3); expect(valorar(false, 0, 0.2).nota).toBe(0); expect(valorar(false, 0.5, 0.9).nota).toBe(1); });
 });

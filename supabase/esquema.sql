@@ -383,6 +383,7 @@ begin
   if tot <= 0 then raise exception 'ERA_CARGA_VACIA'; end if;
   if tot > 3000 then raise exception 'ERA_CARGA_GRANDE'; end if;
   dist := sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2);
+  if (carga ->> 'camino') = '1' then dist := dist * 0.5; end if; -- v0.99.525: hay camino real entre las dos ciudades
   lleg := now() + make_interval(secs => greatest(60, dist * 1.2));
   insert into public.era_caravanas (de, para, de_nombre, para_nombre, x0, y0, x1, y1, llegada, carga)
   values (yo, destino, a.jugador, b.jugador, a.x, a.y + 2, b.x, b.y + 2, lleg, c) returning id into nid;

@@ -5,7 +5,7 @@ export interface Familias { gente: Persona[]; sig: number; t: number; hist: stri
 export const nuevasFamilias = (): Familias => ({ gente: [], sig: 1, t: 0, hist: [], bodasReales: 0 });
 /** El Rey y su familia: no se les puede esclavizar, amenazar ni sobornar. */
 const deLaCasa = (p: Persona) => !!(p.realeza || p.esRey || p.fueRey);
-/** v0.99.502 (H079): esposa del Rey (del que reina o de uno anterior): sigue en el harén, así que ni se casa con un vecino ni muere de vieja */
+/** v0.99.502 (H079): esposa del Rey (del que reina o de uno anterior): sigue en Tu familia, así que ni se casa con un vecino ni muere de vieja */
 export const esposaDelRey = (p: Persona) => !!p.realeza && p.sexo === 'f' && !p.padres && p.hijo === undefined && p.oficio === 'Reina';
 /** H079: deshace las bodas de esposas del Rey con vecinos que hicieron las partidas anteriores */
 function descasar(f: Familias): Familias {

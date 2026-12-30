@@ -57,6 +57,14 @@ export const FACHADAS_CIUDAD = {
     cartel(ctx, k, 2, 3, 'gota', false);
     return;
   },
+  // crematorio: nave baja con su gran chimenea; un ciprés y la puerta oscura
+  crematorio(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32); const b = chimenea(ctx, k, 22, 2, 14);
+    pared(ctx, k, 4, 18, 24, 19); if (k.era > 1) zocalo(ctx, k, 4, 35, 24, 2); tejado(ctx, k, 2, 11, 28, 8);
+    ventana(ctx, k, 7, 22, 4, 4); puerta(ctx, k, 14, 27, 6, 10); R(ctx, O, 0, 20, 5, 17); R(ctx, '#2f5a3a', 1, 21, 3, 14);
+    if (k.era === 5) luzEter(ctx, 24, 24);
+    return b;
+  },
   // cementerio: túmulos y cruces de madera (1) → camposanto con capilla (2) → verja de hierro y panteón (3) → mausoleo de piedra (4) → jardín de las almas (5)
   cementerio(ctx: Ctx, k: Mat) {
     suelo(ctx, 0, 37, 32);

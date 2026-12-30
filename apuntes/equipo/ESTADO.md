@@ -1,0 +1,16 @@
+# Equipo de agentes: estado para seguir (parado el 27-12-2026, 00:30 UTC, por orden del usuario)
+**Encargo del usuario:** varios agentes en bucle hasta acabar el juego: jugador, buscador de errores, comparador con juegos de verdad (Cities: Skylines, Kingdoms and Castles, Victoria 3, Transport Fever 3, Crusader Kings 3, Hearts of Iron IV, Civilization VI), implementador, orquestador (la sesión principal) y revisor. El revisor avisa al orquestador de las pegas, se arreglan y se revisa otra vez. **Parar cuando el límite semanal llegue al 80 %** (se ve en `list_events` con `rate_limit_event`, campo `seven_day.utilization`; desde 0,77 no se lanza nada nuevo, se cierra y se publica). Iba por 0,68.
+**Bases de los agentes:** `BASES.md`. La carpeta de trabajo E estaba en el scratchpad; si no existe, rehacerla con lo de aquí (`conv.sh`, `ini.cjs`) y una copia estable con `git worktree add`, `node_modules` enlazado y `public/mundo3d.bin` (`node scripts/hornear3d.mjs`). Dos agentes no pueden tener Vite abierto en la misma copia: una copia por agente o compilar y servir (`bus_conv.sh`).
+**Ronda 1**
+- Comparador: entregado (`ronda1_comparador.md`). Buscador: entregado (`ronda1_buscador.md`).
+- Jugador: parado SIN informe; sus capturas quedaron en E (`jug_*.png`). Volver a encargarlo.
+- Implementador: parado A MEDIAS con COM-01 a COM-04 (parte 1) y B1 a B7. El código está en esta rama, SIN revisar, sin pasar la batería completa y SIN publicar; no hay informe suyo. Lo último que decía: unificar los porteadores (`veh`) en economía y escribir la prueba con todos los edificios para «qué ganas al mejorar».
+- `zzsim.test.ts.txt`: su simulador de tropas contra clanes (era src/zzsim.test.ts, no va en el juego).
+**Decisiones del orquestador:** B1 y B2, premio solo si el enemigo muere. B3, confirmar con la cifra exacta y lo que se pierde dentro, y devolver también la mitad de las mejoras; sin preguntar en lo pequeño de nivel 1 y vacío. B5, muros prohibidos en la reserva solo con el castillo en obra. C2 no se toca. En COM-01 y COM-02 no se cambia el equilibrio, solo lo que se explica.
+**Al volver:** 1) mirar el límite; 2) `git fetch` y fusionar `main`; 3) que un implementador termine lo que falta, comparando el código con los dos informes, y a la vez el jugador; 4) revisor; 5) pruebas completas y publicar; 6) ronda 2: tanda 2 del comparador (COM-07, 08, 06) y lo que el buscador dejó sin mirar.
+
+## Puesta al día (27-12-2026, 03:40 UTC): parado por el límite semanal (78 %)
+- PUBLICADO en 0.99.517: COM-02, COM-03, COM-04 (parte 1) y los fallos B1 a B7. Revisado por el orquestador (no entró el agente revisor): pruebas completas y comprobado en el navegador que huir de un jefe de guarida o de una caravana no paga y vencer sí, el derribo con su pregunta, los muros en obra, y los paneles de mejora (PC y móvil) y de ánimo (PC).
+- Sin ver en pantalla: la tarjeta de audiencia, el panel de ánimo en móvil y el duelo con el Primer Rey (usa el mismo código que los jefes de guarida; en la prueba no se pudo despertar).
+- FALTA de la ronda 1: COM-01 (consejo de la horda según el clan; hay simulador en `zzsim.test.ts.txt`) y el informe del jugador.
+- El tope del usuario es el 80 % semanal; el límite se renueva el 31-12-2026 a las 23:00 UTC. No reanudar antes sin que lo pida.

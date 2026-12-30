@@ -5,7 +5,7 @@ import { DEFE, type Especie } from './bestias';
 import type { IdItem, Mochila } from './flora';
 
 export function trofeosDe(especie: Especie, rareza: number, azar: () => number): Mochila {
-  const f = DEFE[especie].familia, k = 1 + rareza;
+  const f = DEFE[especie].familia, k = 1 + Math.round(rareza / 3);
   const m: Mochila = {};
   const sumar = (id: IdItem, n: number) => { if (n > 0) m[id] = (m[id] ?? 0) + n; };
   if (f === 'lagarto') { sumar('escama', 1 + Math.floor(azar() * 2) * k); if (azar() < 0.4) sumar('colmillo', 1); }

@@ -507,3 +507,8 @@ body.ci #barra-trazo #bt-texto:has(.bt-modelos[open]) { max-height: min(170px, 4
 body.ci.m-rey #barra-campos { bottom: 178px; }
 /* v0.99.499: tableta: los botones de pelear, por encima del mapa pequeño */
 @media (pointer: coarse) and (min-width: 761px) and (min-height: 521px) { body.m-rey #b-espada { bottom: 152px; } body.m-rey #b-hacha { bottom: 138px; } }
+/* v0.99.518: la esfera del avance del reino */
+#orbe { width: 40px; height: 40px; flex: none; image-rendering: pixelated; border-radius: 50%; }
+#orbe.lleno { animation: orbe-lleno 1.6s ease-in-out infinite; }
+@keyframes orbe-lleno { 0%, 100% { box-shadow: 0 0 3px 1px #ffd76a88; } 50% { box-shadow: 0 0 9px 4px #ffe39a; } }
+@media (prefers-reduced-motion: reduce) { #orbe.lleno { animation: none; box-shadow: 0 0 6px 3px #ffe39a; } }

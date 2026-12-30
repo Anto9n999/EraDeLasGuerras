@@ -14,6 +14,8 @@ export const USO_MANO: Record<Mano, string> = {
   hacha: 'ponte junto a un árbol y golpéalo para sacar madera.',
   pico: 'ponte junto a una piedra o una veta y golpéala para sacar piedra y mineral.',
 };
+/** ¿tiene con qué? El hacha no se gasta; los picos sí, y se puede quedar sin ninguno */
+export const tieneEnMano = (q: { picos: Record<number, number>; hacha?: number }, m: Mano): boolean => (m === 'pico' ? Object.values(q.picos).some((n) => n > 0) : m === 'hacha' ? (q.hacha ?? 0) >= 0 : true);
 export const siguienteMano = (m: Mano): Mano => MANOS[(MANOS.indexOf(m) + 1) % MANOS.length];
 
 export interface Hacha { nivel: number; nombre: string; color: string; luz: string; /** golpes que aguanta un árbol */ golpes: number; madera: number; /** probabilidad de semilla */ semilla: number; coste: Coste }

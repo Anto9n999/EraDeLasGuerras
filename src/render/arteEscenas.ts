@@ -7,7 +7,7 @@ export const MOV: Record<string, Mov> = {
   lam_mar0: 'polvo', lam_mar1: 'polvo', lam_mar2: 'brasas', lam_mar4: 'polvo', lam_mar6: 'tormenta', lam_mar7: 'brasas', lam_mar8: 'motas',
   lam_hielo0: 'nieve', lam_hielo1: 'motas', lam_hielo2: 'brasas', lam_hielo3: 'nieve', lam_hielo4: 'estrellas', lam_hielo5: 'nieve', lam_hielo6: 'nieve', lam_hielo7: 'polvo',
   lam_topo0: 'brasas', lam_topo1: 'polvo', lam_topo2: 'polvo', lam_topo3: 'motas', lam_topo4: 'motas', lam_topo5: 'motas', lam_topo6: 'brasas', lam_topo7: 'motas',
-  esc_era1: 'brasas', esc_era2: 'polvo', esc_era3: 'polvo', esc_era4: 'brasas', esc_era5: 'motas', esc_era6: 'nieve', esc_boda: 'petalos', esc_derrota: 'brasas', esc_victoria: 'petalos', esc_horda: 'brasas',
+  esc_era1: 'brasas', esc_era2: 'polvo', esc_era3: 'polvo', esc_era4: 'brasas', esc_era5: 'motas', esc_era6: 'nieve', esc_boda: 'petalos', esc_boda_pueblo: 'petalos', esc_boda_mar: 'petalos', esc_boda_norte: 'nieve', esc_boda_arcana: 'motas', esc_derrota: 'brasas', esc_victoria: 'petalos', esc_horda: 'brasas',
   esc_templo: 'polvo', esc_mazmorra: 'brasas', esc_consejo: 'polvo', esc_dragon: 'brasas', esc_ataque: 'brasas', esc_tesoro: 'motas', esc_nacimiento: 'motas', esc_funeral: 'lluvia', esc_taberna: 'polvo',
   esc_premio_hielo: 'nieve', esc_premio_topo: 'motas', esc_sombras_hielo: 'nieve', esc_sombras_topo: 'polvo', esc_pan_escarcha: 'nieve', esc_pan_mamut: 'brasas', esc_pan_aurora: 'estrellas', esc_pan_colmillo: 'estrellas',
   esc_rei_jade: 'petalos', esc_rei_vapor: 'brasas', esc_rei_ceniza: 'brasas', esc_rei_laton: 'brasas', esc_rei_eter: 'motas', esc_rei_tormenta: 'tormenta', esc_rei_draconis: 'brasas', esc_rei_corona: 'polvo', esc_rei_marfil: 'polvo', esc_rei_legion: 'polvo',
@@ -31,11 +31,19 @@ export function mover(c: C, w: number, h: number, m: Mov, t0: number) {
   }
 }
 /** v0.99.467 (E112): la novia de `esc_boda` se casa con el pelo que tiene en su retrato. Se tiñe solo lo castaño que asoma bajo el velo (x, y, ancho, alto): la frente y, aparte, la nuca, para no tocar la barbilla. */
+/** U008: cada boda, donde toca: la capilla del castillo, el pueblo, la cubierta de un barco, el palacio de hielo o el jardín de cristal de la arcana. */
+export function escenaBoda(origen: string): string {
+  const n = origen === 'arcana' ? 'esc_boda_arcana' : /^norte/.test(origen) ? 'esc_boda_norte' : /^cautiva/.test(origen) ? 'esc_boda_mar' : origen === 'pueblo' || origen === 'veterano' ? 'esc_boda_pueblo' : 'esc_boda';
+  return hayLamina(n) ? n : 'esc_boda';
+}
 export const PELO_NOVIA: Record<string, string> = { escarcha: '#e4e8f2', mamut: '#d8481c', aurora: '#8fe0b8', colmillo: '#262a38' };
-const PELO_EN: Record<string, [number, number, number, number][]> = { esc_boda: [[310, 54, 22, 15], [321, 69, 11, 21]] };
+const PELO_EN: Record<string, [number, number, number, number][]> = { 
+  esc_boda: [[318, 44, 34, 21], [339, 65, 17, 48], [327, 88, 12, 26]], esc_boda_norte: [[310, 38, 50, 17], [322, 55, 38, 10], [337, 65, 40, 90]],
+  esc_boda_mar: [[313, 34, 44, 19], [325, 53, 32, 8], [342, 61, 18, 20], [345, 75, 62, 38]], esc_boda_pueblo: [[300, 40, 48, 20], [313, 58, 36, 14], [329, 66, 20, 28]],
+ };
 export function tenirCastano(d: Uint8ClampedArray, color: string) {
   const n = parseInt(color.slice(1), 16), P = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], l = r * 0.3 + g * 0.59 + b * 0.11; if (l < 24 || l > 108 || r < g * 1.2 || r < b * 1.4) continue; const k = 0.62 + Math.min(0.5, l / 150); for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, P[j] * k); }
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], l = r * 0.3 + g * 0.59 + b * 0.11; if (l < 8 || l > 108 || r < g * 1.2 || r < b * 1.4) continue; const k = l < 24 ? 0.4 : 0.62 + Math.min(0.5, l / 150); for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, P[j] * k); }
 }
 /** v0.99.501 (H065): la madre de `esc_nacimiento` lleva el pelo y la piel de SU retrato pintado ([pelo, piel] por clave de dibujo). Quien no está aquí usa los de su ficha. */
 export const TONOS_MADRE: Record<string, [string, string]> = {

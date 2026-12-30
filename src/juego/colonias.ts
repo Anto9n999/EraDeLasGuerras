@@ -3,6 +3,7 @@
  *  Los edificios dentro de su territorio trabajan con SUS colonos y guardan lo producido en SU almacén.
  *  Un convoy va y viene a la capital: lleva a la colonia la comida y la madera justas para aguantar hasta
  *  el siguiente viaje (con un pequeño margen) y trae a la capital todo lo que sobra. */
+import { COME } from './racion';
 import type { Recurso } from './economia';
 import { bonos as bonosVirrey, type Virrey } from './virrey';
 
@@ -43,7 +44,7 @@ export interface Colonia {
 }
 
 /** Comida por minuto de cada colono y de cada soldado (igual que en la capital). */
-export const COME_COLONO = 0.5, COME_TROPA = 0.3;
+export const COME_COLONO = COME.vecino, COME_TROPA = COME.soldado;
 /** Plazas para colonos que da el núcleo de la colonia (más las casas de su territorio). */
 export const PLAZAS_NUCLEO = 8;
 /** v0.99.496: tierra virgen: lo que rinde de más una colonia. Con los colonos que pide, una básica se paga en unos 30-50 min de juego (antes 42-68, y con solo los 4 colonos del núcleo, más de 3 horas). */

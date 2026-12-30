@@ -3,10 +3,11 @@
 // caravana por el mapa desde su origen hasta tu almacén más cercano (o el castillo). Hasta que no llega, no lo tienes.
 // Sin DOM: lo usa main.ts, que dibuja las caravanas y suma la carga al llegar.
 import type { Recurso } from './economia';
+import { VEL as VEL_CAMINO, enVia, largo } from './caminoReal';
 
 export type Carga = Partial<Record<Recurso, number>>;
 export interface Punto { x: number; y: number }
-export interface Envio { id: number; de: string; desde: Punto; hasta: Punto; carga: Carga; t: number; dur: number; /** v0.51: barco o tren mercante (sin definir: caravana) */ medio?: 'barco' | 'tren'; /** edificio al que va */ ed?: number; /** v0.99.54: dibujo del modelo (modelos.ts) */ dib?: number; /** v0.99.57: tren: vagones enganchados y familias que trae */ vagones?: import('./ferrocarril').TipoVagon[]; familias?: number; /** v0.99.58: los bandidos asaltan este tren (se ve y se resuelve al llegar) */ asalto?: 'rechazado' | 'robado' }
+export interface Envio { id: number; /** v0.99.525: va por un camino real */ via?: Punto[]; de: string; desde: Punto; hasta: Punto; carga: Carga; t: number; dur: number; /** v0.51: barco o tren mercante (sin definir: caravana) */ medio?: 'barco' | 'tren'; /** edificio al que va */ ed?: number; /** v0.99.54: dibujo del modelo (modelos.ts) */ dib?: number; /** v0.99.57: tren: vagones enganchados y familias que trae */ vagones?: import('./ferrocarril').TipoVagon[]; familias?: number; /** v0.99.58: los bandidos asaltan este tren (se ve y se resuelve al llegar) */ asalto?: 'rechazado' | 'robado' }
 /** Lo que se va juntando de una fuente que paga poco a poco (comercio, tributos…) hasta que sale una caravana. */
 export interface Pendiente { de: string; desde: Punto; carga: Carga; t: number }
 export interface Transporte { envios: Envio[]; pendiente: Record<string, Pendiente>; sig: number }
@@ -26,10 +27,10 @@ const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 export const vacia = (c: Carga) => !Object.values(c).some((v) => (v ?? 0) >= 1);
 
 /** Pone en marcha una caravana. Devuelve el envío (con su duración en segundos). */
-export function enviar(t: Transporte, de: string, desde: Punto, hasta: Punto, carga: Carga, vel = VEL_CARAVANA): Envio {
+export function enviar(t: Transporte, de: string, desde: Punto, hasta: Punto, carga: Carga, vel = VEL_CARAVANA, via?: Punto[]): Envio {
   const limpia: Carga = {};
   for (const [r, v] of Object.entries(carga) as [Recurso, number][]) if (v > 0) limpia[r] = v;
-  const e: Envio = { id: t.sig++, de, desde: { x: desde.x, y: desde.y }, hasta: { x: hasta.x, y: hasta.y }, carga: limpia, t: 0, dur: Math.max(DUR_MIN, dist(desde, hasta) / vel) };
+  const e: Envio = { id: t.sig++, de, desde: { x: desde.x, y: desde.y }, hasta: { x: hasta.x, y: hasta.y }, carga: limpia, t: 0, dur: Math.max(DUR_MIN, via ? Math.min(dist(desde, hasta), largo(via) / VEL_CAMINO) / vel : dist(desde, hasta) / vel), ...(via ? { via } : {}) };
   t.envios.push(e);
   return e;
 }
@@ -48,7 +49,7 @@ export function avanzar(t: Transporte, dt: number): Envio[] {
   return llegan;
 }
 export function posicion(e: Envio): Punto {
-  const f = Math.min(1, e.t / e.dur);
+  const f = Math.min(1, e.t / e.dur); if (e.via) return enVia(e.via, f);
   return { x: e.desde.x + (e.hasta.x - e.desde.x) * f, y: e.desde.y + (e.hasta.y - e.desde.y) * f };
 }
 export const faltan = (e: Envio) => Math.max(0, Math.ceil(e.dur - e.t));

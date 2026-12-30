@@ -1,0 +1,15 @@
+import { it } from 'vitest'; import fs from 'fs'; import * as C from './juego/combate';
+const X = 5000;
+function sim(nivel: number, ej: C.TipoU[], red: number, nr: number, seed: number, mult = 1) {
+  let s = seed; const old = Math.random; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  try {
+    const c = C.nuevoCombate(); c.reyExtra = { vida: 6 * (nr - 1), ataque: nr - 1 + (nr > 2 ? nr : 0) }; c.rey.vida = C.vidaRey(c);
+    ej.forEach((t, i) => C.crearUnidad(c, t, 'rey', X - 16 - (i % 5), X - 2 + Math.floor(i / 5)));
+    const p = { x: X - 14, y: X }; let muerto = false;
+    const env = { rey: p, ciudad: null, torres: [], cuartel: null, transitable: () => true, ahora: 0, era: 1, amago: 0.42, reduccionRey: red, pasos: [{ clave: 'p', x: X, y: X, nivel, ...(mult > 1 ? { mult } : {}) }] } as unknown as C.Entorno;
+    let t = 0, hubo = 0; const mal = () => c.unidades.filter((u) => u.campamento === 'p' && u.vida > 0);
+    for (; t < 200; t += 0.1) { const ev = C.actualizarCombate(c, env, 0.1); if (ev.some((e) => e.tipo === 'rey-muere')) { muerto = true; break; } const m = mal().map((u) => ({ u, d: Math.hypot(u.x - p.x, u.y - p.y) })).sort((a, b) => a.d - b.d)[0]; hubo = Math.max(hubo, mal().length); if (hubo && !m) break; if (m) { if (m.d > 1.2) { p.x += (m.u.x - p.x) / m.d * 0.3; p.y += (m.u.y - p.y) / m.d * 0.3; } if (m.d < 1.6) C.espadazo(c, p, 0, m.u.x - p.x, m.u.y - p.y); } }
+    return [!muerto && !mal().length ? 1 : 0, c.rey.muerto > 0 ? 0 : c.rey.vida / C.vidaRey(c), ej.length ? c.unidades.filter((u) => u.bando === 'rey' && u.vida > 0).length / ej.length : 1, hubo, t];
+  } finally { Math.random = old; }
+}
+it('camp', () => { const l: string[] = []; for (const nv of [1, 2, 3]) for (const [n, red, nr] of [[0, 0.35, 1], [0, 0.35, 5], [6, 0.35, 3], [12, 0.35, 5], [12, 1, 5]] as [number, number, number][]) { const q = [1, 2, 3, 4, 5, 6].map((i) => sim(nv, Array.from({ length: n }, (_, k) => (k % 5 < 3 ? 'lancero' : 'hondero')) as C.TipoU[], red, nr, i * 9999)); l.push(`camp${nv} rey${nr}${red < 1 ? ' bueno' : ' torpe'} +${n}: ` + [0, 1, 2, 3, 4].map((k) => (q.reduce((a, b) => a + b[k], 0) / 6).toFixed(2)).join(' ')); } fs.writeFileSync(process.env.OUT!, l.join('\n')); }, 100000);

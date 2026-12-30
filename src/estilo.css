@@ -269,12 +269,16 @@ body.en-inicio #mapa-caja, body.en-inicio #joystick, body.en-inicio #b-accion { 
 
 /* ---------- bestias ---------- */
 .bestias { display: grid; gap: 6px; margin-top: 8px; }
-.bestia { display: grid; grid-template-columns: 44px 1fr; gap: 8px; align-items: center; border: 2px solid var(--latón-osc); border-radius: 6px; padding: 5px 7px; background: #8a5a2a12; }
-.bestia > img { width: 44px; height: 36px; object-fit: contain; }
+.bestia { display: grid; grid-template-columns: 88px 1fr; gap: 8px; align-items: center; border: 2px solid var(--latón-osc); border-radius: 6px; padding: 5px 7px; background: #8a5a2a12; }
+.bestia > img { width: 88px; height: 72px; object-fit: contain; image-rendering: pixelated; }
+.bestia > img { align-self: start; }
+.bardas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 5px 0 0 -96px; }
+.bardas button.barda { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 3px; font-size: 13px; }
+.bardas button.barda img { height: 44px; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
+.bardas button.barda.puesta:disabled { background: #e4efd0; color: #2e5a1e; border-color: #5a8a2e; opacity: 1; }
 .bestia b { font-size: 14px; }
 .bestia small { display: block; font-size: 13px; color: var(--tenue); }
-.rareza-1 { color: #124c7d; }
-.rareza-2 { color: #f2c230; }
+.rareza-1 { color: #2f6a1c; } .rareza-2 { color: #124c7d; } .rareza-3 { color: #0c6460; } .rareza-4 { color: #6c2a9c; } .rareza-5 { color: #a02a1c; } .rareza-6 { color: #8a5a00; } .rareza-7 { color: #a01c78; } .rareza-8 { color: #3a2a78; } .rareza-9 { color: #7a6200; font-weight: bold; }
 .bestia .botones-b { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
 .bestia .botones-b button { font-size: 13px; padding: 2px 7px; }
 .bestia.montada { border-color: var(--latón); }
@@ -770,6 +774,7 @@ body.con-libro #tut { display: none !important; }
 #colocar-castillo, #colocar-ed { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-width: min(480px, 94vw); max-width: 94vw; background: linear-gradient(#f4efe3, #f5f1e6); border: 2px solid #a77a2c; border-radius: 14px; box-shadow: 0 6px 18px #000a, inset 0 0 0 1px #0006; color: var(--tinta); }
 #colocar-castillo[hidden], #colocar-ed[hidden] { display: none; }
 #cc-texto, #ce-texto { flex: 1; font-size: 14px; line-height: 1.3; text-align: center; }
+.cc-valor { display: block; font-size: 13px; }
 #cc-texto .mal, #ce-texto .mal { color: #7d2812; } #cc-texto .bien, #ce-texto .bien { color: #3d711e; }
 .cc-boton { width: 58px; height: 58px; border-radius: 50%; border: 3px solid #1a1008; font-size: 30px; font-weight: 900; color: #4d3219; cursor: pointer; box-shadow: 0 3px 0 #1a1008; flex: none; padding: 0; display: grid; place-items: center; }
 .cc-boton[hidden] { display: none; }
@@ -1541,6 +1546,7 @@ body:not(.m-rey) #mapa-caja { background: none !important; border: none !importa
 #horda .hd-def.d3 { color: #2e6a1e; border-color: #7aa860; background: #d8ecc4; }
 #horda .hd-flecha { font-style: normal; color: var(--tenue); font-size: 12px; }
 #horda .hd-barra { height: 7px; margin: 6px 0 4px; border-radius: 4px; background: #f2ede2; box-shadow: inset 0 1px 2px #0004; overflow: hidden; }
+#horda .hd-cast { font-size: 12px; font-weight: 700; color: #a02818; }
 #horda .hd-barra i { display: block; height: 100%; background: linear-gradient(90deg, #d8a83a, #c8642e); transition: width 1s linear; }
 #horda .hd-clan-n { font-size: 11.5px; color: var(--tenue); line-height: 1.25; }
 #horda .hd-clan-n b { color: var(--tinta); font-size: 12px !important; font-family: inherit !important; }
@@ -2335,7 +2341,6 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 }
 
 /* v0.99.342: contraste en el papel claro (los colores de antes estaban pensados para fondo oscuro) */
-.rareza-2 { color: #8a5a00; }
 .dia-cofre { background: rgba(90, 60, 20, 0.12); }
 .dia-cofre.hecho b { color: var(--bien); text-shadow: 0 0 2px #f3e8cc; }
 .dia-cofre.r3 small { color: var(--aviso); }

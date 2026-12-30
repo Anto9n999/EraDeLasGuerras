@@ -48,6 +48,24 @@ function limpiar(v: Uint8Array, w: number, h: number): Uint8Array {
   for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { let n = 0, malo = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = v[(j + b) * w + i + a]; if (q) malo = q; else n++; } o[j * w + i] = n >= 5 ? 0 : v[j * w + i] || malo; }
   return o;
 }
+/** v0.99.521: al tocar en lo malo el castillo se va solo al hueco de al lado (huecoCerca), así que solo se marca lo que queda a más de
+ *  `r` puntos de un sitio bueno. Antes cada risco pintaba una franja roja y el mapa entero salía a rayas. Distancia en dos pasadas (3-4). */
+export function ablandar(v: Uint8Array, w: number, h: number, r: number): Uint8Array {
+  if (r < 1) return v;
+  const d = new Int32Array(w * h).fill(1e8), o = v.slice(), ve = (k: number, i: number, j: number, c: number) => { if (i >= 0 && j >= 0 && i < w && j < h && d[j * w + i] + c < d[k]) d[k] = d[j * w + i] + c; };
+  for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) { if (!v[k]) { d[k] = 0; continue; } ve(k, i - 1, j, 3); ve(k, i, j - 1, 3); ve(k, i - 1, j - 1, 4); ve(k, i + 1, j - 1, 4); }
+  for (let j = h - 1, k = w * h - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--, k--) { ve(k, i + 1, j, 3); ve(k, i, j + 1, 3); ve(k, i + 1, j + 1, 4); ve(k, i - 1, j + 1, 4); if (d[k] <= r * 3) o[k] = 0; }
+  return o;
+}
+/** el trozo de dentro, quitando `m` puntos por cada lado */
+export function recorte(v: Uint8Array, w: number, h: number, m: number): Uint8Array {
+  const W = w - m * 2, H = h - m * 2, o = new Uint8Array(W * H); for (let j = 0; j < H; j++) o.set(v.subarray((j + m) * w + m, (j + m) * w + m + W), j * W); return o;
+}
+/** lo que se dice de un sitio: qué tiene cerca y qué nota saca (0 a 3) */
+export interface Valoracion { piedra: boolean; bosque: boolean; llano: number; nota: number }
+export function valorar(piedra: boolean, bosque: number, llano: number): Valoracion {
+  const b = bosque >= 0.02; return { piedra, bosque: b, llano, nota: Math.min(piedra ? 3 : 1, (piedra ? 1 : 0) + (b ? 1 : 0) + (llano >= 0.75 ? 1 : 0)) }; // sin piedra la Era del Hierro llega media hora más tarde: nunca es un buen sitio
+}
 /** los trozos de borde entre donde se puede y donde no: [x0, y0, x1, y1] en puntos de la rejilla, unidos en tiras largas */
 export function borde(v: Uint8Array, w: number, h: number): [number, number, number, number][] {
   const l: [number, number, number, number][] = [], si = (i: number, j: number) => v[j * w + i] === 0;

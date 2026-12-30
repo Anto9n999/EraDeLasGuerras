@@ -12,8 +12,8 @@ describe('hambre', () => {
     expect(av.join()).not.toContain('Hambre'); expect(e.poblacion).toBe(40); expect(e.edificios.at(-1)!.stock!).toBeLessThan(60); expect(e.edificios.at(-1)!.stock!).toBeGreaterThan(20);
   });
   it('sin nada que comer se marchan, y quedan adultos para trabajar', () => {
-    const e = ciudad(0); for (let i = 0; i < 1000; i++) E.simular(e, c, 0.2);
-    expect(e.poblacion).toBeLessThan(25); expect(H.ninos(e)).toBeLessThanOrEqual(H.adultos(e));
+    const e = ciudad(0); for (let i = 0; i < 1200; i++) E.simular(e, c, 1); // veinte minutos de invierno sin nada: se va casi la mitad, no todos
+    expect(e.poblacion).toBeLessThan(25); expect(e.poblacion).toBeGreaterThan(12); expect(H.ninos(e)).toBeLessThanOrEqual(H.adultos(e));
   });
   it('un enemigo atascado o que no acaba de huir se marcha; el que pega, avanza o es un jefe con nombre, no', () => {
     const u = (o: Partial<C.Unidad>) => ({ x: 9, y: 9, golpe: 0, vida: 5, horda: true, ...o }) as C.Unidad;

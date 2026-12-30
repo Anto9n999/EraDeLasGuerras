@@ -49,6 +49,16 @@ const cabePuerto = (x: number, y: number, tipoEn: (x: number, y: number) => numb
   for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const t = tipoEn(x + i, y + j); if (navegable(t) || !(VELOCIDAD[t] > 0)) return false; }
   return orillaPuerto(x, y, tipoEn);
 };
+/** v0.99.525: la orilla más cercana donde cabe un puerto, a más de `min` casillas (donde ya se puede fundar una colonia). Se busca en anillos; sin ninguna, null. */
+export function orillaColonia(x: number, y: number, tipoEn: (x: number, y: number) => number, min: number, max = COLONIA_ORILLA - 10): { x: number; y: number; d: number } | null {
+  for (let r = min; r <= max; r += 6) for (let k = 0, n = Math.ceil(r * 1.05); k < n; k++) {
+    const a = (k / n) * Math.PI * 2, px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r); if (!navegable(tipoEn(px, py))) continue;
+    for (let j = -5; j <= 4; j++) for (let i = -5; i <= 4; i++) if (cabePuerto(px + i, py + j, tipoEn)) return { x: px + i, y: py + j, d: Math.round(Math.hypot(px + i - x, py + j - y)) };
+  }
+  return null;
+}
+/** hacia dónde queda, en palabras */
+export const rumbo = (dx: number, dy: number) => ['este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste', 'norte', 'noreste'][(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
 /** Lo que se cuenta al elegir dónde fundar: `ya` es el territorio de un castillo recién puesto y `tope` el mayor que tendrá. */
 export function textoAgua(d: number | null, ya: number, tope: number, max = 160): { corto: string; aviso: string } {
   if (d === null) return { corto: `a más de ${max} casillas`, aviso: 'Aquí tu ciudad no podrá tener puerto. Más adelante tendrás que fundar una colonia junto al agua y hacerlo allí.' };

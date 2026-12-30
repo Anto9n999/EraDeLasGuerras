@@ -70,12 +70,12 @@ export function miedoAmor(j: Justicia, c: Ent) {
   return { miedo: Math.round(miedo), amor: Math.round(amor) };
 }
 /** Efectos continuos: el amor llena las arcas; el miedo sin amor es tiranía. */
-export function efectos(j: Justicia, c: Ent): { oro: number; prod: number; animo: number; ataque: number } {
+export function efectos(j: Justicia, c: Ent, apunta?: (causa: string, v: number, ir?: string) => void): { oro: number; prod: number; animo: number; ataque: number } {
   const { miedo, amor } = miedoAmor(j, c);
-  let oro = 0, prod = 1, animo = 0;
+  let oro = 0, prod = 1, animo = 0; const s = (causa: string, v: number, ir?: string) => { animo += v; if (v) apunta?.(causa, v, ir); };
   if (amor >= 70) oro += 0.06;
-  if (miedo >= 70 && amor < 45) { prod *= 1.05; animo -= 6; }
-  if (miedo < 25 && amor < 40) animo -= 3; // ni te temen ni te quieren
-  oro += 0.04 * j.peaje * (1 + 0.5 * Math.min(2, n(c, 'aduana'))) + 0.03 * n(c, 'aduana'); if (j.peaje >= 2) animo -= 2 * (j.peaje - 1);
+  if (miedo >= 70 && amor < 45) { prod *= 1.05; s('Te temen: vives como un tirano', -6, 'ap:justicia'); }
+  if (miedo < 25 && amor < 40) s('Ni te temen ni te quieren', -3, 'ap:justicia'); // ni te temen ni te quieren
+  oro += 0.04 * j.peaje * (1 + 0.5 * Math.min(2, n(c, 'aduana'))) + 0.03 * n(c, 'aduana'); if (j.peaje >= 2) s('Peaje alto en las puertas', -2 * (j.peaje - 1), 'ap:justicia');
   return { oro, prod, animo, ataque: -0.05 * j.espias };
 }

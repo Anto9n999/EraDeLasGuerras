@@ -38,7 +38,10 @@ export const DIAS_MANIF = 2;
 export const maxSinTecho = (viv: number) => Math.max(2, Math.ceil(viv * 0.15));
 export const sinTecho = (pop: number, viv: number) => Math.max(0, Math.floor(pop) - viv);
 /** Ánimo que restan los sin techo y la manifestación. */
-export const animo = (p: Pueblo, sinCasa: number) => -Math.min(10, sinCasa * 2) - (p.manif ? 15 : 0);
+export function animo(p: Pueblo, sinCasa: number, apunta?: (causa: string, v: number, ir?: string) => void) {
+  let animo = 0; const s = (causa: string, v: number, ir?: string) => { animo += v; if (v) apunta?.(causa, v, ir); };
+  s('Vecinos sin casa', -Math.min(10, sinCasa * 2), 'haz:casa'); s('Protestan en la calle', p.manif ? -15 : 0); return animo;
+}
 /** La producción baja mientras hay manifestación (muchos no van a trabajar). */
 export const factorTrabajo = (p: Pueblo) => (p.manif ? 0.8 : 1);
 

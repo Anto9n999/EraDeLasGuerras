@@ -45,7 +45,7 @@ export function conProblema(e: Economia, sinCalle: (b: E.Edificio) => boolean, s
   for (const b of e.edificios) {
     if (b.colonia !== undefined) continue;
     const q: [number, string] | null = e.fuegos?.includes(b.id) ? [0, 'arde'] : b.obra <= 0 && sinCalle(b) ? [1, 'no tiene calle hasta el castillo']
-      : b.obra <= 0 && b.tipo === 'aserradero' && sinArboles(b) ? [2, 'no tiene árboles que cortar'] : E.activo(b) && b.tope === undefined && b.asig === 0 && E.puestos(b) > 0 ? [3, 'no tiene trabajadores'] : null;
+      : b.obra <= 0 && b.tipo === 'aserradero' && sinArboles(b) ? [2, 'no tiene árboles que cortar'] : E.activo(b) && b.tope === undefined && b.asig === 0 && E.puestos(b) > 0 && !(E.DEF[b.tipo].almacen && !E.DEF[b.tipo].produce) /* guardan igual sin nadie */ ? [3, 'no tiene trabajadores'] : null;
     if (q) l.push({ id: b.id, p: q[0], que: q[1] });
   }
   return l.sort((a, b) => a.p - b.p).map(({ id, que }) => ({ id, que }));

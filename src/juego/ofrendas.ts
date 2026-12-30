@@ -20,8 +20,14 @@ export const OFRENDAS: Record<number, Ofrenda> = Object.fromEntries(NIVELES.map(
 /** v0.99.462 (P011): comprarle a los mercaderes lo que falta. Caro a propósito: ir a buscarlo sale gratis. Lo de nivel 7 o más no se vende. */
 export const TIER_VENTA = 6;
 export const precio = (id: string) => 25 * (MI.MINERALES[id].tier + 1) ** 2;
-export function compra(f: Falta): { oro: number; ids: [string, number][] } {
-  const ids = f.minerales.filter(([id]) => MI.MINERALES[id].tier <= TIER_VENTA).map(([id, t, q]) => [id, q - t] as [string, number]);
+/** v0.99.525 (pedido del usuario): no se vende todo, solo ALGUNOS: lo que no tiene ninguna veta cerca de la ciudad (`cerca`), y como mucho la mitad de los que pide
+ *  ese castillo; si hay más, los más raros, que son los que peor se encuentran. Lo demás hay que ir a por ello. */
+export function vendibles(nivel: number, cerca: ReadonlySet<string>): string[] {
+  const l = (OFRENDAS[nivel]?.minerales ?? []).map(([id]) => id);
+  return l.filter((id) => MI.MINERALES[id].tier <= TIER_VENTA && !cerca.has(id)).sort((a, b) => MI.MINERALES[b].tier - MI.MINERALES[a].tier).slice(0, Math.floor(l.length / 2));
+}
+export function compra(f: Falta, vende: readonly string[]): { oro: number; ids: [string, number][] } {
+  const ids = f.minerales.filter(([id]) => vende.includes(id)).map(([id, t, q]) => [id, q - t] as [string, number]);
   return { ids, oro: ids.reduce((a, [id, n]) => a + n * precio(id), 0) };
 }
 

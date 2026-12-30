@@ -22,6 +22,9 @@ export function normalizar(x?: Partial<EstadoHijos> | null): EstadoHijos {
 /** v0.99.257: el embarazo dura 5 min de juego y el bebé tarda 1 hora de juego en ser mayor de edad (18 años). */
 export const EMBARAZO = 5 * 60, BEBE_S = 60 * 60;
 export const esBebe = (h: Hijo) => (h.bebe ?? 0) > 0;
+/** v0.99.524: bebé (en la cuna) el primer tercio; niño (ya anda por el castillo) hasta los 18; después, mayor */
+export const etapa = (h: Hijo): 'bebe' | 'nino' | 'mayor' => (!esBebe(h) ? 'mayor' : h.bebe! > (BEBE_S * 2) / 3 ? 'bebe' : 'nino');
+export const anos = (h: Hijo) => Math.min(18, Math.floor(18 * (1 - (h.bebe ?? 0) / BEBE_S)));
 export const suyos = (e: EstadoHijos, clave: string) => e.lista.filter((h) => h.madre === clave);
 /** Por qué no puede quedarse embarazada esta noche (o null si puede). */
 export function motivoNoNoche(e: EstadoHijos, clave: string): string | null {
@@ -34,7 +37,7 @@ export function concebir(e: EstadoHijos, clave: string): string | null {
   const no = motivoNoNoche(e, clave); if (no) return no;
   e.emb[clave] = EMBARAZO; return null;
 }
-/** Nivel de la madre (1-5) según de dónde viene. `tipo` y `id` son los del harén. */
+/** Nivel de la madre (1-5) según de dónde viene. `tipo` y `id` son los de la familia. */
 export function nivelMadre(tipo: 'historia' | 'corte', id: string): number {
   if (tipo === 'historia') return 4; // princesas de las historias de los reinos
   if (id.startsWith('norte_')) return 5; // princesas del norte

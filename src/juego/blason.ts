@@ -61,10 +61,15 @@ export function plantilla(id: Plantilla, fondo: number, figura: number): Bandera
   }
   return a.join('');
 }
+/** v0.99.507: el color de la paleta más parecido a uno cualquiera (el estandarte ya no es solo de los prefijados). */
+export function masParecido(h: string) {
+  const [r, g, b] = /^#[0-9a-f]{6}$/i.test(h) ? hexRgb(h) : hexRgb(PALETA[2]), d = PALETA.map((c) => { const [x, y, z] = hexRgb(c); return (x - r) ** 2 + (y - g) ** 2 + (z - b) ** 2; });
+  return d.indexOf(Math.min(...d));
+}
 /** Bandera por defecto: lisa del color del estandarte con un sol dorado. */
 export function porDefecto(estandarte = '#b8322e'): Bandera {
-  const i = PALETA.indexOf(estandarte);
-  return plantilla('sol', i >= 0 ? i : 2, 4);
+  const i = masParecido(estandarte);
+  return plantilla('sol', i, i === 4 ? 2 : 4);
 }
 /** Color dominante (el más repetido): para el estandarte y las marcas del mapa. */
 export function dominante(b: Bandera) {

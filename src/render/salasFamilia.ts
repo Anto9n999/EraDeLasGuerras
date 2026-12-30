@@ -4,7 +4,7 @@
 import { figura, figTam, hayCapasRey, hayFigura, lamina, pintarRetrato, hayRetrato, T } from './arte';
 import { cabezaRey, claveRey, type DatosRetrato } from './retratoRey';
 import type { Hijo } from '../juego/hijos';
-import { BEBE_S, esBebe } from '../juego/hijos';
+import { etapa } from '../juego/hijos';
 export interface Persona { id: string; clave: string; pelo?: string; /** v0.99.436: color de la ropa (dibujada en verde puro) */ ropa?: string; reina?: boolean; luto?: boolean; /** v0.99.494 (H012): el Rey con la cara que le ha puesto el jugador */ cara?: DatosRetrato }
 type C2 = CanvasRenderingContext2D;
 /** Con la misma rejilla que los retratos a su tamaño (128): la cara de cada figura es la de su retrato, píxel a píxel. */
@@ -34,7 +34,7 @@ function ponerManos(c: C2, w: number, a: DatosRetrato) {
   for (let i = 0; i < d.length; i += 4) { const x = (i / 4) % w, r = d[i], g = d[i + 1], b = d[i + 2]; if (!d[i + 3] || (x > 82 && x < 172) || r < 90 || r < g || g < b || r - b < 40) continue; const q = (r * 0.3 + g * 0.6 + b * 0.1) / 210; for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, P[j] * Math.pow(q, [0.72, 1.05, 1.15][j])); }
   c.putImageData(im, 0, y0);
 }
-export const etapa = (h: Hijo): 'bebe' | 'nino' | 'mayor' => (!esBebe(h) ? 'mayor' : h.bebe! > (BEBE_S * 2) / 3 ? 'bebe' : 'nino');
+export { etapa };
 export function claveHijo(h: Hijo): string {
   const e = etapa(h); if (e === 'bebe') return 'hijo:bebe';
   return e === 'nino' ? `hijo:${h.mujer ? 'nina' : 'nino'}${1 + (h.id % 2)}` : `hijo:${h.mujer ? 'dama' : 'joven'}${1 + (h.id % 3)}`;

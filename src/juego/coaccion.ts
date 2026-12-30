@@ -1,3 +1,4 @@
+import { teFaltan } from './faltaGente';
 /** v0.99.93: MANO DURA (lógica pura): esclavizar, amenazar o sobornar a los vecinos. Da producción a cambio de descontento,
  *  rabia y rebeliones; la policía y la vigilancia las contienen. Funciona sobre un grupo de vecinos y sobre vecinos famosos concretos. */
 export interface Coaccion { esclavos: number; amenazaFin: number; amenazados: number; sobornoFin: number; rebeliones: number; liberados: number }
@@ -9,7 +10,7 @@ const GRUPO = 5, MIN = 60_000;
 export const maxEsclavos = (c: Ent) => Math.floor(c.poblacion * 0.4);
 export const totalEsclavos = (k: Coaccion, c: Ent) => k.esclavos + 5 * c.famososEsclavos;
 export function esclavizar(k: Coaccion, c: Ent): { ok: boolean; aviso: string } {
-  if (k.esclavos + GRUPO > maxEsclavos(c)) return { ok: false, aviso: 'No hay tantos vecinos que esclavizar (máx. el 40 % de la población).' };
+  if (k.esclavos + GRUPO > maxEsclavos(c)) return { ok: false, aviso: `No hay tantos vecinos que esclavizar: como mucho, el 40 % de la población (${teFaltan((k.esclavos + GRUPO) / 0.4, c.poblacion) || 'te falta 1'}).` };
   k.esclavos += GRUPO;
   return { ok: true, aviso: `⛓ Esclavizas a ${GRUPO} vecinos: producen más, pero la ciudad lo recordará. Habrá descontento y, si no hay policía, rebeliones.` };
 }
@@ -32,12 +33,13 @@ export function sobornar(k: Coaccion, c: Ent, ahora: number): { ok: boolean; cos
   return { ok: true, coste, aviso: '💰 Repartes dádivas entre los descontentos: se calman durante 4 minutos.' };
 }
 /** Efectos continuos. `descontento` se suma al medidor de esperanza.ts. */
-export function efectos(k: Coaccion, c: Ent, ahora: number) {
+export function efectos(k: Coaccion, c: Ent, ahora: number, apunta?: (causa: string, v: number, ir?: string) => void) {
   const es = totalEsclavos(k, c), am = (k.amenazaFin > ahora ? k.amenazados : 0) + 3 * c.famososAmenazados, sob = k.sobornoFin > ahora;
   const prod = 1 + Math.min(0.3, 0.012 * es) + Math.min(0.1, 0.004 * am);
   const oro = Math.min(0.15, 0.006 * es);
   const descontento = (Math.min(10, 0.5 * es) + Math.min(3, 0.06 * am) - (sob ? 6 : 0)) ; // puntos por minuto
-  const animo = -Math.min(18, Math.round(0.4 * es)) - (am > 0 ? 2 : 0) + (sob ? 4 : 0);
+  let animo = 0; const s = (causa: string, v: number, ir?: string) => { animo += v; if (v) apunta?.(causa, v, ir); };
+  s('Hay esclavos', -Math.min(18, Math.round(0.4 * es)), 'ap:trono'); s('Vecinos amenazados', am > 0 ? -2 : 0, 'ap:trono'); s('Has repartido dádivas', sob ? 4 : 0);
   return { prod, oro, descontento, animo };
 }
 export interface Res { avisos: string[]; crimen: number; pob: number }

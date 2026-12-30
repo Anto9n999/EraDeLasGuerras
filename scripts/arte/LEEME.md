@@ -27,3 +27,8 @@ Los textos de cada imagen están en `damas.py`, `resto.py`, `mas.py` y `lista.js
 - Fallos típicos del dibujante: ropa y objetos modernos (decir «medieval», nombrar la ropa), gafas que se contagian de un personaje a otro, márgenes negros (los quita `recorte.py`), dos Reyes en vez de Rey y Reina, topos sin rasgos (son topo + reptil + hormiga: antenas y escamas).
 - `pruebas/`: guiones del navegador (`ini.cjs` arranca el juego; `por.cjs` portada; `esc.cjs id…` escenas; `menus.cjs dlg-…` menús; `luz2.cjs` mundo; `pixs.cjs` píxeles sueltos), `conv.sh` (Vite mientras dura la prueba), `full.sh` (todas las pruebas en 3 partes) y
   `pub.sh versión "texto" "texto mapa"`. Llevan dentro la ruta de la carpeta temporal del chat viejo: cambiarla por la nueva.
+
+## Héroes y bodas (0.99.516)
+- `mano.py` (héroes) y `bodas.py` (escenas de boda): ojos, narices y bocas pintados con plantillas de letras, una letra por píxel; guardan el resultado como retoques en `ojos_d/`. Sirven de ejemplo: ampliar, comparar con el dibujo grande y escribir la plantilla.
+- Los dibujos grandes están en `crudo_guardado/` (`heroe_*`, `esc_boda*`) y sus textos en `cambios/`. Si se redibuja una boda hay que volver a medir las cajas del pelo (`PELO_EN` en `src/render/arteEscenas.ts`).
+- Lo que suele salir mal en las bodas: invitados con ropa moderna (pedir «long medieval robes», tocados y túnicas) y coronas de más (pedir mitra para el obispo y «only the king wears a crown»).

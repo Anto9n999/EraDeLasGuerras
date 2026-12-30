@@ -1,5 +1,6 @@
 // Bestiario y domesticación: especies, nidos por bioma, el establo del jugador (criadero), la incubadora y las crías.
 // Funciones puras (sin DOM). El combate contra las bestias salvajes y la captura viven en combate.ts.
+import { COME } from './racion';
 import { azar, T, ampliarTerreno, ALTO } from '../mundo/mundo';
 import type { Economia } from './economia';
 import { activo, eraDe, efectosClases } from './economia';
@@ -174,10 +175,24 @@ export const DEFE: Record<Especie, DefEsp> = {
   },
 };
 
-export const RAREZAS = ['Común', 'Rara', 'Legendaria'];
+/** v0.99.509 (pedido del usuario): DIEZ rarezas para cada animal, y las altas salen de verdad muy pocas veces. */
+export const RAREZAS = ['Común', 'Poco común', 'Rara', 'Muy rara', 'Épica', 'Heroica', 'Legendaria', 'Mítica', 'Ancestral', 'Divina'];
+/** A partir de esta (Legendaria) son ejemplares que se anuncian y que no huyen. */
+export const LEGENDARIA = 6;
 /** Multiplicador de vida y ataque según la rareza. */
-export const MULT_RAREZA = [1, 1.3, 1.7];
-export const COLOR_RAREZA = ['#e8e0cc', '#7fc4ff', '#f2c230'];
+export const MULT_RAREZA = [1, 1.1, 1.2, 1.3, 1.4, 1.55, 1.7, 1.9, 2.15, 2.5];
+export const COLOR_RAREZA = ['#e8e0cc', '#a8dc8a', '#7fc4ff', '#5ae0d0', '#d08af8', '#ff8a7a', '#f2c230', '#ff9ae0', '#c0a8ff', '#fff6c8'];
+/** De cada ejemplar salvaje, la parte que sale de cada rareza (de Poco común a Divina; el resto, comunes): 1 de cada 5, 14, 40, 100, 250, 700, 2.000, 7.000 y 20.000 */
+export const PROB_RAREZA = [0.2, 0.07, 0.025, 0.01, 0.004, 0.0014, 0.0005, 0.00014, 0.00005];
+const tirar = (r: number, p: readonly number[]) => { let a = 0; for (let i = p.length; i >= 1; i--) if (r < (a += p[i - 1])) return i; return 0; };
+/** las partidas de antes tenían tres: la rara pasa a Muy rara y la legendaria se queda en Legendaria, con la misma fuerza */
+export const rarezaVieja = (r: number) => [0, 3, 6][r] ?? 0;
+/** al cargar: pasa a la escala de diez las bestias (y sus unidades) de una partida guardada, si aún no lo estaba */
+export function pasarADiez(guardado: { diez?: 1 } | undefined, lista: { rareza: number }[], unidades: { rareza?: number }[]) {
+  const r = guardado?.diez ? rarezaBuena : (q?: number) => rarezaVieja(q ?? 0);
+  for (const b of lista) b.rareza = r(b.rareza); for (const u of unidades) if (u.rareza !== undefined) u.rareza = r(u.rareza);
+}
+export const rarezaBuena = (r: number | undefined) => Math.max(0, Math.min(RAREZAS.length - 1, Math.floor(r ?? 0) || 0));
 
 /** Especies que pueden anidar en un tipo de casilla. */
 for (const e of Object.keys(DEFE) as Especie[]) DEFE[e].terreno = ampliarTerreno(DEFE[e].terreno);
@@ -285,21 +300,21 @@ export const REPONER_NIDO = 8 * 60 * 1000; // ms hasta que un nido vaciado vuelv
 
 /** Rareza de una bestia salvaje recién aparecida. */
 /** v0.49: `x` multiplica la probabilidad de raras y legendarias (Luna de sangre). */
-export const rarezaSalvaje = (r = Math.random(), x = 1) => (r < 0.04 * x ? 2 : r < 0.2 * x ? 1 : 0);
+export const rarezaSalvaje = (r = Math.random(), x = 1) => tirar(r, PROB_RAREZA.map((p) => p * x));
 
 // ---------------- Establo del jugador ----------------
 export type Lugar = 'criadero' | 'ejercito' | 'montura';
-export interface Bestia { id: number; especie: Especie; rareza: number; nombre: string; crece: number; lugar: Lugar; /** v0.56: s de adiestramiento con los domadores */ entreno?: number; /** v0.99.478: vida que le queda, 0-1 (sin poner = entera; monturaViva.ts) */ salud?: number; /** v0.99.45: armadura equipada (bardas.ts) */ barda?: import('./bardas').IdBarda }
+export interface Bestia { id: number; especie: Especie; rareza: number; nombre: string; crece: number; lugar: Lugar; /** v0.56: s de adiestramiento con los domadores */ entreno?: number; /** v0.99.509: se queda en el criadero en vez de ir detrás del Rey */ casa?: 1; /** v0.99.478: vida que le queda, 0-1 (sin poner = entera; monturaViva.ts) */ salud?: number; /** v0.99.45: armadura equipada (bardas.ts) */ barda?: import('./bardas').IdBarda }
 export interface Incubando { especie: Especie; t: number; total: number }
-export interface Establo { lista: Bestia[]; huevos: Especie[]; incubando: Incubando[]; sigId: number; cria: number; montura: number | null }
+export interface Establo { lista: Bestia[]; huevos: Especie[]; incubando: Incubando[]; sigId: number; cria: number; montura: number | null; /** v0.99.509: la última que ha montado (va la primera detrás del Rey) */ ultima?: number | null; /** v0.99.509: ya usa las diez rarezas */ diez?: 1 }
 
 export const INCUBAR = 90; // s
 export const CRECER = 180; // s que tarda una cría en hacerse adulta
 export const CRIAR = 360; // s entre huevo y huevo de una pareja del criadero
 export const MAX_HUEVOS = 6;
-export const COMEN = 0.4; // comida/min por bestia del establo
+export const COMEN = COME.fiera; // comida/min por bestia del establo
 
-export const nuevoEstablo = (): Establo => ({ lista: [], huevos: [], incubando: [], sigId: 1, cria: 0, montura: null });
+export const nuevoEstablo = (): Establo => ({ lista: [], huevos: [], incubando: [], sigId: 1, cria: 0, montura: null, diez: 1 });
 
 const NOMBRES = ['Escamas', 'Colmillo', 'Brasa', 'Trueno', 'Garra', 'Sombra', 'Ámbar', 'Roca', 'Pluma', 'Cobre', 'Niebla', 'Ceniza', 'Jade', 'Cuerno', 'Vapor', 'Óxido', 'Salvia', 'Tizón'];
 export const nombreAleatorio = (r = Math.random()) => NOMBRES[Math.floor(r * NOMBRES.length)];
@@ -328,7 +343,7 @@ export const bonoDomador = (eco: Economia) => (tieneEd(eco, 'domador') ? valorEr
 /** Probabilidad final de capturar una bestia debilitada. */
 /** v0.99.495 (H023): cada vez que se suelta una de esa especie, la siguiente captura es más fácil (hasta conseguirla) */
 export const POR_FALLO = 0.15;
-export const probCaptura = (especie: Especie, rareza: number, bono = 0, fallos = 0) => Math.min(0.97, DEFE[especie].captura * [1, 0.85, 0.7][rareza] + bono + fallos * POR_FALLO);
+export const probCaptura = (especie: Especie, rareza: number, bono = 0, fallos = 0) => Math.min(0.97, DEFE[especie].captura * (1 - 0.05 * rareza) + bono + fallos * POR_FALLO);
 
 // ---------------- v0.56: entrenamiento de bestias ----------------
 /** Segundos de adiestramiento por rango (con 1 domador de base; más domadores, antes). */
@@ -352,14 +367,13 @@ export function plazasIncubadora(eco: Economia) {
 export const nivelIncubadora = (eco: Economia) => Math.max(0, ...eco.edificios.filter((b) => b.tipo === 'incubadora' && activo(b)).map((b) => b.nivel));
 export const tieneCriadero = (eco: Economia) => eco.edificios.some((b) => b.tipo === 'criadero' && activo(b));
 
-/** Probabilidades [común, rara, legendaria] al eclosionar según el nivel de la incubadora. */
-export function probRareza(nivelInc: number): [number, number, number] {
-  const leg = 0.04 + 0.03 * nivelInc, rara = 0.16 + 0.06 * nivelInc;
-  return [1 - leg - rara, rara, leg];
+/** Probabilidades de cada rareza (de Común a Divina) al eclosionar: criar da algo más que cazar, y más con mejor incubadora. */
+export function probRareza(nivelInc: number): number[] {
+  const p = PROB_RAREZA.map((q) => q * (1 + 0.4 * Math.min(6, nivelInc))), n = p.reduce((a, b) => a + b, 0), k = Math.min(1, 0.9 / n);
+  return [1 - n * k, ...p.map((q) => q * k)];
 }
 export function tirarRareza(nivelInc: number, r = Math.random()) {
-  const [, rara, leg] = probRareza(nivelInc);
-  return r < leg ? 2 : r < leg + rara ? 1 : 0;
+  return tirar(r, probRareza(nivelInc).slice(1));
 }
 
 export function nuevaBestia(est: Establo, especie: Especie, rareza: number, crece = 0): Bestia {
@@ -370,7 +384,7 @@ export function nuevaBestia(est: Establo, especie: Especie, rareza: number, crec
 export const ocupadas = (est: Establo) => est.lista.length + est.incubando.length;
 export const hayPlaza = (est: Establo, eco: Economia) => ocupadas(est) < capacidadEstablo(eco);
 /** v0.99.502 (H077): lo que se lee sobre una bestia agotada que está a mano: solo promete la E si de verdad se puede capturar */
-export const rotuloAgotada = (plaza: boolean, equipo: boolean) => (!equipo ? 'Falta la Máscara' : !plaza ? 'Criadero lleno' : 'E: capturar');
+export const rotuloAgotada = (plaza: boolean, equipo: boolean, mascara = true) => (!mascara ? 'Falta la Máscara' : !equipo ? 'Aún no se puede domar' : !plaza ? 'Criadero lleno' : 'E: capturar');
 /** v0.99.501 (H077): qué hace E con una bestia agotada al lado: si no se puede quedar con ella (sin plaza o sin Máscara) y hay un huevo a mano, el huevo */
 export const queHaceE = (bestia: boolean, puede: boolean, huevo: boolean): 'capturar' | 'huevo' | 'nada' => (bestia && (puede || !huevo) ? 'capturar' : huevo ? 'huevo' : 'nada');
 
@@ -438,5 +452,5 @@ export function extrasRey(est: Establo, eco?: Economia) {
   if (!b) return { vel: 1, vida: 0, ataque: 0, sinFreno: [] as number[] };
   const m = DEFE[b.especie].montura, k = MULT_RAREZA[b.rareza] * (eco ? multFamilia(eco, b.especie) : 1) * multEntreno(b);
   const bd = BD.efectos(b.barda); // v0.99.45: la barda suma vida y ataque y cambia la velocidad
-  return { vel: m.vel * (1 + 0.08 * b.rareza) * bd.vel, vida: Math.round(m.vida * k * (1 + bd.vida)), ataque: Math.round(m.ataque * k * (1 + bd.ataque)), sinFreno: m.sinFreno };
+  return { vel: m.vel * (1 + 0.027 * b.rareza) * bd.vel, vida: Math.round(m.vida * k * (1 + bd.vida)), ataque: Math.round(m.ataque * k * (1 + bd.ataque)), sinFreno: m.sinFreno };
 }

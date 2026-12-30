@@ -4,21 +4,28 @@ import { azar } from '../mundo/mundo';
 
 /** Un día del juego dura 24 minutos reales (1 min = 1 h). */
 export const DIA_MS = 24 * 60 * 1000;
-/** Cada estación dura 2 horas reales (el año, 8 h). */
-export const ESTACION_MS = 2 * 60 * 60 * 1000;
+/** Cada estación dura 30 minutos reales (el año, 2 h: cinco días justos). v0.99.518: antes eran 2 horas, y un invierno sin cosecha no lo aguantaba ningún almacén. */
+export const ESTACION_MS = 30 * 60 * 1000;
 export type Estacion = 'primavera' | 'verano' | 'otono' | 'invierno';
 export const ESTACIONES: Estacion[] = ['primavera', 'verano', 'otono', 'invierno'];
 export const NOMBRE_ESTACION: Record<Estacion, string> = { primavera: 'Primavera', verano: 'Verano', otono: 'Otoño', invierno: 'Invierno' };
-/** Comida según la estación (las cosechas). */
-export const COMIDA_ESTACION: Record<Estacion, number> = { primavera: 1.15, verano: 1, otono: 1.1, invierno: 0.75 };
 
-export const estacionDe = (t: number): Estacion => ESTACIONES[Math.floor(t / ESTACION_MS) % 4];
+/** v0.99.521: con amigos y en el Mundial el reloj (el día y la noche) es el mismo para todos, pero cada reino lleva SUS estaciones,
+ *  contadas desde que se fundó: así nadie empieza en invierno. En Un jugador es 0: allí se mueve el reloj entero (primeraManana). */
+let desfaseEst = 0;
+export const ponerDesfaseEstacion = (ms: number) => { desfaseEst = Number.isFinite(ms) ? ms : 0; };
+export const verDesfaseEstacion = () => desfaseEst;
+/** lo que hay que correr las estaciones para que la primavera empiece justo en `t` */
+export const desfasePrimavera = (t: number) => -(t % (ESTACION_MS * 4));
+export const estacionDe = (t: number): Estacion => ESTACIONES[Math.floor((t + desfaseEst) / ESTACION_MS) % 4];
+/** milisegundos que le quedan a la estación */
+export const quedaEstacion = (t: number) => ESTACION_MS - ((t + desfaseEst) % ESTACION_MS);
 /** El primer amanecer de primavera desde `t` (las 8:00 del primer día): ahí empieza toda partida nueva. Si ya se está en esa mañana, `t`. */
 export function primeraManana(t: number): number {
   const anio = ESTACION_MS * 4, ini = Math.floor(t / anio) * anio, a = ini + DIA_MS * (8 / 24), b = ini + DIA_MS * 0.5;
   return t < a ? a : t <= b ? t : a + anio;
 }
-export const indiceEstacion = (t: number) => Math.floor(t / ESTACION_MS);
+export const indiceEstacion = (t: number) => Math.floor((t + desfaseEst) / ESTACION_MS);
 /** Hora del día 0-24. */
 export const horaDe = (t: number) => ((t % DIA_MS) / DIA_MS) * 24;
 /** Luz 0 (noche cerrada) a 1 (mediodía): amanece a las 6 y anochece a las 20. */
@@ -65,6 +72,6 @@ export const EFECTO: Record<Tiempo, { vel: number; comida: number }> = {
   ventisca: { vel: 0.6, comida: 0.8 },
   monzon: { vel: 0.8, comida: 0.8 },
 };
-/** Multiplicador total de comida en una ciudad. */
+/** Lo que el tiempo sube o baja la comida de una ciudad (la estación va aparte, por alimento: cosechas.ts). */
 /** `protegido`: la ciudad tiene el edificio que frena ese temporal (entonces no quita comida). */
-export const factorComida = (t: number, tiempo: Tiempo, protegido = false) => COMIDA_ESTACION[estacionDe(t)] * (esTemporal(tiempo) && protegido ? 1 : EFECTO[tiempo].comida);
+export const factorComida = (tiempo: Tiempo, protegido = false) => (esTemporal(tiempo) && protegido ? 1 : EFECTO[tiempo].comida);

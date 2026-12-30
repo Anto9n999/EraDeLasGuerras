@@ -70,7 +70,8 @@ export function celebrar(a: Acogida, oro: number, era: number, ahora: number): {
   a.ceremoniaFin = ahora + DURACION_CEREMONIA; a.ceremonias++;
   return { ok: true, coste, aviso: '👑 ¡Ceremonia real! Música, banderas y pan para todos: el pueblo está eufórico unos minutos.' };
 }
-export function efectos(a: Acogida, c: Ent, ahora: number) {
-  const m = marca(c);
-  return { oro: m.oro + (a.ceremoniaFin > ahora ? 0.05 : 0), prod: m.prod * (1 + bonoDiversidad(a)), ataque: m.ataque, animo: m.animo + (a.ceremoniaFin > ahora ? 12 : 0) - (a.tension >= 60 ? Math.round((a.tension - 50) / 5) : 0) };
+export function efectos(a: Acogida, c: Ent, ahora: number, apunta?: (causa: string, v: number, ir?: string) => void) {
+  const m = marca(c); let animo = 0; const s = (causa: string, v: number, ir?: string) => { animo += v; if (v) apunta?.(causa, v, ir); };
+  s(`Fama: ${m.nombre.toLowerCase()}`, m.animo); s('Ceremonia real', a.ceremoniaFin > ahora ? 12 : 0); s('Peleas con los recién llegados', a.tension >= 60 ? -Math.round((a.tension - 50) / 5) : 0, 'ap:acogida');
+  return { oro: m.oro + (a.ceremoniaFin > ahora ? 0.05 : 0), prod: m.prod * (1 + bonoDiversidad(a)), ataque: m.ataque, animo };
 }

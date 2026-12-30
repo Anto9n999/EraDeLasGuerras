@@ -6,7 +6,7 @@ VIL={'gorrak':'Gorrak Colmillo Rojo','barbanegra':'Barbanegra el Desollador','so
 OTRO=json.load(open('elegidos.json')) if os.path.exists('elegidos.json') else {}   # id -> otro crudo mejor
 def clave(i):
     b,_,e=i.partition('.'); q=b.split('_',1)
-    k={'dama':'dama:','norte':'norte:','corte':'corte:','hijo':'hijo:','saga':'saga:','padre':'padre:','dios':'dios:'}.get(q[0]) if len(q)>1 else None
+    k={'dama':'dama:','norte':'norte:','corte':'corte:','hijo':'hijo:','saga':'saga:','padre':'padre:','heroe':'heroe:','dios':'dios:'}.get(q[0]) if len(q)>1 else None
     k=k+q[1] if k else 'arcana' if b=='arcana' else b[4:].replace('_',':',1) if b.startswith('act_') else 'vil:'+VIL[q[1]] if b.startswith('vil_') else None
     return k and k+('#'+e if e else '')
 ids=sorted({os.path.basename(f)[:-4] for f in glob.glob('crudo/*.png') if '.tmp' not in f and '/t_' not in f}); SIN=(*(os.environ.get('SIN') or '-').split(','),'rey_','ico_'); ids=[i for i in ids if not i.startswith(SIN)]; import cadena; ENCOLA={q['id'] for q in cadena.lista()}; ids=[i for i in ids if cadena.est(i)['paso']=='aprobado' or not os.path.exists(f'estado/{i}.json') and i not in ENCOLA]; M={}   # solo lo que el juez ha aprobado (o lo de antes de la cadena)   # SIN=corte_,fig_ deja fuera lo que aún no está repasado

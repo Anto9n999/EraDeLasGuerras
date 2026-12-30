@@ -15,6 +15,8 @@ describe('v0.99.20 blasón del reino', () => {
     expect(BL.valida('zz')).toBe(false);
     expect(BL.dominante(lisa)).toBe(BL.PALETA[7]);
     expect(BL.valida(BL.porDefecto('#2f6fb0'))).toBe(true);
+    // un estandarte de color libre: la bandera de serie sale del tono más parecido, no roja
+    expect(BL.dominante(BL.porDefecto('#2c70b4'))).toBe('#2f6fb0'); expect(BL.valida(BL.porDefecto('#12ab9f'))).toBe(true); expect(BL.masParecido('raro')).toBe(2);
   });
   it('recoloreado: metal y tela se reconocen y conservan la sombra', () => {
     expect(BL.clasificar(0x8f, 0x96, 0x9f)).toBe('metal');

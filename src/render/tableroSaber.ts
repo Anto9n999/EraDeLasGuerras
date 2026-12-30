@@ -1,5 +1,6 @@
 // v0.99.281: el tablero del ÁRBOL DEL SABER (como el de Albion): la Corona en el centro y las ramas saliendo en todas
 // direcciones. Se arrastra para moverse, se acerca con la rueda o pellizcando, y al tocar un punto se ve qué da y cuánto cuesta.
+import { teFaltan } from '../juego/faltaGente';
 import { SABERES, type IdSaber } from '../juego/islas';
 import { barra } from '../interfaz/piezas';
 import * as SAB from '../juego/arbolSaber';
@@ -185,7 +186,7 @@ export function abrirTablero(o: OpcTablero): () => void {
     const nv = s.nivel ?? 1, x0 = SAB.xpPara(nv), x1 = SAB.xpPara(nv + 1), pr = Math.max(0, Math.min(1, ((s.xp ?? 0) - x0) / Math.max(1, x1 - x0))), hs = SAB.siguienteHito(s), pob = Math.floor(o.pob?.() ?? 0);
     const html = `<span class="ts-pd"><b>${s.pd ?? 0}</b> ${s.pd === 1 ? 'punto' : 'puntos'}</span>`
       + `<span class="ts-dato"><small>Nivel <b>${nv}</b></small>${barra(pr, 'oro', `${Math.floor(s.xp ?? 0)} / ${x1}`)}</span>`
-      + (hs ? `<span class="ts-dato"><small>Siguiente: <b>${hs.nombre}</b>${hs.era > ctx.era ? ' (' + ERAS[hs.era - 1].nombre + ')' : ''}</small>${barra(pob / hs.pob, 'bien', `${Math.min(pob, hs.pob)} / ${hs.pob} habitantes`)}</span>` : '<span>Todos los hitos logrados</span>') + (o.novedad?.() ? `<span class="ts-nov">${o.novedad!()}</span>` : '');
+      + (hs ? `<span class="ts-dato"><small>Siguiente: <b>${hs.nombre}</b>${hs.era > ctx.era ? ' (' + ERAS[hs.era - 1].nombre + ')' : ''}</small>${barra(pob / hs.pob, 'bien', `${Math.min(pob, hs.pob)} / ${hs.pob} habitantes${pob < hs.pob ? `: ${teFaltan(hs.pob, pob)}` : ''}`)}</span>` : '<span>Todos los hitos logrados</span>') + (o.novedad?.() ? `<span class="ts-nov">${o.novedad!()}</span>` : '');
     const fm = fondo.querySelector('.ts-fama')!; if (fm.innerHTML !== html) fm.innerHTML = html;
   }
 
@@ -200,7 +201,7 @@ export function abrirTablero(o: OpcTablero): () => void {
       ${efectos(n.desc)}
       ${n.tipo === 'ed' ? `<p>Los edificios no se compran: llegan con la población.${rec ? ` Al aprender pide ${rec}.` : ''}</p>` : n.coste ? `<div class="causas"><span class="${(s.pd ?? 0) >= n.coste ? 'si' : 'no'}">${pts(n.coste)} (tienes ${s.pd ?? 0})</span>${rec && !(o.coste && !sab) ? `<span class="gris">${rec}</span>` : ''}${sabs}</div>${rec && o.coste && !sab ? `<p class="tg-paga">${o.coste(n.recursos!)}</p>` : ''}` : ''}
       ${req ? `<p class="sub">También pide: ${req}</p>` : ''}
-      ${sab ? `<p class="ok"><b>${SAB.esReal(n) ? 'Ya lo sabes.' : 'Abierta.'}</b></p>` : n.tipo === 'ed' || !SAB.esReal(n) ? `<p class="no">${no}</p>` : `<button class="primario ts-aprender" data-test="saber-aprender" ${no ? 'disabled' : ''}>Aprender</button>${no ? `<p class="no">${no}</p>` : ''}`}`;
+      ${sab ? `<p class="ok"><b>${SAB.esReal(n) ? 'Ya lo sabes.' : 'Abierta.'}</b></p>` : n.tipo === 'ed' || !SAB.esReal(n) ? `<p class="no">${no}</p>` : `<button class="primario ts-aprender" data-test="saber-aprender" ${no ? `disabled data-falta="${no.replace(/"/g, '&quot;')}"` : ''}>Aprender</button>${no ? `<p class="no">${no}</p>` : ''}`}`;
     ficha.hidden = false; pintaDib(ficha);
     ficha.querySelector('.ts-aprender')?.addEventListener('click', () => {
       const err = o.aprender(id); if (err) { o.sonar('ui-error'); ficha.querySelector('.no')?.remove(); ficha.insertAdjacentHTML('beforeend', `<p class="no">${err}</p>`); return; }
@@ -230,11 +231,16 @@ export function abrirTablero(o: OpcTablero): () => void {
   const paga = (n: SAB.NodoS) => n.recursos && o.coste ? `<span class="tg-paga">${o.coste(n.recursos)}</span>` : '';
   const boton = (n: SAB.NodoS, falta: string | null) => `<span class="tg-bot">${paga(n)}${boton0(n, falta)}</span>`;
   const boton0 = (n: SAB.NodoS, falta: string | null) => falta ? `<small class="tg-falta">${falta}</small>` : `<button class="primario" data-apr="${n.id}">Aprender <i class="ts-mon">${n.coste}</i></button>`;
+  /** U024: al aprender uno, los otros dos no se mueven y el nuevo entra en el hueco */
+  let huecos: string[] = [], altoDe = { w: 0, h: 0, pts: 0 };
+  function enSuSitio<T extends { id: string }>(l: T[]): T[] {
+    const out: (T | undefined)[] = huecos.map((id) => l.find((k) => k.id === id)), nuevos = l.filter((k) => !huecos.includes(k.id));
+    for (let i = 0; i < l.length; i++) out[i] ??= nuevos.shift(); const r = out.filter((k): k is T => !!k); huecos = r.map((k) => k.id); return r;
+  }
   function pintarGuia() {
     const s = o.saber(), c = o.ctx(), q = o.situacion(); SAB.normalizar(s);
     const nv = s.nivel ?? 1, x0 = SAB.xpPara(nv), x1 = SAB.xpPara(nv + 1), pr = Math.max(0, Math.min(1, ((s.xp ?? 0) - x0) / Math.max(1, x1 - x0))), hs = SAB.siguienteHito(s), pd = s.pd ?? 0;
-    const L = consejos(s, c, q);
-    const tarj = L.map((k) => { const n = SAB.NODO_S[k.id]; return `<article style="--sec:${SAB.SECTOR[n.sector!].color}"><header>${dib(n.id)}<div><small>${SAB.SECTOR[n.sector!].nombre}</small><h4>${n.nombre}</h4></div></header>${efectos(n.desc)}<p class="tg-pq">${k.porque}</p>${boton(n, k.falta)}</article>`; }).join('');
+    const L = enSuSitio(consejos(s, c, q)), tarjeta = (k: (typeof L)[number]) => { const n = SAB.NODO_S[k.id]; return `<article style="--sec:${SAB.SECTOR[n.sector!].color}"><header>${dib(n.id)}<div><small>${SAB.SECTOR[n.sector!].nombre}</small><h4>${n.nombre}</h4></div></header>${efectos(n.desc)}<p class="tg-pq">${k.porque}</p>${boton(n, k.falta)}</article>`; }, tarj = L.map(tarjeta).join('');
     const secs = SAB.SECTORES.map((x) => {
       const ab = SAB.sectorAbierto(s, x.id), n = ab ? disponibles(s, c, x.id).length : 0;
       return `<button class="tg-sec ${ab ? '' : 'cerrado'} ${secSel === x.id ? 'sel' : ''}" data-sec="${x.id}" style="--sec:${x.color}" ${ab ? '' : 'disabled'}>${dib('sec:' + x.id, 48)}<b>${x.nombre}</b><small>${ab ? (n ? `${n} por aprender` : 'Al día') : SAB.faltaSector(x.id)}</small>${n ? `<i class="ts-mon">${n}</i>` : ''}</button>`; }).join('');
@@ -245,8 +251,13 @@ export function abrirTablero(o: OpcTablero): () => void {
     }
     caja.innerHTML = `<div class="tg-pts"><span class="ts-mon g">${pd}</span><span><b>${pd === 1 ? 'punto' : 'puntos'} para gastar</b><small>Llegan al subir de nivel y al crecer el pueblo.</small></span>
         <span class="tg-niv"><b>Nivel ${nv}</b>${barra(pr, 'oro', `${Math.floor(s.xp ?? 0)} / ${x1}`)}<small>Construye, pelea y caza para subir</small></span>
-        <span class="tg-niv"><b>${hs ? hs.nombre : 'Edificios'}</b>${hs ? barra(Math.floor(o.pob?.() ?? 0) / hs.pob, 'bien', `${Math.min(Math.floor(o.pob?.() ?? 0), hs.pob)} / ${hs.pob} habitantes`) : ''}<small>${hs ? `${hs.era > c.era ? `En la ${ERAS[hs.era - 1].nombre}: ` : ''}${hs.eds.map((e) => SAB.NODO_S[e].nombre).slice(0, 4).join(', ')}` : 'Todos abiertos'}</small></span></div>
+        <span class="tg-niv"><b>${hs ? hs.nombre : 'Edificios'}</b>${hs ? barra(Math.floor(o.pob?.() ?? 0) / hs.pob, 'bien', `${Math.min(Math.floor(o.pob?.() ?? 0), hs.pob)} / ${hs.pob} habitantes${teFaltan(hs.pob, o.pob?.() ?? 0) ? `: ${teFaltan(hs.pob, o.pob?.() ?? 0)}` : ''}`) : ''}<small>${hs ? `${hs.era > c.era ? `En la ${ERAS[hs.era - 1].nombre}: ` : ''}${hs.eds.map((e) => SAB.NODO_S[e].nombre).slice(0, 4).join(', ')}` : 'Todos abiertos'}</small></span></div>
       <h3>Te conviene ahora</h3><div class="tg-cons">${tarj}</div><h3>Por ramas</h3><div class="tg-secs">${secs}</div>${lista}`;
+    { // todas las tarjetas con el alto de la más larga que pueda salir
+      const g = caja.querySelector<HTMLElement>('.tg-cons')!, p = caja.querySelector<HTMLElement>('.tg-pts')!;
+      if (altoDe.w !== caja.clientWidth) { g.innerHTML = consejos(s, c, q, 12).map(tarjeta).join(''); g.style.alignItems = 'start'; const m = Math.max(0, ...[...g.children].map((e) => (e as HTMLElement).offsetHeight)); g.innerHTML = tarj; g.style.alignItems = ''; altoDe = { w: caja.clientWidth, h: m, pts: 0 }; }
+      for (const e of g.children) (e as HTMLElement).style.minHeight = `${altoDe.h}px`; altoDe.pts = Math.max(altoDe.pts, p.offsetHeight); p.style.minHeight = `${altoDe.pts}px`;
+    }
     pintaDib(caja);
   }
   function ponerModo(g2: boolean) {

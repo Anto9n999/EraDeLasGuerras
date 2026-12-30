@@ -1051,10 +1051,12 @@ const FICHA_VIEJA: Record<string, [Dib, Dib, Dib]> = {
 const mam = (c1: string, c2: string, c3: string, w: number, h: number, k: number, r: Dib['r'] = []): Dib => ({ f: 'cuad', w, h, c1, c2, c3, largo: Math.round(22 * k), alto: Math.round(14 * k), patas: Math.round(9 * k), cab: Math.round(10 * k), hocico: 2, cuello: 0, cola: 4, r: ['trompa', 'colmillos', 'pelaje', 'joroba', 'cola-corta', ...r] });
 const MAMUTS: Record<string, Dib> = { mamut_furioso: mam('#6a3a22', '#9a5a38', '#e83a2a', 46, 38, 1.1), madre_manada: mam('#7a4a2e', '#b07a50', '#ffffff', 56, 46, 1.35, ['hielo']), mamut_lanudo: mam('#5a3a22', '#8a6040', '#f0e8d0', 40, 32, 0.95), mamut_ancestral: mam('#3a2a22', '#6a5a4a', '#6ad8ff', 64, 50, 1.5, ['hielo']) };
 const dosDe = (d: Dib) => (conCuerpo(d) ? dosHD(d) : dosFotogramas(d).map((c) => sinMotas(c, d.r?.includes('hielo') ? 3 : 1)));
-function tresRarezas(f: Dib[]) { const v: HTMLCanvasElement[][] = [[], [], []]; f.forEach((d, i) => perezosa(v, i, () => dosDe(d))); return v; }
+/** los dibujos de las diez rarezas; cada uno se pinta la primera vez que hace falta */
+function porRarezas(f: Dib[]) { const v: HTMLCanvasElement[][] = f.map(() => []); f.forEach((d, i) => perezosa(v, i, () => dosDe(d))); return v; }
+const DIEZ = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 function crearBestias() {
   for (const esp of Object.keys(FICHA_VIEJA)) {
-    spriteB[esp] = tresRarezas(FICHA_VIEJA[esp]);
+    { const [n, rara, leg] = FICHA_VIEJA[esp]; spriteB[esp] = porRarezas(DIEZ.map((r) => (r === 2 ? rara : r === 6 ? leg : variar(n, r)))); }
     if (esp !== 'raptor') perezosa(spriteU, esp as TipoU, () => spriteB[esp][0]);
     const [cl, mancha] = COLOR_HUEVO[esp];
     huevo[esp] = arte(['..oo..', '.oLLo.', 'oLLMLo', 'oLMLLo', 'oLLLMo', 'oMLLLo', '.oLLo.', '..oo..'], { o: '#2a1c14', L: cl, M: mancha });
@@ -1064,7 +1066,7 @@ function crearBestias() {
   }
   // v1.1: bestias nuevas (dinosaurios, lagartos, dragones y míticos), dibujadas con el generador de criaturas
   for (const esp of ESPECIES_NUEVAS) {
-    spriteB[esp] = tresRarezas([0, 1, 2].map((r) => variar(FICHAS_BESTIAS[esp], r)));
+    spriteB[esp] = porRarezas(DIEZ.map((r) => variar(FICHAS_BESTIAS[esp], r)));
     perezosa(spriteU, esp as TipoU, () => spriteB[esp][0]);
     const [cl, mancha] = colorHuevoNuevo(esp);
     huevo[esp] = arte(['..oo..', '.oLLo.', 'oLLMLo', 'oLMLLo', 'oLLLMo', 'oMLLLo', '.oLLo.', '..oo..'], { o: '#2a1c14', L: cl, M: mancha });

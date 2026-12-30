@@ -15,6 +15,7 @@ import { cortesano } from './render/figuras/cortesanos';
 import { spriteMueble } from './render/muebles';
 import { spriteAdorno, miniatura } from './render/adornos';
 import * as DCO from './juego/decoracion';
+import { htmlBarra } from './interfaz/barraDeco';
 import * as SR from './juego/salonRey';
 import * as PE from './juego/pasoEscena';
 type IdMueble = string;
@@ -38,7 +39,7 @@ export interface ContextoCastillo {
   cumplir?(pistas: number): void;
   /** v0.99.180: muebles de TU castillo (se ven en todas las escenas de tu salón). Con `poner`, hay botón «Decorar». */
   deco?: {
-    piezas(): { id: IdMueble; x: number; y: number; e?: 1 }[];
+    piezas(): { id: IdMueble; x: number; y: number; e?: 1 | 2 | 3 }[];
     reservadas?: ReadonlySet<number>;
     catalogo?(): ItemDeco[];
     poner?(id: IdMueble, x: number, y: number): string | null;
@@ -237,19 +238,8 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   ui.appendChild(barraDeco);
   let catDeco = 'ganados';
   const pintarBarra = () => {
-    const cat = cx.deco?.catalogo?.() ?? [], estrecho = innerWidth < 600;
-    // v0.99.272: pestañas por tipo, miniaturas pixel art y botón de fabricar
-    const cats = [...new Set(cat.map((m) => m.cat))];
-    if (!cats.includes(catDeco)) catDeco = cats[0] ?? 'ganados';
-    const NOMC: Record<string, string> = { ganados: 'Trofeos ganados', muebles: 'Muebles', arte: 'Arte', plantas: 'Plantas', trofeos: 'Armas y trofeos', luces: 'Luces', tesoros: 'Tesoros', pared: 'Pared', alfombras: 'Alfombras' };
-    const enCat = cat.filter((m) => m.cat === catDeco), vis = enCat.filter((m) => m.n > 0 || m.sabe || catDeco === 'ganados'), ocultos = enCat.length - vis.length;
-    const sel = cat.find((m) => m.id === selMueble);
-    barraDeco.style.flexWrap = 'wrap'; barraDeco.style.justifyContent = 'center';
-    barraDeco.innerHTML = `<div style="width:100%;display:flex;flex-wrap:${estrecho ? 'nowrap' : 'wrap'};overflow-x:auto;gap:4px;justify-content:${estrecho ? 'flex-start' : 'center'}">${cats.map((c) => `<button data-cat="${c}" style="flex:none;padding:3px 8px;border-radius:5px;border:1px solid #8a6a3a;background:${c === catDeco ? '#e8c874' : '#fffdf6'};color:#33281a;font-size:12px;cursor:pointer">${NOMC[c] ?? c}</button>`).join('')}</div>`
-      + `<div style="width:100%;font-size:12px;text-align:center;color:#5a4a32">${cx.deco?.resumen?.() ?? ''}${sel ? ` · <b>${sel.nombre}</b> x${sel.n}${sel.coste ? ` · fabricar: ${sel.coste}` : ''}${sel.n || !sel.coste ? '' : sel.sabe ? '' : ` · ${sel.como}`}` : ' · Elige una pieza y toca el suelo (o un muro, si es de pared); toca una puesta para quitarla.'} <button data-girar style="margin-left:6px;padding:4px 12px;border-radius:5px;border:1px solid #8a6a3a;background:${girando ? '#8a3a1e' : '#fffdf6'};color:${girando ? '#fff' : '#33281a'};cursor:pointer;font-size:13px">${girando ? 'Toca lo que quieras girar' : 'Girar'}</button>${sel?.sabe && cx.deco?.fabricar ? ` <button data-fab="${sel.id}" style="margin-left:6px;padding:2px 10px;border-radius:5px;border:1px solid #ffd24a;background:${sel.paga ? '#3a7a2a' : '#e8dfc8'};color:${sel.paga ? '#fff' : '#75654c'};cursor:pointer;font-size:12px">Fabricar</button>` : ''}</div>`
-      + `<div style="width:100%;display:flex;flex-wrap:${estrecho ? 'nowrap' : 'wrap'};overflow-x:auto;gap:4px;justify-content:${estrecho ? 'flex-start' : 'center'};max-height:${estrecho ? 'none' : '132px'};overflow-y:auto">`
-      + vis.map((m) => { const sp = spritePiezaDeco(m.id, est.adorno); return `<button data-m="${m.id}" title="${(m.nombre + ' · ' + (m.coste ? 'fabricar: ' + m.coste : m.como)).replace(/"/g, '&quot;')}" style="position:relative;flex:none;width:44px;height:48px;padding:0;border-radius:6px;border:2px solid ${m.id === selMueble ? '#c8842a' : m.n ? '#c8a874' : '#ddd2b8'};background:${m.n ? '#fffdf6' : '#efe7d4'};cursor:pointer"><img src="${miniatura(sp, m.id + est.adorno, 40)}" width="40" height="40" style="image-rendering:pixelated;opacity:${m.n || m.sabe ? 1 : 0.4}"><span style="position:absolute;right:2px;bottom:0;font-size:10px;color:${m.n ? '#fff' : '#a89878'}">${m.n}</span></button>`; }).join('')
-      + (ocultos ? `<div style="flex:none;align-self:center;font-size:11px;color:#75654c;padding:0 6px">+${ocultos} planos por aprender (mejora el castillo)</div>` : '') + '</div>';
+    const cat = cx.deco?.catalogo?.() ?? []; if (!cat.some((m) => m.cat === catDeco)) catDeco = cat[0]?.cat ?? 'ganados';
+    barraDeco.innerHTML = htmlBarra({ cat, pestana: catDeco, sel: selMueble, girando, estrecho: innerWidth < 600, resumen: cx.deco?.resumen?.() ?? '', mini: (id) => miniatura(spritePiezaDeco(id, est.adorno), id + est.adorno, 40), fabrica: !!cx.deco?.fabricar });
   };
   barraDeco.addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement; ev.stopPropagation();

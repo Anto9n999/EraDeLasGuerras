@@ -93,6 +93,7 @@ const EXTRA: Record<string, (e: E) => void> = {
   trampa: (e) => { for (const [x, y] of [[-42, 0], [42, 0]]) { engranaje(e, x, y + 2, 9, 9, P.laton); deposito(e, x, y - 14, 0, 5, 12, P.cobre); } },
   foso: (e) => { for (const [x, y] of [[-38, -38], [38, 38]]) deposito(e, x, y, 0, 6, 16, P.cobre); tubo(e, [[-38, -30, 8], [-38, 38, 8], [30, 38, 8]], 2.2); },
   muralla: (e) => { e.objeto(); e.caja([-47, -18, 42], [47, 18, 46], () => liso(P.laton, 0.3)); },
+  crematorio: (e) => { chimeneon(e, 62, -34, 104, 7); caldera(e, 40, 14, 2, 7, 26, 0); tubo(e, [[40, 4, 26], [58, 4, 26], [58, -26, 26]], 2.4); farol(e, -48, 40, 34); }, puesto_socorro: (e) => { deposito(e, 38, -36, 0, 6, 24, P.cobre); farol(e, -40, 14, 34); }, hospital_militar: (e) => { deposito(e, 86, -58, 0, 7, 40, P.cobre); tubo(e, [[86, -50, 20], [86, -30, 20]], 2); reloj(e, 0, 19.4, 78, 7); farol(e, -80, 46, 34); },
   cementerio: (e) => { farol(e, -24, 56, 34); farol(e, 24, 56, 34); },
   corral: (e) => { deposito(e, 34, -8, 0, 7, 24, P.cobre); },
   mina: (e) => { caldera(e, 34, -2, 4, 8, 26, 1); chimeneon(e, 36, -34, 62, 5, P.metal); },
@@ -111,27 +112,32 @@ const EXTRA: Record<string, (e: E) => void> = {
   estatua: (e) => { for (const [x, y] of [[-38, 38], [38, 38]]) farol(e, x, y, 30); }, monumento: (e) => { for (const [x, y] of [[-58, 58], [58, 58], [58, -58]]) farol(e, x, y, 38); }, fosil: (e) => { for (const x of [-40, 40]) farol(e, x, 40, 32); },
   teatro: (e) => { for (const x of [-60, 60]) farol(e, x, 60, 44); caldera(e, 58, -56, 4, 8, 24, 0); }, hipodromo: (e) => { for (const x of [-86, 0, 86]) farol(e, x, 64, 48); }, casa_fieras: (e) => { deposito(e, 38, -38, 0, 7, 26, P.cobre); farol(e, 40, 40, 32); },
   plataforma_secuoya: (e) => { tubo(e, [[-90, 90, 0], [-90, 90, 52]], 2.4); for (const x of [-60, 60]) engranaje(e, x, 96, 50, 9); }, refugio: (e) => { tubo(e, [[36, 20, 0], [36, 20, 40]], 3); HUMOS.push([36, 20, 44]); farol(e, -38, 38, 30); },
+  plaza_armas: (e) => { for (const x of [-128, 128]) for (const y of [-60, 102]) farol(e, x, y, 44); for (const x of [-120, 120]) canonazo(e, x, -100, 10, 26, 5); },
   campo_tiro: (e) => { for (const x of [-88, 88]) farol(e, x, 62, 40); obrero(e, 74, -44, 0, 1, P.metal); }, colonia: (e) => { deposito(e, 30, -30, 0, 8, 28, P.cobre); farol(e, 32, 32, 30); },
   astillero: (e) => { e.en([0, 0, 9], 0, () => { chimeneon(e, 36, -36, 70, 5, P.metal); }); }, puerto: (e) => { e.en([0, 0, 9], 0, () => { farol(e, 40, 40, 34); }); }, pesqueria: (e) => { e.en([0, 0, 9], 0, () => { farol(e, 38, 38, 30); }); },
 };
 /** lo que la Era Industrial añade además a algunos */
 const EXTRA4: Record<string, (e: E) => void> = {
+  plaza_armas: (e) => { for (const x of [-60, 60]) { e.objeto(); e.caja([x - 16, -110, 0], [x + 16, -98, 10], () => chapa(P.metal, 2)); } reloj(e, 0, -109, 34, 8); e.objeto(); e.caja([-3, -116, 20], [3, -110, 26], () => liso(P.metal)); for (const x of [-132, 132]) caja(e, x * 0.97, 20, 0, 12, 3); },
   almacen: (e) => { chimeneon(e, 57, -34, 112, 6); tubo(e, [[42, -30, 40], [57, -30, 40]], 2.4, P.laton); }, aserradero: (e) => { chimeneon(e, 62, -40, 98, 5); tubo(e, [[-4, -36, 34], [62, -36, 34]], 2, P.laton); },
   cantera: (e) => { e.objeto(); for (const x of [-7, 7]) for (const y of [-7, 7]) palo(e, [57 + x, -4 + y, 0], [57 + x, -4 + y, 24], 1.5, liso(P.metal, 0.2)); e.objeto(); e.cilindro([57, -4, 16], 2, 24, (t) => 4 + t * 9, remaches(P.oxido, 3), (d, R) => (d > R - 2 ? { m: P.metal, t: 1 } : { m: P.piedra, t: azar(d, 2, 1) * 2 - 1 }), 4); e.objeto(); palo(e, [6, 12, 6], [52, 0, 44], 2.6, (u, v) => ({ m: P.metal, t: v % 6 < 1.4 ? 1.4 : -0.8 }), 8); },
   k_vt: (e) => { e.objeto(); palo(e, [-20, 20, 8], [-20, 20, 26], 1.4, liso(P.metal)); e.cilindro([-20, 20, 28], 1, 9, () => 6, liso(P.metal, 0.2), (d) => (d < 4.6 ? { m: P.oro, t: 6, fijo: true } : { m: P.metal, t: 1 })); },
-  mura2b: (e) => { e.objeto(); for (const z of [52, 57]) palo(e, [0, 0, z], [0, 24, z], 0.7, liso(P.metal, 0.6)); palo(e, [0, 12, 40], [0, 12, 59], 0.9, liso(P.metal, -0.4)); },
+  mura2b: (e) => { e.objeto(); for (const x of [-12, 12]) { palo(e, [x, 14, 52], [x, 24, 52], 0.7, liso(P.metal, 0.6)); palo(e, [x, 18, 44], [x, 18, 54], 0.9, liso(P.metal, -0.4)); } },
   granja0: (e) => { e.objeto(); for (const x of [-20, 4, 28]) for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI, b = ((i + 1) / 10) * Math.PI; palo(e, [x + Math.cos(a) * 11, 40, 4 + Math.sin(a) * 13], [x + Math.cos(b) * 11, 40, 4 + Math.sin(b) * 13], 1, liso(P.metal, 0.8)); } },
 };
 /** lo que la Era del Éter añade a los que apenas cambiarían */
 const EXTRA5: Record<string, (e: E) => void> = {
+  plaza_armas: (e) => { for (const x of [-130, 130]) for (const y of [-20, 60]) gema(e, x, y, 6, 6, 26); gema(e, 0, -112, 20, 8, 34); },
   k_vt: (e) => gema(e, -20, 20, 12, 5, 24), k_porton: (e) => { for (const x of [-34, 34]) gema(e, x, 6, 66, 4, 18); },
-  mura2b: (e) => { e.objeto(); for (const z of [30, 34]) palo(e, [6.6, 0, z], [6.6, 24, z], 0.7, () => ({ m: P.eter, t: 5, fijo: true })); }, mura2t: (e) => gema(e, 0, 0, 84, 5, 24),
+  crematorio: (e) => { gema(e, -22, 34, 6, 5, 22); }, puesto_socorro: (e) => gema(e, -38, 40, 4, 4, 18), hospital_militar: (e) => { for (const x of [-40, 40]) gema(e, x, 30, 6, 5, 22); },
+  mura2b: (e) => { e.objeto(); for (const z of [30, 34]) palo(e, [14.4, 14, z], [14.4, 24, z], 0.7, () => ({ m: P.eter, t: 5, fijo: true })); }, mura2t: (e) => gema(e, 0, 0, 84, 5, 24),
   granja0: (e) => { for (const y of [-36, 0, 36]) { e.objeto(); palo(e, [38, y, 0], [38, y, 18], 1.2, liso(P.laton)); gema(e, 38, y, 20, 3, 12); } }, granja1: (e) => { e.objeto(); palo(e, [38, 38, 0], [38, 38, 24], 1.4, liso(P.laton)); gema(e, 38, 38, 26, 4, 16); },
   fuente: (e) => gema(e, 0, 0, 48, 5, 20), parque: (e) => gema(e, 0, 0, 56, 5, 20), plaza: (e) => gema(e, -34, -34, 70, 6, 24), estatua: (e) => gema(e, 32, -32, 14, 5, 22), monumento: (e) => gema(e, -56, -56, 14, 6, 26),
 };
 /** lo que la Era Polar añade además a algunos: pebeteros de fuego azul y runas */
 const azul = (e: E, x: number, y: number, z: number, g = 1) => { e.objeto(); e.cilindro([x, y, z], 2, 5 * g, (t) => (2.5 + t * 3) * g, liso(P.plata, -0.6), liso(P.metal, -2), 2); e.objeto(); for (let i = 0; i < 4; i++) e.bola([x + (i & 1 ? 0.8 : -0.8) * g * (3 - i) * 0.5, y, z + (7 + i * 3) * g], (3.8 - i * 0.8) * g, () => ({ m: P.eter, t: 3 + i, fijo: true })); };
 const EXTRA6: Record<string, (e: E) => void> = {
+  plaza_armas: (e) => { for (const x of [-126, 126]) gema(e, x, -96, 2, 7, 30, P.azulina); },
   k_vt: (e) => azul(e, -20, 20, 8, 1.1), k_porton: (e) => { for (const x of [-34, 34]) azul(e, x, 6, 66); }, mura2t: (e) => azul(e, 0, 0, 82, 1.2),
   granja0: (e) => { for (const y of [-36, 36]) azul(e, 40, y, 6, 0.8); }, granja1: (e) => azul(e, 38, 38, 8, 0.8), plaza: (e) => azul(e, -34, -34, 70), estatua: (e) => azul(e, 32, -32, 2, 1.2), monumento: (e) => azul(e, -56, -56, 2, 1.4),
 };

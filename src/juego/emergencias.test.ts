@@ -35,7 +35,7 @@ describe('incendios', () => {
   it('un edificio en llamas no produce', () => {
     const e = eco(), c: E.Ciudad = { nombre: 'x', x: 0, y: 0, radio: 14, nivel: 1 }, g = ed(e, 'granja');
     const sano = E.tasas(e, c).comida; e.fuegos = [g.id];
-    expect(E.tasas(e, c).comida).toBeLessThan(sano - 20);
+    expect(E.tasas(e, c).comida).toBeLessThan(sano - 10);
   });
 });
 describe('delincuencia', () => {

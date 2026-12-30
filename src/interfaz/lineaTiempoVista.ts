@@ -1,5 +1,6 @@
 // La línea del tiempo de la Guía del Jugador: una fila por rato de juego, de arriba abajo, con un dibujo por cada cosa nueva. Las filas van
 // centradas, así que la forma se ve sola: empieza estrecha y se abre poco a poco. Los datos salen de juego/lineaTiempo.ts (nada a mano).
+import { conFalta } from '../juego/faltaGente';
 import { AL_DESCUBRIR, CLASES, POLAR, TRAMOS, llegada, textoMin, type Novedad } from '../juego/lineaTiempo';
 import { nombreEra } from '../juego/arbolSaber';
 import { ENTRENABLES, DEFU } from '../juego/combate';
@@ -14,7 +15,7 @@ const tropaDe = (v: Novedad) => ENTRENABLES.find((t) => DEFU[t].nombre === v.tro
 function ficha(v: Novedad, c: CtxGuia, eraFila: number) {
   const img = v.clase === 'edificio' ? imgEd(v.ed!, Math.min(5, eraFila)) : v.clase === 'tropas' ? imgTropa(tropaDe(v)) : `<img class="ico" alt="" src="${c.icono(ICONO[v.ref] ?? (v.clase === 'menu' ? 'pergamino' : 'destello'))}">`;
   const ya = c.tramo >= 0 && llegada(v, c);
-  return `<button class="lt-f c-${v.clase}${ya ? ' ya' : ''}" title="${esc(v.nombre)}" ${detalle(v.nombre, v.como, v.desc)}>${img}<span>${esc(nombreFicha(v))}</span></button>`;
+  return `<button class="lt-f c-${v.clase}${ya ? ' ya' : ''}" title="${esc(v.nombre)}" ${detalle(v.nombre, ya || !v.pob ? v.como : v.como.replace(`${v.pob} habitantes`, conFalta(v.pob, c.pob)), v.desc)}>${img}<span>${esc(nombreFicha(v))}</span></button>`;
 }
 const rango = (a: number, b: number) => (a >= b ? `${b}` : `${a} a ${b}`);
 

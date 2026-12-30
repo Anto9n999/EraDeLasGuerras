@@ -15,7 +15,7 @@ describe('v0.99.499: viajar con guía', () => {
   });
   it('volver a casa es gratis y a donde ya has estado, la mitad', () => { expect(VJ.coste(24000, false, false)).toBe(480); expect(VJ.coste(24000, true, false)).toBe(240); expect(VJ.coste(24000, true, true)).toBe(0); });
   it('recuerda los últimos sitios sin repetir, y una partida vieja (sin viajes) carga bien', () => {
-    const v = VJ.normalizar(undefined); expect(v).toEqual(VJ.nuevo()); for (let i = 0; i < 14; i++) VJ.anotar(v, { ...L, clave: 'k' + (i % 12) });
+    const v = VJ.normalizar(undefined); expect(v).toEqual(VJ.nuevo()); for (let i = 0; i < 28; i++) VJ.anotar(v, { ...L, clave: 'k' + (i % 26) });
     expect(v.sitios.length).toBe(VJ.MAX_SITIOS); expect(v.sitios[0].clave).toBe('k1'); expect(new Set(v.sitios.map((s) => s.clave)).size).toBe(VJ.MAX_SITIOS);
     expect(VJ.normalizar({ sitios: [null, { clave: 1 }] as never, espera: 1e9 })).toEqual({ ...VJ.nuevo(), espera: VJ.DESCANSO });
   });

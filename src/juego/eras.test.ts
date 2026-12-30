@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
+import { HITOS } from './arbolSaber';
+import { TEC } from './tecnologia';
 import * as E from './economia';
 import * as C from './combate';
 import * as B from './bestias';
 
 const ciudad = (nivel = 15): E.Ciudad => ({ nombre: 'X', x: 0, y: 0, radio: 23, nivel });
-const rica = () => { const e = E.nuevaEconomia(); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, acero: 1e5, oro: 1e5 }); return e; };
+const servicios = (e: E.Economia) => { for (const t of new Set(E.SERVICIOS_ERA.flat())) poner(e, t); };
+const rica = (serv = true) => { const e = E.nuevaEconomia(); if (serv) servicios(e); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, acero: 1e5, oro: 1e5 }); return e; };
 const poner = (e: E.Economia, t: E.TipoEd, nivel = 1) => e.edificios.push({ id: e.sigId++, tipo: t, x: 0, y: 0, nivel, obra: 0, obraTotal: 1, factor: 1 });
 
 describe('eras', () => {
@@ -43,8 +46,20 @@ describe('eras', () => {
     expect(E.motivoNoEra(e, ciudad(11))).toMatch(/nivel 12/);
     expect(E.motivoNoEra(e, ciudad(12))).toBeNull();
   });
+  it('v0.99.514: cada era pide sus servicios; en obras no valen y el grande vale por el pequeño', () => {
+    const e = rica(false); poner(e, 'biblioteca'); poner(e, 'herreria'); e.era = 2;
+    expect(E.motivoNoEra(e, ciudad())).toMatch(/faltan: parque de bomberos, comisaría, hospital, escuela, cementerio/);
+    for (const x of ['central_bomberos', 'comisaria', 'hospital', 'escuela', 'cementerio'] as E.TipoEd[]) poner(e, x);
+    expect(E.motivoNoEra(e, ciudad())).toBeNull();
+    const c = e.edificios.find((x) => x.tipo === 'comisaria')!; c.obra = 5; expect(E.motivoNoEra(e, ciudad())).toMatch(/falta: comisaría/);
+  });
+  it('v0.99.514: ningún servicio (ni lo que pide él) llega en una era posterior a la que lo exige', () => {
+    for (let n = 1; n < E.ERAS.length; n++) { expect(E.SERVICIOS_ERA[n].length).toBeGreaterThan(3); const ve = (x: E.TipoEd) => {
+      expect(E.DEF[x].era ?? 1, x).toBeLessThanOrEqual(n); const h = HITOS.find((k) => k.eds.includes('ed:' + x)); expect(h?.era ?? 1, 'hito de ' + x).toBeLessThanOrEqual(n);
+      const r = E.REQUISITO[x]; for (let k = r?.tec; k; k = TEC[k].requiere) expect(TEC[k].era, k).toBeLessThanOrEqual(n); r?.ed?.forEach(ve); }; E.SERVICIOS_ERA[n].forEach(ve); }
+  });
   it('avanzar cuesta (es un sumidero de oro) y sin recursos no se puede', () => {
-    const e = E.nuevaEconomia();
+    const e = E.nuevaEconomia(); servicios(e);
     poner(e, 'biblioteca');
     expect(E.motivoNoEra(e, ciudad())).toMatch(/recursos/);
     const r = rica(); poner(r, 'biblioteca');
@@ -53,7 +68,7 @@ describe('eras', () => {
     expect(r.rec.oro).toBe(oro - E.ERAS[1].coste.oro!);
   });
   it('los edificios se desbloquean por era y las maravillas son únicas', () => {
-    const e = rica();
+    const e = rica(false);
     expect(E.motivoNoEdificio(e, 'herreria')).toMatch(/Hierro/); expect(E.motivoNoEdificio(e, 'biblioteca')).toMatch(/Hierro/); e.era = 2;
     expect(E.motivoNoEdificio(e, 'biblioteca')).toMatch(/mercado/);
     poner(e, 'mercado');
@@ -115,7 +130,7 @@ describe('castillo de 15 niveles', () => {
     for (let i = 1; i < 15; i++) expect(Object.keys(E.CASTILLO[i].coste).length, 'nivel ' + (i + 1)).toBeGreaterThanOrEqual(3);
   });
   it('no se sube sin la era ni sin los edificios pedidos', () => {
-    const e = rica(), c = ciudad(3);
+    const e = rica(false), c = ciudad(3);
     expect(E.motivoNoCastillo(e, c)).toMatch(/Era del Hierro/);
     e.era = 2;
     expect(E.motivoNoCastillo(e, c)).toMatch(/casas/);
@@ -173,7 +188,7 @@ describe('era del Vapor (v0.23)', () => {
     expect(E.produccionEd(g, 5) / E.produccionEd(g, 1)).toBeCloseTo(1.6);
   });
   it('almacén, mercado, criadero y minas mejoran con la era', () => {
-    const e = rica();
+    const e = rica(false);
     poner(e, 'almacen'); poner(e, 'cantera'); poner(e, 'criadero');
     const c = ciudad(1);
     const cap1 = E.capacidad(e, c);
@@ -204,7 +219,7 @@ describe('era del Vapor (v0.23)', () => {
     expect(E.desbloqueado(f, 'trampa')).toBe(true);
   });
   it('la contaminación baja la felicidad y los impuestos; el taller la filtra', () => {
-    const e = rica(), c = ciudad();
+    const e = rica(false), c = ciudad();
     e.poblacion = 60;
     const oro0 = E.tasas(e, c).oro;
     expect(E.felicidad(e)).toBe(80);

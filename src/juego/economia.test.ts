@@ -15,7 +15,7 @@ describe('economía de la ciudad', () => {
     const sin = E.tasas(eco, c).comida;
     expect(sin).toBeLessThan(0);
     ed(eco, 'granja');
-    expect(E.tasas(eco, c).comida).toBeGreaterThan(30);
+    expect(E.tasas(eco, c).comida).toBeGreaterThan(10);
   });
 
   it('las casas hacen crecer la población hasta llenarse', () => {
@@ -31,7 +31,7 @@ describe('economía de la ciudad', () => {
   it('sin comida la gente se marcha', () => {
     const eco = E.nuevaEconomia(), c = ciudad();
     eco.poblacion = 10; eco.rec.comida = 0;
-    correr(eco, c, 60);
+    correr(eco, c, 200); // se van poco a poco: uno cada minuto y medio en una aldea
     expect(eco.poblacion).toBeLessThan(10);
   });
 
@@ -141,11 +141,11 @@ describe('v0.99.344: ánimo según la vivienda', () => {
 describe('más vecinos en la primera media hora', () => {
   const antes = (p: number) => Math.min(118, 17 + 101 * Math.exp((20 - p) / 130));
   const enMin = (f: (p: number) => number, m: number) => { let p = 4, s = 0; while ((s += f(p)) <= m * 60) p++; return p; };
-  it('entre un cuarto y la mitad más del minuto 5 al 30, y lo mismo que antes desde los 60 vecinos', () => {
-    for (const m of [5, 10, 15, 20, 25, 30]) { const x = enMin(E.ritmoLlegada, m) / enMin(antes, m); expect(x, `min ${m}`).toBeGreaterThanOrEqual(1.25); expect(x, `min ${m}`).toBeLessThanOrEqual(1.5); }
-    expect(enMin(E.ritmoLlegada, 45) / enMin(antes, 45)).toBeLessThan(1.16); expect(enMin(E.ritmoLlegada, 60) / enMin(antes, 60)).toBeLessThan(1.1);
-    let s = 0; for (let p = 4; p < 60; p++) s += antes(p); expect(Math.abs(E.segundosHasta(60) - s)).toBeLessThan(20);
-    for (const p of [60, 80, 200, 640]) expect(E.ritmoLlegada(p)).toBeCloseTo(antes(p), 6);
+  it('v0.99.525: de media, la mitad más del minuto 5 al 30, y lo mismo que antes desde los 100 vecinos', () => {
+    for (const m of [5, 10, 15, 20, 25, 30]) { const x = enMin(E.ritmoLlegada, m) / enMin(antes, m); expect(x, `min ${m}`).toBeGreaterThanOrEqual(1.4); expect(x, `min ${m}`).toBeLessThanOrEqual(1.75); }
+    expect(enMin(E.ritmoLlegada, 45) / enMin(antes, 45)).toBeLessThan(1.35); expect(enMin(E.ritmoLlegada, 60) / enMin(antes, 60)).toBeLessThan(1.25);
+    let s = 0; for (let p = 4; p < 100; p++) s += antes(p); expect(Math.abs(E.segundosHasta(100) - s)).toBeLessThan(20);
+    for (const p of [100, 200, 640]) expect(E.ritmoLlegada(p)).toBeCloseTo(antes(p), 6);
   });
   it('sin saltos bruscos: de un vecino al siguiente cambia menos de 6 segundos', () => {
     for (let p = 5; p < 120; p++) expect(Math.abs(E.ritmoLlegada(p) - E.ritmoLlegada(p - 1)), `${p}`).toBeLessThan(6);

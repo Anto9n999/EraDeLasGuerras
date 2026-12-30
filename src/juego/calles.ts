@@ -11,7 +11,7 @@ export interface Rect { x: number; y: number; w: number; h: number; /** solo el 
 /** Edificios que no necesitan calle: los que van fuera de la ciudad o son trampas en el suelo. */
 export const SIN_CALLE = new Set(['colonia', 'puesto', 'trampa', 'foso', 'farola', 'estatua']);
 /** Edificios que se pisan (no tienen paredes): plazas, parques y trampas. */
-export const PISABLES = new Set(['plaza', 'parque', 'trampa', 'foso', 'farola', 'estatua']);
+export const PISABLES = new Set(['plaza', 'plaza_armas', 'parque', 'trampa', 'foso', 'farola', 'estatua']);
 /** Lo que rinde un edificio que se ha quedado sin calle (antes de esta versión, 0,85). */
 export const SIN_CALLE_FACTOR = 0.5;
 

@@ -24,8 +24,8 @@ describe('eventos globales (v0.49)', () => {
   it('sin evento, todo neutro; la luna de sangre trae más bestias raras', () => {
     expect(EG.efectosGlobal(null)).toEqual({ horda: 1, botin: 1, rareza: 1, fiereza: 1, manada: 0, repoblar: 1 });
     const luna = EG.GLOBALES.find((g) => g.id === 'luna_sangre')!;
-    expect(B.rarezaSalvaje(0.3, EG.efectosGlobal(luna).rareza)).toBe(1);
-    expect(B.rarezaSalvaje(0.3)).toBe(0);
+    expect(B.rarezaSalvaje(0.4, EG.efectosGlobal(luna).rareza)).toBe(1);
+    expect(B.rarezaSalvaje(0.4)).toBe(0);
   });
   it('la gran invasión hace hordas más grandes', () => {
     const cuenta = (global?: EG.EfectosGlobal) => {

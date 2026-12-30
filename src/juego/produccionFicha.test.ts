@@ -11,8 +11,8 @@ describe('H005: la ficha, la barra y el desglose dicen lo mismo', () => {
   it('en invierno, con los trabajadores a medias', () => {
     const e = E.nuevaEconomia(), g = pon(e, 'granja', 0.8); pon(e, 'casa'); E.repartirAuto(e); g.asig = 2; E.ponerClima(0.6);
     const p = produccionDe(e, c, g)!, l = desglose(e, c).comida, suma = (q: string) => l.filter((x) => x.causa === q).reduce((s, x) => s + x.v, 0);
-    expect(p.v).toBeGreaterThan(5); expect(p.v).toBeCloseTo(suma('ed:granja') + suma('bonos') + suma('clima'), 0);
-    expect(p.notas.join()).toMatch(/Terreno 80 %.*trabajadores \d+ %.*estación −40 %/);
+    expect(p.v).toBeGreaterThan(3); expect(p.v).toBeCloseTo(suma('ed:granja') + suma('bonos') + suma('clima'), 0);
+    expect(p.notas.join()).toMatch(/Terreno 80 %.*trabajadores \d+ %.*tiempo −40 %/);
   });
   it('el aserradero dice cuándo cae el próximo árbol, y acierta', () => {
     const e = E.nuevaEconomia(), b = pon(e, 'aserradero'); b.arboles = [1, 2].map((k) => ({ k, t: BA.CRECE, m: 1 as const }));
