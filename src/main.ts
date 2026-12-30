@@ -20103,10 +20103,6 @@ function golpeaCasa(id: number | 'castillo', dano: number, x: number, y: number)
       c.golpes = 0.5; for (const u of estado.mil.unidades) if (u.horda && !u.nocturno) { u.vida = 0; u.fuera = true; }
       return avisar('El castillo no aguantaba más y el enemigo se ha retirado, por esta vez. Entrena soldados: fuera del tutorial, si cae, se acaba la partida.', 'mal');
     }
-    if (!c.perdon && E.eraDe(eco) <= 2 && DIFI() !== DIF.DIFICULTADES.dificil) { // v0.99.526: las dos primeras eras son para aprender: la primera caída se perdona, una sola vez y diciéndolo
-      c.perdon = true; c.golpes = 0.5; for (const u of estado.mil.unidades) if (u.horda && !u.nocturno) { u.vida = 0; u.fuera = true; }
-      A.sonar('derrota', 0.6); guardar(); return avisar('Tu castillo ha estado a punto de caer. El enemigo se retira, pero solo por esta vez: la próxima, si cae, se acaba la partida. Entrena soldados y levanta torres.', 'mal');
-    }
     c.golpes = 1; estado.pueblo.fin = `${CAIDO}. ${estado.mil.horda.quien ? `${estado.mil.horda.quien.charAt(0).toUpperCase()}${estado.mil.horda.quien.slice(1)}` : 'El enemigo'} lo ha derribado en la horda número ${Math.max(1, estado.mil.horda.oleada)}.`;
     gameOver(estado.pueblo.fin, 'castillo'); guardar(); return;
   }

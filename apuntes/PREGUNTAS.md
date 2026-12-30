@@ -8,3 +8,5 @@
 - (26-12, viajes) Los reinos están a 1-4 horas andando, así que ahora hay «Viajar con guía» (Imperios, Historias): te deja cerca, cuesta oro, y no vale peleando ni con una horda en camino. ¿Te parece bien, o prefieres que el viaje sea siempre andando y los sitios estén más cerca?
 - (26-12, .502) Si el Rey solo tiene a su madre (la Reina Madre), sin esposa ni hijos, y muere: hoy no se acaba la partida, hereda un hermano. ¿Lo dejamos así o se acaba?
 - (27-12, U045) Cuando dijiste «que sean más difíciles, son demasiado fáciles», ¿eran las mejoras del castillo, las hordas u otra cosa?
+- (30-12, .526) Si cae el castillo se pierde la partida (menos en el tutorial y en Tranquilo). El supervisor propone que en las DOS PRIMERAS ERAS se perdone la primera caída, una sola vez y avisando. NO está puesto: ¿lo quieres?
+- (30-12, .526) Acabada la tregua de historia (40 min por capítulo), una horda puede derribar el castillo con el Rey lejos. Se avisa y el guía lleva a casa gratis. ¿Así, o que no pueda caer mientras estás lejos en una historia?
