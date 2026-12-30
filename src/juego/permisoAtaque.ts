@@ -21,6 +21,12 @@ export const SUPERIOR = 2;
 export const SOCORRO_R = 8;
 /** Lo que dura esa respuesta después del último golpe. */
 export const SOCORRO_S = 5;
+/** Andando el Rey, los de la cola siguen con él hasta esta distancia: con 10, los últimos se quedaban a pelear y morían a 40 casillas de él. */
+export const REY_LEJOS_ANDANDO = 20;
+/** Quien contesta no se aleja más que esto de donde estaba (o de lo que da su correa, si tiene puesto): uno que dispara y recula se los llevaba a 70 casillas de la ciudad, golpe a golpe. */
+export const SOCORRO_TIRA = 8;
+/** ¿Sigue contestando sin que lo arrastren? `desde`: donde estaba al empezar; `sitio`: a cuánto está de su puesto (o del Rey) y su correa. */
+export const sinArrastre = (u: { x: number; y: number }, desde: { x: number; y: number }, puesto: Puesto, aSitio: number, correa: number) => aSitio <= correa + (puesto === 'apostado' ? 3 : SOCORRO_TIRA) || (puesto === 'sigue' && Math.hypot(u.x - desde.x, u.y - desde.y) <= SOCORRO_TIRA);
 
 export interface Agravios { /** enemigo → hasta cuándo se le tiene por agresor */ malos: Map<number, number>; /** grupo atacado por el Rey (o que ha atacado) → hasta cuándo */ grupos: Map<string, { t: number; x: number; y: number }>; vida: Map<number, number>; /** el Rey está asaltando una ciudad */ asalto: number; t: number; /** v0.99.528 (H101): quien ha pegado a un soldado → hasta cuándo y dónde estaba el herido */ pegan: Map<number, { t: number; x: number; y: number }> }
 export const nuevos = (): Agravios => ({ malos: new Map(), grupos: new Map(), vida: new Map(), asalto: 0, t: 0, pegan: new Map() });
@@ -61,7 +67,7 @@ export type Puesto = 'sigue' | 'defiende' | 'apostado';
 export interface Rey { x: number; y: number; /** velocidad */ vx: number; vy: number; vivo: boolean }
 /** ¿Puede ir a por este enemigo? */
 export function permiso(a: Agravios, e: Bicho, puesto: Puesto, rey: Rey, aldea: { x: number; y: number; radio: number } | null, u?: { x: number; y: number }): boolean {
-  if (u && a.pegan.size && socorro(a, e, u) && (Math.hypot(rey.vx, rey.vy) < 1.2 || Math.hypot(rey.x - u.x, rey.y - u.y) > REY_LEJOS)) return true; // H101: con el Rey quieto o lejos, al que pega se le contesta (si van andando con él, siguen con él)
+  if (u && a.pegan.size && socorro(a, e, u) && (Math.hypot(rey.vx, rey.vy) < 1.2 || Math.hypot(rey.x - u.x, rey.y - u.y) > REY_LEJOS_ANDANDO)) return true; // H101: con el Rey quieto o lejos, al que pega se le contesta (si van andando con él, siguen con él)
   if (puesto === 'apostado') return e.bando !== 'salvaje' || invasor(e) || agresor(a, e); // lo han mandado aquí: a los enemigos, sí; a la bestia tranquila, no
   if (puesto === 'defiende') return invasor(e) || agresor(a, e) || (e.bando !== 'salvaje' && !!aldea && Math.hypot(e.x - aldea.x, e.y - aldea.y) < aldea.radio + 4);
   if (!agresor(a, e) && !invasor(e) && !(a.asalto > a.t && e.bando !== 'salvaje')) return false;
