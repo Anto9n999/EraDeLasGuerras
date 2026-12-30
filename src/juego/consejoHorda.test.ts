@@ -23,6 +23,11 @@ describe('v0.99.503: preparación para la próxima horda', () => {
     expect(CH.recomendada('frente', 3, b)!.t).toBe('rodelero');
     const l = CH.preparacion({ ...E0, bloqueo: () => ({ texto: 'x', lejos: true }), torres: 1 }); expect(CH.primero(l)!.id).toBe('torres');
   });
+  it('v0.99.526: con buena tropa pero sin torres no dice «Preparado»: el castillo cae y se acaba la partida', () => {
+    const tropas = [...n('rodelero', 14), ...n('ballestero', 16)], con = (torres: number) => CH.preparacion({ ...E0, tropas, torres });
+    expect(CH.riesgo(con(0))).toBe(2); expect(CH.primero(con(0))!.id).toBe('torres'); expect(CH.riesgo(con(2))).toBe(1); expect(CH.riesgo(con(3))).toBe(0);
+    expect(CH.primero(CH.preparacion({ ...E0, torres: 0 }))!.id).toBe('torres');
+  });
   it('en cada era hay una tropa de cada clase que vale y se puede entrenar en esa era', () => {
     for (let era = 1; era <= 5; era++) for (const k of ['frente', 'tiro'] as const) { const r = CH.recomendada(k, era, () => null); expect(r, `${k} era ${era}`).toBeTruthy(); expect(C.DEFU[r!.t].era ?? 1).toBeLessThanOrEqual(era); expect(C.ENTRENABLES).toContain(r!.t); }
   });

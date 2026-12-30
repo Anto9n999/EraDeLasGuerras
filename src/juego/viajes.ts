@@ -1,6 +1,6 @@
 /** v0.99.499 (viajes largos): VIAJAR CON GUÍA. Los reinos están a 12.000-52.000 casillas: de 1 a 4 horas a pie y media hora o más en el barco o el dragón
  *  más rápido, sin nada que hacer. Un guía lleva al Rey (y a la tropa que tiene al lado) cerca de donde pide la historia, o a un sitio en el que ya ha estado.
- *  Como el tren, pero desde cualquier parte. Para que no se abuse: ni peleando, ni con una horda anunciada o atacando, con un rato entre viajes y pagando la ida;
+ *  Como el tren, pero desde cualquier parte. Para que no se abuse: ni peleando, ni con una horda anunciada o atacando (salvo para volver a casa), con un rato entre viajes y pagando la ida;
  *  y por el norte, las cuevas y el Poniente solo guía a quien ya ha llegado allí por su pie. Sin DOM. */
 export interface Lugar { clave: string; nombre: string; x: number; y: number; /** más cerca que esto se va andando (si no, LEJOS) */ min?: number }
 export type Zona = 'reinos' | 'norte' | 'cuevas' | 'poniente';
@@ -28,19 +28,22 @@ export function motivoNo(v: Viajes, l: Lugar, precio: number, c: CtxViaje): stri
   if (c.muerto) return 'El Rey se está recuperando.';
   if (c.dentro) return 'Sal primero de aquí.';
   if (c.pelea) return c.pelea;
-  if (c.atacan) return 'No se puede viajar con tu ciudad bajo ataque.';
-  if (c.anunciada) return 'Viene una horda: ningún guía sale ahora.';
+  const casa = l.clave === 'casa'; // v0.99.526: si cae el castillo se acaba la partida (v0.99.522): a casa se vuelve también a defenderla, aunque la horda ya esté encima
+  if (c.atacan && !casa) return 'No se puede viajar con tu ciudad bajo ataque.';
+  if (c.anunciada && !casa) return 'Viene una horda: ningún guía sale ahora.';
   if (c.navegando) return 'Desembarca primero.';
   if (Math.hypot(l.x - c.x, l.y - c.y) < lejos(l)) return 'Está cerca: ve por tu pie.';
   if (!v.zonas[zona(l.x, l.y, c.ySup)]) return SIN_GUIA;
-  if (v.espera > 0 && l.clave !== 'casa') /* v0.99.501 (H072): a casa se vuelve siempre */ return `Acabas de viajar: espera ${v.espera > 90 ? `${Math.ceil(v.espera / 60)} min` : `${Math.ceil(v.espera)} s`}.`;
+  if (v.espera > 0 && !casa) /* v0.99.501 (H072): a casa se vuelve siempre */ return `Acabas de viajar: espera ${v.espera > 90 ? `${Math.ceil(v.espera / 60)} min` : `${Math.ceil(v.espera)} s`}.`;
   if (c.oro < precio) return `El guía pide ${precio} de oro.`;
   return null;
 }
 // ---------------- v0.99.504 (H087): quién no deja salir, y dónde deja el guía ----------------
-export interface Cercano { nombre: string; x: number; y: number; /** va a por el Rey o a por la tropa que tiene al lado */ tras: boolean; /** un animal salvaje: tranquilo, no cuenta */ salvaje: boolean; vuela: boolean }
+export interface Cercano { nombre: string; x: number; y: number; /** va a por el Rey o a por la tropa que tiene al lado */ tras: boolean; /** un animal salvaje, o el guardia de un campamento que no ha visto al Rey: tranquilo, no cuenta */ salvaje: boolean; vuela: boolean }
 /** a menos de esto, un enemigo despierto que pueda llegar al Rey no deja salir */
 export const AMENAZA = 25;
+/** v0.99.526: la guardia de un campamento (y la fauna del Confín) no sale de su sitio: ve a 7-11 casillas; más lejos que esto, no cuenta */
+export const GUARDIA = 12;
 /** Los que de verdad no dejan viajar, el más cercano primero. `llega`: hay camino desde ahí hasta el Rey (lo caro se mira lo último). */
 export function amenazas<T extends Cercano>(l: readonly T[], r: { x: number; y: number }, llega: (q: T) => boolean): T[] {
   const d = (q: T) => Math.hypot(q.x - r.x, q.y - r.y);

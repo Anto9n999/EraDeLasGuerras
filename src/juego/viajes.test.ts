@@ -20,6 +20,13 @@ describe('v0.99.499: viajar con guía', () => {
     expect(VJ.normalizar({ sitios: [null, { clave: 1 }] as never, espera: 1e9 })).toEqual({ ...VJ.nuevo(), espera: VJ.DESCANSO });
   });
 });
+describe('v0.99.526: a casa se vuelve a defenderla', () => {
+  it('con la horda anunciada o encima se vuelve a casa y a ningún otro sitio; peleando, a ninguno', () => {
+    const v = VJ.nuevo(), casa = { ...L, clave: 'casa' };
+    for (const k of ['atacan', 'anunciada'] as const) { expect(VJ.motivoNo(v, casa, 0, { ...c, [k]: true }), k).toBeNull(); expect(VJ.motivoNo(v, L, 0, { ...c, [k]: true }), k).not.toBeNull(); }
+    expect(VJ.motivoNo(v, casa, 0, { ...c, atacan: true, pelea: 'Un raptor' })).toBe('Un raptor');
+  });
+});
 describe('v0.99.504 (H087): quién no deja viajar y dónde deja el guía', () => {
   const r = { x: 0, y: 0 }, u = (o: Partial<VJ.Cercano>): VJ.Cercano => ({ nombre: 'Raptor', x: 20, y: 0, tras: false, salvaje: false, vuela: false, ...o });
   it('cuentan los que persiguen y los que pueden llegar; ni el animal tranquilo ni el que está al otro lado del agua', () => {

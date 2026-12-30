@@ -270,7 +270,7 @@ export const AVISO_ASALTO = 150; // v0.99.495 (H018): 2 min y medio de aviso, es
 const SOLA = 'Tu ciudad se defiende con sus torres, sus murallas y la tropa que dejaste: tú decides si vuelves.';
 /** capítulos que se juegan lejos: conviene dejar guarnición en casa */
 export const lejos = (o: Obj) => ['batalla', 'estancia', 'guarnicion', 'visita', 'capitalReino', 'victorias', 'plazas', 'sometido', 'capitales'].includes(o.t);
-export const DEJA_GUARNICION = `Se juega lejos: las hordas esperan ${TRG.TOPE / 60} min como mucho. Deja tropa y torres en casa. Un guía te acerca: «Viajar con guía», en Historias.`;
+export const DEJA_GUARNICION = `Se juega lejos: las hordas esperan ${TRG.TOPE / 60} min como mucho. Deja tropa y torres en casa: si cae tu castillo, se acaba la partida. Un guía te acerca: «Viajar con guía», en Historias.`;
 /** el capítulo activo se juega lejos, o es el asalto en casa que sigue a uno lejano */
 export function capituloLejos(s: Historias, flechaLejos = false): boolean {
   const p = s.activa ? s.prog[s.activa] : undefined, caps = s.activa ? HISTORIAS[s.activa].caps : [], cap = p && !p.fin ? caps[p.cap] : undefined;
@@ -326,7 +326,7 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
       return p.op !== undefined ? { texto: `${o.icono} ${o.nombre}: en marcha, ${reloj(p.op)} (éxito ${pr} %)`, frac: f(o.seg - p.op, o.seg) }
         : { texto: `${o.icono} ${o.nombre}: cuesta ${textoRec(o.coste)} · éxito ${pr} %${mejora.length ? ` (sube con: ${mejora.join(', ')})` : ''}${aunNo(o, c)}`, frac: 0 }; }
     case 'asalto': { const lanz = p.lanzado === marcaAsalto(p);
-      return lanz ? { texto: `🔥 ${o.nombre}: ¡defiende tu ciudad! Que no lleguen a saquearla${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}`, frac: f(p.ola, o.oleadas) }
+      return lanz ? { texto: `🔥 ${o.nombre}: ¡defiende tu ciudad! Que no lleguen al castillo${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}`, frac: f(p.ola, o.oleadas) }
         : p.espera ? { texto: `🔥 ${o.nombre}: hay tregua. Atacarán tu ciudad ${reloj(AVISO_ASALTO - p.t)} después de que vuelvas cerca de casa o de que se acabe`, frac: f(p.ola, o.oleadas) }
         : { texto: `🔥 ${o.nombre}: llegan a tu ciudad en ${reloj(Math.max(0, AVISO_ASALTO - p.t))}${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}: prepara murallas, torres y tropas`, frac: f(p.ola, o.oleadas) }; }
   }
@@ -455,7 +455,7 @@ export function asaltoAcabado(s: Historias, saqueado: boolean, c: Ctx): Paso {
   const p = s.prog[id]!, o = cap.obj;
   if (p.lanzado !== marcaAsalto(p)) return r;
   p.t = 0; p.lanzado = undefined;
-  if (saqueado) { p.intento++; /* v0.99.501 (H074): los asaltos ya rechazados del capítulo no se repiten */ if (p.intento % 1000 > 1) p.t = -RESPIRO; r.avisos.push({ texto: `🔥 ${o.nombre}: han saqueado tu ciudad. Repites ${o.oleadas > 1 ? `el asalto ${p.ola + 1} de ${o.oleadas}` : 'este capítulo'}: volverán en ${reloj(AVISO_ASALTO - p.t)}. Refuerza las defensas.`, tipo: 'mal' }); r.perdida = { id, titulo: 'Han saqueado tu ciudad', texto: `${o.nombre}: han entrado en tu ciudad y se han llevado lo que han podido. No pierdes la historia: solo se repite ${o.oleadas > 1 ? `este asalto (${p.ola + 1} de ${o.oleadas})` : 'este capítulo'}.`, sigue: `${p.ola ? 'Sigues en' : 'Repites'} el capítulo ${p.cap + 1}, «${cap.titulo}». Volverán en ${reloj(AVISO_ASALTO - p.t)}: refuerza murallas, torres y tropa.` }; return r; }
+  if (saqueado) { p.intento++; /* v0.99.501 (H074): los asaltos ya rechazados del capítulo no se repiten */ if (p.intento % 1000 > 1) p.t = -RESPIRO; r.avisos.push({ texto: `🔥 ${o.nombre}: han llegado demasiados a tu castillo. Repites ${o.oleadas > 1 ? `el asalto ${p.ola + 1} de ${o.oleadas}` : 'este capítulo'}: volverán en ${reloj(AVISO_ASALTO - p.t)}. Refuerza las defensas.`, tipo: 'mal' }); r.perdida = { id, titulo: 'Han golpeado tu castillo', texto: `${o.nombre}: han entrado en tu ciudad y han golpeado tu castillo. No pierdes la historia: solo se repite ${o.oleadas > 1 ? `este asalto (${p.ola + 1} de ${o.oleadas})` : 'este capítulo'}.`, sigue: `${p.ola ? 'Sigues en' : 'Repites'} el capítulo ${p.cap + 1}, «${cap.titulo}». Volverán en ${reloj(AVISO_ASALTO - p.t)}: refuerza murallas, torres y tropa.` }; return r; }
   p.ola++;
   if (p.ola >= o.oleadas) { r.avisos.push({ texto: `🛡 ${o.nombre}: ¡asalto rechazado!`, tipo: 'bien' }); avanzar(s, id, c, r); }
   else r.avisos.push({ texto: `🛡 ${o.nombre}: asalto ${p.ola}/${o.oleadas} rechazado. Preparan otro: llegará en ${reloj(AVISO_ASALTO)}.`, tipo: 'bien' });
