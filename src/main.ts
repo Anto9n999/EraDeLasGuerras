@@ -87,7 +87,7 @@ import * as ADV from './juego/adarve';
 import * as ACS from './juego/asaltoCasa';
 import * as DOM from './juego/doma';
 import * as MT from './juego/mantenimiento';
-import { tamCastillo, rectDeCastillo, reservaCastillo, enReserva, girado, frenteCastillo, pasoCastillo, deFrente, casillaCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
+import { tamCastillo, rectDeCastillo, reservaCastillo, enReserva, girado, frenteCastillo, enCastillo, pasoCastillo, deFrente, casillaCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); await hidroEnHilos(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
@@ -10168,7 +10168,7 @@ function actualizar(dt: number) {
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (tieneEscuelaNaval() ? 1 + 0.05 * ME.valorEra('escuela_naval', E.eraDe(estado.eco)) : 1) * (r.y < 0 && rompeHielo() ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
     const vel0 = (VEL_REY * (1 + FIE.bonoDe(estado.comp, 'vel')) * (1 + bonoColec('flora')) * (1 + bonoClase('vel')) * (correrRey ? 1.5 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (1 + SAB.bonoRey(estado.eco.saber).vel) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', RLJ.ahora()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel * (1 + Z5.bonosZ5(estado.z5).velocidad); // v0.99.235: la altura; v0.99.313: amuletos Z5
     const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1) * (estado.modo === 'rey' && (estado.mil.rey.tajo ?? 0) > 0 && !nav ? 0.3 : 1); // v0.99.211: esquiva y guardia
-    const vn = nav ? (gaviotaMar() ? SG.GAVIOTA.vel : VZ.velFlota(flotaTipos(), r.y < 0)) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) * factorEter(r.x, r.y, dx, dy) : 1), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
+    const vn = nav ? (gaviotaMar() ? SG.GAVIOTA.vel : VZ.velFlota(flotaTipos(), r.y < 0)) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) * factorEter(r.x, r.y, dx, dy) : 1), trozos = RPG.trozosPaso(Math.hypot(dx, dy) * vel * vn * dt); // v0.99.152: la nieve del norte. v0.99.528 (H100): los pasos largos (la esquiva), a trocitos, para no saltarse un muro
     r.capa = ADV.capaEn(estado.eco, r.capa ?? 0, r.x, r.y); // U037: ¿va por lo alto de la muralla?
     const pisa = (x: number, y: number) => { const pm = nav ? null : ADV.paso(estado.eco, r.capa ?? 0, r.x, r.y, x, y, M.nivelEn); return pm ?? pisaSuelo(x, y); };
     const pisaSuelo = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, rompeHielo(), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || (monturaVuela() && M.tipoEn(x, y) === T.ACANTILADO) || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
@@ -10179,8 +10179,10 @@ function actualizar(dt: number) {
     const toca = (x: number, y: number) => CUERPO_REY.some(([a, b]) => solidoRey(x + a, y + b));
     const atascado = nav || toca(r.x, r.y), choca = (x: number, y: number) => !(r.capa || ADV.paso(estado.eco, 0, r.x, r.y, x, y, M.nivelEn)) && ((!atascado && toca(x, y)) || chocaRoca(x, y));
     const capaTras = (x: number, y: number) => ADV.capaEn(estado.eco, r.capa || (ADV.paso(estado.eco, 0, r.x, r.y, x, y, M.nivelEn) ? 2 : 0), x, y);
+    for (let i = 0; i < trozos; i++) { const nx = r.x + (dx * vel * vn * dt) / trozos, ny = r.y + (dy * vel * vn * dt) / trozos;
     if (hieloMalRey(nx, r.y)) { /* v0.99.152: la montura pesada no pisa el hielo */ } else if (pisa(nx, r.y) && !choca(nx, r.y)) { r.capa = capaTras(nx, r.y); r.x = nx; } else if (!r.capa && !pisa(nx, r.y)) cambiarAguaTierra(nx, r.y);
     if (hieloMalRey(r.x, ny)) { /* idem */ } else if (pisa(r.x, ny) && !choca(r.x, ny)) { r.capa = capaTras(r.x, ny); r.y = ny; } else if (!r.capa && !pisa(r.x, ny)) cambiarAguaTierra(r.x, ny);
+    }
     ADV.centrar(estado.eco, r.capa ?? 0, r);
     { const g = r.capa ? null : MZV.ladear(r.x, r.y, dx, dy); if (g) { const x = r.x + g[0] * vel * dt * 0.5, y = r.y + g[1] * vel * dt * 0.5; if (pisa(x, y) && !choca(x, y)) { r.x = x; r.y = y; } } } // en el castillo se pasa por las puertas sin tener que atinar
     if (!estado.logros.navegado && (!avisoPuertoT || performance.now() - avisoPuertoT > 60000) && enRioConPuerto()) { avisoPuertoT = performance.now(); avisar('Estás en el río: pulsa E para zarpar con tu barco.'); } // U004
@@ -16907,7 +16909,7 @@ function entrarMiCastillo() {
   { const z = montarCastillo(c).zonas, van = S3.sinSitio(estado.deco.piezas, z); if (van.length) { estado.deco.piezas = estado.deco.piezas.filter((p) => !van.includes(p)); avisar(`${van.length} ${van.length > 1 ? 'adornos vuelven' : 'adorno vuelve'} a tu baúl: el salón tiene salas nuevas. Colócalos con «Decorar».`, ''); } }
   { const van = interiorMio(c, estado.deco).sobran; if (van.length) { const q = estado.deco.casa; for (const k of van) if (!k.startsWith('p:')) { delete q.mov[k]; if (!q.fuera.includes(k)) q.fuera.push(k); } q.piezas = q.piezas.filter((_, i) => !van.includes('p:' + i)); avisar(`Con las salas nuevas, ${van.length === 1 ? 'una cosa ya no cabe' : `${van.length} cosas ya no caben`} donde estaba${van.length === 1 ? '' : 'n'}: vuelve${van.length === 1 ? '' : 'n'} a tu baúl. Colócala${van.length === 1 ? '' : 's'} con «Decorar».`, ''); } } // v0.99.513
   firmaCuna = firmaCunas(); const l = montarCastillo(c);
-  entrarLugar(l, (r) => { DC3.cerrar(); if (!r.muerto) avisar('Sales del castillo.', ''); }, undefined, null, (id) => {
+  entrarLugar(l, (r) => { DC3.cerrar(); { const y = estado.rey; if (!y.capa && enCastillo(c, y.x, y.y, 0)) { const f = frenteCastillo(c, 3.6); y.x = f.x; y.y = f.y; irAlRey(); } } /* v0.99.528 (H100): se sale por la puerta, no al hueco de dentro del muro */ if (!r.muerto) avisar('Sales del castillo.', ''); }, undefined, null, (id) => {
     const m = estado.mil;
     if (id === 'visita') return entrarVisita();
     if (id.startsWith('bebe:')) return acunar(+id.slice(5));

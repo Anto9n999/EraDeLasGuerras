@@ -75,6 +75,10 @@ export function rectDeCastillo(cx: number, cy: number, tam: number, rot = 0): Re
   if (rot === 3) return { x: X + 2 - h, y: Y + l - w + 1, w: h, h: w, rot };
   return { x: X - l, y: Math.round(cy + 1.5) - h, w, h };
 }
+/** v0.99.528 (H100): ¿cae dentro del castillo o de su muro? (1 casilla de muro por delante de la puerta) */
+export function enCastillo(c: { x: number; y: number; tam?: number; nivel?: number; rot?: number }, x: number, y: number, margen = 1) {
+  const r = rectDeCastillo(c.x, c.y, c.tam ?? c.nivel ?? 1, c.rot); return x > r.x - margen && x < r.x + r.w + margen && y > r.y - margen && y < r.y + r.h + margen;
+}
 /** `rot`: hacia dónde mira la puerta (0 sur, 1 oeste, 2 norte, 3 este; sin poner = sur, como siempre) */
 export interface RectCastillo { x: number; y: number; w: number; h: number; rot?: number }
 /** v0.99.513 (U031): casillas que se guardan para el castillo: lo que ocupará su núcleo cuando acabe de crecer y MARGEN_CASTILLO alrededor para las estancias (2 delante de la puerta) */

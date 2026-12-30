@@ -64,4 +64,20 @@ describe('cuándo pelea un soldado que sigue al Rey', () => {
     let golpes = 0; const estructuras = { cerrada: () => false, cerca: (x: number, y: number, r: number) => (Math.hypot(x - O - 6, y - O) < r ? { x: O + 6, y: O } : null), golpear: () => { golpes++; }, torres: [] };
     const q = campo(['lancero', 'espadachin'], { estructuras }); q.anda(4); expect(golpes).toBe(0); q.c.rey.tajo = 0.2; q.anda(4); expect(golpes).toBeGreaterThan(0);
   });
+  // v0.99.528 (H101): un pterodáctilo mataba a 12 de 40 sin que nadie contestara, porque el Rey estaba a más de 10 casillas
+  it('con el Rey lejos, al que les pega le contestan todos los que están cerca, y no lo persiguen', () => {
+    const q = campo(['lancero', 'rodelero', 'arquero', 'lancero']), m = mios(q.c); m.forEach((u, i) => { u.x = O + 26 + i; u.y = O; }); q.rey.x = O;
+    const b = q.malo('pterodactilo', 28, 2); let menos = b.vida, lejos = 0; q.anda(12, 0, 0, () => { menos = Math.min(menos, b.vida); for (const u of m) lejos = Math.max(lejos, u.x - O); });
+    expect(menos).toBeLessThan(C.vidaMax(b) * 0.5); expect(mios(q.c).length).toBe(4); expect(lejos).toBeLessThan(40);
+  });
+  it('con el Rey lejos, a la bestia que no ha pegado a nadie no se la busca', () => {
+    const q = campo(['lancero', 'lancero', 'arquero']); mios(q.c).forEach((u, i) => { u.x = O + 26 + i; u.y = O; }); const b = q.malo('iguana', 27, 7.5, { calma: 99 }); q.anda(6); expect(b.vida).toBe(C.vidaMax(b));
+  });
+  it('la respuesta tiene sitio y plazo: ni lejos del golpe ni pasados unos segundos', () => {
+    const a = PA.nuevos(), e = { id: 1, x: 30, y: 0, vida: 10, bando: 'salvaje', nido: 'n' }, rey = { x: 0, y: 0, vx: 0, vy: 0, vivo: true }, va = (u: { x: number; y: number }, r = rey) => PA.permiso(a, e, 'sigue', r, null, u);
+    expect(va({ x: 31, y: 0 })).toBe(false); PA.haPegado(a, e, { x: 31, y: 0 });
+    expect(va({ x: 31, y: 0 })).toBe(true); expect(va({ x: 35, y: 0 })).toBe(true); expect(va({ x: 42, y: 0 })).toBe(false);
+    e.x = 45; expect(va({ x: 38, y: 0 })).toBe(false); e.x = 30; PA.mirar(a, [e], PA.SOCORRO_S + 0.1); expect(va({ x: 31, y: 0 })).toBe(false);
+    PA.haPegado(a, e, { x: 31, y: 0 }); expect(va({ x: 31, y: 0 }, { x: 22, y: 0, vx: -4, vy: 0, vivo: true })).toBe(false); // van andando con el Rey, que se va: siguen con él
+  });
 });

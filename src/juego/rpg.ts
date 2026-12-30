@@ -30,6 +30,8 @@ export function recuperar(r: Resistencia, dt: number, bloqueando = false) {
   r.v = Math.min(RES.max, r.v + RES.regen * (bloqueando ? 0.35 : 1) * dt);
 }
 
+/** v0.99.528 (H100): en cuántos trozos se da un paso para no atravesar un muro (el más fino mide media casilla). */
+export const trozosPaso = (largo: number) => Math.max(1, Math.min(40, Math.ceil(largo / 0.15)));
 export const DASH = { dur: 0.2, dist: 3.2, invul: 0.26, cd: 0.45 };
 /** Daño que recibe el Rey si está bloqueando: de frente para 80 % (y gasta resistencia); sin resistencia, se rompe la guardia. */
 export function danoBloqueado(dano: number, bloqueando: boolean, deFrente: boolean, r: Resistencia, parada = 0.8, coste = RES.bloqueo): { dano: number; roto: boolean } {

@@ -3,7 +3,7 @@ import * as ADV from './adarve';
 import { muroEn } from './muros';
 import * as RSP from './respiro';
 import * as TRG from './tregua';
-import { frenteCastillo } from './escalas';
+import { frenteCastillo, enCastillo } from './escalas';
 import { fuera } from '../mundo/despejado';
 import * as INS from './instruccion';
 import { FICHAS_ZONA } from './bestiasZona';
@@ -1194,11 +1194,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // v0.99.8: transportes voladores: van derechos al castillo por encima de todo y, al llegar, sueltan a los suyos
     if (u.pasaje) {
       if (!ciudad) { u.vida = 0; u.fuera = true; continue; }
-      const { x: tx0, y: ty0 } = puertaC!;
+      const { x: tx0, y: ty0 } = frenteCastillo(ciudad, 4.5), dentroC = (x: number, y: number) => enCastillo(ciudad, x, y); // H100: delante de la puerta, no en el patio cerrado
       mover(u, tx0, ty0, d.vel * RITMO * (u.frio ? 0.55 : 1), dt, vuelo);
       u.flip = aIzquierda(tx0 - u.x, ty0 - u.y); u.paso += dt * 2;
       if (dist(u, { x: tx0, y: ty0 }) < AS.ATERRIZA) {
-        const pts = AS.bajada(u.x, u.y, u.pasaje.length, pisaEnemigo);
+        const pts = AS.bajada(...(dentroC(u.x, u.y) ? [tx0, ty0] as const : [u.x, u.y] as const), u.pasaje.length, (x, y) => pisaEnemigo(x, y) && !dentroC(x, y));
         u.pasaje.forEach((vi, i) => { const v = HO.VARIANTES[vi]; crear(c, v.papel.base, 'horda', pts[i][0], pts[i][1], { horda: true, var: vi, imperio: u.imperio, mult: (u.mult ?? 1) * v.papel.vida }); });
         sucesos.push({ tipo: 'aviso', texto: `🎈 ¡Un${/^Aeronave/.test(d.nombre) ? 'a' : ''} ${d.nombre.toLowerCase()} ha aterrizado dentro de tu ciudad y suelta ${u.pasaje.length} enemigos! Derríbalos antes con torres y tiradores.`, desde: { x: u.x, y: u.y } });
         u.pasaje = []; u.vida = 0; u.fuera = true;
@@ -1228,7 +1228,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const reglas = u.bando === 'rey' && !sinReglas, puesto = reglas ? puestoDe(u) : 'apostado', harto = reglas ? mente.harto.get(u) : undefined;
     // U037: a quien está en lo alto de la muralla solo le llega quien dispara, vuela o trepa; y desde arriba, sin arco, no se pega a los de abajo
     const llegaArriba = u.bando === 'rey' || !!d.distancia || d.vuela || u.tipo === 'escalador' || u.tipo === 'trepatejados' || u.tipo === 'torre_asedio';
-    const vale = (e: Unidad) => !(e.capa && !llegaArriba) && (!reglas || (PA.permiso(agr, e, puesto, velRey, ciudad) && !(harto && harto.deja === e.id && harto.hasta > agr.t && dist(u, e) > d.alcance + 0.3)));
+    const vale = (e: Unidad) => !(e.capa && !llegaArriba) && (!reglas || (PA.permiso(agr, e, puesto, velRey, ciudad, u) && !(harto && harto.deja === e.id && harto.hasta > agr.t && dist(u, e) > d.alcance + 0.3)));
     const sigue = !!previo && !foco && hostiles(u.bando, previo) && dist(u, previo) < aggroU && vale(previo);
     if (sigue) { obj = previo; dObj = dist(u, previo!); pObj = vis!.p; }
     if (!sigue && aggroU > 0) for (let q = desdeX(u.x - aggroU - 1), fin = u.x + aggroU + 1; q < porX.length && xs[q] <= fin; q++) {
@@ -1265,7 +1265,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const correa = u.bando === 'rey' && u.orden && !u.esc ? 5 : u.bando === 'rey' ? (enCasa(u) ? ciudad!.radio + (alarma ? 14 : 2) : 14) : u.zona?.startsWith('asalto') || u.zona === 'maz:dentro' ? 30 : u.nido || u.zona ? 11 : 16;
     // …pero al atacante que está pegando a los tuyos desde fuera se le contesta: antes daban la vuelta en el borde y él seguía ahí para siempre
     const contesta = u.bando === 'rey' && (!u.orden || u.esc) && obj && obj !== 'rey' && obj.horda && obj.apunta !== undefined ? 8 : 0;
-    if (ancla && obj && !foco && dist(u, ancla) > correa + contesta) obj = null;
+    // H101: y a la bestia que pega a un soldado, también con el Rey lejos: su correa es entonces el sitio del golpe
+    const auxilio = reglas && !foco && obj && obj !== 'rey' && agr.pegan.size ? PA.socorro(agr, obj, u) : null;
+    if (ancla && obj && !foco && !auxilio && dist(u, ancla) > correa + contesta) obj = null;
     // un atacante no se queda disparando desde el mismo sitio sin fin: pasado un rato, avanza unos segundos hacia el castillo
     if (u.horda && ciudad) {
       if ((u.empuja ?? 0) > 0) { u.empuja! -= dt; obj = null; }
@@ -1281,7 +1283,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (u.retira) { retirada = true; if (!cerca && dist(u, rey) < 4) u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * IA.CURA_RETIRADO * dt); }
     }
     // C025: ya no hay más atrás: si el enemigo llega hasta el Rey y lo tiene encima, el herido se defiende
-    if (retirada && obj && obj !== 'rey' && dist(u, rey) < 4 && dObj < Math.max(d.alcance, IA.ACORRALADO)) retirada = false;
+    if (retirada && obj && obj !== 'rey' && (dist(u, rey) < 4 || auxilio) && dObj < Math.max(d.alcance, IA.ACORRALADO)) retirada = false;
     if (retirada) obj = null;
     // v0.99.247: la bestia malherida huye unos segundos (la legendaria no); la horda desbandada se va
     if (u.bando === 'salvaje' && !u.huida && IA.huyeBestia(u.vida / vidaMax(u), (u.rareza ?? 0) >= B.LEGENDARIA || !!u.nombre) && obj) u.huida = IA.HUIDA_BESTIA;
@@ -1290,7 +1292,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.horda && ciudad && seCansa(u, dt)) { u.vida = 0; u.fuera = true; continue; } // un rezagado atascado no deja la ciudad en alarma para siempre
     if (u.huye && ciudad) { obj = null; escapa = { x: u.x + (u.x - ciudad.x), y: u.y + (u.y - ciudad.y) }; if (dist(u, ciudad) > ciudad.radio + 28) { u.vida = 0; u.fuera = true; continue; } }
     if (reglas && !foco && !d.distancia) { // ni persigue sin fin: lejos del Rey, a los pocos segundos lo deja
-      if (!obj || obj === 'rey' || dObj <= d.alcance + 0.3 || puesto === 'apostado') { if (harto) harto.t = 0; }
+      if (!obj || obj === 'rey' || dObj <= d.alcance + 0.3 || auxilio || puesto === 'apostado') { if (harto) harto.t = 0; }
       else { const h = harto ?? { id: 0, t: 0, deja: 0, hasta: 0 }; if (!harto) mente.harto.set(u, h); if (h.id !== obj.id) { h.id = obj.id; h.t = 0; } if ((h.t += dt) > MS.SE_HARTA && dist(u, ancla ?? rey) > MS.LEJOS_REY) { h.deja = obj.id; h.hasta = agr.t + MS.OLVIDA; h.t = 0; obj = null; } }
     }
     if (u.bando !== 'rey') u.tras = (!!obj && (obj === 'rey' || dist(obj, rey) < 14)) || undefined;
@@ -1370,7 +1372,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y }, arma: u.arma || undefined, quien: u.tipo });
           if (obj === 'rey') { const v0 = c.rey.vida; herirRey(c, dmg, sucesos, u.arma ? AE.danoArma(u.arma) : AG.tipoDanoDe(u.tipo, !!d.distancia), u); if (golpeAlRey && c.rey.vida < v0 && c.rey.muerto <= 0) golpeAlRey(u, v0 - c.rey.vida); if (espinasRey && !d.distancia) herir(u, dmg * espinasRey, sucesos); } // v0.99.65: resistencias y púas
           else {
-            herir(obj, dmg, sucesos, !!d.distancia, u.tipo);
+            herir(obj, dmg, sucesos, !!d.distancia, u.tipo); if (obj.bando === 'rey' && u.bando !== 'rey') PA.haPegado(agr, u, obj); // H101
             { const ar = CD.especialDe(u.tipo)?.area; if (ar) for (const v of c.unidades) if (v !== obj && v.vida > 0 && hostiles(u.bando, v) && dist(v, obj) < CD.AREA_RADIO) herir(v, dmg * ar, sucesos, !!d.distancia, u.tipo); } // v0.99.69: salpica
             if (obj.bando === 'rey' && u.var !== undefined) { const fr = HO.helada(HO.variante(u.var)); if (fr) obj.frio = fr; }
             if (obj.vida <= 0 && u.bando === 'rey' && obj.bando !== 'rey') {

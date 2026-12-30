@@ -17,15 +17,26 @@ export const REY_LEJOS = 10, REY_LEJOS_HORDA = 14;
 export const REY_SE_VA = 6.5;
 /** Muy superior: la fuerza del enemigo es más de tantas veces la de los que están juntos. */
 export const SUPERIOR = 2;
+/** v0.99.528 (H101): al que pega a un soldado le contestan él y los que estén a menos de esto del golpe, esté donde esté el Rey, y sin perseguirlo más allá. */
+export const SOCORRO_R = 8;
+/** Lo que dura esa respuesta después del último golpe. */
+export const SOCORRO_S = 5;
 
-export interface Agravios { /** enemigo → hasta cuándo se le tiene por agresor */ malos: Map<number, number>; /** grupo atacado por el Rey (o que ha atacado) → hasta cuándo */ grupos: Map<string, { t: number; x: number; y: number }>; vida: Map<number, number>; /** el Rey está asaltando una ciudad */ asalto: number; t: number }
-export const nuevos = (): Agravios => ({ malos: new Map(), grupos: new Map(), vida: new Map(), asalto: 0, t: 0 });
+export interface Agravios { /** enemigo → hasta cuándo se le tiene por agresor */ malos: Map<number, number>; /** grupo atacado por el Rey (o que ha atacado) → hasta cuándo */ grupos: Map<string, { t: number; x: number; y: number }>; vida: Map<number, number>; /** el Rey está asaltando una ciudad */ asalto: number; t: number; /** v0.99.528 (H101): quien ha pegado a un soldado → hasta cuándo y dónde estaba el herido */ pegan: Map<number, { t: number; x: number; y: number }> }
+export const nuevos = (): Agravios => ({ malos: new Map(), grupos: new Map(), vida: new Map(), asalto: 0, t: 0, pegan: new Map() });
 export const grupoDe = (e: Bicho): string | null => e.campamento ?? e.nido ?? (e.zona ? 'z:' + e.zona : null) ?? null;
 /** Viene a hacer daño por oficio: la horda, los asaltantes y los enemigos sueltos (los que no son de un campamento, un nido ni una zona suya). */
 export const invasor = (e: Bicho) => !!e.horda || (e.zona ? e.zona.startsWith('asalto') : e.bando === 'horda' && !e.campamento && !e.nido);
 
 /** Este enemigo ha ido a por el Rey o a por uno de los nuestros. */
 export function seMete(a: Agravios, e: Bicho) { a.malos.set(e.id, a.t + MEMORIA); }
+/** `e` acaba de pegar a un soldado que está en `v`. */
+export function haPegado(a: Agravios, e: Bicho, v: { x: number; y: number }) { seMete(a, e); a.pegan.set(e.id, { t: a.t + SOCORRO_S, x: v.x, y: v.y }); }
+/** ¿Dónde hay que contestarle? null si no ha pegado a nadie hace poco o si el soldado `u` o él están lejos del golpe (no se le persigue). */
+export function socorro(a: Agravios, e: Bicho, u: { x: number; y: number }): { x: number; y: number } | null {
+  const q = a.pegan.get(e.id); if (!q || q.t < a.t) return null;
+  return Math.hypot(u.x - q.x, u.y - q.y) < SOCORRO_R && Math.hypot(e.x - q.x, e.y - q.y) < SOCORRO_R ? q : null;
+}
 /** Una vez por fotograma: a quien ha perdido vida desde la última vez lo ha atacado alguien (el Rey, una torre, un compañero): él y su grupo son de la pelea. */
 export function mirar(a: Agravios, enemigos: Iterable<Bicho>, dt: number) {
   a.t += dt;
@@ -36,6 +47,7 @@ export function mirar(a: Agravios, enemigos: Iterable<Bicho>, dt: number) {
     if (v !== e.vida) a.vida.set(e.id, e.vida);
   }
   if (a.vida.size > vivos.size) for (const id of a.vida.keys()) if (!vivos.has(id)) { a.vida.delete(id); a.malos.delete(id); }
+  for (const [id, q] of a.pegan) if (q.t < a.t) a.pegan.delete(id);
   for (const [g, q] of a.grupos) if (q.t < a.t) a.grupos.delete(g);
 }
 /** ¿Ha dado motivos (él o su grupo)? */
@@ -48,7 +60,8 @@ export function agresor(a: Agravios, e: Bicho): boolean {
 export type Puesto = 'sigue' | 'defiende' | 'apostado';
 export interface Rey { x: number; y: number; /** velocidad */ vx: number; vy: number; vivo: boolean }
 /** ¿Puede ir a por este enemigo? */
-export function permiso(a: Agravios, e: Bicho, puesto: Puesto, rey: Rey, aldea: { x: number; y: number; radio: number } | null): boolean {
+export function permiso(a: Agravios, e: Bicho, puesto: Puesto, rey: Rey, aldea: { x: number; y: number; radio: number } | null, u?: { x: number; y: number }): boolean {
+  if (u && a.pegan.size && socorro(a, e, u) && (Math.hypot(rey.vx, rey.vy) < 1.2 || Math.hypot(rey.x - u.x, rey.y - u.y) > REY_LEJOS)) return true; // H101: con el Rey quieto o lejos, al que pega se le contesta (si van andando con él, siguen con él)
   if (puesto === 'apostado') return e.bando !== 'salvaje' || invasor(e) || agresor(a, e); // lo han mandado aquí: a los enemigos, sí; a la bestia tranquila, no
   if (puesto === 'defiende') return invasor(e) || agresor(a, e) || (e.bando !== 'salvaje' && !!aldea && Math.hypot(e.x - aldea.x, e.y - aldea.y) < aldea.radio + 4);
   if (!agresor(a, e) && !invasor(e) && !(a.asalto > a.t && e.bando !== 'salvaje')) return false;
