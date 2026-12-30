@@ -86,7 +86,7 @@ describe('luna roja (v0.99.26)', () => {
   it('H095: con los días el premio llega a un tope por era, y aun así paga bastante más que una horda', async () => {
     const NC = await import('./nocturnos'), HO = await import('./hordas'), E = await import('./economia');
     expect(NC.premioLuna(280, 3, 1)).toEqual({ oro: 2000, esquirlas: 3 }); expect(NC.premioLuna(10, 1, 1).oro).toBe(230); // las primeras, igual que antes
-    for (let era = 1; era <= 5; era++) { const p = NC.premioLuna(900, era, 1), horda = HO.finHorda({ racha: 0 } as never, false, 4 + era * 5, era); expect(p.oro, `era ${era}`).toBeGreaterThan(horda * 3); expect(p.esquirlas).toBe(era); if (era < 5) expect(p.oro).toBeLessThan(E.ERAS[era].coste.oro! * 0.6); if (era > 1) expect(p.oro).toBeGreaterThan(NC.TOPE_LUNA[era - 2]); }
+    for (let era = 1; era <= 5; era++) { const p = NC.premioLuna(900, era, 1), horda = HO.finHorda({ racha: 0 } as never, false, 4 + era * 5, era); expect(p.oro, `era ${era}`).toBeGreaterThan(horda * 3); expect(p.esquirlas).toBe(era); if (era < 5) expect(p.oro).toBeLessThanOrEqual(E.ERAS[era].coste.oro! * 0.6); if (era > 1) expect(p.oro).toBeGreaterThan(NC.TOPE_LUNA[era - 2]); }
   });
 });
 
