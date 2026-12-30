@@ -43,6 +43,16 @@ export function preparacion(e: Entrada): Punto[] {
     { id: 'numero', ok: e.tropas.length >= n, texto: `Soldados: ${Math.min(e.tropas.length, n)} de ${n}`, ir: 'cuartel', consejo: `Entrena ${n - e.tropas.length} soldados más.` },
   ];
 }
+/** v0.99.526: las primeras hordas y toda la Era 1. Si el castillo cae se acaba la partida, así que también se avisa, pero pidiendo poco: soldados y, desde la segunda, una torre.
+ *  Medido sin Rey ni torres: a la primera (3 enemigos) la paran 4 soldados; a la tercera (8), 10; sin nadie, el castillo cae siempre. */
+export const soldadosPronto = (oleada: number) => Math.min(soldadosPara(oleada), 2 + 3 * Math.max(1, oleada));
+export function preparacionPronto(e: Pick<Entrada, 'oleada' | 'tropas' | 'torres'>): Punto[] {
+  const n = soldadosPronto(e.oleada), hay = e.tropas.length, falta = n - hay;
+  return [
+    { id: 'numero', ok: hay >= n, texto: `Soldados: ${Math.min(hay, n)} de ${n}`, ir: 'cuartel', grave: hay * 3 < n ? 2 : hay * 3 < n * 2 ? 1 : undefined, consejo: `Entrena ${falta} ${falta === 1 ? 'soldado' : 'soldados'} más: el Rey solo no puede con una horda, y si cae tu castillo se acaba la partida.` },
+    ...(e.oleada >= 2 ? [{ id: 'torres' as const, ok: e.torres >= 1, texto: `Torres: ${Math.min(e.torres, 1)} de 1`, ir: 'defensa' as const, grave: e.torres >= 1 ? undefined : (1 as const), consejo: 'Levanta una torre: dispara a los que se acercan y avisa antes de por dónde vienen.' }] : []),
+  ];
+}
 /** 0 bien preparado (o casi) · 1 flojo · 2 mal: vas a perder a casi todos */
 export const riesgo = (l: readonly Punto[]): 0 | 1 | 2 => { const m = l.filter((p) => !p.ok).length; const g = Math.max(0, ...l.map((p) => p.grave ?? 0)); return m >= 3 || g === 2 ? 2 : m >= 2 || g ? 1 : 0; };
 export const TEXTO_RIESGO = ['Preparado', 'Te falta preparación', 'Mal preparado: pueden derribar tu castillo'];

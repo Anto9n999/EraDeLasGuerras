@@ -12971,7 +12971,10 @@ const transitable = (x: number, y: number) => (M.VELOCIDAD[M.tipoEn(x, y)] > 0 |
 let hordaVista: { x: number; y: number; hasta: number } | null = null;
 let hordaActiva = false, /** H078: el Rey ya ha caído en este ataque */ reyCaidoAtaque = false;
 /** Empieza cualquier ataque a la ciudad (horda, Rival, asalto de historia o fase del asedio final): nada del anterior cuenta para este. */
-function empezarAtaque(imperio: string | null = null) { ponerAtaque(ATQ.empezar(imperio)); muertosCalle = 0; }
+function empezarAtaque(imperio: string | null = null) {
+  ponerAtaque(ATQ.empezar(imperio)); muertosCalle = 0;
+  const c = estado.ciudad, p = aLaPuerta(estado.rey); if (c && DIFI().fin && Math.hypot(p.x - c.x, p.y - c.y) > VJ.LEJOS) avisar('Atacan tu ciudad y estás lejos. Si cae el castillo, pierdes el reino: el guía te lleva a casa gratis, en Imperios, «Historias».', 'mal'); // v0.99.526
+}
 function ponerAtaque(a: ATQ.Ataque) { hordaActiva = a.activo; hordaImperio = a.imperio; hordaSaqueada = a.saqueado; hordaSaqueadaAviso = a.avisado; quedaSaqueo = a.queda; muertosHorda = a.muertos; caidosHorda = a.caidos ?? 0; entranHorda = a.entran ?? 0; totalHorda = a.total ?? 0; if (a.rey) reyCaidoAtaque = true; rivalId = a.rival; asaltoHis = a.historia; }
 const ataqueActual = (): ATQ.Ataque | undefined => (hordaActiva && !estado.final.asedio ? { activo: true, imperio: hordaImperio, saqueado: hordaSaqueada, avisado: hordaSaqueadaAviso, queda: quedaSaqueo, muertos: muertosHorda, caidos: caidosHorda, entran: entranHorda, total: totalHorda, rey: reyCaidoAtaque, rival: rivalId, historia: asaltoHis } : undefined);
 /** Al cargar: la horda que estaba atacando sigue atacando (C003). */
@@ -16094,8 +16097,9 @@ function bloqueoTropa(t: TipoU): CH.Bloqueo | null {
 let prepT = 0, prepCache: CH.Punto[] | null = null;
 function prepHorda(): CH.Punto[] | null {
   if (performance.now() - prepT < 1500) return prepCache; prepT = performance.now();
-  const era = E.eraDe(estado.eco), ol = estado.mil.horda.oleada + 1; if (!estado.ciudad || !RTM.activa(estado.eco, 'hordas') || !CH.toca(era, ol)) return (prepCache = null);
+  const era = E.eraDe(estado.eco), ol = estado.mil.horda.oleada + 1; if (!estado.ciudad || !RTM.activa(estado.eco, 'hordas')) return (prepCache = null);
   const df = estadoDefensa(), tropas = [...estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && u.tipo !== 'guardia' && u.vida > 0), ...estado.mil.cola].map((u) => u.tipo).filter((t) => !ARD.esBarco(t));
+  if (!CH.toca(era, ol)) return (prepCache = CH.preparacionPronto({ oleada: ol, tropas, torres: df.torres })); // v0.99.526
   return (prepCache = CH.preparacion({ era, oleada: ol, tropas, torres: df.torres, cerrada: df.cerrada, bloqueo: bloqueoTropa }));
 }
 const botonPrep = (p: CH.Punto) => p.saber ? `<button class="mini primario" data-saber-ir="${p.saber}" data-test="prep-ir">Ver en el Árbol del Saber</button>` : `<button class="mini primario" data-prep="${p.ir}" data-test="prep-ir">${p.ir === 'cuartel' ? 'Ir al cuartel' : 'Construir defensas'}</button>`;
@@ -16459,7 +16463,7 @@ function destinosViaje(): (VJ.Lugar & { r: number; ed?: 1 })[] {
   for (const id of HIS.IDS) { const im = HIS.HISTORIAS[id].imperio; if (k.ofrecidas.includes(id) || !conocidoImpH(im) || l.some((q) => q.clave === 'h:' + im)) continue; const q = lugarHistoria(im, 'capital'); if (!enCasa(q)) l.push({ clave: 'h:' + im, nombre: nombreImpH(im), x: q.x, y: q.y, r: 30 }); }
   for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0) l.push({ clave: 'c:' + b.id, nombre: 'Tu colonia', x: b.x + 1, y: b.y + 1, r: 4, ed: 1 });
   for (const v of todasVecinas()) if (VJ.conocido(estado.viajes, 'j:' + v.uid)) l.push({ clave: 'j:' + v.uid, nombre: `${v.nombre}, de ${v.jugador}`, x: v.x, y: v.y, r: v.radio, min: VJ.LEJOS_REY }); // v0.99.525: las ciudades de otros reyes en las que ya has estado
-  for (const s of estado.viajes.sitios) if (!l.some((q) => q.clave === s.clave || Math.hypot(q.x - s.x, q.y - s.y) < 60)) l.push(s.clave.startsWith('j:') ? { ...s, r: 24, min: VJ.LEJOS_REY } : { ...s, r: 6 });
+  for (const s of estado.viajes.sitios) if (!l.some((q) => q.clave === s.clave || (!s.clave.startsWith('j:') && Math.hypot(q.x - s.x, q.y - s.y) < 60))) l.push(s.clave.startsWith('j:') ? { ...s, r: 24, min: VJ.LEJOS_REY } : { ...s, r: 6 });
   return l;
 }
 const precioViaje = (l: VJ.Lugar & { ed?: 1 }) => VJ.coste(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y), !!l.ed || VJ.conocido(estado.viajes, claveSitio(l)), l.clave === 'casa');
@@ -20097,6 +20101,10 @@ function golpeaCasa(id: number | 'castillo', dano: number, x: number, y: number)
     if (!DIFI().fin || enTutorial()) { // en Tranquilo y en el tutorial no se pierde
       c.golpes = 0.5; for (const u of estado.mil.unidades) if (u.horda && !u.nocturno) { u.vida = 0; u.fuera = true; }
       return avisar('El castillo no aguantaba más y el enemigo se ha retirado, por esta vez. Entrena soldados: fuera del tutorial, si cae, se acaba la partida.', 'mal');
+    }
+    if (!c.perdon && E.eraDe(eco) <= 2 && DIFI() !== DIF.DIFICULTADES.dificil) { // v0.99.526: las dos primeras eras son para aprender: la primera caída se perdona, una sola vez y diciéndolo
+      c.perdon = true; c.golpes = 0.5; for (const u of estado.mil.unidades) if (u.horda && !u.nocturno) { u.vida = 0; u.fuera = true; }
+      A.sonar('derrota', 0.6); guardar(); return avisar('Tu castillo ha estado a punto de caer. El enemigo se retira, pero solo por esta vez: la próxima, si cae, se acaba la partida. Entrena soldados y levanta torres.', 'mal');
     }
     c.golpes = 1; estado.pueblo.fin = `${CAIDO}. ${estado.mil.horda.quien ? `${estado.mil.horda.quien.charAt(0).toUpperCase()}${estado.mil.horda.quien.slice(1)}` : 'El enemigo'} lo ha derribado en la horda número ${Math.max(1, estado.mil.horda.oleada)}.`;
     gameOver(estado.pueblo.fin, 'castillo'); guardar(); return;

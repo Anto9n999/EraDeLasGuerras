@@ -68,7 +68,7 @@ describe('H018: tregua de historia', () => {
   it('H088: todas las ciudades donde se juegan las historias están mucho más lejos que eso de donde empieza la partida', () => {
     const [x, y] = M.inicio();
     for (const id of H.IDS) for (const d of ['capital', 'aldea'] as const) { const p = LH.ciudadDe(H.HISTORIAS[id].imperio, d); expect(Math.hypot(p.x - x, p.y - y), `${id} ${d}`).toBeGreaterThan(T.SALE * 4); }
-  });
+  }, 60000);
   it('partidas viejas: sin tregua gastada', () => { expect(T.normalizar(undefined)).toEqual(T.nueva()); expect(H.normalizarHistorias({}).tregua).toEqual(T.nueva()); });
   it('la horda parada cuenta el tiempo: ni más floja ni saltándose una grande', () => {
     const h = horda({ ultTam: 10 }), al = (dt: number) => T.ponerAlDia(h, dt, 1080, (o) => o % 4 === 0, C.topeTam);

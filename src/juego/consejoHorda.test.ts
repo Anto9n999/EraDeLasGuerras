@@ -33,6 +33,13 @@ describe('v0.99.503: preparación para la próxima horda', () => {
   });
   it('en las primeras hordas y en la primera era no dice nada', () => { expect(CH.toca(1, 9)).toBe(false); expect(CH.toca(2, 4)).toBe(false); expect(CH.toca(2, 5)).toBe(true); });
 });
+describe('v0.99.526: las primeras hordas también avisan', () => {
+  const p = (oleada: number, soldados: number, torres = 0) => CH.preparacionPronto({ oleada, tropas: n('lancero', soldados), torres });
+  it('piden poco y sin soldados sale en rojo', () => {
+    expect([1, 2, 3, 4].map(CH.soldadosPronto)).toEqual([5, 8, 11, 13]); expect(CH.riesgo(p(1, 0))).toBe(2); expect(CH.primero(p(1, 0))!.consejo).toMatch(/^Entrena 5 soldados/); expect(CH.riesgo(p(1, 5))).toBe(0);
+    expect(CH.riesgo(p(3, 11, 1))).toBe(0); expect(CH.riesgo(p(3, 11, 0))).toBe(1); expect(CH.primero(p(3, 11, 0))!.id).toBe('torres');
+  });
+});
 describe('v0.99.503: camino en el Árbol del Saber', () => {
   it('cuenta lo que hay que aprender antes, en orden', () => {
     const s = SAB.nuevo(), q = SAB.camino(s, ['tr:espadachin'], { era: 2 }); expect(q.faltan.at(-1)).toBe('tr:espadachin'); expect(q.faltan.length).toBeGreaterThan(1);
