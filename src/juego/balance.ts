@@ -121,7 +121,7 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   {
     const cs = e.edificios.filter((b) => b.tipo === 'cantera' && b.obra <= 0 && b.colonia === undefined), floja = cs.length > 0 && cs.every((b) => b.factor < CANTERA_FLOJA), pide = E.CASTILLO[c.nivel]?.coste.piedra ?? 0, falta = pide - e.rec.piedra;
     const sobra = e.rec.oro >= 300 || (['comida', 'madera'] as Recurso[]).some((r) => e.rec[r] >= cap * 0.9), hay = e.edificios.some((b) => b.tipo === 'mercado' && b.obra <= 0);
-    if (floja && e.rec.piedra < cap * 0.9) out.push({ id: 'piedra', icono: '🪨', nivel: 'aviso', barra: 0.3, texto: `La cantera rinde poco (${Math.round(Math.max(...cs.map((b) => b.factor)) * 100)} %)`, consejo: 'Tiene pocas rocas cerca. Tócala y muévela pegada a unas colinas: sacará mucha más piedra.', sugiere: [] });
+    if (floja && e.rec.piedra < cap * 0.9) out.push({ id: 'piedra', icono: '🪨', nivel: 'aviso', barra: 0.3, texto: `La cantera rinde poco (${Math.round(Math.max(...cs.map((b) => b.factor)) * 100)} %)`, consejo: 'Tiene pocas rocas cerca. Tócala y pulsa «Mover»: se marca en verde el mejor sitio.', sugiere: [] });
     else if (falta > 0 && sobra && falta / Math.max(0.1, t.piedra) > 4 && (hay || !E.motivoNoEdificio(e, 'mercado', c.nivel))) out.push({ id: 'piedra', icono: '🪨', nivel: 'aviso', barra: e.rec.piedra / pide, texto: `Faltan ${Math.ceil(falta)} de piedra para el castillo`, consejo: hay ? 'Cómprala en el Mercado con el oro que te sobra. Si no te llega, vende antes comida o madera.' : 'Con un Mercado puedes vender lo que te sobra y comprar piedra.', sugiere: hay ? [] : ['mercado'] });
   }
   // 🏘 servicios de las casas (comida, agua, fe, ocio cerca): más categoría = más vecinos e impuestos

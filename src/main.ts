@@ -210,7 +210,8 @@ import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
 import * as VU from './juego/vuelta';
 import * as RSP from './juego/respiro';
-import * as TRG from './juego/tregua'; import * as VJ from './juego/viajes'; import * as PLE from './juego/pelea'; import * as APU from './juego/apuntar'; import * as FLE from './juego/flechaBorde';
+import * as TRG from './juego/tregua'; import * as VJ from './juego/viajes'; import * as PLE from './juego/pelea'; import * as APU from './juego/apuntar'; import * as MSI from './juego/mejorSitio';
+import * as FLE from './juego/flechaBorde';
 import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
 import * as NC from './juego/nocturnos';
@@ -9126,6 +9127,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
   const d = E.DEF[tipo];
   E.pagar(estado.eco, d.coste);
   { const rec = ESC.despejar(estado.emerg.esc, HU.rectDe({ tipo, x, y, rot: rotNuevo })); const txt = Object.entries(rec).map(([r, v]) => `${v} ${r}`).join(', '); if (txt) { for (const [r, v] of Object.entries(rec)) estado.eco.rec[r as Recurso] += v; avisar(`♻ Construyes sobre escombros y recuperas ${txt}.`, 'bien'); } }
+  if (tipo === sitioQuiero) sitioQuiero = null;
   estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn), falta: E.materiales(d.coste), despejar: M.malezaDe(x, y), ...(rotNuevo ? { rot: rotNuevo } : {}) });
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (typeof q !== 'string') { nb.yac = { clave: q.clave, kind: q.kind, riq: q.riq, x: q.x, y: q.y }; avisar(`⛏ Mina sobre ${MN.INFO[q.kind].nombre.toLowerCase()} (${MN.RIQUEZA[q.riq].toLowerCase()}). Asígnale mineros y ten madera para los puntales.`, 'bien'); } }
   { const m = hechoSoc({ t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
@@ -9139,6 +9141,22 @@ function construir(tipo: TipoEd, x: number, y: number) {
 
 /** v0.55: la barra de colocar en móvil (✖ cancelar · ☰ menú · ✔ construir). Se llama en cada fotograma. */
 let firmaBarraEd = '';
+/** v0.99.528: el mejor sitio para lo que rinde según el terreno (cantera, minas, pesca): se marca al ir a ponerlo y se queda mientras se lleva la calle, hasta construirlo */
+let sitioQuiero: TipoEd | null = null, sitioC: { k: string; s: MSI.Sitio | null } = { k: '', s: null };
+function mejorSitioDe(t: TipoEd): MSI.Sitio | null {
+  const c = estado.ciudad; if (!c || c.y >= M.Y_SUP || !MSI.rocasDe(t)) return null;
+  const e = estado.eco, k = [t, c.radio, c.nivel, e.edificios.length, e.caminos?.length, rotNuevo, moviendo].join();
+  if (sitioC.k !== k) sitioC = { k, s: MSI.mejorSitio(c.x, c.y, c.radio, (x, y) => E.factorTerreno(t, x, y, M.tipoEn), (x, y) => dentroCiudad(x + 1, y + 1) && MSI.soloFalta(motivoNoColocar(t, x, y))) };
+  return sitioC.s;
+}
+const flojoAhi = (t: TipoEd, q: { x: number; y: number }) => !!MSI.rocasDe(t) && q.y < M.Y_SUP && MSI.rindePoco(E.factorTerreno(t, q.x, q.y, M.tipoEn));
+function dibujarMejorSitio() {
+  const t = colocando ?? (pintandoCamino && trazo !== 'castillo' ? sitioQuiero : null), s = t && !enTutorial() ? mejorSitioDe(t) : null; if (!t || !s) return;
+  const [w, h] = HU.tam({ tipo: t }, rotNuevo), P = [[0, 0], [w, 0], [w, h], [0, h]].map(([a, b]) => aPantalla(cam, s.x + a, s.y + b)), [x, y] = aPantalla(cam, s.x + w / 2, s.y + h / 2), m = 40 * dpr, tx = `Mejor sitio: ${E.DEF[t].nombre.toLowerCase()} ${Math.round(s.f * 100)} %`;
+  if (!flechaSobra(x, y, m)) return flechaBorde({ x: s.x, y: s.y, nombre: tx }, x, y, m, '#8fe36a', '#d8ffc0', false);
+  ctx.save(); ctx.beginPath(); P.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.fillStyle = 'rgba(120,220,90,0.28)'; ctx.fill(); ctx.lineWidth = 3 * dpr; ctx.strokeStyle = '#2a1c14'; ctx.stroke(); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#8fe36a'; ctx.stroke(); ctx.restore();
+  rotulo(tx, x, Math.max(...P.map((p) => p[1])) + 12 * dpr, 12, '#d8ffc0');
+}
 function barraEd() {
   if (campoDe !== null && (colocando || !$('tira-ed').hidden)) elegirCampos(null); // elegir otro edificio termina los campos: si no, los toques seguían labrando
   const on = !!colocando && colocaMovil() && $('tira-ed').hidden;
@@ -9150,7 +9168,7 @@ function barraEd() {
   if (firma === firmaBarraEd) return;
   firmaBarraEd = firma;
   const nom = E.DEF[colocando].nombre;
-  $('ce-texto').innerHTML = !fijoEd ? (enTutorial() && !CA.SIN_CALLE.has(colocando!) ? 'Toca un sitio libre <b>pegado a tu calle</b>, la del borde verde' : `Toca el mapa donde quieras <b>${nom.toLowerCase()}</b>`) : no ? `<b class="mal">✖ ${no}</b>` : `<b class="bien">✔ ${nom}</b>: pulsa ✔ para construir`;
+  $('ce-texto').innerHTML = !fijoEd ? (enTutorial() && !CA.SIN_CALLE.has(colocando!) ? 'Toca un sitio libre <b>pegado a tu calle</b>, la del borde verde' : `Toca el mapa donde quieras <b>${nom.toLowerCase()}</b>`) : no ? `<b class="mal">✖ ${MSI.rocasDe(colocando) ? textoColocar(colocando, fijoEd, no) : no}</b>` : MSI.rocasDe(colocando) ? `<b class="${flojoAhi(colocando, fijoEd) ? 'mal' : 'bien'}">${nom}: ${textoColocar(colocando, fijoEd, no).toLowerCase()}</b>. Pulsa ✔ para construir` : `<b class="bien">✔ ${nom}</b>: pulsa ✔ para construir`;
   $<HTMLButtonElement>('ce-ok').disabled = !fijoEd || !!no;
 }
 $('ce-no').onclick = () => { colocando = null; moviendo = null; fijoEd = null; A.sonar('menu-cerrar'); };
@@ -9206,11 +9224,12 @@ function elegirEdificio(t: TipoEd) {
   if (noEd) return avisar(noEd, 'mal');
   if (!E.puedePagar(estado.eco, E.DEF[t].coste)) return avisar(`No tienes recursos para ${E.DEF[t].nombre.toLowerCase()}: te falta ${falta(E.DEF[t].coste)}.`, 'mal');
   if (pintandoCamino) alternarCaminos(false); // v0.99.7: o se traza o se coloca
-  colocando = t; moviendo = null; fijoEd = null; firmaBarraEd = '';
+  colocando = t; moviendo = null; fijoEd = null; firmaBarraEd = ''; const rocas = enTutorial() ? null : MSI.rocasDe(t); sitioQuiero = rocas ? t : null;
   { const w = MCO.dondeEsta(t); if (w && !menuBusca) { menuAp = w.ap.id; menuSub = w.sub.id; firmaMenu = ''; } } // v0.99.9
   if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
+  if (rocas && estado.ciudad && estado.ciudad.y < M.Y_SUP) avisar(MSI.consejoSitio(E.DEF[t].nombre, rocas, mejorSitioDe(t)));
   if (colocaMovil()) { $('tira-ed').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
-  avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} ${t === 'colonia' ? 'lejos de tu ciudad y cerca del Rey' : t === 'puesto' ? 'donde quieras' : 'dentro de tu territorio'} · Esc para cancelar`);
+  if (!rocas) avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} ${t === 'colonia' ? 'lejos de tu ciudad y cerca del Rey' : t === 'puesto' ? 'donde quieras' : 'dentro de tu territorio'} · Esc para cancelar`);
 }
 let firmaMenu = '';
 let edDetalle: TipoEd | null = null;
@@ -11513,7 +11532,7 @@ function dibujarRadios(colocando: TipoEd, cr: { x: number; y: number }, x: numbe
 function arbolesCerca(x: number, y: number) { let n = 0; for (let j = -3; j <= 4; j++) for (let i = -3; i <= 5; i++) if (!(i >= 0 && i < 3 && j >= 0 && j < 2) && silvestreEn(x + i, y + j)) n++; return n; }
 function textoColocar(colocando: TipoEd, cr: { x: number; y: number }, no: string | null | undefined): string {
     const d = E.DEF[colocando];
-    const txt = no ?? (colocando === 'aserradero' && cr.y < M.Y_SUP ? `Aserradero · árboles a su lado: ${arbolesCerca(cr.x, cr.y)}` : d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esSueloSubt(M.tipoEn(cr.x, cr.y)) && colocando === 'granja' ? ' · setas de cueva (rinde más en el bosque de hongos)' : d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : (d.produce.r === 'piedra' || d.produce.r === 'hierro') && M.esCanon(cr.x + 1, cr.y + 1) ? ' · cañón: roca a la vista' : ''}` : ['torre', 'canon', 'tesla', 'ballesta'].includes(colocando) && M.esMeseta(cr.x + 1, cr.y + 1) ? `${d.nombre} · meseta: +${M.ALCANCE_MESETA} de alcance` : VIVIENDAS.has(colocando) ? `${d.nombre}${sitioCorto(colocando, cr.x, cr.y)}` : d.nombre);
+    const txt = MSI.textoSitio(colocando === 'aserradero' && cr.y < M.Y_SUP ? `Aserradero · árboles a su lado: ${arbolesCerca(cr.x, cr.y)}` : d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esSueloSubt(M.tipoEn(cr.x, cr.y)) && colocando === 'granja' ? ' · setas de cueva (rinde más en el bosque de hongos)' : d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : (d.produce.r === 'piedra' || d.produce.r === 'hierro') && M.esCanon(cr.x + 1, cr.y + 1) ? ' · cañón: roca a la vista' : ''}` : ['torre', 'canon', 'tesla', 'ballesta'].includes(colocando) && M.esMeseta(cr.x + 1, cr.y + 1) ? `${d.nombre} · meseta: +${M.ALCANCE_MESETA} de alcance` : VIVIENDAS.has(colocando) ? `${d.nombre}${sitioCorto(colocando, cr.x, cr.y)}` : d.nombre, no);
     return txt;
 }
 // ---------------- La ciudad de otro jugador, igual que la ve él (v0.99.511, U021) ----------------
@@ -11666,7 +11685,7 @@ function dibujar() {
   marca('efectos'); dibujarClima(); marca('clima');
   // fantasma del edificio a colocar
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton());
-  barraEd();
+  barraEd(); dibujarMejorSitio();
   if (colocando && cr) {
     const no = motivoNoColocar(colocando, cr.x, cr.y);
     const [x, y] = aPantalla(cam, cr.x, cr.y);
@@ -11676,7 +11695,7 @@ function dibujar() {
     dibujarEdificio({ id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }, 0.7);
     dibujarRadios(colocando, cr, x, y, s);
     const txt = textoColocar(colocando, cr, no);
-    if (!no || !colocaMovil()) rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); // en el móvil el motivo ya sale en la barra
+    if (!no || !colocaMovil()) rotulo(txt, x + s, y - 14 * dpr, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); // en el móvil el motivo ya sale en la barra
     dibujarReserva(); if (!no && estado.ciudad) dibujarEfectoColocar(colocando, cr.x, cr.y, x + s, y - 14 * dpr); // v0.98
   }
   nombresMapa();
@@ -12028,10 +12047,10 @@ function dibujar3D(dt: number) {
   dibujarNumerosInfo(); dibujarCaenArboles(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
   propio(() => dibujarConvoyes(true)); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); });
+  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); dibujarMejorSitio(); });
   marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
   if ((colocando && cr) || (pintandoCamino && trazo === 'castillo')) dibujarReserva();
-  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
+  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
   cam.s = sReal;
 }
 /** VISTA 3D DE LEJOS (src/tres/lejos.ts): relieve del mundo, ciudades en miniatura y, encima, los iconos y letreros de siempre */
@@ -12089,8 +12108,8 @@ function dibujarLejos3D(solo = 0): boolean | void {
   if (s >= 5) for (const q of lugs) if (q.rot && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -50 && x < cam.W + 200 && y < cam.H + 200) q.rot(x, y - (q.alto / 48) * 0.62 * v.cam.agr * v.cam.k - 8 * dpr); }
   for (const q of ajenas) rotuloCapital(q);
   dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  propio(() => { dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd(); }); if (colocando) dibujarIguales(false);
-  if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
+  propio(() => { dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd(); dibujarMejorSitio(); }); if (colocando) dibujarIguales(false);
+  if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
   nombresMapa(); marcoSitio(46 * dpr); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
 }
 /** DE LEJOS (como un mapa): letreros de ciudades y sitios, tu ejército y el Rey. Ni gente, ni animales, ni avisos: el juego sigue igual por debajo, pero no se pinta */
@@ -20016,7 +20035,7 @@ function flechaHistoria() {
   }
   flechaBorde(l, x, y, m, '#ffd24a', '#ffe08a');
 }
-function flechaBorde(l: { x: number; y: number; nombre: string }, x: number, y: number, m: number, color: string, letra: string) {
+function flechaBorde(l: { x: number; y: number; nombre: string }, x: number, y: number, m: number, color: string, letra: string, lejos = true) {
   if (M.enMaz(estado.rey.x, estado.rey.y)) return; // H091: dentro de una mazmorra o del castillo no hay rumbo ni distancia que valgan
   const { x: ax, y: ay, ang } = FLE.punta(x, y, cam.W, cam.H, m, cajasHud(), 18 * dpr);
   ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
@@ -20024,7 +20043,7 @@ function flechaBorde(l: { x: number; y: number; nombre: string }, x: number, y: 
   ctx.beginPath(); ctx.moveTo(14 * dpr, 0); ctx.lineTo(-8 * dpr, -10 * dpr); ctx.lineTo(-8 * dpr, 10 * dpr); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
   const d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y));
-  letreroFlecha(`${l.nombre} (${d})`, { x: ax, y: ay, ang }, 12, letra);
+  letreroFlecha(lejos ? `${l.nombre} (${d})` : l.nombre, { x: ax, y: ay, ang }, 12, letra);
 }
 function flechasHorda() {
   letrerosPuestos = []; if (M.enMaz(estado.rey.x, estado.rey.y)) return; // va la primera: su letrero manda (H092)
