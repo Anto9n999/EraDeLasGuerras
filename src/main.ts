@@ -4360,7 +4360,7 @@ let avisoMiasmaT = 0, ahogaRey = false;
 function miasmaRey() {
   const r = estado.rey;
   ahogaRey = false; if (!M.enReinadas(r.x) || r.y < 0 || estado.mil.rey.muerto > 0) return 0; // v0.99.152: en el norte helado (Z4) no hay miasma del Confín
-  const corona = RN.reinoEn(r.x, r.y) === 'corona' && !B.enElClaro(B.guaridaLlama(tipoP, 4), r.x, r.y); // H090: en el Claro basta la Máscara de éter
+  const g = B.guaridaLlama(tipoP, 4), corona = RN.reinoEn(r.x, r.y) === 'corona' && g !== null && !B.enElClaro(g, r.x, r.y); // H090: en el Claro basta la Máscara de éter (al cargar tarda un poco en saberse dónde está: mientras, no quema)
   const f = GA.miasma(estado.eco, RN.tierEn(r.x), corona); ahogaRey = f > 0;
   if (f > 0 && performance.now() - avisoMiasmaT > 15000) { avisoMiasmaT = performance.now(); avisar(`El miasma te quema los pulmones: pierdes un ${(f * 100).toFixed(1).replace('.0', '').replace('.', ',')} % de vida por segundo. ${corona ? 'En las tierras de la Corona solo lo para la Máscara del archimago (Árbol del Poniente).' : `${GA.FALTA_MASCARA} Usa tus curas y no te entretengas.`}`, 'mal'); }
   return f * C.vidaRey(estado.mil);
