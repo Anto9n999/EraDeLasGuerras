@@ -9433,7 +9433,7 @@ function pintarPanel() {
         { ico: IC.urlIcono('gente') ?? '', nombre: 'Vecinos y camas', valor: `${pob}/${viv}`, v: pob / Math.max(1, viv), tono: pob > viv ? 'mal' : 'bien', nota: `Adultos ${HOG.adultos(eco)}/${pl.adultos}, niños ${HOG.ninos(eco)}/${pl.ninos}` },
         { ico: iconoUI('martillo'), nombre: 'Trabajando', valor: `${tr}/${tr + li}`, v: tr / Math.max(1, tr + li), tono: li ? 'aviso' : 'bien', nota: li ? `${li} sin trabajo` : 'Todos tienen trabajo' },
         { ico: iconoUI('engranajes'), nombre: 'Obreros ocupados', valor: `${oc}/${ob.length}`, v: oc / Math.max(1, ob.length), tono: 'oro' },
-        { ico: iconoUI('monedas'), nombre: 'Impuestos', valor: `+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)}/min` },
+        { ico: iconoUI('monedas'), nombre: 'Impuestos', valor: `+${E.impuestos(eco, c).toFixed(0)}/min` },
         ...(E.gastosOro(eco) ? [{ ico: iconoUI('monedas'), nombre: E.sinPaga(eco) ? 'Sueldos sin pagar (baja el ánimo)' : 'Sueldos y servicios', valor: `−${E.gastosOro(eco).toFixed(0)}/min` }] : []),
         { ico: iconoUI('mochila'), nombre: 'Cabe de cada cosa', valor: String(cap), nota: cap > cas ? `Castillo ${cas}, almacenes ${cap - cas}` : 'Haz almacenes para guardar más' },
         { ico: IC.urlIcono('corona') ?? '', nombre: 'Soberano', valor: rangoRey().titulo },
@@ -11775,7 +11775,7 @@ function buscarSitios3D(lejos = false, alc = VE3 + 6): SitioMapa[] { // lejos: p
   const pon = (k: string, m: string | SitioMapa['l'], x: number, y: number, t: [string, string, string], rad: number, alto: number, rot?: SitioMapa['rot']) => { if (Math.abs(x - cam.x) < alc && Math.abs(y - cam.y) < alc && seVe(x, y)) L.push({ k, l: typeof m === 'string' ? [[m, 0, 0]] : m, x, y, t, rad, alto, rot }); };
   const roca = (x: number, y: number) => MP.coloresRoca(M.sueloEn(x, y), M.nivelEn(x, y));
   for (const k of campamentosVisibles()) pon(k.clave, 's_campamento' + Math.max(1, Math.min(3, k.nivel)), k.x, k.y, ['#8a6a4a', '#2a1c14', k.nivel >= 3 ? '#c8302a' : k.nivel === 2 ? '#e8842a' : '#e0b030'], k.nivel === 1 ? 1 : 2, 95, k.clave.startsWith('hist:') ? undefined : (x, y) => rotulo(`Campamento saurio · ${nv(k.nivel)}`, x, y, 12, '#ffb4a0'));
-  for (const n of nidosVisibles()) { const hv = C.huevosEn(estado.mil, n, ahora), [a, b] = coloresHuevo(n.especie); pon(n.clave, [['s_nido', 0, 0], ...Array.from({ length: hv }, (_, i): [string, number, number] => ['s_huevo', Math.round(Math.cos(i * 2.4) * (hv > 1 ? 11 : 0)), Math.round(Math.sin(i * 2.4) * (hv > 1 ? 11 : 0))])], n.x, n.y, [a, '#6a4a2a', b], 1, 34, (x, y) => { rotulo(`Nido de ${B.DEFE[n.especie].plural} · ${nv(n.nivel)}`, x, y, 12, '#d8ffc0'); if (hv && Math.hypot(n.x - estado.rey.x, n.y - estado.rey.y) <= C.DIST_HUEVO) rotulo('E: coger huevo', x, y + 60 * e(), 12, '#fff3c4'); }); }
+  for (const n of nidosVisibles()) { const hv = C.huevosEn(estado.mil, n, ahora), [a, b] = coloresHuevo(n.especie); pon(n.clave, [['s_nido', 0, 0], ...Array.from({ length: hv }, (_, i): [string, number, number] => ['s_huevo', Math.round(Math.cos(i * 2.4) * (hv > 1 ? 11 : 0)), Math.round(Math.sin(i * 2.4) * (hv > 1 ? 11 : 0))])], n.x, n.y, [a, '#6a4a2a', b], 1, 34, (x, y) => { rotulo(`Nido de ${B.DEFE[n.especie].plural} · ${nv(n.nivel)}`, x, y, 12, '#d8ffc0'); if (hv && Math.hypot(n.x - estado.rey.x, n.y - estado.rey.y) <= C.DIST_HUEVO) rotulo(noHuevo(n.especie) ? 'E: qué falta para coger huevo' : 'E: coger huevo', x, y + 60 * e(), 12, '#fff3c4'); }); }
   for (const c of cuevasVisibles()) if (DS.sabe(estado.descubierto, c.clave)) pon(c.clave, 's_cueva', c.x + 0.5, c.y + 0.5, roca(c.x, c.y), 1, 62, (x, y) => rotulo(`Cueva ${'★'.repeat(c.prof)}`, x, y, 12, '#ffffff'));
   for (const z of mazmorrasVisibles()) { if (!sabeMaz(z)) continue; const tm = MZ.TEMAS[z.tema];
     if (z.errante) { pon(z.clave, 's_grieta', z.x + 0.5, z.y + 0.5, [tm.pared[0], tm.pared[1], COLOR_GRIETA[z.errante.zona]], 1, 104, (x, y) => rotulo(`Grieta nv ${z.nivel} · ${MZ.minutosRestantes(z, RLJ.ahora() / 1000)} min`, x, y, 12, '#ffffff')); continue; }
@@ -18897,7 +18897,7 @@ function dibujarNido(n: Nido) {
   for (let i = 0; i < hv; i++) ctx.drawImage(sh, Math.round(x + (i - (hv - 1) / 2) * 7 * kk - 3 * kk + (Math.sin(performance.now() / 90 + i * 2) > 0.2 && Math.sin(performance.now() / 1300 + i * 3) > 0.7 ? (Math.floor(performance.now() / 90) % 2 ? kk : -kk) : 0)), Math.round(y - 9 * kk + (i % 2) * kk), Math.round(6 * kk), Math.round(8 * kk));
   const d = B.DEFE[n.especie];
   rotulo(`Nido de ${d.plural} · ${'I'.repeat(n.nivel)}`, x, y - 1.7 * s, 12, '#d8ffc0');
-  if (hv && Math.hypot(n.x - estado.rey.x, n.y - estado.rey.y) <= C.DIST_HUEVO) rotulo('E: coger huevo', x, y + 1.2 * s, 12, '#fff3c4');
+  if (hv && Math.hypot(n.x - estado.rey.x, n.y - estado.rey.y) <= C.DIST_HUEVO) rotulo(noHuevo(n.especie) ? 'E: qué falta para coger huevo' : 'E: coger huevo', x, y + 1.2 * s, 12, '#fff3c4');
 }
 
 /** Bestias del establo con unidad en el ejército, sin unidad perdida (p. ej. tras cargar o refundar). */
@@ -19744,6 +19744,9 @@ function nidoOBestia() {
 const puedeCapturar = (u: Unidad): [boolean, boolean, boolean] => [B.hayPlaza(estado.establo, estado.eco), !noDomar(u), !GA.motivoNoCaptura(estado.eco, u.tipo)];
 /** v0.99.522 (U041): domar se gana: la Máscara, el nivel del Rey y la casa de esa familia */
 const noDomar = (u: Pick<Unidad, 'tipo' | 'rareza'>) => GA.motivoNoCaptura(estado.eco, u.tipo) ?? DOM.motivoNoDomar(estado.eco, H.nivelDe(estado.reino.xp), u.tipo, u.rareza ?? 0);
+/** H096: lo que falta para coger un huevo de esa especie, y el botón, que lo dice antes de pulsarlo */
+const noHuevo = (e: Especie) => { const no = DOM.motivoNoDomar(estado.eco, H.nivelDe(estado.reino.xp), e); return no && no.replace(/^Para domar esta bestia/, 'Para coger este huevo'); };
+const textoHuevo = (e: Especie) => (noHuevo(e) ? `Todavía no puedes coger este huevo de ${B.DEFE[e].nombre.toLowerCase()} (E: qué falta)` : `Coger huevo de ${B.DEFE[e].nombre.toLowerCase()} (E)`);
 const SIN_PLAZA = () => `No queda sitio para más bestias (${B.capacidadEstablo(estado.eco)}). Construye o mejora un Criadero de reptiles.`;
 function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
@@ -19771,7 +19774,7 @@ function accion() {
   const n = C.nidoCercano(nidosCercaDelRey(), r);
   if (n) {
     if (est.huevos.length >= B.MAX_HUEVOS * 2) return avisar('No puedes cargar con más huevos. Llévalos a una Incubadora.');
-    const no = DOM.motivoNoDomar(estado.eco, H.nivelDe(estado.reino.xp), n.especie) ?? C.cogerHuevo(m, n, r, RLJ.ahora());
+    const no = noHuevo(n.especie) ?? C.cogerHuevo(m, n, r, RLJ.ahora());
     if (no) return avisar(no);
     est.huevos.push(n.especie);
     A.sonar('botin');
@@ -20585,7 +20588,7 @@ const ICO_PASO: Record<string, string> = { mascara: 'mat_eter', fundar: 'bandera
 interface CosaAhora extends AH.Cosa { /** dibujo de la casilla */ ico: string; /** foto grande, si la tiene */ foto?: string; titulo: string; aviso?: string; reloj?: string; f?: number; nivel?: BL.Nivel; cuerpo: string; pie: string; lleva: boolean }
 function cosasAhora(): CosaAhora[] {
   const l: CosaAhora[] = [], g = estado.guia, imgUI = (n: string) => `<img src="${iconoUI(n) || IC.urlIcono(n) || IC.urlIcono('huella') || ''}" alt="">`, botonEd = (t: TipoEd) => `<button class="mini primario" data-bal-ed="${t}"><img src="${fotoEd(t)}" alt="">Construir ${E.DEF[t].nombre.toLowerCase()}</button>`;
-  const pide = !!estado.ciudad && !enTutorial() && !$('balance').hidden, obj = G.terminada(g) ? null : G.PASOS[G.actual(g)], edObj = obj ? PDI.EDIFICIO_DE[obj.id] as TipoEd | undefined : undefined, pt = estado.peticiones.actual;
+  const pide = !!estado.ciudad && !enTutorial() && !$('balance').hidden, obj = G.terminada(g) ? null : G.PASOS[G.actual(g)], edObj = obj ? (obj.id === 'cria' && !estado.eco.edificios.some((b) => b.tipo === 'criadero') ? 'criadero' : PDI.EDIFICIO_DE[obj.id]) as TipoEd | undefined : undefined, /* H096: primero el Criadero */ pt = estado.peticiones.actual;
   if (reySolo.peligro && estado.ciudad) { const vm = C.vidaRey(estado.mil), v = Math.max(0, Math.round(estado.mil.rey.vida)), c = estado.ciudad; l.push({ id: 'rey', peso: AH.PESO.rey, ico: `<img src="${urlDe(spritesRey[0][0])}" alt="">`, titulo: '¡Atacan al Rey!', nivel: 'mal', f: v / vm, lleva: true, cuerpo: `<p>Está ${RSO.donde(estado.rey.x - c.x, estado.rey.y - c.y)}, con ${v} de ${Math.round(vm)} de vida. ${reySolo.vuelve ? 'Intenta volver a casa.' : 'Se defiende como puede.'}</p>`, pie: '<button class="mini primario" data-ir-rey data-test="ir-rey">Ir con él</button>' }); } // H084
   if (pide) for (const d of diagUlt) if (d.nivel !== 'bien') {
     const s = sugerenciaPosible(d); if (d.nivel !== 'mal' && (pt?.diag === d.id || (s && (s === edObj || pt?.tipos.includes(s))))) continue; // lo que ya piden el objetivo o una petición no se repite
@@ -21478,7 +21481,7 @@ function pintarAccion() {
     else if (u && GA.motivoNoCaptura(estado.eco, u.tipo)) t = 'Te falta la Máscara de éter: se hace en el Árbol del Saber, rama del Mar (E)'; // E054
     else if (u && noDomar(u)) t = 'Todavía no puedes domar a esta bestia (E: qué falta)'; // U041
     else if (u && !nb.plaza) t = `Sin sitio para más bestias (${B.capacidadEstablo(estado.eco)}): amplía el Criadero (E)`; // H077
-    else if (nb.u && nb.que === 'huevo') t = `Coger huevo de ${B.DEFE[nb.n!.especie].nombre.toLowerCase()} (E)`;
+    else if (nb.u && nb.que === 'huevo') t = textoHuevo(nb.n!.especie);
     else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()}: ${Math.round(B.probCaptura(u.tipo as Especie, u.rareza ?? 0, bonoCaptura(), m.fallosCap?.[u.tipo] ?? 0) * 100)} % (E)`; // H023: se ve la probabilidad
     else if (al) t = '🚨 Defender la mina (E)';
     else if (cas) t = cas.e.enCasa ? `👑 Entrar en tu salón del trono: audiencia con ${cas.h.dama.nombre} (E)` : `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
@@ -21508,7 +21511,7 @@ function pintarAccion() {
     else if (yac) t = minando?.clave === yac.clave ? `Picando… ${Math.round(minando.t / minando.total * 100)} %` : MI.textoPicar(estado.equipo, yac.kind);
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
-      if (n && C.huevosEn(m, n, RLJ.ahora()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
+      if (n && C.huevosEn(m, n, RLJ.ahora()) > 0) t = textoHuevo(n.especie);
       else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (huecoSemilla()) t = `Plantar una semilla (E · te ${Math.floor(estado.eco.semillas!) === 1 ? 'queda 1' : `quedan ${Math.floor(estado.eco.semillas!)}`})`; else if (pr) t = sitioGanado(pr.id) ? `Capturar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E · ${GN.COMIDA_DOMAR} de comida)` : `🗡 Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
     }
     if (!t) {

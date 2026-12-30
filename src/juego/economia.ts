@@ -1004,6 +1004,8 @@ export function tasas(e: Economia, ciudad: Ciudad, /** I063: se le dice de dónd
   return t;
 }
 
+/** v0.99.528 (H097): lo que se cobra de impuestos (vecinos y castillo), con sus bonos: lo mismo que dice la ficha del Oro. */
+export function impuestos(e: Economia, ciudad: Ciudad): number { let v = 0; tasas(e, ciudad, (r, causa, n) => { if (r === 'oro' && (causa === 'impuestos' || causa === 'castillo')) v += n; }); return v; }
 /** Factor de rendimiento según el terreno que rodea al edificio (se calcula al colocarlo). */
 export function factorTerreno(tipo: TipoEd, x: number, y: number, tipoEn: (x: number, y: number) => number) {
   const p = DEF[tipo].produce;

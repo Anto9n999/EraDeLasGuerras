@@ -205,11 +205,13 @@ export function incursionLuna(dia: number, cal = dia, invierno = false): Partial
   if (dia >= NOCTURNOS.hechicera_luna.dia) out.hechicera_luna = Math.min(2, 1 + Math.floor((dia - 21) / 10)); // v0.99.320: solo la luna roja
   return out;
 }
+/** v0.99.528 (H095): lo más que paga una luna roja, por era: unas 4 hordas rechazadas. Crecía con los días sin techo (7.170 de oro y 10 esquirlas el día 280, casi el paso de era). */
+export const TOPE_LUNA = [300, 1200, 2000, 3200, 4500];
 /** Premio al amanecer según la parte de criaturas abatidas (0-1). Con menos de un tercio, nada. */
 export function premioLuna(dia: number, era: number, abatidas: number): { oro: number; esquirlas: number } {
   if (abatidas < 1 / 3) return { oro: 0, esquirlas: 0 };
-  const f = abatidas >= 0.8 ? 1 : 0.5;
-  return { oro: Math.round((150 + dia * 8) * Math.max(1, era) * f), esquirlas: Math.max(1, Math.round((1 + Math.floor(dia / 30)) * f)) };
+  const f = abatidas >= 0.8 ? 1 : 0.5, e = Math.max(1, Math.min(TOPE_LUNA.length, era));
+  return { oro: Math.round(Math.min(TOPE_LUNA[e - 1], (150 + dia * 8) * e) * f), esquirlas: Math.max(1, Math.round(Math.min(e, 1 + Math.floor(dia / 30)) * f)) };
 }
 
 // ---------------- v0.99.295: las mecánicas de los monstruos nuevos ----------------

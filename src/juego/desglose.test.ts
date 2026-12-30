@@ -13,6 +13,9 @@ describe('de dónde sale cada recurso', () => {
       for (const r of E.RECURSOS) expect(suma[r], r).toBeCloseTo(t[r], 6);
     }
   });
+  it('H097: los impuestos de la ficha del castillo son los mismos que los de la ficha del Oro', () => {
+    const e = reino(), l = DG.desglose(e, ciudad).oro.filter((p) => p.causa === 'impuestos' || p.causa === 'castillo'); expect(E.impuestos(e, ciudad)).toBeCloseTo(l.reduce((s, p) => s + p.v, 0), 6); expect(E.impuestos(e, ciudad)).toBeGreaterThan(20);
+  });
   it('dice lo que entra y lo que se va, con su nombre', () => {
     const d = DG.desglose(reino(), ciudad), c = d.comida.map((p) => p.causa);
     expect(c[0]).toBe('ed:granja'); expect(d.comida[0].n).toBe(2); expect(c).toContain('vecinos'); expect(c).toContain('tropa'); expect(d.comida.at(-1)!.v).toBeLessThan(0);

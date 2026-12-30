@@ -32,7 +32,7 @@ export const PASOS: Paso[] = [
   // v0.99.494 (H502): en el orden en que se puede hacer de verdad, y con meta hasta el final de la partida
   { id: 'boda', titulo: 'Asegura la dinastía', texto: 'Si el Rey muere sin esposa ni hijos, se acaba la partida. Con 25 vecinos ya puede cortejar a una dama: cásale y ten hijos.', hecho: (c) => c.respaldo === true },
   { id: 'castillo5', titulo: 'Sube el castillo a nivel 5', texto: 'Más territorio, más vivienda y más sitio para guardar. Abre el castillo y mira qué pide la siguiente mejora.', hecho: (c) => (c.ciudad?.nivel ?? 1) >= 5 },
-  { id: 'cria', titulo: 'Incuba un huevo', texto: 'Coge un huevo de un nido (E), construye una Incubadora de vapor y empóllalo. Las crías pueden salir raras o legendarias.', hecho: (c) => (c.crias ?? 0) >= 1 },
+  { id: 'cria', titulo: 'Incuba un huevo', texto: 'Construye un Criadero de reptiles: sin él no se puede coger un huevo. Luego coge uno de un nido de raptores (E) y empóllalo en una Incubadora de vapor. Las crías pueden salir raras o legendarias.', hecho: (c) => (c.crias ?? 0) >= 1 },
   { id: 'navegar', titulo: 'Hazte a la mar', texto: 'Investiga «Astilleros», construye un Puerto tocando el agua y camina con tu Rey hacia el mar: zarpa con las tropas que le siguen. En las islas hay tesoros.', hecho: (c) => !!c.navegado },
   { id: 'era3', titulo: 'Entra en la Era del Vapor', texto: 'Sube el castillo a nivel 6, levanta una herrería y avanza desde la Biblioteca: llegan los mosquetes, los autómatas y las forjas de vapor.', hecho: (c) => (c.eco.era ?? 1) >= 3 },
   { id: 'mazmorra', titulo: 'Vence al jefe de una mazmorra', texto: 'Entra en una mazmorra con tu Rey, busca la llave y abre la sala del guardián. Lleva curas: dentro no hay quien te ayude.', hecho: (c) => (c.jefes ?? 0) >= 1 },
@@ -49,7 +49,7 @@ export const PASOS: Paso[] = [
 
 /** v0.99.501 (H070): lo que abre la población o la era y cada objetivo necesita. Los que no están se pueden hacer siempre. `castillo`: el nivel al que hay que llegar, con lo que piden sus mejoras. */
 const PIDE: Record<string, { era?: number; ed?: TipoEd[]; castillo?: number; vecinos?: number }> = {
-  era2: { ed: ['plaza'], castillo: ERAS[1].castillo }, investigar: { ed: ['mercado', 'biblioteca'] }, boda: { vecinos: 25 }, castillo5: { era: 2, castillo: 5 }, cria: { ed: ['incubadora'] }, navegar: { ed: ['puerto'] },
+  era2: { ed: ['plaza'], castillo: ERAS[1].castillo }, investigar: { ed: ['mercado', 'biblioteca'] }, boda: { vecinos: 25 }, castillo5: { era: 2, castillo: 5 }, cria: { ed: ['criadero', 'incubadora'] }, navegar: { ed: ['puerto'] },
   era3: { era: 2, ed: ['biblioteca', ERAS[2].requiere!], castillo: ERAS[2].castillo }, mazmorra: { era: 3 }, clan1: { era: 3 }, era4: { era: 3, ed: ['biblioteca', ERAS[3].requiere!], castillo: ERAS[3].castillo },
   mascara: { era: 4 }, llama: { era: 4 }, maravilla: { ed: ['fosil'] }, era5: { era: 4, ed: ['biblioteca', ERAS[4].requiere!], castillo: ERAS[4].castillo }, corona: { era: 5 }, rey_saurio: { era: 5 },
 };
