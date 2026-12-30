@@ -19775,7 +19775,7 @@ function accion() {
   if (n) {
     if (est.huevos.length >= B.MAX_HUEVOS * 2) return avisar('No puedes cargar con más huevos. Llévalos a una Incubadora.');
     const no = noHuevo(n.especie) ?? C.cogerHuevo(m, n, r, RLJ.ahora());
-    if (no) return avisar(no);
+    if (no) return avisar(no, 'mal');
     est.huevos.push(n.especie);
     A.sonar('botin');
     A.voz(B.DEFE[n.especie].voz, 0.6, 0);
