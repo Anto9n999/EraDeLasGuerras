@@ -16097,7 +16097,7 @@ function bloqueoTropa(t: TipoU): CH.Bloqueo | null {
 let prepT = 0, prepCache: CH.Punto[] | null = null;
 function prepHorda(): CH.Punto[] | null {
   if (performance.now() - prepT < 1500) return prepCache; prepT = performance.now();
-  const era = E.eraDe(estado.eco), ol = estado.mil.horda.oleada + 1; if (!estado.ciudad || !RTM.activa(estado.eco, 'hordas')) return (prepCache = null);
+  const era = E.eraDe(estado.eco), ol = estado.mil.horda.oleada + 1; if (!estado.ciudad || (!RTM.activa(estado.eco, 'hordas') && !(ol === 1 && estado.mil.horda.proxima < 480 && !enTutorial()))) return (prepCache = null); // la primera se dice 8 min antes: con 30 s no daba tiempo a nada
   const df = estadoDefensa(), tropas = [...estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && u.tipo !== 'guardia' && u.vida > 0), ...estado.mil.cola].map((u) => u.tipo).filter((t) => !ARD.esBarco(t));
   if (!CH.toca(era, ol)) return (prepCache = CH.preparacionPronto({ oleada: ol, tropas, torres: df.torres })); // v0.99.526
   return (prepCache = CH.preparacion({ era, oleada: ol, tropas, torres: df.torres, cerrada: df.cerrada, bloqueo: bloqueoTropa }));
