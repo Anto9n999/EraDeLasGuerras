@@ -42,6 +42,11 @@ describe('v0.99.4 hordas con clanes', () => {
     expect(HO.finHorda(cr, true, 3, 1)).toBe(0);
     expect(cr.racha).toBe(0); expect(cr.mejor).toBe(2);
   });
+  it('v0.99.529: lo que se paga por una horda crece con las primeras y tiene techo por era', () => {
+    const paga = (o: number, era: number) => HO.finHorda(HO.nuevaCronica(), false, o, era);
+    expect([1, 5, 9].map((o) => paga(o, 1))).toEqual([36, 60, 84]); expect(paga(300, 1)).toBe(84); expect(HO.oroCaidos(1, 1)).toBe(30); expect(HO.oroCaidos(300, 5)).toBe(310);
+    for (let e = 2; e <= 5; e++) { expect(paga(300, e)).toBe(paga(4 + 5 * e, e)); expect(paga(300, e)).toBeGreaterThan(paga(300, e - 1) * 1.3); }
+  });
 });
 
 describe('v0.99.438 plurales', () => {

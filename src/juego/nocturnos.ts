@@ -93,8 +93,10 @@ export const SED_T = 20, SED_T_HOSPITAL = 60; // segundos entre vecinos enfermos
 export const REY_NOCHE_CADA = 10, REY_FASE2 = 0.66, REY_FASE3 = 0.33, REY_EXPLOTA_S = 60, REY_INVOCA_S = 15, REY_ESCUDO = 2;
 /** Fase del Rey de la noche según su vida (0-1): 1, 2 o 3. */
 export const faseRey = (frac: number) => (frac > REY_FASE2 ? 1 : frac > REY_FASE3 ? 2 : 3);
-/** Botín único del Rey de la noche (oro y esquirlas de luna) según el día. */
-export const botinRey = (dia: number) => ({ oro: 800 + 40 * dia, esquirlas: 5 });
+/** v0.99.529: lo más que da el Rey de la noche, por era. Crecía con los días sin techo (12.000 de oro el día 280, más de la mitad del paso a la última era). Siempre más que una luna roja. */
+export const TOPE_REY = [300, 1400, 2800, 4200, 6000];
+/** Botín único del Rey de la noche (oro y esquirlas de luna) según el día y la era. */
+export const botinRey = (dia: number, era: number) => ({ oro: Math.min(TOPE_REY[Math.max(1, Math.min(TOPE_REY.length, era)) - 1], 800 + 40 * dia), esquirlas: 5 });
 export const COLOSO_MUELLE_T = 12, COLOSO_CHARCO_R = 4, COLOSO_DIST = 12;
 export const GOLEM_PROD = 0.8, SERVICIOS_LADRON = ['taberna', 'templo', 'plaza'];
 export const TEJE_T = 10, TEJE_RADIO = 6, PESADILLA_PROD = 0.85, TEJE_FAROLA = 5, TEJE_TEMPLO = 12;

@@ -155,13 +155,15 @@ export function visita(d: ImperioDef, r: RelImperio, ahora: number): string | nu
 export function costeAccion(a: AccionImp, d: ImperioDef, nivel: number, r: RelImperio, persona = false): number {
   return Math.round(costeBase(a, d, nivel, r) * (persona ? REBAJA_PERSONA : 1));
 }
+/** v0.99.529: el tributo sube con las hordas que te han mandado, pero solo hasta estas (crecía para siempre: con 100, 4.000 de oro más). */
+export const TRIBUTO_HORDAS = 15;
 function costeBase(a: AccionImp, d: ImperioDef, nivel: number, r: RelImperio): number {
   switch (a) {
     case 'regalo': return 100 + 60 * nivel;
     case 'paz': return 150 + 50 * nivel;
     case 'comercio': return 300 + 100 * nivel;
     case 'alianza': return 800 + 250 * nivel;
-    case 'tributo': return Math.round((250 + 120 * nivel + 40 * r.enviadas) * (d.vocacion === 'militar' ? 1 : 0.7));
+    case 'tributo': return Math.round((250 + 120 * nivel + 40 * Math.min(TRIBUTO_HORDAS, r.enviadas)) * (d.vocacion === 'militar' ? 1 : 0.7));
     default: return 0;
   }
 }

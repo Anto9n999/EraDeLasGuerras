@@ -163,7 +163,8 @@ describe('coloso de la marea y rey de la noche (v0.99.321)', () => {
     expect(NC.incursion(35, 41).rey_noche ?? 0).toBe(0);
     expect(NC.incursion(25, 40).rey_noche ?? 0).toBe(0);
     expect(NC.faseRey(1)).toBe(1); expect(NC.faseRey(0.5)).toBe(2); expect(NC.faseRey(0.2)).toBe(3);
-    expect(NC.botinRey(40).oro).toBeGreaterThan(NC.botinRey(30).oro);
+    expect(NC.botinRey(40, 3).oro).toBeGreaterThan(NC.botinRey(30, 3).oro);
+    for (let e = 1; e <= 5; e++) { const o = NC.botinRey(900, e).oro; expect(o).toBe(NC.TOPE_REY[e - 1]); expect(o, `era ${e}`).toBeGreaterThanOrEqual(NC.premioLuna(900, e, 1).oro); if (e > 1) expect(o).toBeGreaterThan(NC.TOPE_REY[e - 2]); } // v0.99.529: con techo, y nunca menos que la luna roja
   });
   it('el coloso llega desde el dia 24', () => {
     expect(NC.incursion(23, 3).coloso_marea ?? 0).toBe(0);

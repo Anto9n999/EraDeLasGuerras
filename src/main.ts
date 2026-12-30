@@ -6868,7 +6868,7 @@ function jugoCombate(antes: Map<number, Antes>, reyAntes: number, delRey = false
     if (a.arma && a.bando !== 'rey') soltarArmaEnemiga(a); // v0.99.76
     if (a.tipo === 'madre_camada' && a.bando === 'horda') partoCamada(a); // v0.99.295
     if (a.tipo === 'ladron_campanas' && a.bando === 'horda') { const bt = ladronBotin.get(a.id); if (bt) { ladronBotin.delete(a.id); estado.eco.edificios.push(bt); avisar(`🔔 Abates al ladrón y recuperas ${E.DEF[bt.tipo].nombre.toLowerCase()}.`, 'bien'); firmaPanel = ''; } } // v0.99.320
-    if (a.tipo === 'rey_noche' && a.bando === 'horda') { const bo = NC.botinRey(diaReino()); estado.eco.rec.oro += bo.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + bo.esquirlas; reyBoom = 0; famaS('ejercito', 40); A.sonar('victoria'); avisar(`👑 ¡Abatiste al REY DE LA NOCHE! Botín único: +${bo.oro} oro y ${bo.esquirlas} esquirlas de luna.`, 'bien'); guardar(); } // v0.99.321
+    if (a.tipo === 'rey_noche' && a.bando === 'horda') { const bo = NC.botinRey(diaReino(), E.eraDe(estado.eco)); estado.eco.rec.oro += bo.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + bo.esquirlas; reyBoom = 0; famaS('ejercito', 40); A.sonar('victoria'); avisar(`👑 ¡Abatiste al REY DE LA NOCHE! Botín único: +${bo.oro} oro y ${bo.esquirlas} esquirlas de luna.`, 'bien'); guardar(); } // v0.99.321
     if (a.tipo === 'hechicera_luna' && a.bando === 'horda') { for (const o of estado.mil.unidades) if (o.tipo === 'esqueleto_luna' && o.vida > 0) o.vida = 0; } // sus esqueletos caen con ella
     else if (a.nocturno && a.bando === 'horda' && !a.revivido && a.tipo !== 'esqueleto_luna' && estado.mil.unidades.some((o) => o.tipo === 'hechicera_luna' && o.vida > 0)) {
       estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: 'esqueleto_luna', bando: 'horda', horda: true, nocturno: true, revivido: true, x: a.x, y: a.y, vida: C.DEFU.esqueleto_luna.vida, cd: 0.6, flip: false, paso: 0, golpe: 0 } as C.Unidad);
@@ -14621,7 +14621,7 @@ function actualizarCombate(dt: number) {
       firmaImperios = '';
     }
     estado.logros.hordas++;
-    if (!saqueoJ && estado.ciudad) { const oro = 20 + 10 * Math.max(1, estado.mil.horda.oleada); estado.eco.rec.oro += oro; JG.flotar(estado.ciudad.x, estado.ciudad.y - 3, `+${oro} oro de los caídos`, '#f2c230', true); } // v0.99.458 (D005): defenderse compensa
+    if (!saqueoJ && estado.ciudad) { const oro = HO.oroCaidos(estado.mil.horda.oleada, E.eraDe(estado.eco)); estado.eco.rec.oro += oro; JG.flotar(estado.ciudad.x, estado.ciudad.y - 3, `+${oro} oro de los caídos`, '#f2c230', true); } // v0.99.458 (D005): defenderse compensa
     if (!saqueoJ && gActual?.ev.id === 'gran_invasion') void aportarInvasion();
     if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han golpeado tu castillo', ctxHistoria())); // v0.99.117
     let aguanto = false;

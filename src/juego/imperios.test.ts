@@ -164,4 +164,8 @@ describe('diplomacia en persona (v0.84)', () => {
     expect([0.8, 0.9, 0.95, 0.99].some((a) => I.planOleada(I.nuevosImperios(), { x: 8000, y: 8000 }, 0, I.HORDAS_SAURIAS + 1, a).imperio !== 'draconis')).toBe(true);
     const f = I.nuevosImperios(); f.draconis.pacto = 'paz'; expect(I.planOleada(f, { x: 8000, y: 8000 }, 0, 1, 0.1).imperio).not.toBe('draconis');
   });
+  it('v0.99.529: el tributo de paz sube con las hordas enviadas hasta un techo', () => {
+    const d = I.IMPERIOS[0], c = (n: number) => I.costeAccion('tributo', d, 3, { ...I.nuevosImperios()[d.id], enviadas: n });
+    expect(c(5)).toBeGreaterThan(c(0)); expect(c(500)).toBe(c(I.TRIBUTO_HORDAS));
+  });
 });

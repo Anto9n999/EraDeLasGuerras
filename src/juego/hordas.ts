@@ -144,11 +144,15 @@ export function clanQueAtaca(us: readonly { horda?: boolean; var?: number; vida:
 export const conocidos = (cr: Cronica) => Object.keys(cr.vencidos).length;
 /** Clanes de los que ya has vencido a sus 10 tipos. */
 export const clanesCompletos = (cr: Cronica) => CLANES.filter((_, ci) => PAPELES.every((_, pi) => cr.vencidos[ci * PAPELES.length + pi])).length;
+/** v0.99.529: hasta qué número de horda crece lo que se paga por rechazarla, por era. La horda deja de crecer con la ciudad, pero el pago seguía subiendo para siempre (la número 100 pagaba 5.670 de oro). */
+export const hordaPaga = (oleada: number, era: number) => Math.max(1, Math.min(oleada, 4 + 5 * Math.max(1, era)));
+/** Oro que sueltan los caídos de una horda rechazada (D005). */
+export const oroCaidos = (oleada: number, era: number) => 20 + 10 * hordaPaga(oleada, era);
 /** Fin de una horda. Devuelve el premio en oro de la defensa (0 si te saquearon) y actualiza la racha. */
 export function finHorda(cr: Cronica, saqueada: boolean, oleada: number, era: number): number {
   if (saqueada) { cr.racha = 0; return 0; }
   cr.racha++; cr.repelidas++; cr.mejor = Math.max(cr.mejor, cr.racha);
-  return Math.round((30 + 6 * oleada) * era * (1 + 0.25 * Math.min(8, cr.racha - 1)));
+  return Math.round((30 + 6 * hordaPaga(oleada, era)) * era * (1 + 0.25 * Math.min(8, cr.racha - 1)));
 }
 /** Rareza del cofre que suelta un caudillo (0 común … 3 legendario). */
 export const rarezaCaudillo = (oleada: number, racha: number) => Math.min(3, (oleada >= 12 ? 2 : oleada >= 6 ? 1 : 0) + (racha >= 4 ? 1 : 0));
