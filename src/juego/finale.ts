@@ -45,7 +45,7 @@ export interface EstadoFinal {
   coronado: number | null;
   /** tropas: las que tenías al empezar; caidas: veces que cayó el Rey; saqueos: los que han saqueado y se han ido en esta fase; repetida: cuántas veces se ha repetido */
   asedio: { fase: number; espera: number; lanzada: boolean; tropas?: number; caidas?: number; caido?: boolean; saqueos?: number; /** de esos, los que volaban */ vuelan?: number; repetida?: number; /** por dónde llega la fase: se decide en la pausa, para poder avisar (H033) */ punto?: { x: number; y: number } } | null;
-  victoria: number | null;
+  victoria: number | null; /** segundos jugados al ganar */ jugado?: number;
   intentos: number;
   /** cómo acabó el último intento perdido (para explicarlo) */
   ultimo?: Perdido;
