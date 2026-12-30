@@ -7,9 +7,9 @@ export const OLVIDA = 12, VUELVE = 0.5, VUELVE_MUCHOS = 0.75, REPITE = 120;
 /** cuántos enemigos ya son demasiados para ir a por ellos · lo más que se aparta persiguiendo a uno que tira de lejos */
 export const MUCHOS = 4, CORREA = 6;
 export interface Ctx { /** el jugador lo lleva, está muerto, a cubierto o en una escena */ atendido: boolean; vida: number; max: number; /** está a la puerta del castillo */ enCasa: boolean;
-  /** enemigos despiertos alrededor */ cerca?: number; /** ya se sabe que atacan la ciudad y el Rey está en ella: solo se avisa cuando se retira */ sabido?: boolean }
+  /** enemigos despiertos alrededor */ cerca?: number; /** H090: el aire le quita vida poco a poco: también es peligro, aunque nadie le pegue */ ahoga?: boolean; /** ya se sabe que atacan la ciudad y el Rey está en ella: solo se avisa cuando se retira */ sabido?: boolean }
 export function tick(s: Solo, c: Ctx, dt: number): { avisa: boolean; pelea: boolean; anda: boolean; llega: boolean } {
-  const golpe = !c.atendido && c.vida < s.vida - 0.5; s.vida = c.vida; s.aviso += dt;
+  const golpe = !c.atendido && (c.vida < s.vida - 0.5 || (!!c.ahoga && c.vida < s.vida)); s.vida = c.vida; s.aviso += dt;
   if (c.atendido) { s.calma = 1e9; s.peligro = s.vuelve = false; return { avisa: false, pelea: false, anda: false, llega: false }; }
   const antes = s.vuelve; s.calma = golpe ? 0 : s.calma + dt; s.peligro = s.calma < OLVIDA;
   // una vez que da la vuelta, no para hasta la puerta: a medio camino, malherido y en tierra de nadie, lo mataba el siguiente que pasara

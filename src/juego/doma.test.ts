@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as DO from './doma';
+import * as G from './guia';
+import * as PI from './pistas';
 import * as B from './bestias';
 import * as C from './combate';
 
@@ -18,6 +20,11 @@ describe('domar se gana (U041)', () => {
     expect(DO.motivoNoDomar(eco('criadero'), 4, 'raptor', 2)).toContain('Casa del domador');
     expect(DO.motivoNoDomar(eco('criadero', 'domador'), 5, 'raptor', 2)).toBeNull();
     for (const e of B.ESPECIES) for (let r = 1; r < 10; r++) expect(DO.nivelDoma(e, r)).toBeGreaterThanOrEqual(DO.nivelDoma(e, r - 1));
+  });
+  it('H089: la Llama pide nivel 12 aunque sea legendaria, y lo dice todo antes; las demás, igual que antes', () => {
+    expect(DO.nivelDoma('llama_llamas', B.LEGENDARIA)).toBe(12); expect(DO.nivelDoma('grifo', 2)).toBe(15); expect(DO.motivoNoDomar(todas(), 12, 'llama_llamas', B.LEGENDARIA)).toBeNull(); expect(DO.motivoNoDomar(todas(), 11, 'llama_llamas', B.LEGENDARIA)).toContain('nivel 12');
+    const p = DO.pideLlama(eco('criadero'), 9, false); expect(p.every((q) => !q.ok)).toBe(true); expect(p.map((q) => q.texto)).toEqual(['Máscara de éter', 'Rey de nivel 12 (tiene 9)', 'Nido de dragones', 'Casa del domador']); expect(DO.pideLlama(todas(), 12, true).every((q) => q.ok)).toBe(true);
+    for (const t of [G.PASOS.find((x) => x.id === 'llama')!.texto, PI.PISTAS.find((x) => x.id === 'llama')!.texto({} as never)]) { expect(t).toContain(`nivel ${DO.nivelDoma('llama_llamas')}`); expect(t).toContain('Nido de dragones'); expect(t).toContain('Casa del domador'); }
   });
   it('con nivel 20 y todas las casas se puede con todas', () => { for (const e of B.ESPECIES) for (let r = 0; r < 10; r++) expect(DO.motivoNoDomar(todas(), 20, e, r)).toBeNull(); });
   it('las grandes matan al Rey del principio en pocos golpes', () => {

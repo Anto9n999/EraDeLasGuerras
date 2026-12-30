@@ -95,4 +95,7 @@ describe('v0.99.79: radio de eficacia y centrales', () => {
     for (const e of [a, b]) for (let i = 0; i < 6; i++) ed(e, 'casa', i * 6, 0);
     expect(EM.coberturaMedia(b, 'hospital')).toBeGreaterThan(EM.coberturaMedia(a, 'hospital') * 2);
   });
+  it('H093: con bomberos que llegan no se pide otro parque', () => {
+    const e = eco(), b = ed(e, 'casa', 4, 0); expect(EM.quienApaga(e, b)).toContain('Construye un parque'); ed(e, 'bomberos', 6, 0); expect(EM.quienApaga(e, b)).toBe('Los bomberos van para allá.'); const l = ed(e, 'casa', 400, 0); expect(EM.quienApaga(e, l)).toContain('quedan lejos');
+  });
 });

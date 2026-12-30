@@ -50,6 +50,9 @@ describe('Grandes árboles (v0.99.18)', () => {
     const con = { arboles: ['po_mascara'] }; expect(GA.motivoNoCaptura(con, 'llama_llamas')).toBeNull();
     const g = BS.guaridaLlama(MU.tipoEn)!; for (let a = 0; a < 6.28; a += 0.2) for (let r = 0; r <= 150; r += 15) { const x = g.x + Math.cos(a) * r, y = g.y + Math.sin(a) * r; expect(GA.miasma(con, RN.tierEn(x), RN.reinoEn(x, y) === 'corona')).toBe(0); }
   }, 200000);
+  it('H090: el Claro cuenta aparte aunque caiga en tierras de la Corona; más allá, no', () => {
+    const g = { x: 47800, y: 16000 }; expect(BS.enElClaro(g, 47900, 16040)).toBe(true); expect(BS.enElClaro(g, 47800, 16130)).toBe(false); expect(BS.enElClaro(null, 0, 0)).toBe(false); expect(BS.RADIO_CLARO).toBeGreaterThan(80 + BS.RADIO_GUARIDA); // desde donde deja el guía (la marca) hasta donde sale
+  });
   it('E054: la Máscara se puede hacer siempre: antes de la Era del Éter, sin materiales de más allá, y las islas dan saber de sobra una y otra vez', () => {
     for (const id of ['arb:po_velo', 'arb:po_mascara']) { const n = SAB.NODO_S[id]; expect(n.era).toBeLessThanOrEqual(3); expect(n.mat).toBeUndefined(); expect(n.recursos).toBeUndefined(); }
     expect(TEC.casco_vapor.era).toBeLessThanOrEqual(3); expect(SAB.HITOS[SAB.HITO_DE['ed:puerto']].era).toBeLessThanOrEqual(3);

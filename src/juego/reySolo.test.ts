@@ -20,4 +20,8 @@ describe('v0.99.503 (H084): el Rey solo mientras miras la ciudad', () => {
     const s = RS.nuevo(); s.vida = 480; expect(RS.tick(s, c(100, { atendido: true }), 0.1)).toEqual({ avisa: false, pelea: false, anda: false, llega: false }); expect(RS.tick(s, c(100), 0.1).avisa).toBe(false);
   });
   it('dice dónde está', () => { expect(RS.donde(-50, 50)).toBe('al suroeste de la ciudad'); expect(RS.donde(3, 2)).toBe('en la ciudad'); });
+  it('H090: el aire envenenado también avisa y le saca, aunque quite muy poco de cada vez', () => {
+    const s = RS.nuevo(); s.vida = 480; expect(RS.tick(s, c(479.8, { ahoga: true }), 0.02).avisa).toBe(true); expect(RS.tick(s, c(239, { ahoga: true }), 0.02).anda).toBe(true);
+    const q = RS.nuevo(); q.vida = 480; expect(RS.tick(q, c(479.8), 0.02).avisa).toBe(false);
+  });
 });

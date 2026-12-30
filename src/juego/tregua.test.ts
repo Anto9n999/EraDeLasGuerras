@@ -69,6 +69,23 @@ describe('H018: tregua de historia', () => {
     const [x, y] = M.inicio();
     for (const id of H.IDS) for (const d of ['capital', 'aldea'] as const) { const p = LH.ciudadDe(H.HISTORIAS[id].imperio, d); expect(Math.hypot(p.x - x, p.y - y), `${id} ${d}`).toBeGreaterThan(T.SALE * 4); }
   }, 60000);
+  it('H094: solo cuenta yendo hacia el capítulo, estando en él o volviendo de él', () => {
+    const viaje = (t: T.Tregua, ruta: { d: number; dist: number }[], horas = 1) => { let n = 0; for (const q of ruta) for (let i = 0; i < horas; i++) if (T.tick(t, ctx({ dist: q.dist, metas: [{ k: 'draconia', d: q.d, base: 13000 }] }), 1).congela) n++; return n; };
+    const recta = (a: number, b: number, v: number) => Array.from({ length: Math.floor(Math.abs(b - a) / v) }, (_, i) => a + Math.sign(b - a) * v * i);
+    const casa = [{ d: 13000, dist: 5 }];
+    const a = T.nueva(); viaje(a, casa); const ida = recta(12700, 300, 8).map((d) => ({ d, dist: 13000 - d })); expect(viaje(a, ida)).toBe(ida.length); // a caballo hacia allí, entera
+    expect(viaje(a, Array.from({ length: 300 }, () => ({ d: 200, dist: 12800 })))).toBe(300); a.g = 0; const vuelta = recta(12500, 300, 8).map((dist) => ({ d: 13000 - dist, dist })); expect(viaje(a, vuelta)).toBeGreaterThan(vuelta.length - 5); // dentro y la vuelta
+    const b = T.nueva(); viaje(b, casa); expect(viaje(b, recta(300, 4000, 8).map((dist) => ({ d: 13000 + dist, dist })))).toBeLessThanOrEqual(T.MARGEN); // al otro lado: se apaga
+    expect(viaje(b, Array.from({ length: 900 }, (_, i) => ({ d: 17000 + 60 * Math.sin(i / 9), dist: 4000 })))).toBe(0); // ni dando vueltas por una cueva
+    expect(viaje(b, recta(17000, 14000, 8).map((d) => ({ d, dist: 4000 })))).toBeGreaterThan(300); // si se pone en camino, vuelve
+    const c = T.nueva(); viaje(c, casa); viaje(c, recta(12700, 9000, 8).map((d) => ({ d, dist: 13000 - d }))); const cueva = Array.from({ length: 600 }, () => ({ d: 9000, dist: 4000 })); expect(viaje(c, cueva)).toBeLessThanOrEqual(T.MARGEN + 10); // una mazmorra de camino: dos minutos y ya
+    expect(T.tick(c, ctx({ dist: 4000, metas: [{ k: 'draconia', d: 9000, base: 13000 }] }), 1).desviado).toBe(true);
+  });
+  it('H094: andando despacio con rodeos sigue contando; un capítulo sin sitio fijo, como siempre; y darse la vuelta sin llegar, no', () => {
+    const t = T.nueva(), m = (d: number) => [{ k: 'a', d, base: 5000 }]; T.tick(t, ctx({ dist: 5, metas: m(5000) }), 1); let n = 0, d = 4700; for (let i = 0; i < 900; i++) { d += i % 120 < 45 ? 1.5 : -2.2; if (T.tick(t, ctx({ dist: 5000 - d + 300, metas: m(d) }), 1).congela) n++; } expect(n).toBe(900);
+    let v = 0; for (let i = 0; i < 400; i++) { d += 4; if (T.tick(t, ctx({ dist: Math.max(300, 5300 - d), metas: m(d) }), 1).congela) v++; } expect(v).toBeLessThanOrEqual(T.MARGEN);
+    expect(correr(T.nueva(), 300).n).toBe(300); const g = T.normalizar(JSON.parse(JSON.stringify(t))); expect(g.desvio).toBe(T.MARGEN); expect(T.normalizar({ vuelta: true }).llego).toBe(true);
+  });
   it('partidas viejas: sin tregua gastada', () => { expect(T.normalizar(undefined)).toEqual(T.nueva()); expect(H.normalizarHistorias({}).tregua).toEqual(T.nueva()); });
   it('la horda parada cuenta el tiempo: ni más floja ni saltándose una grande', () => {
     const h = horda({ ultTam: 10 }), al = (dt: number) => T.ponerAlDia(h, dt, 1080, (o) => o % 4 === 0, C.topeTam);

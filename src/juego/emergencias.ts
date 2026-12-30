@@ -175,6 +175,11 @@ export const alcanceBomberos = (b: E.Edificio, e: E.Economia) => radio(b, e) * 1
 
 /** Potencia de extinción sobre un edificio: la de los bomberos que llegan hasta él (con su eficacia por la distancia). */
 export function extincion(e: E.Economia, b: E.Edificio) { return cobertura(e, 'bomberos', b.x, b.y); }
+/** v0.99.527 (H093): qué hacer con ese incendio: si los bomberos llegan, no se pide otro parque */
+export function quienApaga(e: E.Economia, b: E.Edificio, avance = 1): string {
+  const n = extincion(e, b); if (2.4 * n > 0.7 * avance) return 'Los bomberos van para allá.';
+  return edificiosDe(e, 'bomberos').length ? 'Tus bomberos quedan lejos: construye otro parque más cerca.' : 'Construye un parque de bomberos cerca.';
+}
 /** Probabilidad por minuto de que prenda un incendio en un edificio concreto. */
 export function riesgoIncendio(e: E.Economia, b: E.Edificio) {
   const base = E.HUMO[b.tipo] ? 0.012 * (E.HUMO[b.tipo] as number) / 4 : b.tipo === 'casa' || b.tipo === 'taberna' ? 0.004 : 0.0015;
@@ -208,7 +213,7 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
   // v0.99.4: hasta que no se puede construir el parque de bomberos no prende nada (sería injusto)
   if (fuegoPosible) for (const b of e.edificios) {
     if (!E.activo(b) || em.incendios.some((i) => i.ed === b.id)) continue;
-    if (azar() < riesgoIncendio(e, b) * min * dif.desgracias) { em.incendios.push({ ed: b.id, f: 20 }); av.push(`🔥 ¡Incendio en ${conEl(b.tipo)}! Construye un parque de bomberos cerca.`); }
+    if (azar() < riesgoIncendio(e, b) * min * dif.desgracias) { em.incendios.push({ ed: b.id, f: 20 }); av.push(`🔥 ¡Incendio en ${conEl(b.tipo)}! ${quienApaga(e, b, dif.avance)}`); }
   }
   for (const inc of [...em.incendios]) {
     const b = e.edificios.find((x) => x.id === inc.ed);

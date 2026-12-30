@@ -13,4 +13,8 @@ describe('v0.99.499 (H046): las flechas del borde y los menús', () => {
   });
   it('sin cajas, igual que siempre: pegada al borde', () => { const p = F.punta(9000, 300, W, H, 40, [], 18); expect(p.x).toBeGreaterThan(950); expect(p.y).toBeCloseTo(300); });
   it('lo que está en pantalla pero tapado también necesita flecha', () => { expect(F.seVe(500, 300, W, H, 40, cajas)).toBe(true); expect(F.seVe(940, 200, W, H, 40, cajas)).toBe(false); });
+  it('H092: tres letreros en el mismo sitio no se pisan; el primero no se mueve; sin hueco, no se pone', () => {
+    const hud = [{ x0: 0, y0: 520, x1: 1000, y1: 600 }], puestos: F.Caja[] = []; for (let i = 0; i < 3; i++) { const q = F.apartar({ x: 500 + i * 20, y: 480 }, 300, 18, W, H, hud, puestos)!; if (!i) expect(q).toEqual({ x: 500, y: 480 }); const c = { x0: q.x - 150, x1: q.x + 150, y0: q.y - 9, y1: q.y + 9 }; for (const p of [...puestos, ...hud]) expect(c.x1 <= p.x0 || c.x0 >= p.x1 || c.y1 <= p.y0 || c.y0 >= p.y1).toBe(true); puestos.push(c); }
+    expect(F.apartar({ x: 500, y: 300 }, 300, 18, W, H, hud, [{ x0: 0, y0: 0, x1: 1000, y1: 520 }])).toBeNull();
+  });
 });

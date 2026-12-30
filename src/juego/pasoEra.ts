@@ -13,7 +13,8 @@ export function sitioEra(e: E.Economia): { sitio: number | null; lugar: 'plaza' 
   const de = (t: E.TipoEd) => e.edificios.find((b) => b.tipo === t && E.activo(b)), p = E.eraDe(e) === 1 ? de('plaza') : undefined, b = de('biblioteca');
   return { sitio: (p ?? b)?.id ?? null, lugar: E.eraDe(e) === 1 && (p || !b) ? 'plaza' : 'biblioteca' };
 }
-export function pasoEra(e: E.Economia, ciudad: E.Ciudad): PasoEra | null {
+/** `llama`: lo que pide capturar la Llama (doma.ts, `pideLlama`), para verlo antes de ir a por ella (H089) */
+export function pasoEra(e: E.Economia, ciudad: E.Ciudad, llama: { ok: boolean; texto: string }[] = []): PasoEra | null {
   const n = E.eraDe(e), sig = E.ERAS[n]; if (!sig) return null;
   const s = sitioEra(e), q = sig.requiere, no = E.motivoNoEra(e, ciudad), mayus = (t: string) => t[0].toUpperCase() + t.slice(1);
   const rec = (Object.entries(sig.coste) as [E.Recurso, number][]).filter(([r, v]) => (e.rec[r] ?? 0) < v).map(([r, v]): [E.Recurso, number] => [r, Math.ceil(v - (e.rec[r] ?? 0))]);
@@ -22,7 +23,7 @@ export function pasoEra(e: E.Economia, ciudad: E.Ciudad): PasoEra | null {
     { ok: s.sitio !== null, texto: mayus(E.DEF[s.lugar].nombre.toLowerCase()) },
     ...(q && q !== s.lugar ? [{ ok: e.edificios.some((b) => b.tipo === q && E.activo(b)), texto: mayus(E.DEF[q].nombre.toLowerCase()) }] : []),
     ...E.SERVICIOS_ERA[n].filter((t) => t !== q).map((t) => ({ ok: E.tieneServicio(e, t), texto: E.DEF[t].nombre, ed: t })),
-    ...(n === 4 ? [{ ok: e.llamaLlamas !== false, texto: 'Llama de llamas en el establo' }] : []),
+    ...(n === 4 ? [{ ok: e.llamaLlamas !== false, texto: 'Llama de llamas en el establo' }, ...(e.llamaLlamas === false ? llama.map((q) => ({ ok: q.ok, texto: `Para la Llama: ${q.texto[0].toLowerCase() + q.texto.slice(1)}` })) : [])] : []),
     ...(Object.entries(sig.coste) as [E.Recurso, number][]).map(([r, v]) => ({ ok: (e.rec[r] ?? 0) >= v, r: true, texto: `${v.toLocaleString('es-ES')} de ${E.NOMBRE_RECURSO[r].toLowerCase()}${(e.rec[r] ?? 0) < v ? ` (tienes ${Math.floor(e.rec[r] ?? 0).toLocaleString('es-ES')})` : ''}` })),
   ];
   return { era: n + 1, nombre: sig.nombre, estado: !no ? 'lista' : no === 'Te faltan recursos.' ? 'recursos' : 'falta', pide, rec, ...s };

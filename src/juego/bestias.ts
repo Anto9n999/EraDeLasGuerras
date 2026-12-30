@@ -231,6 +231,9 @@ export function guaridaLlama(tipoEn: (x: number, y: number) => number, ms = Infi
   }
   return (guaridaCache = null);
 }
+/** v0.99.527 (H090): el Claro cae en tierras de la Corona, donde el miasma solo lo para la Máscara del archimago; los textos prometen que basta la de éter, y ahora es verdad */
+export const RADIO_CLARO = 120;
+export const enElClaro = (g: { x: number; y: number } | null, x: number, y: number) => !!g && Math.hypot(x - g.x, y - g.y) < RADIO_CLARO;
 /** Dónde se marca en el mapa: cerca, pero no en el sitio exacto (hay que buscarlo por allí). */
 export const marcaGuarida = (g: { x: number; y: number }) => ({ x: Math.round(g.x / 80) * 80, y: Math.round(g.y / 80) * 80 }); // H023: esperando en la marca, sale
 /** Para las pruebas: empezar la búsqueda de cero. */

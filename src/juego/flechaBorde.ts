@@ -17,3 +17,10 @@ export function letrero(p: { x: number; y: number; ang: number }, w: number, h: 
   for (const c of cajas) if (x + w / 2 > c.x0 && x - w / 2 < c.x1 && y + h / 2 > c.y0 && y - h / 2 < c.y1) x = c.x0 + c.x1 > W ? c.x0 - w / 2 - 6 : c.x1 + w / 2 + 6;
   return { x: Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, x)), y };
 }
+/** v0.99.527 (H092): si el letrero cae encima de otro ya puesto, sube o baja hasta un hueco; si no lo hay, null (queda la flecha sola). El primero que llega se queda el sitio. */
+export function apartar(q: { x: number; y: number }, w: number, h: number, W: number, H: number, cajas: Caja[], puestos: Caja[]): { x: number; y: number } | null {
+  const choca = (y: number, l: Caja[]) => l.some((c) => q.x + w / 2 > c.x0 && q.x - w / 2 < c.x1 && y + h / 2 > c.y0 && y - h / 2 < c.y1);
+  if (!choca(q.y, puestos)) return q; const cabe = (y: number) => y > h && y < H - h && !choca(y, puestos) && !choca(y, cajas);
+  for (let k = 1; k <= 8; k++) for (const y of [q.y - (k * h) / 2, q.y + (k * h) / 2]) if (cabe(y)) return { x: q.x, y };
+  return null;
+}
