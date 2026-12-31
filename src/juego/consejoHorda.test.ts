@@ -5,6 +5,10 @@ import * as SAB from './arbolSaber';
 const n = (t: C.TipoU, k: number): C.TipoU[] => Array(k).fill(t);
 const E0: CH.Entrada = { era: 3, oleada: 13, tropas: [], torres: 5, cerrada: true, bloqueo: () => null };
 describe('v0.99.503: preparación para la próxima horda', () => {
+  it('v0.99.532: si solo falta cerrar la ciudad, se dice desde la Era del Vapor', () => {
+    const tropas = [...n('rodelero', 20), ...n('mosquetero', 20)], l = CH.preparacion({ ...E0, era: 4, tropas, torres: 9, cerrada: false }); expect(CH.riesgo(l)).toBe(0);
+    expect(CH.soloMuralla(l, 4)?.consejo).toMatch(/^Cierra la ciudad/); expect(CH.soloMuralla(l, 2)).toBeNull(); expect(CH.soloMuralla(CH.preparacion({ ...E0, era: 4, tropas, torres: 9 }), 4)).toBeNull(); expect(CH.soloMuralla(CH.preparacion({ ...E0, era: 4, tropas, torres: 1, cerrada: false }), 4)).toBeNull();
+  });
   it('lo que llevaba el jugador (tropa de la Tribal, dos torres, sin muralla) sale en rojo y lo primero es la primera fila', () => {
     const l = CH.preparacion({ ...E0, tropas: [...n('lancero', 18), ...n('arquero', 8)], torres: 2, cerrada: false });
     expect(CH.riesgo(l)).toBe(2); expect(CH.primero(l)!.id).toBe('frente'); expect(CH.primero(l)!.consejo).toMatch(/^Entrena 10 espadachines/);

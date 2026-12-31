@@ -55,6 +55,9 @@ export function preparacionPronto(e: Pick<Entrada, 'oleada' | 'tropas' | 'torres
 }
 /** 0 bien preparado (o casi) · 1 flojo · 2 mal: vas a perder a casi todos */
 export const riesgo = (l: readonly Punto[]): 0 | 1 | 2 => { const m = l.filter((p) => !p.ok).length; const g = Math.max(0, ...l.map((p) => p.grave ?? 0)); return m >= 3 || g === 2 ? 2 : m >= 2 || g ? 1 : 0; };
+/** v0.99.532: «Cierra la ciudad» también cuando es lo único que falta, desde la Era del Vapor (con un solo fallo no salía nada, y una partida entera llegó a la Era del Éter sin un tramo). */
+export const ERA_CIERRA = 3;
+export const soloMuralla = (l: readonly Punto[], era: number): Punto | null => { const m = l.filter((p) => !p.ok); return era >= ERA_CIERRA && m.length === 1 && m[0].id === 'muralla' ? m[0] : null; };
 export const TEXTO_RIESGO = ['Preparado', 'Te falta preparación', 'Mal preparado: pueden derribar tu castillo'];
 /** Sin torres, las torres. Si no, lo primero que falta y se puede arreglar ya; si no hay nada así, lo primero que falta. */
 export const primero = (l: readonly Punto[]): Punto | null => l.find((p) => p.grave === 2) ?? l.find((p) => !p.ok && p.consejo && !p.lejos) ?? l.find((p) => !p.ok && p.consejo) ?? null;

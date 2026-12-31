@@ -212,7 +212,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   embajada: { nombre: 'Embajada', desc: 'Diplomáticos y espías: +2 tratados a la vez por nivel (sin ella, 2) y ves la defensa exacta de los demás reinos (sin ella, aproximada).', coste: { madera: 120, piedra: 80, oro: 80 }, obra: 18, trabajadores: 2, unico: true },
   fundicion: { nombre: 'Fundición', desc: 'Altos hornos: +25 % del hierro de toda la ciudad por nivel.', coste: { madera: 200, piedra: 300, hierro: 50 }, obra: 26, trabajadores: 3, era: 2 },
   academia: { nombre: 'Academia de oficiales', desc: 'Forma oficiales: +8 % de ataque para todo tu ejército por nivel.', coste: { madera: 250, piedra: 250, hierro: 80, oro: 150 }, obra: 28, trabajadores: 3, era: 2, unico: true },
-  muralla: { nombre: 'Muralla', desc: 'Rodea tu territorio con una muralla con puertas: +60 de defensa por nivel y el castillo recibe la mitad de golpes.', coste: { piedra: 800, madera: 200, hierro: 100 }, obra: 40, trabajadores: 2, era: 2, unico: true },
+  muralla: { nombre: 'Muralla', desc: 'La puerta fortificada: da defensa y el castillo recibe la mitad de golpes. No cierra la ciudad: para eso traza «Murallas por tramos», en Defensa.', coste: { piedra: 800, madera: 200, hierro: 100 }, obra: 40, trabajadores: 2, era: 2, unico: true },
   mina_carbon: {
     nombre: 'Mina de carbón', desc: 'Saca carbón: lo queman las máquinas de vapor (forjas, fábricas, latonerías). Mejor junto a colinas, montañas o ciénagas. Contamina.', coste: { madera: 300, piedra: 200, hierro: 80 }, obra: 26, trabajadores: 5, era: 3,
     produce: { r: 'carbon', porMin: 14, terreno: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CIENAGA, T.VOLCAN, T.MANGLAR], radio: 4, modo: 'cerca' },
