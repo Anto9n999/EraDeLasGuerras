@@ -42,3 +42,6 @@ export function textoRechazo(vecinos: number, soldados: number, /** v0.99.502: t
   return `¡Horda rechazada! Pero ${vecinos === 1 ? 'ha muerto un vecino' : `han muerto ${vecinos} vecinos`}${soldados || rey ? ` y ${s}` : ''}: con más torres y tropa habrían sido menos.`;
 }
 export const huboSaqueo = (s: readonly Pick<Suceso, 'tipo'>[]) => s.some((x) => x.tipo === 'saqueo');
+/** v0.99.537: si se marchan sin encontrar camino más de los que han caído, no es una defensa: ni premio ni racha (se podía cobrar escondiéndose). */
+export const seFueSola = (matados: number, cansados: number) => cansados > matados;
+export const TEXTO_SOLA = 'La horda no ha encontrado por dónde llegar y se ha marchado. Sin combate no hay premio.';

@@ -1,7 +1,7 @@
 // Seguro del ASEDIO FINAL: la fase no puede quedarse parada porque un enemigo se atasque (E059, E061). Si uno lleva 60 s de juego
 // sin moverse más de una casilla ni pelear, se le coloca en suelo pisable más cerca del castillo, siempre fuera de la muralla.
-export const ATASCO_S = 60, SALTO = 6;
-export interface Atascable { x: number; y: number; golpe: number; cd: number; acerca?: { d: number; t: number }; flanco?: unknown; parado?: { x: number; y: number; t: number }; ruta?: unknown }
+export const ATASCO_S = 60, SALTO = 6, /** si se le ve, se espera hasta esto más antes de moverlo */ ESPERA_VISTO = 60;
+export interface Atascable { x: number; y: number; golpe: number; cd: number; acerca?: { d: number; t: number }; flanco?: unknown; /** segundos esperando a que no se le vea */ visto?: number; parado?: { x: number; y: number; t: number }; ruta?: unknown }
 export interface Terreno { pisable(x: number, y: number): boolean; /** muro o puerta */ muro(x: number, y: number): boolean }
 interface P { x: number; y: number }
 
@@ -36,10 +36,11 @@ export function sitioCerca(u: P, ci: P, t: Terreno, radio = 60): P | null {
   return null;
 }
 /** Vigila a los enemigos del asedio y recoloca a los atascados. Devuelve cuántos ha movido. */
-export function vigilar(l: Atascable[], dt: number, ci: P, t: Terreno, radio?: number): number {
+export function vigilar(l: Atascable[], dt: number, ci: P, t: Terreno, radio?: number, seVe?: (p: P) => boolean): number {
   let n = 0;
   for (const u of l) if (+atascado(u, dt) | +sinAcercarse(u, dt, ci)) {
-    u.parado = u.acerca = undefined; u.flanco = null; const s = sitioCerca(u, ci, t, radio); if (!s) continue; // pegado ya a la muralla: vuelve a mirarse en otros 60 s
+    u.flanco = null; if (seVe?.(u) && (u.visto = (u.visto ?? 0) + dt) < ESPERA_VISTO) continue; // que no dé un salto delante del jugador
+    u.parado = u.acerca = u.visto = undefined; const s = sitioCerca(u, ci, t, radio); if (!s) continue; // pegado ya a la muralla: vuelve a mirarse en otros 60 s
     u.x = s.x; u.y = s.y; u.ruta = undefined; n++;
   }
   return n;

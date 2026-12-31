@@ -5676,7 +5676,7 @@ function sitioFiesta(c: E.Ciudad, n: number): [number, number][] | undefined {
 let faseVida: VD.Fase = 'trabajo';
 /** v0.99.415: hay una horda encima: todos a casa (juego/refugio.ts) */
 let calleAtaque: RF.Calle | null = null; // H104
-let alarma = false, ladoAlarma: string | null = null, avisoMuerteT = 0, muertosCalle = 0, muertosHorda = 0, caidosHorda = 0, entranHorda = 0, totalHorda = 0;
+let alarma = false, ladoAlarma: string | null = null, avisoMuerteT = 0, muertosCalle = 0, muertosHorda = 0, caidosHorda = 0, entranHorda = 0, totalHorda = 0, matadosHorda = 0, cansadosHorda = 0;
 const dentroObr = new Set<number>(), dentroTr = new Set<number>();
 function aCubiertoYa(malos: C.Unidad[], dt: number) {
   const c = estado.ciudad!, eco = estado.eco, antes = alarma; alarma = RF.hayAlarma(c, malos); ladoAlarma = alarma ? RF.ladoPeligro(c, malos) : null;
@@ -13132,7 +13132,7 @@ function empezarAtaque(imperio: string | null = null) {
   ponerAtaque(ATQ.empezar(imperio)); muertosCalle = 0;
   const c = estado.ciudad, p = aLaPuerta(estado.rey); if (c && DIFI().fin && Math.hypot(p.x - c.x, p.y - c.y) > VJ.LEJOS) avisar('Atacan tu ciudad y estás lejos. Si cae el castillo, pierdes el reino: el guía te lleva a casa gratis, en Imperios, «Historias».', 'mal'); // v0.99.526
 }
-function ponerAtaque(a: ATQ.Ataque) { hordaActiva = a.activo; hordaImperio = a.imperio; hordaSaqueada = a.saqueado; hordaSaqueadaAviso = a.avisado; quedaSaqueo = a.queda; muertosHorda = a.muertos; if (a.calle) calleAtaque = a.calle; caidosHorda = a.caidos ?? 0; entranHorda = a.entran ?? 0; totalHorda = a.total ?? 0; if (a.rey) reyCaidoAtaque = true; rivalId = a.rival; asaltoHis = a.historia; }
+function ponerAtaque(a: ATQ.Ataque) { matadosHorda = cansadosHorda = 0; hordaActiva = a.activo; hordaImperio = a.imperio; hordaSaqueada = a.saqueado; hordaSaqueadaAviso = a.avisado; quedaSaqueo = a.queda; muertosHorda = a.muertos; if (a.calle) calleAtaque = a.calle; caidosHorda = a.caidos ?? 0; entranHorda = a.entran ?? 0; totalHorda = a.total ?? 0; if (a.rey) reyCaidoAtaque = true; rivalId = a.rival; asaltoHis = a.historia; }
 const ataqueActual = (): ATQ.Ataque | undefined => (hordaActiva && !estado.final.asedio ? { activo: true, imperio: hordaImperio, saqueado: hordaSaqueada, avisado: hordaSaqueadaAviso, queda: quedaSaqueo, muertos: muertosHorda, ...(calleAtaque ? { calle: calleAtaque } : {}), caidos: caidosHorda, entran: entranHorda, total: totalHorda, rey: reyCaidoAtaque, rival: rivalId, historia: asaltoHis } : undefined);
 /** Al cargar: la horda que estaba atacando sigue atacando (C003). */
 function recogerAtaque() {
@@ -14738,43 +14738,45 @@ function actualizarCombate(dt: number) {
   if (hordaActiva && estado.preparativos.activos.length) aplicarPreparativos(dt); // v0.99.39
   if (estado.final.asedio || reySaurio) tickAsedioFinal(dt); // v0.99.41
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
-  let finDicho = false; // el final de la horda, en un solo aviso
-  if (hordaActiva) for (const s of sucesos) { caidosHorda += s.casa ?? 0; if (s.tipo === 'saqueo') { entranHorda++; if (asaltoHis) { const lim = ATQ.limiteEntran(totalHorda); if (entranHorda === 1 && lim > 1 || entranHorda === lim) avisar(entranHorda < lim ? `Un atacante ha llegado al castillo. Si llegan ${lim} de los ${totalHorda}, pierdes el asalto.` : `Han llegado ${lim} al castillo: el asalto está perdido.`, 'mal'); } } } // H075, H074
+  let finDicho = false, seFue = false; // el final de la horda, en un solo aviso
+  if (hordaActiva) cansadosHorda += C.cansados.n; C.cansados.n = 0;
+  if (hordaActiva) for (const s of sucesos) { caidosHorda += s.casa ?? 0; matadosHorda += s.defensa ?? 0; if (s.tipo === 'saqueo') { entranHorda++; if (asaltoHis) { const lim = ATQ.limiteEntran(totalHorda); if (entranHorda === 1 && lim > 1 || entranHorda === lim) avisar(entranHorda < lim ? `Un atacante ha llegado al castillo. Si llegan ${lim} de los ${totalHorda}, pierdes el asalto.` : `Han llegado ${lim} al castillo: el asalto está perdido.`, 'mal'); } } } // H075, H074
   if (ATQ.huboSaqueo(sucesos)) hordaSaqueada = true; // los sucesos se leen más abajo, y el último en llegar también cuenta
   if (hordaActiva && !estado.mil.unidades.some(ATQ.esAtacante)) {
     hordaActiva = false;
     PRP.acabar(estado.preparativos); firmaPanel = '';
-    const saqueoJ = hordaSaqueada; let crece = '';
+    const saqueoJ = hordaSaqueada, sola = !saqueoJ && ATQ.seFueSola(matadosHorda, cansadosHorda); let crece = '';
     if (hordaImperio) {
-      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), crece = `; ${IM.imperio(hordaImperio).nombre} presume de su ataque y tardará en rehacerse`, '') : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
+      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), crece = `; ${IM.imperio(hordaImperio).nombre} presume de su ataque y tardará en rehacerse`, '') : sola ? null : IM.oleadaRepelida(estado.imperios, hordaImperio, RLJ.ahora());
       if (msg) avisar(msg, hordaSaqueada ? 'mal' : 'bien');
       hordaImperio = null; // el tope de robo se reinicia al empezar el siguiente ataque (empezarAtaque), no aquí: falta el botín de los últimos
       firmaImperios = '';
     }
     estado.logros.hordas++;
-    if (!saqueoJ && estado.ciudad) { const oro = HO.oroCaidos(estado.mil.horda.oleada, E.eraDe(estado.eco)); estado.eco.rec.oro += oro; JG.flotar(estado.ciudad.x, estado.ciudad.y - 3, `+${oro} oro de los caídos`, '#f2c230', true); } // v0.99.458 (D005): defenderse compensa
-    if (!saqueoJ && gActual?.ev.id === 'gran_invasion') void aportarInvasion();
+    if (!saqueoJ && !sola && estado.ciudad) { const oro = HO.oroCaidos(estado.mil.horda.oleada, E.eraDe(estado.eco)); estado.eco.rec.oro += oro; JG.flotar(estado.ciudad.x, estado.ciudad.y - 3, `+${oro} oro de los caídos`, '#f2c230', true); } // v0.99.458 (D005): defenderse compensa
+    if (!saqueoJ && !sola && gActual?.ev.id === 'gran_invasion') void aportarInvasion();
     let aguanto = false;
     if (asaltoHis) { // v0.99.119; v0.99.501 (H074): un ladrón suelto no hace perder el asalto
       asaltoHis = false; const mal = saqueoJ && entranHorda >= ATQ.limiteEntran(totalHorda);
       aguanto = saqueoJ && !mal; aplicarPasoHistoria(HIS.asaltoAcabado(estado.emerg.his, mal, ctxHistoria()));
     }
-    TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : 6); if (!saqueoJ) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40
-    hazana('horda');
-    anotarCronica(saqueoJ ? 'saqueo' : 'horda', estado.mil.horda.quien ?? 'una horda de saurios'); // v0.99.36 (E065: horda.clan ya es el de la siguiente)
-    { // v0.99.4: premio por defender y racha de defensas perfectas
+    TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : sola ? 0 : 6); if (!saqueoJ && !sola) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40
+    if (!sola) hazana('horda');
+    if (!sola) anotarCronica(saqueoJ ? 'saqueo' : 'horda', estado.mil.horda.quien ?? 'una horda de saurios'); // v0.99.36 (E065: horda.clan ya es el de la siguiente)
+    if (sola) { finDicho = seFue = true; avisar(ATQ.TEXTO_SOLA, ''); }
+    else { // v0.99.4: premio por defender y racha de defensas perfectas
       const oro = Math.round(HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco)) * (1 + ED.efectos(estado.edictos).premioHorda));
       if (oro) { finDicho = true; estado.eco.rec.oro += oro; avisar(`${ATQ.textoRechazo(muertosHorda, caidosHorda, reyCaidoAtaque)} El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${coma(1 + 0.25 * Math.min(8, estado.cronica.racha - 1))})` : ''}.`, 'bien'); }
       else if (aguanto) { finDicho = true; avisar('Algún atacante ha llegado al castillo, pero la ciudad ha aguantado.', ''); }
       else if (saqueoJ) { finDicho = true; avisar(`La horda ha acabado, pero ha golpeado tu castillo${estado.ciudad?.golpes ? ` (queda al ${Math.max(1, Math.round((1 - estado.ciudad.golpes) * 100))} %; se repara solo)` : ''}${crece}. Entrena más soldados antes de la próxima.`, 'mal'); }
     }
-    if (!saqueoJ && estado.ciudad) { const c = estado.ciudad; JG.confeti(c.x, c.y - 2, 70); JG.flotar(c.x, c.y - 3, '¡HORDA REPELIDA!', '#ffe680', true); JG.sacudir(0.3); A.tintineo('subir'); }
+    if (!saqueoJ && !sola && estado.ciudad) { const c = estado.ciudad; JG.confeti(c.x, c.y - 2, 70); JG.flotar(c.x, c.y - 3, '¡HORDA REPELIDA!', '#ffe680', true); JG.sacudir(0.3); A.tintineo('subir'); }
     A.musicaBatalla(false);
   }
   tickPerdidos(dt); // H106
   compartirJefes(dt); mirarJefe(dt);
   for (const s of sucesos) {
-    if (s.tipo === 'rechazada' && finDicho) { s.texto = ''; if (!estado.cronica.racha) continue; } // si hubo saqueo, ni «rechazada» ni música de victoria
+    if (s.tipo === 'rechazada' && finDicho) { s.texto = ''; if (!estado.cronica.racha || seFue) continue; } // si hubo saqueo, ni «rechazada» ni música de victoria
     if (s.tipo === 'aviso' && s.bajas) estado.emerg.sit.caidos += s.bajas; // v0.99.102: bajas propias (monumento)
     if (s.tipo === 'farola-quemada') { apagadasHoy.add(Number(s.clave)); lucesC = null; verNoc('polilla'); if (s.desde) JG.flotar(s.desde.x, s.desde.y - 1, '🔥 ¡farola quemada!', '#ff9a3a'); if (!avisoPolilla) { avisoPolilla = true; avisar('🦋 ¡Las Polillas de brasa apagan tus farolas hasta el amanecer! Pon guardias o torres junto a las luces.', 'mal'); } continue; }
     if (s.tipo === 'espantado') { if (s.desde) JG.flotar(s.desde.x, s.desde.y - 1, '💡 ¡huye de la luz!', '#ffe680'); continue; }
@@ -20483,7 +20485,7 @@ function pasoAsedioFinal(dt: number) {
   if (fi.asedio && !fi.asedio.lanzada && !fi.asedio.punto && estado.ciudad) fi.asedio.punto = puntoAsedio(); // H033: se sabe por dónde vienen antes de que lleguen
   FN.anotarCaida(fi, estado.mil.rey.muerto > 0);
   const deAsedio = estado.mil.unidades.filter((u) => u.asedioFinal), vivos = deAsedio.length;
-  if (fi.asedio && estado.ciudad) SGA.vigilar(deAsedio, dt, estado.ciudad, { pisable: transitable, muro: (x, y) => !!MU.muroEn(estado.eco, x, y) }); // nadie atascado puede parar la fase
+  if (fi.asedio && estado.ciudad) SGA.vigilar(deAsedio, dt, estado.ciudad, { pisable: transitable, muro: (x, y) => !!MU.muroEn(estado.eco, x, y) }, undefined, (u) => { const [x, y] = aPantalla(cam, u.x, u.y); return x > 0 && y > 0 && x < cam.W && y < cam.H; }); // nadie atascado puede parar la fase
   const salidos = asedioSalidos, vuelan = asedioVuelan, antesSaq = FN.saqueada(fi.asedio); asedioSalidos = asedioVuelan = 0;
   const r = FN.tick(fi, vivos, dt, RLJ.ahora(), salidos, { vuelan, tropas: tropasAsedio() });
   if (!r && !antesSaq && FN.saqueada(fi.asedio)) { avisar('Han saqueado demasiado: esta fase habrá que repetirla. Acaba con los que quedan.', 'mal'); A.sonar('derrota', 0.5); } // H029: en el momento
