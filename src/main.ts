@@ -14768,6 +14768,7 @@ function actualizarCombate(dt: number) {
         if (c) Object.assign(estado.rey, frenteCastillo(c, 2.6));
         if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
         avisar(!DIFI().fin ? `El Rey ha caído. ${causa} Se recupera en su castillo y sale en ${Math.ceil(estado.mil.rey.muerto)} segundos.` : `El Rey ha caído. ${causa} Se recupera en su castillo y sale en ${Math.ceil(estado.mil.rey.muerto)} segundos. Solo pasa en el tutorial: después, si muere sin esposa ni hijos, se acaba la partida. Podrá casarse con ${PB.VECINOS_BODA} vecinos.`, 'mal');
+        if (enBatallaHis) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // H109: en Tranquilo y sin familia tampoco se libra
         continue; // lo demás que haya pasado en este instante también cuenta
       }
       if (final === 'fin') {
@@ -19345,7 +19346,7 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
     avisar(`Caes en ${tm.nombre.toLowerCase()}… te sacan a rastras con la mitad del oro (${oro}).`, 'mal');
   }
   if (oro) estado.eco.rec.oro += oro;
-  const seg = RLJ.ahora() / 1000; mz.cofres += res.cofres; if (res.cofres && !z.errante) MZ.vaciar(mz, z.clave, 'c', seg); /* H107 */ if (res.bajas && !z.errante) MZ.vaciar(mz, z.clave, 'x', seg); // H110
+  const seg = RLJ.ahora() / 1000; mz.cofres += res.cofres; if (res.cofres && !z.errante) MZ.vaciar(mz, z.clave, 'c', seg); /* H107 */ if (res.bajas && !z.errante) MZ.vaciar(mz, z.clave, 'x', seg); if (res.jefe && !z.errante) MZ.vaciar(mz, z.clave, 'b', seg); // H110; el jefe, también si luego cae el Rey: si no, vencerlo y dejarse matar daba siempre toda la experiencia
   if (res.jefe && !res.muerto) {
     const lleno = MZ.parteOro(mz, z.clave, 'j', seg) === 1, extra = Math.round(MZ.oroJefe(nivel) * (lleno ? 1 : MZ.ORO_VACIA)); estado.eco.rec.oro += extra; if (!z.errante) MZ.vaciar(mz, z.clave, 'j', seg); // H107
     const premio = lleno && MZ.premioDe(mz, MZ.apetecen([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], [...AX.arsenal(estado.eco).forjadas, ...(mz.premios ?? []).flatMap((p) => p.piezas)], (p) => AX.defPieza(p)!.era, E.eraDe(estado.eco)), AX.arsenal(estado.eco).forjadas, z.semilla + MZ.veces(mz, z.clave), nivel, z.tema, E.tasas(estado.eco, estado.ciudad!).oro, (p) => Object.entries(AX.defPieza(p)!.coste).reduce((s, [r, v]) => s + (E.PRECIO[r as E.Recurso] ?? 1) * (v as number), 0));
@@ -19363,7 +19364,7 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
 }
 function entrarMazmorra(z: MZ.Mazmorra) {
   const nivel = MZ.nivelDe(estado.mazmorras, z);
-  const lugar = M3.deMazmorra(z, nivel); if (!z.errante) { const falta = MZ.textoTesoro(estado.mazmorras, z.clave, RLJ.ahora() / 1000); lugar.parteOro = MZ.parteOro(estado.mazmorras, z.clave, 'c', RLJ.ahora() / 1000); lugar.parteXp = MZ.parteXp(estado.mazmorras, z.clave, RLJ.ahora() / 1000); /* H110 */ if (falta) avisar(`Ya la has vaciado hace poco: ${falta}.${MZ.saberDe(z.tema) ? ' Los escritos del jefe sí los encuentras.' : ''}`, ''); } // H107
+  const lugar = M3.deMazmorra(z, nivel); if (!z.errante) { const falta = MZ.textoTesoro(estado.mazmorras, z.clave, RLJ.ahora() / 1000); lugar.parteOro = MZ.parteOro(estado.mazmorras, z.clave, 'c', RLJ.ahora() / 1000); lugar.parteXp = MZ.parteXp(estado.mazmorras, z.clave, RLJ.ahora() / 1000); /* H110 */ if (falta) avisar(`Ya has estado aquí hace poco: ${falta}.${MZ.saberDe(z.tema) ? ' Los escritos del jefe sí los encuentras.' : ''}`, ''); } // H107
   entrarLugar(lugar, (res) => cobrarMazmorra(z, res), z.errante ? (jefe) => {
     if (!jefe && Math.random() > AM.PROB_COFRE) return null;
     const a = AM.botin(z.errante!.zona, nivel, jefe, Math.random(), Math.random(), Math.random());
@@ -20184,7 +20185,7 @@ function golpeaCasa(id: number | 'castillo', dano: number, x: number, y: number)
 let perdidosT = 0, eraYa: PE.PasoEra | null = null; /* H081: ya se puede pasar de era (se mira cada segundo) */
 function tickPerdidos(dt: number) {
   perdidosT -= dt; if (perdidosT > 0) return; perdidosT = 1; const eco = estado.eco; { const p = estado.ciudad && !enTutorial() ? PE.pasoEra(eco, estado.ciudad, faltaLlama()) : null; eraYa = p?.estado === 'lista' ? p : null; } MZ.ajustarReloj(estado.mazmorras, RLJ.ahora() / 1000);
-  if ((!eco.perdidos && !eraYa) || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || (MZV.dentro() && MZV.lugar()?.clase !== 'castillo') || enPeligro() || document.querySelector('#carta-perdidos, #carta-era, #carta-hito:not(.fuera), #carta-vil:not(.fuera)')) return;
+  if ((!eco.perdidos && !eraYa) || leyendo() || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || (MZV.dentro() && MZV.lugar()?.clase !== 'castillo') || enPeligro() || document.querySelector('#carta-perdidos, #carta-era, #carta-hito:not(.fuera), #carta-vil:not(.fuera)')) return;
   if (PER.porEnsenar(eco) && PER.pendientes(eco).length) { firmaGuia = ''; cartaPerdidos(); return; }
   if (PE.porAnunciar(eco, eraYa)) { firmaGuia = ''; cartaEra(eraYa!); guardar(); }
 }

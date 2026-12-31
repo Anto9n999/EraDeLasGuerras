@@ -465,7 +465,7 @@ export function asaltoAcabado(s: Historias, saqueado: boolean, c: Ctx): Paso {
  *  un rival o las criaturas de la noche que lleguen a tu ciudad no son la batalla (una horda rechazada borraba la historia entera). */
 export const CERCA_BATALLA = 30;
 export function enBatalla(s: Historias, rey: { x: number; y: number }, us: readonly { campamento?: string; bando?: string; vida: number; x: number; y: number }[]): boolean {
-  const b = batallaActiva(s); return !!b && us.some((u) => u.campamento === b.clave && u.vida > 0 && Math.hypot(u.x - rey.x, u.y - rey.y) < CERCA_BATALLA);
+  const b = batallaActiva(s); return !!b && us.some((u) => u.campamento === b.clave && u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - rey.x, u.y - rey.y) < CERCA_BATALLA);
 }
 /** v0.99.147 (pedido del usuario): PERDER = EMPEZAR DE NUEVO. Si cae el Rey en la batalla de un capítulo (enBatalla)
  *  (también la pelea en solitario), la historia vuelve a su capítulo 1 y se pierde todo el progreso. Las historias descubiertas se conservan.

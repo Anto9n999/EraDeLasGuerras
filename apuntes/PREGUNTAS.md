@@ -12,3 +12,4 @@
 - (30-12, .526) Acabada la tregua de historia (40 min por capítulo), una horda puede derribar el castillo con el Rey lejos. Se avisa y el guía lleva a casa gratis. ¿Así, o que no pueda caer mientras estás lejos en una historia?
 - (31-12, .530) La Llama de llamas (llave de la última era) pide un Rey de nivel 19. CORREGIDO con la partida limpia entera: el 19 llega en el min 453, a la vez que el castillo 12; jugando normal serían unos 20 min de espera (calculado). Recomendado: dejarla en 19.
 - (31-12, .530) Esperas solo por vecinos en la partida limpia: unos 42 min para el castillo 8 (Vapor) y 37 seguidos para el castillo 10 (Industrial, 535 vecinos). ¿Acortarlas o dejarlo lento?
+- (31-12, .531) Tu regla antigua (0.99.147) hacía perder la historia también si te golpeaban la ciudad durante un capítulo de batalla. Una horda normal bastaba para borrártela entera, así que ahora solo se pierde si el Rey cae contra los enemigos de ese capítulo. ¿Te parece bien?
