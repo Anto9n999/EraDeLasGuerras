@@ -422,6 +422,7 @@ import * as ASLT from './juego/asaltoCiudad'; // v0.99.194
 import * as ATR from './juego/asaltoTropa';
 import * as CET from './juego/consejoEter';
 import * as PP from './juego/primerosPasos';
+import * as RFJ from './juego/rumboFijo';
 import * as TEE from './juego/tropasEter';
 import * as FED from './juego/fichaEdificio'; // v0.99.195
 import * as EG from './juego/eventosGlobales';
@@ -7634,12 +7635,20 @@ document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).
 document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-ver-sitio]'); if (v) { const [x, y] = v.dataset.verSitio!.split(',').map(Number); ensenarVeta(x, y); } });
 /** v0.99.505: el sitio al que lleva «Llévame», con una flecha encima unos segundos */
 let senal: { x: number; y: number; texto: string; hasta: number } | null = null;
+/** v0.99.536 (H118): adónde va el Rey desde que se pulsa «Llévame», hasta que llega */
+let destinoRey: RFJ.Destino | null = null;
+function flechasRumbo() {
+  const r = estado.rey, c = estado.ciudad; if (estado.modo !== 'rey' || estado.mil.rey.muerto > 0 || enCueva || leyendo()) return; const m = 40 * dpr;
+  if (destinoRey && RFJ.llego(r, destinoRey)) { senal = { x: destinoRey.x, y: destinoRey.y, texto: destinoRey.nombre, hasta: performance.now() + 9000 }; destinoRey = null; }
+  if (destinoRey) { const [x, y] = aPantalla(cam, destinoRey.x, destinoRey.y); if (!flechaSobra(x, y, m)) flechaBorde(destinoRey, x, y, m, '#ffd24a', '#ffe6a8'); else senal = { x: destinoRey.x, y: destinoRey.y, texto: destinoRey.nombre, hasta: performance.now() + 500 }; }
+  if (c && (c.y >= M.Y_SUP) === (r.y >= M.Y_SUP) && RFJ.aCasa(r, c, [lugarFlecha(), lugarSaga(), destinoRey])) { const [x, y] = aPantalla(cam, c.x, c.y); if (!flechaSobra(x, y, m)) flechaBorde({ x: c.x, y: c.y, nombre: 'Tu castillo' }, x, y, m, '#8fe36a', '#d8ffc0'); }
+}
 /** Va a una veta y la enseña. La niebla se levanta antes de que el Rey pase a su lado, y hasta entonces no se dibujaba: se llegaba a un prado vacío. */
 function ensenarVeta(x: number, y: number) {
   const q = MN.yacimientosEn(x - 2, y - 2, x + 2, y + 2, M.tipoEn).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
   if (q && DS.descubrir(estado.descubierto, q.clave)) { yacConocidosN = -1; yacT = -1e9; sitios3.t = 0; sitios3.x = 1e9; }
-  irACiudad(x, y, null); zoomObjetivo = Math.max(zoomObjetivo, 24); A.sonar('clic', 0.6);
-  senal = { x: (q?.x ?? x) + 0.5, y: (q?.y ?? y) + 0.5, texto: q ? MI.MINERALES[q.kind].nombre : 'Aquí', hasta: performance.now() + 9000 };
+  destinoRey = { x: (q?.x ?? x) + 0.5, y: (q?.y ?? y) + 0.5, nombre: q ? MI.MINERALES[q.kind].nombre : 'Es aquí' }; seleccionar(null); cambiarModo('rey'); A.sonar('clic', 0.6);
+  avisar(`Ve con el Rey: la flecha amarilla lleva a ${q ? destinoRey.nombre.toLowerCase() : 'la entrada'}.`);
 }
 function dibujarSenal() {
   if (!senal) return; if (performance.now() > senal.hasta) { senal = null; return; }
@@ -11791,7 +11800,7 @@ function dibujar() {
   dibujarCapaInfo(); // v0.99.175: mapas de información, encima de todo
   dibujarDistritos(true); // v0.77: los nombres de los barrios, por encima de los edificios
   marca('info'); pintarNiebla(ctx, cam.x - cam.W / 2 / cam.s, cam.y - cam.H / 2 / cam.s, cam.W / cam.s, cam.H / cam.s, cam.W, cam.H, 0.86); for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true); marca('niebla'); // v0.99.361: los lugares se ven por encima de la niebla
-  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); flechasFieras(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); });
+  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); flechasFieras(); flechasRumbo(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); });
   marca('efectos'); dibujarClima(); marca('clima');
   // fantasma del edificio a colocar
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton());
@@ -12157,7 +12166,7 @@ function dibujar3D(dt: number) {
   dibujarNumerosInfo(); dibujarCaenArboles(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
   propio(() => dibujarConvoyes(true)); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); flechasFieras(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); });
+  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); flechasFieras(); flechasRumbo(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); });
   marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
   if ((colocando && cr) || (pintandoCamino && trazo === 'castillo')) dibujarReserva();
   if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
@@ -12218,7 +12227,7 @@ function dibujarLejos3D(solo = 0): boolean | void {
   if (s >= 5) for (const q of lugs) if (q.rot && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -50 && x < cam.W + 200 && y < cam.H + 200) q.rot(x, y - (q.alto / 48) * 0.62 * v.cam.agr * v.cam.k - 8 * dpr); }
   for (const q of ajenas) rotuloCapital(q);
   dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  propio(() => { dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); flechasFieras(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); }); if (colocando) dibujarIguales(false);
+  propio(() => { dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); flechasFieras(); flechasRumbo(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); }); if (colocando) dibujarIguales(false);
   if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
   nombresMapa(); marcoSitio(46 * dpr); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
 }
