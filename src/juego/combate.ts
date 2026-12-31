@@ -1,6 +1,7 @@
 import { fuerzaSalvaje } from './doma';
 import * as ADV from './adarve';
 import { muroEn } from './muros';
+import * as ATR from './asaltoTropa';
 import * as RSP from './respiro';
 import * as TRG from './tregua';
 import { frenteCastillo, enCastillo } from './escalas';
@@ -1140,7 +1141,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const suyos = c.unidades.filter((u) => u.bando === 'rey' && u.vida > 0);
     MS.mirarAlRey(grupo, rey, suyos.map((u) => ({ s: u, tirador: !!DEFU[u.tipo].distancia, cuerpo: cuerpoDe(u.tipo), sigue: puestoDe(u) === 'sigue' })), n && Math.hypot(fx, fy) > 0.5 ? { x: fx / n, y: fy / n } : null, v ? { x: v.x, y: v.y } : null, dt);
   }
-  if (estr && reyVivo && c.rey.tajo && estr.cerca(rey.x, rey.y, 8)) agr.asalto = agr.t + 25; // el Rey ha desenvainado ante la ciudad enemiga: al asalto
+  if (estr && reyVivo && (c.rey.tajo || agr.asalto > agr.t)) { const q = estr.cerca(rey.x, rey.y, ATR.SIGUE); agr.asalto = ATR.asalto(agr.asalto, agr.t, !!c.rey.tajo, q ? dist(q, rey) : Infinity); } // el Rey ha desenvainado ante la ciudad enemiga: al asalto, mientras siga allí (H113)
   const mojado = (x: number, y: number) => !!env.tipoEn && env.tipoEn(x, y) === T.RIO && !env.hielo && !esVado(x, y) && !env.puente?.(x, y);
   const arrima = (x: number, y: number) => { for (const t of tranquilos) if (Math.abs(x - t.x) < t.r && Math.abs(y - t.y) < t.r && Math.hypot(x - t.x, y - t.y) < t.r) return true; return false; };
   const suelo: MS.Suelo = { pisa: pisaRey, seco: (x, y) => pisaRey(x, y) && !arrima(x, y) && !mojado(x, y), puente: env.puente, tapa: ladoPantalla.tapa }, aire0: MS.Suelo = { pisa: vuelo, seco: (x, y) => vuelo(x, y) && !arrima(x, y), tapa: ladoPantalla.tapa };
@@ -1426,13 +1427,13 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         }
       } else { tx = o.x; ty = o.y; }
       u.flip = aIzquierda(o.x - u.x, o.y - u.y);
-    } else if (u.bando === 'rey' && estr && !retirada && (puesto !== 'sigue' || (agr.asalto > agr.t && dist(u, rey) < 12)) && (!u.orden || u.esc || dist(u, u.orden) < 4) && (pz = estr.cerca(u.x, u.y, d.distancia ? 9 : 7)) && (!ancla || dist(pz, ancla) < correa + 6)) {
+    } else if (u.bando === 'rey' && estr && !retirada && (puesto !== 'sigue' || (agr.asalto > agr.t && dist(u, rey) < ATR.CON_REY)) && (!u.orden || u.esc || dist(u, u.orden) < 4) && (pz = estr.cerca(u.x, u.y, d.distancia ? 9 : 7)) && (!ancla || dist(pz, ancla) < correa + 6)) {
       // v0.99.194: sin enemigos a mano, tus tropas derriban la ciudad (murallas, torres, casas…); las de asedio, mucho más
       const de = dist(u, pz);
       if (de <= d.alcance + 0.9) {
         tx = u.x; ty = u.y; u.flip = aIzquierda(pz.x - u.x, pz.y - u.y);
         if (u.cd <= 0) {
-          u.cd = d.cd; u.golpe = 0.15; enCombate = true; if (puesto === 'sigue') agr.asalto = Math.max(agr.asalto, agr.t + 8);
+          u.cd = d.cd; u.golpe = 0.15; enCombate = true; if (puesto === 'sigue' && dist(u, rey) < 12) agr.asalto = Math.max(agr.asalto, agr.t + 8);
           estr.golpear(pz.x, pz.y, d.ataque * (u.mult ?? 1) * bonoRey * (d.asedio ?? 1) ** 2 * (u.bando === 'rey' ? factorMoral(moral) : 1));
           if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: pz.x, ty: pz.y - 0.8, t: 0, dur: de / 12, lanza: u.tipo === 'lanzador', de: u.tipo });
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });
@@ -1442,6 +1443,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (refugio === rey) { tx = rey.x; ty = rey.y + 1; mando = reglas; } else { tx = refugio.x; ty = refugio.y; }
     } else if (reglas && puesto === 'sigue') {
       tx = rey.x; ty = rey.y; mando = true;
+      const tr = estr && d.distancia && u.cd <= 0 && agr.t - (agr.tiran ?? -99) < ATR.TIRAN_S ? ATR.torreATiro(estr.torres, u, d.alcance) : null; // H113: devuelve el tiro a la torre, sin salir de la formación
+      if (tr) { u.cd = d.cd; u.golpe = 0.15; enCombate = true; estr!.golpear(tr.x, tr.y, d.ataque * (u.mult ?? 1) * bonoRey * (d.asedio ?? 1) ** 2 * factorMoral(moral)); c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: tr.x, ty: tr.y - 0.8, t: 0, dur: dist(u, tr) / 12, lanza: false, de: u.tipo }); }
     } else if (u.bando === 'rey' && u.orden) {
       { const s = sitioDe(u); tx = s.x; ty = s.y; }
     } else if (u.bando === 'rey') {
@@ -1608,6 +1611,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const alRey = reyVivo && dist(rey, t) < Math.min(dm, t.alcance);
     if (alRey) { herirRey(c, t.dano, sucesos, 'perforante', t); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: rey.x, ty: rey.y - 0.5, t: 0, dur: dist(rey, t) / 14, lanza: true, de: 'torre', h: 2.4 }); }
     else if (mejor) { herir(mejor, t.dano, sucesos, true); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: true, de: 'torre', h: 2.4 }); }
+    if (alRey || mejor) agr.tiran = agr.t;
     torreCd.set(k, alRey || mejor ? t.cd : 0.3);
   }
   // --- torres ---

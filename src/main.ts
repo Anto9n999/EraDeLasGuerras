@@ -419,6 +419,7 @@ import * as VC from './juego/vecindario';
 import * as KS from './juego/castillo';
 import * as EV from './juego/eventosEstacion';
 import * as ASLT from './juego/asaltoCiudad'; // v0.99.194
+import * as ATR from './juego/asaltoTropa';
 import * as FED from './juego/fichaEdificio'; // v0.99.195
 import * as EG from './juego/eventosGlobales';
 import { crearCastillos, spriteCastillo, castilloDe } from './render/castillos';
@@ -17997,7 +17998,7 @@ function piezasCiudad(objs: Obj[], f: string, x: number, y: number, rango: CN.Ra
 // ---------------- v0.99.194: ASALTO A CIUDADES ENEMIGAS (asaltoCiudad.ts) ----------------
 // Murallas, puertas y torres cierran el paso a tus tropas y al Rey; todo se puede derribar; las torres disparan.
 // La ciudad se reconstruye cuando te vas (nadie tuyo cerca durante ASLT.RECONSTRUYE_S).
-const asaltos = new Map<string, ASLT.Asalto>(), asaltoPorPos = new Map<string, ASLT.Asalto>(), asaltosActivos = new Set<string>();
+const asaltosDichos = new WeakSet<ASLT.Asalto>(), asaltos = new Map<string, ASLT.Asalto>(), asaltoPorPos = new Map<string, ASLT.Asalto>(), asaltosActivos = new Set<string>();
 let asaltosT = 0;
 interface CiudadAsalto { clave: string; x: number; y: number; rango: CN.Rango; f: string; radio?: number; dureza: number; nombre: string }
 /** v0.99.327: el Gran Imperio Topo: su capital y sus pueblos fortín (salen de la capa subterránea). */
@@ -18232,6 +18233,10 @@ function actualizarAsaltos() {
   for (const [k, a] of asaltos) {
     const cerca = Math.hypot(r.x - a.fx, r.y - a.fy) < a.R + 50 || estado.mil.unidades.some((u) => u.bando === 'rey' && u.vida > 0 && Math.hypot(u.x - a.fx, u.y - a.fy) < a.R + 30);
     if (cerca) a.visto = ahora;
+    if (!asaltosDichos.has(a) && Math.hypot(r.x - a.fx, r.y - a.fy) < a.R + 28 && asaltosActivos.has(k) && !estado.mil.navegando && estado.mil.rey.muerto <= 0) { // v0.99.535 (H113): cómo se entra, al llegar con tropa
+      const van = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 25);
+      if (van.length >= ATR.MIN_TROPA) { asaltosDichos.add(a); avisar(ATR.consejoAsalto(ciudadesEnemigasCerca(140).find((q) => q.clave === k)?.nombre ?? 'la ciudad', van.filter((u) => (C.DEFU[u.tipo].asedio ?? 1) >= 2).length)); }
+    }
     else if (ASLT.reconstruir(a, ahora)) { asaltos.delete(k); asaltoPorPos.delete(`${a.fx},${a.fy}`); } // te has ido: la reconstruyen
   }
 }
