@@ -20,8 +20,8 @@ export function pasoEra(e: E.Economia, ciudad: E.Ciudad, llama: { ok: boolean; t
   const rec = (Object.entries(sig.coste) as [E.Recurso, number][]).filter(([r, v]) => (e.rec[r] ?? 0) < v).map(([r, v]): [E.Recurso, number] => [r, Math.ceil(v - (e.rec[r] ?? 0))]);
   const pide: PasoEra['pide'] = [
     { ok: ciudad.nivel >= sig.castillo, texto: `Castillo nivel ${sig.castillo}${ciudad.nivel < sig.castillo ? ` (tienes ${ciudad.nivel})` : ''}` },
-    { ok: s.sitio !== null, texto: mayus(E.DEF[s.lugar].nombre.toLowerCase()) },
-    ...(q && q !== s.lugar ? [{ ok: e.edificios.some((b) => b.tipo === q && E.activo(b)), texto: mayus(E.DEF[q].nombre.toLowerCase()) }] : []),
+    { ok: s.sitio !== null, texto: mayus(E.DEF[s.lugar].nombre.toLowerCase()), ed: s.lugar }, // H121: con su «se abre con N vecinos más»
+    ...(q && q !== s.lugar ? [{ ok: e.edificios.some((b) => b.tipo === q && E.activo(b)), texto: mayus(E.DEF[q].nombre.toLowerCase()), ed: q }] : []),
     ...E.SERVICIOS_ERA[n].filter((t) => t !== q).map((t) => ({ ok: E.tieneServicio(e, t), texto: E.DEF[t].nombre, ed: t })),
     ...(n === 4 ? [{ ok: e.llamaLlamas !== false, texto: 'Llama de llamas en el establo' }, ...(e.llamaLlamas === false ? llama.map((q) => ({ ok: q.ok, texto: `Para la Llama: ${q.texto[0].toLowerCase() + q.texto.slice(1)}` })) : [])] : []),
     ...(Object.entries(sig.coste) as [E.Recurso, number][]).map(([r, v]) => ({ ok: (e.rec[r] ?? 0) >= v, r: true, texto: `${v.toLocaleString('es-ES')} de ${E.NOMBRE_RECURSO[r].toLowerCase()}${(e.rec[r] ?? 0) < v ? ` (tienes ${Math.floor(e.rec[r] ?? 0).toLocaleString('es-ES')})` : ''}` })),
