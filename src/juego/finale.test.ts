@@ -118,3 +118,4 @@ describe('v0.99.529: la tropa no se queda mirando en el asedio final', async () 
     const s = C.crearUnidad(q.c, 'automata', 'rey', O + 3, O + 1); s.vida = C.vidaMax(s) * 0.2; q.anda(0.3); expect(s.apunta).toBeDefined(); expect(jefe.vida).toBeGreaterThan(0);
   });
 });
+it('v0.99.533: se avisa solo si ha caído la última maravilla', () => { expect(F.sinMaravilla(['casa', 'coloso'], 0)).toBe(true); expect(F.sinMaravilla(['coloso'], 1)).toBe(false); expect(F.sinMaravilla(['casa'], 0)).toBe(false); });

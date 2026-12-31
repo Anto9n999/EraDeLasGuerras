@@ -8,6 +8,8 @@ import { DEFU, type TipoU } from './combate';
 export const NIVEL_FINAL = 15, CLANES_FINAL = 3, MARAVILLAS_FINAL = 1, ERA_FINAL = 5;
 export const MARAVILLAS = ['fosil', 'coloso', 'reloj', 'faro'] as const;
 
+/** v0.99.533: ¿ha caído la última maravilla? (`caidos`: lo derribado; `enPie`: las que quedan) */
+export const sinMaravilla = (caidos: readonly string[], enPie: number) => enPie < MARAVILLAS_FINAL && caidos.some((t) => (MARAVILLAS as readonly string[]).includes(t));
 export interface FotoFinal { era: number; nivelCastillo: number; maravillas: number; clanesCaidos: number }
 export interface Requisito { texto: string; hecho: boolean; prog: string }
 export function requisitos(f: FotoFinal): Requisito[] {

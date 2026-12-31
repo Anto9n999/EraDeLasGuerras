@@ -7641,13 +7641,20 @@ function dondePico(): string {
 }
 /** la cueva más cercana que trae todo eso */
 function cuevaHtml(c: Ciudad, f: OFR.Falta): string {
-  const q = f.minerales.length ? cuevaCerca(c, OFR.profDe(Math.max(...f.minerales.map(([id]) => MI.MINERALES[id].tier)))) : null;
-  return q ? `<div class="dato">Cueva de profundidad ${q.prof}: ${rumboA(q.x, q.y)}${verSitio(q.x, q.y, NB.descubierta(niebla, q.x, q.y))}</div>` : '';
+  const q = f.minerales.length ? cuevaCerca(c, OFR.profDe(Math.max(...f.minerales.map(([id]) => MI.MINERALES[id].tier)))) : null; if (q === undefined) return '<div class="dato">Buscando la cueva más cercana…</div>';
+  return q ? `<div class="dato">Cueva de profundidad ${q.prof}: ${rumboA(q.x, q.y)}${verSitio(q.x, q.y, NB.descubierta(niebla, q.x, q.y))}${q.mar ? '<br>Hay agua por medio: ve en barco.' : ''}</div>` : '';
 }
-/** la cueva más cercana a la ciudad con esa profundidad o más (se busca una vez: las cuevas no se mueven) */
-const cuevaDeProf = new Map<string, CU.Cueva | null>();
-function cuevaCerca(c: Ciudad, prof: number): CU.Cueva | null {
-  const k = `${c.x},${c.y},${prof}`; if (!cuevaDeProf.has(k)) cuevaDeProf.set(k, CU.masCercana(c.x, c.y, prof, M.tipoEn, M.BASE / 2)); return cuevaDeProf.get(k)!;
+/** la cueva más cercana a la ciudad con esa profundidad o más (se busca una vez y a ratitos: las cuevas no se mueven); sin definir, aún se busca */
+const cuevaDeProf = new Map<string, CU.Cercana | null>(); let buscaCueva: { k: string; g: ReturnType<typeof CU.buscarCercana> } | null = null;
+function cuevaCerca(c: Ciudad, prof: number): CU.Cercana | null | undefined {
+  const k = `${c.x},${c.y},${prof}`; if (cuevaDeProf.has(k)) return cuevaDeProf.get(k);
+  if (buscaCueva?.k !== k) { const vacia = !buscaCueva; buscaCueva = { k, g: CU.buscarCercana(c.x, c.y, prof, M.tipoEn, M.BASE / 2, M.esAgua) }; if (vacia) setTimeout(sigueCueva, 30); }
+  return undefined;
+}
+function sigueCueva() {
+  const b = buscaCueva; if (!b) return; const t = performance.now(); let q = b.g.next(); while (!q.done && performance.now() - t < 6) q = b.g.next();
+  if (!q.done) { setTimeout(sigueCueva, 20); return; }
+  cuevaDeProf.set(b.k, q.value); buscaCueva = null; firmaPanel = '';
 }
 document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-hacer-pico]'); if (v) hacerPico(MI.PICOS[+v.dataset.hacerPico!]); });
 function hacerPico(p: MI.Pico) {
@@ -9487,7 +9494,7 @@ function pintarPanel() {
   let html: string;
   if (!b) {
     const sig = E.CASTILLO[c.nivel];
-    firma = `c${c.nivel}z${AZ.firma(eco)}v${vetasOfrenda(c).map((v) => `${v.x},${v.y}${+v.visto}`).join()}o${OFR.cuentaFalta(faltaOfrenda(c))}p${OFR.faltaPico(c.nivel + 1, estado.equipo).minerales.map((m) => m[1]).join()}m${JSON.stringify(eco.confin?.mat ?? {})}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
+    firma = `c${c.nivel}z${AZ.firma(eco)}v${vetasOfrenda(c).map((v) => `${v.x},${v.y}${+v.visto}`).join()}o${OFR.cuentaFalta(faltaOfrenda(c))}p${OFR.faltaPico(c.nivel + 1, estado.equipo).minerales.map((m) => m[1]).join()}q${cuevaDeProf.size}m${JSON.stringify(eco.confin?.mat ?? {})}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
     html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas de radio</p>
       ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="sig-cast"><b>Para subir a ${KS.nombreCastillo(c.nivel + 1).toLowerCase()}</b><small>Territorio de ${c.radio} a ${sig.radio} casillas</small>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}</div><div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${noPuedo(faltaCastillo(c, sig))}>Mejorar a nivel ${c.nivel + 1}</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}
       ${(() => { const viv = E.vivienda(eco, c), pob = Math.floor(eco.poblacion), pl = HOG.plazas(viv), tr = E.asignados(eco), li = E.libres(eco), ob = eco.obreros ?? [], oc = ob.filter((o) => o.estado !== 'libre').length, cap = E.capacidad(eco, c), cas = E.cabeCastillo(c.nivel); return PMN.medidores([
@@ -20256,7 +20263,7 @@ function cartaPerdidos() {
   document.getElementById('carta-perdidos')?.remove(); const l = PER.pendientes(estado.eco); if (!l.length) return;
   const d = document.createElement('div'); d.id = 'carta-perdidos'; d.className = 'dlg'; d.dataset.test = 'carta-perdidos';
   const fila = (p: PER.Perdido) => { const b = p.b, c = PER.precio(b, estado.emerg.esc), no = motivoNoLevantar(b); return `<div class="per-fila"><img src="${fotoEd(b.tipo)}" alt=""><div><b>${E.DEF[b.tipo].nombre}${b.nivel > 1 ? ` · nivel ${b.nivel}` : ''}</b>${PER.esencial(estado.eco, b) ? '<small class="mal">No te queda ninguno</small>' : ''}${no ? `<small class="mal">${esc(no)}</small>` : `<small>${costeHtml(c)}</small>`}</div><button class="mini primario" data-per="${b.id}" ${no || !E.puedePagar(estado.eco, c) ? 'disabled' : ''}>Levantar</button></div>`; };
-  d.innerHTML = `<div class="caja"><h2>${l.length === 1 ? 'Un edificio derribado' : `${l.length} edificios derribados`}</h2><p>La horda los ha echado abajo. Se levantan en el mismo sitio; lo que queda de sus escombros ya está descontado.</p><div class="per-lista">${l.map(fila).join('')}</div><div class="botones"><button class="primario" data-per="todos" data-test="per-todos">Levantar todos los que pueda</button><button data-per="luego" data-test="per-luego">Luego</button><button data-per="no">No levantarlos</button></div></div>`;
+  d.innerHTML = `<div class="caja"><h2>${l.length === 1 ? 'Un edificio derribado' : `${l.length} edificios derribados`}</h2><p>La horda los ha echado abajo. Se levantan en el mismo sitio; lo que queda de sus escombros ya está descontado.</p>${FN.sinMaravilla(l.map((p) => p.b.tipo), fotoFinal().maravillas) && !estado.final.victoria ? '<p data-test="per-maravilla"><b>El final pide una maravilla en pie.</b></p>' : ''}<div class="per-lista">${l.map(fila).join('')}</div><div class="botones"><button class="primario" data-per="todos" data-test="per-todos">Levantar todos los que pueda</button><button data-per="luego" data-test="per-luego">Luego</button><button data-per="no">No levantarlos</button></div></div>`;
   document.body.append(d);
   d.addEventListener('click', (e) => { const q = (e.target as HTMLElement).closest<HTMLElement>('[data-per]')?.dataset.per; if (!q) return;
     if (q === 'todos') { levantarTodos(); d.remove(); } else if (q === 'luego') d.remove(); else if (q === 'no') { PER.olvidar(estado.eco); firmaGuia = ''; guardar(); d.remove(); } else { levantarPerdido(+q); cartaPerdidos(); if (!PER.pendientes(estado.eco).length) d.remove(); } });
