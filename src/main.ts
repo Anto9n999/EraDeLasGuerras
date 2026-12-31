@@ -20184,7 +20184,7 @@ function golpeaCasa(id: number | 'castillo', dano: number, x: number, y: number)
 let perdidosT = 0;
 function tickPerdidos(dt: number) {
   perdidosT -= dt; if (perdidosT > 0) return; perdidosT = 1; const eco = estado.eco; MZ.ajustarReloj(estado.mazmorras, RLJ.ahora() / 1000);
-  if (!eco.perdidos || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || MZV.dentro() || enPeligro() || document.querySelector('#carta-perdidos, #carta-hito:not(.fuera), #carta-vil:not(.fuera)')) return;
+  if (!eco.perdidos || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || (MZV.dentro() && MZV.lugar()?.clase !== 'castillo') || enPeligro() || document.querySelector('#carta-perdidos, #carta-hito:not(.fuera), #carta-vil:not(.fuera)')) return;
   if (PER.porEnsenar(eco) && PER.pendientes(eco).length) { firmaGuia = ''; cartaPerdidos(); }
 }
 /** Por qué no se puede levantar ahora ahí (nulo = se puede). La calle ya la tenía; el dinero se mira aparte. */
