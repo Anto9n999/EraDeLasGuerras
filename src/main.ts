@@ -19345,7 +19345,7 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
     avisar(`Caes en ${tm.nombre.toLowerCase()}… te sacan a rastras con la mitad del oro (${oro}).`, 'mal');
   }
   if (oro) estado.eco.rec.oro += oro;
-  const seg = RLJ.ahora() / 1000; mz.cofres += res.cofres; if (res.cofres && !z.errante) MZ.vaciar(mz, z.clave, 'c', seg); // H107
+  const seg = RLJ.ahora() / 1000; mz.cofres += res.cofres; if (res.cofres && !z.errante) MZ.vaciar(mz, z.clave, 'c', seg); /* H107 */ if (res.bajas && !z.errante) MZ.vaciar(mz, z.clave, 'x', seg); // H110
   if (res.jefe && !res.muerto) {
     const lleno = MZ.parteOro(mz, z.clave, 'j', seg) === 1, extra = Math.round(MZ.oroJefe(nivel) * (lleno ? 1 : MZ.ORO_VACIA)); estado.eco.rec.oro += extra; if (!z.errante) MZ.vaciar(mz, z.clave, 'j', seg); // H107
     const premio = lleno && MZ.premioDe(mz, MZ.apetecen([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], [...AX.arsenal(estado.eco).forjadas, ...(mz.premios ?? []).flatMap((p) => p.piezas)], (p) => AX.defPieza(p)!.era, E.eraDe(estado.eco)), AX.arsenal(estado.eco).forjadas, z.semilla + MZ.veces(mz, z.clave), nivel, z.tema, E.tasas(estado.eco, estado.ciudad!).oro, (p) => Object.entries(AX.defPieza(p)!.coste).reduce((s, [r, v]) => s + (E.PRECIO[r as E.Recurso] ?? 1) * (v as number), 0));
@@ -19363,7 +19363,7 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
 }
 function entrarMazmorra(z: MZ.Mazmorra) {
   const nivel = MZ.nivelDe(estado.mazmorras, z);
-  const lugar = M3.deMazmorra(z, nivel); if (!z.errante) { const falta = MZ.textoTesoro(estado.mazmorras, z.clave, RLJ.ahora() / 1000); lugar.parteOro = MZ.parteOro(estado.mazmorras, z.clave, 'c', RLJ.ahora() / 1000); if (falta) avisar(`Ya la has vaciado hace poco: ${falta}.${MZ.saberDe(z.tema) ? ' Los escritos del jefe sí los encuentras.' : ''}`, ''); } // H107
+  const lugar = M3.deMazmorra(z, nivel); if (!z.errante) { const falta = MZ.textoTesoro(estado.mazmorras, z.clave, RLJ.ahora() / 1000); lugar.parteOro = MZ.parteOro(estado.mazmorras, z.clave, 'c', RLJ.ahora() / 1000); lugar.parteXp = MZ.parteXp(estado.mazmorras, z.clave, RLJ.ahora() / 1000); /* H110 */ if (falta) avisar(`Ya la has vaciado hace poco: ${falta}.${MZ.saberDe(z.tema) ? ' Los escritos del jefe sí los encuentras.' : ''}`, ''); } // H107
   entrarLugar(lugar, (res) => cobrarMazmorra(z, res), z.errante ? (jefe) => {
     if (!jefe && Math.random() > AM.PROB_COFRE) return null;
     const a = AM.botin(z.errante!.zona, nivel, jefe, Math.random(), Math.random(), Math.random());

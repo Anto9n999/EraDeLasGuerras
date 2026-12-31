@@ -37,7 +37,7 @@ export interface Mueble { m: string; x: number; y: number; /** cuartos de vuelta
 export interface Cosa { x: number; y: number }
 export interface Puerta extends Cosa { /** casillas que cierra */ c: [number, number][]; /** corta un pasillo que va de norte a sur */ ns: boolean }
 export interface Bicho3 extends Cosa { tipo: string; mult: number; jefe?: boolean }
-export interface Lugar { /** v0.99.530 (H107): parte del oro que hay en los cofres (menos de 1: vaciada hace poco) */ parteOro?: number;
+export interface Lugar { /** v0.99.530 (H107): parte del oro que hay en los cofres (menos de 1: vaciada hace poco) */ parteOro?: number; /** v0.99.531 (H110): y parte de la experiencia */ parteXp?: { jefe: number; bichos: number };
   clase: 'mazmorra' | 'cueva' | 'castillo'; clave: string; nombre: string; capa: Capa; tinte: [string, string, string]; ini: Cosa; salida: Cosa; muebles: Mueble[]; cofres: Cosa[]; menas: (Cosa & { mineral: string })[];
   llave: Cosa | null; puertas: Puerta[]; pinchos: [number, number][]; fuentes: Cosa[]; bichos: Bicho3[]; /** sala del jefe */ jefe: { x: number; y: number; w: number; h: number } | null; nivel: number; mult: number; /** defensa de una mina: hay que echar a todas */ defensa?: boolean;
   /** v0.99.415: sitios del castillo donde el Rey puede hacer algo */ puntos?: { x: number; y: number; r: number; id: string; texto: string }[];

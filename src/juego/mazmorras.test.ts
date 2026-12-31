@@ -63,6 +63,12 @@ it('v0.99.530 (H107): el tesoro tarda un día del juego en rehacerse; repetir an
   let oro = 0; const f = MZ.nuevo(); for (let i = 0; i < 10; i++) { oro += MZ.oroJefe(Math.min(15, 5 + i)) * MZ.parteOro(f, k, 'j', i * 210); MZ.vaciar(f, k, 'j', i * 210); }
   expect(oro).toBeLessThan(6000); // diez seguidas en 35 min; antes, 17.000 solo de los jefes
 });
+it('v0.99.531 (H110): la primera vuelta da toda la experiencia; repetirla sin tesoro, casi nada; al día siguiente, otra vez entera', () => {
+  const e = MZ.nuevo(), k = 'm:1:1'; expect(MZ.parteXp(e, k, 0)).toEqual({ jefe: 1, bichos: 1 });
+  MZ.vaciar(e, k, 'x', 100); expect(MZ.parteXp(e, k, 200)).toEqual({ jefe: 1, bichos: MZ.ORO_VACIA }); // salió sin vencer al jefe: el jefe sigue entero
+  const v = MZ.nuevo(); MZ.vaciar(v, k, 'j', 100); expect(MZ.parteXp(v, k, 200)).toEqual({ jefe: MZ.ORO_VACIA, bichos: MZ.ORO_VACIA }); // guardada de la .530, sin 'x'
+  expect(MZ.parteXp(v, 'm:2:1', 200).jefe).toBe(1); expect(MZ.parteXp(e, k, 100 + MZ.TESORO_S)).toEqual({ jefe: 1, bichos: 1 });
+});
 describe('v0.99.496 (H508): elegir el premio del jefe', () => {
   const T = ['a', 'b', 'c', 'd'];
   it('dos piezas distintas que no tienes, o el doble de oro; con una sola, dos cosas; sin ninguna, nada que elegir', () => {

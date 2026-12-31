@@ -413,6 +413,7 @@ export interface Unidad {
   campamento?: string; horda?: boolean; flip: boolean; paso: number; golpe: number;
   /** v0.99.495 (H020): más vida sin pegar más fuerte (duelos de historia) */
   aguante?: number;
+  /** v0.99.531 (H110): parte de la experiencia que da (menos de 1: mazmorra repetida) */ parteXp?: number;
   /** v0.99.141: villano de historia con nombre propio */
   nombre?: string;
   /** v0.52: capturada por el Rey (no deja trofeos) */
@@ -1691,8 +1692,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     for (const u of muertos) if (!u.fuera && BE.esJefeMar(u.tipo)) jefesHundidos.add(u.id);
     for (const u of muertos) if (u.fuera) salieron.add(u.id); // v0.99.57: saquearon y huyeron (no son bajas)
     c.unidades = c.unidades.filter((u) => u.vida > 0);
-    const xp = muertos.filter((u) => u.bando !== 'rey' && !u.fuera).reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);
-    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey' && !u.fuera).length, jefes: muertos.filter((u) => !u.fuera && esJefeU(u) && !JEFES_MUNDO.has(u.tipo)).length, defensa: muertos.filter((u) => u.horda && !u.fuera).length });
+    const xp = muertos.filter((u) => u.bando !== 'rey' && !u.fuera).reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)) * (u.parteXp ?? 1), 0);
+    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp: Math.round(xp), bajas: muertos.filter((u) => u.bando !== 'rey' && !u.fuera).length, jefes: muertos.filter((u) => !u.fuera && esJefeU(u) && !JEFES_MUNDO.has(u.tipo)).length, defensa: muertos.filter((u) => u.horda && !u.fuera).length });
     // v0.52: bestias salvajes derrotadas (no las capturadas): dejan trofeos
     for (const u of muertos) if (u.bando === 'salvaje' && !u.capturada && u.tipo in B.DEFE) sucesos.push({ tipo: 'trofeo', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0, desde: { x: u.x, y: u.y } });
     const caidos = muertos.filter((u) => u.bando === 'rey');

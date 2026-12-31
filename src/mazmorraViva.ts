@@ -41,7 +41,7 @@ export function entrar(l: M3.Lugar, cx: Ajuste, origen: { x: number; y: number }
   l.capa.quieto = new Set([...solidos, ...l.pinchos.map(([x, y]) => y * w + x), ...l.muebles.map((q) => Math.floor(q.y) * w + Math.floor(q.x)), ...(l.llave ? [Math.floor(l.llave.y) * w + Math.floor(l.llave.x)] : [])]);
   M.ponerHueco(l.capa);
   v = { l, cx, oro: 0, cofres: 0, bajas: 0, jefe: false, llave: !l.puertas.length, botin: {}, abiertas: new Set(), hechos: new Set(), picadas: new Set(), bebidas: new Set(), solidos, visto: new Uint8Array(w * h).fill(l.clase === 'castillo' ? 1 : 0), vivos: new Map(), idJefe: -1, mira: 0, pincha: 0, t: 0, minando: null, avisoT: 0, luchaJefe: false, ver: 0, origen, macizo: l.clase === 'castillo' && cx.huella ? macizoDe(l, cx.huella) : null };
-  for (const b of l.bichos) { const c = CU.CRIATURAS[b.tipo], p = aMundo(b), id = cx.crear(M3.PREFIJO + b.tipo, p.x, p.y, { zona: ZONA, casa: { ...p }, mult: b.mult, ...(b.jefe ? { nombre: c.nombre } : {}) }); v.vivos.set(id, b); if (b.jefe) v.idJefe = id; }
+  for (const b of l.bichos) { const c = CU.CRIATURAS[b.tipo], p = aMundo(b), id = cx.crear(M3.PREFIJO + b.tipo, p.x, p.y, { zona: ZONA, casa: { ...p }, mult: b.mult, ...(l.parteXp ? { parteXp: b.jefe ? l.parteXp.jefe : l.parteXp.bichos } : {}), ...(b.jefe ? { nombre: c.nombre } : {}) }); v.vivos.set(id, b); if (b.jefe) v.idJefe = id; }
   const r = cx.rey(), a = aMundo(l.ini); r.x = a.x; r.y = a.y; mirar(); if (l.defensa) for (const id of v.vivos.keys()) { const u = cx.unidad(id); if (u) u.despierto = true; } cx.redibujar(true);
 }
 /** v0.99.508: el castillo ha cambiado por dentro (un adorno, una cuna) sin salir de él: mismo tamaño y el Rey donde estaba */
