@@ -210,7 +210,7 @@ import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
 import * as VU from './juego/vuelta';
 import * as RSP from './juego/respiro';
-import * as TRG from './juego/tregua'; import * as VJ from './juego/viajes'; import * as PLE from './juego/pelea'; import * as APU from './juego/apuntar'; import * as MSI from './juego/mejorSitio';
+import * as TRG from './juego/tregua'; import * as VJ from './juego/viajes'; import * as PLE from './juego/pelea'; import * as APU from './juego/apuntar'; import * as MSI from './juego/mejorSitio'; import * as GB from './juego/guardiaBarrio';
 import * as FLE from './juego/flechaBorde';
 import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
@@ -9167,16 +9167,23 @@ function construir(tipo: TipoEd, x: number, y: number) {
 let firmaBarraEd = '';
 /** v0.99.528: el mejor sitio para lo que rinde según el terreno (cantera, minas, pesca): se marca al ir a ponerlo y se queda mientras se lleva la calle, hasta construirlo */
 let sitioQuiero: TipoEd | null = null, sitioQuieroT = 0, sitioC: { k: string; s: MSI.Sitio | null } = { k: '', s: null };
+/** v0.99.532: el barrio al que no llega ningún guardia (guardiaBarrio.ts); se mira cada pocos segundos */
+let sinGuardia: { t: number; l: { x: number; y: number }[]; g: ReturnType<typeof GB.grupo>; caen: number } = { t: -1e9, l: [], g: null, caen: 0 };
+function barrioSinGuardia() {
+  if (performance.now() - sinGuardia.t < 3000) return sinGuardia; const e = estado.eco, ap = estado.mil.unidades.flatMap((u) => (u.bando === 'rey' && u.vida > 0 && u.orden && !u.esc && u.guardiaDe === undefined && !C.MAQUINAS.has(u.tipo) ? [u.orden] : []));
+  const caidos = (e.perdidos ?? []).map((p) => p.b), l = GB.sinCubrir([...e.edificios, ...caidos.filter((b) => b.tipo !== 'cuerpo_guardia')], ap), g = GB.grupo(l), cg = e.edificios.filter((b) => b.tipo === 'cuerpo_guardia');
+  return (sinGuardia = { t: performance.now(), l, g, caen: g ? GB.sinCubrir([...cg, ...caidos.filter((b) => b.tipo !== 'cuerpo_guardia')], ap).filter((q) => Math.hypot(q.x - g.x, q.y - g.y) < GB.CUBRE).length : 0 });
+}
 function mejorSitioDe(t: TipoEd): MSI.Sitio | null {
-  const c = estado.ciudad; if (!c || c.y >= M.Y_SUP || !MSI.rocasDe(t)) return null;
+  const c = estado.ciudad, sg = t === 'cuerpo_guardia' ? barrioSinGuardia() : null; if (!c || c.y >= M.Y_SUP || (sg ? !sg.g : !MSI.rocasDe(t))) return null;
   const e = estado.eco, k = [t, c.radio, c.nivel, e.edificios.length, e.caminos?.length, rotNuevo, moviendo].join();
-  if (sitioC.k !== k) { const R = c.radio + 2, pasos = CA.pasosDeCalle(callesUnidas(), rectCastillo(c), (x, y) => Math.hypot(x - c.x, y - c.y) <= R && /^(ok|ya)$/.test(veredicto(x, y, false, 'camino'))); sitioC = { k, s: MSI.mejorSitio(c.x, c.y, c.radio, (x, y) => E.factorTerreno(t, x, y, M.tipoEn), (x, y) => CA.calleHasta(rectEd({ tipo: t, x, y, rot: rotNuevo }), pasos), (x, y) => dentroCiudad(x + 1, y + 1) && MSI.soloFalta(motivoNoColocar(t, x, y))) }; }
+  if (sitioC.k !== k) { const R = c.radio + 2, pasos = CA.pasosDeCalle(callesUnidas(), rectCastillo(c), (x, y) => Math.hypot(x - c.x, y - c.y) <= R && /^(ok|ya)$/.test(veredicto(x, y, false, 'camino'))); sitioC = { k, s: MSI.mejorSitio(c.x, c.y, c.radio, sg ? GB.factor(sg.l, sg.g!) : (x, y) => E.factorTerreno(t, x, y, M.tipoEn), (x, y) => CA.calleHasta(rectEd({ tipo: t, x, y, rot: rotNuevo }), pasos), (x, y) => dentroCiudad(x + 1, y + 1) && MSI.soloFalta(motivoNoColocar(t, x, y))) }; }
   return sitioC.s;
 }
 const flojoAhi = (t: TipoEd, q: { x: number; y: number }) => !!MSI.rocasDe(t) && q.y < M.Y_SUP && MSI.rindePoco(E.factorTerreno(t, q.x, q.y, M.tipoEn));
 function dibujarMejorSitio() {
   const t = colocando ?? (pintandoCamino && trazo !== 'castillo' && performance.now() - sitioQuieroT < 240000 ? sitioQuiero : null), s = t && !enTutorial() ? mejorSitioDe(t) : null; if (!t || !s) return;
-  const [w, h] = HU.tam({ tipo: t }, rotNuevo), P = [[0, 0], [w, 0], [w, h], [0, h]].map(([a, b]) => aPantalla(cam, s.x + a, s.y + b)), [x, y] = aPantalla(cam, s.x + w / 2, s.y + h / 2), m = 40 * dpr, tx = `Mejor sitio: ${E.DEF[t].nombre.toLowerCase()} ${Math.round(s.f * 100)} %`;
+  const [w, h] = HU.tam({ tipo: t }, rotNuevo), P = [[0, 0], [w, 0], [w, h], [0, h]].map(([a, b]) => aPantalla(cam, s.x + a, s.y + b)), [x, y] = aPantalla(cam, s.x + w / 2, s.y + h / 2), m = 40 * dpr, tx = `Mejor sitio: ${E.DEF[t].nombre.toLowerCase()}${t === 'cuerpo_guardia' ? '' : ` ${Math.round(s.f * 100)} %`}`;
   if (!flechaSobra(x, y, m)) return flechaBorde({ x: s.x, y: s.y, nombre: tx }, x, y, m, '#8fe36a', '#d8ffc0', false);
   ctx.save(); ctx.beginPath(); P.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.fillStyle = 'rgba(120,220,90,0.28)'; ctx.fill(); ctx.lineWidth = 3 * dpr; ctx.strokeStyle = '#2a1c14'; ctx.stroke(); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#8fe36a'; ctx.stroke(); ctx.restore();
   rotulo(tx, x, Math.max(...P.map((p) => p[1])) + 12 * dpr, 12, '#d8ffc0');
@@ -9252,8 +9259,9 @@ function elegirEdificio(t: TipoEd) {
   { const w = MCO.dondeEsta(t); if (w && !menuBusca) { menuAp = w.ap.id; menuSub = w.sub.id; firmaMenu = ''; } } // v0.99.9
   if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
   if (rocas && estado.ciudad && estado.ciudad.y < M.Y_SUP) { const c = estado.ciudad, s = mejorSitioDe(t); avisar(MSI.consejoSitio(E.DEF[t].nombre, rocas, s, !s && !!MSI.mejorSitio(c.x, c.y, c.radio, (x, y) => E.factorTerreno(t, x, y, M.tipoEn), () => 0, () => true))); }
+  const sg = t === 'cuerpo_guardia' && !enTutorial() && !!barrioSinGuardia().g; if (sg) { const hay = !!mejorSitioDe(t); if (hay) sitioQuiero = t; avisar(GB.textoPoner(hay)); } // v0.99.532
   if (colocaMovil()) { $('tira-ed').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
-  if (!rocas) avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} ${t === 'colonia' ? 'lejos de tu ciudad y cerca del Rey' : t === 'puesto' ? 'donde quieras' : 'dentro de tu territorio'} · Esc para cancelar`);
+  if (!rocas && !sg) avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} ${t === 'colonia' ? 'lejos de tu ciudad y cerca del Rey' : t === 'puesto' ? 'donde quieras' : 'dentro de tu territorio'} · Esc para cancelar`);
 }
 let firmaMenu = '';
 let edDetalle: TipoEd | null = null;
@@ -20186,7 +20194,7 @@ let perdidosT = 0, eraYa: PE.PasoEra | null = null; /* H081: ya se puede pasar d
 function tickPerdidos(dt: number) {
   perdidosT -= dt; if (perdidosT > 0) return; perdidosT = 1; const eco = estado.eco; { const p = estado.ciudad && !enTutorial() ? PE.pasoEra(eco, estado.ciudad, faltaLlama()) : null; eraYa = p?.estado === 'lista' ? p : null; } MZ.ajustarReloj(estado.mazmorras, RLJ.ahora() / 1000);
   if ((!eco.perdidos && !eraYa) || leyendo() || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || (MZV.dentro() && MZV.lugar()?.clase !== 'castillo') || enPeligro() || document.querySelector('#carta-perdidos, #carta-era, #carta-hito:not(.fuera), #carta-vil:not(.fuera)')) return;
-  if (PER.porEnsenar(eco) && PER.pendientes(eco).length) { firmaGuia = ''; cartaPerdidos(); return; }
+  if (PER.porEnsenar(eco) && PER.pendientes(eco).length) { firmaGuia = ''; sinGuardia.t = -1e9; if (barrioSinGuardia().caen) delete eco.callaGuardia; cartaPerdidos(); return; }
   if (PE.porAnunciar(eco, eraYa)) { firmaGuia = ''; cartaEra(eraYa!); guardar(); }
 }
 /** v0.99.531 (H081): ya se puede pasar de era: se dice una vez, con el botón que lleva a donde se hace */
@@ -20686,6 +20694,8 @@ function cosasAhora(): CosaAhora[] {
   { const q = l.find((x) => x.id === 'obj'); if (q && edObj && obj && PDI.enObras(edObj, estado.eco.edificios)) { q.titulo = `${E.DEF[edObj].nombre}: en obras`; q.cuerpo = '<p>Ya lo están levantando. Cuando esté, sale lo siguiente.</p>'; } } // v0.99.496 (H009e)
   const pr = pide && !hordaActiva && !treguaAhora.congela && hordaT > 0 ? prepHorda() : null, rg = pr ? CH.riesgo(pr) : 0, p1 = pr ? (rg ? CH.primero(pr) : RT.activa(estado.retos, 'sin_murallas') ? null : CH.soloMuralla(pr, E.eraDe(estado.eco))) : null; // v0.99.503: mal preparado para la horda, y qué hacer; si falta poco y va muy mal, delante del objetivo
   if (pr && p1) l.push({ id: 'prep', peso: rg === 2 && hordaT < 420 ? AH.PESO.horda : AH.PESO.aviso, ico: imgUI('escudo'), titulo: rg === 2 ? 'No estás preparado para la horda' : rg ? 'Prepárate para la horda' : 'Cierra la ciudad', nivel: rg === 2 ? 'mal' : 'aviso', cuerpo: `<p>${p1.consejo}</p>${listaPrep(pr)}`, pie: botonPrep(p1), lleva: true });
+  if (pide && !hordaActiva && E.eraDe(estado.eco) >= 2) { const s = barrioSinGuardia(); // v0.99.532
+    if (GB.toca(E.eraDe(estado.eco), estado.mil.horda.oleada, s.g, estado.eco.callaGuardia) && !E.motivoNoEdificio(estado.eco, 'cuerpo_guardia', estado.ciudad!.nivel)) l.push({ id: 'guardia', peso: s.caen ? AH.PESO.aviso : AH.PESO.peticion, ico: imgUI('escudo'), foto: fotoEd('cuerpo_guardia'), titulo: 'Un barrio sin guardia cerca', nivel: s.caen ? 'aviso' : undefined, cuerpo: `<p>${GB.consejo(s.g!.n, s.caen)}</p>`, pie: `${botonEd('cuerpo_guardia')}<button class="mini" data-guia="calla-guardia">Dejarlo</button>`, lleva: true }); }
   if (pide && estado.final.victoria) { const m = metasFinal()[0]; if (m) l.push({ id: 'meta', peso: obj ? AH.PESO.hito : AH.PESO.objetivo, ico: `<img src="${IC.urlIcono(m.boton === 'diario' ? 'pergamino' : 'espadas') ?? ''}" alt="">`, titulo: m.titulo, cuerpo: `<p>${esc(m.texto)}</p>`, pie: `<button class="mini primario" data-guia="${m.boton}">${m.boton === 'diario' ? 'Abrir el Diario' : 'Ver las fortalezas'}</button>`, lleva: false }); } // H032
   if (pide) { const h = htmlProximo(); if (h) l.push({ id: 'hito', peso: AH.PESO.hito, ico: `<img src="${IC.urlIcono('estrella') ?? ''}" alt="">`, titulo: 'Lo próximo que se abre', cuerpo: h, pie: '', lleva: false }); }
   return AH.ordenar(l);
@@ -20738,6 +20748,7 @@ function irAhora(id: string) {
   if (id.startsWith('d:')) { al(AH.edificioDe(id.slice(2) as BL.Diagnostico['id'], estado.eco)); return; }
   if (id.startsWith('p:')) { al(+id.slice(2)); return; } // H704
   if (id === 'era') { irEra(); return; } // H081
+  if (id === 'guardia') { const g = barrioSinGuardia().g; if (g) mira(g.x, g.y); return; } // v0.99.532
   if (id === 'rey') { cambiarModo('rey'); return; } // H084
   if (id === 'prep') { const p = prepCache && CH.primero(prepCache); if (p?.saber) abrirSaber(p.saber); else if (p) irPrep(p.ir); return; }
   if (id === 't:rebelion') { const u = estado.mil.unidades.find((q) => q.rebelde); if (u) { mira(u.x, u.y); return; } }
@@ -20774,6 +20785,7 @@ $('guia').addEventListener('click', (e) => {
   if (!b) { clicBalance(e); firmaGuia = ''; return; }
   if (b.dataset.guia === 'leer') { const id = G.PASOS[G.actual(estado.guia)].id; guiaLeida = guiaLeida === id ? '' : id; firmaGuia = ''; pintarGuia(); return; }
   if (b.dataset.guia === 'diario') { abrirDiario(); return; } if (b.dataset.guia === 'guerras') { aptRey = 'guerras'; abrirRey(); return; } // H032
+  if (b.dataset.guia === 'calla-guardia') { estado.eco.callaGuardia = barrioSinGuardia().g?.n; firmaGuia = ''; pintarGuia(); guardar(); return; } // v0.99.532
   if (b.dataset.guia === 'caidos') { cartaPerdidos(); return; } // H106
   if (b.dataset.guia === 'mascara') { abrirSaber('arb:po_mascara'); return; } // E054
   if (b.dataset.guia === 'dejar') { G.dejar(estado.guia); firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
