@@ -265,6 +265,7 @@ import * as ALR from './render/alrededores';
 import { formaCasa, PUERTA_CASA } from './render/fachadasCasas';
 import * as PLT from './juego/plataformas';
 import * as ESC from './juego/escombros';
+import * as PER from './juego/perdidos';
 import * as FES from './juego/festivales';
 import * as FAC from './juego/facciones';
 import * as AMB from './juego/ambiente';
@@ -14646,6 +14647,7 @@ function actualizarCombate(dt: number) {
     if (!saqueoJ && estado.ciudad) { const c = estado.ciudad; JG.confeti(c.x, c.y - 2, 70); JG.flotar(c.x, c.y - 3, '¡HORDA REPELIDA!', '#ffe680', true); JG.sacudir(0.3); A.tintineo('subir'); }
     A.musicaBatalla(false);
   }
+  tickPerdidos(dt); // H106
   compartirJefes(dt); mirarJefe(dt);
   for (const s of sucesos) {
     if (s.tipo === 'rechazada' && finDicho) { s.texto = ''; if (!estado.cronica.racha) continue; } // si hubo saqueo, ni «rechazada» ni música de victoria
@@ -20153,8 +20155,39 @@ function golpeaCasa(id: number | 'castillo', dano: number, x: number, y: number)
     gameOver(estado.pueblo.fin, 'castillo'); guardar(); return;
   }
   if (!q) return;
-  eco.edificios = eco.edificios.filter((b) => b !== q); ESC.crear(estado.emerg.esc, q.tipo, HU.rectDe(q), E.DEF[q.tipo].coste); JG.sacudir(0.35); A.sonar('derrota', 0.4, 1500); firmaPanel = '';
+  PER.apuntar(eco, q); eco.edificios = eco.edificios.filter((b) => b !== q); ESC.crear(estado.emerg.esc, q.tipo, HU.rectDe(q), E.DEF[q.tipo].coste); JG.sacudir(0.35); A.sonar('derrota', 0.4, 1500); firmaPanel = '';
   if (performance.now() - derrumbeT > 6000) { derrumbeT = performance.now(); avisar(`La horda ha derribado ${E.DEF[q.tipo].nombre.toLowerCase()}: quedan escombros que se pueden reciclar.`, 'mal'); }
+}
+// ---- v0.99.530 (H106): lo que ha derribado la horda: la lista entera al acabar, y levantarlo de nuevo en su sitio pagando ----
+let perdidosT = 0;
+function tickPerdidos(dt: number) {
+  perdidosT -= dt; if (perdidosT > 0) return; perdidosT = 1; const eco = estado.eco;
+  if (!eco.perdidos || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || document.getElementById('carta-perdidos')) return;
+  if (PER.porEnsenar(eco) && PER.pendientes(eco).length) { firmaGuia = ''; cartaPerdidos(); }
+}
+/** Por qué no se puede levantar ahora ahí (nulo = se puede). La calle ya la tenía; el dinero se mira aparte. */
+function motivoNoLevantar(b: E.Edificio): string | null {
+  const no = motivoNoColocar(b.tipo, b.x, b.y, b.rot ?? 0, b.id); if (!MSI.soloFalta(no)) return no;
+  for (const z of rectsModulos(b, b.x, b.y, b.rot ?? 0)) { const m = motivoZona(z, b.id, 'Un módulo'); if (m) return m; }
+  return null;
+}
+function levantarPerdido(id: number, callado = false) {
+  const eco = estado.eco, p = PER.pendientes(eco).find((q) => q.b.id === id); if (!p) return false;
+  const no = motivoNoLevantar(p.b), c = PER.precio(p.b, estado.emerg.esc); if (no || !E.puedePagar(eco, c)) { if (!callado) avisar(no ?? 'No tienes recursos para levantarlo.', 'mal'); return false; }
+  E.pagar(eco, c); ESC.despejar(estado.emerg.esc, HU.rectDe(p.b)); PER.levantar(eco, id, c); firmaPanel = ''; firmaGuia = ''; A.sonar('construir'); JG.polvo(p.b.x + 1, p.b.y + 2, 18); guardar(); return true;
+}
+function levantarTodos() {
+  let n = 0; const l = PER.pendientes(estado.eco); for (const p of l) if (levantarPerdido(p.b.id, true)) n++;
+  avisar(n === l.length ? `Los obreros van a levantar ${n === 1 ? 'el edificio caído' : `los ${n} edificios caídos`}.` : n ? `Los obreros levantan ${n} de ${l.length}. Para los demás te faltan recursos o sitio: siguen en «Qué hago ahora».` : 'No te llega para levantar ninguno. Siguen en «Qué hago ahora» para cuando puedas.', n ? 'bien' : 'mal');
+}
+function cartaPerdidos() {
+  document.getElementById('carta-perdidos')?.remove(); const l = PER.pendientes(estado.eco); if (!l.length) return;
+  const d = document.createElement('div'); d.id = 'carta-perdidos'; d.className = 'dlg'; d.dataset.test = 'carta-perdidos';
+  const fila = (p: PER.Perdido) => { const b = p.b, c = PER.precio(b, estado.emerg.esc), no = motivoNoLevantar(b); return `<div class="per-fila"><img src="${fotoEd(b.tipo)}" alt=""><div><b>${E.DEF[b.tipo].nombre}${b.nivel > 1 ? ` · nivel ${b.nivel}` : ''}</b>${PER.esencial(estado.eco, b) ? '<small class="mal">No te queda ninguno</small>' : ''}${no ? `<small class="mal">${esc(no)}</small>` : `<small>${costeHtml(c)}</small>`}</div><button class="mini primario" data-per="${b.id}" ${no || !E.puedePagar(estado.eco, c) ? 'disabled' : ''}>Levantar</button></div>`; };
+  d.innerHTML = `<div class="caja"><h2>${l.length === 1 ? 'Un edificio derribado' : `${l.length} edificios derribados`}</h2><p>La horda los ha echado abajo. Se levantan en el mismo sitio; lo que queda de sus escombros ya está descontado.</p><div class="per-lista">${l.map(fila).join('')}</div><div class="botones"><button class="primario" data-per="todos" data-test="per-todos">Levantar todos los que pueda</button><button data-per="luego" data-test="per-luego">Luego</button><button data-per="no">No levantarlos</button></div></div>`;
+  document.body.append(d);
+  d.addEventListener('click', (e) => { const q = (e.target as HTMLElement).closest<HTMLElement>('[data-per]')?.dataset.per; if (!q) return;
+    if (q === 'todos') { levantarTodos(); d.remove(); } else if (q === 'luego') d.remove(); else if (q === 'no') { PER.olvidar(estado.eco); firmaGuia = ''; guardar(); d.remove(); } else { levantarPerdido(+q); cartaPerdidos(); if (!PER.pendientes(estado.eco).length) d.remove(); } });
 }
 let finPartida = false;
 function gameOver(motivo: string, tipo: 'trono' | 'dinastia' | 'castillo' = 'trono') {
@@ -20604,6 +20637,8 @@ function cosasAhora(): CosaAhora[] {
     l.push({ id: 'd:' + d.id, peso: AH.pesoDe(d), ico: d.icono, foto: s ? fotoEd(s) : undefined, titulo: d.texto, nivel: d.nivel, f: d.barra, cuerpo: `<p>${d.consejo}</p>`, pie: (s ? botonEd(s) : '') + (d.arregla === 'limites' ? '<button class="mini primario" data-bal-limites data-test="quitar-limites">Quitar los límites</button>' : ''), lleva: true });
   }
   if (pide) for (const id of paradas) { const b = estado.eco.edificios.find((q) => q.id === id); if (!b) continue; l.push({ id: 'p:' + id, peso: AH.PESO.prisa, ico: imgUI('obras'), foto: fotoEd(b.tipo), titulo: `Obra parada: ${E.DEF[b.tipo].nombre.toLowerCase()}`, nivel: 'mal', cuerpo: '<p>Los obreros no llegan a su puerta. Hazles paso, gírala, muévela o derríbala.</p>', pie: '', lleva: true }); break; } // H704
+  const caidos = pide && !hordaActiva ? PER.pendientes(estado.eco) : []; // H106
+  if (caidos.length) { const f = caidos.filter((p) => PER.esencial(estado.eco, p.b)), b = caidos[0].b, noms = [...new Set((f.length ? f : caidos).map((p) => E.DEF[p.b.tipo].nombre.toLowerCase()))]; l.push({ id: 'caidos', peso: f.length ? AH.PESO.grave : AH.PESO.aviso, ico: imgUI('obras'), foto: fotoEd(b.tipo), titulo: f.length ? `Te has quedado sin ${noms.slice(0, 2).join(' ni ')}` : `${caidos.length === 1 ? 'Un edificio derribado' : `${caidos.length} edificios derribados`} por la horda`, nivel: f.length ? 'mal' : 'aviso', cuerpo: `<p>La horda ha derribado ${caidos.length === 1 ? 'un edificio' : `${caidos.length} edificios`}. Levántalos de nuevo en su sitio.</p>`, pie: '<button class="mini primario" data-guia="caidos" data-test="ver-caidos">Ver y levantar</button>', lleva: false }); }
   const pideBoda = obj?.id === 'boda' ? pideDinastia() : null; // H502: el aviso de la dinastía y el objetivo de casarse son lo mismo: una sola tarjeta
   if (pide) for (const t of peticiones()) if (t.id !== pideBoda?.id) l.push({ id: 't:' + t.id, peso: t.prisa ? (t.reloj ? AH.PESO.reloj : AH.PESO.prisa) : AH.PESO.peticion, ico: t.ico, titulo: t.nombre, reloj: t.reloj, f: t.f, nivel: t.prisa ? 'mal' : undefined, cuerpo: t.cuerpo, pie: t.pie, lleva: true });
   const pe = pide ? PE.pasoEra(estado.eco, estado.ciudad!, faltaLlama()) : null, objEra = !!pe && obj?.id === 'era' + pe.era; // H081: el paso de era, lo primero en cuanto se puede; si es el objetivo, en una sola tarjeta
@@ -20709,6 +20744,7 @@ $('guia').addEventListener('click', (e) => {
   if (!b) { clicBalance(e); firmaGuia = ''; return; }
   if (b.dataset.guia === 'leer') { const id = G.PASOS[G.actual(estado.guia)].id; guiaLeida = guiaLeida === id ? '' : id; firmaGuia = ''; pintarGuia(); return; }
   if (b.dataset.guia === 'diario') { abrirDiario(); return; } if (b.dataset.guia === 'guerras') { aptRey = 'guerras'; abrirRey(); return; } // H032
+  if (b.dataset.guia === 'caidos') { cartaPerdidos(); return; } // H106
   if (b.dataset.guia === 'mascara') { abrirSaber('arb:po_mascara'); return; } // E054
   if (b.dataset.guia === 'dejar') { G.dejar(estado.guia); firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
   if (pantallaChica()) ahoraAbierta = b.dataset.guia === 'mostrar'; else estado.guia.oculta = b.dataset.guia === 'ocultar';
