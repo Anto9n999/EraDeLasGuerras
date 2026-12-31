@@ -364,7 +364,8 @@ import * as EA from './juego/estadosAlterados';
 import * as RIT from './juego/ritmoArma';
 import * as RTM from './juego/ritmo';
 import * as AND from './juego/andarAnimal';
-import { puntoPara, temaDe, type Situacion, type Tema } from './juego/consejoSaber';
+import * as PPA from './juego/puntosParados';
+import { consejos as consejosSaber, type Consejo, puntoPara, temaDe, type Situacion, type Tema } from './juego/consejoSaber';
 import { GOLPE_BASE, cortados } from './juego/armasGuerra';
 import * as VM from './juego/viveresMar';
 import { imgBagaje, spriteBagaje } from './render/bagajes';
@@ -5097,6 +5098,13 @@ function iconoSaber(n: SAB.NodoS): CanvasImageSource | null {
   if (v instanceof HTMLImageElement) v.onload = () => { /* se ve al volver a pintar */ };
   iconoSaberC.set(n.id, v); return v;
 }
+/** v0.99.534: puntos del Árbol parados y qué se podría aprender ya; se mira cada 10 s, que recorre todo el Árbol */
+let paradosT = { t: -1e9, ap: -1, l: [] as Consejo[] };
+function puntosParados(): Consejo[] {
+  const s = estado.eco.saber; if (!s || !estado.ciudad || !PPA.toca(s)) return [];
+  if (performance.now() - paradosT.t > 10000 || paradosT.ap !== s.ap.length) paradosT = { t: performance.now(), ap: s.ap.length, l: PPA.utiles(consejosSaber(s, ctxSaber(), situacionSaber(), 12)) };
+  return paradosT.l;
+}
 const ctxSaber = (): SAB.Ctx => APR.contexto(estado.eco, polarAbierta());
 /** Aprende un punto: cobra fama, recursos, saberes y materiales, y lo aplica (tecnologías, habilidades y mejoras del reino). */
 function aprenderSaber(id: string): string | null {
@@ -5122,7 +5130,7 @@ function situacionSaber(): Situacion {
 function abrirSaber(foco?: string) {
   asegurarSaber();
   if (!estado.eco.saber) return avisar('Funda antes tu ciudad para empezar a aprender.', 'mal');
-  A.sonar('menu-abrir');
+  A.sonar('menu-abrir'); PPA.mirado(estado.eco.saber); firmaGuia = ''; // v0.99.534
   abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, coste: (c) => costeHtml(c), icono: iconoSaber, situacion: situacionSaber, sonar: (n) => A.sonar(n as never), pob: () => estado.eco.poblacion, novedad: () => { const x = RTM.siguiente(estado.eco); return x ? `Próxima novedad: <b>${x.d.nombre}</b> (${x.faltan ? `en unos ${x.faltan} min de juego` : 'cuando crezca tu pueblo'})` : ''; }, extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') }, foco });
 }
 function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing' | 'gra') {
@@ -8320,7 +8328,7 @@ function pintarInterfaz() {
     fecha: `${CL.NOMBRE_ESTACION[CL.estacionDe(ahora)]} · ${CL.NOMBRE_TIEMPO[tiempoRey]}`, hora: dirHora, tiempo: tiempoLibre() ? velTiempo : undefined, fechaAyuda: `${$('i-terreno').textContent} ${$('i-altura').textContent}`,
     horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : alarma ? 'Peligro' : treguaAhora.congela ? `Tregua ${textoTregua()}` : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: alarma ? 'ataque' : ho.className, ayuda: alarma ? `Hay enemigos al ${ladoAlarma} de tu ciudad: los vecinos y los obreros están a cubierto y nadie trabaja hasta que se vayan o los venzas.` : treguaAhora.congela ? `Tregua de historia: las hordas esperan mientras el Rey está lejos por la historia. Quedan ${textoTregua()} en este capítulo.` : treguaAhora.desviado ? 'La tregua de la historia está parada: el Rey no va hacia el capítulo ni está en él. La horda sigue contando.' : ho.title, lado: alarma ? ladoAlarma ?? undefined : estado.mil.horda.prep?.avisado && !ho.classList.contains('ataque') ? IAC.NOMBRE_LADO[estado.mil.horda.prep.lado] : undefined } : null, red: { clase: $('red').className, ayuda: $('red').title },
     calles: c && !$('b-caminos').hidden ? { ico: iconoCaminoUrl ??= iconoCamino(), activo: pintandoCamino && !['muro', 'puerta', 'torreon', 'escalera', 'piso', 'castillo'].includes(trazo) } : null, aps, ap: tiraAb ? menuAp : null, grupos,
-    elegir: c ? null : botonCi('b-elegir'), vista: vb, saber: botonCi('b-arbol', 'Saber'),
+    elegir: c ? null : botonCi('b-elegir'), vista: vb, saber: ((b) => (b && puntosParados().length ? { ...b, nuevo: true, ayuda: `Tienes ${estado.eco.saber!.pd} puntos sin gastar en el Árbol del Saber` } : b))(botonCi('b-arbol', 'Saber')),
   });
 }
 let iconoCaminoUrl: string | undefined;
@@ -9045,7 +9053,7 @@ function htmlProximo(): string {
 }
 function mirarHitos(dt: number) {
   hitoEspera -= dt; hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
-  const eco = estado.eco, s = eco.saber; if (!s || !estado.ciudad) return;
+  const eco = estado.eco, s = eco.saber; if (!s || !estado.ciudad) return; PPA.tick(s, 1); // v0.99.534
   { // lo que piden el objetivo y el tutorial se puede hacer ya (pedidos.ts)
     const nv = PDI.abrir(s, PDI.hayQueAbrir(G.PASOS[G.actual(estado.guia)]?.id, estado.tutorial.saltado ? undefined : TU.NUCLEO[estado.tutorial.paso]?.id, eco.edificios.some((b) => b.tipo === 'cuartel' && b.obra <= 0)));
     if (nv.length) { firmaMenu = ''; firmaPanel = ''; guardar(); }
@@ -20758,6 +20766,9 @@ function cosasAhora(): CosaAhora[] {
   if (pr && p1) l.push({ id: 'prep', peso: rg === 2 && hordaT < 420 ? AH.PESO.horda : AH.PESO.aviso, ico: imgUI('escudo'), titulo: rg === 2 ? 'No estás preparado para la horda' : rg ? 'Prepárate para la horda' : 'Cierra la ciudad', nivel: rg === 2 ? 'mal' : 'aviso', cuerpo: `<p>${p1.consejo}</p>${listaPrep(pr)}`, pie: botonPrep(p1), lleva: true });
   if (pide && !hordaActiva && E.eraDe(estado.eco) >= 2) { const s = barrioSinGuardia(); // v0.99.532
     if (GB.toca(E.eraDe(estado.eco), estado.mil.horda.oleada, s.g, estado.eco.callaGuardia) && !E.motivoNoEdificio(estado.eco, 'cuerpo_guardia', estado.ciudad!.nivel)) l.push({ id: 'guardia', peso: s.caen ? AH.PESO.aviso : AH.PESO.peticion, ico: imgUI('escudo'), foto: fotoEd('cuerpo_guardia'), titulo: 'Un barrio sin guardia cerca', nivel: s.caen ? 'aviso' : undefined, cuerpo: `<p>${GB.consejo(s.g!.n, s.caen)}</p>`, pie: `${botonEd('cuerpo_guardia')}<button class="mini" data-guia="calla-guardia">Dejarlo</button>`, lleva: true }); }
+  { const s = estado.eco.saber, q = pide && !hordaActiva ? puntosParados() : []; // v0.99.534
+    if (q.length) l.push({ id: 'saber', peso: PPA.montones(s!) >= PPA.MUCHOS ? AH.PESO.aviso : AH.PESO.peticion, ico: imgUI('pergamino'), foto: fotoEd('biblioteca'), titulo: `${s!.pd} puntos del Árbol del Saber sin gastar`, lleva: false,
+      cuerpo: `<p>Ya puedes aprender, por ejemplo:</p>${q.map((c) => `<p><b>${esc(SAB.NODO_S[c.id].nombre)}</b>. ${esc(c.porque)}</p>`).join('')}`, pie: '<button class="mini primario" data-guia="saber" data-test="ir-saber">Abrir el Árbol</button><button class="mini" data-guia="calla-saber">Ahora no</button>' }); }
   if (pide && estado.final.victoria) { const m = metasFinal()[0]; if (m) l.push({ id: 'meta', peso: obj ? AH.PESO.hito : AH.PESO.objetivo, ico: `<img src="${IC.urlIcono(m.boton === 'diario' ? 'pergamino' : 'espadas') ?? ''}" alt="">`, titulo: m.titulo, cuerpo: `<p>${esc(m.texto)}</p>`, pie: `<button class="mini primario" data-guia="${m.boton}">${m.boton === 'diario' ? 'Abrir el Diario' : 'Ver las fortalezas'}</button>`, lleva: false }); } // H032
   if (pide) { const h = htmlProximo(); if (h) l.push({ id: 'hito', peso: AH.PESO.hito, ico: `<img src="${IC.urlIcono('estrella') ?? ''}" alt="">`, titulo: 'Lo próximo que se abre', cuerpo: h, pie: '', lleva: false }); }
   return AH.ordenar(l);
@@ -20849,6 +20860,8 @@ $('guia').addEventListener('click', (e) => {
   if (b.dataset.guia === 'diario') { abrirDiario(); return; } if (b.dataset.guia === 'guerras') { aptRey = 'guerras'; abrirRey(); return; } // H032
   if (b.dataset.guia === 'calla-guardia') { estado.eco.callaGuardia = barrioSinGuardia().g?.n; estado.eco.vecesGuardia = (estado.eco.vecesGuardia ?? 0) + 1; firmaGuia = ''; pintarGuia(); guardar(); return; } // v0.99.532
   if (b.dataset.guia === 'caidos') { cartaPerdidos(); return; } // H106
+  if (b.dataset.guia === 'saber') { abrirSaber(); return; } // v0.99.534
+  if (b.dataset.guia === 'calla-saber') { if (estado.eco.saber) PPA.callar(estado.eco.saber); firmaGuia = ''; pintarGuia(); guardar(); return; }
   if (b.dataset.guia === 'mascara') { abrirSaber('arb:po_mascara'); return; } // E054
   if (b.dataset.guia === 'dejar') { G.dejar(estado.guia); firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
   if (pantallaChica()) ahoraAbierta = b.dataset.guia === 'mostrar'; else estado.guia.oculta = b.dataset.guia === 'ocultar';
