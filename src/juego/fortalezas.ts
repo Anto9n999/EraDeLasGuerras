@@ -33,9 +33,12 @@ export function comoCampamento(f: Fortaleza): Campamento & { vars: number[] } {
   const g = guarnicion(f);
   return { clave: f.clave, x: f.x, y: f.y, nivel: 4, guardia: g.tipos, vars: g.vars, mult: g.mult };
 }
-/** v0.99.535 (H116): los últimos que se alejan de ella la dan por perdida: no hay que perseguirlos por el mapa para que cuente. */
-export const ULTIMOS = 3, LEJOS = 14;
-export const abandona = (quedan: number, d: number) => quedan <= ULTIMOS && d > LEJOS;
+/** v0.99.535 (H116): los últimos que se alejan de ella la dan por perdida: no hay que perseguirlos por el mapa para que cuente. Tienen que estar de verdad lejos (su correa
+ *  es de 16) y sin nadie tuyo cerca: a los que te persiguen, o a los que te llevas detrás, hay que vencerlos. `d`: a la fortaleza; `tuyo`: al Rey o al soldado más cercano. */
+export const ULTIMOS = 3, LEJOS = 20, SOLO = 22;
+export const abandona = (quedan: number, d: number, tuyo: number) => quedan <= ULTIMOS && d > LEJOS && tuyo > SOLO;
+/** El caudillo no abandona nunca: si se queda solo por ahí, vuelve a su fortaleza y hay que vencerlo. */
+export const esCaudillo = (v?: number) => v !== undefined && HO.VARIANTES[v]?.papel.id === 'caudillo';
 export const premio = (f: Fortaleza) => ({ oro: 600 * f.era, hierro: 120 * f.era, piedra: 200 });
 /** «al noreste, a 1200 casillas» desde un punto. */
 export function rumbo(desde: { x: number; y: number }, f: { x: number; y: number }): string {
