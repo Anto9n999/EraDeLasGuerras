@@ -5643,6 +5643,7 @@ function sitioFiesta(c: E.Ciudad, n: number): [number, number][] | undefined {
 }
 let faseVida: VD.Fase = 'trabajo';
 /** v0.99.415: hay una horda encima: todos a casa (juego/refugio.ts) */
+let calleAtaque: RF.Calle | null = null; // H104
 let alarma = false, ladoAlarma: string | null = null, avisoMuerteT = 0, muertosCalle = 0, muertosHorda = 0, caidosHorda = 0, entranHorda = 0, totalHorda = 0;
 const dentroObr = new Set<number>(), dentroTr = new Set<number>();
 function aCubiertoYa(malos: C.Unidad[], dt: number) {
@@ -5656,12 +5657,14 @@ function aCubiertoYa(malos: C.Unidad[], dt: number) {
   const puertas = [...OB.bases(eco, c), ...eco.edificios.filter((b) => E.activo(b) && b.tipo === 'casa' && b.colonia === undefined).map((b) => HU.puertaPunto(b, 0.1))];
   RF.aCubierto(eco.obreros ?? [], puertas, dt, 3.6, transitable, dentroObr); RF.aCubierto(eco.transportistas ?? [], puertas, dt, 3.6, transitable, dentroTr);
   // a quien pillan por la calle, lo matan
-  avisoMuerteT -= dt; const muere = (p: { x: number; y: number }) => {
-    if (!RF.pillado(p, malos) || eco.poblacion <= 1) return false;
-    eco.poblacion--; muertosCalle++; muertosHorda++; E.ajustarAsignacion(eco); if (visto(p.x, p.y)) { JG.estallido(p.x, p.y - 0.5, 10, JG.COLOR.sangre, 3, { vida: 0.6, t: 0.16 }); A.sonar('golpe', 0.7); }
-    if (avisoMuerteT <= 0) { avisoMuerteT = 6; avisar(`Han alcanzado a ${muertosCalle === 1 ? 'un vecino' : `${muertosCalle} vecinos`} antes de llegar a su casa.`, 'mal'); muertosCalle = 0; } return true;
+  avisoMuerteT -= dt; if (!RF.mismoAtaque(calleAtaque)) calleAtaque = RF.nuevaCalle(Math.floor(eco.poblacion));
+  const muere = () => {
+    if (eco.poblacion <= 1) return; const calle = [...habitantes.filter((h) => h.estado !== 'casa' && h.col === undefined), ...recados], p = RF.quienCae(calle, malos);
+    eco.poblacion--; muertosCalle++; muertosHorda++; E.ajustarAsignacion(eco); if (p) { habitantes = habitantes.filter((h) => h !== p); recados = recados.filter((r) => r !== p); }
+    if (p && visto(p.x, p.y)) { JG.estallido(p.x, p.y - 0.5, 10, JG.COLOR.sangre, 3, { vida: 0.6, t: 0.16 }); A.sonar('golpe', 0.7); }
+    if (avisoMuerteT <= 0) { avisoMuerteT = 6; avisar(`Han alcanzado a ${muertosCalle === 1 ? 'un vecino' : `${muertosCalle} vecinos`} antes de llegar a su casa.`, 'mal'); muertosCalle = 0; }
   };
-  habitantes = habitantes.filter((h) => h.estado === 'casa' || !muere(h)); recados = recados.filter((r) => !muere(r));
+  for (let n = RF.bajasCalle(calleAtaque, malos.filter((u) => Math.hypot(u.x - c.x, u.y - c.y) < c.radio).length, faseVida === 'sueno', dt); n > 0; n--) muere(); // H104
   for (const { b, muertos } of RF.golpearCasas(eco, c, malos.map((u) => ({ x: u.x, y: u.y, ataque: C.DEFU[u.tipo]?.ataque ?? 5 })), E.eraDe(eco), dt)) {
     muertosHorda += muertos; E.ajustarAsignacion(eco); A.sonar('trueno', 0.8); JG.estallido(b.x + 1, b.y + 1, 30, JG.COLOR.madera, 5, { g: 4, vida: 1, t: 0.22, giro: true }); JG.polvo(b.x + 1, b.y + 1.4, 18); JG.sacudir(0.35);
     avisar(`Han echado abajo ${b.tipo === 'casa' ? 'una casa' : E.DEF[b.tipo].nombre.toLowerCase()}${muertos ? `: mueren ${muertos === 1 ? 'el vecino que se escondía' : `los ${muertos} vecinos que se escondían`} dentro` : ''}. Los obreros la levantarán de nuevo.`, 'mal');
@@ -5699,6 +5702,7 @@ function dibujarDama(d: DAMC.Dama) {
   dibujarBocadillo('d' + d.clave, sx, sy, k); if (cam.s >= 16) rotulo(d.nombre, sx, sy + 6 * k, 11, '#ffe6a8');
 }
 function moverCiudadanos(dt: number) {
+  if (calleAtaque && !alarma) calleAtaque.calma += dt;
   const hordas = estado.ciudad ? RF.amenazan(estado.ciudad, estado.mil.unidades.filter((u) => u.vida > 0)) : [];
   if (estado.ciudad && (hordas.length || alarma)) aCubiertoYa(hordas, dt);
   const fase = VD.faseDe(CL.horaDe(RLJ.ahora()), estado.sociedad.horario);
@@ -13002,8 +13006,8 @@ function empezarAtaque(imperio: string | null = null) {
   ponerAtaque(ATQ.empezar(imperio)); muertosCalle = 0;
   const c = estado.ciudad, p = aLaPuerta(estado.rey); if (c && DIFI().fin && Math.hypot(p.x - c.x, p.y - c.y) > VJ.LEJOS) avisar('Atacan tu ciudad y estás lejos. Si cae el castillo, pierdes el reino: el guía te lleva a casa gratis, en Imperios, «Historias».', 'mal'); // v0.99.526
 }
-function ponerAtaque(a: ATQ.Ataque) { hordaActiva = a.activo; hordaImperio = a.imperio; hordaSaqueada = a.saqueado; hordaSaqueadaAviso = a.avisado; quedaSaqueo = a.queda; muertosHorda = a.muertos; caidosHorda = a.caidos ?? 0; entranHorda = a.entran ?? 0; totalHorda = a.total ?? 0; if (a.rey) reyCaidoAtaque = true; rivalId = a.rival; asaltoHis = a.historia; }
-const ataqueActual = (): ATQ.Ataque | undefined => (hordaActiva && !estado.final.asedio ? { activo: true, imperio: hordaImperio, saqueado: hordaSaqueada, avisado: hordaSaqueadaAviso, queda: quedaSaqueo, muertos: muertosHorda, caidos: caidosHorda, entran: entranHorda, total: totalHorda, rey: reyCaidoAtaque, rival: rivalId, historia: asaltoHis } : undefined);
+function ponerAtaque(a: ATQ.Ataque) { hordaActiva = a.activo; hordaImperio = a.imperio; hordaSaqueada = a.saqueado; hordaSaqueadaAviso = a.avisado; quedaSaqueo = a.queda; muertosHorda = a.muertos; if (a.calle) calleAtaque = a.calle; caidosHorda = a.caidos ?? 0; entranHorda = a.entran ?? 0; totalHorda = a.total ?? 0; if (a.rey) reyCaidoAtaque = true; rivalId = a.rival; asaltoHis = a.historia; }
+const ataqueActual = (): ATQ.Ataque | undefined => (hordaActiva && !estado.final.asedio ? { activo: true, imperio: hordaImperio, saqueado: hordaSaqueada, avisado: hordaSaqueadaAviso, queda: quedaSaqueo, muertos: muertosHorda, ...(calleAtaque ? { calle: calleAtaque } : {}), caidos: caidosHorda, entran: entranHorda, total: totalHorda, rey: reyCaidoAtaque, rival: rivalId, historia: asaltoHis } : undefined);
 /** Al cargar: la horda que estaba atacando sigue atacando (C003). */
 function recogerAtaque() {
   const a = ATQ.cargado.v; if (!a) return; ATQ.cargado.v = null;

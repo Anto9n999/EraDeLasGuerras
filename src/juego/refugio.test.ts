@@ -21,6 +21,17 @@ describe('v0.99.415: a cubierto', () => {
     for (let i = 0; i < 80; i++) { AN.reponer(); RF.aCubierto(g, [{ x: 0, y: 0 }], 0.1, 3, () => true, d); }
     expect(d.size).toBe(2);
   });
+  it('H104: los que mueren en la calle no dependen del equipo, y tienen tope por ataque', () => {
+    const cae = (pob: number, dentro: number, entra: number, paso: number, seg = 60) => { const k = RF.nuevaCalle(pob); let n = 0; for (let t = 0; t < seg; t += paso) n += RF.bajasCalle(k, t >= entra ? dentro : 0, false, paso); return n; };
+    expect(cae(326, 16, 0, 1 / 60)).toBe(15); expect(cae(326, 16, 0, 0.2)).toBe(15); expect(cae(326, 200, 0, 0.05)).toBe(17); // Drevka y sus 15 mataron a 39
+    expect(Math.abs(cae(326, 6, 0, 1 / 60) - cae(326, 6, 0, 0.2))).toBeLessThanOrEqual(1); // ni de los fotogramas
+    expect(cae(326, 16, 0, 0.05, RF.GRACIA)).toBe(0); expect(cae(326, 16, RF.EN_CASA_S, 0.05, 300)).toBe(0); // la campana da tiempo a llegar a casa
+    expect(cae(30, 6, 0, 0.05)).toBeLessThanOrEqual(2);
+  });
+  it('H104: si la campana vuelve a sonar enseguida es el mismo ataque; pasado un rato, otro', () => {
+    const k = RF.nuevaCalle(100); expect(RF.mismoAtaque(k)).toBe(true); k.calma = RF.MISMO_ATAQUE_S; expect(RF.mismoAtaque(k)).toBe(false); expect(RF.mismoAtaque(null)).toBe(false);
+    expect(RF.quienCae([{ x: 0, y: 0 }, { x: 5, y: 0 }], [{ x: 6, y: 0 }])).toEqual({ x: 5, y: 0 }); expect(RF.quienCae([{ x: 50, y: 0 }], [{ x: 0, y: 0 }])).toBeNull();
+  });
   it('una casa golpeada cae, mueren los suyos y queda en obras; las demás no', () => {
     const e = E.nuevaEconomia(); e.poblacion = 20; const a = casa(e, 10), b = casa(e, 30), n = RF.viven(e, c, a); expect(n).toBeGreaterThan(0);
     let caidas: { muertos: number }[] = []; for (let i = 0; i < 100 && !caidas.length; i++) caidas = RF.golpearCasas(e, c, [{ x: 11, y: 2, ataque: 20 }], 1, 0.2);

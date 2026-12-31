@@ -23,9 +23,33 @@ export function ladoPeligro(c: Ciudad, malos: Punto[]): string | null {
   const m = malos.reduce((a, b) => (dist(b, c) < dist(a, c) ? b : a));
   return PUNTOS[(Math.round(Math.atan2(m.y - c.y, m.x - c.x) / (Math.PI / 4)) + 8) % 8];
 }
-/** a menos de esto te alcanzan por la calle */
-export const ALCANCE = 0.95;
-export const pillado = (p: Punto, malos: Punto[]) => malos.some((m) => dist(m, p) < ALCANCE);
+// v0.99.530 (H104): cuántos mueren en la calle sale de una cuenta, no de las figuras dibujadas (hasta 220, 140 u 80 según el ordenador: un equipo potente perdía el triple de vecinos).
+/** Lo que se lleva contado de un ataque: segundos desde la campana, vecinos que había, muertos en la calle, la parte de vecino que falta y lo que lleva callada. */
+export interface Calle { t: number; pob: number; muertos: number; resto: number; calma: number }
+export const nuevaCalle = (pob: number): Calle => ({ t: 0, pob, muertos: 0, resto: 0, calma: 0 });
+/** Segundos desde la campana en que no pillan a nadie, y en los que ya están todos en casa. */
+export const GRACIA = 12, EN_CASA_S = 40;
+/** Lo más que puede morir en la calle en un ataque. */
+export const TOPE_CALLE = 0.05;
+export const topeCalle = (pob: number) => Math.max(1, Math.ceil(pob * TOPE_CALLE));
+/** Parte de los vecinos que alcanza cada enemigo por segundo si nadie se hubiera refugiado. */
+const PILLA = 0.0003;
+/** Si la campana vuelve a sonar antes de esto, es el mismo ataque. */
+export const MISMO_ATAQUE_S = 120;
+export const mismoAtaque = (k: Calle | null): k is Calle => !!k && k.calma < MISMO_ATAQUE_S;
+/** Parte de la gente que sigue en la calle a los `t` segundos de la campana. */
+export const enLaCalle = (t: number) => (t < GRACIA ? 0 : Math.max(0, 1 - t / EN_CASA_S));
+/** Avanza la cuenta y devuelve los que mueren ahora. `dentro`: enemigos dentro de la ciudad; `duermen`: es de noche y casi todos están ya en casa. */
+export function bajasCalle(k: Calle, dentro: number, duermen: boolean, dt: number): number {
+  if (k.calma > 10) k.t = 0; // habían vuelto a salir
+  k.t += dt; k.calma = 0; k.resto += k.pob * PILLA * dentro * enLaCalle(k.t) * (duermen ? 0.2 : 1) * dt;
+  const n = Math.min(Math.floor(k.resto), topeCalle(k.pob) - k.muertos); if (n <= 0) return 0;
+  k.resto -= n; k.muertos += n; return n;
+}
+/** La figura a la que se ve caer: la que más cerca tiene a un enemigo (null si no hay ninguna a la vista de ellos). */
+export function quienCae<T extends Punto>(gente: T[], malos: Punto[], r = 6): T | null {
+  let m: T | null = null, dm = r; for (const g of gente) for (const q of malos) { const d = dist(g, q); if (d < dm) { dm = d; m = g; } } return m;
+}
 
 /** Lleva a cada uno a la puerta más cercana; devuelve los que siguen en la calle. `dentro` guarda a los que ya han entrado. */
 export function aCubierto<T extends AN.Andante & { id: number }>(gente: T[], puertas: Punto[], dt: number, vel: number, pisable: Pisable, dentro: Set<number>) {
