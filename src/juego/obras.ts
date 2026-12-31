@@ -81,6 +81,16 @@ export const trabajando = (e: Economia, id: number) => (e.obreros ?? []).filter(
 /** Los obreros han probado a ir a la obra `id` y no hay camino por tierra. */
 export const sinCamino = (e: Economia, id: number) => (e.obreros ?? []).some((o) => o.noLlega?.includes(id)) && !(e.obreros ?? []).some((o) => o.obj === id && o.estado !== 'vuelve');
 
+/** ¿Está metido en un hueco cerrado (el patio de un almacén al que han rodeado de edificios)? Pocas casillas seguidas y sin llegar a `casa`. */
+export function encerrado(p: Punto, casa: Punto, pisable: Pisable, tope = 200): boolean {
+  const cola: [number, number][] = [[Math.floor(p.x), Math.floor(p.y)]], vistas = new Set([cola[0].join()]);
+  for (let i = 0; i < cola.length; i++) {
+    const [x, y] = cola[i]; if (cola.length > tope || Math.hypot(x + 0.5 - casa.x, y + 0.5 - casa.y) <= 2) return false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q: [number, number] = [x + dx, y + dy], k = q.join(); if (!vistas.has(k) && pisable(q[0], q[1])) { vistas.add(k); cola.push(q); } }
+  }
+  return true;
+}
+
 /** Mueve a los obreros: cargar → llevar → construir → volver. `vel` en casillas/s. */
 export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel = VEL_OBRERO, pisable?: Pisable) {
   const ob = (e.obreros ??= []);
@@ -145,6 +155,7 @@ export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel =
         if (n && dist(o, n) > 3) { o.x = n.x; o.y = n.y; o.ruta = undefined; o.dest = undefined; continue; }
       }
       if (llega === 'no' && dist(o, s) > LEJOS && e.edificios.some((b) => b.id === s.id && b.tipo === 'puesto')) { o.x = s.x; o.y = s.y; o.ruta = undefined; continue; } // un puesto lejano sin camino conocido: van con provisiones y llegan
+      if (llega === 'no' && pisable && dist(o, casa) <= LEJOS && encerrado(o, casa, pisable)) { o.x = casa.x; o.y = casa.y; o.ruta = undefined; o.dest = undefined; continue; } // el encerrado es él, no la obra: sale desde el castillo (si no, volvía siempre al mismo hueco y no trabajaba nunca más)
       if (llega === 'no') { (o.noLlega ??= []).push(s.id); o.estado = 'vuelve'; o.carga = undefined; o.ruta = undefined; continue; } // no hay camino por tierra. E122: lo que llevaba sigue apuntado en `falta`; si además se devolvía al almacén, salían materiales de la nada
       if (!llega) continue;
       for (const x of ob) if (x.noLlega) x.noLlega = x.noLlega.filter((i) => i !== s.id); // hay paso: que lo sepan todos

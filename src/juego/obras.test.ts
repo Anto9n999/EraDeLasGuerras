@@ -107,3 +107,14 @@ describe('v0.99.498 (H706): las obras de una colonia lejana se acaban', () => {
     const { e, anda } = con([ed(7, 'colonia', 400, 0), ed(8, 'puerto', 415, 10), ed(9, 'casa', 112, 10)]); anda(200); for (const id of [8, 9]) expect(e.edificios.find((b) => b.id === id)!.obra).toBe(0); expect(O.sinCamino(e, 8)).toBe(false);
   });
 });
+
+describe('v0.99.530: obreros metidos en un hueco cerrado', () => {
+  it('salen desde el castillo y acaban la obra, sin decir que no hay paso', () => {
+    const e = E.nuevaEconomia(), c = ciudad(), pisable = (x: number, y: number) => Math.max(Math.abs(x - 90), Math.abs(y - 90)) !== 2; // un patio de 3 × 3 rodeado
+    e.obreros = [1, 2, 3].map((id) => ({ id, x: 90.5, y: 90.5, estado: 'libre' as const }));
+    expect(O.encerrado({ x: 90.5, y: 90.5 }, { x: 100, y: 100 }, pisable)).toBe(true); expect(O.encerrado({ x: 80, y: 80 }, { x: 100, y: 100 }, pisable)).toBe(false);
+    const b: E.Edificio = { id: 7, tipo: 'casa', x: 113, y: 101, nivel: 1, obra: 10, obraTotal: 10, factor: 1, falta: { madera: 20 } }; e.edificios.push(b);
+    let dicho = false; for (let t = 0; t < 90; t += 0.25) { e.poblacion = 5; AN.reponer(); O.actualizarObreros(e, c, 0.25, O.VEL_OBRERO, pisable); E.simular(e, c, 0.25); dicho ||= O.sinCamino(e, 7); }
+    expect(b.obra).toBe(0); expect(dicho).toBe(false);
+  });
+});
