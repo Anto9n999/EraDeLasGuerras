@@ -9260,6 +9260,7 @@ function elegirEdificio(t: TipoEd) {
   if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
   if (rocas && estado.ciudad && estado.ciudad.y < M.Y_SUP) { const c = estado.ciudad, s = mejorSitioDe(t); avisar(MSI.consejoSitio(E.DEF[t].nombre, rocas, s, !s && !!MSI.mejorSitio(c.x, c.y, c.radio, (x, y) => E.factorTerreno(t, x, y, M.tipoEn), () => 0, () => true))); }
   const sg = t === 'cuerpo_guardia' && !enTutorial() && !!barrioSinGuardia().g; if (sg) { const hay = !!mejorSitioDe(t); if (hay) sitioQuiero = t; avisar(GB.textoPoner(hay)); } // v0.99.532
+  { const s = sitioQuiero === t && estado.modo === 'aerea' ? mejorSitioDe(t) : null; if (s) { const [x, y] = aPantalla(cam, s.x + 1, s.y + 1).map((v) => v / dpr); if (x < innerWidth * 0.25 || x > innerWidth * 0.85 || y < innerHeight * 0.15 || y > innerHeight * 0.7) { cam.x = s.x + 1; cam.y = s.y + 1; } } } // v0.99.532: el marco verde, a la vista
   if (colocaMovil()) { $('tira-ed').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
   if (!rocas && !sg) avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} ${t === 'colonia' ? 'lejos de tu ciudad y cerca del Rey' : t === 'puesto' ? 'donde quieras' : 'dentro de tu territorio'} · Esc para cancelar`);
 }
@@ -20751,7 +20752,7 @@ function irAhora(id: string) {
   if (id === 'era') { irEra(); return; } // H081
   if (id === 'guardia') { const g = barrioSinGuardia().g; if (g) mira(g.x, g.y); return; } // v0.99.532
   if (id === 'rey') { cambiarModo('rey'); return; } // H084
-  if (id === 'prep') { const p = prepCache && CH.primero(prepCache); if (p?.saber) abrirSaber(p.saber); else if (p) irPrep(p.ir); return; }
+  if (id === 'prep') { const p = prepCache && CH.primero(prepCache); if (p?.saber) abrirSaber(p.saber); else if (p) irPrep(p.id === 'muralla' ? 'muros' : p.ir); return; }
   if (id === 't:rebelion') { const u = estado.mil.unidades.find((q) => q.rebelde); if (u) { mira(u.x, u.y); return; } }
   if (id === 't:madera') { al(estado.eco.edificios.find((b) => b.tipo === 'aserradero')?.id); return; }
   if (id !== 'obj') { mira(c.x, c.y); return; } // lo que se contesta en la propia tarjeta: solo se enseña el castillo
