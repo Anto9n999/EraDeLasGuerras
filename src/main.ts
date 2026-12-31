@@ -955,7 +955,7 @@ let migraPlan: { n: number; esp: Especie | null; aparte: number | null; fijo: bo
 function planMigracion(m: MGR.Migracion, c: Ciudad, cruza: boolean) {
   if (migraPlan?.n === m.n && migraPlan.fijo) return migraPlan;
   const tipo = M.tipoEn(c.x, c.y), chica = (e: Especie) => !PP.esGrande(C.DEFU[e].vida); let esp = B.especieDe(tipo, m.esp), aparte: number | null = null;
-  if (esp && !chica(esp) && E.eraDe(estado.eco) <= 1) { const v = vetasOfrenda(c); aparte = MGR.desvio(m, c, (x, y) => transitable(x, y) && v.every((q) => PP.alTramo({ x, y }, c, q) >= MGR.LEJOS_VETA)); if (aparte === null) esp = B.especieDe(tipo, m.esp, chica); }
+  if (esp && !chica(esp) && E.eraDe(estado.eco) <= 1) { const v = PP.recuerda(caminosSuaves, c, vetasOfrenda(c)); aparte = MGR.desvio(m, c, (x, y) => transitable(x, y) && !PP.enCamino({ x, y }, c, v, MGR.LEJOS_VETA)); if (aparte === null) esp = B.especieDe(tipo, m.esp, chica); }
   return (migraPlan = { n: m.n, esp, aparte, fijo: cruza });
 }
 function tickMigracion(t: number) {

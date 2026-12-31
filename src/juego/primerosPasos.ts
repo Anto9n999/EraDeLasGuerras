@@ -16,9 +16,11 @@ export function alTramo(p: P, a: P, b: P): number {
 export type Suave = 'casa' | 'camino' | null;
 /** Un nido de bestia grande más cerca del castillo que esto tampoco saca guardianes: quedaba a 25 casillas de la puerta. */
 export const JUNTO = 35;
+/** ¿Cae a menos de `ancho` de los caminos: de casa a cada veta y de una veta a otra? */
+export const enCamino = (p: P, casa: P, vetas: readonly P[], ancho = CAMINO) => vetas.some((v, i) => alTramo(p, casa, v) < ancho || vetas.some((w, j) => j > i && alTramo(p, v, w) < ancho));
 /** ¿Está ese sitio a salvo de bestias grandes? 'camino': ni nidos ni zonas; 'casa': solo las zonas (los nidos de cerca ya van de uno en uno). El camino es de casa a cada
  *  veta y de una veta a otra, que es como se recogen. */
-export const suave = (era: number, p: P, casa: P, vetas: readonly P[]): Suave => { if (era > 1) return null; const d = dist(p, casa); if (d < JUNTO || vetas.some((v, i) => alTramo(p, casa, v) < CAMINO || vetas.some((w, j) => j > i && alTramo(p, v, w) < CAMINO))) return 'camino'; return d < CERCA_CASA ? 'casa' : null; };
+export const suave = (era: number, p: P, casa: P, vetas: readonly P[]): Suave => { if (era > 1) return null; const d = dist(p, casa); if (d < JUNTO || enCamino(p, casa, vetas)) return 'camino'; return d < CERCA_CASA ? 'casa' : null; };
 /** Los caminos de esta ciudad se recuerdan: al coger el último mineral dejaba de faltar y, con el Rey aún allí, volvían a salir. */
 export function recuerda(m: { k: string; l: P[] }, casa: P, vetas: readonly P[]): P[] { const k = `${casa.x},${casa.y}`; if (m.k !== k) { m.k = k; m.l = []; } for (const v of vetas) if (!m.l.some((o) => o.x === v.x && o.y === v.y)) m.l = [...m.l, { x: v.x, y: v.y }].slice(-8); return m.l; }
 /** Ya estaba en la partida: se va si nadie la ve (más lejos que esto del Rey); si no, se queda tranquila mientras no le peguen. */
