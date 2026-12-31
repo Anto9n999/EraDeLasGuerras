@@ -39,4 +39,13 @@ describe('los primeros pasos (H117)', () => {
     expect(OFR.vetasQueFaltan(f, v, c, () => true)[0].x).toBe(40); const q = OFR.vetasQueFaltan(f, v, c, () => true, (x) => x === 40)[0]; expect(q.y).toBe(70); expect(q.peligro).toBe(false);
     expect(OFR.vetasQueFaltan(f, [v[0], v[2]], c, () => true, (x) => x === 40)[0].peligro).toBe(true); void T;
   });
+  it('v0.99.538: en la primera era, camino de las vetas, las bestias pequeñas pegan más flojo; las grandes, las de lejos y las de la segunda era, igual que siempre', () => {
+    expect(PP.golpeChica(40, 'camino')).toBe(PP.GOLPE_CHICA); expect(PP.golpeChica(40, 'casa')).toBe(PP.GOLPE_CHICA); expect(PP.golpeChica(520, 'camino')).toBe(1); expect(PP.golpeChica(40, null)).toBe(1);
+    const golpes = (era: number, x: number) => { // cuántos golpes aguantaría un Rey con muchísima vida
+      const c = C.nuevoCombate(); c.horda.proxima = 1e9; const u = C.crearUnidad(c, 'camaleon', 'salvaje', x, 8250, { zona: 'z1', casa: { x, y: 8250 } })!;
+      C.actualizarCombate(c, { rey: { x: x - 20, y: 8250 }, ciudad: { ...casa, radio: 14, nivel: 1 }, torres: [], cuartel: null, transitable: () => true, ahora: 0, suave: era > 1 ? undefined : (a, b) => PP.suave(1, { x: a, y: b }, casa, []) } as C.Entorno, 0.05);
+      c.rey.vida = 1e6; return C.golpesParaMatar(c, u);
+    };
+    const cerca = casa.x + 25, lejos = casa.x + 200, normal = golpes(2, cerca); expect(golpes(1, cerca) / normal).toBeCloseTo(1 / PP.GOLPE_CHICA, 3); expect(golpes(1, lejos)).toBe(normal);
+  });
 });

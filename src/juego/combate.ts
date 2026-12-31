@@ -388,7 +388,7 @@ let aOscuras: (u: Unidad) => number = () => 1;
 /** v0.99.21: armas y armaduras del ejército (arsenal.ts) y el terreno (para las tropas de bioma). */
 /** v0.99.288: escuelas de instrucción que tiene el Rey (instruccion.ts) */
 let escuelasG: ReadonlySet<string> = new Set();
-let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) => number) | undefined;
+let suaveG: Entorno['suave'] | undefined, arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) => number) | undefined;
 
 export interface Unidad {
   /** v0.99.524 (U037): en lo alto de la muralla (1) o en una escalera (2), y el camino que lleva por arriba (adarve.ts) */ capa?: ADV.Capa; ronda?: ADV.Andante['ronda'];
@@ -853,7 +853,8 @@ function danio(atac: Unidad, obj: TipoU | 'rey', bandoObj?: Bando) {
   const d = DEFU[atac.tipo];
   const casilla = atac.bando === 'rey' ? tipoEnG?.(Math.floor(atac.x), Math.floor(atac.y)) : undefined;
   const extra = atac.bando === 'rey' ? (arsenalG?.ataque(obj, bandoObj, casilla) ?? 1) * (AS2.enSuTerreno(atac.tipo, casilla) ? AS2.BONO_TERRENO.ataque : 1) : 1; // v0.99.21
-  return extra * (defensores.has(atac) ? EN_CASA.ataque : 1) * (atac.fa ?? 1) * d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (atac.ins ? INS.bono(atac, !!d.distancia, escuelasG).ataque : 1) * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
+  const flojo = atac.bando === 'salvaje' && suaveG ? PP.golpeChica(d.vida, suaveG(atac.x, atac.y)) : 1; // v0.99.538: los primeros paseos con escolta
+  return extra * flojo * (defensores.has(atac) ? EN_CASA.ataque : 1) * (atac.fa ?? 1) * d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (atac.ins ? INS.bono(atac, !!d.distancia, escuelasG).ataque : 1) * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
 }
 
 /** U041: golpes de esa bestia que aguanta el Rey con la vida que tiene ahora */
@@ -913,7 +914,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1; defensaRey = env.defensaRey; golpeAlRey = env.golpeAlRey; alientoRey = env.aliento; intocable = !!env.intocable; noDomable = env.noDomable;
   resistRey = env.resistRey; espinasRey = env.espinasRey ?? 0;
-  escuelasG = env.escuelas ?? escuelasG; arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
+  escuelasG = env.escuelas ?? escuelasG; arsenalG = env.arsenal; tipoEnG = env.tipoEn; suaveG = env.suave; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
   presupuestoRutas = 6; topeRutas.gastado = 0; relojRutas += dt; if (sinPaso.length && sinPaso[0].hasta <= relojRutas) sinPaso = sinPaso.filter((q) => q.hasta > relojRutas);
   const sucesos: Suceso[] = [];
   if (c.marcas?.length) { for (const m of c.marcas) m.t -= dt; c.marcas = c.marcas.filter((m) => m.t > -0.25); }
