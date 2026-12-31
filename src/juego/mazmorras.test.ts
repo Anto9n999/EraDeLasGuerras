@@ -91,3 +91,7 @@ it('v0.99.530: si el reloj del equipo se echa atrás, el tesoro no tarda más de
   const e = MZ.nuevo(); MZ.vaciar(e, 'm', 'j', 1e6); MZ.ajustarReloj(e, 1e6); expect(MZ.faltaTesoro(e, 'm', 'j', 1e6)).toBe(MZ.TESORO_S);
   MZ.ajustarReloj(e, 1e6 - 864000); expect(MZ.faltaTesoro(e, 'm', 'j', 1e6 - 864000 + MZ.TESORO_S)).toBe(0);
 });
+it('v0.99.531 (H110): vencer al jefe y caer después no deja su experiencia entera para la vuelta siguiente, y la puerta lo dice', () => {
+  const e = MZ.nuevo(), k = 'm:1:1'; MZ.vaciar(e, k, 'x', 100); expect(MZ.textoTesoro(e, k, 100)).toMatch(/^poca experiencia/);
+  MZ.vaciar(e, k, 'b', 100); expect(MZ.parteXp(e, k, 200).jefe).toBe(MZ.ORO_VACIA); expect(MZ.parteOro(e, k, 'j', 200)).toBe(1); // su tesoro, que no se llevó, sigue ahí
+});
