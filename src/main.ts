@@ -422,6 +422,7 @@ import * as ASLT from './juego/asaltoCiudad'; // v0.99.194
 import * as ATR from './juego/asaltoTropa';
 import * as CET from './juego/consejoEter';
 import * as PP from './juego/primerosPasos';
+import * as PL2 from './interfaz/partirLetrero';
 import * as RFJ from './juego/rumboFijo';
 import * as TEE from './juego/tropasEter';
 import * as FED from './juego/fichaEdificio'; // v0.99.195
@@ -8501,11 +8502,11 @@ function estorbanCastillo(c: Ciudad, tam: number) {
 /** v0.99.513 (U031): las casillas que se guardan para que el castillo crezca sin comerse la ciudad */
 const reservaMia = (c: Ciudad) => reservaCastillo(c.x, c.y, c.tam ?? c.nivel, c.rot);
 /** la marca en el suelo mientras se construye o se amplía el castillo */
-function dibujarReserva() {
+function dibujarReserva(ocupado?: PL2.Caja) {
   const c = estado.ciudad; if (!c) return; const q = reservaMia(c), l: [number, number][] = [];
   for (let i = 0; i <= q.w; i++) l.push([q.x + i, q.y]); for (let j = 1; j <= q.h; j++) l.push([q.x + q.w, q.y + j]); for (let i = q.w - 1; i >= 0; i--) l.push([q.x + i, q.y + q.h]); for (let j = q.h - 1; j > 0; j--) l.push([q.x, q.y + j]);
   ctx.save(); ctx.beginPath(); l.map(([x, y]) => aPantalla(cam, x, y)).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fillStyle = 'rgba(240,190,70,0.12)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,214,110,0.9)'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([8 * dpr, 6 * dpr]); ctx.stroke(); ctx.restore();
-  const [tx, ty] = aPantalla(cam, q.x + q.w / 2, q.y + q.h); if (cam.s >= 9) rotulo('Reservado para ampliar el castillo', tx, ty - 6 * dpr, 12, '#ffe08a');
+  const [tx, ty] = aPantalla(cam, q.x + q.w / 2, q.y + q.h); if (cam.s >= 9 && !(ocupado && PL2.chocan(ocupado, { x0: tx - 120 * dpr, x1: tx + 120 * dpr, y0: ty - 16 * dpr, y1: ty + 6 * dpr }))) rotulo('Reservado para ampliar el castillo', tx, ty - 6 * dpr, 12, '#ffe08a'); // H119: ni debajo del letrero del edificio
 }
 /** desde el nivel 4 el núcleo ya no ensancha (gana altura): el castillo lo amplía el jugador con estancias. Los que ya eran más grandes se quedan como están. */
 const tamTras = (c: Ciudad, nivel: number) => (nivel <= 4 ? nivel : Math.max(4, c.tam ?? 4));
@@ -11814,8 +11815,8 @@ function dibujar() {
     dibujarEdificio({ id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }, 0.7);
     dibujarRadios(colocando, cr, x, y, s);
     const txt = textoColocar(colocando, cr, no);
-    if (!no || !colocaMovil()) rotulo(txt, x + s, y - 14 * dpr, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); // en el móvil el motivo ya sale en la barra
-    dibujarReserva(); if (!no && estado.ciudad) dibujarEfectoColocar(colocando, cr.x, cr.y, x + s, y - 14 * dpr); // v0.98
+    const ef = !no && estado.ciudad ? dibujarEfectoColocar(colocando, cr.x, cr.y) : []; // v0.98
+    dibujarReserva(!no || !colocaMovil() ? rotulosApilados([...ef, [txt, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0', 13]], x + s, y - 14 * dpr) : undefined); // en el móvil el motivo ya sale en la barra
   }
   nombresMapa();
 }
@@ -12168,8 +12169,8 @@ function dibujar3D(dt: number) {
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); flechasFieras(); flechasRumbo(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); });
   marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
-  if ((colocando && cr) || (pintandoCamino && trazo === 'castillo')) dibujarReserva();
-  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
+  if (pintandoCamino && trazo === 'castillo' && !(colocando && cr)) dibujarReserva();
+  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13), ef = !no && c ? dibujarEfectoColocar(colocando, cr.x, cr.y) : []; dibujarReserva(rotulosApilados([...ef, [t, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0', 13]], x, y - 60 * e)); }
   cam.s = sReal;
 }
 /** VISTA 3D DE LEJOS (src/tres/lejos.ts): relieve del mundo, ciudades en miniatura y, encima, los iconos y letreros de siempre */
@@ -12228,7 +12229,7 @@ function dibujarLejos3D(solo = 0): boolean | void {
   for (const q of ajenas) rotuloCapital(q);
   dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   propio(() => { dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); flechasFieras(); flechasRumbo(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); }); if (colocando) dibujarIguales(false);
-  if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
+  if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulosApilados([...(!no && c ? dibujarEfectoColocar(colocando, cr.x, cr.y) : []), [textoColocar(colocando, cr, no), no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0', 13]], x, y - 24 * dpr); }
   nombresMapa(); marcoSitio(46 * dpr); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
 }
 /** DE LEJOS (como un mapa): letreros de ciudades y sitios, tu ejército y el Rey. Ni gente, ni animales, ni avisos: el juego sigue igual por debajo, pero no se pinta */
@@ -12305,7 +12306,7 @@ function avisosEdificio(b: Edificio, w: number, h: number) {
 
 /** v0.98: al colocar, se ve QUÉ va a cambiar: lo bueno en verde, lo malo en rojo; los servicios marcan su alcance y las casas que ganan. */
 let efectoCache: { k: string; r: ReturnType<typeof BL.efectoColocar> } | null = null;
-function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number, px: number, py: number) {
+function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number): (readonly [string, string, number])[] {
   const k = `${tipo}|${tx}|${ty}|${estado.eco.edificios.length}|${estado.eco.poblacion}`;
   if (efectoCache?.k !== k) efectoCache = { k, r: BL.efectoColocar(estado.eco, estado.ciudad!, tipo, tx, ty, tipo === 'aserradero' && ty < M.Y_SUP ? BA.factorArboles({ tipo, x: tx, y: ty, nivel: 1, obra: 0, arboles: Array.from({ length: Math.min(12, arbolesCerca(tx, ty)) }, (_, k) => ({ k, t: 0, m: 1 as const })) }) : E.factorTerreno(tipo, tx, ty, M.tipoEn)) };
   const r = efectoCache.r, s = cam.s;
@@ -12319,8 +12320,7 @@ function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number, px: number, 
   } else if (tipo === 'casa') {
     for (const n of CF.NECESIDADES) for (const b of estado.eco.edificios) if (b.obra <= 0 && n.tipos.includes(b.tipo) && Math.hypot(b.x - tx, b.y - ty) <= CF.radioDe(n, E.eraDe(estado.eco))) { const [bx, by] = aPantalla(cam, b.x + 1, b.y + 1), [hx, hy] = aPantalla(cam, tx + 1, ty + 1); ctx.save(); ctx.strokeStyle = 'rgba(155,255,122,0.6)'; ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore(); }
   }
-  const lineas = [...r.bien.map((t) => ['✔ ' + t, '#d8ffc0'] as const), ...r.mal.map((t) => ['✖ ' + t, '#ffb4a0'] as const)];
-  lineas.forEach(([t, c], i) => rotulo(t, px, py - (lineas.length - i) * 17 * dpr, 12, c));
+  return [...r.bien.map((t) => ['✔ ' + t, '#d8ffc0', 12] as const), ...r.mal.map((t) => ['✖ ' + t, '#ffb4a0', 12] as const)];
 }
 /** Vista previa del castillo al elegir sitio: sprite translúcido, huella verde/roja, territorio y ✔ / ✖. */
 function dibujarSitioCastillo() {
@@ -13084,6 +13084,12 @@ function rotuloCiudad(c: Ciudad) {
   const t = `${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, [x, y0] = c.rot ? pieCastillo(c) : aPantalla(cam, c.x, c.y + 2), [rx, ry] = aPantalla(cam, estado.rey.x, estado.rey.y), e = esc3(); let y = y0 + 10 * dpr;
   if (Math.abs(rx - x) < t.length * 4.6 * dpr + 14 * e && ry > y - 8 * dpr && ry - 50 * e < y + 10 * dpr) y = ry + 16 * dpr;
   rotulo(t, x, y, 15, '#fff3c4');
+}
+/** v0.99.536 (H119): los letreros de lo que se está colocando: partidos si no caben y apilados hacia arriba desde `y`. Devuelve lo que ocupan */
+function rotulosApilados(l: readonly (readonly [string, string, number])[], x: number, y: number): PL2.Caja {
+  const aire = 12 * dpr, tope = cam.W - aire * 2, filas = l.flatMap(([t, color, tam]) => { const s = TACTIL ? paraTactil(t) : t; return PL2.partir(s, tope, (q) => letrero(q, tam, color, false).width).map((q) => ({ t: q, color, tam })); });
+  const w = Math.max(...filas.map((f) => letrero(f.t, f.tam, f.color, false).width)), alto = 18 * dpr, techo = ($('ci-top').getBoundingClientRect().bottom + 6) * dpr, ys = PL2.pila(filas.length, y, alto, techo), xx = Math.max(aire + w / 2, Math.min(cam.W - aire - w / 2, x));
+  filas.forEach((f, i) => rotulo(f.t, xx, ys[i], f.tam, f.color)); return { x0: xx - w / 2, x1: xx + w / 2, y0: ys[0] - alto / 2, y1: ys[ys.length - 1] + alto / 2 };
 }
 function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
   if (enCapa) return; if (TACTIL) t = t.replace(/^E: (.)/, (_, l: string) => l.toUpperCase()); // v0.99.502 (H077): en el móvil no hay tecla E
