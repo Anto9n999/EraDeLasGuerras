@@ -28,5 +28,8 @@ export function grupo(l: readonly Punto[]): (Punto & { n: number }) | null {
 export const factor = (l: readonly Punto[], g: { n: number }) => (x: number, y: number) => Math.min(1, cuantos(l, puestoDe({ x, y })) / g.n);
 /** ¿Se dice? Desde la Era del Hierro y la quinta horda (las primeras son flojas a propósito); si lo ha dejado, no vuelve hasta que el barrio crezca la mitad o la horda tire algo allí (`caen`). */
 export const toca = (era: number, oleada: number, g: { n: number } | null, calla: number | undefined) => !!g && era >= 2 && oleada >= 5 && (calla === undefined || g.n >= calla * 1.5);
+/** Tras un ataque que tira algo allí se vuelve a decir, pero no si ya lo ha dejado estas veces. */
+export const BASTA = 2;
+export const vuelve = (caen: number, veces: number | undefined) => caen > 0 && (veces ?? 0) < BASTA;
 export const consejo = (n: number, caen: number) => caen ? `La horda ha tirado ${caen === 1 ? 'un edificio' : `${caen} edificios`} en un barrio sin guardia cerca. Un Cuerpo de guardia allí saldrá a pararlos.` : `Hay ${n} edificios lejos de todos tus guardias. Un Cuerpo de guardia allí sale a parar a quien los ataque.`;
 export const textoPoner = (hay: boolean) => `${E.DEF.cuerpo_guardia.nombre}: ${hay ? 'el marco verde es el mejor sitio para el barrio sin guardia. Si no hay calle, llévala hasta allí.' : 'sus guardias acuden si atacan a menos de 20 casillas.'}`;

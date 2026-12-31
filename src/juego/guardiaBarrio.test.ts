@@ -19,5 +19,6 @@ describe('v0.99.532: barrios sin guardia cerca', () => {
   it('no se repite: al dejarlo calla hasta que el barrio crece la mitad; y no sale en las primeras hordas', () => {
     expect(GB.toca(2, 5, { n: 12 }, undefined)).toBe(true); expect(GB.toca(1, 9, { n: 12 }, undefined)).toBe(false); expect(GB.toca(3, 4, { n: 12 }, undefined)).toBe(false); expect(GB.toca(3, 9, null, undefined)).toBe(false);
     expect(GB.toca(3, 9, { n: 14 }, 12)).toBe(false); expect(GB.toca(3, 9, { n: 18 }, 12)).toBe(true);
+    expect(GB.vuelve(2, 1)).toBe(true); expect(GB.vuelve(2, 2)).toBe(false); expect(GB.vuelve(0, undefined)).toBe(false); // tras dos negativas, ni con derribos
   });
 });

@@ -1118,8 +1118,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   if (mente.arrasan.size || mente.barrio.size) {
     for (const [id, a] of mente.arrasan) if (a.t < agr.t) mente.arrasan.delete(id);
     if ((mente.barrioT -= dt) <= 0) { mente.barrioT = 0.5; const de = new Map(c.unidades.map((u) => [u.id, u]));
+      const alPuesto = c.unidades.filter((e) => e.vida > 0 && !e.huye && hostiles('rey', e) && !mente.arrasan.has(e.id)), libre = (u: Unidad) => !alPuesto.some((e) => dist(e, u.orden!) < IA.PUESTO_VISTO); // con enemigos junto a su puesto no se va: si no, dos tirando una casa servían de señuelo
       mente.barrio = IA.quienAcude([...mente.arrasan].flatMap(([id, a]) => { const e = de.get(id); return e && e.vida > 0 && !e.huye ? [{ x: a.x, y: a.y, f: fuerzaDe(e) }] : []; }),
-        c.unidades.flatMap((u) => (u.bando === 'rey' && u.vida > 0 && enPuesto(u) && !u.capa && u.foco === undefined && !u.retira && !MAQUINAS.has(u.tipo) && !sinReglas ? [{ id: u.id, x: u.orden!.x, y: u.orden!.y, f: fuerzaDe(u), ya: mente.barrio.has(u.id), guardia: u.guardiaDe !== undefined }] : [])));
+        c.unidades.flatMap((u) => (u.bando === 'rey' && u.vida > 0 && enPuesto(u) && !u.capa && u.foco === undefined && !u.retira && !MAQUINAS.has(u.tipo) && !esBarco(u.tipo) && !sinReglas && libre(u) ? [{ id: u.id, x: u.orden!.x, y: u.orden!.y, f: fuerzaDe(u), ya: mente.barrio.has(u.id), guardia: u.guardiaDe !== undefined }] : [])));
     }
   }
   /** dónde tiene que estar ahora el apostado: en su puesto o donde tiran edificios */

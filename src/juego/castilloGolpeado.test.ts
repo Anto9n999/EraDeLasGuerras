@@ -59,6 +59,9 @@ describe('v0.99.532: si tiran edificios cerca de su puesto, acude un grupo', () 
   });
   it('por un solo enemigo no se vacía el puesto', () => { const q = barrio(1, 9, 15); q.anda(30); expect(q.max()).toBeGreaterThan(0); expect(q.max()).toBeLessThan(6); });
   it('a más de 20 casillas no van', () => { const q = barrio(3, 9, 30); q.anda(20); expect(q.max()).toBe(0); });
+  it('no se les saca con un señuelo: con enemigos junto al puesto se quedan', () => {
+    const q = barrio(2, 6, 15, (c) => { for (let i = 0; i < 3; i++) C.crearUnidad(c, 'bruto', 'horda', O + 18.6, O - 25 + i, { horda: true, aguante: 30, aturde: 60 } as Partial<C.Unidad>); }); q.anda(10); expect(q.max()).toBe(0);
+  });
   it('no persiguen a los que se retiran', () => {
     const q = barrio(3, 9, 15); q.anda(6); expect(q.max()).toBeGreaterThan(0); for (const u of q.c.unidades) if (u.horda) { u.huye = true; u.vida = C.vidaMax(u); }
     let lejos = 0; for (let i = 0; i < 60; i++) { q.anda(0.5); lejos = Math.max(lejos, ...q.suyos().map((u) => q.aleja(u))); } expect(lejos).toBeLessThan(IA.BARRIO + IA.CORREA_BARRIO); for (const u of q.suyos()) expect(q.aleja(u)).toBeLessThan(2.5);

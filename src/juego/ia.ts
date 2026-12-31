@@ -136,7 +136,7 @@ export const A_LAS_PUERTAS = 20;
 /** v0.99.529: el Cuerpo de guardia acude desde más lejos cuando golpean el castillo. */
 export const ACUDE_GUARDIA = 45;
 /** v0.99.532: los apostados y el Cuerpo de guardia acuden si tiran edificios a menos de BARRIO casillas de su puesto; allí pelean sin alejarse más de CORREA_BARRIO. */
-export const BARRIO = 20, CORREA_BARRIO = 9;
+export const BARRIO = 20, CORREA_BARRIO = 9, /** con un enemigo a menos de esto de su puesto, el apostado se queda */ PUESTO_VISTO = 7;
 /** el grupo que va: esta fuerza respecto a la de los que arrasan, y nunca uno solo si hay más cerca */
 export const GRUPO_BARRIO = 1.5, MIN_BARRIO = 2, /** los soldados que ha apostado el jugador no van si los que arrasan son más del doble de fuertes que todos los que pueden acudir: no se inmolan. El Cuerpo de guardia va siempre: es su trabajo */ PERDIDO = 2;
 const JUNTOS = 8;

@@ -16166,15 +16166,16 @@ function prepHorda(): CH.Punto[] | null {
   if (!CH.toca(era, ol)) return (prepCache = CH.preparacionPronto({ oleada: ol, tropas, torres: df.torres })); // v0.99.526
   return (prepCache = CH.preparacion({ era, oleada: ol, tropas, torres: df.torres, cerrada: df.cerrada, bloqueo: bloqueoTropa }));
 }
-const botonPrep = (p: CH.Punto) => p.saber ? `<button class="mini primario" data-saber-ir="${p.saber}" data-test="prep-ir">Ver en el Árbol del Saber</button>` : `<button class="mini primario" data-prep="${p.ir}" data-test="prep-ir">${p.ir === 'cuartel' ? 'Ir al cuartel' : 'Construir defensas'}</button>`;
+const botonPrep = (p: CH.Punto) => p.saber ? `<button class="mini primario" data-saber-ir="${p.saber}" data-test="prep-ir">Ver en el Árbol del Saber</button>` : `<button class="mini primario" data-prep="${p.id === 'muralla' ? 'muros' : p.ir}" data-test="prep-ir">${p.id === 'muralla' ? 'Trazar murallas' : p.ir === 'cuartel' ? 'Ir al cuartel' : 'Construir defensas'}</button>`;
 const listaPrep = (l: CH.Punto[]) => `<ul class="prep">${l.map((p) => `<li class="${p.ok ? 'ok' : 'no'}">${p.texto}</li>`).join('')}</ul>`;
-function irPrep(a: CH.Punto['ir']) {
+function irPrep(a: CH.Punto['ir'] | 'muros') {
+  if (a === 'muros') { if (estado.modo === 'rey') cambiarModo('aerea'); verCiudad(); cerrarMenu(); alternarCaminos(true); trazo = 'muro'; barraTrazo(); return; } // v0.99.532: derecho a la herramienta (en Defensa había que saber cuál era)
   if (a === 'defensa') { $('tira-ed').hidden = true; tocarApartado('defensa'); return; }
   const b = estado.eco.edificios.find((q) => q.tipo === 'cuartel' && q.obra <= 0); A.sonar('clic', 0.6);
   if (!b) { if (!estado.eco.edificios.some((q) => q.tipo === 'cuartel')) { abrirMenu(); elegirEdificio('cuartel'); } else avisar('El cuartel aún está en obras.', 'mal'); return; }
   irACiudad(b.x, b.y, b.id); if (pantallaChica()) seleccionar(b.id);
 }
-document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-prep]'); if (v) irPrep(v.dataset.prep as CH.Punto['ir']); });
+document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-prep]'); if (v) irPrep(v.dataset.prep as CH.Punto['ir'] | 'muros'); });
 /** v0.99.19: farolas quemadas por las Polillas de brasa (hasta el amanecer) y apagadas por la Bruma ciega. */
 const apagadasHoy = new Set<number>();
 const brumasVivas = () => estado.mil.unidades.filter((u) => u.tipo === 'bruma' && u.vida > 0);
@@ -20194,7 +20195,7 @@ let perdidosT = 0, eraYa: PE.PasoEra | null = null; /* H081: ya se puede pasar d
 function tickPerdidos(dt: number) {
   perdidosT -= dt; if (perdidosT > 0) return; perdidosT = 1; const eco = estado.eco; { const p = estado.ciudad && !enTutorial() ? PE.pasoEra(eco, estado.ciudad, faltaLlama()) : null; eraYa = p?.estado === 'lista' ? p : null; } MZ.ajustarReloj(estado.mazmorras, RLJ.ahora() / 1000);
   if ((!eco.perdidos && !eraYa) || leyendo() || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || (MZV.dentro() && MZV.lugar()?.clase !== 'castillo') || enPeligro() || document.querySelector('#carta-perdidos, #carta-era, #carta-hito:not(.fuera), #carta-vil:not(.fuera)')) return;
-  if (PER.porEnsenar(eco) && PER.pendientes(eco).length) { firmaGuia = ''; sinGuardia.t = -1e9; if (barrioSinGuardia().caen) delete eco.callaGuardia; cartaPerdidos(); return; }
+  if (PER.porEnsenar(eco) && PER.pendientes(eco).length) { firmaGuia = ''; sinGuardia.t = -1e9; if (GB.vuelve(barrioSinGuardia().caen, eco.vecesGuardia)) delete eco.callaGuardia; cartaPerdidos(); return; }
   if (PE.porAnunciar(eco, eraYa)) { firmaGuia = ''; cartaEra(eraYa!); guardar(); }
 }
 /** v0.99.531 (H081): ya se puede pasar de era: se dice una vez, con el botón que lleva a donde se hace */
@@ -20785,7 +20786,7 @@ $('guia').addEventListener('click', (e) => {
   if (!b) { clicBalance(e); firmaGuia = ''; return; }
   if (b.dataset.guia === 'leer') { const id = G.PASOS[G.actual(estado.guia)].id; guiaLeida = guiaLeida === id ? '' : id; firmaGuia = ''; pintarGuia(); return; }
   if (b.dataset.guia === 'diario') { abrirDiario(); return; } if (b.dataset.guia === 'guerras') { aptRey = 'guerras'; abrirRey(); return; } // H032
-  if (b.dataset.guia === 'calla-guardia') { estado.eco.callaGuardia = barrioSinGuardia().g?.n; firmaGuia = ''; pintarGuia(); guardar(); return; } // v0.99.532
+  if (b.dataset.guia === 'calla-guardia') { estado.eco.callaGuardia = barrioSinGuardia().g?.n; estado.eco.vecesGuardia = (estado.eco.vecesGuardia ?? 0) + 1; firmaGuia = ''; pintarGuia(); guardar(); return; } // v0.99.532
   if (b.dataset.guia === 'caidos') { cartaPerdidos(); return; } // H106
   if (b.dataset.guia === 'mascara') { abrirSaber('arb:po_mascara'); return; } // E054
   if (b.dataset.guia === 'dejar') { G.dejar(estado.guia); firmaGuia = ''; revisarGuia(); pintarGuia(); guardar(); return; }
