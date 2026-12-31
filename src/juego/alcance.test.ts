@@ -13,4 +13,9 @@ describe('v0.99.498 (H704): los obreros tienen que poder llegar a la puerta', ()
     const antes = n; a.llega(101, 100); expect(n - antes).toBeLessThan(40); paso = true; expect(a.llega(100, 100)).toBe(false); a.olvidar(); expect(a.llega(100, 100)).toBe(true);
   });
   it('no cuenta el suelo que tapará el propio edificio', () => { expect(ALC.crear((x, y) => x === 5 && y === 5, () => [{ x: 5.5, y: 5.5 }]).llega(5.5, 5.5, () => true)).toBe(false); });
+  it('H103: una puerta encerrada dice qué la cierra; abierta, nada', () => {
+    const cajas: [number, number, number, number, number][] = [[59, 54, 43, 2, 2], [55, 56, 45, 2, 2], [67, 54, 46, 2, 2], [69, 51, 45, 3, 2]], ed = (x: number, y: number) => cajas.find(([, a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h)?.[0] ?? null;
+    const muro = (x: number, y: number) => x === 53 && y === 44, pis = (x: number, y: number) => ed(x, y) === null && !muro(x, y), r = ALC.rincon(55, 45.2, pis, ed)!;
+    expect(r.casillas.sort()).toEqual([[54, 45], [55, 45]]); expect(r.cierran.sort()).toEqual([55, 59, 67, 69]); expect(ALC.rincon(53.5, 42.5, pis, ed)).toBeNull();
+  });
 });

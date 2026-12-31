@@ -12,6 +12,11 @@ export function devuelve(b: Pick<Edificio, 'tipo' | 'nivel'>): Coste {
   }
   return o;
 }
+/** v0.99.530 (H103): lo que se recupera al dejar una mejora a medias: todo si no han empezado; si no, lo que falta por llevar y la mitad del resto. */
+export function dejarMejora(b: Pick<Edificio, 'tipo' | 'nivel' | 'falta' | 'obra' | 'obraTotal'>): Coste {
+  const c = E.costeMejora(b.tipo, b.nivel - 1), falta = b.falta ?? {}, entero = b.obra >= b.obraTotal && E.RECURSOS.every((r) => r === 'oro' || (falta[r] ?? 0) >= (c[r] ?? 0));
+  if (!entero) for (const r of E.RECURSOS) if (c[r]) { const q = Math.min(c[r]!, Math.ceil(falta[r] ?? 0)); c[r] = q + Math.floor((c[r]! - q) / 2); } return c;
+}
 export interface Dentro { fun?: Pick<Funeraria, 'tumbas' | 'horno'>; /** soldados ingresados en ese edificio */ ingresados?: number }
 /** Lo que se queda sin sitio o se pierde al derribarlo, en frases cortas. */
 export function sePierde(e: Economia, c: Ciudad | null, b: Edificio, x: Dentro = {}): string[] {

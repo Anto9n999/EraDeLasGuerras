@@ -8745,11 +8745,29 @@ function avisarSinPaso() {
     sinPasoDicho.add(id); avisar(`Obra parada (${E.DEF[b.tipo].nombre}): los obreros no llegan a su puerta. Muévela, gírala o hazle paso.`, 'mal');
   }
 }
+// v0.99.530 (H103): la puerta encerrada: qué la cierra, y sus casillas en rojo mientras el edificio está elegido
+type Cierre = { casillas: [number, number][]; texto: string };
+let cierreC: { k: string; r: Cierre | null } = { k: '', r: null };
+function puertaCerrada(b: Edificio): Cierre | null {
+  const c = estado.ciudad; if (!c || b.tipo === 'colonia' || b.tipo === 'puesto' || b.colonia !== undefined) return null; const eco = estado.eco, k = `${b.id},${b.x},${b.y},${b.rot ?? 0},${firmaSolido},${eco.muros?.length ?? 0},${Math.floor(performance.now() / 8000)}`;
+  if (cierreC.k !== k) {
+    const otros = { ...eco, edificios: eco.edificios.filter((q) => q.id !== b.id) }, p = HU.puertaPunto(b, 0.2), llega = ALC.crear((x, y) => transitable(x, y), () => OB.bases(otros, c)).llega(p.x, p.y), r = llega ? null : ALC.rincon(p.x, p.y, (x, y) => transitable(x, y), (x, y) => eco.edificios.find((q) => HU.contiene(q, x, y))?.id ?? (MU.muroEn(eco, x, y) ? -1 : null));
+    const n = r ? r.cierran.filter((i) => i !== b.id).map((i) => (i < 0 ? 'un muro' : E.DEF[eco.edificios.find((q) => q.id === i)!.tipo].nombre.toLowerCase())) : [];
+    cierreC = { k, r: llega ? null : { casillas: r?.casillas ?? [[Math.floor(p.x), Math.floor(p.y)]], texto: n.length ? `Le cierran el paso: ${[...new Set(n)].join(', ')}.` : '' } };
+  }
+  return cierreC.r;
+}
+function dibujarPuertaCerrada() {
+  const b = typeof seleccion === 'number' && !colocando ? estado.eco.edificios.find((q) => q.id === seleccion) : undefined, r = b && puertaCerrada(b); if (!r) return; const s = cam.s;
+  ctx.save(); ctx.fillStyle = 'rgba(230,60,40,0.4)'; ctx.strokeStyle = '#ff7a60'; ctx.lineWidth = 2 * dpr; for (const [x, y] of r.casillas) { const P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => aPantalla(cam, x + i, y + j)); ctx.beginPath(); P.forEach(([i, j], n) => (n ? ctx.lineTo(i, j) : ctx.moveTo(i, j))); ctx.closePath(); ctx.fill(); ctx.stroke(); } ctx.restore();
+  const p = HU.puertaPunto(b, 0.2), [x, y] = aPantalla(cam, p.x, p.y); rotulo('Puerta sin paso', x, y + Math.max(14, s * 0.9), 12, '#ffd0c4');
+}
+const olvidaPaso = (id: number) => { for (const o of estado.eco.obreros ?? []) if (o.noLlega) o.noLlega = o.noLlega.filter((i) => i !== id); paradas.delete(id); sinPasoDicho.delete(id); }; // girada o mudada: que vuelvan a probar ya
 function textoObra(id: number, falta?: Coste) {
   if ((id === OB.ID_CASTILLO ? estado.ciudad?.mejora?.prioridad : estado.eco.edificios.find((b) => b.id === id)?.prioridad) === 0) return '⏸ Obra en pausa: los obreros no vendrán hasta que le quites la pausa.';
   if (alarma) return `Obreros a cubierto: hay enemigos al ${ladoAlarma}. Volverán cuando pase el peligro.`; // v0.99.496 (H036)
   const n = OB.trabajando(estado.eco, id), lleva = (estado.eco.obreros ?? []).filter((o) => o.obj === id && o.estado === 'lleva').length;
-  if (OB.sinCamino(estado.eco, id)) return '⚠ Los obreros no pueden llegar a la puerta: hazles paso o derriba la obra y ponla en otro sitio.';
+  if (OB.sinCamino(estado.eco, id)) { const b = estado.eco.edificios.find((e) => e.id === id), p = b && puertaCerrada(b); return `⚠ Los obreros no llegan a la puerta. ${p?.texto ? p.texto + ' ' : ''}Gira el edificio, muévelo o hazles paso.`; }
   if (falta && !OB.vacia(falta)) return `🧱 Faltan por llevar: ${E.RECURSOS.filter((r) => falta[r]).map((r) => `${Math.ceil(falta[r]!)} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}${lleva ? ` · ${lleva} obrero${lleva > 1 ? 's' : ''} de camino` : ' · esperando obreros libres'}`;
   const b = estado.eco.edificios.find((e) => e.id === id), mz = b?.despejar?.length ?? 0;
   if (mz) return n ? `🪓 ${n} obrero${n > 1 ? 's' : ''} despejando el terreno: quedan ${mz} matas y árboles` : `🌳 Hay que despejar ${mz} matas y árboles: esperando obreros libres`;
@@ -9064,7 +9082,7 @@ function moverA(x: number, y: number) {
   estado.eco.rec.oro -= cm;
   JG.polvo(b.x + 1, b.y + 2, 12);
   const dxC = x - b.x, dyC = y - b.y, camposA = b.tipo === 'granja' ? PA.camposDe(b).map(K.deClave) : null, arbolesA = b.arboles;
-  b.x = x; b.y = y; if (rotNuevo) b.rot = rotNuevo; else delete b.rot;
+  b.x = x; b.y = y; if (rotNuevo) b.rot = rotNuevo; else delete b.rot; olvidaPaso(b.id);
   if (camposA) { b.campos = []; for (let v = 0; v < 3; v++) for (const [i, j] of camposA) if (!motivoNoCampo(b, i + dxC, j + dyC)) PA.ponCampo(b, i + dxC, j + dyC, true); } // los campos se mueven con ella (los que quepan)
   if (arbolesA) { b.arboles = []; for (let v = 0; v < 3; v++) for (const a of arbolesA) { const [i, j] = K.deClave(a.k); if (!motivoNoCampo(b, i, j) && BA.ponCasilla(b, i, j, false)) b.arboles[b.arboles.length - 1] = a; } b.factor = BA.factorArboles(b); } // los árboles no se mudan: se quedan los que siga alcanzando
   else b.factor = E.factorTerreno(b.tipo, x, y, M.tipoEn);
@@ -9457,7 +9475,7 @@ function pintarPanel() {
     const htmlGana = sigCoste && b.obra <= 0 ? queGanaHtml(b) : '';
     firma = `${b.tipo === 'ganaderia' ? (b.corral ?? []).map((c) => [c.id, c.n, c.guarda, Math.floor((c.cria ?? 0) / 30)]).join() + Math.floor(eco.rec.oro / 10) + (eco.rec.comida > 5) : ''}${b.arboles ? b.arboles.map((a) => BA.faseDe(a)[0]).join('') + (b.arboles.some((a) => a.m) ? '' : Math.floor(RLJ.ahora() / 10000)) + b.vivero + Math.floor(eco.rec.oro / 10) + (eco.semillas ?? 0) : ''}${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + ((eco.tec as TC.Investigacion | undefined)?.cola?.join() ?? '') + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(RLJ.ahora()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'plaza' ? JSON.stringify(piezasPlaza()) : ''}-${b.tipo === 'aserradero' ? Math.round(densidadTala(b.x, b.y) * 20) + ':' + +E.puedePagar(eco, BQ.COSTE_VIVERO) + ':' + !!b.vivero : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
     let cuerpo = '';
-    if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
+    if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}<div class="acciones"><button data-acc="rotar" title="Girar el edificio">↻ Girar (${NOMBRES_LADO[b.rot ?? 0]})</button>${RU.puedeMoverse(b.tipo) ? `<button data-acc="mover" data-test="mover-ed" title="Llevar la obra a otro sitio">↔ Mover (${RU.costeMover(E.DEF[b.tipo].coste, b.nivel)} oro)</button>` : ''}</div>${b.enMejora ? '<div class="acciones"><button data-acc="dejar-mejora" data-test="dejar-mejora" title="Devuelve lo que aún no han usado">Dejar la mejora</button></div>' : ''}`;
     else {
       if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${imgMineral(v.kind)} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato" style="color:${(eco.picosMin?.[b.id] ?? 0) >= (b.asig ?? 0) ? 'var(--bien)' : 'var(--aviso)'}">⛏ Picos de minero <b>${eco.picosMin?.[b.id] ?? 0} / ${b.asig ?? 0}</b> · cada minero necesita un ${MI.PICOS[MI.MINERALES[v.kind].tier].nombre.toLowerCase()} o mejor (se fabrican en la Mochila, U)</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${coma(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b), 1)}/min</b> · puntales <b>${coma(MN.puntales(b.nivel), 1)} madera/min</b></div>${cer ? `<div class="dato" style="color:var(--mal)">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:var(--mal)">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
       if (TP.recursoEd(b)) cuerpo += `<div class="dato" id="ed-stock">${textoStock(b)}</div>`;
@@ -9747,7 +9765,7 @@ $('panel-ed').addEventListener('click', (e) => {
           const no = motivoNoColocar(b.tipo, b.x, b.y, nr, b.id);
           if (no && no !== 'No tienes recursos suficientes.') { avisar(`No se puede girar: ${no}`, 'mal'); break; }
         }
-        b.rot = nr; A.sonar('girar', 1, 120); firmaPanel = ''; guardar();
+        b.rot = nr; olvidaPaso(b.id); A.sonar('girar', 1, 120); firmaPanel = ''; guardar();
       }
       break;
     case 'anexo':
@@ -9757,7 +9775,11 @@ $('panel-ed').addEventListener('click', (e) => {
       if (b && b.tipo === 'casa' && !b.patio && E.pagar(eco, PAT.COSTE_PATIO)) { PAT.hacerPatio(b); A.sonar('terminado', 0.6, 300); avisar('🌻 Empieza a crecer un patio: huerto, gallinero, taller y colmena.', 'bien'); firmaPanel = ''; guardar(); }
       break;
     case 'vaciar-cem': if (b) { const v = estado.emerg.fun.vacia; if (v[b.id]) delete v[b.id]; else v[b.id] = true; A.sonar('clic', 0.6); firmaPanel = ''; guardar(); } break;
+    case 'dejar-mejora':
+      if (b && b.obra > 0 && b.enMejora) { const d = DRB.dejarMejora(b); for (const [r, v] of Object.entries(d) as [Recurso, number][]) eco.rec[r] += v; b.nivel--; b.obra = 0; b.enMejora = undefined; b.falta = undefined; olvidaPaso(b.id); A.sonar('obra'); avisar(`${E.DEF[b.tipo].nombre} sigue en el nivel ${b.nivel}. Recuperas ${Object.entries(d).map(([r, v]) => `${v} de ${E.NOMBRE_RECURSO[r as Recurso].toLowerCase()}`).join(', ') || 'nada'}.`, ''); } // H103
+      break;
     case 'mejorar':
+      { const p = b && b.obra <= 0 ? puertaCerrada(b) : null; if (p) { avisar(`No se puede mejorar: los obreros no llegan a su puerta. ${p.texto} Gíralo, muévelo o hazles paso.`, 'mal'); break; } } // H103
       if (b && b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) && E.pagar(eco, E.costeMejora(b.tipo, b.nivel))) { b.falta = E.materiales(E.costeMejora(b.tipo, b.nivel)); b.nivel++; b.enMejora = true; b.obraTotal = b.obra = E.obraMejora(b.tipo, b.nivel); A.sonar('mejorar'); }
       break;
     case 'entrenar': {
@@ -11693,7 +11715,7 @@ function dibujar() {
   marca('efectos'); dibujarClima(); marca('clima');
   // fantasma del edificio a colocar
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton());
-  barraEd(); dibujarMejorSitio();
+  barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada();
   if (colocando && cr) {
     const no = motivoNoColocar(colocando, cr.x, cr.y);
     const [x, y] = aPantalla(cam, cr.x, cr.y);
@@ -12055,7 +12077,7 @@ function dibujar3D(dt: number) {
   dibujarNumerosInfo(); dibujarCaenArboles(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
   propio(() => dibujarConvoyes(true)); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); dibujarMejorSitio(); });
+  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); });
   marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
   if ((colocando && cr) || (pintandoCamino && trazo === 'castillo')) dibujarReserva();
   if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
@@ -12116,7 +12138,7 @@ function dibujarLejos3D(solo = 0): boolean | void {
   if (s >= 5) for (const q of lugs) if (q.rot && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -50 && x < cam.W + 200 && y < cam.H + 200) q.rot(x, y - (q.alto / 48) * 0.62 * v.cam.agr * v.cam.k - 8 * dpr); }
   for (const q of ajenas) rotuloCapital(q);
   dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  propio(() => { dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd(); dibujarMejorSitio(); }); if (colocando) dibujarIguales(false);
+  propio(() => { dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); }); if (colocando) dibujarIguales(false);
   if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
   nombresMapa(); marcoSitio(46 * dpr); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
 }

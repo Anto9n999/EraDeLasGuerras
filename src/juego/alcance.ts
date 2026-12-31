@@ -28,3 +28,11 @@ export function crear(pisable: Pisable, bases: () => { x: number; y: number }[])
     olvidar: () => sabido.clear(),
   };
 }
+
+/** v0.99.530 (H103): el rincón cerrado en el que ha quedado una puerta: sus casillas y los edificios (o muros) que lo cierran. Nulo si está abierto. */
+export function rincon(x: number, y: number, pisable: Pisable, ocupa: (x: number, y: number) => number | null, tope = 300): { casillas: [number, number][]; cierran: number[] } | null {
+  const vistas = new Set<number>(), l: [number, number][] = [], cierran = new Set<number>();
+  const mete = (a: number, b: number) => { const k = K.clave(a, b); if (vistas.has(k)) return; vistas.add(k); if (pisable(a, b)) l.push([a, b]); else { const id = ocupa(a, b); if (id !== null) cierran.add(id); } };
+  mete(Math.floor(x), Math.floor(y)); for (let i = 0; i < l.length; i++) { if (l.length > tope) return null; const [a, b] = l[i]; mete(a + 1, b); mete(a - 1, b); mete(a, b + 1); mete(a, b - 1); }
+  return { casillas: l.length ? l : [[Math.floor(x), Math.floor(y)]], cierran: [...cierran] };
+}
