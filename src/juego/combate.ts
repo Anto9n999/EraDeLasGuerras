@@ -894,9 +894,9 @@ export const esJefeU = (u: Unidad) => u.bando !== 'rey' && (!!u.nombre || JEFES_
 const SECUAZ: Record<AJ.Familia, TipoU> = { bestia: 'raptor', guerrero: 'saqueador', mar: 'pirata', mago: 'saqueador', maquina: 'saqueador' };
 /** segundos que un atacante puede pasar disparando sin avanzar */
 const PLANTADO_MAX = 40;
-interface Mente { g: MS.Grupo; a: PA.Agravios; /** el enemigo del que cada uno se ha hartado, y cuánto lleva detrás del de ahora */ harto: WeakMap<Unidad, { id: number; t: number; deja: number; hasta: number }> }
+interface Mente { g: MS.Grupo; a: PA.Agravios; /** el enemigo del que cada uno se ha hartado, y cuánto lleva detrás del de ahora */ harto: WeakMap<Unidad, { id: number; t: number; deja: number; hasta: number }>; /** H101: dónde estaba al empezar a contestar, y hasta cuándo se le recuerda */ aux: WeakMap<Unidad, { x: number; y: number; t: number }> }
 const mentes = new WeakMap<Combate, Mente>();
-function menteDe(c: Combate, rey: { x: number; y: number }): Mente { let m = mentes.get(c); if (!m) mentes.set(c, (m = { g: MS.nuevoGrupo(rey, () => Math.random()), a: PA.nuevos(), harto: new WeakMap() })); return m; }
+function menteDe(c: Combate, rey: { x: number; y: number }): Mente { let m = mentes.get(c); if (!m) mentes.set(c, (m = { g: MS.nuevoGrupo(rey, () => Math.random()), a: PA.nuevos(), harto: new WeakMap(), aux: new WeakMap() })); return m; }
 /** Qué está haciendo un soldado (para verlo en pruebas y carteles). */
 export const estadoSoldado = (u: Unidad) => MS.estadoDe(u);
 /** ¿Hay que ir a por él? (los enemigos, sí; una bestia, solo si se ha metido con alguien) */
@@ -1270,7 +1270,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // …pero al atacante que está pegando a los tuyos desde fuera se le contesta: antes daban la vuelta en el borde y él seguía ahí para siempre
     const contesta = u.bando === 'rey' && (!u.orden || u.esc) && obj && obj !== 'rey' && obj.horda && obj.apunta !== undefined ? 8 : 0;
     // H101: y a la bestia que pega a un soldado, también con el Rey lejos: su correa es entonces el sitio del golpe
-    const auxilio = reglas && !foco && obj && obj !== 'rey' && agr.pegan.size ? PA.socorro(agr, obj, u) : null;
+    let auxilio = reglas && !foco && obj && obj !== 'rey' && agr.pegan.size ? PA.socorro(agr, obj, u) : null;
+    if (auxilio) {
+      let q = mente.aux.get(u); if (!q || q.t < agr.t) mente.aux.set(u, (q = { x: u.x, y: u.y, t: 0 }));
+      if (PA.sinArrastre(u, q, puesto, ancla ? dist(u, ancla) : 0, correa)) q.t = agr.t + PA.SOCORRO_S; else { auxilio = null; if (dObj > d.alcance + 0.3) obj = null; } // sin sitio al que tirar de él: solo a quien tenga encima
+    }
     if (ancla && obj && !foco && !auxilio && dist(u, ancla) > correa + contesta) obj = null;
     // un atacante no se queda disparando desde el mismo sitio sin fin: pasado un rato, avanza unos segundos hacia el castillo
     if (u.horda && ciudad) {

@@ -73,6 +73,15 @@ describe('cuándo pelea un soldado que sigue al Rey', () => {
   it('con el Rey lejos, a la bestia que no ha pegado a nadie no se la busca', () => {
     const q = campo(['lancero', 'lancero', 'arquero']); mios(q.c).forEach((u, i) => { u.x = O + 26 + i; u.y = O; }); const b = q.malo('iguana', 27, 7.5, { calma: 99 }); q.anda(6); expect(b.vida).toBe(C.vidaMax(b));
   });
+  it('uno que dispara y recula no se los lleva de golpe en golpe, ni del Rey, ni de la ciudad, ni de su puesto', () => {
+    const T: C.TipoU[] = ['lancero', 'rodelero', 'arquero', 'lancero', 'rodelero', 'arquero', 'lancero', 'rodelero'], ciudad = { x: O, y: O, radio: 12, nivel: 2 };
+    for (const [caso, x0, tope] of [['sigue', 6, 26], ['defiende', 14, 26], ['apostado', 17, 24]] as const) {
+      const q = campo(T, caso === 'sigue' ? {} : { ciudad }); if (caso === 'defiende') q.c.orden = 'defender'; if (caso === 'apostado') mios(q.c).forEach((u) => { u.x += 12; u.orden = { x: u.x, y: u.y }; });
+      const b = q.malo('lanzador', x0, 0); let lejos = 0;
+      q.anda(40, 0, 0, () => { if (mios(q.c).some((u) => d(u, b) < 3.6)) b.x += 0.12; b.casa = { x: b.x, y: b.y }; b.vida = C.vidaMax(b); for (const u of mios(q.c)) lejos = Math.max(lejos, u.x - O); });
+      expect(lejos, caso).toBeLessThan(tope);
+    }
+  });
   it('la respuesta tiene sitio y plazo: ni lejos del golpe ni pasados unos segundos', () => {
     const a = PA.nuevos(), e = { id: 1, x: 30, y: 0, vida: 10, bando: 'salvaje', nido: 'n' }, rey = { x: 0, y: 0, vx: 0, vy: 0, vivo: true }, va = (u: { x: number; y: number }, r = rey) => PA.permiso(a, e, 'sigue', r, null, u);
     expect(va({ x: 31, y: 0 })).toBe(false); PA.haPegado(a, e, { x: 31, y: 0 });

@@ -19,7 +19,7 @@ describe('mejor sitio para la cantera (v0.99.528)', () => {
   });
   it('si no hay rocas no se inventa ninguno, y se dice', () => {
     expect(mejorSitio(100, 100, 21, () => 0.1, recta, () => true)).toBeNull(); expect(mejorSitio(100, 100, 21, rocas(140, 100), recta, () => true)).toBeNull();
-    expect(consejoSitio('Cantera', 'las rocas', null)).toContain('casi no hay rocas'); expect(consejoSitio('Cantera', 'las rocas', { x: 1, y: 1, f: 1.29 })).toContain('129 %');
+    expect(consejoSitio('Cantera', 'las rocas', null)).toContain('casi no hay rocas'); expect(consejoSitio('Pesquería', 'el agua', null, true)).toContain('hay agua en tu territorio, pero'); expect(consejoSitio('Cantera', 'las rocas', { x: 1, y: 1, f: 1.29 })).toContain('129 %');
   });
   it('lo que rinde se dice también sin calle; con otro estorbo manda el motivo', () => {
     const r = { x: 50, y: 50, w: 2, h: 2 }, no = motivoSinCalle('cantera', r, new Set(), { x: 0, y: 0, w: 4, h: 4 }, new Set())!; expect(textoSitio('Rendimiento 129%', no)).toBe('Rendimiento 129% · falta llevar la calle'); expect(soloFalta(no)).toBe(true); expect(soloFalta(null)).toBe(true);
