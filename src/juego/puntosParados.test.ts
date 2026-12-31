@@ -16,8 +16,10 @@ describe('puntos del Árbol del Saber sin gastar (v0.99.534)', () => {
   it('«Ahora no» lo calla hasta tener la mitad más, también tras guardar y cargar', () => {
     let s = saber(200); pasa(s, 600); PP.callar(s); s = JSON.parse(JSON.stringify(s)); pasa(s, 5000); expect(PP.toca(s)).toBe(false); s.pd = 300; pasa(s, 600); expect(PP.toca(s)).toBe(true);
   });
+  it('«Ahora no» no lo calla para siempre: si gasta y vuelve a juntar, sale', () => { const s = saber(200); pasa(s, 600); PP.callar(s); s.pd = 0; s.ap.push('x'); pasa(s, 1); s.pd = 60; pasa(s, 600); expect(PP.toca(s)).toBe(true); });
   it('gastarlos lo apaga al momento, y sin Árbol no falla', () => { const s = saber(200); pasa(s, 600); s.pd = 5; expect(PP.toca(s)).toBe(false); expect(PP.toca(undefined)).toBe(false); });
   it('solo cuenta lo que se puede aprender ya y sirve', () => {
-    const c = (id: string, tema: Consejo['tema'], falta: string | null) => ({ id, tema, falta, porque: '', nota: 1 }); expect(PP.utiles([c('a', 'oro', 'Faltan 5'), c('b', 'otro', null), c('d', 'tropa', null)]).map((x) => x.id)).toEqual(['d']);
+    const c = (id: string, tema: Consejo['tema'], falta: string | null) => ({ id, tema, falta, porque: '', nota: 4 }); expect(PP.utiles([c('a', 'oro', 'Faltan 5'), c('b', 'otro', null), c('d', 'tropa', null)]).map((x) => x.id)).toEqual(['d']);
+    expect(PP.utiles([{ ...c('m', 'mar', null), nota: 1 }])).toEqual([]); // barcos sin puerto
   });
 });

@@ -5101,7 +5101,7 @@ function iconoSaber(n: SAB.NodoS): CanvasImageSource | null {
 /** v0.99.534: puntos del Árbol parados y qué se podría aprender ya; se mira cada 10 s, que recorre todo el Árbol */
 let paradosT = { t: -1e9, ap: -1, l: [] as Consejo[] };
 function puntosParados(): Consejo[] {
-  const s = estado.eco.saber; if (!s || !estado.ciudad || !PPA.toca(s)) return [];
+  const s = estado.eco.saber; if (!s || !estado.ciudad || enTutorial() || !PPA.toca(s)) return [];
   if (performance.now() - paradosT.t > 10000 || paradosT.ap !== s.ap.length) paradosT = { t: performance.now(), ap: s.ap.length, l: PPA.utiles(consejosSaber(s, ctxSaber(), situacionSaber(), 12)) };
   return paradosT.l;
 }
