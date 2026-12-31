@@ -131,6 +131,10 @@ export const CURA_RETIRADO = 0.03;
 export const APARTA_S = 2.5;
 /** ¿Se aparta el tirador? (un enemigo cuerpo a cuerpo encima y él dispara de lejos) */
 export const debeApartarse = (alcance: number, distEnemigoCuerpo: number) => alcance >= 3 && distEnemigoCuerpo < 1.6;
+/** v0.99.529: a menos de esto del castillo, en el asedio final, ya no hay más atrás. */
+export const A_LAS_PUERTAS = 20;
+/** v0.99.529: los que defienden no salen a por los del asedio final más allá de esto. */
+export const LINEA_ASEDIO = 24;
 /** ¿Perseguir? No, si el objetivo se mete entre muchos más enemigos de los amigos que tienes al lado. */
 export const persecucionSegura = (enemigosJuntoObjetivo: number, amigosJuntoAMi: number) => enemigosJuntoObjetivo <= amigosJuntoAMi + 2;
 

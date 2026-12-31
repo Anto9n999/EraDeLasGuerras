@@ -97,3 +97,24 @@ describe('final de la partida', () => {
     expect(F.explicar({ fase: 2, jefe: 0.1, caidas: 0, tropas: 5, quedan: 5 }).consejos.join(' ')).toMatch(/solo 5 tropas.*cerca/);
   });
 });
+
+describe('v0.99.529: la tropa no se queda mirando en el asedio final', async () => {
+  const C = await import('./combate'), IA = await import('./ia');
+  const O = 5000, DT = 1 / 20;
+  const campo = () => {
+    const c = C.nuevoCombate(); c.horda.proxima = 1e9; c.orden = 'defender'; const ciudad = { x: O, y: O, radio: 50, nivel: 12 };
+    const env = { rey: { x: O + 300, y: O }, ciudad, torres: [], cuartel: null, transitable: () => true, ahora: 0 } as import('./combate').Entorno;
+    return { c, anda: (s: number, ver?: () => void) => { for (let t = 0; t < s; t += DT) { C.actualizarCombate(c, env, DT); ver?.(); } } };
+  };
+  const lejos = (u: { x: number; y: number }) => Math.hypot(u.x - O, u.y - O);
+  it('esperan cerca del castillo en vez de salir todos detrás de la escolta', () => {
+    const q = campo(); for (let i = 0; i < 10; i++) C.crearUnidad(q.c, 'automata', 'rey', O - 4 + i, O + 6);
+    for (let i = 0; i < 4; i++) C.crearUnidad(q.c, 'saqueador', 'horda', O + 60 + i, O, { horda: true, asedioFinal: true, mult: 3 });
+    let max = 0; const parados = q.c.unidades.filter((u) => u.asedioFinal); q.anda(12, () => { for (const u of parados) { u.x = O + 45; u.y = O; } for (const u of q.c.unidades) if (u.bando === 'rey') max = Math.max(max, lejos(u)); }); expect(max).toBeLessThan(IA.LINEA_ASEDIO + 8);
+  });
+  it('a las puertas del castillo pelean todos, aunque el jefe venga acompañado y ellos estén heridos', () => {
+    const q = campo(), jefe = C.crearUnidad(q.c, 'jefe', 'horda', O + 17, O, { horda: true, asedioFinal: true, reySaurio: true, mult: 15 });
+    for (let i = 0; i < 6; i++) C.crearUnidad(q.c, 'bruto', 'horda', O + 17 + (i % 3) * 0.5, O + (i % 2 ? 0.8 : -0.8), { horda: true, asedioFinal: true, mult: 2 });
+    const s = C.crearUnidad(q.c, 'automata', 'rey', O + 3, O + 1); s.vida = C.vidaMax(s) * 0.2; q.anda(0.3); expect(s.apunta).toBeDefined(); expect(jefe.vida).toBeGreaterThan(0);
+  });
+});

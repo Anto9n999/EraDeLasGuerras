@@ -1228,7 +1228,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const reglas = u.bando === 'rey' && !sinReglas, puesto = reglas ? puestoDe(u) : 'apostado', harto = reglas ? mente.harto.get(u) : undefined;
     // U037: a quien está en lo alto de la muralla solo le llega quien dispara, vuela o trepa; y desde arriba, sin arco, no se pega a los de abajo
     const llegaArriba = u.bando === 'rey' || !!d.distancia || d.vuela || u.tipo === 'escalador' || u.tipo === 'trepatejados' || u.tipo === 'torre_asedio';
-    const vale = (e: Unidad) => !(e.capa && !llegaArriba) && (!reglas || (PA.permiso(agr, e, puesto, velRey, ciudad, u) && !(harto && harto.deja === e.id && harto.hasta > agr.t && dist(u, e) > d.alcance + 0.3)));
+    // v0.99.529: en el asedio final esperan cerca del castillo: salían todos a 38 casillas detrás de la escolta y el Rey Saurio llegaba solo, con 33 soldados vivos corriendo detrás. A quien les pega o tienen al lado, sí
+    const lejosLinea = (e: Unidad) => !!e.asedioFinal && puesto === 'defiende' && reglas && dist(e, ciudad!) > IA.LINEA_ASEDIO && dist(u, e) > d.alcance + 1 && !PA.socorro(agr, e, u);
+    const vale = (e: Unidad) => !(e.capa && !llegaArriba) && (!reglas || (!lejosLinea(e) && PA.permiso(agr, e, puesto, velRey, ciudad, u) && !(harto && harto.deja === e.id && harto.hasta > agr.t && dist(u, e) > d.alcance + 0.3)));
     const sigue = !!previo && !foco && hostiles(u.bando, previo) && dist(u, previo) < aggroU && vale(previo);
     if (sigue) { obj = previo; dObj = dist(u, previo!); pObj = vis!.p; }
     if (!sigue && aggroU > 0) for (let q = desdeX(u.x - aggroU - 1), fin = u.x + aggroU + 1; q < porX.length && xs[q] <= fin; q++) {
@@ -1253,8 +1255,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       const dr = dist(u, rey);
       if (dr < aggroU && IA.puntuar(yo, { dist: dr, vida: c.rey.vida / vidaRey(c), distancia: false, montada: false, maquina: false, juntoRey: false, esRey: true }, mem) + (reparto === 0 ? BR.PREFIERE : 0) > pObj) { obj = 'rey'; dObj = dr; }
     }
+    // v0.99.529: en el asedio final, si ya están a las puertas del castillo nadie se queda mirando: ni por ir acompañados, ni por la moral, ni por las heridas (el Rey Saurio pasaba entero entre soldados quietos)
+    const ultima = reglas && !!ciudad && !!obj && obj !== 'rey' && !!obj.asedioFinal && dist(obj, ciudad) < IA.A_LAS_PUERTAS && dist(u, ciudad) < IA.A_LAS_PUERTAS + 6;
     // v0.99.246: no perseguir a uno que se mete entre muchos más enemigos de los amigos que tienes al lado
-    if (u.bando === 'rey' && obj && obj !== 'rey' && !foco && dObj > d.alcance + 3) {
+    if (u.bando === 'rey' && obj && obj !== 'rey' && !foco && !ultima && dObj > d.alcance + 3) {
       let enem = 0, amig = 0;
       const izq = Math.min(obj.x, u.x) - 4, der = Math.max(obj.x, u.x) + 4;
       for (let q = desdeX(izq); q < porX.length && xs[q] <= der; q++) { const v = porX[q]; if (v.vida <= 0) continue; if (hostiles('rey', v) && dist(v, obj) < 3) enem++; else if (v.bando === 'rey' && v !== u && dist(v, u) < 3) amig++; }
@@ -1284,6 +1288,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     }
     // C025: ya no hay más atrás: si el enemigo llega hasta el Rey y lo tiene encima, el herido se defiende
     if (retirada && obj && obj !== 'rey' && (dist(u, rey) < 4 || auxilio) && dObj < Math.max(d.alcance, IA.ACORRALADO)) retirada = false;
+    if (ultima) retirada = false;
     if (retirada) obj = null;
     // v0.99.247: la bestia malherida huye unos segundos (la legendaria no); la horda desbandada se va
     if (u.bando === 'salvaje' && !u.huida && IA.huyeBestia(u.vida / vidaMax(u), (u.rareza ?? 0) >= B.LEGENDARIA || !!u.nombre) && obj) u.huida = IA.HUIDA_BESTIA;
