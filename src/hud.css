@@ -827,3 +827,5 @@ body.rey-atacado [data-ci="b-vista"] { animation: rey-late 0.45s ease-in-out inf
 
 /* v0.99.533 (H111): el guía lleva a donde el aire mata */
 .aire-mata { font-weight: 700; } button:not(.primario) .aire-mata { color: var(--mal); }
+/* v0.99.536 (H120): andando con el Rey en el móvil, los avisos salían detrás de la bola de vida y de su placa: arriba, bajo los recursos */
+@media (max-width: 760px) { body.ci.m-rey:not(:has(#asedio-hud:not([hidden]))):not(:has(#tut:not([hidden]))):not(:has(#maz-info:not([hidden]))) #aviso:not(#x) { top: calc(var(--ci-alto) + 10px) !important; bottom: auto !important; } }

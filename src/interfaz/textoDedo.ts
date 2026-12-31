@@ -2,7 +2,7 @@
  *  botón de acción»). Función pura; la usan los avisos, los rótulos del mapa y todo el HTML (render/iconos.ts, `vigilar`). */
 const TECLA = '(?:[A-ZÑ]|Esc|Enter|Intro|Tab|Espacio|F\\d{1,2}|(?:Mayús|Ctrl)\\s?\\+\\s?[A-Z]|⇧[A-Z])';
 /** criba rápida: casi ningún texto nombra teclas, y esto se mira en cada letrero */
-const CRIBA = new RegExp(`[Cc]lic|[Rr]atón|[Cc]ursor|\\b(?:Esc|Enter|Intro|Mayús|Ctrl)\\b|⇧|[Rr]ueda|[Pp]ulsa|\\(${TECLA}[ ),]|· [A-Z]\\d?$|· R para`);
+const CRIBA = new RegExp(`[Cc]lic|[Rr]atón|[Cc]ursor|\\b(?:Esc|Enter|Intro|Mayús|Ctrl)\\b|⇧|[Rr]ueda|[Pp]ulsa|\\(${TECLA}[ ),:]|· [A-Z]\\d?$|· R para`);
 const may = (m: string, t: string) => (/^[A-ZÁÉÍÓÚÑ]/.test(m) ? t[0].toUpperCase() + t.slice(1) : t);
 type Regla = [RegExp, string | ((m: string, ...r: string[]) => string)];
 const REGLAS: Regla[] = [
@@ -19,6 +19,7 @@ const REGLAS: Regla[] = [
   [/[Pp]ulsa Y para verle/g, (m) => may(m, 'toca «Mi Rey» para verle')],
   [/¿Perdido\? Pulsa H o el botón \?/, '¿Perdido? Toca el botón ?'],
   [new RegExp(`\\s*\\((?:o )?(?:con la |tecla )?${TECLA}(?: (?:o|/) ${TECLA})*(?: o clic[^)]*)?\\)`, 'g'), ''],
+  [new RegExp(`\\((?:tecla )?${TECLA}: `, 'g'), '(toca: '], [new RegExp(`\\(${TECLA} · `, 'g'), '('], // v0.99.536 (H120): «(E: qué falta)», «(E · 80 oro)»
   [/\s*\(clic (?:izquierdo|derecho)[^)]*\)/g, ''],
   [new RegExp(`^(Cerrar|Volver)\\s*·\\s*${TECLA}$`), '$1'],
   [new RegExp(`\\s*·\\s*${TECLA} (?:para|=) [^·.]+`, 'g'), ''],

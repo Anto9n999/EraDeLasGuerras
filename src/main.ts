@@ -8133,7 +8133,7 @@ function actualizarBotones() {
   $('mapa-caja').classList.toggle('oculto-prog', !estado.desbloqueado.minimapa);
   $('b-construir').classList.toggle('activo', !$('tira-ed').hidden);
   $('b-caminos').classList.toggle('activo', pintandoCamino);
-  $('b-orden').querySelector('span')!.textContent = estado.mil.unidades.some((u) => u.orden) ? 'Tropas: con órdenes' : estado.mil.orden === 'seguir' ? 'Tropas: te siguen' : 'Tropas: defienden';
+  $('b-orden').querySelector('span')!.textContent = estado.mil.unidades.some((u) => u.orden) ? 'Tropas: con órdenes' : !haySoldados() ? 'Tropas: ninguna' : estado.mil.orden === 'seguir' ? 'Tropas: te siguen' : 'Tropas: defienden';
   $('b-mando').classList.toggle('activo', moviendoCompania !== null);
   $('b-tactico').classList.toggle('activo', tactico);
   $('recursos').hidden = !c;
@@ -15206,7 +15206,10 @@ function dibujarTactica() {
   }
 }
 
+/** v0.99.536 (H120): sin nadie vivo, «El ejército sigue al Rey» era mentira y no se sabía que habían muerto */
+const haySoldados = () => estado.mil.unidades.some((u) => u.bando === 'rey' && u.vida > 0);
 function cambiarOrden() {
+  if (estado.ciudad && !haySoldados()) return avisar(estado.mil.cola.length ? 'Aún no tienes soldados: los primeros se están entrenando.' : 'No te queda ningún soldado. Entrena en el Cuartel.', 'mal');
   if (!estado.ciudad && estado.mil.unidades.every((u) => u.bando !== 'rey')) return;
   if (estado.mil.unidades.some((u) => u.orden)) {
     C.quitarOrdenes(estado.mil);
