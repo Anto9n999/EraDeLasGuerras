@@ -31,6 +31,11 @@ describe('combate', () => {
     expect(lanza('jade', 'las Ciudades de Jade (Jadeópolis)').c.horda.quien).toBe('el ejército de las Ciudades de Jade');
   });
 
+  it('v0.99.531: el ejército de otro reino trae más vida con cada horda, no más golpe (tiraba 28 edificios en 90 s)', () => {
+    const ciudad = { x: 5000, y: 5000, radio: 8, nivel: 8 }, origen = { x: 9000, y: 5000 }, us = (n: number) => { const c = C.nuevoCombate(); c.horda.proxima = 0.05; c.horda.oleada = n; correr(c, env({ ciudad, era: 4, planOleada: () => ({ mult: 1, origen, imperio: 'tormenta', texto: 'x' }) }), 0.3); return c.unidades.filter((u) => u.tipo === 'marinero_tormenta'); };
+    const [a, b] = [us(5)[0], us(25)[0]], golpe = (u: C.Unidad) => { let v = 0; const e = env({ rey: { x: 5300, y: 5000 }, ciudad, era: 4, casa: { blanco: (x, y) => ({ x, y, id: 1 }), golpear: (_id, d) => { v = d; } } }), c = C.nuevoCombate(); c.horda.proxima = 1e9; Object.assign(u, { x: 5000, y: 5004, cd: 0 }); c.unidades = [u]; correr(c, e, 0.3); return v; };
+    expect(C.vidaMax(b)).toBeGreaterThan(C.vidaMax(a) * 1.3); expect(golpe(a)).toBeGreaterThan(0); expect(golpe(b)).toBeCloseTo(golpe(a));
+  });
   it('la horda rodea un acantilado largo aunque haya que buscar mucho (E061)', () => {
     const c = C.nuevoCombate(); c.horda.proxima = 9999;
     const muro = (x: number, y: number) => (x === 5015 && Math.abs(y - 5000) <= 60) || (Math.abs(y - 5000) === 60 && x >= 5015 && x < 5075); // ensenada: hay que salir hacia atrás

@@ -1050,8 +1050,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (EJS.hordaPropia(plan?.imperio)) {
         c.horda.quien = `el ejército de ${plan!.texto.replace(/ \([^)]*\)$/, '')}`.replace(' de el ', ' del ');
         // v0.99.123: si la manda un imperio o reino con ejército propio, la horda son SUS soldados
-        const tipos = EJS.tropa(plan!.imperio, n), m0 = vidaHorda(fuerza, 1, grande) * EJS.escalaEra(era);
-        for (const t of tipos) crear(c, t, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan!.imperio, mult: m0 });
+        const tipos = EJS.tropa(plan!.imperio, n), aguante = vidaHorda(fuerza, 1, grande), m0 = EJS.escalaEra(era); // v0.99.531: `vidaHorda` es solo vida; dentro de `mult` les subía también el golpe (a los clanes no) y tiraban 28 edificios en 90 s
+        for (const t of tipos) crear(c, t, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan!.imperio, mult: m0, aguante });
         const cuenta: Record<string, number> = {}; for (const t of tipos) cuenta[DEFU[t].nombre] = (cuenta[DEFU[t].nombre] ?? 0) + 1;
         sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `${grande ? '¡La gran horda! ' : ''}¡Te ataca un ejército! Lo manda: ${plan!.texto}. Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${v > 1 ? HO.plural(k.toLowerCase()) : k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
         sucesos[sucesos.length - 1].texto += notaIA; // v0.99.246
@@ -1074,7 +1074,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           const pasaje = Array.from({ length: t.carga }, (_, k) => tropa[(i * 3 + k) % Math.max(1, tropa.length)] ?? ci * HO.PAPELES.length);
           crear(c, t.tipo, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan?.imperio, mult: m0, pasaje });
         });
-        for (const v of pa.voladores) for (let i = 0; i < v.n; i++) crear(c, v.tipo, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan?.imperio, mult: m0 });
+        for (const v of pa.voladores) for (let i = 0; i < v.n; i++) crear(c, v.tipo, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan?.imperio, aguante: m0 });
         const extra = [pa.arietes ? `${pa.arietes} ariete${pa.arietes > 1 ? 's' : ''}` : '', pa.torres ? `${pa.torres} torre${pa.torres > 1 ? 's' : ''} de asedio` : '', pa.escaladores ? `${pa.escaladores} escalador${pa.escaladores > 1 ? 'es' : ''} con escalas` : '', pa.transportes.length ? `${pa.transportes.length} ${DEFU[pa.transportes[0].tipo].nombre.toLowerCase()}${pa.transportes.length > 1 ? 's' : ''} con tropas dentro` : '', pa.voladores.length ? `${pa.voladores[0].n} ${DEFU[pa.voladores[0].tipo].nombre.toLowerCase()}${pa.voladores[0].n > 1 ? 's' : ''} por el aire` : ''].filter(Boolean);
         const jefe = HO.VARIANTES[ph.variantes[0]].papel.id === 'caudillo';
         const quien = plan?.texto ? `¡El clan ${ph.clan.nombre} ataca, enviado por ${plan.texto}!` : `¡El clan ${ph.clan.nombre} ataca!`;
