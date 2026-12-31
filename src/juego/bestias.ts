@@ -1,7 +1,7 @@
 // Bestiario y domesticación: especies, nidos por bioma, el establo del jugador (criadero), la incubadora y las crías.
 // Funciones puras (sin DOM). El combate contra las bestias salvajes y la captura viven en combate.ts.
 import { COME } from './racion';
-import { azar, T, ampliarTerreno, ALTO } from '../mundo/mundo';
+import { azar, T, ampliarTerreno, ALTO, SEMILLA } from '../mundo/mundo';
 import type { Economia } from './economia';
 import { activo, eraDe, efectosClases } from './economia';
 import { plazasExtraCriaderoEra, ritmoIncubadoraEra, valorEra } from './mejorasEra';
@@ -211,6 +211,18 @@ export const RADIO_GUARIDA = 22;
 export const INTENTO_LLAMA = 45;
 export const PROB_LLAMA = 0.5; // v0.99.495 (H023): sale al minuto y medio de media (antes, más de cuatro)
 const SEMILLA_GUARIDA = { x: 32768 + 14000, y: 13500 };
+/** el punto k de la vuelta r de la espiral en que se busca */
+const puntoGuarida = (r: number, k: number) => { const a = (k / Math.max(1, r * 6)) * Math.PI * 2; return { x: Math.round(SEMILLA_GUARIDA.x + Math.cos(a) * r * 48), y: Math.round(SEMILLA_GUARIDA.y + Math.sin(a) * r * 48) }; };
+/** un campo de cristales rodeado de cristales o bosque arcano */
+function esGuarida(tipoEn: (x: number, y: number) => number, x: number, y: number): boolean {
+  if (tipoEn(x, y) !== T.CRISTALES) return false;
+  let n = 0; for (let dy = -8; dy <= 8; dy += 4) for (let dx = -8; dx <= 8; dx += 4) { const t = tipoEn(x + dx, y + dy); if (t === T.CRISTALES || t === T.BOSQUE_ARCANO) n++; } return n >= 18;
+}
+/** v0.99.533: en algunos mundos encontrarla cuesta minutos: el sitio se guarda en el navegador y no se busca otra vez en cada carga */
+const CLAVE_GUARIDA = 'era-de-las-guerras.claro';
+function guaridaGuardada(): { x: number; y: number } | null {
+  try { const q = JSON.parse(globalThis.localStorage?.getItem(CLAVE_GUARIDA) ?? 'null'); return Array.isArray(q) && q[0] === SEMILLA && Number.isFinite(q[1]) && Number.isFinite(q[2]) ? { x: q[1], y: q[2] } : null; } catch { return null; }
+}
 let guaridaCache: { x: number; y: number } | null | undefined;
 /** por dónde va la búsqueda (vuelta r, paso k): se hace a ratos para no parar el juego */
 let guaridaR = 0, guaridaK = 0;
@@ -219,15 +231,12 @@ let guaridaR = 0, guaridaK = 0;
  *  Con `ms`, busca como mucho ese rato (al menos un punto) y sigue en la próxima llamada: mientras tanto devuelve null. */
 export function guaridaLlama(tipoEn: (x: number, y: number) => number, ms = Infinity): { x: number; y: number } | null {
   if (guaridaCache !== undefined) return guaridaCache;
-  const ok = (t: number) => t === T.CRISTALES || t === T.BOSQUE_ARCANO;
+  if (guaridaR === 0 && guaridaK === 0) { const g = guaridaGuardada(); if (g && esGuarida(tipoEn, Math.floor(g.x), Math.floor(g.y))) return (guaridaCache = g); }
   const fin = ms === Infinity ? Infinity : performance.now() + ms; let hechos = 0;
   for (let r = guaridaR; r < 120; r++) for (let k = r === guaridaR ? guaridaK : 0; k < Math.max(1, r * 6); k++) {
     if (hechos++ && fin !== Infinity && performance.now() > fin) { guaridaR = r; guaridaK = k; return null; }
-    const a = (k / Math.max(1, r * 6)) * Math.PI * 2, x = Math.round(SEMILLA_GUARIDA.x + Math.cos(a) * r * 48), y = Math.round(SEMILLA_GUARIDA.y + Math.sin(a) * r * 48);
-    if (tipoEn(x, y) !== T.CRISTALES) continue;
-    let n = 0;
-    for (let dy = -8; dy <= 8; dy += 4) for (let dx = -8; dx <= 8; dx += 4) if (ok(tipoEn(x + dx, y + dy))) n++;
-    if (n >= 18) return (guaridaCache = { x: x + 0.5, y: y + 0.5 });
+    const { x, y } = puntoGuarida(r, k);
+    if (esGuarida(tipoEn, x, y)) { guaridaCache = { x: x + 0.5, y: y + 0.5 }; try { globalThis.localStorage?.setItem(CLAVE_GUARIDA, JSON.stringify([SEMILLA, guaridaCache.x, guaridaCache.y])); } catch { /* nada */ } return guaridaCache; }
   }
   return (guaridaCache = null);
 }
@@ -237,6 +246,15 @@ export const enElClaro = (g: { x: number; y: number } | null, x: number, y: numb
 /** Dónde se marca en el mapa: cerca, pero no en el sitio exacto (hay que buscarlo por allí). */
 export const marcaGuarida = (g: { x: number; y: number }) => ({ x: Math.round(g.x / 80) * 80, y: Math.round(g.y / 80) * 80 }); // H023: esperando en la marca, sale
 /** Para las pruebas: empezar la búsqueda de cero. */
+/** v0.99.533: mientras no se sabe dónde está el Claro, ¿podría ser este sitio? Se miran solo los puntos de la búsqueda que caen cerca y aún no se han descartado:
+ *  en los demás sitios el aire quema ya (antes, al recargar se respiraba en todo el Confín durante minutos). */
+export function puedeSerClaro(tipoEn: (x: number, y: number) => number, x: number, y: number): boolean {
+  const d = Math.hypot(x - SEMILLA_GUARIDA.x, y - SEMILLA_GUARIDA.y) / 48, m = RADIO_CLARO / 48;
+  for (let r = Math.max(guaridaR, Math.floor(d - m)); r <= Math.min(119, Math.ceil(d + m)); r++) for (let k = 0; k < Math.max(1, r * 6); k++) {
+    const q = puntoGuarida(r, k); if (Math.hypot(q.x - x, q.y - y) <= RADIO_CLARO + 1 && esGuarida(tipoEn, q.x, q.y)) return true;
+  }
+  return false;
+}
 export function olvidarGuarida() { guaridaCache = undefined; guaridaR = guaridaK = 0; }
 /** Peso total de un terreno: con poco peso (solo dragones, por ejemplo) hay muy pocos nidos. */
 export const pesoTerreno = (tipo: number) => { let p = pesoDe.get(tipo); if (p === undefined) pesoDe.set(tipo, (p = especiesDe(tipo).reduce((a, e) => a + DEFE[e].peso, 0))); return p; };

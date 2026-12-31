@@ -65,3 +65,18 @@ describe('Grandes árboles (v0.99.18)', () => {
     expect(IS.saberes(e, 'arcano')).toBeGreaterThan(8 * 3); expect(IS.saberes(e, 'antiguo')).toBeGreaterThan(2 * 3);
   });
 });
+
+it('v0.99.533: mientras se busca el Claro, el sitio de verdad cuenta como posible y los demás no', () => {
+  const g = BS.guaridaLlama(MU.tipoEn)!; BS.olvidarGuarida(); for (const [dx, dy] of [[0, 0], [60, 20], [-80, 60], [0, -110]]) expect(BS.puedeSerClaro(MU.tipoEn, g.x + dx, g.y + dy)).toBe(true);
+  expect(BS.puedeSerClaro(MU.tipoEn, 59991, 16317)).toBe(false); // a las puertas de la Corona
+});
+it('v0.99.533: el sitio del Claro se guarda y no se busca otra vez; si es de otro mundo o no cuadra, no vale', () => {
+  const caja: Record<string, string> = {}, antes = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => caja[k] ?? null, setItem: (k: string, v: string) => { caja[k] = v; } } });
+  try {
+    BS.olvidarGuarida(); const g = BS.guaridaLlama(MU.tipoEn)!, k = Object.keys(caja)[0]; expect(k).toBeTruthy();
+    let n = 0; const cuenta = (x: number, y: number) => { n++; return MU.tipoEn(x, y); }; BS.olvidarGuarida(); expect(BS.guaridaLlama(cuenta)).toEqual(g); expect(n).toBeLessThan(30);
+    caja[k] = JSON.stringify([MU.SEMILLA, 8000, 8000]); BS.olvidarGuarida(); expect(BS.guaridaLlama(MU.tipoEn)).toEqual(g);
+    caja[k] = JSON.stringify([1, 8000, 8000]); BS.olvidarGuarida(); expect(BS.guaridaLlama(MU.tipoEn)).toEqual(g);
+  } finally { if (antes) Object.defineProperty(globalThis, 'localStorage', antes); else delete (globalThis as { localStorage?: unknown }).localStorage; BS.olvidarGuarida(); }
+});

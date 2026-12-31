@@ -4368,10 +4368,18 @@ const aireViaje = (l: VJ.Lugar) => { const a = aireEn(l.x, l.y, l.clave === 'lla
 const notaAire = (l: VJ.Lugar) => { const a = aireViaje(l), fuera = !a && l.clave === 'llama' ? aireEn(l.x, l.y, false) : null, t = a?.boton ?? (fuera ? GA.avisoAire(fuera.f, fuera.corona)?.boton.replace('el aire', 'fuera del Claro, el aire') : ''); return t ? ` <small class="aire-mata">(${t})</small>` : ''; };
 /** v0.99.18: el miasma de las Tierras Reinadas (vida por segundo); avisa de vez en cuando. */
 let avisoMiasmaT = 0, ahogaRey = false;
+/** ¿está el Rey en el Claro? Mientras se busca dónde cae, vale el sitio que pueda serlo (se mira al moverse, no en cada fotograma) */
+let claroMirado = { x: 1e9, y: 0, si: false };
+function enClaroRey(): boolean {
+  const r = estado.rey, g = B.guaridaLlama(tipoP, 4); if (g) return B.enElClaro(g, r.x, r.y);
+  if (Math.hypot(r.x - claroMirado.x, r.y - claroMirado.y) > 8) claroMirado = { x: r.x, y: r.y, si: B.puedeSerClaro(M.tipoEn, r.x, r.y) };
+  return claroMirado.si;
+}
 function miasmaRey() {
   const r = estado.rey;
   ahogaRey = false; if (estado.mil.rey.muerto > 0) return 0;
-  const g = B.guaridaLlama(tipoP, 4), { f, corona } = aireEn(r.x, r.y, g === null || B.enElClaro(g, r.x, r.y)); ahogaRey = f > 0; // H090: en el Claro basta la Máscara de éter (al cargar tarda un poco en saberse dónde está: mientras, no quema)
+  if (!aireEn(r.x, r.y, false).f) return 0;
+  const { f, corona } = aireEn(r.x, r.y, enClaroRey()); ahogaRey = f > 0; // H090: en el Claro basta la Máscara de éter
   if (f > 0 && performance.now() - avisoMiasmaT > 15000) { avisoMiasmaT = performance.now(); avisar(`El miasma te quema los pulmones: pierdes un ${(f * 100).toFixed(1).replace('.0', '').replace('.', ',')} % de vida por segundo. ${corona ? 'En las tierras de la Corona solo lo para la Máscara del archimago (Árbol del Poniente).' : `${GA.FALTA_MASCARA} Usa tus curas y no te entretengas.`}`, 'mal'); }
   return f * C.vidaRey(estado.mil);
 }
