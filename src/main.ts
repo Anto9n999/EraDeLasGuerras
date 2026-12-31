@@ -8468,7 +8468,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   if (tipo === 'granja' && y < -M.BANQUISA) return 'En el continente helado no se puede cultivar nada: la comida llega de tus otras tierras, de la caza o del ganado (Concejo de la colonia).'; // v0.99.251
   if (tipo === 'colonia' || tipo === 'puesto') { const n = ciudadNpcEn(x + fw / 2, y + fh / 2, tipo === 'colonia' ? 14 : 4); if (n) return `Estas tierras son de ${n.nombre}: no puedes fundar ${tipo === 'colonia' ? 'una colonia' : 'un puesto'} en su ciudad ni en sus campos.`; } // v0.99.131 (lo ya construido en tu territorio no se toca)
   const r = rectEd({ tipo, x, y, rot });
-  { const z = reservaMia(c), ya = estado.eco.edificios.find((b) => b.id === ignorar); if (solapan(r, z) && !(ya && solapan(rectEd(ya), z))) return 'Esas casillas se guardan para ampliar el castillo (el marco amarillo).'; } // v0.99.513: lo que ya estaba se queda
+  { const z = reservaMia(c), ya = estado.eco.edificios.find((b) => b.id === ignorar) ?? estado.eco.perdidos?.find((q) => q.b.id === ignorar)?.b; if (solapan(r, z) && !(ya && solapan(rectEd(ya), z))) return 'Esas casillas se guardan para ampliar el castillo (el marco amarillo).'; } // v0.99.513: lo que ya estaba se queda
   for (let j = 0; j < fh; j++)
     for (let i = 0; i < fw; i++) {
       if (tipo !== 'colonia' && tipo !== 'puesto' && !dentroTerritorio(x + i + 0.5, y + j + 0.5, tipo)) return !EN_COLONIA.has(tipo) && enColonia(x + i + 0.5, y + j + 0.5) ? `${E.DEF[tipo].nombre}: solo se puede construir en tu ciudad, no en una colonia.` : 'Fuera de tu territorio (el círculo amarillo del castillo o el de una colonia).';
