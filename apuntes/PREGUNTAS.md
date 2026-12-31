@@ -10,3 +10,5 @@
 - (27-12, U045) Cuando dijiste «que sean más difíciles, son demasiado fáciles», ¿eran las mejoras del castillo, las hordas u otra cosa?
 - (30-12, .526) Si cae el castillo se pierde la partida (menos en el tutorial y en Tranquilo). El supervisor propone que en las DOS PRIMERAS ERAS se perdone la primera caída, una sola vez y avisando. NO está puesto: ¿lo quieres?
 - (30-12, .526) Acabada la tregua de historia (40 min por capítulo), una horda puede derribar el castillo con el Rey lejos. Se avisa y el guía lleva a casa gratis. ¿Así, o que no pueda caer mientras estás lejos en una historia?
+- (31-12, .529) La Llama de llamas (llave de la última era) pide un Rey de nivel 19 por la doma por niveles. Jugando sin trucos, en el min 368 el Rey va por el 15 y faltan más de 2 horas de subir nivel. ¿La dejamos en 19 o la bajamos a 15 (recomendado)?
+- (31-12, .529) Los vecinos son el freno de las eras del Vapor e Industrial (el castillo 8 espera unos 42 min solo gente; el oro sobra). ¿Acortar esas esperas o dejarlo lento?

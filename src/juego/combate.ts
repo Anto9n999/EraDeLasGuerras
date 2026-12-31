@@ -894,9 +894,9 @@ export const esJefeU = (u: Unidad) => u.bando !== 'rey' && (!!u.nombre || JEFES_
 const SECUAZ: Record<AJ.Familia, TipoU> = { bestia: 'raptor', guerrero: 'saqueador', mar: 'pirata', mago: 'saqueador', maquina: 'saqueador' };
 /** segundos que un atacante puede pasar disparando sin avanzar */
 const PLANTADO_MAX = 40;
-interface Mente { g: MS.Grupo; a: PA.Agravios; /** el enemigo del que cada uno se ha hartado, y cuánto lleva detrás del de ahora */ harto: WeakMap<Unidad, { id: number; t: number; deja: number; hasta: number }>; /** H101: dónde estaba al empezar a contestar, y hasta cuándo se le recuerda */ aux: WeakMap<Unidad, { x: number; y: number; t: number }> }
+interface Mente { g: MS.Grupo; a: PA.Agravios; /** v0.99.529: quién está golpeando el castillo, y hasta cuándo se le tiene por tal */ derriban: Map<number, number>; /** el enemigo del que cada uno se ha hartado, y cuánto lleva detrás del de ahora */ harto: WeakMap<Unidad, { id: number; t: number; deja: number; hasta: number }>; /** H101: dónde estaba al empezar a contestar, y hasta cuándo se le recuerda */ aux: WeakMap<Unidad, { x: number; y: number; t: number }> }
 const mentes = new WeakMap<Combate, Mente>();
-function menteDe(c: Combate, rey: { x: number; y: number }): Mente { let m = mentes.get(c); if (!m) mentes.set(c, (m = { g: MS.nuevoGrupo(rey, () => Math.random()), a: PA.nuevos(), harto: new WeakMap(), aux: new WeakMap() })); return m; }
+function menteDe(c: Combate, rey: { x: number; y: number }): Mente { let m = mentes.get(c); if (!m) mentes.set(c, (m = { g: MS.nuevoGrupo(rey, () => Math.random()), a: PA.nuevos(), harto: new WeakMap(), aux: new WeakMap(), derriban: new Map() })); return m; }
 /** Qué está haciendo un soldado (para verlo en pruebas y carteles). */
 export const estadoSoldado = (u: Unidad) => MS.estadoDe(u);
 /** ¿Hay que ir a por él? (los enemigos, sí; una bestia, solo si se ha metido con alguien) */
@@ -1107,8 +1107,13 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // v0.99.522 (U038): con el enemigo encima, los soldados que están en la ciudad la defienden solos, esté o no el Rey
   const alarma = !!ciudad && c.unidades.some((u) => esInvasorDeCasa(u) && dist(u, ciudad) < ciudad.radio + 14);
   defensores = new WeakSet(alarma ? c.unidades.filter((u) => u.bando === 'rey' && dist(u, ciudad!) < ciudad!.radio + 14) : []);
-  const defiende = !!ciudad && (c.orden === 'defender' || alarma), enCasa = (u: Unidad) => !!ciudad && ((c.orden === 'defender' && !u.esc) || (alarma && dist(u, ciudad) < ciudad.radio + 14)), puestoDe = (u: Unidad): PA.Puesto => (u.orden && !u.esc ? 'apostado' : enCasa(u) ? 'defiende' : 'sigue');
   const mente = menteDe(c, rey), agr = mente.a, grupo = mente.g, sinReglas = !!c.navegando;
+  // v0.99.529: si ya golpean el castillo (o los del asedio final están a sus puertas), los de cerca acuden: los apostados y los del Cuerpo de guardia lo veían caer desde su puesto, y con él se acaba la partida. Al acabar vuelven a su sitio
+  for (const [id, t] of mente.derriban) if (t < agr.t) mente.derriban.delete(id);
+  const derriba = (e: Unidad) => mente.derriban.has(e.id) || (!!e.asedioFinal && dist(e, ciudad!) < IA.A_LAS_PUERTAS);
+  const apuro = !!ciudad && !sinReglas && c.unidades.some((e) => e.vida > 0 && e.bando !== 'rey' && derriba(e));
+  const acude = (u: Unidad) => apuro && !u.capa && dist(u, ciudad!) < (u.guardiaDe !== undefined ? IA.ACUDE_GUARDIA : IA.A_LAS_PUERTAS + 6), enPuesto = (u: Unidad) => !!u.orden && !u.esc && !acude(u);
+  const defiende = !!ciudad && (c.orden === 'defender' || alarma), enCasa = (u: Unidad) => !!ciudad && ((c.orden === 'defender' && !u.esc) || (alarma && dist(u, ciudad) < ciudad.radio + 14)), puestoDe = (u: Unidad): PA.Puesto => (enPuesto(u) ? 'apostado' : enCasa(u) || acude(u) ? 'defiende' : 'sigue');
   const tranquilos: { x: number; y: number; r: number }[] = [];
   { // la pelea de verdad (los que atacan) y los que están cerca pero no han hecho nada
     const enem = c.unidades.filter((e) => e.bando !== 'rey' && e.vida > 0 && (!e.dormido || e.vida < vidaMax(e))); PA.mirar(agr, enem, dt);
@@ -1162,6 +1167,13 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   const porX = c.unidades.filter((u) => u.vida > 0).sort((p, q) => p.x - q.x), xs = Float64Array.from(porX, (u) => u.x);
   const desdeX = (x: number) => { let a = 0, b = xs.length; while (a < b) { const m = (a + b) >> 1; if (xs[m] < x) a = m + 1; else b = m; } return a; };
   const barcosRey = c.navegando && reyVivo ? c.unidades.filter((q) => q.bando === 'rey' && q.vida > 0 && esBarco(q.tipo)) : null;
+  // dónde se cura un defensor malherido con el Rey fuera: en su puesto o delante del castillo; con la horda encima, apartado de ella
+  let focoH: { x: number; y: number } | null = null;
+  if (alarma) { let x = 0, y = 0, n = 0; for (const e of porX) if (esInvasorDeCasa(e) && dist(e, ciudad!) < 30) { x += e.x; y += e.y; n++; } if (n) focoH = { x: x / n, y: y / n }; }
+  const refugioDe = (u: Unidad, puesto: boolean) => {
+    const q = puesto ? u.orden! : frenteCastillo(ciudad!, 2.5); if (!focoH || dist(q, focoH) > 14) return q;
+    const m = Math.max(0.1, dist(u, focoH)); return { x: focoH.x + ((u.x - focoH.x) / m) * 16, y: focoH.y + ((u.y - focoH.y) / m) * 16 };
+  };
   for (const u of c.unidades) {
     if (u.vida <= 0) continue;
     u.dormido = enReposo(u);
@@ -1255,8 +1267,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       const dr = dist(u, rey);
       if (dr < aggroU && IA.puntuar(yo, { dist: dr, vida: c.rey.vida / vidaRey(c), distancia: false, montada: false, maquina: false, juntoRey: false, esRey: true }, mem) + (reparto === 0 ? BR.PREFIERE : 0) > pObj) { obj = 'rey'; dObj = dr; }
     }
-    // v0.99.529: en el asedio final, si ya están a las puertas del castillo nadie se queda mirando: ni por ir acompañados, ni por la moral, ni por las heridas (el Rey Saurio pasaba entero entre soldados quietos)
-    const ultima = reglas && !!ciudad && !!obj && obj !== 'rey' && !!obj.asedioFinal && dist(obj, ciudad) < IA.A_LAS_PUERTAS && dist(u, ciudad) < IA.A_LAS_PUERTAS + 6;
+    // v0.99.529: si ya golpean el castillo (o en el asedio final están a sus puertas) nadie se queda mirando: ni por ir acompañados, ni por la moral, ni por las heridas (el Rey Saurio pasaba entero entre soldados quietos)
+    const ultima = reglas && apuro && !!obj && obj !== 'rey' && derriba(obj) && acude(u);
     // v0.99.246: no perseguir a uno que se mete entre muchos más enemigos de los amigos que tienes al lado
     if (u.bando === 'rey' && obj && obj !== 'rey' && !foco && !ultima && dObj > d.alcance + 3) {
       let enem = 0, amig = 0;
@@ -1265,8 +1277,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (!IA.persecucionSegura(enem, amig)) obj = null;
     }
     // correa: no alejarse demasiado de su sitio
-    const ancla = u.bando === 'rey' && u.orden && !u.esc ? u.orden : u.bando === 'rey' ? (enCasa(u) ? ciudad! : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
-    const correa = u.bando === 'rey' && u.orden && !u.esc ? 5 : u.bando === 'rey' ? (enCasa(u) ? ciudad!.radio + (alarma ? 14 : 2) : 14) : u.zona?.startsWith('asalto') || u.zona === 'maz:dentro' ? 30 : u.nido || u.zona ? 11 : 16;
+    const ancla = u.bando === 'rey' && enPuesto(u) ? u.orden! : u.bando === 'rey' ? (enCasa(u) || acude(u) ? ciudad! : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
+    const correa = u.bando === 'rey' && enPuesto(u) ? 5 : u.bando === 'rey' ? (enCasa(u) || acude(u) ? ciudad!.radio + (alarma ? 14 : 2) : 14) : u.zona?.startsWith('asalto') || u.zona === 'maz:dentro' ? 30 : u.nido || u.zona ? 11 : 16;
     // …pero al atacante que está pegando a los tuyos desde fuera se le contesta: antes daban la vuelta en el borde y él seguía ahí para siempre
     const contesta = u.bando === 'rey' && (!u.orden || u.esc) && obj && obj !== 'rey' && obj.horda && obj.apunta !== undefined ? 8 : 0;
     // H101: y a la bestia que pega a un soldado, también con el Rey lejos: su correa es entonces el sitio del golpe
@@ -1283,16 +1295,19 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       else if ((u.plantado = (u.plantado ?? 0) + dt) > PLANTADO_MAX) { u.plantado = 0; u.empuja = 5; }
     }
     // moral por los suelos: los heridos se retiran junto al Rey
+    // v0.99.529: el que defiende la ciudad, con el Rey fuera, se retira a su puesto o junto al castillo y se cura allí: se iba andando a buscar al Rey a miles de casillas
+    const refugio = reglas && puesto !== 'sigue' && ciudad && dist(rey, ciudad) > ciudad.radio ? refugioDe(u, enPuesto(u)) : rey;
     let retirada = u.bando === 'rey' && reyVivo && moral < MORAL_HUIDA && u.vida < vidaMax(u) * 0.5;
     // v0.99.246: el herido grave se retira detrás del Rey y se recupera allí; vuelve cuando está a más de la mitad
     if (u.bando === 'rey' && reyVivo && !foco && !MAQUINAS.has(u.tipo)) {
       let cerca = 0; for (let q = desdeX(u.x - 6); q < porX.length && xs[q] <= u.x + 6; q++) { const v = porX[q]; if (v.vida > 0 && hostiles('rey', v) && dist(v, u) < 5) { cerca++; break; } }
       u.retira = IA.debeRetirarse(u.vida / vidaMax(u), cerca, !!u.retira) || undefined;
-      if (u.retira) { retirada = true; if (!cerca && dist(u, rey) < 4) u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * IA.CURA_RETIRADO * dt); }
+      if (u.retira) { retirada = true; if (!cerca && dist(u, refugio) < 4) u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * IA.CURA_RETIRADO * dt); }
     }
     // C025: ya no hay más atrás: si el enemigo llega hasta el Rey y lo tiene encima, el herido se defiende
-    if (retirada && obj && obj !== 'rey' && (dist(u, rey) < 4 || auxilio) && dObj < Math.max(d.alcance, IA.ACORRALADO)) retirada = false;
-    if (ultima) retirada = false;
+    if (retirada && obj && obj !== 'rey' && (dist(u, refugio) < 4 || auxilio) && dObj < Math.max(d.alcance, IA.ACORRALADO)) retirada = false;
+    // con el Rey en casa, el herido de una horda normal sí se retira junto a él: allí se cura y vuelve (mandarlo a pelear lo mataba y el castillo recibía más); con el Rey lejos no tiene a dónde ir
+    if (retirada && reglas && acude(u) && ((ultima && !!(obj as Unidad).asedioFinal) || dist(rey, ciudad!) > IA.A_LAS_PUERTAS + 6)) retirada = false;
     if (retirada) obj = null;
     // v0.99.247: la bestia malherida huye unos segundos (la legendaria no); la horda desbandada se va
     if (u.bando === 'salvaje' && !u.huida && IA.huyeBestia(u.vida / vidaMax(u), (u.rareza ?? 0) >= B.LEGENDARIA || !!u.nombre) && obj) u.huida = IA.HUIDA_BESTIA;
@@ -1410,7 +1425,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         }
       } else { tx = pz.x; ty = pz.y; }
     } else if (retirada) {
-      tx = rey.x; ty = rey.y + 1; mando = reglas;
+      if (refugio === rey) { tx = rey.x; ty = rey.y + 1; mando = reglas; } else { tx = refugio.x; ty = refugio.y; }
     } else if (reglas && puesto === 'sigue') {
       tx = rey.x; ty = rey.y; mando = true;
     } else if (u.bando === 'rey' && u.orden) {
@@ -1445,6 +1460,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           tx = u.x; ty = u.y; u.flip = aIzquierda(muro.x - u.x, muro.y - u.y);
           if (u.cd <= 0) {
             u.cd = d.cd; u.golpe = 0.15; enCombate = true;
+            if (muro.id === 'castillo') mente.derriban.set(u.id, agr.t + IA.DERRIBA_S);
             if (muro.id === 'castillo' && !u.entro) { u.entro = true; const vh = HO.variante(u.var); if (c.ia) c.ia.saqueo = true; sucesos.push({ tipo: 'saqueo', texto: vh?.clan.hab === 'incendia' ? '¡Los saurios de la Ceniza golpean tu castillo y prenden fuego a la ciudad!' : '¡El enemigo golpea tu castillo! Si cae, pierdes el reino.', fraccion: 0, imperio: u.imperio, fuego: vh?.clan.hab === 'incendia' }); }
             env.casa!.golpear(muro.id, danio(u, 'rey') * (d.asedio ?? 1) ** 2, muro.x, muro.y);
             if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: muro.x, ty: muro.y - 0.6, t: 0, dur: dm / 12, lanza: u.tipo === 'lanzador', de: u.tipo });
