@@ -7621,6 +7621,8 @@ function vetasOfrenda(c: Ciudad): OFR.SitioVeta[] {
   vetasOfr = { f, t: performance.now(), l: OFR.vetasQueFaltan(q, l, c, (x, y) => NB.descubierta(niebla, x, y), vetaPeligrosa(c)) }; return vetasOfr.l;
 }
 const verSitio = (x: number, y: number, visto: boolean) => (visto ? ` <button class="mini" data-ver-sitio="${Math.round(x)},${Math.round(y)}">Llévame</button>` : ' <small>sin explorar</small>');
+/** v0.99.538 (H126): los minerales sin explorar también llevan flecha: ya se decían su rumbo y sus casillas */
+const verVeta = (v: OFR.SitioVeta) => (v.visto ? '' : ' <small>sin explorar</small>') + verSitio(v.x, v.y, true);
 /** v0.99.502 (H081): lo que pide la era siguiente, con lo que ya tienes */
 /** v0.99.527 (H089): lo que hace falta para capturar la Llama, dicho antes de ir */
 const faltaLlama = () => DOM.pideLlama(estado.eco, H.nivelDe(estado.reino.xp), !GA.motivoNoCaptura(estado.eco, 'llama_llamas'));
@@ -7647,15 +7649,16 @@ let senal: { x: number; y: number; texto: string; hasta: number } | null = null;
 let destinoRey: RFJ.Destino | null = null;
 function flechasRumbo() {
   const r = estado.rey, c = estado.ciudad; if (estado.modo !== 'rey' || estado.mil.rey.muerto > 0 || enCueva || leyendo()) return; const m = 40 * dpr;
-  if (destinoRey && RFJ.llego(r, destinoRey)) { senal = { x: destinoRey.x, y: destinoRey.y, texto: destinoRey.nombre, hasta: performance.now() + 9000 }; destinoRey = null; }
+  if (destinoRey && RFJ.llego(r, destinoRey)) { senal = { x: destinoRey.x, y: destinoRey.y, texto: destinoRey.nombre, hasta: performance.now() + 9000 }; if (destinoRey.clave) descubreVeta(destinoRey.clave); destinoRey = null; }
   if (destinoRey) { const [x, y] = aPantalla(cam, destinoRey.x, destinoRey.y); if (!flechaSobra(x, y, m)) flechaBorde(destinoRey, x, y, m, '#ffd24a', '#ffe6a8'); else senal = { x: destinoRey.x, y: destinoRey.y, texto: destinoRey.nombre, hasta: performance.now() + 500 }; }
   if (c && (c.y >= M.Y_SUP) === (r.y >= M.Y_SUP) && RFJ.aCasa(r, c, [lugarFlecha(), lugarSaga(), destinoRey])) { const [x, y] = aPantalla(cam, c.x, c.y); if (!flechaSobra(x, y, m)) flechaBorde({ x: c.x, y: c.y, nombre: 'Tu castillo' }, x, y, m, '#8fe36a', '#d8ffc0'); }
 }
-/** Va a una veta y la enseña. La niebla se levanta antes de que el Rey pase a su lado, y hasta entonces no se dibujaba: se llegaba a un prado vacío. */
+const descubreVeta = (clave: string) => { if (DS.descubrir(estado.descubierto, clave)) { yacConocidosN = -1; yacT = -1e9; sitios3.t = 0; sitios3.x = 1e9; } };
+/** Va a una veta y la enseña. La niebla se levanta antes de que el Rey pase a su lado, y hasta entonces no se dibujaba: se llegaba a un prado vacío. v0.99.538 (H126): la que está sin explorar, al llegar. */
 function ensenarVeta(x: number, y: number) {
   const q = MN.yacimientosEn(x - 2, y - 2, x + 2, y + 2, M.tipoEn).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
-  if (q && DS.descubrir(estado.descubierto, q.clave)) { yacConocidosN = -1; yacT = -1e9; sitios3.t = 0; sitios3.x = 1e9; }
-  destinoRey = { x: (q?.x ?? x) + 0.5, y: (q?.y ?? y) + 0.5, nombre: q ? MI.MINERALES[q.kind].nombre : 'Es aquí' }; seleccionar(null); cambiarModo('rey'); A.sonar('clic', 0.6);
+  const lejos = !!q && !NB.descubierta(niebla, q.x, q.y); if (q && !lejos) descubreVeta(q.clave);
+  destinoRey = RFJ.destino(q ?? { x, y }, q ? MI.MINERALES[q.kind].nombre : 'Es aquí', !lejos); seleccionar(null); cambiarModo('rey'); A.sonar('clic', 0.6);
   avisar(`Ve con el Rey: la flecha amarilla lleva a ${q ? destinoRey.nombre.toLowerCase() : 'la entrada'}.`);
 }
 function dibujarSenal() {
@@ -7665,7 +7668,7 @@ function dibujarSenal() {
   ctx.beginPath(); ctx.moveTo(x, y + r); ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.4, y); ctx.lineTo(x - r * 0.4, y - r); ctx.lineTo(x + r * 0.4, y - r); ctx.lineTo(x + r * 0.4, y); ctx.lineTo(x + r, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   rotulo(senal.texto, x, y - r - 12 * dpr, 14, '#ffe6a8');
 }
-const vetasHtml = (c: Ciudad) => vetasOfrenda(c).map((v) => `<div class="dato">${esc(MI.MINERALES[v.id].nombre)}: ${rumboA(v.x, v.y)}${v.peligro ? '. Ojo: hay bestias grandes al lado' : ''}${verSitio(v.x, v.y, v.visto)}</div>`).join('');
+const vetasHtml = (c: Ciudad) => vetasOfrenda(c).map((v) => `<div class="dato">${esc(MI.MINERALES[v.id].nombre)}: ${rumboA(v.x, v.y)}${v.peligro ? '. Ojo: hay bestias grandes al lado' : ''}${verVeta(v)}</div>`).join('');
 /** v0.99.525: lo que venden los mercaderes para este castillo: algunos, y solo lo que no tiene ninguna veta a 240 casillas */
 let vendeM: { f: string; l: string[] } | null = null;
 function vendeOfrenda(c: Ciudad): string[] {
@@ -20173,7 +20176,7 @@ function flechaLlama() {
 let cajasC: { t: number; l: FLE.Caja[] } = { t: -1e9, l: [] };
 function cajasHud(): FLE.Caja[] {
   const t = performance.now(); if (t - cajasC.t < 500) return cajasC.l; const k = canvas.width / (canvas.clientWidth || innerWidth);
-  return (cajasC = { t, l: ['ci-top', 'ci-barra', 'mapa-caja', 'hud-rpg', 'guia', 'his-hud', 'joystick', 'b-espada', 'b-grito', 'b-hacha', '.hr-cab', 'barra-trazo', 'colocar-ed', 'tira-ed', 'ci-saltos'].flatMap((id) => { const r = (id[0] === '.' ? document.querySelector(id) : document.getElementById(id))?.getBoundingClientRect(); return r && r.width > 4 && r.height > 4 ? [{ x0: r.left * k, y0: r.top * k, x1: r.right * k, y1: r.bottom * k }] : []; }) }).l;
+  return (cajasC = { t, l: FLE.TAPAN.flatMap((id) => { const r = (id[0] === '.' ? document.querySelector(id) : document.getElementById(id))?.getBoundingClientRect(); return r && r.width > 4 && r.height > 4 ? [{ x0: r.left * k, y0: r.top * k, x1: r.right * k, y1: r.bottom * k }] : []; }) }).l;
 }
 const flechaSobra = (x: number, y: number, m: number) => FLE.seVe(x, y, cam.W, cam.H, m, cajasHud());
 const letreroFlecha = (t: string, p: { x: number; y: number; ang: number }, tam: number, color: string) => { const q = FLE.letrero(p, letrero(t, tam, color, false).width, (tam + 6) * dpr, cam.W, cam.H, cajasHud(), 30 * dpr), w = letrero(t, tam, color, false).width, h = (tam + 6) * dpr, a = FLE.apartar(q, w, h, cam.W, cam.H, cajasHud(), letrerosPuestos); if (!a) return; letrerosPuestos.push({ x0: a.x - w / 2, x1: a.x + w / 2, y0: a.y - h / 2, y1: a.y + h / 2 }); rotulo(t, a.x, a.y, tam, color); };

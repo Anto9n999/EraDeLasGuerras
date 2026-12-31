@@ -1,7 +1,8 @@
 // v0.99.536 (H118): LA FLECHA QUE SE QUEDA. «Llévame» movía la cámara unos segundos y al ir andando no quedaba ninguna seña (en el móvil ni siquiera hay minimapa).
 // Ahora lleva al Rey y deja una flecha con las casillas que faltan hasta llegar; y otra hacia el castillo cuando se está lejos. Lógica pura.
 interface P { x: number; y: number }
-export interface Destino extends P { nombre: string }
+export interface Destino extends P { nombre: string; /** v0.99.538 (H126): veta sin explorar: se descubre al llegar */ clave?: string }
+export const destino = (v: P & { clave?: string }, nombre: string, vista: boolean): Destino => ({ x: v.x + 0.5, y: v.y + 0.5, nombre, ...(!vista && v.clave ? { clave: v.clave } : {}) });
 /** A esta distancia ya se ha llegado. */
 export const LLEGA = 5;
 /** Casillas fuera del territorio desde las que se señala el camino a casa. */

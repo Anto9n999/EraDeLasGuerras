@@ -25,3 +25,5 @@ export function apartar(q: { x: number; y: number }, w: number, h: number, W: nu
   for (let k = 1; k <= 8; k++) for (const y of [q.y - (k * h) / 2, q.y + (k * h) / 2]) if (cabe(y)) return { x: q.x, y };
   return null;
 }
+/** Lo que la interfaz tapa (id, o clase con punto): las flechas se apartan. v0.99.538 (H124): también el botón de acción, que escondía la flecha con el Rey junto al castillo. */
+export const TAPAN = ['ci-top', 'ci-barra', 'mapa-caja', 'hud-rpg', 'guia', 'his-hud', 'joystick', 'b-espada', 'b-grito', 'b-hacha', 'b-accion', '.hr-cab', 'barra-trazo', 'colocar-ed', 'tira-ed', 'ci-saltos'];

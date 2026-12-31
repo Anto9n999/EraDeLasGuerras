@@ -17,4 +17,8 @@ describe('v0.99.499 (H046): las flechas del borde y los menús', () => {
     const hud = [{ x0: 0, y0: 520, x1: 1000, y1: 600 }], puestos: F.Caja[] = []; for (let i = 0; i < 3; i++) { const q = F.apartar({ x: 500 + i * 20, y: 480 }, 300, 18, W, H, hud, puestos)!; if (!i) expect(q).toEqual({ x: 500, y: 480 }); const c = { x0: q.x - 150, x1: q.x + 150, y0: q.y - 9, y1: q.y + 9 }; for (const p of [...puestos, ...hud]) expect(c.x1 <= p.x0 || c.x0 >= p.x1 || c.y1 <= p.y0 || c.y0 >= p.y1).toBe(true); puestos.push(c); }
     expect(F.apartar({ x: 500, y: 300 }, 300, 18, W, H, hud, [{ x0: 0, y0: 0, x1: 1000, y1: 520 }])).toBeNull();
   });
+  it('v0.99.538 (H124): la flecha se aparta del botón de acción', () => {
+    expect(F.TAPAN).toContain('b-accion'); const boton = { x0: 124, x1: 294, y0: 560, y1: 608 }, p = F.punta(210, 1500, 390, 780, 40, [boton], 18);
+    expect(p.y).toBeLessThan(boton.y0 - 10);
+  });
 });
