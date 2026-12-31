@@ -7629,7 +7629,7 @@ const vetasHtml = (c: Ciudad) => vetasOfrenda(c).map((v) => `<div class="dato">$
 /** v0.99.525: lo que venden los mercaderes para este castillo: algunos, y solo lo que no tiene ninguna veta a 240 casillas */
 let vendeM: { f: string; l: string[] } | null = null;
 function vendeOfrenda(c: Ciudad): string[] {
-  const f = `${c.x},${c.y},${c.nivel}`; if (vendeM?.f !== f) { const R = 240; vendeM = { f, l: OFR.vendibles(c.nivel + 1, new Set(MN.yacimientosEn(c.x - R, c.y - R, c.x + R, c.y + R, M.tipoEn).map((y) => y.kind))) }; }
+  const f = `${c.x},${c.y},${c.nivel}`; if (vendeM?.f !== f) { const l = yacDeCiudad(c); if (!l) return []; vendeM = { f, l: OFR.vendibles(c.nivel + 1, new Set(l.map((y) => y.kind))) }; }
   return vendeM.l;
 }
 const faltaOfrenda = (c: Ciudad) => OFR.falta(c.nivel + 1, estado.equipo);
