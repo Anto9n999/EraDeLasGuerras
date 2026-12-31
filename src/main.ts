@@ -14651,7 +14651,6 @@ function actualizarCombate(dt: number) {
     estado.logros.hordas++;
     if (!saqueoJ && estado.ciudad) { const oro = HO.oroCaidos(estado.mil.horda.oleada, E.eraDe(estado.eco)); estado.eco.rec.oro += oro; JG.flotar(estado.ciudad.x, estado.ciudad.y - 3, `+${oro} oro de los caídos`, '#f2c230', true); } // v0.99.458 (D005): defenderse compensa
     if (!saqueoJ && gActual?.ev.id === 'gran_invasion') void aportarInvasion();
-    if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han golpeado tu castillo', ctxHistoria())); // v0.99.117
     let aguanto = false;
     if (asaltoHis) { // v0.99.119; v0.99.501 (H074): un ladrón suelto no hace perder el asalto
       asaltoHis = false; const mal = saqueoJ && entranHorda >= ATQ.limiteEntran(totalHorda);
@@ -14761,6 +14760,7 @@ function actualizarCombate(dt: number) {
       }
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       const causa = SV.causaMuerte(estado.mil.rey.por, c ? estado.rey.x - c.x : 0, c ? estado.rey.y - c.y : 0, MZV.dentro() ? 'en una mazmorra' : M.enMaz(estado.rey.x, estado.rey.y) ? 'lejos de su ciudad' : M.enSubt(estado.rey.x, estado.rey.y) && !(c && M.enSubt(c.x, c.y)) ? 'en el subsuelo' : ''); estado.mil.rey.por = undefined; // H064: de qué y dónde (antes de llevarlo a casa)
+      const enBatallaHis = HIS.enBatalla(estado.emerg.his, estado.rey, estado.mil.unidades); // H109: antes de llevarlo a casa
       const defendia = !!c && casaAtacada() && Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) <= c.radio + 14; // H078
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const cons = HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000), final = SV.alMorir(respaldoRey(), DIFI().fin, enTutorial());
@@ -14790,7 +14790,7 @@ function actualizarCombate(dt: number) {
         else avisar(`El Rey ha caído. ${causa} ${quien}`, 'mal'); // v0.99.238: renaces como tu hijo
         JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo.split(" de ")[0]}!`, '#ffe070', true); }
       { const l = destinosViaje().find((q) => q.clave !== 'casa' && VJ.conocido(estado.viajes, q.clave) && (q.clave.startsWith('s:') || q.clave.startsWith('h:'))); estado.viajes.espera = 0; if (l) avisar(`Tu tropa sigue allí. Un guía te lleva de vuelta: Imperios, «Historias», «Viajar con guía».`); } // v0.99.499 (H057)
-      aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117
+      if (enBatallaHis) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117; H109: solo en la batalla del capítulo, no si cae en casa o por el camino
       { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
         apuntarMadres();
         const hr = HR.alMorirRey(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000);
@@ -17438,7 +17438,7 @@ function panelHistorias() {
       ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.${cap.obj.t === 'batalla' ? (tiendaCercaRey() ? ' <button class="mini primario" data-his="tienda">⛺ Entrar en tu tienda</button>' : ` ⛺ Junto al campamento enemigo está tu tienda de campaña: entra (E) y planea el ataque con tus capitanes (cada pista, −5 % de fuerza enemiga, hasta −15 %).${HIS.planBatalla(k) ? ` Plan hecho: <b>−${Math.round(HIS.planBatalla(k) * 100)} %</b>.` : ''}`) : ''}</div>`
       : cap.obj.t === 'entregar' ? (almacenActivo() ? `<div class="nota">📦 También puedes llevarlo en persona: ve con el Rey ${almacenActivo()!.q.t === 'puerto' ? 'al puerto' : 'al mercado'} de ${esc(almacenActivo()!.nombre)} y entra en el almacén (E): relación +${EL.REL_ENTREGA} y hasta +3 más.${almacenCercaRey() ? ' <button class="mini" data-his="almacen">📦 Entrar en el almacén</button>' : ''}</div>` : '')
       : cap.obj.t === 'rel' ? (temploActivo() ? `<div class="nota">🕯 Una ofrenda en el templo de ${esc(temploActivo()!.nombre)} ayuda: relación +${HIS.OFRENDA_REL} y hasta +3 más (una vez por capítulo). Ve con el Rey y entra (E).${temploCercaRey() ? ' <button class="mini" data-his="templo">🕯 Entrar en el templo</button>' : ''}</div>` : HIS.puedeOfrenda(k) ? '' : '<div class="nota">🕯 Ya hiciste la ofrenda de este capítulo.</div>') : '';
-    const aviso = cap.obj.t === 'asalto' ? `<div class="nota">Atacan esté donde esté el Rey, salvo si vuelve de un capítulo lejano: entonces esperan a que llegue, mientras dure la tregua. La ciudad se defiende con sus torres, sus murallas y la tropa que dejaste. Si llegan demasiados al castillo, se repite solo este capítulo; si lo derriban, se acaba la partida.</div>` : cap.obj.t === 'batalla' ? `<div class="nota" style="color:var(--mal)">💀 Si el enemigo golpea tu castillo o cae el Rey en este capítulo, la historia empieza de nuevo desde el capítulo 1${HIS.reinicios(p) ? ` (derrotas: ${HIS.reinicios(p)})` : ''}.</div>`
+    const aviso = cap.obj.t === 'asalto' ? `<div class="nota">Atacan esté donde esté el Rey, salvo si vuelve de un capítulo lejano: entonces esperan a que llegue, mientras dure la tregua. La ciudad se defiende con sus torres, sus murallas y la tropa que dejaste. Si llegan demasiados al castillo, se repite solo este capítulo; si lo derriban, se acaba la partida.</div>` : cap.obj.t === 'batalla' ? `<div class="nota" style="color:var(--mal)">Si el Rey cae peleando en esta batalla, la historia empieza de nuevo desde el capítulo 1. Las hordas que ataquen tu ciudad no cuentan${HIS.reinicios(p) ? ` (derrotas: ${HIS.reinicios(p)})` : ''}.</div>`
       : c.rel(act.imperio) < -20 ? '<div class="nota" style="color:var(--mal)">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
     const guar = HIS.lejos(cap.obj) ? `<div class="nota" data-test="deja-guarnicion"><b>${HIS.DEJA_GUARNICION}</b></div>` : ''; const guia = viajeA('h:' + act.imperio);
     cuerpo = `<div class="carta"><div class="gente-fila"><span class="cas-h cara g">${retratoDama(act.id, 128)}</span><div><b>${esc(act.titulo)}</b> <small>${HIS.NOMBRE_DINAMICA[act.dinamica]}</small>${PMN.barra(p.cap / act.caps.length, 'oro', `Capítulo ${p.cap + 1} de ${act.caps.length}`)}<p>${esc(cap.titulo)}</p></div></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${guia ? `<div class="fila">${guia}</div>` : ''}${lejos}${guar}${aviso}${diarioHistoria(act.id, p)}</div>`;

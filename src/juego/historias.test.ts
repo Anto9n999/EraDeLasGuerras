@@ -178,6 +178,15 @@ describe('modos historia', () => {
     expect(r.avisos[0].tipo).toBe('mal'); expect(r.perdida!.titulo).toBe('Has perdido la historia'); expect(r.perdida!.texto).toContain(`capítulo ${k + 1}`); expect(s.prog.laton!.cap).toBe(0); expect(s.prog.laton!.ola).toBe(0);
     expect(H.reinicios(s.prog.laton!)).toBe(1); expect(s.activa).toBe('laton'); expect(s.prog.laton!.fin).toBe(false);
   });
+  it('H109: solo cuenta la batalla del capítulo y ya empezada: ni la horda, ni la luna roja, ni un rival, ni la noche', () => {
+    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'laton', todo()); s.prog.laton!.cap = H.HISTORIAS.laton.caps.findIndex((x) => x.obj.t === 'batalla');
+    const clave = H.batallaActiva(s)!.clave, rey = { x: 500, y: 500 }, u = (o: object) => ({ x: 505, y: 500, vida: 10, bando: 'horda', ...o });
+    expect(H.enBatalla(s, rey, [])).toBe(false); // el capítulo está abierto, pero no ha empezado
+    for (const o of [{ horda: true }, { horda: true, nocturno: true }, { horda: true, imperio: 'draconia', rival: true }, { campamento: '3,4' }]) expect(H.enBatalla(s, rey, [u(o)])).toBe(false);
+    expect(H.enBatalla(s, rey, [u({ campamento: clave })])).toBe(true); expect(H.enBatalla(s, rey, [u({ campamento: clave, vida: 0 })])).toBe(false);
+    expect(H.enBatalla(s, { x: 0, y: 0 }, [u({ campamento: clave })])).toBe(false); // el Rey, en casa
+    s.prog.laton!.cap = H.HISTORIAS.laton.caps.findIndex((x) => x.obj.t !== 'batalla'); expect(H.enBatalla(s, rey, [u({ campamento: clave })])).toBe(false);
+  });
   it('perder fuera de un capítulo de combate no reinicia nada', () => {
     const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'jade', todo());
     const k = H.HISTORIAS.jade.caps.findIndex((x) => x.obj.t !== 'batalla' && x.obj.t !== 'asalto'); s.prog.jade!.cap = k;

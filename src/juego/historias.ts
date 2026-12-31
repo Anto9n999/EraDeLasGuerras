@@ -461,7 +461,13 @@ export function asaltoAcabado(s: Historias, saqueado: boolean, c: Ctx): Paso {
   else r.avisos.push({ texto: `🛡 ${o.nombre}: asalto ${p.ola}/${o.oleadas} rechazado. Preparan otro: llegará en ${reloj(AVISO_ASALTO)}.`, tipo: 'bien' });
   return r;
 }
-/** v0.99.147 (pedido del usuario): PERDER = EMPEZAR DE NUEVO. Si te saquean la ciudad o cae el Rey en un capítulo de batalla
+/** v0.99.531 (H109): ¿está el Rey en la batalla del capítulo, ya empezada? Tiene que haber cerca enemigos vivos de su campamento. Las batallas son siempre fuera: una horda, la luna roja,
+ *  un rival o las criaturas de la noche que lleguen a tu ciudad no son la batalla (una horda rechazada borraba la historia entera). */
+export const CERCA_BATALLA = 30;
+export function enBatalla(s: Historias, rey: { x: number; y: number }, us: readonly { campamento?: string; bando?: string; vida: number; x: number; y: number }[]): boolean {
+  const b = batallaActiva(s); return !!b && us.some((u) => u.campamento === b.clave && u.vida > 0 && Math.hypot(u.x - rey.x, u.y - rey.y) < CERCA_BATALLA);
+}
+/** v0.99.147 (pedido del usuario): PERDER = EMPEZAR DE NUEVO. Si cae el Rey en la batalla de un capítulo (enBatalla)
  *  (también la pelea en solitario), la historia vuelve a su capítulo 1 y se pierde todo el progreso. Las historias descubiertas se conservan.
  *  `intento` sube en bloques de 1000 para que los campamentos nuevos no se confundan con los antiguos. */
 export function golpe(s: Historias, motivo: string, c?: Ctx): Paso {
