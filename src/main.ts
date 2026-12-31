@@ -7607,6 +7607,12 @@ let vetasOfr: { f: string; t: number; l: OFR.SitioVeta[] } | null = null;
 /** v0.99.536 (H117): ¿vive o anda una bestia grande al lado de esa veta? En la primera era, el camino está a salvo */
 const vetaPeligrosa = (c: Ciudad) => (x: number, y: number) => !PP.suave(E.eraDe(estado.eco), { x, y }, c, [{ x, y }]) && (C.nidosEn(x - PP.PELIGRO, y - PP.PELIGRO, x + PP.PELIGRO, y + PP.PELIGRO, tipoP, transP).some((n) => PP.esGrande(C.DEFU[n.especie].vida) && Math.hypot(n.x - x, n.y - y) < PP.PELIGRO)
   || estado.mil.unidades.some((u) => C.bestiaGrande(u) && u.vida > 0 && Math.hypot(u.x - x, u.y - y) < PP.PELIGRO));
+const caminosSuaves = { k: '', l: [] as { x: number; y: number }[] };
+/** En la primera era, los sitios a salvo de bestias grandes. Antes de fundar, alrededor del Rey */
+function suaveAhora() {
+  if (E.eraDe(estado.eco) > 1) return undefined; const c = estado.ciudad, casa = c ?? estado.rey, v = c ? PP.recuerda(caminosSuaves, c, vetasOfrenda(c)) : [];
+  return (x: number, y: number) => PP.suave(1, { x, y }, casa, v);
+}
 function vetasOfrenda(c: Ciudad): OFR.SitioVeta[] {
   const q = faltaOfrenda(c), f = `${c.nivel}|${q.minerales.map((m) => m[0]).join()}`; if (vetasOfr && vetasOfr.f === f && performance.now() - vetasOfr.t < 30000) return vetasOfr.l;
   const todas: MN.Yacimiento[] | null = q.minerales.length ? yacDeCiudad(c) : []; if (!todas) return vetasOfr?.f === f ? vetasOfr.l : [];
@@ -14693,7 +14699,7 @@ function actualizarCombate(dt: number) {
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
-    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, intocable: leyendo(), golpeAlRey, tregua: treguaAhora.congela, entreHordas: DIFI().entreHordas * FN.paz(estado.final).entreHordas, aliento: alientoRey, solo: !respaldoRey(), suave: estado.ciudad && E.eraDe(eco) <= 1 ? ((ci, v) => (x: number, y: number) => PP.suave(1, { x, y }, ci, v))(estado.ciudad, vetasOfrenda(estado.ciudad)) : undefined, reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
+    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, intocable: leyendo(), golpeAlRey, tregua: treguaAhora.congela, entreHordas: DIFI().entreHordas * FN.paz(estado.final).entreHordas, aliento: alientoRey, solo: !respaldoRey(), suave: suaveAhora(), reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(), sinMascara: noDomar({ tipo: 'llama_llamas', rareza: B.LEGENDARIA }), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación

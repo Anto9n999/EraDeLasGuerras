@@ -22,6 +22,10 @@ describe('los primeros pasos (H117)', () => {
   it('protege también el camino a la veta que se pide, aunque quede lejos', () => {
     const v = [{ x: 8170, y: 8348 }]; expect(PP.suave(1, { x: 8180, y: 8330 }, casa, v)).toBe('camino'); expect(PP.suave(1, { x: 8230, y: 8330 }, casa, v)).toBeNull(); expect(PP.suave(1, { x: 8210, y: 8228 }, casa, v)).toBe('casa'); expect(PP.suave(2, casa, casa, v)).toBeNull();
   });
+  it('también de una veta a otra y junto al castillo, y se acuerda del camino aunque ya no falte nada', () => {
+    const v = [{ x: 8290, y: 8228 }, { x: 8170, y: 8348 }]; expect(PP.suave(1, { x: 8230, y: 8288 }, casa, v)).toBe('camino'); expect(PP.suave(1, { x: 8260, y: 8318 }, casa, [])).toBeNull(); expect(PP.suave(1, { x: 8195, y: 8228 }, casa, [])).toBe('camino');
+    const m = { k: '', l: [] }; PP.recuerda(m, casa, v); expect(PP.recuerda(m, casa, [])).toEqual(v); expect(PP.recuerda(m, { x: 1, y: 1 }, [])).toEqual([]);
+  });
   it('en una partida ya empezada, la que nadie ve se va y la que está cerca no ataca si no le pegan', () => {
     const c = C.nuevoCombate(); c.horda.proxima = 1e9; const rey = { x: 8174, y: 8260 }, pon = (x: number, y: number) => C.crearUnidad(c, 'wyvern_cresta', 'salvaje', x, y, { zona: 'z1', casa: { x, y } })!;
     pon(8177, 8262); const lejos = pon(8177, 8290).id, env = { rey, ciudad: { ...casa, radio: 14, nivel: 1 }, torres: [], cuartel: null, transitable: () => true, ahora: 0, suave: (x: number, y: number) => PP.suave(1, { x, y }, casa, [{ x: 8177, y: 8269 }]) } as C.Entorno; c.rey.vida = 120;
