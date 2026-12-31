@@ -1,0 +1,1 @@
+export{c as fichaDe}from"./maqueta-DfBNARZv.js";
