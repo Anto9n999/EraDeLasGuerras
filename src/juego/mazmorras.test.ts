@@ -55,6 +55,14 @@ it('v0.99.496 (H037): la cripta y el templo dan los dos saberes que pide la Más
   expect(MZ.ORDEN_TEMAS.map(MZ.saberDe).filter(Boolean).sort()).toEqual(['antiguo', 'arcano']);
   let n = 0, v = 0; while (n < 8) n += MZ.cuantoSaber(1 + v++); expect(v).toBeLessThanOrEqual(5); // la misma cripta, cada vez un nivel más
 });
+it('v0.99.530 (H107): el tesoro tarda un día del juego en rehacerse; repetir antes casi no da oro, y se guarda', () => {
+  let e = MZ.nuevo(); const k = 'm:1:1'; expect(MZ.parteOro(e, k, 'j', 1000)).toBe(1); expect(MZ.textoTesoro(e, k, 1000)).toBe('');
+  MZ.vaciar(e, k, 'j', 1000); MZ.vaciar(e, k, 'j', 1500); e = MZ.normalizar(JSON.parse(JSON.stringify(e))); // repetir no alarga la espera
+  expect(MZ.parteOro(e, k, 'j', 2000)).toBeLessThan(0.2); expect(MZ.parteOro(e, k, 'c', 2000)).toBe(1); expect(MZ.parteOro(e, 'm:2:1', 'j', 2000)).toBe(1);
+  expect(MZ.textoTesoro(e, k, 1000)).toContain('24 min'); expect(MZ.parteOro(e, k, 'j', 1000 + MZ.TESORO_S)).toBe(1); expect(MZ.faltaTesoro(e, k, 'j', -1e9)).toBe(MZ.TESORO_S); // reloj cambiado
+  let oro = 0; const f = MZ.nuevo(); for (let i = 0; i < 10; i++) { oro += MZ.oroJefe(Math.min(15, 5 + i)) * MZ.parteOro(f, k, 'j', i * 210); MZ.vaciar(f, k, 'j', i * 210); }
+  expect(oro).toBeLessThan(6000); // diez seguidas en 35 min; antes, 17.000 solo de los jefes
+});
 describe('v0.99.496 (H508): elegir el premio del jefe', () => {
   const T = ['a', 'b', 'c', 'd'];
   it('dos piezas distintas que no tienes, o el doble de oro; con una sola, dos cosas; sin ninguna, nada que elegir', () => {

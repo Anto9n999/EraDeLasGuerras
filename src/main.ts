@@ -11786,7 +11786,7 @@ function buscarSitios3D(lejos = false, alc = VE3 + 6): SitioMapa[] { // lejos: p
   for (const c of cuevasVisibles()) if (DS.sabe(estado.descubierto, c.clave)) pon(c.clave, 's_cueva', c.x + 0.5, c.y + 0.5, roca(c.x, c.y), 1, 62, (x, y) => rotulo(`Cueva ${'★'.repeat(c.prof)}`, x, y, 12, '#ffffff'));
   for (const z of mazmorrasVisibles()) { if (!sabeMaz(z)) continue; const tm = MZ.TEMAS[z.tema];
     if (z.errante) { pon(z.clave, 's_grieta', z.x + 0.5, z.y + 0.5, [tm.pared[0], tm.pared[1], COLOR_GRIETA[z.errante.zona]], 1, 104, (x, y) => rotulo(`Grieta nv ${z.nivel} · ${MZ.minutosRestantes(z, RLJ.ahora() / 1000)} min`, x, y, 12, '#ffffff')); continue; }
-    const sello = LL.sellada(z) && !estado.llaves.abiertas[z.clave], ad = `s_mz_${z.tema}`; pon(z.clave, [['s_mazmorra', 0, 0], ...(ADORNOS3.has(z.tema) ? [[ad, 0, 0] as [string, number, number]] : [])], z.x + 0.5, z.y + 0.2, [tm.pared[0], z.tema === 'templo' ? '#4a7a3a' : tm.pared[1], z.tema === 'cripta' ? '#d8d0c0' : z.tema === 'templo' ? '#ffd84a' : z.tema === 'forja' ? '#c8963a' : '#c8322e'], 1, 118, (x, y) => { const vz = MZ.veces(estado.mazmorras, z.clave); rotulo(`${tm.nombre} · nv ${MZ.nivelDe(estado.mazmorras, z)}${vz ? ' · vencida ×' + vz : ''}${sello ? ' · sellada' : ''}`, x, y, 12, '#ffffff'); if (sello) { const zl = MI.zonaMin(z.x, z.y), r = 15 * e(), Y = y + 88 * e(); ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = LL.esZona(zl) ? LL.LLAVES[zl].color : '#ccc'; ctx.beginPath(); ctx.arc(x, Y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); IC.pintarEmoji(ctx, '🔒', x, Y, Math.max(12, r * 1.5)); } }); }
+    const sello = LL.sellada(z) && !estado.llaves.abiertas[z.clave], ad = `s_mz_${z.tema}`; pon(z.clave, [['s_mazmorra', 0, 0], ...(ADORNOS3.has(z.tema) ? [[ad, 0, 0] as [string, number, number]] : [])], z.x + 0.5, z.y + 0.2, [tm.pared[0], z.tema === 'templo' ? '#4a7a3a' : tm.pared[1], z.tema === 'cripta' ? '#d8d0c0' : z.tema === 'templo' ? '#ffd84a' : z.tema === 'forja' ? '#c8963a' : '#c8322e'], 1, 118, (x, y) => { const vz = MZ.veces(estado.mazmorras, z.clave); rotulo(`${tm.nombre} · nv ${MZ.nivelDe(estado.mazmorras, z)}${vz ? ' · vencida ×' + vz : ''}${sello ? ' · sellada' : ''}${tesoroMaz(z)}`, x, y, 12, '#ffffff'); if (sello) { const zl = MI.zonaMin(z.x, z.y), r = 15 * e(), Y = y + 88 * e(); ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = LL.esZona(zl) ? LL.LLAVES[zl].color : '#ccc'; ctx.beginPath(); ctx.arc(x, Y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); IC.pintarEmoji(ctx, '🔒', x, Y, Math.max(12, r * 1.5)); } }); }
   for (const l of leyendasVisibles()) { if (!leyenda3(l)) continue; const v = (estado.mil.arrasados[l.clave] ?? 0) > ahora; if ('jefe' in l) pon(l.clave, v ? 's_cubil' : [['s_cubil', 0, 0], ['s_brasas', 0, 0]], l.x, l.y, ['#4a4440', '#2a2420', '#ff7a2a'], 1, 105, (x, y) => rotulo(`${l.nombre}${v ? ' · vencido' : ''}`, x, y, 12, v ? '#9a9a9a' : '#ff9a80')); else pon(l.clave, 's_ruina', l.x, l.y, ['#c8bca8', '#7a8a4a', '#e8d8a0'], 1, 96, (x, y) => rotulo(`${l.nombre}${v ? ' · explorada' : ' · ruinas'}`, x, y, 12, v ? '#9a9a9a' : '#e8d8a0')); }
   if (cam.y >= M.Y_SUP) for (const f of filonesVisibles()) { const n = f.rareza, ag = Z5.filonAgotado(estado.z5, f.clave, RLJ.ahora()), A = Z5.BIOMAS_Z5[f.bioma].color; pon(f.clave + (ag ? 'x' : ''), ag ? 'p_piedras0' : n >= 4 ? 'z_cristal1' : n >= 3 ? 'z_cristal0' : 'z_cristalito' + (f.clave.length & 1), f.x, f.y, ag ? ['#5a5a66', '#4a4a54', '#6a6a74'] : [A, '#5a5460', n >= 4 ? '#fff0b0' : '#ffffff'], n >= 3 ? 1 : 0, ag ? 16 : n >= 4 ? 84 : n >= 3 ? 62 : 24, ag ? undefined : (x, y) => { if (vistoSubt(f.x, f.y)) rotulo(Z5.mineral(f.mineral)!.nombre, x, y, 11, n >= 4 ? '#ffe08a' : '#cfe4f0'); }); }
   for (const z of santuariosVisibles()) pon(z.clave, 's_santuario', z.x, z.y, ['#3a8ad8', '#1a2a4a', '#7fe0ff'], 1, 88, (x, y) => rotulo('Santuario de éter · solo volando', x, y, 11, '#7fe0ff'));
@@ -19253,6 +19253,7 @@ function mazmorraCercaRey(): MZ.Mazmorra | null {
   const r = estado.rey;
   return mazmorrasVisibles(true).filter((z) => sabeMaz(z) && Math.hypot(z.x + 0.5 - r.x, z.y + 0.8 - r.y) <= 2.8)[0] ?? null;
 }
+const tesoroMaz = (z: MZ.Mazmorra) => { const t = z.errante ? '' : MZ.textoTesoro(estado.mazmorras, z.clave, RLJ.ahora() / 1000); return t ? ` · ${t}` : ''; }; // H107
 /** Entrada de mazmorra en el mapa: ruina de piedra con columnas, arco y escalera que baja; del color de su tema. */
 function dibujarMazmorra(z: MZ.Mazmorra) {
   if (!sabeMaz(z)) return;
@@ -19277,7 +19278,7 @@ function dibujarMazmorra(z: MZ.Mazmorra) {
   // antorchas a los lados
   const f = Math.sin(performance.now() / 90 + z.x) * 0.4;
   for (const tx of [0.5, 19.5]) { R('#5a3a1a', tx, 6, 1, 3); R('#ff8a1a', tx - 0.3, 4.6 + f, 1.6, 1.6); R('#ffe05a', tx, 5 + f, 1, 1); }
-  if (s >= 12) { const nv = MZ.nivelDe(estado.mazmorras, z), vz = MZ.veces(estado.mazmorras, z.clave); ctx.fillStyle = '#fff'; ctx.font = `${Math.round(s * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`nv ${nv}${vz ? ' · vencida ×' + vz : ''}${LL.sellada(z) && !estado.llaves.abiertas[z.clave] ? ' · sellada' : ''}`, sx, y0 - 4); ctx.textAlign = 'left'; }
+  if (s >= 12) { const nv = MZ.nivelDe(estado.mazmorras, z), vz = MZ.veces(estado.mazmorras, z.clave); ctx.fillStyle = '#fff'; ctx.font = `${Math.round(s * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`nv ${nv}${vz ? ' · vencida ×' + vz : ''}${LL.sellada(z) && !estado.llaves.abiertas[z.clave] ? ' · sellada' : ''}${tesoroMaz(z)}`, sx, y0 - 4); ctx.textAlign = 'left'; }
   if (LL.sellada(z) && !estado.llaves.abiertas[z.clave] && s >= 3) { const zl = MI.zonaMin(z.x, z.y); ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = LL.esZona(zl) ? LL.LLAVES[zl].color : '#ccc'; ctx.beginPath(); ctx.arc(sx, y0 + 6 * u, Math.max(3, 2.2 * u), 0, Math.PI * 2); ctx.fill(); ctx.restore(); IC.pintarEmoji(ctx, '🔒', sx, y0 + 6 * u, Math.max(12, 3.6 * u)); } // v0.99.357: emblema del sello
 }
 /** v0.99.271: la entrada de una mazmorra errante es una grieta de luz que late, con piedras flotando, del color de su tema. */
@@ -19320,25 +19321,26 @@ function cobrarMazmorra(z: MZ.Mazmorra, res: Pick<MZV.Resultado, 'muerto' | 'oro
     avisar(`Caes en ${tm.nombre.toLowerCase()}… te sacan a rastras con la mitad del oro (${oro}).`, 'mal');
   }
   if (oro) estado.eco.rec.oro += oro;
-  mz.cofres += res.cofres;
+  const seg = RLJ.ahora() / 1000; mz.cofres += res.cofres; if (res.cofres && !z.errante) MZ.vaciar(mz, z.clave, 'c', seg); // H107
   if (res.jefe && !res.muerto) {
-    const extra = MZ.oroJefe(nivel); estado.eco.rec.oro += extra;
-    const premio = MZ.premioDe(mz, MZ.apetecen([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], [...AX.arsenal(estado.eco).forjadas, ...(mz.premios ?? []).flatMap((p) => p.piezas)], (p) => AX.defPieza(p)!.era, E.eraDe(estado.eco)), AX.arsenal(estado.eco).forjadas, z.semilla + MZ.veces(mz, z.clave), nivel, z.tema, E.tasas(estado.eco, estado.ciudad!).oro, (p) => Object.entries(AX.defPieza(p)!.coste).reduce((s, [r, v]) => s + (E.PRECIO[r as E.Recurso] ?? 1) * (v as number), 0));
+    const lleno = MZ.parteOro(mz, z.clave, 'j', seg) === 1, extra = Math.round(MZ.oroJefe(nivel) * (lleno ? 1 : MZ.ORO_VACIA)); estado.eco.rec.oro += extra; if (!z.errante) MZ.vaciar(mz, z.clave, 'j', seg); // H107
+    const premio = lleno && MZ.premioDe(mz, MZ.apetecen([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], [...AX.arsenal(estado.eco).forjadas, ...(mz.premios ?? []).flatMap((p) => p.piezas)], (p) => AX.defPieza(p)!.era, E.eraDe(estado.eco)), AX.arsenal(estado.eco).forjadas, z.semilla + MZ.veces(mz, z.clave), nivel, z.tema, E.tasas(estado.eco, estado.ciudad!).oro, (p) => Object.entries(AX.defPieza(p)!.coste).reduce((s, [r, v]) => s + (E.PRECIO[r as E.Recurso] ?? 1) * (v as number), 0));
     if (premio) { (mz.premios ??= []).push(premio); setTimeout(cartaPremio, 900); } // v0.99.496 (H508)
     const primeraSellada = LL.sellada(z) && MZ.veces(mz, z.clave) === 0; // v0.99.357
     MZ.vencerJefe(mz, z.clave);
     if (primeraSellada) { const p = LL.premioSellada(nivel); estado.eco.rec.oro += p.oro; famaComarca(z.x, z.y, p.fama); avisar(`La cámara sellada guardaba un tesoro antiguo: ${p.oro} de oro más.`, 'bien'); }
     { const s = MZ.saberDe(z.tema); if (s) { const n = MZ.cuantoSaber(nivel); IS.darSaber(estado.eco, s, n); avisar(`Entre sus cosas hay escritos antiguos: +${n} de ${IS.SABERES[s].nombre.toLowerCase()} para el Árbol del Saber.`, 'bien'); } } // v0.99.496 (H037)
     soltarLlave(MI.zonaMin(z.x, z.y), LL.PROB_JEFE, 'el guardián');
-    { const ar = AE.armaDeMazmorra(z.tema, nivel, E.eraDe(estado.eco), Math.random); if (ar && AE.suelta('mazmorra', Math.random()) && !(estado.reino.forjadas ?? []).includes(ar.id)) avisar(`El guardián blandía un arma y ahora es tuya: ${darPiezaRey(ar.id)}`, 'bien'); } // v0.99.76
+    { const ar = AE.armaDeMazmorra(z.tema, nivel, E.eraDe(estado.eco), Math.random); if (ar && lleno && AE.suelta('mazmorra', Math.random()) && !(estado.reino.forjadas ?? []).includes(ar.id)) avisar(`El guardián blandía un arma y ahora es tuya: ${darPiezaRey(ar.id)}`, 'bien'); } // v0.99.76
     anotarCronica('mazmorra', tm.nombre, CU.CRIATURAS[tm.jefe]?.nombre ?? 'guardián');
-    avisar(`¡Jefe de ${tm.nombre.toLowerCase()} vencido! +${extra + oro} oro. La mazmorra se rearma más dura (nivel ${MZ.nivelDe(mz, z)}).`, 'bien');
+    avisar(`¡Jefe de ${tm.nombre.toLowerCase()} vencido! +${extra + oro} oro.${z.errante ? '' : ` La mazmorra se rearma más dura (nivel ${MZ.nivelDe(mz, z)}), pero su tesoro tarda: ${MZ.textoTesoro(mz, z.clave, seg)}.`}`, 'bien');
     A.sonar('victoria');
   } else if (!res.muerto) avisar(oro || res.cofres ? `Sales de la mazmorra con ${oro} oro de ${res.cofres} cofres y ${res.bajas} criaturas abatidas.` : 'Sales de la mazmorra.', oro ? 'bien' : '');
 }
 function entrarMazmorra(z: MZ.Mazmorra) {
   const nivel = MZ.nivelDe(estado.mazmorras, z);
-  entrarLugar(M3.deMazmorra(z, nivel), (res) => cobrarMazmorra(z, res), z.errante ? (jefe) => {
+  const lugar = M3.deMazmorra(z, nivel); if (!z.errante) { const falta = MZ.textoTesoro(estado.mazmorras, z.clave, RLJ.ahora() / 1000); lugar.parteOro = MZ.parteOro(estado.mazmorras, z.clave, 'c', RLJ.ahora() / 1000); if (falta) avisar(`Ya la has vaciado hace poco: ${falta}.${MZ.saberDe(z.tema) ? ' Los escritos del jefe sí los encuentras.' : ''}`, ''); } // H107
+  entrarLugar(lugar, (res) => cobrarMazmorra(z, res), z.errante ? (jefe) => {
     if (!jefe && Math.random() > AM.PROB_COFRE) return null;
     const a = AM.botin(z.errante!.zona, nivel, jefe, Math.random(), Math.random(), Math.random());
     estado.armasMaz.tengo.push(a.id); guardar();
@@ -21514,7 +21516,7 @@ function pintarAccion() {
     else if (puenteHabCerca()) { const q = PH.siguiente(estado.eco.puentesHab ?? [], K.clave(Math.floor(estado.rey.x), Math.floor(estado.rey.y)))!; t = `${q === 'casa' ? '🏠 Levantar una casa sobre el puente (+4 vivienda)' : '🏪 Convertirla en tienda (+2 % oro)'} (E · ${textoCoste(PH.COSTE[q])})`; }
     else if (aguaDelPuerto()) t = 'Zarpar con tu barco (E)'; // H705
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
-    else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)}${mzc.errante ? ` · se cierra en ${MZ.minutosRestantes(mzc, RLJ.ahora() / 1000)} min` : ''}${textoSellada(mzc)} (E)`;
+    else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)}${mzc.errante ? ` · se cierra en ${MZ.minutosRestantes(mzc, RLJ.ahora() / 1000)} min` : ''}${tesoroMaz(mzc)}${textoSellada(mzc)} (E)`;
     else if (yac) t = minando?.clave === yac.clave ? `Picando… ${Math.round(minando.t / minando.total * 100)} %` : MI.textoPicar(estado.equipo, yac.kind);
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
@@ -21929,7 +21931,7 @@ function pintarCartel(cx: number, cy: number) {
   }
   for (const f of fortalezas()) if (Math.hypot(f.x - raton.x, f.y - raton.y) < 4 && DS.sabe(estado.descubierto, f.clave)) { const cl = HO.CLANES[f.ci], caida = estado.clanesCaidos.includes(f.clan); c = { titulo: `🏯 Fortaleza del clan ${cl.nombre}${caida ? ' (arrasada)' : ''}`, sub: caida ? 'Este clan ya no existe: no volverá a mandarte hordas.' : `19 guerreros del clan y su caudillo, mucho más fuertes que en una horda (${cl.texto}). Les viene mal: ${cl.contra}. Arrásala y el clan desaparece para siempre.`, color: cl.color }; }
   for (const z of mazmorrasVisibles()) if (Math.hypot(z.x - raton.x, z.y - raton.y) < 2 && z.errante && sabeMaz(z)) { c = { titulo: `Grieta: ${MZ.TEMAS[z.tema].nombre} (nivel ${z.nivel})`, sub: `${MZ.TEMAS[z.tema].desc} Mazmorra errante de ${z.tam![0] * z.tam![1]} salas: se cierra en ${MZ.minutosRestantes(z, RLJ.ahora() / 1000)} min. Su jefe siempre suelta un arma de mazmorra.`, color: '#c88aff' }; }
-  else if (Math.hypot(z.x - raton.x, z.y - raton.y) < 2 && !z.errante && DS.sabe(estado.descubierto, z.clave)) { const nv = MZ.nivelDe(estado.mazmorras, z), vz = MZ.veces(estado.mazmorras, z.clave); c = { titulo: `🏚 ${MZ.TEMAS[z.tema].nombre} (nivel ${nv})`, sub: `${MZ.TEMAS[z.tema].desc} Llave, puerta de hierro, cofres y un jefe. ${vz ? `Jefe vencido ${vz} ${vz === 1 ? 'vez' : 'veces'}: ahora es más dura y paga más.` : 'Pulsa E en la escalera para bajar.'}`, color: '#e8a04a' }; }
+  else if (Math.hypot(z.x - raton.x, z.y - raton.y) < 2 && !z.errante && DS.sabe(estado.descubierto, z.clave)) { const nv = MZ.nivelDe(estado.mazmorras, z), vz = MZ.veces(estado.mazmorras, z.clave); c = { titulo: `🏚 ${MZ.TEMAS[z.tema].nombre} (nivel ${nv})`, sub: `${MZ.TEMAS[z.tema].desc} Llave, puerta de hierro, cofres y un jefe. ${vz ? `Jefe vencido ${vz} ${vz === 1 ? 'vez' : 'veces'}: ahora es más dura y paga más.${tesoroMaz(z).replace(' · poco', ' Hay poco')}${tesoroMaz(z) && '.'}` : 'Pulsa E en la escalera para bajar.'}`, color: '#e8a04a' }; }
   for (const cu of cuevasVisibles()) if (Math.hypot(cu.x - raton.x, cu.y - raton.y) < 1.6 && DS.sabe(estado.descubierto, cu.clave)) c = { titulo: `🕳 Cueva (profundidad ${cu.prof})`, sub: `Criaturas de cueva y minerales raros. Pulsa E a su lado para entrar. ${cu.prof >= 4 ? 'Muy peligrosa.' : ''}`, color: '#c8b8f0' };
   for (const y of yacimientosVisibles()) {
     if (Math.hypot(y.x - raton.x, y.y - raton.y) < 1.3 && DS.sabe(estado.descubierto, y.clave)) {

@@ -1,6 +1,6 @@
 /** v0.99.24: mazmorras. Ruinas con escalera repartidas por el mapa; dentro, salas unidas por pasillos,
  *  una llave escondida, la puerta del jefe, cofres, pinchos y antorchas. Se recorren con la escena de cueva.
- *  Cada vez que se vence al jefe, la mazmorra se rearma más difícil (nivel +1) y con mejor botín. Solo lógica. */
+ *  Cada vez que se vence al jefe, la mazmorra se rearma más difícil (nivel +1) y con mejor botín, que tarda un día del juego en rehacerse. Solo lógica. */
 import { fuera } from '../mundo/despejado';
 import { azar, T, esAgua, ALTO } from '../mundo/mundo';
 import * as CU from './cuevas';
@@ -105,12 +105,23 @@ export function errantesEn(x0: number, y0: number, x1: number, y1: number, ahora
 export const minutosRestantes = (m: Mazmorra, ahora: number) => (m.errante ? Math.max(0, Math.ceil((m.errante.hasta - ahora) / 60)) : Infinity);
 
 // ---------------- progreso guardado ----------------
-export interface EstadoMazmorras { vencidas: Record<string, number>; jefes: number; cofres: number; /** v0.99.496 (H508): premios de jefes aún por elegir */ premios?: Premio[] }
+export interface EstadoMazmorras { vencidas: Record<string, number>; jefes: number; cofres: number; /** v0.99.496 (H508): premios de jefes aún por elegir */ premios?: Premio[]; /** v0.99.530 (H107): cuándo vuelve a haber tesoro (segundos de reloj), en los cofres y en el jefe */ llena?: Record<string, { c?: number; j?: number }> }
 export const nuevo = (): EstadoMazmorras => ({ vencidas: {}, jefes: 0, cofres: 0 });
 export const normalizar = (e?: Partial<EstadoMazmorras>): EstadoMazmorras => {
   const premios = (Array.isArray(e?.premios) ? e.premios : []).filter((p) => p && Array.isArray(p.piezas) && p.piezas.length > 0 && Number.isFinite(p.oro) && p.tema in TEMAS);
-  return { vencidas: e?.vencidas ?? {}, jefes: e?.jefes ?? 0, cofres: e?.cofres ?? 0, ...(premios.length ? { premios } : {}) };
+  return { vencidas: e?.vencidas ?? {}, jefes: e?.jefes ?? 0, cofres: e?.cofres ?? 0, ...(premios.length ? { premios } : {}), ...(e?.llena && typeof e.llena === 'object' ? { llena: e.llena } : {}) };
 };
+// v0.99.530 (H107): la misma mazmorra diez veces seguidas daba más oro que la ciudad entera. El tesoro tarda un día del juego en rehacerse; entre medias se puede bajar igual
+// y dar sus saberes (la Máscara de éter pide varios jefes de cripta), pero casi sin oro y sin pieza para elegir.
+export const TESORO_S = 24 * 60, ORO_VACIA = 0.15;
+/** Segundos que faltan para que vuelva a haber tesoro en los cofres ('c') o en el jefe ('j'); 0 = ya lo hay. */
+export const faltaTesoro = (e: EstadoMazmorras, clave: string, que: 'c' | 'j', ahora: number) => Math.min(TESORO_S, Math.max(0, (e.llena?.[clave]?.[que] ?? 0) - ahora));
+/** Lo que vale el oro ahora: entero, o casi nada si se vació hace poco. */
+export const parteOro = (e: EstadoMazmorras, clave: string, que: 'c' | 'j', ahora: number) => (faltaTesoro(e, clave, que, ahora) > 0 ? ORO_VACIA : 1);
+/** Se acaba de vaciar. Si aún estaba vacía, la espera no vuelve a empezar. */
+export function vaciar(e: EstadoMazmorras, clave: string, que: 'c' | 'j', ahora: number) { if (faltaTesoro(e, clave, que, ahora) > 0) return; ((e.llena ??= {})[clave] ??= {})[que] = ahora + TESORO_S; }
+/** «poco oro hasta dentro de 12 min», para la puerta y el mapa; vacío si hay tesoro. */
+export function textoTesoro(e: EstadoMazmorras, clave: string, ahora: number) { const s = faltaTesoro(e, clave, 'j', ahora) || faltaTesoro(e, clave, 'c', ahora); return s > 0 ? `poco oro hasta dentro de ${Math.ceil(s / 60)} min` : ''; }
 /** Lo ganado en una mazmorra (z) o al defender una mina (mina) de la que el Rey aún no ha salido: va en el guardado y se cobra al cargar. */
 export interface Dentro { z?: Mazmorra; mina?: number; oro: number; cofres: number; bajas: number; jefe: boolean; victoria: boolean }
 /** Nulo si no hay nada que cobrar o no se sabe de dónde viene. */
