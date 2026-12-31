@@ -420,6 +420,8 @@ import * as KS from './juego/castillo';
 import * as EV from './juego/eventosEstacion';
 import * as ASLT from './juego/asaltoCiudad'; // v0.99.194
 import * as ATR from './juego/asaltoTropa';
+import * as CET from './juego/consejoEter';
+import * as TEE from './juego/tropasEter';
 import * as FED from './juego/fichaEdificio'; // v0.99.195
 import * as EG from './juego/eventosGlobales';
 import { crearCastillos, spriteCastillo, castilloDe } from './render/castillos';
@@ -16129,7 +16131,8 @@ function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   const cola = !m.cola.length ? `<div class="cola-t vacia"><span class="cas-h"></span></div>${PMN.barra(0, 'oro', 'Nadie entrenando')}` : `<div class="cola-t">${m.cola.slice(0, 6).map((q) => `<span class="cas-h" title="${C.DEFU[q.tipo].nombre}">${figuraU(q.tipo, 48)}</span>`).join('')}${m.cola.length > 6 ? `<b>+${m.cola.length - 6}</b>` : ''}</div>${PMN.barra(1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8), 'oro', `Entrenando: ${C.DEFU[m.cola[0].tipo].nombre.toLowerCase()}`)}`;
   const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1 && (!ASC.esPolar(t) || estado.z4.vuelo) && (!VZ.esZ4(t) || !VZ.motivoZ4(t, estado.hielo.capitales.length))); // v0.99.150: las polares, con el vuelo polar; v0.99.153: las de la Z4, con su premio
   const hechos = MOD.modulosHechos(estado.eco.edificios); // v0.99.164
-  const reco = new Set(edificio === 'cuartel' && CH.toca(era, m.horda.oleada + 1) ? (['frente', 'tiro'] as const).map((k) => CH.recomendada(k, era, bloqueoTropa)?.t) : []); // v0.99.503
+  const eter = edificio === 'cuartel' || edificio === 'colegio_eter' ? pasoEter() : null; // H114
+  const reco = new Set(edificio === 'colegio_eter' ? (E.sabe(estado.eco, 'tr:' + CET.PRIMERA) ? [CET.PRIMERA] : []) : edificio === 'cuartel' && eter?.p !== 'entrenar' && CH.toca(era, m.horda.oleada + 1) ? (['frente', 'tiro'] as const).map((k) => CH.recomendada(k, era, bloqueoTropa)?.t) : []); // v0.99.503
   let sigs = 0; // a la vista, lo que ya se entrena y las dos siguientes de esta era
   const filas = lista.map((t): [boolean, string] => {
     const mod = MOD.moduloDe(t), sinModulo = !!mod && !hechos.has(mod);
@@ -16139,7 +16142,8 @@ function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   });
   filas.sort((a, b) => +b[1].includes('class="tropa "') - +a[1].includes('class="tropa "')); // lo que ya se puede, primero
   const mods = MOD.esModular(edificio) ? panelModulos(hechos, era, edificio) : '', nm = MOD.modulosDeEd(edificio);
-  return `${cola}${edificio === 'cuartel' ? contratarHtml() : ''}${conResto('tropas-' + edificio, filas, 'más adelante', 'tropas')}${mods ? pliegue('modulos-' + edificio, `Módulos · ${nm.filter((id) => hechos.has(id)).length} de ${nm.length} (abren más ${edificio === 'cuartel' ? 'tropas' : 'vehículos'})`, mods) : ''}`;
+  const mejor = eter && edificio === 'cuartel' ? `<div class="dato" data-test="consejo-eter">${eter.texto} ${eter.boton}</div>` : '';
+  return `${cola}${mejor}${edificio === 'cuartel' ? contratarHtml() : ''}${conResto('tropas-' + edificio, filas, 'más adelante', 'tropas')}${mods ? pliegue('modulos-' + edificio, `Módulos · ${nm.filter((id) => hechos.has(id)).length} de ${nm.length} (abren más ${edificio === 'cuartel' ? 'tropas' : 'vehículos'})`, mods) : ''}`;
 }
 
 let firmaEj = '';
@@ -16236,6 +16240,15 @@ function prepHorda(): CH.Punto[] | null {
   return (prepCache = CH.preparacion({ era, oleada: ol, tropas, torres: df.torres, cerrada: df.cerrada, bloqueo: bloqueoTropa }));
 }
 const botonPrep = (p: CH.Punto) => p.saber ? `<button class="mini primario" data-saber-ir="${p.saber}" data-test="prep-ir">Ver en el Árbol del Saber</button>` : `<button class="mini primario" data-prep="${p.id === 'muralla' ? 'muros' : p.ir}" data-test="prep-ir">${p.id === 'muralla' ? 'Trazar murallas' : p.ir === 'cuartel' ? 'Ir al cuartel' : 'Construir defensas'}</button>`;
+/** v0.99.535 (H114): el paso que toca para tener tropas de éter */
+function pasoEter() {
+  const eco = estado.eco, m = estado.mil, eds = eco.edificios.filter((b) => b.tipo === 'colegio_eter'), cola = m.cola.map((q) => q.tipo); if (E.eraDe(eco) < 5 || !estado.ciudad) return null;
+  const p = CET.paso({ era: E.eraDe(eco), hay: eds.some((b) => b.obra <= 0 || b.nivel > 1), enObras: eds.length > 0, sePuede: !eds.length && !E.motivoNoEdificio(eco, 'colegio_eter', estado.ciudad.nivel), sabe: TEE.ORDEN_ETER.some((t) => E.sabe(eco, 'tr:' + t)), tropas: m.unidades.flatMap((u) => (u.bando === 'rey' ? [u.tipo] : [])), cola });
+  if (!p) return null; const b = p === 'aprender' ? bloqueoTropa(CET.PRIMERA) : null, v = CET.vieja(cola);
+  return { p, v, texto: CET.texto(p, v, b?.texto), boton: p === 'construir' ? '<button class="mini primario" data-eter data-test="ir-eter">Construirlo</button>' : p === 'aprender' ? `<button class="mini primario" data-saber-ir="${b?.saber ?? 'tr:' + CET.PRIMERA}">Ver en el Árbol del Saber</button>` : `<button class="mini primario" data-eter data-test="ir-eter">Ir al Colegio del Éter</button>` };
+}
+function irEter() { const b = estado.eco.edificios.find((q) => q.tipo === 'colegio_eter' && q.obra <= 0) ?? estado.eco.edificios.find((q) => q.tipo === 'colegio_eter'), c = estado.ciudad; if (b) irACiudad(b.x, b.y, b.id); else if (c) { seleccionar(null); abrirMenu(); elegirEdificio('colegio_eter'); } A.sonar('clic', 0.6); }
+document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest?.('[data-eter]')) irEter(); });
 const listaPrep = (l: CH.Punto[]) => `<ul class="prep">${l.map((p) => `<li class="${p.ok ? 'ok' : 'no'}">${p.texto}</li>`).join('')}</ul>`;
 function irPrep(a: CH.Punto['ir'] | 'muros') {
   if (a === 'muros') { if (estado.modo === 'rey') cambiarModo('aerea'); seleccionar(null); const c = estado.ciudad; if (c && Math.hypot(cam.x - c.x, cam.y - c.y) > c.radio) { cam.x = c.x; cam.y = c.y; } alternarCaminos(true, true); if (!pintandoCamino) return; trazo = 'muro'; sitioQuiero = null; barraTrazo(); avisar('Rodea la ciudad: arrastra para trazar muros, pon «Puerta» en las calles y pulsa «Construir».'); return; } // v0.99.532: derecho a la herramienta (en Defensa había que saber cuál era)
@@ -20773,6 +20786,8 @@ function cosasAhora(): CosaAhora[] {
   if (pr && p1) l.push({ id: 'prep', peso: rg === 2 && hordaT < 420 ? AH.PESO.horda : AH.PESO.aviso, ico: imgUI('escudo'), titulo: rg === 2 ? 'No estás preparado para la horda' : rg ? 'Prepárate para la horda' : 'Cierra la ciudad', nivel: rg === 2 ? 'mal' : 'aviso', cuerpo: `<p>${p1.consejo}</p>${listaPrep(pr)}`, pie: botonPrep(p1), lleva: true });
   if (pide && !hordaActiva && E.eraDe(estado.eco) >= 2) { const s = barrioSinGuardia(); // v0.99.532
     if (GB.toca(E.eraDe(estado.eco), estado.mil.horda.oleada, s.g, estado.eco.callaGuardia) && !E.motivoNoEdificio(estado.eco, 'cuerpo_guardia', estado.ciudad!.nivel)) l.push({ id: 'guardia', peso: s.caen ? AH.PESO.aviso : AH.PESO.peticion, ico: imgUI('escudo'), foto: fotoEd('cuerpo_guardia'), titulo: 'Un barrio sin guardia cerca', nivel: s.caen ? 'aviso' : undefined, cuerpo: `<p>${GB.consejo(s.g!.n, s.caen)}</p>`, pie: `${botonEd('cuerpo_guardia')}<button class="mini" data-guia="calla-guardia">Dejarlo</button>`, lleva: true }); }
+  { const q = pide && !hordaActiva ? pasoEter() : null; // v0.99.535 (H114)
+    if (q && estado.eco.callaEter !== q.p) l.push({ id: 'eter', peso: q.v || q.p === 'construir' ? AH.PESO.aviso : AH.PESO.peticion, ico: imgUI('espadas'), foto: fotoEd('colegio_eter'), titulo: CET.TITULO[q.p], cuerpo: `<p>${q.texto}</p>`, pie: `${q.p === 'construir' ? botonEd('colegio_eter') : q.boton}<button class="mini" data-guia="calla-eter" data-paso="${q.p}">Ahora no</button>`, lleva: q.p !== 'construir' }); }
   { const s = estado.eco.saber, q = pide && !hordaActiva ? puntosParados() : []; // v0.99.534
     if (q.length) l.push({ id: 'saber', peso: PPA.montones(s!) >= PPA.MUCHOS ? AH.PESO.aviso : AH.PESO.peticion, ico: imgUI('pergamino'), foto: fotoEd('biblioteca'), titulo: `${s!.pd} puntos del Árbol del Saber sin gastar`, lleva: false,
       cuerpo: `<p>Ya puedes aprender, por ejemplo:</p>${q.map((c) => `<p><b>${esc(SAB.NODO_S[c.id].nombre)}</b>. ${esc(c.porque)}</p>`).join('')}`, pie: '<button class="mini primario" data-guia="saber" data-test="ir-saber">Abrir el Árbol</button><button class="mini" data-guia="calla-saber">Ahora no</button>' }); }
@@ -20828,6 +20843,7 @@ function irAhora(id: string) {
   if (id.startsWith('d:')) { al(AH.edificioDe(id.slice(2) as BL.Diagnostico['id'], estado.eco)); return; }
   if (id.startsWith('p:')) { al(+id.slice(2)); return; } // H704
   if (id === 'era') { irEra(); return; } // H081
+  if (id === 'eter') { irEter(); return; } // v0.99.535
   if (id === 'guardia') { const g = barrioSinGuardia().g; if (g) mira(g.x, g.y); return; } // v0.99.532
   if (id === 'rey') { cambiarModo('rey'); return; } // H084
   if (id === 'prep') { const p = prepCache && CH.primero(prepCache); if (p?.saber) abrirSaber(p.saber); else if (p) irPrep(p.id === 'muralla' ? 'muros' : p.ir); return; }
@@ -20865,6 +20881,7 @@ $('guia').addEventListener('click', (e) => {
   if (!b) { clicBalance(e); firmaGuia = ''; return; }
   if (b.dataset.guia === 'leer') { const id = G.PASOS[G.actual(estado.guia)].id; guiaLeida = guiaLeida === id ? '' : id; firmaGuia = ''; pintarGuia(); return; }
   if (b.dataset.guia === 'diario') { abrirDiario(); return; } if (b.dataset.guia === 'guerras') { aptRey = 'guerras'; abrirRey(); return; } // H032
+  if (b.dataset.guia === 'calla-eter') { estado.eco.callaEter = b.dataset.paso; firmaGuia = ''; pintarGuia(); guardar(); return; } // v0.99.535
   if (b.dataset.guia === 'calla-guardia') { estado.eco.callaGuardia = barrioSinGuardia().g?.n; estado.eco.vecesGuardia = (estado.eco.vecesGuardia ?? 0) + 1; firmaGuia = ''; pintarGuia(); guardar(); return; } // v0.99.532
   if (b.dataset.guia === 'caidos') { cartaPerdidos(); return; } // H106
   if (b.dataset.guia === 'saber') { abrirSaber(); return; } // v0.99.534
