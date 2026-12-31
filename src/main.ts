@@ -950,25 +950,18 @@ function tickVolcan(t: number) {
 }
 /** v0.99.185: migraciones de bestias que cruzan tus tierras (cazar, domesticar o desviar con murallas). */
 let migraVista = -1, migraAncla: { x: number; y: number } | null = null, migraPisa = false, migraPisaVisto = false;
-/** v0.99.537 (H117): qué manada pasa y, si en la primera era son bestias grandes, por dónde se aparta. Se fija al empezar a cruzar */
-let migraPlan: { n: number; esp: Especie | null; aparte: number | null; fijo: boolean } | null = null;
-function planMigracion(m: MGR.Migracion, c: Ciudad, cruza: boolean) {
-  if (migraPlan?.n === m.n && migraPlan.fijo) return migraPlan;
-  const tipo = M.tipoEn(c.x, c.y), chica = (e: Especie) => !PP.esGrande(C.DEFU[e].vida); let esp = B.especieDe(tipo, m.esp), aparte: number | null = null;
-  if (esp && !chica(esp) && E.eraDe(estado.eco) <= 1) { const v = PP.recuerda(caminosSuaves, c, vetasOfrenda(c)); aparte = MGR.desvio(m, c, (x, y) => transitable(x, y) && !PP.enCamino({ x, y }, c, v, MGR.LEJOS_VETA)); if (aparte === null) esp = B.especieDe(tipo, m.esp, chica); }
-  return (migraPlan = { n: m.n, esp, aparte, fijo: cruza });
-}
 function tickMigracion(t: number) {
   const c = estado.ciudad; migraPisa = false; if (!c || enInicio) return;
   const est = CL.estacionDe(t), m = MGR.migracionEn(t, est === 'primavera' || est === 'otono');
   const fuera = () => { if (!migraAncla) return; estado.mil.unidades = estado.mil.unidades.filter((u) => !(u.zona === 'migra' && u.bando === 'salvaje')); migraAncla = null; migraPisaVisto = false; };
   if (!m || t > m.fin) { if (migraAncla) avisar('🦬 La manada migratoria se aleja de tus tierras.'); fuera(); return; }
   const mur = estado.eco.edificios.some((b) => b.tipo === 'muralla' && b.obra <= 0);
-  if (t < m.ini) { if (m.ini - t <= MGR.AVISO && migraVista !== m.n) { migraVista = m.n; const q = planMigracion(m, c, false); if (q.aparte !== null) { const p = MGR.posicion(m, c.x, c.y, (m.ini + m.fin) / 2, false, 0, q.aparte); avisar(`Una manada de ${B.DEFE[q.esp!].plural} pasará lejos de tu ciudad, ${FO.rumbo(c, p)}, en ${Math.ceil((m.ini - t) / 60000)} min. Son demasiado fuertes: no te acerques.`); } else avisar(`🦬 Una manada migratoria cruzará tus tierras en ${Math.ceil((m.ini - t) / 60000)} min. ${mur ? 'Tus murallas la desviarán alrededor de la ciudad.' : 'Si pasa por la ciudad pisoteará los campos (−25 % comida): cázala, domestícala o desvíala con murallas.'}`, mur ? 'bien' : 'mal'); } return; }
-  const plan = planMigracion(m, c, true), pos = MGR.posicion(m, c.x, c.y, t, mur, c.radio, plan.aparte);
+  if (t < m.ini) { if (m.ini - t <= MGR.AVISO && migraVista !== m.n) { migraVista = m.n; avisar(`🦬 Una manada migratoria cruzará tus tierras en ${Math.ceil((m.ini - t) / 60000)} min. ${mur ? 'Tus murallas la desviarán alrededor de la ciudad.' : 'Si pasa por la ciudad pisoteará los campos (−25 % comida): cázala, domestícala o desvíala con murallas.'}`, mur ? 'bien' : 'mal'); } return; }
+  const pos = MGR.posicion(m, c.x, c.y, t, mur, c.radio);
   if (!migraAncla) {
     migraAncla = { ...pos };
-    const esp = plan.esp ?? B.especieDe(M.tipoEn(pos.x, pos.y), Math.random(), E.eraDe(estado.eco) <= 1 ? (e) => !PP.esGrande(C.DEFU[e].vida) : undefined);
+    const chica = E.eraDe(estado.eco) <= 1 ? (e: Especie) => !PP.esGrande(C.DEFU[e].vida) : undefined; // v0.99.537 (H117): migran desde la segunda era (ritmo.ts), pero en partidas viejas podían antes: sin bestias grandes
+    const esp = B.especieDe(M.tipoEn(c.x, c.y), Math.random(), chica) ?? B.especieDe(M.tipoEn(pos.x, pos.y), Math.random(), chica);
     if (esp) for (let i = 0; i < m.tam; i++) { const r = B.rarezaSalvaje(); C.crearUnidad(estado.mil, esp as C.TipoU, 'salvaje', pos.x + (Math.random() - 0.5) * 4, pos.y + (Math.random() - 0.5) * 4, { zona: 'migra', casa: migraAncla, rareza: r, mult: B.MULT_RAREZA[r] }); }
   }
   migraAncla.x = pos.x; migraAncla.y = pos.y;
