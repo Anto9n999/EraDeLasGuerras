@@ -14620,9 +14620,9 @@ function dibujarMaravilla(m: MV.Sitio) {
 /** C004: las tropas que se quedan perdidas a cientos de casillas vuelven solas al cuartel. */
 let rezagadasT = 0;
 function volverRezagadas(dt: number, cuartel: { x: number; y: number } | null) {
-  const c = estado.ciudad; if (!c || enCueva || MZV.dentro() || M.enSubt(estado.rey.x, estado.rey.y) || (rezagadasT += dt) < 1) return;
+  const c = estado.ciudad; if (!c || (rezagadasT += dt) < 1) return;
   const paso = rezagadasT; rezagadasT = 0;
-  const r = RZG.tick(estado.mil.unidades, estado.rey, c, paso);
+  const r = RZG.tick(estado.mil.unidades, estado.rey, c, paso, !!enCueva || !!MZV.dentro() || M.enSubt(estado.rey.x, estado.rey.y));
   if (r.salen.length) avisar(`${r.salen.length === 1 ? 'Una tropa se ha quedado' : `${r.salen.length} tropas se han quedado`} muy lejos y sin camino: ${r.salen.length === 1 ? 'vuelve' : 'vuelven'} al cuartel (unos ${Math.ceil(Math.max(...r.salen.map((u) => u.lejos?.llega ?? 0)) / 60)} min).`, 'mal');
   if (!r.llegan.length) return;
   const base = cuartel ?? frenteCastillo(c, 2.6);
@@ -14854,11 +14854,11 @@ function actualizarCombate(dt: number) {
         // v0.99.494 (H010): el relevo, a pantalla completa y con el juego parado; al cerrarla el Rey nuevo ya está en pie, y unos segundos nadie le hiere (antes: invisible y sin explicación)
         estado.mil.rey.muerto = Math.min(estado.mil.rey.muerto, 0.4); invulT = Math.max(invulT, 8);
         const quien = SV.textoSucesor({ nuevo: nuevo.split(' de ')[0], hijo: hered?.nombre, madre: hered?.madreNombre, regencia, espera: cons.find((q) => estado.hijos.emb[q.clave] !== undefined)?.nombre });
-        const vio = cartaEscena('esc_funeral', `${difunto} ha caído`, `¡Larga vida a ${nuevo}!`, `${causa} ${quien} Conserva casi toda la experiencia del Rey anterior${don ? ` y trae su don: ${PD.textoDon(don)}` : ''}. ${SV.textoEmpieza(casaAtacada())}`); herederoDentro = casaAtacada();
+        const vio = cartaEscena('esc_funeral', `${difunto} ha caído`, `¡Larga vida a ${nuevo}!`, `${causa} ${quien} Conserva casi toda la experiencia del Rey anterior${don ? ` y trae su don: ${PD.textoDon(don)}` : ''}. ${SV.textoEmpieza(casaAtacada())}${vuelta ? ' ' + vuelta : ''}`); herederoDentro = casaAtacada();
         if (vio) { A.sonar('objetivo', 0.6); document.querySelector('#carta-esc button')?.addEventListener('click', () => { invulT = Math.max(invulT, 8); }); } // en línea el tiempo corre mientras se lee: los segundos sin daño cuentan desde que se cierra
         else avisar(`El Rey ha caído. ${causa} ${quien}`, 'mal'); // v0.99.238: renaces como tu hijo
         JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo.split(" de ")[0]}!`, '#ffe070', true); }
-      { const l = destinosViaje().find((q) => q.clave !== 'casa' && VJ.conocido(estado.viajes, q.clave) && (q.clave.startsWith('s:') || q.clave.startsWith('h:'))); estado.viajes.espera = 0; if (vuelta) avisar(`${vuelta}${l ? ' Si prefieres seguir allí, un guía te lleva antes con ellos: Imperios, «Historias», «Viajar con guía».' : ''}`); } // v0.99.499 (H057)
+      { const l = destinosViaje().find((q) => q.clave !== 'casa' && VJ.conocido(estado.viajes, q.clave) && (q.clave.startsWith('s:') || q.clave.startsWith('h:'))); estado.viajes.espera = 0; if (vuelta && (l || !document.getElementById('carta-esc'))) avisar(`${vuelta}${l ? ' Si prefieres seguir allí, un guía te lleva antes con ellos: Imperios, «Historias», «Viajar con guía».' : ''}`); } // v0.99.499 (H057)
       if (enBatallaHis) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117; H109: solo en la batalla del capítulo, no si cae en casa o por el camino
       { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
         apuntarMadres();

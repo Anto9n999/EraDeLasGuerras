@@ -15,11 +15,12 @@ export function sinRey<U extends Rezagada>(unidades: U[], rey: Punto, casa: Punt
   for (const u of unidades) if (u.bando === 'rey' && u.vida > 0 && dist(u, rey) <= CON_REY) { const llega = viaje(dist(u, casa)); delete u.orden; u.lejos = { d: dist(u, casa), t: PACIENCIA, llega }; n++; s = Math.max(s, llega); }
   return { n, min: Math.ceil(s / 60) };
 }
-/** Adelanta el reloj de las rezagadas. Devuelve las que se dan la vuelta ahora y las que ya han llegado a casa. */
-export function tick<U extends Rezagada>(unidades: U[], rey: Punto, casa: Punto & { radio: number }, dt: number): { salen: U[]; llegan: U[] } {
+/** Adelanta el reloj de las rezagadas. `dentro`: el Rey está bajo techo o en una cueva, y su sitio no dice nada de quién se ha quedado atrás; solo siguen su camino las que ya volvían (v0.99.533). Devuelve las que se dan la vuelta ahora y las que ya han llegado a casa. */
+export function tick<U extends Rezagada>(unidades: U[], rey: Punto, casa: Punto & { radio: number }, dt: number, dentro = false): { salen: U[]; llegan: U[] } {
   const salen: U[] = [], llegan: U[] = [];
   for (const u of unidades) {
     if (u.bando !== 'rey' || u.vida <= 0) continue;
+    if (dentro) { if (u.lejos?.llega !== undefined && (u.lejos.llega -= dt) <= 0) { delete u.lejos; llegan.push(u); } continue; }
     const d = dist(u, u.orden ?? rey);
     if (d <= LEJOS || dist(u, casa) <= casa.radio + 25) { if (u.lejos) delete u.lejos; continue; }
     const l = (u.lejos ??= { d, t: 0 });

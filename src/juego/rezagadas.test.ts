@@ -16,4 +16,8 @@ describe('tropas rezagadas (C004)', () => {
     const v = [u(52000)]; RZG.sinRey(v, { x: 52000, y: 0 }, casa); pasa(v, { x: 51950, y: 0 }, 1); expect(v[0].lejos).toBeUndefined(); // si vuelve a por ellos, se quedan
   });
   it('si el Rey vuelve a por ellas, dejan de regresar', () => { const l = [u(3000)]; pasa(l, { x: 0, y: 0 }, 40); expect(l[0].lejos?.llega).toBeDefined(); pasa(l, { x: 2950, y: 0 }, 1); expect(l[0].lejos).toBeUndefined(); });
+  it('v0.99.533: con el Rey bajo techo, las que ya volvían siguen llegando y nadie más se da la vuelta', () => {
+    const l = [u(52000), u(3000)]; RZG.sinRey(l.slice(0, 1), { x: 52000, y: 0 }, casa); let n = 0; for (let t = 0; t < 300; t++) { const r = RZG.tick(l, { x: -6000, y: 37000 }, casa, 1, true); n += r.llegan.length; expect(r.salen.length).toBe(0); }
+    expect(n).toBe(1); expect(l[1].lejos).toBeUndefined();
+  });
 });
