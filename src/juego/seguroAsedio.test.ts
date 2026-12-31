@@ -29,4 +29,9 @@ describe('seguro del asedio final', () => {
     expect(dentroDeMuralla(ci, (x, y) => muro(x, y) && Math.floor(y) !== 50, 60).size).toBe(0);
     expect(sitioCerca(u(80, 50), ci, { muro, pisable: () => false })).toBeNull();
   });
+  it('v0.99.537: elige el sitio más lejano que valga, no junto al castillo, y si se le ve espera un rato más, pero acaba moviéndolo', () => {
+    const s = sitioCerca(u(75.5, 50.5), ci, { muro: () => false, pisable: () => true })!; expect(Math.hypot(s.x - ci.x, s.y - ci.y)).toBeGreaterThan(17);
+    const e = u(80.5, 50.5); let n = 0; const anda = (s: number) => { for (let i = 0; i < s * 2; i++) n += vigilar([e], 0.5, ci, t, undefined, () => true); };
+    anda(ATASCO_S + 50); expect(n).toBe(0); anda(20); expect(n).toBe(1);
+  });
 });
