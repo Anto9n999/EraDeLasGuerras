@@ -1,7 +1,7 @@
 // Seguro del ASEDIO FINAL: la fase no puede quedarse parada porque un enemigo se atasque (E059, E061). Si uno lleva 60 s de juego
 // sin moverse más de una casilla ni pelear, se le coloca en suelo pisable más cerca del castillo, siempre fuera de la muralla.
 export const ATASCO_S = 60, SALTO = 6;
-export interface Atascable { x: number; y: number; golpe: number; cd: number; parado?: { x: number; y: number; t: number }; ruta?: unknown }
+export interface Atascable { x: number; y: number; golpe: number; cd: number; acerca?: { d: number; t: number }; flanco?: unknown; parado?: { x: number; y: number; t: number }; ruta?: unknown }
 export interface Terreno { pisable(x: number, y: number): boolean; /** muro o puerta */ muro(x: number, y: number): boolean }
 interface P { x: number; y: number }
 
@@ -10,6 +10,11 @@ export function atascado(u: Atascable, dt: number): boolean {
   const p = u.parado;
   if (!p || u.golpe > 0 || u.cd > 0 || Math.hypot(u.x - p.x, u.y - p.y) > 1) { u.parado = { x: u.x, y: u.y, t: 0 }; return false; }
   return (p.t += dt) >= ATASCO_S;
+}
+/** v0.99.537: ¿lleva ese tiempo sin acercarse al castillo ni pelear? Unos raptores daban vueltas a 60 casillas: como se movían, no contaban y la fase no acababa. */
+export function sinAcercarse(u: Atascable, dt: number, ci: P): boolean {
+  const d = Math.hypot(u.x - ci.x, u.y - ci.y), a = u.acerca; if (!a || u.golpe > 0 || u.cd > 0 || d < a.d - 1) { u.acerca = { d, t: 0 }; return false; }
+  return (a.t += dt) >= ATASCO_S;
 }
 /** Casillas encerradas por la muralla (desde el castillo, sin cruzar muros ni puertas). Vacío si la muralla no cierra. */
 export function dentroDeMuralla(ci: P, muro: Terreno['muro'], radio: number): Set<string> {
@@ -33,8 +38,8 @@ export function sitioCerca(u: P, ci: P, t: Terreno, radio = 60): P | null {
 /** Vigila a los enemigos del asedio y recoloca a los atascados. Devuelve cuántos ha movido. */
 export function vigilar(l: Atascable[], dt: number, ci: P, t: Terreno, radio?: number): number {
   let n = 0;
-  for (const u of l) if (atascado(u, dt)) {
-    u.parado = undefined; const s = sitioCerca(u, ci, t, radio); if (!s) continue; // pegado ya a la muralla: vuelve a mirarse en otros 60 s
+  for (const u of l) if (+atascado(u, dt) | +sinAcercarse(u, dt, ci)) {
+    u.parado = u.acerca = undefined; u.flanco = null; const s = sitioCerca(u, ci, t, radio); if (!s) continue; // pegado ya a la muralla: vuelve a mirarse en otros 60 s
     u.x = s.x; u.y = s.y; u.ruta = undefined; n++;
   }
   return n;

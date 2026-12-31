@@ -112,6 +112,15 @@ describe('v0.99.529: la tropa no se queda mirando en el asedio final', async () 
     for (let i = 0; i < 4; i++) C.crearUnidad(q.c, 'saqueador', 'horda', O + 60 + i, O, { horda: true, asedioFinal: true, mult: 3 });
     let max = 0; const parados = q.c.unidades.filter((u) => u.asedioFinal); q.anda(30, () => { for (const u of parados) { u.x = O + 45; u.y = O; } for (const u of q.c.unidades) if (u.bando === 'rey') max = Math.max(max, lejos(u)); }); expect(max).toBeLessThan(IA.LINEA_ASEDIO + 8);
   });
+  it('v0.99.537: si no se puede llegar al punto por el que rodean, los raptores van derechos al castillo (asedio y horda normal)', () => {
+    const mal = (x: number, y: number) => [1, -1].some((s) => { const f = IA.puntoFlanco({ x: O, y: O, radio: 50 }, { x: O + 66, y: O }, s as 1 | -1); return Math.hypot(x - f.x, y - f.y) < 7; });
+    for (const cerco of [false, true]) for (const asedioFinal of [true, false]) { // pisable pero rodeado (nadie llega), o sin pisar
+      const c = C.nuevoCombate(); c.horda.proxima = 1e9; const f = (s: 1 | -1) => IA.puntoFlanco({ x: O, y: O, radio: 50 }, { x: O + 66, y: O }, s);
+      const env = { rey: { x: O + 900, y: O }, ciudad: { x: O, y: O, radio: 50, nivel: 12 }, torres: [], cuartel: null, transitable: (x: number, y: number) => !mal(x, y) || (cerco && [1, -1].some((s) => Math.hypot(x - f(s as 1).x, y - f(s as 1).y) < 3)), ahora: 0 } as import('./combate').Entorno;
+      const l = [0, 1].map(() => C.crearUnidad(c, 'raptor', 'horda', O + 66, O, { horda: true, ...(asedioFinal ? { asedioFinal } : {}), var: 2 })); let min = 99; for (let t = 0; t < 110; t += DT) { C.actualizarCombate(c, env, DT); for (const u of l) if (!u.fuera) min = Math.min(min, lejos(u)); }
+      expect(min, `${cerco} ${asedioFinal}`).toBeLessThan(12);
+    }
+  }, 60000);
   it('a las puertas del castillo pelean todos, aunque el jefe venga acompañado y ellos estén heridos', () => {
     const q = campo(), jefe = C.crearUnidad(q.c, 'jefe', 'horda', O + 17, O, { horda: true, asedioFinal: true, reySaurio: true, mult: 15 });
     for (let i = 0; i < 6; i++) C.crearUnidad(q.c, 'bruto', 'horda', O + 17 + (i % 3) * 0.5, O + (i % 2 ? 0.8 : -0.8), { horda: true, asedioFinal: true, mult: 2 });

@@ -17,6 +17,10 @@ describe('seguro del asedio final', () => {
     const anda = u(90, 50), pega = u(85, 50, { cd: 1 }), l = [anda, pega];
     expect(pasa(l, 200, () => { anda.x -= 0.1; })).toBe(0); expect(pega.x).toBe(85);
   });
+  it('v0.99.537: el que da vueltas sin acercarse también cuenta; el que pelea, no', () => {
+    const e = u(90.5, 50.5, { flanco: { x: 1, y: 1 } }), pega = u(90.5, 60.5, { cd: 1 }); let a = 0; const gira = () => { a += 0.3; e.x += Math.cos(a) * 1.5; e.y += Math.sin(a) * 1.5; };
+    expect(pasa([e, pega], ATASCO_S - 2, gira)).toBe(0); expect(pasa([e, pega], 14, gira)).toBe(1); expect(Math.hypot(e.x - ci.x, e.y - ci.y)).toBeLessThan(40); expect(e.flanco).toBeNull(); expect(pega.x).toBe(90.5);
+  });
   it('nunca lo mete dentro de la muralla, aunque se atasque muchas veces', () => {
     for (let a = 0; a < 6.28; a += 0.3) { const e = u(50.5 + Math.cos(a) * 25, 50.5 + Math.sin(a) * 25); pasa([e], ATASCO_S * 12); expect(cuadro(e.x, e.y)).toBeGreaterThan(10); }
   });

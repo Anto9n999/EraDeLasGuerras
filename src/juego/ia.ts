@@ -189,6 +189,8 @@ export function puntoFlanco(ciudad: { x: number; y: number; radio: number }, des
   const a = Math.atan2(desde.y - ciudad.y, desde.x - ciudad.x) + sentido * 1.2, r = ciudad.radio + 6;
   return { x: ciudad.x + Math.cos(a) * r, y: ciudad.y + Math.sin(a) * r };
 }
+/** v0.99.537: rodeando, si en este tiempo no ha llegado al punto (cae en un acantilado, en el mar…), va derecho al castillo. */
+export const FLANCO_S = 45;
 /** Desbandada: sin caudillo y con menos del 40 % de la horda en pie, los heridos (menos de la mitad de vida) huyen. */
 export const seDesbanda = (vivos: number, iniciales: number, caudilloVivo: boolean) => !caudilloVivo && iniciales >= 4 && vivos < iniciales * 0.4;
 export const huyeHerido = (vida: number) => vida < 0.5;
