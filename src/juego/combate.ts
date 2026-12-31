@@ -1214,7 +1214,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // bestia agotada: quieta hasta que se recupera (o la capturan)
     if (u.agotada! > 0) {
       u.agotada! -= dt;
-      if (u.agotada! <= 0 && dist(u, rey) > LEJOS_REMATE && c.unidades.some((o) => o.bando === 'rey' && o.vida > 0 && dist(o, u) < 6)) { u.agotada = 0; u.vida = 0; continue; } // v0.99.525: sin el Rey delante para capturarla, la remata la tropa (antes se recuperaba una y otra vez)
+      if (u.agotada! <= 0 && (dist(u, rey) > LEJOS_REMATE || !!noDomable?.(u)) && c.unidades.some((o) => o.bando === 'rey' && o.vida > 0 && dist(o, u) < 6)) { u.agotada = 0; u.vida = 0; continue; } // v0.99.525: sin el Rey delante para capturarla, la remata la tropa (antes se recuperaba una y otra vez). v0.99.536 (H122): y con él delante, si todavía no puede domarla
       if (u.agotada! <= 0) { u.agotada = 0; u.vida = vidaMax(u) * 0.5; u.calma = 20; }
       continue;
     }

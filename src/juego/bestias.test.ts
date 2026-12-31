@@ -325,6 +325,10 @@ describe('v0.99.501 (H077): el huevo con el criadero lleno', () => {
   });
 });
 describe('v0.99.525: la bestia agotada lejos del Rey', () => {
+  it('H122: con el Rey al lado también la rematan, si él aún no puede domarla', () => {
+    const c = C.nuevoCombate(); poner(c, 'lancero', 'rey', 101, 100); const b = poner(c, 'raptor', 'salvaje', 100, 100, { agotada: 1, vida: 7.5 });
+    correr(c, env({ rey: { x: 104, y: 100 }, noDomable: () => 'Te falta el criadero.' }), 1.2); expect(c.unidades.includes(b)).toBe(false);
+  });
   it('la remata la tropa que tiene al lado; con el Rey cerca, se recupera', () => {
     for (const lejos of [true, false]) {
       const c = C.nuevoCombate(); poner(c, 'lancero', 'rey', 101, 100); const b = poner(c, 'raptor', 'salvaje', 100, 100, { agotada: 1, vida: 7.5 });
