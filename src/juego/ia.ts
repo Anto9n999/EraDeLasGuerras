@@ -135,6 +135,20 @@ export const debeApartarse = (alcance: number, distEnemigoCuerpo: number) => alc
 export const A_LAS_PUERTAS = 20;
 /** v0.99.529: el Cuerpo de guardia acude desde más lejos cuando golpean el castillo. */
 export const ACUDE_GUARDIA = 45;
+/** v0.99.532: los apostados y el Cuerpo de guardia acuden si tiran edificios a menos de BARRIO casillas de su puesto; allí pelean sin alejarse más de CORREA_BARRIO. */
+export const BARRIO = 20, CORREA_BARRIO = 9;
+/** el grupo que va: esta fuerza respecto a la de los que arrasan, y nunca uno solo si hay más cerca */
+export const GRUPO_BARRIO = 1.5, MIN_BARRIO = 2, /** los soldados que ha apostado el jugador no van si los que arrasan son más del doble de fuertes que todos los que pueden acudir: no se inmolan. El Cuerpo de guardia va siempre: es su trabajo */ PERDIDO = 2;
+const JUNTOS = 8;
+/** Quién acude y a qué sitio. `arrasan`: dónde y con qué fuerza golpean edificios; `puestos`: los apostados (`ya`: ya iba, y sigue). Van los más cercanos, los justos; los demás guardan su puesto. */
+export function quienAcude(arrasan: readonly { x: number; y: number; f: number }[], puestos: readonly { id: number; x: number; y: number; f: number; ya?: boolean; guardia?: boolean }[]): Map<number, { x: number; y: number }> {
+  const van = new Map<number, { x: number; y: number }>(), focos: { x: number; y: number; f: number }[][] = [];
+  for (const a of arrasan) { const g = focos.find((q) => Math.hypot(q[0].x - a.x, q[0].y - a.y) < JUNTOS); if (g) g.push(a); else focos.push([a]); }
+  const l = focos.map((g) => ({ g, f: g.reduce((s, a) => s + a.f, 0), c: puestos.flatMap((p) => { let m = g[0], d = Infinity; for (const a of g) { const q = Math.hypot(a.x - p.x, a.y - p.y); if (q < d) { d = q; m = a; } } return d < BARRIO ? [{ p, d, m }] : []; }).sort((a, b) => +!!b.p.ya - +!!a.p.ya || a.d - b.d) }));
+  l.sort((a, b) => (a.c[0]?.d ?? Infinity) - (b.c[0]?.d ?? Infinity));
+  for (const q of l) { const hay = q.c.reduce((s, { p }) => s + (van.has(p.id) ? 0 : p.f), 0) * PERDIDO >= q.f; let f = 0, n = 0; for (const { p, m } of q.c) { if (van.has(p.id) || (!hay && !p.guardia)) continue; if (n >= MIN_BARRIO && f >= q.f * GRUPO_BARRIO) break; van.set(p.id, { x: m.x, y: m.y }); f += p.f; n++; } }
+  return van;
+}
 /** v0.99.529: segundos que se tiene a uno por «golpeando el castillo» después de su último golpe. */
 export const DERRIBA_S = 5;
 /** v0.99.529: los que defienden no salen a por los del asedio final más allá de esto. */
