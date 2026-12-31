@@ -31,4 +31,5 @@ describe('la tropa ante una ciudad enemiga (H113)', () => {
   it('si el Rey se retira 18 casillas, la tropa deja el asalto y sale del alcance de las torres', () => { const r = pelea(5, (t) => t < 0.3, 40, 'mosquetero', 5000, 6); expect(r.cerca).toBeGreaterThan(9); expect(r.quedan).toBeGreaterThan(50); });
   it('sin que el Rey la ataque, los de espada no se lanzan a la muralla', () => { const r = pelea(6, () => false, 40, 'espadachin' in C.DEFU ? ('espadachin' as C.TipoU) : 'guardia_real'); expect(r.dano).toBe(0); expect(r.cerca).toBeGreaterThan(1.2); });
   it('lejos de las torres nadie hace nada', () => { const r = pelea(16, () => false, 30); expect(r.dano).toBe(0); expect(r.quedan).toBe(60); });
+  it('con cuatro gatos no anima a asaltar: dice cuántos hacen falta', () => { const t = AT.consejoPocos('Cetrocia', 5, 60); expect(t).toContain('unos 60'); expect(t).not.toMatch(/golpea/); });
 });
