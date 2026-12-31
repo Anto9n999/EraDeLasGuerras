@@ -7569,10 +7569,23 @@ function especiesGranja(): Set<string> {
   return s;
 }
 /** v0.99.500: la veta más cercana de cada mineral que falta para el castillo; se mira cada medio minuto o si cambia lo que falta */
+/** v0.99.533: los yacimientos a 240 casillas de la ciudad. No se mueven: se buscan una vez y a ratitos (de golpe, abrir el castillo paraba el juego medio segundo o más). Null mientras se buscan */
+let yacCiudad: { k: string; l: MN.Yacimiento[]; n: number; t: number } | null = null;
+function yacDeCiudad(c: Ciudad): MN.Yacimiento[] | null {
+  const k = `${c.x},${c.y}`, L = 48, N = 10; if (yacCiudad?.k === k) return yacCiudad.n >= N * N ? yacCiudad.l : null;
+  const b = (yacCiudad = { k, l: [], n: 0, t: performance.now() }), x0 = Math.ceil(c.x) - 240, y0 = Math.ceil(c.y) - 240;
+  const sigue = () => {
+    if (yacCiudad !== b) return; const t = performance.now(), rato = Math.max(6, Math.min(60, (t - b.t) * 0.2));
+    do { const x = x0 + (b.n % N) * L, y = y0 + Math.floor(b.n / N) * L; b.l.push(...MN.yacimientosEn(x, y, x + L - 1, y + L - 1, M.tipoEn)); b.n++; } while (b.n < N * N && performance.now() - t < rato);
+    if (b.n < N * N) { b.t = performance.now(); setTimeout(sigue, 20); } else firmaPanel = '';
+  };
+  setTimeout(sigue, 20); return null;
+}
 let vetasOfr: { f: string; t: number; l: OFR.SitioVeta[] } | null = null;
 function vetasOfrenda(c: Ciudad): OFR.SitioVeta[] {
   const q = faltaOfrenda(c), f = `${c.nivel}|${q.minerales.map((m) => m[0]).join()}`; if (vetasOfr && vetasOfr.f === f && performance.now() - vetasOfr.t < 30000) return vetasOfr.l;
-  const R = 240, l = q.minerales.length ? MN.yacimientosEn(c.x - R, c.y - R, c.x + R, c.y + R, M.tipoEn).filter((y) => MN.quedan(estado.minas, y) > 0) : [];
+  const todas: MN.Yacimiento[] | null = q.minerales.length ? yacDeCiudad(c) : []; if (!todas) return vetasOfr?.f === f ? vetasOfr.l : [];
+  const l = todas.filter((y) => MN.quedan(estado.minas, y) > 0);
   vetasOfr = { f, t: performance.now(), l: OFR.vetasQueFaltan(q, l, c, (x, y) => NB.descubierta(niebla, x, y)) }; return vetasOfr.l;
 }
 const verSitio = (x: number, y: number, visto: boolean) => (visto ? ` <button class="mini" data-ver-sitio="${Math.round(x)},${Math.round(y)}">Llévame</button>` : ' <small>sin explorar</small>');
