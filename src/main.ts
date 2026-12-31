@@ -7573,7 +7573,7 @@ function especiesGranja(): Set<string> {
 let yacCiudad: { k: string; l: MN.Yacimiento[]; n: number; t: number } | null = null;
 function yacDeCiudad(c: Ciudad): MN.Yacimiento[] | null {
   const k = `${c.x},${c.y}`, L = 48, N = 10; if (yacCiudad?.k === k) return yacCiudad.n >= N * N ? yacCiudad.l : null;
-  const b = (yacCiudad = { k, l: [], n: 0, t: performance.now() }), x0 = Math.ceil(c.x) - 240, y0 = Math.ceil(c.y) - 240;
+  const b: NonNullable<typeof yacCiudad> = { k, l: [], n: 0, t: performance.now() }, x0 = Math.ceil(c.x) - 240, y0 = Math.ceil(c.y) - 240; yacCiudad = b;
   const sigue = () => {
     if (yacCiudad !== b) return; const t = performance.now(), rato = Math.max(6, Math.min(60, (t - b.t) * 0.2));
     do { const x = x0 + (b.n % N) * L, y = y0 + Math.floor(b.n / N) * L; b.l.push(...MN.yacimientosEn(x, y, x + L - 1, y + L - 1, M.tipoEn)); b.n++; } while (b.n < N * N && performance.now() - t < rato);
