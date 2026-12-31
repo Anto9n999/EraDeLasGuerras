@@ -31,6 +31,10 @@ describe('Grandes árboles (v0.99.18)', () => {
     expect(llaves.map((n) => n.id).sort()).toEqual(['po_escudo', 'po_mascara', 'po_mascara_mayor', 'po_rompesellos']);
     for (const n of llaves) { expect(n.arbol).toBe('poniente'); expect(Object.keys(n.saberes ?? {}).length).toBeGreaterThan(0); }
   });
+  it('H111: antes de viajar se dice que el aire mata y con qué se respira', () => {
+    expect(GA.avisoAire(0, true)).toBeNull(); const c = GA.avisoAire(0.03, true)!; expect(c.boton).toBe('el aire mata sin la Máscara del archimago'); expect(c.pregunta).toContain('unos 35 segundos');
+    expect(GA.avisoAire(0.024, false)!.boton).toContain('Máscara de éter');
+  });
   it('miasma, daño y sellos según las llaves', () => {
     const sin: GA.ConArboles = {}, con: GA.ConArboles = { arboles: ['po_mascara', 'po_escudo', 'po_rompesellos'] };
     expect(GA.miasma(sin, 1, false)).toBe(0);

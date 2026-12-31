@@ -153,5 +153,11 @@ export function miasma(e: ConArboles, tier: number, enCorona: boolean): number {
   if (enCorona) return ef(e, 'miasma_mayor') ? 0 : 0.03;
   return ef(e, 'mascara') ? 0 : 0.012 * tier;
 }
+/** v0.99.533 (H111): lo que se dice antes de viajar a donde el aire mata (`f` = vida por segundo): en el botón y al confirmar. */
+export const MASCARA_MAYOR = 'la Máscara del archimago', MASCARA = 'la Máscara de éter';
+export function avisoAire(f: number, enCorona: boolean): { boton: string; pregunta: string } | null {
+  if (f <= 0) return null; const m = enCorona ? MASCARA_MAYOR : MASCARA, s = Math.round(1 / f / 5) * 5;
+  return { boton: `el aire mata sin ${m}`, pregunta: `Allí el aire mata: sin ${m}, el Rey muere en unos ${s} segundos. Se hace en el Árbol del Saber, rama del Mar. ¿Ir de todos modos?` };
+}
 export const multDanoConfin = (e: ConArboles) => (ef(e, 'dano_confin') ? 1 : 1.6);
 export const sellosRotos = (e: ConArboles) => ef(e, 'rompesellos') > 0;

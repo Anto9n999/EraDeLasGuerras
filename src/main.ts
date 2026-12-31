@@ -4357,13 +4357,21 @@ function ingeniosHtml() {
   return h + `<p class="nota">Los niveles 13, 14 y 15 del castillo también piden estos materiales.</p>`;
 }
 const bonoCaptura = () => B.bonoDomador(estado.eco) + HL.captura(estado.eco) + GA.ef(estado.eco, 'captura');
+/** lo que quema el aire en un sitio (parte de la vida por segundo) y si es tierra de la Corona */
+function aireEn(x: number, y: number, claro: boolean) {
+  if (!M.enReinadas(x) || y < 0) return { f: 0, corona: false }; // v0.99.152: en el norte helado (Z4) no hay miasma del Confín
+  const corona = RN.reinoEn(x, y) === 'corona' && !claro; return { f: GA.miasma(estado.eco, RN.tierEn(x), corona), corona };
+}
+/** v0.99.533 (H111): el aire del sitio al que lleva el guía */
+const aireViaje = (l: VJ.Lugar) => { const a = aireEn(l.x, l.y, l.clave === 'llama'); return GA.avisoAire(a.f, a.corona); };
+/** lo que se dice del aire en el botón: en el Claro se respira, pero lo que lo rodea es de la Corona */
+const notaAire = (l: VJ.Lugar) => { const a = aireViaje(l), fuera = !a && l.clave === 'llama' ? aireEn(l.x, l.y, false) : null, t = a?.boton ?? (fuera ? GA.avisoAire(fuera.f, fuera.corona)?.boton.replace('el aire', 'fuera del Claro, el aire') : ''); return t ? ` <small class="aire-mata">(${t})</small>` : ''; };
 /** v0.99.18: el miasma de las Tierras Reinadas (vida por segundo); avisa de vez en cuando. */
 let avisoMiasmaT = 0, ahogaRey = false;
 function miasmaRey() {
   const r = estado.rey;
-  ahogaRey = false; if (!M.enReinadas(r.x) || r.y < 0 || estado.mil.rey.muerto > 0) return 0; // v0.99.152: en el norte helado (Z4) no hay miasma del Confín
-  const g = B.guaridaLlama(tipoP, 4), corona = RN.reinoEn(r.x, r.y) === 'corona' && g !== null && !B.enElClaro(g, r.x, r.y); // H090: en el Claro basta la Máscara de éter (al cargar tarda un poco en saberse dónde está: mientras, no quema)
-  const f = GA.miasma(estado.eco, RN.tierEn(r.x), corona); ahogaRey = f > 0;
+  ahogaRey = false; if (estado.mil.rey.muerto > 0) return 0;
+  const g = B.guaridaLlama(tipoP, 4), { f, corona } = aireEn(r.x, r.y, g === null || B.enElClaro(g, r.x, r.y)); ahogaRey = f > 0; // H090: en el Claro basta la Máscara de éter (al cargar tarda un poco en saberse dónde está: mientras, no quema)
   if (f > 0 && performance.now() - avisoMiasmaT > 15000) { avisoMiasmaT = performance.now(); avisar(`El miasma te quema los pulmones: pierdes un ${(f * 100).toFixed(1).replace('.0', '').replace('.', ',')} % de vida por segundo. ${corona ? 'En las tierras de la Corona solo lo para la Máscara del archimago (Árbol del Poniente).' : `${GA.FALTA_MASCARA} Usa tus curas y no te entretengas.`}`, 'mal'); }
   return f * C.vidaRey(estado.mil);
 }
@@ -14786,6 +14794,8 @@ function actualizarCombate(dt: number) {
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       const causa = SV.causaMuerte(estado.mil.rey.por, c ? estado.rey.x - c.x : 0, c ? estado.rey.y - c.y : 0, MZV.dentro() ? 'en una mazmorra' : M.enMaz(estado.rey.x, estado.rey.y) ? 'lejos de su ciudad' : M.enSubt(estado.rey.x, estado.rey.y) && !(c && M.enSubt(c.x, c.y)) ? 'en el subsuelo' : ''); estado.mil.rey.por = undefined; // H064: de qué y dónde (antes de llevarlo a casa)
       const enBatallaHis = HIS.enBatalla(estado.emerg.his, estado.rey, estado.mil.unidades); // H109: antes de llevarlo a casa
+      const vuelven = c && !estado.mil.navegando ? RZG.sinRey(estado.mil.unidades, estado.rey, c) : { n: 0, min: 0 }; // H111: antes de llevarlo a casa
+      const vuelta = vuelven.n ? `${vuelven.n === 1 ? 'El soldado que iba con él vuelve solo' : `Los ${vuelven.n} soldados que iban con él vuelven solos`} a casa: ${vuelven.n === 1 ? 'llega' : 'llegan'} en unos ${vuelven.min} min.` : '';
       const defendia = !!c && casaAtacada() && Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) <= c.radio + 14; // H078
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const cons = HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000), final = SV.alMorir(respaldoRey(), DIFI().fin, enTutorial());
@@ -14793,6 +14803,7 @@ function actualizarCombate(dt: number) {
         if (c) Object.assign(estado.rey, frenteCastillo(c, 2.6));
         if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
         avisar(!DIFI().fin ? `El Rey ha caído. ${causa} Se recupera en su castillo y sale en ${Math.ceil(estado.mil.rey.muerto)} segundos.` : `El Rey ha caído. ${causa} Se recupera en su castillo y sale en ${Math.ceil(estado.mil.rey.muerto)} segundos. Solo pasa en el tutorial: después, si muere sin esposa ni hijos, se acaba la partida. Podrá casarse con ${PB.VECINOS_BODA} vecinos.`, 'mal');
+        if (vuelta) avisar(vuelta);
         if (enBatallaHis) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // H109: en Tranquilo y sin familia tampoco se libra
         continue; // lo demás que haya pasado en este instante también cuenta
       }
@@ -14815,7 +14826,7 @@ function actualizarCombate(dt: number) {
         if (vio) { A.sonar('objetivo', 0.6); document.querySelector('#carta-esc button')?.addEventListener('click', () => { invulT = Math.max(invulT, 8); }); } // en línea el tiempo corre mientras se lee: los segundos sin daño cuentan desde que se cierra
         else avisar(`El Rey ha caído. ${causa} ${quien}`, 'mal'); // v0.99.238: renaces como tu hijo
         JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo.split(" de ")[0]}!`, '#ffe070', true); }
-      { const l = destinosViaje().find((q) => q.clave !== 'casa' && VJ.conocido(estado.viajes, q.clave) && (q.clave.startsWith('s:') || q.clave.startsWith('h:'))); estado.viajes.espera = 0; if (l) avisar(`Tu tropa sigue allí. Un guía te lleva de vuelta: Imperios, «Historias», «Viajar con guía».`); } // v0.99.499 (H057)
+      { const l = destinosViaje().find((q) => q.clave !== 'casa' && VJ.conocido(estado.viajes, q.clave) && (q.clave.startsWith('s:') || q.clave.startsWith('h:'))); estado.viajes.espera = 0; if (vuelta) avisar(`${vuelta}${l ? ' Si prefieres seguir allí, un guía te lleva antes con ellos: Imperios, «Historias», «Viajar con guía».' : ''}`); } // v0.99.499 (H057)
       if (enBatallaHis) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117; H109: solo en la batalla del capítulo, no si cae en casa o por el camino
       { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
         apuntarMadres();
@@ -16578,7 +16589,7 @@ const claveSitio = (l: VJ.Lugar) => { const p = l.clave.startsWith('h:') ? plaza
 const anotarSitio = (l: VJ.Lugar) => { const p = l.clave.startsWith('h:') ? plazaEn(l) : null; VJ.anotar(estado.viajes, { clave: claveSitio(l), nombre: p?.nombre ?? l.nombre, x: l.x, y: l.y }); };
 function botonViaje(l: VJ.Lugar & { r: number; ed?: 1 }, nombre = false) {
   const p = precioViaje(l), no = motivoNoViajar(l, p), d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y)); if (d < VJ.lejos(l)) return '';
-  return `<button class="mini ${no ? '' : 'primario'}" data-viaje="${esc(l.clave)}" data-test="viaje" ${no || buscaViaje ? `disabled title="${esc(no ?? 'El guía busca el camino…')}"` : ''}>${buscaViaje?.l.clave === l.clave ? 'Buscando camino…' : nombre ? esc(l.nombre) : 'Viajar con guía'} ${no === VJ.SIN_GUIA ? '<small>(la primera vez, por tu pie)</small>' : p ? costeHtml({ oro: p }) : '(gratis)'}${!no && viajeHostil(l) ? ' <small>(a las puertas: son hostiles)</small>' : ''}</button>${no && !nombre && no !== VJ.SIN_GUIA ? `<small class="nota">${esc(no)}</small>` : ''}`;
+  return `<button class="mini ${no ? '' : 'primario'}" data-viaje="${esc(l.clave)}" data-test="viaje" ${no || buscaViaje ? `disabled title="${esc(no ?? 'El guía busca el camino…')}"` : ''}>${buscaViaje?.l.clave === l.clave ? 'Buscando camino…' : nombre ? esc(l.nombre) : 'Viajar con guía'} ${no === VJ.SIN_GUIA ? '<small>(la primera vez, por tu pie)</small>' : p ? costeHtml({ oro: p }) : '(gratis)'}${!no && viajeHostil(l) ? ' <small>(a las puertas: son hostiles)</small>' : ''}${notaAire(l)}</button>${no && !nombre && no !== VJ.SIN_GUIA ? `<small class="nota">${esc(no)}</small>` : ''}`;
 }
 /** en la tarjeta del capítulo o de la aventura */
 const viajeA = (pre: string) => { const l = destinosViaje().find((q) => q.clave.startsWith(pre)); return l ? botonViaje(l) : ''; };
@@ -16620,6 +16631,7 @@ function sigueBuscando() {
 }
 function viajarConGuia(clave: string) {
   const l = destinosViaje().find((q) => q.clave === clave); if (!l || buscaViaje) return; const p = precioViaje(l), no = motivoNoViajar(l, p); if (no) return avisar(no, 'mal');
+  const aire = aireViaje(l); if (aire && !confirm(aire.pregunta)) return; // H111
   if (clave === 'casa') return hacerViaje(l, p, frenteCastillo(estado.ciudad!, 2.6));
   buscaViaje = { l, g: buscaLlegada(l), t: performance.now() }; firmaImperios = ''; firmaDiario = ''; repintarReal(); avisar(`El guía busca el camino a ${plazaEn(l)?.nombre ?? l.nombre}…`); setTimeout(sigueBuscando, 16);
 }

@@ -7,6 +7,14 @@ export const viaje = (d: number) => Math.max(20, Math.min(240, d / 10));
 interface Punto { x: number; y: number }
 export interface Rezagada extends Punto { id: number; bando: string; vida: number; orden?: Punto; nocturno?: boolean; /** mejor distancia vista, segundos sin mejorar y, ya de regreso, los que faltan */ lejos?: { d: number; t: number; llega?: number } }
 const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
+/** v0.99.533 (H111): el Rey ha muerto lejos: los que iban con él (a menos de `CON_REY`) se dan ya la vuelta, sin esperar a que se vea que están perdidos, y sueltan
+ *  la orden que tuvieran allí. Tardan lo mismo que cualquier rezagada: el guía ya trae a casa gratis y al momento, así que morirse no ahorra nada. */
+export const CON_REY = 60;
+export function sinRey<U extends Rezagada>(unidades: U[], rey: Punto, casa: Punto & { radio: number }): { n: number; min: number } {
+  let n = 0, s = 0; if (dist(rey, casa) <= casa.radio + LEJOS) return { n, min: 0 };
+  for (const u of unidades) if (u.bando === 'rey' && u.vida > 0 && dist(u, rey) <= CON_REY) { const llega = viaje(dist(u, casa)); delete u.orden; u.lejos = { d: dist(u, casa), t: PACIENCIA, llega }; n++; s = Math.max(s, llega); }
+  return { n, min: Math.ceil(s / 60) };
+}
 /** Adelanta el reloj de las rezagadas. Devuelve las que se dan la vuelta ahora y las que ya han llegado a casa. */
 export function tick<U extends Rezagada>(unidades: U[], rey: Punto, casa: Punto & { radio: number }, dt: number): { salen: U[]; llegan: U[] } {
   const salen: U[] = [], llegan: U[] = [];
