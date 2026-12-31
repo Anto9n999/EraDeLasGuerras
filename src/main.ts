@@ -7645,15 +7645,15 @@ function cuevaHtml(c: Ciudad, f: OFR.Falta): string {
   return q ? `<div class="dato">Cueva de profundidad ${q.prof}: ${rumboA(q.x, q.y)}${verSitio(q.x, q.y, NB.descubierta(niebla, q.x, q.y))}${q.mar ? '<br>Hay agua por medio: ve en barco.' : ''}</div>` : '';
 }
 /** la cueva más cercana a la ciudad con esa profundidad o más (se busca una vez y a ratitos: las cuevas no se mueven); sin definir, aún se busca */
-const cuevaDeProf = new Map<string, CU.Cercana | null>(); let buscaCueva: { k: string; g: ReturnType<typeof CU.buscarCercana> } | null = null;
+const cuevaDeProf = new Map<string, CU.Cercana | null>(); let buscaCueva: { k: string; g: ReturnType<typeof CU.buscarCercana>; t: number } | null = null;
 function cuevaCerca(c: Ciudad, prof: number): CU.Cercana | null | undefined {
   const k = `${c.x},${c.y},${prof}`; if (cuevaDeProf.has(k)) return cuevaDeProf.get(k);
-  if (buscaCueva?.k !== k) { const vacia = !buscaCueva; buscaCueva = { k, g: CU.buscarCercana(c.x, c.y, prof, M.tipoEn, M.BASE / 2, M.esAgua) }; if (vacia) setTimeout(sigueCueva, 30); }
+  if (buscaCueva?.k !== k) { const vacia = !buscaCueva; buscaCueva = { k, g: CU.buscarCercana(c.x, c.y, prof, M.tipoEn, M.BASE / 2, M.esAgua), t: performance.now() }; if (vacia) setTimeout(sigueCueva, 30); }
   return undefined;
 }
 function sigueCueva() {
-  const b = buscaCueva; if (!b) return; const t = performance.now(); let q = b.g.next(); while (!q.done && performance.now() - t < 6) q = b.g.next();
-  if (!q.done) { setTimeout(sigueCueva, 20); return; }
+  const b = buscaCueva; if (!b) return; const t = performance.now(), rato = Math.max(6, Math.min(60, (t - b.t) * 0.2)); let q = b.g.next(); while (!q.done && performance.now() - t < rato) q = b.g.next(); // en un equipo lento, trozos algo mayores
+  if (!q.done) { b.t = performance.now(); setTimeout(sigueCueva, 20); return; }
   cuevaDeProf.set(b.k, q.value); buscaCueva = null; firmaPanel = '';
 }
 document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-hacer-pico]'); if (v) hacerPico(MI.PICOS[+v.dataset.hacerPico!]); });

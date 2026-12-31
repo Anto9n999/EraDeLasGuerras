@@ -121,7 +121,7 @@ export function* buscarCercana(x: number, y: number, prof: number, tipoEn: (x: n
       const c = cuevaDe(o.ci, o.cj, tipoEn, centro); yield; if (!c || !fuera([c]).length) continue; primera ??= c;
       // ¿se va por tierra? En línea recta, un trecho de agua más ancho que un río
       let seguida = 0, mar = false; for (let d = 0; d < o.q && !mar; d += PASO_AGUA) { seguida = esAgua(tipoEn(x + ((c.x - x) * d) / o.q, y + ((c.y - y) * d) / o.q)) ? seguida + PASO_AGUA : 0; mar = seguida >= ANCHO_MAR; yield; }
-      if (!mar) return { ...c, mar: false }; if (++vistas >= 6) return { ...primera, mar: true };
+      if (!mar) return { ...c, mar: false }; if (++vistas >= 4) return { ...primera, mar: true };
     }
     hecho = R;
   }
@@ -129,7 +129,7 @@ export function* buscarCercana(x: number, y: number, prof: number, tipoEn: (x: n
 }
 /** `mar`: hay agua por medio */
 export type Cercana = Cueva & { mar: boolean };
-const PASO_AGUA = 12, ANCHO_MAR = 48;
+const PASO_AGUA = 24, ANCHO_MAR = 72;
 /** de una vez (pruebas) */
 export function masCercana(...a: Parameters<typeof buscarCercana>): Cercana | null { const g = buscarCercana(...a); for (;;) { const q = g.next(); if (q.done) return q.value; } }
 /** Minerales que pueden salir en una cueva de esa profundidad (niveles 2..9: los 7-9 solo aquí). */
