@@ -3950,7 +3950,7 @@ function ganarXp(n: number) {
   if (ahora > antes) {
     A.sonar('victoria', 0.8); A.tintineo('subir');
     { const x = estado.rey.x, y = estado.rey.y; JG.confeti(x, y - 1, 60); JG.estallido(x, y - 0.8, 30, JG.COLOR.oro, 7, { g: 3, vida: 1, t: 0.2 }); JG.anillo(x, y, '#f2c230', 5, 0.7); JG.anillo(x, y, '#fff3c4', 3, 0.5); JG.flotar(x, y - 2.6, `¡NIVEL ${ahora}!`, '#ffe680', true); JG.sacudir(0.35); JG.destello(0.5); }
-    avisar(`👑 ¡Tu ${rangoRey().titulo} sube a nivel ${ahora}! (+6 de vida, +1 de ataque y +1 punto de habilidad: ábrelo en 🌳 Árboles)`, 'bien');
+    avisar(`👑 ¡Tu ${rangoRey().titulo} sube a nivel ${ahora}! (+6 de vida y +1 de ataque)`, 'bien');
     firmaRey = '';
   }
 }
@@ -5242,9 +5242,9 @@ function pintarRey() {
     const s = spriteU[('heroe_' + id) as TipoU][0], k = Math.max(1, Math.floor(72 / Math.max(s.width, s.height))), foto = fotoHeroe(id); // U009: con su retrato de 128
     return PMN.receta(foto ? `<img class="heroe-ret" src="${foto}" alt="" width="128" height="128">` : `<img class="px-obj" src="${s.toDataURL()}" alt="" width="${s.width * k}" height="${s.height * k}">`, d.nombre, d.desc, tiene ? `<small>${tiene.caido > RLJ.ahora() ? `Herido: vuelve en ${Math.ceil((tiene.caido - RLJ.ahora()) / 1000)} s` : 'Te acompaña'}</small>` : `<button class="mini ${no ? '' : 'primario'}" data-rey="heroe" data-v="${id}" data-test="heroe-${id}" ${noPuedo(no)}>${no || 'Reclutar'}</button>`, tiene ? '' : `<span>${costeHtml(d.coste)}</span>`);
   }).join('');
-  const pts = HL.puntosLibres(eco, nv), era = E.eraDe(eco), leg = legendariosHtml(), corte = leg.indexOf('<h3', 5), fin = estado.final, noche = estado.noche, I = iconoUI;
+  const pts = Math.floor(eco.saber?.pd ?? 0), era = E.eraDe(eco), leg = legendariosHtml(), corte = leg.indexOf('<h3', 5), fin = estado.final, noche = estado.noche, I = iconoUI;
   const L: Apartado[] = [
-    { id: 'rey', ico: iconoCorona, nombre: 'El Rey', dato: `nivel ${nv}`, ojo: pts > 0, html: () => `<div class="rey-ficha"><div class="rey-izq"><span class="rey-ret"><img src="${RTR.retrato(RTR.REY, 'rey').toDataURL()}" alt=""></span><button data-rey="arbol" class="mini ${pts > 0 ? 'primario' : ''}">⭐ Habilidades${pts > 0 ? ` · ${pts} ${pts > 1 ? 'puntos' : 'punto'}` : ''}</button></div>
+    { id: 'rey', ico: iconoCorona, nombre: 'El Rey', dato: `nivel ${nv}`, ojo: pts > 0, html: () => `<div class="rey-ficha"><div class="rey-izq"><span class="rey-ret"><img src="${RTR.retrato(RTR.REY, 'rey').toDataURL()}" alt=""></span><button data-rey="arbol" class="mini ${pts > 0 ? 'primario' : ''}">Árbol del Saber${pts > 0 ? ` · ${pts} ${pts > 1 ? 'puntos' : 'punto'}` : ''}</button></div>
       <div class="rey-datos"><b class="rey-nv">Nivel ${nv}</b>${PMN.barra(nv < H.NIVEL_MAX ? (r.xp - ant) / Math.max(1, sig - ant) : 1, 'oro', nv < H.NIVEL_MAX ? `${r.xp} de ${sig} de experiencia` : 'Nivel máximo')}
       ${PMN.medidores([{ ico: I('cura'), nombre: 'Vida', valor: `${vidaR}/${vidaM}`, v: vidaR / vidaM }, { ico: I('espadas'), nombre: 'Ataque', valor: String(Math.round(C.REY.ataque + (estado.mil.reyExtra?.ataque ?? 0))), nota: `+${H.bonoNivel(nv).ataque} por su nivel` }])}
       <div class="cas-rej">${EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id), espada = !id && x.id === 'larga' && !r.equipo.corta; return PMN.casilla({ img: id ? iconoEquipo(id, x.id, 64) : `<img src="${espada ? iconoHab('atacar') : I(ICONO_HUECO[x.id])}" alt="" class="px-obj" width="48" height="48">`, no: !id && !espada, titulo: `${x.nombre}: ${id ? datosItem(id, x.id).nombre : espada ? 'espada de siempre' : 'nada'}`, pie: x.nombre, data: `data-rey="hueco" data-v="${x.id}"` }); }).join('')}</div></div></div>
