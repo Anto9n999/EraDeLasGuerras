@@ -4,8 +4,9 @@ import type { Ciudad, Coste, Economia, Edificio } from './economia';
 import type { Funeraria } from './funeraria';
 
 /** La mitad de lo que ha costado: el edificio y cada mejora (también la que esté en obras, que ya se pagó). */
-export function devuelve(b: Pick<Edificio, 'tipo' | 'nivel'>): Coste {
+export function devuelve(b: Pick<Edificio, 'tipo' | 'nivel' | 'obra' | 'enMejora' | 'levanta'>): Coste {
   const o: Coste = {};
+  if (b.levanta && b.obra > 0 && !b.enMejora) { for (const r of E.RECURSOS) { const v = Math.floor((b.levanta[r] ?? 0) / 2); if (v > 0) o[r] = v; } return o; } // v0.99.530: levantándose tras una horda: la mitad de lo pagado ahora (con todo lo de antes, levantar y derribar daba beneficio)
   for (const r of E.RECURSOS) {
     let pagado = E.DEF[b.tipo].coste[r] ?? 0; for (let n = 1; n < b.nivel; n++) pagado += E.costeMejora(b.tipo, n)[r] ?? 0;
     const v = Math.floor(pagado / 2); if (v > 0) o[r] = v;

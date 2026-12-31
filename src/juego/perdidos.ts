@@ -14,7 +14,7 @@ const solapan = (a: HU.Rect, b: HU.Rect) => a.x < b.x + b.w && b.x < a.x + a.w &
 /** Apunta uno que acaba de caer: sin las obras, averías ni golpes que tuviera. Las colonias y los puestos no se recuerdan (se fundan yendo el Rey). */
 export function apuntar(e: Con, b: Edificio) {
   if (b.colonia !== undefined || b.tipo === 'colonia' || b.tipo === 'puesto') return;
-  const { golpes: _g, dano: _d, enMejora: _m, repara: _r, falta: _f, despejar: _p, limpia: _l, stock: _s, stockM: _k, asig: _a, desgaste: _t, prioridad: _i, ...q } = b;
+  const { golpes: _g, dano: _d, enMejora: _m, repara: _r, falta: _f, despejar: _p, limpia: _l, stock: _s, stockM: _k, asig: _a, desgaste: _t, prioridad: _i, levanta: _v, ...q } = b;
   e.perdidos = [...(e.perdidos ?? []).filter((p) => p.b.id !== b.id), { b: JSON.parse(JSON.stringify(q)) as Edificio, nuevo: 1 as const }].slice(-MAX_PERDIDOS);
 }
 const ADORNOS = new Set<string>(['parque', 'fuente', 'estatua']);
@@ -37,7 +37,7 @@ export function precio(b: Edificio, esc: readonly Escombro[]): E.Coste {
 export function levantar(e: Con, id: number, pagado: E.Coste): Edificio | null {
   const p = e.perdidos?.find((q) => q.b.id === id); if (!p) return null;
   olvidar(e, id); const obra = E.obraMejora(p.b.tipo, p.b.nivel - 1);
-  const b: Edificio = { ...p.b, asig: 0, obra, obraTotal: obra, falta: E.materiales(pagado) }; e.edificios.push(b); return b;
+  const b: Edificio = { ...p.b, asig: 0, obra, obraTotal: obra, falta: E.materiales(pagado), levanta: pagado }; e.edificios.push(b); return b;
 }
 /** Quita uno de la lista (o todos, sin `id`). */
 export function olvidar(e: Con, id?: number) { const l = id === undefined ? [] : (e.perdidos ?? []).filter((q) => q.b.id !== id); if (l.length) e.perdidos = l; else delete e.perdidos; }

@@ -81,3 +81,7 @@ describe('v0.99.496 (H508): elegir el premio del jefe', () => {
     e.premios = [MZ.premioDe(e, T, f, 1, 3, 'cripta')!]; expect(MZ.elegirPremio(e, 2, f)).toEqual({ oro: MZ.oroJefe(3) * 2 }); expect(f).toHaveLength(1);
   });
 });
+it('v0.99.530: si el reloj del equipo se echa atrás, el tesoro no tarda más de un día', () => {
+  const e = MZ.nuevo(); MZ.vaciar(e, 'm', 'j', 1e6); MZ.ajustarReloj(e, 1e6); expect(MZ.faltaTesoro(e, 'm', 'j', 1e6)).toBe(MZ.TESORO_S);
+  MZ.ajustarReloj(e, 1e6 - 864000); expect(MZ.faltaTesoro(e, 'm', 'j', 1e6 - 864000 + MZ.TESORO_S)).toBe(0);
+});

@@ -116,6 +116,8 @@ export const normalizar = (e?: Partial<EstadoMazmorras>): EstadoMazmorras => {
 export const TESORO_S = 24 * 60, ORO_VACIA = 0.15;
 /** Segundos que faltan para que vuelva a haber tesoro en los cofres ('c') o en el jefe ('j'); 0 = ya lo hay. */
 export const faltaTesoro = (e: EstadoMazmorras, clave: string, que: 'c' | 'j', ahora: number) => Math.min(TESORO_S, Math.max(0, (e.llena?.[clave]?.[que] ?? 0) - ahora));
+/** Si el reloj del equipo se ha echado atrás, la espera no pasa de un día: se vuelve a contar desde ahora. */
+export function ajustarReloj(e: EstadoMazmorras, ahora: number) { for (const q of Object.values(e.llena ?? {})) for (const k of ['c', 'j'] as const) if ((q[k] ?? 0) > ahora + TESORO_S) q[k] = ahora + TESORO_S; }
 /** Lo que vale el oro ahora: entero, o casi nada si se vació hace poco. */
 export const parteOro = (e: EstadoMazmorras, clave: string, que: 'c' | 'j', ahora: number) => (faltaTesoro(e, clave, que, ahora) > 0 ? ORO_VACIA : 1);
 /** Se acaba de vaciar. Si aún estaba vacía, la espera no vuelve a empezar. */

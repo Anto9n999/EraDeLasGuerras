@@ -26,7 +26,8 @@ export function ladoPeligro(c: Ciudad, malos: Punto[]): string | null {
 // v0.99.530 (H104): cuántos mueren en la calle sale de una cuenta, no de las figuras dibujadas (hasta 220, 140 u 80 según el ordenador: un equipo potente perdía el triple de vecinos).
 /** Lo que se lleva contado de un ataque: segundos desde la campana, vecinos que había, muertos en la calle, la parte de vecino que falta y lo que lleva callada. */
 export interface Calle { t: number; pob: number; muertos: number; resto: number; calma: number }
-export const nuevaCalle = (pob: number): Calle => ({ t: 0, pob, muertos: 0, resto: 0, calma: 0 });
+/** `azar` (0 a 1): por dónde empieza la cuenta. Sin él, en un pueblo pequeño con pocos enemigos no moría nadie nunca; con él, alguna vez alcanzan a uno. */
+export const nuevaCalle = (pob: number, azar = 0): Calle => ({ t: 0, pob, muertos: 0, resto: azar, calma: 0 });
 /** Segundos desde la campana en que no pillan a nadie, y en los que ya están todos en casa. */
 export const GRACIA = 12, EN_CASA_S = 40;
 /** Lo más que puede morir en la calle en un ataque. */
