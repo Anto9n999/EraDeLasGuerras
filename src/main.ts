@@ -8971,6 +8971,7 @@ function mirarHitos(dt: number) {
     const nv = PDI.abrir(s, PDI.hayQueAbrir(G.PASOS[G.actual(estado.guia)]?.id, estado.tutorial.saltado ? undefined : TU.NUCLEO[estado.tutorial.paso]?.id, eco.edificios.some((b) => b.tipo === 'cuartel' && b.obra <= 0)));
     if (nv.length) { firmaMenu = ''; firmaPanel = ''; guardar(); }
   }
+  { const l = SAB.repasarHitos(s); if (l.length) { firmaMenu = ''; firmaPanel = ''; firmaArbol = ''; avisar(`Ya puedes construir: ${l.map((id) => SAB.NODO_S[id].nombre.toLowerCase()).join(', ')}.`, 'bien'); guardar(); } } // H102
   const hechos = hitoEspera > 0 || hordaActiva || estado.final.asedio ? [] : SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco), 1, (eco.tActivo ?? 0) / 60); // la carta no sale en mitad de un ataque (se tapaba el asedio final) · de uno en uno: al entrar en una era con mucha gente no llegan todos de golpe
   if (hechos.length) hitoEspera = SAB.ESPERA_HITO_S;
   const tengo = new Set<string>(eco.edificios.map((b) => b.tipo)), regalo = hechos.length ? SAB.regaloHito(hechos[0], tengo) : null;

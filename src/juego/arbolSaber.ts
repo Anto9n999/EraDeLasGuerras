@@ -322,6 +322,15 @@ function ponerAlDia(s: Saber, pob: number, era: number) {
   while (k < HITOS.length && ((pob >= HITOS[k].pob && era >= HITOS[k].era) || HITOS[k].eds.every((id) => ap.has(id)))) { for (const id of HITOS[k].eds) for (const a of antepasados(id)) ap.add(a); k++; }
   s.ap = [...ap]; s.hitos = k;
 }
+/** v0.99.530 (H102): al cargar, los edificios de los hitos YA hechos se saben siempre. Si una versión añade uno a un hito pasado (el hospital militar, el puesto de socorro
+ *  y el crematorio, en la 0.99.512), a las partidas empezadas antes no les llegaba nunca, y sin hospital militar no se pasa a la Era del Éter. Una vez por partida cargada. Devuelve los que faltaban. */
+const repasados = new WeakSet<Saber>();
+export function repasarHitos(s: Saber): string[] {
+  if (repasados.has(s) || s.vh !== VERSION_HITOS) return []; repasados.add(s); // con una lista vieja, primero la traduce ponerAlDia
+  const ap = new Set(s.ap), faltan = HITOS.slice(0, s.hitos ?? 0).flatMap((h) => h.eds).filter((id) => !ap.has(id));
+  if (faltan.length) { for (const id of faltan) for (const a of antepasados(id)) ap.add(a); s.ap = [...ap]; }
+  return faltan;
+}
 export const NIVEL_MAX = 150;
 export function nivelDe(xp: number) { let n = 1; while (n < NIVEL_MAX && xp >= xpPara(n + 1)) n++; return n; }
 
@@ -378,7 +387,7 @@ export const ESPERA_HITO_S = 120;
 export const SUELO_MIN = 0.7;
 export const cumple = (h: Hito, pob: number, minutos = 0) => pob >= h.pob || (!!h.min && minutos >= h.min && pob >= h.pob * SUELO_MIN);
 export function alcanzarHitos(s: Saber, pob: number, era: number, max = Infinity, minutos = 0): Hito[] {
-  normalizar(s); ponerAlDia(s, pob, era); if (s.ap.includes('ed:cuartel') && !s.ap.includes('ed:plaza_armas')) s.ap = [...s.ap, 'ed:plaza_armas']; // v0.99.525: llega con el cuartel, también a quien ya lo tenía
+  normalizar(s); ponerAlDia(s, pob, era); repasarHitos(s); if (s.ap.includes('ed:cuartel') && !s.ap.includes('ed:plaza_armas')) s.ap = [...s.ap, 'ed:plaza_armas']; // v0.99.525: llega con el cuartel, también a quien ya lo tenía
   const nuevos: Hito[] = [], ap = new Set(s.ap);
   while ((s.hitos ?? 0) < HITOS.length && nuevos.length < max) {
     const h = HITOS[s.hitos ?? 0]; if (!cumple(h, pob, minutos) || era < h.era) break;

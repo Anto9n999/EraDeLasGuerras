@@ -149,4 +149,13 @@ describe('los primeros hitos llegan también por tiempo (v0.99.501)', () => {
     expect(AS.HITOS[h].pob).toBe(25); expect(con(20, 30)).toBe(false); expect(con(20, 31)).toBe(true); expect(con(12, 60)).toBe(false); expect(con(24, 0)).toBe(false); expect(con(25, 0)).toBe(true);
     const l = AS.HITOS.filter((x) => x.min).map((x) => x.min!); expect(l).toEqual([...l].sort((a, b) => a - b)); expect(l.length).toBe(5);
   });
+  it('H102: a una partida de antes le llegan los edificios que se añadieron a sus hitos ya hechos, sin cobrar puntos otra vez', () => {
+    const vieja = AS.nuevo(); AS.alcanzarHitos(vieja, 200, 3); const nuevos = ['ed:hospital_militar', 'ed:puesto_socorro', 'ed:crematorio'];
+    for (const id of nuevos) expect(vieja.ap).toContain(id);
+    const s = JSON.parse(JSON.stringify({ ...vieja, ap: vieja.ap.filter((id) => !nuevos.includes(id)) })) as typeof vieja, { pd, hitos } = s;
+    expect(AS.alcanzarHitos(s, 200, 3)).toEqual([]); for (const id of nuevos) expect(s.ap).toContain(id); expect([s.pd, s.hitos]).toEqual([pd, hitos]);
+  });
+  it('H102: vale para cualquier edificio de cualquier hito, y no adelanta los que faltan', () => {
+    for (let k = 1; k <= AS.HITOS.length; k++) { const s = { ...AS.nuevo(), hitos: k }; AS.repasarHitos(s); for (let i = 0; i < AS.HITOS.length; i++) for (const id of AS.HITOS[i].eds) if (i < k) expect(s.ap).toContain(id); else if (id === AS.HITOS[i].eds[0] && i > k + 20) expect(s.ap.includes(id), id).toBe(false); }
+  });
 });
