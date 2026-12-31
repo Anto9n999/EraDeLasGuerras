@@ -19343,7 +19343,7 @@ function fortalezasHtml() {
   const c = estado.ciudad ?? estado.rey;
   const filas = fortalezas().map((f) => { const cl = HO.CLANES[f.ci], caida = estado.clanesCaidos.includes(f.clan), sabe = DS.sabe(estado.descubierto, f.clave);
     return `<div class="dato">${caida ? '💀' : '🏯'} <b style="color:${cl.color}">Clan ${cl.nombre}</b> (era ${cl.era}) · ${caida ? 'arrasada: ya no ataca' : `${sabe ? 'descubierta' : 'los exploradores dicen que está'} ${FO.rumbo(c, f)}`}</div>`; }).join('');
-  return `<h3 class="tec-titulo">🏯 Fortalezas de los clanes · ${estado.clanesCaidos.length}/${HO.CLANES.length} arrasadas</h3><p class="sub">Cada clan de la horda tiene una fortaleza. Lleva un ejército grande (sus 19 guerreros y el caudillo son mucho más duros que en una horda): si la arrasas, ese clan no vuelve a atacarte nunca.</p>${filas}`;
+  return `<h3 class="tec-titulo">🏯 Fortalezas de los clanes · ${estado.clanesCaidos.length}/${HO.CLANES.length} arrasadas</h3><p class="sub">Cada clan de la horda tiene una fortaleza. Lleva un ejército grande (son 19 guerreros con su caudillo, más duros cuanto más alta es la era del clan): si la arrasas, ese clan no vuelve a atacarte nunca.</p>${filas}`;
 }
 // ---------------- v0.99.24: mazmorras ----------------
 let mazCache: MZ.Mazmorra[] = [], mazT = 0, mazConocidasN = -1, mazConocidas: MZ.Mazmorra[] = [];

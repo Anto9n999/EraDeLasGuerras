@@ -46,6 +46,7 @@ import * as PA from './permisoAtaque';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import * as HO from './hordas';
+import * as FO from './fortalezas';
 import * as IA from './ia';
 import * as PLZ from './plazaArmas';
 import * as AJ from './ataquesJefe';
@@ -954,11 +955,13 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const a = (i / lista.length) * Math.PI * 2;
         const vi = k.vars?.[i], pv = vi !== undefined ? HO.VARIANTES[vi]?.papel.vida ?? 1 : 1;
         const [gx, gy] = pisaCerca(k, k.x + Math.cos(a) * rad, k.y + Math.sin(a) * rad * 0.75, transitable);
-        crear(c, t, 'horda', gx, gy, { campamento: k.clave, ...(k.mult ? { mult: k.mult * pv } : {}), aguante: (k.aguante ?? 1) * dur.vida, fa: dur.ataque, ...(vi !== undefined ? { var: vi } : {}) });
+        crear(c, t, 'horda', gx, gy, { campamento: k.clave, ...(k.clave.startsWith('fortaleza:') ? { casa: { x: k.x, y: k.y } } : {}), ...(k.mult ? { mult: k.mult * pv } : {}), aguante: (k.aguante ?? 1) * dur.vida, fa: dur.ataque, ...(vi !== undefined ? { var: vi } : {}) });
       });
       if (k.jefe) crear(c, k.jefe.tipo, 'horda', k.x, k.y, { campamento: k.clave, mult: k.jefe.mult, nombre: k.jefe.nombre, aguante: (k.jefe.aguante ?? 1) * dur.vida, fa: dur.ataque });
     }
   }
+  { const quedan = new Map<string, Unidad[]>(); for (const u of c.unidades) if (u.casa && u.vida > 0 && u.campamento?.startsWith('fortaleza:')) quedan.set(u.campamento, [...(quedan.get(u.campamento) ?? []), u]); // v0.99.535 (H116)
+    for (const l of quedan.values()) if (l.every((u) => FO.abandona(l.length, dist(u, u.casa!)))) for (const u of l) { u.vida = 0; u.fuera = true; } }
   // --- nidos de bestias cercanos: sus guardianes deambulan alrededor ---
   const g = env.global;
   const nidos = env.tipoEn ? nidosEn(rey.x - 60, rey.y - 60, rey.x + 60, rey.y + 60, env.tipoEn, transitable).filter((n) => fueraCiudad(n, 10)) : [];
@@ -1725,7 +1728,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       const k = camps.find((x) => x.clave === clave);
       const ult = muertos.find((u) => u.campamento === clave), desde = ult ? { x: ult.x, y: ult.y } : undefined; // v0.95: ahí cae el cofre
       if (clave.startsWith('campana:')) { c.arrasados[clave] = env.ahora + 100 * 365 * 24 * 3600 * 1000; sucesos.push({ tipo: 'campana', texto: '', clave, desde }); continue; }
-      if (clave.startsWith('fortaleza:')) { c.arrasados[clave] = env.ahora + 100 * 365 * 24 * 3600 * 1000; sucesos.push({ tipo: 'fortaleza', texto: '', clave, desde }); continue; }
+      if (clave.startsWith('fortaleza:')) { c.arrasados[clave] = env.ahora + 100 * 365 * 24 * 3600 * 1000; sucesos.push({ tipo: 'fortaleza', texto: '', clave, desde: ult?.fuera ? ult.casa : desde }); continue; }
       if (clave.startsWith('jefe:') || clave.startsWith('ruina:')) {
         c.arrasados[clave] = env.ahora + (clave.startsWith('jefe:') ? 2 : 3) * 60 * 60 * 1000;
         sucesos.push({ tipo: clave.startsWith('jefe:') ? 'jefe' : 'ruina', texto: '', clave, desde });
@@ -1833,7 +1836,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
 const torreCd = new Map<string, number>();
 
 function campAncla(u: Unidad, camps: Campamento[]) {
-  return camps.find((k) => k.clave === u.campamento) ?? null;
+  return camps.find((k) => k.clave === u.campamento) ?? u.casa ?? null; // H116: con el Rey lejos, también saben volver a su fortaleza
 }
 
 /** Para los avisos: «la hidra», «la llama de llamas», «el raptor». */

@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import * as FO from './fortalezas';
 import * as HO from './hordas';
+import * as C from './combate';
 afterEach(() => HO.ponerCaidos([]));
 describe('fortalezas de clanes', () => {
   it('una por clan, en tierra, con guarnición fuerte de su clan', () => {
@@ -26,4 +27,14 @@ describe('fortalezas de clanes', () => {
     for (let i = 1; i < 5; i++) expect(m[i]).toBeGreaterThan(m[i - 1]);
     expect(m[0]).toBeLessThan(1); expect(m[4] / m[0]).toBeGreaterThan(4);
   });
+});
+
+describe('v0.99.535 (H116): los últimos defensores', () => {
+  const pelea = (huye: number, quedan: number) => {
+    const c = C.nuevoCombate(); c.horda.proxima = 9999; const f: FO.Fortaleza = { clan: HO.CLANES[8].id, ci: 8, clave: FO.claveFort(HO.CLANES[8].id), x: 5000, y: 5000, era: 4 }, k = FO.comoCampamento(f), rey = { x: 5000, y: 5030 };
+    const env = { rey, ciudad: null, torres: [], cuartel: null, transitable: () => true, ahora: 0, pasos: [k] } as C.Entorno; C.actualizarCombate(c, env, 0.1); expect(c.unidades.length).toBe(19);
+    const l = c.unidades.slice(0, quedan); for (const u of c.unidades.slice(quedan)) u.vida = 0; l.forEach((u) => { u.x = 5000 + huye; }); let s: C.Suceso[] = []; for (let i = 0; i < 3; i++) s = s.concat(C.actualizarCombate(c, env, 0.1)); return s.filter((q) => q.tipo === 'fortaleza');
+  };
+  it('si el último se ha ido lejos, la fortaleza cuenta como arrasada y el cofre cae en ella', () => { const s = pelea(40, 1); expect(s.length).toBe(1); expect(s[0].desde).toEqual({ x: 5000, y: 5000 }); });
+  it('los que siguen en ella hay que vencerlos, y si son más de tres, aunque persigan', () => { expect(pelea(3, 1).length).toBe(0); expect(pelea(40, 6).length).toBe(0); });
 });

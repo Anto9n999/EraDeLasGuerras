@@ -33,6 +33,9 @@ export function comoCampamento(f: Fortaleza): Campamento & { vars: number[] } {
   const g = guarnicion(f);
   return { clave: f.clave, x: f.x, y: f.y, nivel: 4, guardia: g.tipos, vars: g.vars, mult: g.mult };
 }
+/** v0.99.535 (H116): los últimos que se alejan de ella la dan por perdida: no hay que perseguirlos por el mapa para que cuente. */
+export const ULTIMOS = 3, LEJOS = 14;
+export const abandona = (quedan: number, d: number) => quedan <= ULTIMOS && d > LEJOS;
 export const premio = (f: Fortaleza) => ({ oro: 600 * f.era, hierro: 120 * f.era, piedra: 200 });
 /** «al noreste, a 1200 casillas» desde un punto. */
 export function rumbo(desde: { x: number; y: number }, f: { x: number; y: number }): string {
