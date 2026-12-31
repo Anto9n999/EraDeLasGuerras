@@ -12171,7 +12171,7 @@ function dibujar3D(dt: number) {
   propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); flechasFieras(); flechasRumbo(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); });
   marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
   if (pintandoCamino && trazo === 'castillo' && !(colocando && cr)) dibujarReserva();
-  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13), ef = !no && c ? dibujarEfectoColocar(colocando, cr.x, cr.y) : []; dibujarReserva(rotulosApilados([...ef, [t, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0', 13]], x, y - 60 * e)); }
+  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13), ef = !no && c ? dibujarEfectoColocar(colocando, cr.x, cr.y) : []; dibujarReserva(no && colocaMovil() ? undefined : rotulosApilados([...ef, [t, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0', 13]], x, y - 60 * e)); } // en el móvil el motivo ya sale en la barra
   cam.s = sReal;
 }
 /** VISTA 3D DE LEJOS (src/tres/lejos.ts): relieve del mundo, ciudades en miniatura y, encima, los iconos y letreros de siempre */
@@ -21622,7 +21622,8 @@ function actualizarTutorial() {
   // lo señalado está en la barra de abajo: la tarjeta va encima de la tira o de las herramientas abiertas, no sobre ellas
   const tira = r && ['tira-ed', 'barra-trazo'].map((i) => $(i)).find((e) => !e.hidden && r.bottom > e.getBoundingClientRect().top), ty = tira ? Math.min(r!.top, tira.getBoundingClientRect().top) : 0;
   const zona = r && tira ? { left: r.left, width: r.width, top: ty, height: r.bottom - ty } : r;
-  const [x, y] = TU.sitioCaja({ w: cj.offsetWidth, h: cj.offsetHeight }, { w: innerWidth, h: innerHeight }, foco.hidden || p.mapa?.(c) || (TACTIL && estado.modo === 'rey' && r!.top > innerHeight / 2) ? null : zona, /* v0.99.536: andando, la tarjeta va arriba y no tapa la palanca ni la espada */ Math.max(50, $('ci-top').offsetHeight));
+  const andando = TACTIL && estado.modo === 'rey' && innerHeight <= 520; // tumbado: entre la palanca y la espada, a la izquierda del minimapa
+  const [x, y] = andando ? [Math.max(8, innerWidth - cj.offsetWidth - 115), $('ci-top').offsetHeight + 8] : TU.sitioCaja({ w: cj.offsetWidth, h: cj.offsetHeight }, { w: innerWidth, h: innerHeight }, foco.hidden || p.mapa?.(c) || (TACTIL && estado.modo === 'rey' && r!.top > innerHeight / 2) ? null : zona, /* v0.99.536: andando, la tarjeta va arriba y no tapa la palanca ni la espada */ Math.max(50, $('ci-top').offsetHeight));
   const pr = $('panel-ed').hidden || (el && $('panel-ed').contains(el)) ? null : $('panel-ed').getBoundingClientRect(), tapa = pr && pr.width > 0 && x < pr.right && x + cj.offsetWidth > pr.left && y < pr.bottom && y + cj.offsetHeight > pr.top; // no tapar el panel abierto ni su botón de cerrar
   cj.style.left = (tapa && pr.left - cj.offsetWidth - 10 >= 8 ? pr.left - cj.offsetWidth - 10 : x) + 'px'; cj.style.top = y + 'px';
   document.body.style.setProperty('--tut-b', (y < innerHeight / 3 ? y + cj.offsetHeight + 6 : 0) + 'px');
