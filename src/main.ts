@@ -9142,7 +9142,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
 /** v0.55: la barra de colocar en móvil (✖ cancelar · ☰ menú · ✔ construir). Se llama en cada fotograma. */
 let firmaBarraEd = '';
 /** v0.99.528: el mejor sitio para lo que rinde según el terreno (cantera, minas, pesca): se marca al ir a ponerlo y se queda mientras se lleva la calle, hasta construirlo */
-let sitioQuiero: TipoEd | null = null, sitioC: { k: string; s: MSI.Sitio | null } = { k: '', s: null };
+let sitioQuiero: TipoEd | null = null, sitioQuieroT = 0, sitioC: { k: string; s: MSI.Sitio | null } = { k: '', s: null };
 function mejorSitioDe(t: TipoEd): MSI.Sitio | null {
   const c = estado.ciudad; if (!c || c.y >= M.Y_SUP || !MSI.rocasDe(t)) return null;
   const e = estado.eco, k = [t, c.radio, c.nivel, e.edificios.length, e.caminos?.length, rotNuevo, moviendo].join();
@@ -9151,7 +9151,7 @@ function mejorSitioDe(t: TipoEd): MSI.Sitio | null {
 }
 const flojoAhi = (t: TipoEd, q: { x: number; y: number }) => !!MSI.rocasDe(t) && q.y < M.Y_SUP && MSI.rindePoco(E.factorTerreno(t, q.x, q.y, M.tipoEn));
 function dibujarMejorSitio() {
-  const t = colocando ?? (pintandoCamino && trazo !== 'castillo' ? sitioQuiero : null), s = t && !enTutorial() ? mejorSitioDe(t) : null; if (!t || !s) return;
+  const t = colocando ?? (pintandoCamino && trazo !== 'castillo' && performance.now() - sitioQuieroT < 240000 ? sitioQuiero : null), s = t && !enTutorial() ? mejorSitioDe(t) : null; if (!t || !s) return;
   const [w, h] = HU.tam({ tipo: t }, rotNuevo), P = [[0, 0], [w, 0], [w, h], [0, h]].map(([a, b]) => aPantalla(cam, s.x + a, s.y + b)), [x, y] = aPantalla(cam, s.x + w / 2, s.y + h / 2), m = 40 * dpr, tx = `Mejor sitio: ${E.DEF[t].nombre.toLowerCase()} ${Math.round(s.f * 100)} %`;
   if (!flechaSobra(x, y, m)) return flechaBorde({ x: s.x, y: s.y, nombre: tx }, x, y, m, '#8fe36a', '#d8ffc0', false);
   ctx.save(); ctx.beginPath(); P.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.fillStyle = 'rgba(120,220,90,0.28)'; ctx.fill(); ctx.lineWidth = 3 * dpr; ctx.strokeStyle = '#2a1c14'; ctx.stroke(); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#8fe36a'; ctx.stroke(); ctx.restore();
@@ -9224,10 +9224,10 @@ function elegirEdificio(t: TipoEd) {
   if (noEd) return avisar(noEd, 'mal');
   if (!E.puedePagar(estado.eco, E.DEF[t].coste)) return avisar(`No tienes recursos para ${E.DEF[t].nombre.toLowerCase()}: te falta ${falta(E.DEF[t].coste)}.`, 'mal');
   if (pintandoCamino) alternarCaminos(false); // v0.99.7: o se traza o se coloca
-  colocando = t; moviendo = null; fijoEd = null; firmaBarraEd = ''; const rocas = enTutorial() ? null : MSI.rocasDe(t); sitioQuiero = rocas ? t : null;
+  colocando = t; moviendo = null; fijoEd = null; firmaBarraEd = ''; const rocas = enTutorial() ? null : MSI.rocasDe(t); sitioQuiero = rocas ? t : null; sitioQuieroT = performance.now(); // a los 4 min se olvida: quien lo dejó no quiere el letrero en cada calle que haga
   { const w = MCO.dondeEsta(t); if (w && !menuBusca) { menuAp = w.ap.id; menuSub = w.sub.id; firmaMenu = ''; } } // v0.99.9
   if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
-  if (rocas && estado.ciudad && estado.ciudad.y < M.Y_SUP) avisar(MSI.consejoSitio(E.DEF[t].nombre, rocas, mejorSitioDe(t)));
+  if (rocas && estado.ciudad && estado.ciudad.y < M.Y_SUP) { const c = estado.ciudad, s = mejorSitioDe(t); avisar(MSI.consejoSitio(E.DEF[t].nombre, rocas, s, !s && !!MSI.mejorSitio(c.x, c.y, c.radio, (x, y) => E.factorTerreno(t, x, y, M.tipoEn), () => 0, () => true))); }
   if (colocaMovil()) { $('tira-ed').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
   if (!rocas) avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} ${t === 'colonia' ? 'lejos de tu ciudad y cerca del Rey' : t === 'puesto' ? 'donde quieras' : 'dentro de tu territorio'} · Esc para cancelar`);
 }

@@ -23,8 +23,9 @@ export function mejorSitio(cx: number, cy: number, radio: number, factor: (x: nu
   return null;
 }
 /** lo que se dice al coger el edificio para ponerlo */
-export function consejoSitio(nombre: string, rocas: string, s: Sitio | null): string {
+export function consejoSitio(nombre: string, rocas: string, s: Sitio | null, /** el terreno está, pero no hay por dónde llegar con una calle */ hay = false): string {
   return s ? `${nombre}: rinde según ${rocas} que tenga cerca. El marco verde es el mejor sitio (${Math.round(s.f * 100)} %): si no hay calle, llévala hasta allí.`
+    : hay ? `${nombre}: hay ${rocas.replace(/^(l[ao]s|el) /, '')} en tu territorio, pero a ningún sitio bueno llega una calle (acantilados, agua o edificios por medio). Al ampliar el castillo tendrás más donde elegir.`
     : `${nombre}: en tu territorio casi no hay ${rocas.replace(/^(l[ao]s|el) /, '')} y rendirá poco. Al ampliar el castillo llegarás más lejos.`;
 }
 /** Lo que falta en un sitio que por lo demás vale: la calle (se lleva después) o los recursos. */
