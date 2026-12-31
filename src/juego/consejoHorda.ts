@@ -38,7 +38,7 @@ export function preparacion(e: Entrada): Punto[] {
   return [
     tropa('frente', nF, 'Primera fila fuerte', 'aguantan el golpe para que no caigan los demás'),
     { id: 'torres', ok: e.torres >= mt, texto: `Torres y cañones: ${Math.min(e.torres, mt)} de ${mt}`, ir: 'defensa', grave: e.torres <= 0 ? 2 : e.torres * 2 < mt ? 1 : undefined, consejo: `Levanta ${mt - e.torres === 1 ? 'una torre o un cañón más' : `${mt - e.torres} torres o cañones más`} y mejora los que tienes.` },
-    { id: 'muralla', ok: e.cerrada, texto: e.cerrada ? 'Muralla: cerrada' : 'Muralla: abierta', ir: 'defensa', consejo: 'Cierra la ciudad con murallas y puertas: ganas tiempo para que disparen las torres.' },
+    { id: 'muralla', ok: e.cerrada, texto: e.cerrada ? 'Muralla: cerrada' : 'Muralla: abierta', ir: 'defensa', consejo: 'Cierra la ciudad con murallas y puertas: ganas tiempo para que disparen las torres. El agua y los barrancos también cierran.' },
     tropa('tiro', nT, 'Tiradores buenos', 'hieren antes de que el enemigo llegue'),
     { id: 'numero', ok: e.tropas.length >= n, texto: `Soldados: ${Math.min(e.tropas.length, n)} de ${n}`, ir: 'cuartel', consejo: `Entrena ${n - e.tropas.length} soldados más.` },
   ];
