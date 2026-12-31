@@ -20185,7 +20185,7 @@ function golpeaCasa(id: number | 'castillo', dano: number, x: number, y: number)
 let perdidosT = 0, eraYa: PE.PasoEra | null = null; /* H081: ya se puede pasar de era (se mira cada segundo) */
 function tickPerdidos(dt: number) {
   perdidosT -= dt; if (perdidosT > 0) return; perdidosT = 1; const eco = estado.eco; { const p = estado.ciudad && !enTutorial() ? PE.pasoEra(eco, estado.ciudad, faltaLlama()) : null; eraYa = p?.estado === 'lista' ? p : null; } MZ.ajustarReloj(estado.mazmorras, RLJ.ahora() / 1000);
-  if ((!eco.perdidos && !eraYa) || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || (MZV.dentro() && MZV.lugar()?.clase !== 'castillo') || enPeligro() || document.querySelector('#carta-perdidos, #carta-era, #carta-hito:not(.fuera), #carta-vil:not(.fuera)')) return;
+  if ((!eco.perdidos && !eraYa) || leyendo() || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || (MZV.dentro() && MZV.lugar()?.clase !== 'castillo') || enPeligro() || document.querySelector('#carta-perdidos, #carta-era, #carta-hito:not(.fuera), #carta-vil:not(.fuera)')) return;
   if (PER.porEnsenar(eco) && PER.pendientes(eco).length) { firmaGuia = ''; cartaPerdidos(); return; }
   if (PE.porAnunciar(eco, eraYa)) { firmaGuia = ''; cartaEra(eraYa!); guardar(); }
 }
