@@ -110,7 +110,7 @@ describe('v0.99.529: la tropa no se queda mirando en el asedio final', async () 
   it('esperan cerca del castillo en vez de salir todos detrás de la escolta', () => {
     const q = campo(); for (let i = 0; i < 10; i++) C.crearUnidad(q.c, 'automata', 'rey', O - 4 + i, O + 6);
     for (let i = 0; i < 4; i++) C.crearUnidad(q.c, 'saqueador', 'horda', O + 60 + i, O, { horda: true, asedioFinal: true, mult: 3 });
-    let max = 0; const parados = q.c.unidades.filter((u) => u.asedioFinal); q.anda(12, () => { for (const u of parados) { u.x = O + 45; u.y = O; } for (const u of q.c.unidades) if (u.bando === 'rey') max = Math.max(max, lejos(u)); }); expect(max).toBeLessThan(IA.LINEA_ASEDIO + 8);
+    let max = 0; const parados = q.c.unidades.filter((u) => u.asedioFinal); q.anda(30, () => { for (const u of parados) { u.x = O + 45; u.y = O; } for (const u of q.c.unidades) if (u.bando === 'rey') max = Math.max(max, lejos(u)); }); expect(max).toBeLessThan(IA.LINEA_ASEDIO + 8);
   });
   it('a las puertas del castillo pelean todos, aunque el jefe venga acompañado y ellos estén heridos', () => {
     const q = campo(), jefe = C.crearUnidad(q.c, 'jefe', 'horda', O + 17, O, { horda: true, asedioFinal: true, reySaurio: true, mult: 15 });
