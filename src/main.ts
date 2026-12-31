@@ -8816,7 +8816,7 @@ let cierreC: { k: string; r: Cierre | null } = { k: '', r: null };
 function puertaCerrada(b: Edificio): Cierre | null {
   const c = estado.ciudad; if (!c || b.tipo === 'colonia' || b.tipo === 'puesto' || b.colonia !== undefined) return null; const eco = estado.eco, k = `${b.id},${b.x},${b.y},${b.rot ?? 0},${firmaSolido},${eco.muros?.length ?? 0},${Math.floor(performance.now() / 8000)}`;
   if (cierreC.k !== k) {
-    const otros = { ...eco, edificios: eco.edificios.filter((q) => q.id !== b.id) }, p = HU.puertaPunto(b, 0.2), llega = ALC.crear((x, y) => transitable(x, y), () => OB.bases(otros, c)).llega(p.x, p.y), r = llega ? null : ALC.rincon(p.x, p.y, (x, y) => transitable(x, y), (x, y) => eco.edificios.find((q) => HU.contiene(q, x, y))?.id ?? (MU.muroEn(eco, x, y) ? -1 : null));
+    const otros = { ...eco, edificios: eco.edificios.filter((q) => q.id !== b.id) }, p = OB.punto(b), llega = ALC.crear((x, y) => transitable(x, y), () => OB.bases(otros, c)).llega(p.x, p.y), r = llega ? null : ALC.rincon(p.x, p.y, (x, y) => transitable(x, y), (x, y) => eco.edificios.find((q) => HU.contiene(q, x, y))?.id ?? (MU.muroEn(eco, x, y) ? -1 : null));
     const n = r ? r.cierran.filter((i) => i !== b.id).map((i) => (i < 0 ? 'un muro' : E.DEF[eco.edificios.find((q) => q.id === i)!.tipo].nombre.toLowerCase())) : [];
     cierreC = { k, r: llega ? null : { casillas: r?.casillas ?? [[Math.floor(p.x), Math.floor(p.y)]], texto: n.length ? `Le cierran el paso: ${[...new Set(n)].join(', ')}.` : '' } };
   }
@@ -8825,7 +8825,7 @@ function puertaCerrada(b: Edificio): Cierre | null {
 function dibujarPuertaCerrada() {
   const b = typeof seleccion === 'number' && !colocando ? estado.eco.edificios.find((q) => q.id === seleccion) : undefined, r = b && puertaCerrada(b); if (!r) return; const s = cam.s;
   ctx.save(); ctx.fillStyle = 'rgba(230,60,40,0.4)'; ctx.strokeStyle = '#ff7a60'; ctx.lineWidth = 2 * dpr; for (const [x, y] of r.casillas) { const P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => aPantalla(cam, x + i, y + j)); ctx.beginPath(); P.forEach(([i, j], n) => (n ? ctx.lineTo(i, j) : ctx.moveTo(i, j))); ctx.closePath(); ctx.fill(); ctx.stroke(); } ctx.restore();
-  const p = HU.puertaPunto(b, 0.2), [x, y] = aPantalla(cam, p.x, p.y); rotulo('Puerta sin paso', x, y + Math.max(14, s * 0.9), 12, '#ffd0c4');
+  const p = OB.punto(b), [x, y] = aPantalla(cam, p.x, p.y); rotulo('Puerta sin paso', x, y + Math.max(14, s * 0.9), 12, '#ffd0c4');
 }
 const olvidaPaso = (id: number) => { for (const o of estado.eco.obreros ?? []) if (o.noLlega) o.noLlega = o.noLlega.filter((i) => i !== id); paradas.delete(id); sinPasoDicho.delete(id); }; // girada o mudada: que vuelvan a probar ya
 function textoObra(id: number, falta?: Coste) {
@@ -20741,6 +20741,8 @@ let guiaLeida = '';
 const ICO_PASO: Record<string, string> = { mascara: 'mat_eter', fundar: 'bandera', soldados: 'espadas', ofrenda: 'pico', horda: 'escudo', campamento: 'espadas', rey3: 'corona', bestia: 'garra', reliquia: 'mapa', boda: 'linaje', castillo5: 'muro', mazmorra: 'mapa', clan1: 'bandera', llama: 'garra', corona: 'corona', rey_saurio: 'trono' };
 /** I062: lo que hay que hacer, de lo más urgente a lo menos: problemas, peticiones, el objetivo y el próximo hito, todo en una tarjeta. */
 interface CosaAhora extends AH.Cosa { /** dibujo de la casilla */ ico: string; /** foto grande, si la tiene */ foto?: string; titulo: string; aviso?: string; reloj?: string; f?: number; nivel?: BL.Nivel; cuerpo: string; pie: string; lleva: boolean }
+/** v0.99.535: una obra de adorno parada no tapa nada más útil */
+const pesoParada = (id: number) => AH.pesoObra(estado.eco.edificios.find((q) => q.id === id)?.tipo ?? 'casa');
 function cosasAhora(): CosaAhora[] {
   const l: CosaAhora[] = [], g = estado.guia, imgUI = (n: string) => `<img src="${iconoUI(n) || IC.urlIcono(n) || IC.urlIcono('huella') || ''}" alt="">`, botonEd = (t: TipoEd) => `<button class="mini primario" data-bal-ed="${t}"><img src="${fotoEd(t)}" alt="">Construir ${E.DEF[t].nombre.toLowerCase()}</button>`;
   const pide = !!estado.ciudad && !enTutorial() && !$('balance').hidden, obj = G.terminada(g) ? null : G.PASOS[G.actual(g)], edObj = obj ? (obj.id === 'cria' && !estado.eco.edificios.some((b) => b.tipo === 'criadero') ? 'criadero' : PDI.EDIFICIO_DE[obj.id]) as TipoEd | undefined : undefined, /* H096: primero el Criadero */ pt = estado.peticiones.actual;
@@ -20749,7 +20751,7 @@ function cosasAhora(): CosaAhora[] {
     const s = sugerenciaPosible(d); if (d.nivel !== 'mal' && (pt?.diag === d.id || (s && (s === edObj || pt?.tipos.includes(s))))) continue; // lo que ya piden el objetivo o una petición no se repite
     l.push({ id: 'd:' + d.id, peso: AH.pesoDe(d), ico: d.icono, foto: s ? fotoEd(s) : undefined, titulo: d.texto, nivel: d.nivel, f: d.barra, cuerpo: `<p>${d.consejo}</p>`, pie: (s ? botonEd(s) : '') + (d.arregla === 'limites' ? '<button class="mini primario" data-bal-limites data-test="quitar-limites">Quitar los límites</button>' : ''), lleva: true });
   }
-  if (pide) for (const id of paradas) { const b = estado.eco.edificios.find((q) => q.id === id); if (!b) continue; l.push({ id: 'p:' + id, peso: AH.PESO.prisa, ico: imgUI('obras'), foto: fotoEd(b.tipo), titulo: `Obra parada: ${E.DEF[b.tipo].nombre.toLowerCase()}`, nivel: 'mal', cuerpo: '<p>Los obreros no llegan a su puerta. Hazles paso, gírala, muévela o derríbala.</p>', pie: '', lleva: true }); break; } // H704
+  if (pide) for (const id of [...paradas].sort((a, b) => pesoParada(a) - pesoParada(b))) { const b = estado.eco.edificios.find((q) => q.id === id); if (!b) continue; l.push({ id: 'p:' + id, peso: pesoParada(id), ico: imgUI('obras'), foto: fotoEd(b.tipo), titulo: `Obra parada: ${E.DEF[b.tipo].nombre.toLowerCase()}`, nivel: 'mal', cuerpo: '<p>Los obreros no llegan a su puerta. Hazles paso, gírala, muévela o derríbala.</p>', pie: '', lleva: true }); break; } // H704
   const caidos = pide && !hordaActiva ? PER.pendientes(estado.eco) : []; // H106
   if (caidos.length) { const f = caidos.filter((p) => PER.esencial(estado.eco, p.b)), b = caidos[0].b, noms = [...new Set((f.length ? f : caidos).map((p) => E.DEF[p.b.tipo].nombre.toLowerCase()))]; l.push({ id: 'caidos', peso: f.length ? AH.PESO.grave : AH.PESO.aviso, ico: imgUI('obras'), foto: fotoEd(b.tipo), titulo: f.length ? `Te has quedado sin ${noms.slice(0, 2).join(' ni ')}` : `${caidos.length === 1 ? 'Un edificio derribado' : `${caidos.length} edificios derribados`} por la horda`, nivel: f.length ? 'mal' : 'aviso', cuerpo: `<p>La horda ha derribado ${caidos.length === 1 ? 'un edificio' : `${caidos.length} edificios`}. Levántalos de nuevo en su sitio.</p>`, pie: '<button class="mini primario" data-guia="caidos" data-test="ver-caidos">Ver y levantar</button>', lleva: false }); }
   const pideBoda = obj?.id === 'boda' ? pideDinastia() : null; // H502: el aviso de la dinastía y el objetivo de casarse son lo mismo: una sola tarjeta

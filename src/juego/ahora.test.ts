@@ -39,3 +39,9 @@ describe('qué hago ahora', () => {
     expect(AH.conProblema(e, () => true).map((x) => x.id)).toEqual([1]);
   });
 });
+
+describe('v0.99.535: la obra parada', () => {
+  it('la de un adorno no tapa el objetivo ni los demás consejos; la de una granja, sí va primero', () => {
+    expect(AH.pesoObra('parque')).toBeGreaterThan(AH.PESO.peticion); expect(AH.pesoObra('parque')).toBeLessThan(AH.PESO.hito); expect(AH.pesoObra('granja')).toBe(AH.PESO.prisa); expect(AH.pesoObra('plaza')).toBe(AH.PESO.prisa);
+  });
+});

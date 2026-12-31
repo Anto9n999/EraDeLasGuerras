@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import * as E from './economia';
 import * as O from './obras';
 import * as AN from './andar';
+import * as CA from './calles';
+import { clave } from './caminos';
 import * as TR from './transporte';
 
 const ciudad = (): E.Ciudad => ({ nombre: 'x', x: 100, y: 100, radio: 14, nivel: 1 });
@@ -117,4 +119,14 @@ describe('v0.99.530: obreros metidos en un hueco cerrado', () => {
     let dicho = false; for (let t = 0; t < 90; t += 0.25) { e.poblacion = 5; AN.reponer(); O.actualizarObreros(e, c, 0.25, O.VEL_OBRERO, pisable); E.simular(e, c, 0.25); dicho ||= O.sinCamino(e, 7); }
     expect(b.obra).toBe(0); expect(dicho).toBe(false);
   });
+});
+
+describe('v0.99.535: el parque con un edificio delante', () => {
+  const con = (tipo: E.TipoEd) => {
+    const e = E.nuevaEconomia(), c = ciudad(); e.obreros = []; const b: E.Edificio = { id: 7, tipo, x: 112, y: 101, nivel: 1, obra: 10, obraTotal: 10, factor: 1, falta: { madera: 20 } };
+    const h: E.Edificio = { id: 8, tipo: 'hangar', x: 110, y: 103, nivel: 1, obra: 0, factor: 1 }; e.edificios.push(b, h); const s = CA.solidos(e.edificios), pisable = (x: number, y: number) => !s.has(clave(Math.floor(x), Math.floor(y)));
+    for (let t = 0; t < 90; t += 0.25) { e.poblacion = 5; AN.reponer(); O.actualizarObreros(e, c, 0.25, O.VEL_OBRERO, pisable); E.simular(e, c, 0.25); } return { b, e };
+  };
+  it('se acaba: se trabaja en medio, no en una puerta que no tiene', () => { const { b } = con('parque'); expect(b.obra).toBe(0); });
+  it('lo que sí tiene puerta sigue parado si se la tapan', () => { const { b, e } = con('casa'); expect(b.obra).toBe(10); expect((e.obreros ?? []).some((o) => o.noLlega?.includes(7))).toBe(true); });
 });

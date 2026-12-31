@@ -4,7 +4,8 @@
 // Sin obreros en la obra, la obra no avanza. Sin DOM.
 import { frenteCastillo } from './escalas';
 import * as HU from './huella';
-import type { Economia, Ciudad, Obrero, Recurso } from './economia';
+import { PISABLES } from './calles';
+import type { Economia, Ciudad, Edificio, Obrero, Recurso } from './economia';
 import { RECURSOS, activo } from './economia';
 import * as AN from './andar';
 import type { Pisable } from './ruta';
@@ -38,10 +39,12 @@ export function limpiar(c?: Carga): Carga | undefined {
   for (const r of RECURSOS) if ((c[r] ?? 0) > 0) o[r] = c[r];
   return vacia(o) ? undefined : o;
 }
+/** Donde trabajan los obreros: la puerta; lo que se pisa (parques, plazas, trampas…) no tiene: en medio. v0.99.535: se dejaba poner un parque con un edificio delante y su obra se quedaba parada para siempre. */
+export const punto = (b: Edificio): Punto => (PISABLES.has(b.tipo) ? HU.centro(b) : HU.puertaPunto(b, 0.2));
 export function sitios(e: Economia, ciudad: Ciudad): Sitio[] {
-  const l: Sitio[] = e.edificios.filter((b) => b.obra > 0).map((b) => ({ id: b.id, ...HU.puertaPunto(b, 0.2), falta: b.falta, obra: b.obra, prio: b.prioridad ?? PRIO_NORMAL }));
+  const l: Sitio[] = e.edificios.filter((b) => b.obra > 0).map((b) => ({ id: b.id, ...punto(b), falta: b.falta, obra: b.obra, prio: b.prioridad ?? PRIO_NORMAL }));
   // v0.53: reparaciones (mantenimiento.ts): como una obra pequeña, sin parar el edificio
-  for (const b of e.edificios) if (b.obra <= 0 && b.repara) l.push({ id: b.id, ...HU.puertaPunto(b, 0.2), falta: b.repara.falta, obra: Math.max(0.01, b.repara.t), prio: b.prioridad ?? PRIO_NORMAL });
+  for (const b of e.edificios) if (b.obra <= 0 && b.repara) l.push({ id: b.id, ...punto(b), falta: b.repara.falta, obra: Math.max(0.01, b.repara.t), prio: b.prioridad ?? PRIO_NORMAL });
   if (ciudad.mejora) l.push({ id: ID_CASTILLO, ...frenteCastillo(ciudad, 1.5, 0.5), falta: ciudad.mejora.falta, obra: ciudad.mejora.obra, prio: ciudad.mejora.prioridad ?? PRIO_NORMAL });
   return l.filter((s) => s.prio > 0);
 }
