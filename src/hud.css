@@ -826,4 +826,4 @@ body.rey-atacado [data-ci="b-vista"] { animation: rey-late 0.45s ease-in-out inf
   .pe-pie:has(> .gana) { flex-wrap: wrap; } }
 
 /* v0.99.533 (H111): el guía lleva a donde el aire mata */
-.aire-mata { color: var(--mal); font-weight: 700; }
+.aire-mata { font-weight: 700; } button:not(.primario) .aire-mata { color: var(--mal); }
