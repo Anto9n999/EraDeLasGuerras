@@ -8259,8 +8259,8 @@ function pintarInterfaz() {
   const vb = botonCi('b-vista', rey ? 'Ciudad' : 'Rey'); if (vb) { vb.ayuda = rey ? 'Volver a la ciudad, desde arriba' : 'Baja a la calle y mueve a tu Rey'; vb.activo = false; vb.ico = urlDe(rey ? spriteCastillo[4] : spritesRey[0][0]); }
   const av = c ? AVR.avance(estado.eco, c) : null, avP = av ? Math.floor(av.parte * 100) : 100, su = c ? sueloCiudad(c) : null; avanceOrbe = av ? av.parte : 1;
   UIC.pintar({
-    avance: c ? `${av ? `${av.meta}: ${av.parte >= 1 ? 'ya puedes. Pulsa para ir al castillo.' : `${avP} %\nFalta: ${av.faltan.slice(0, 6).join(', ')}${av.faltan.length > 6 ? ' y más' : ''}.`}` : 'Tu reino ha llegado a lo más alto.'}${su ? `\nSuelo ocupado: ${su} %` : ''}\n(Q: ir al castillo)` : undefined,
-    ciudad: !!c, rey, nombre: c ? esc(c.nombre) : '', sub: c ? `Nivel ${c.nivel} · ${!av ? 'al máximo' : av.parte >= 1 ? '¡a mejorar!' : `${avP} %`}` : '', escudo: iconoCorona, recursos,
+    avance: c ? `${eraYa ? `Ya puedes pasar a la ${eraYa.nombre}. Pulsa para ir a la ${E.DEF[eraYa.lugar].nombre}.` : av ? `${av.meta}: ${av.parte >= 1 ? 'ya puedes. Pulsa para ir al castillo.' : `${avP} %\nFalta: ${av.faltan.slice(0, 6).join(', ')}${av.faltan.length > 6 ? ' y más' : ''}.`}` : 'Tu reino ha llegado a lo más alto.'}${su ? `\nSuelo ocupado: ${su} %` : ''}\n(Q: ir al castillo)` : undefined,
+    ciudad: !!c, rey, nombre: c ? esc(c.nombre) : '', sub: c ? `Nivel ${c.nivel} · ${eraYa ? '¡a pasar de era!' : !av ? 'al máximo' : av.parte >= 1 ? '¡a mejorar!' : `${avP} %`}` : '', escudo: iconoCorona, recursos,
     fecha: `${CL.NOMBRE_ESTACION[CL.estacionDe(ahora)]} · ${CL.NOMBRE_TIEMPO[tiempoRey]}`, hora: dirHora, tiempo: tiempoLibre() ? velTiempo : undefined, fechaAyuda: `${$('i-terreno').textContent} ${$('i-altura').textContent}`,
     horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : alarma ? 'Peligro' : treguaAhora.congela ? `Tregua ${textoTregua()}` : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: alarma ? 'ataque' : ho.className, ayuda: alarma ? `Hay enemigos al ${ladoAlarma} de tu ciudad: los vecinos y los obreros están a cubierto y nadie trabaja hasta que se vayan o los venzas.` : treguaAhora.congela ? `Tregua de historia: las hordas esperan mientras el Rey está lejos por la historia. Quedan ${textoTregua()} en este capítulo.` : treguaAhora.desviado ? 'La tregua de la historia está parada: el Rey no va hacia el capítulo ni está en él. La horda sigue contando.' : ho.title, lado: alarma ? ladoAlarma ?? undefined : estado.mil.horda.prep?.avisado && !ho.classList.contains('ataque') ? IAC.NOMBRE_LADO[estado.mil.horda.prep.lado] : undefined } : null, red: { clase: $('red').className, ayuda: $('red').title },
     calles: c && !$('b-caminos').hidden ? { ico: iconoCaminoUrl ??= iconoCamino(), activo: pintandoCamino && !['muro', 'puerta', 'torreon', 'escalera', 'piso', 'castillo'].includes(trazo) } : null, aps, ap: tiraAb ? menuAp : null, grupos,
@@ -8271,7 +8271,7 @@ let iconoCaminoUrl: string | undefined;
 function montarInterfaz() {
   UIC.montar({
     ap: tocarApartado, velocidad: ponerVelocidad, calles: () => { if (!$('tira-ed').hidden) cerrarMenu(); if (['muro', 'puerta', 'torreon', 'escalera', 'piso', 'castillo'].includes(trazo) && !pintandoCamino) trazo = 'camino'; alternarCaminos(); pintarInterfaz(); }, boton: (id) => { $(id).click(); pintarInterfaz(); },
-    ciudad: () => { if (estado.ciudad) { if (estado.modo === 'rey') cambiarModo('aerea'); verCiudad(); seleccionar('castillo'); } }, recursos: (r) => { if (r) abrirDetalleRec(r as Recurso, true); else abrirInventarioRec(); }, sobre: (r, a) => { if (!r) detCerrado = null; if (r) abrirDetalleRec(r as Recurso, false); else if (!detRec?.fijo && !(a && document.getElementById('rec-det')?.contains(a))) cerrarDetalleRec(); }, horda: () => alternarHorda(), icono: iconoUI, sonido: () => A.sonar('clic'),
+    ciudad: () => { if (estado.ciudad) { if (estado.modo === 'rey') cambiarModo('aerea'); if (eraYa) { irEra(); return; } /* H081 */ verCiudad(); seleccionar('castillo'); } }, recursos: (r) => { if (r) abrirDetalleRec(r as Recurso, true); else abrirInventarioRec(); }, sobre: (r, a) => { if (!r) detCerrado = null; if (r) abrirDetalleRec(r as Recurso, false); else if (!detRec?.fijo && !(a && document.getElementById('rec-det')?.contains(a))) cerrarDetalleRec(); }, horda: () => alternarHorda(), icono: iconoUI, sonido: () => A.sonar('clic'),
     extra: (el) => { const b = estado.eco.edificios.find((x) => x.id === +el.dataset.ciExtra!); if (b && camaraLibre()) { cam.x = b.x + 1; cam.y = b.y + 1; if (zoomObjetivo < 16) zoomObjetivo = 24; seleccionar(b.id); } },
   });
 }
@@ -20181,11 +20181,18 @@ function golpeaCasa(id: number | 'castillo', dano: number, x: number, y: number)
   if (performance.now() - derrumbeT > 6000) { derrumbeT = performance.now(); avisar(`La horda ha derribado ${E.DEF[q.tipo].nombre.toLowerCase()}: quedan escombros que se pueden reciclar.`, 'mal'); }
 }
 // ---- v0.99.530 (H106): lo que ha derribado la horda: la lista entera al acabar, y levantarlo de nuevo en su sitio pagando ----
-let perdidosT = 0;
+let perdidosT = 0, eraYa: PE.PasoEra | null = null; /* H081: ya se puede pasar de era (se mira cada segundo) */
 function tickPerdidos(dt: number) {
-  perdidosT -= dt; if (perdidosT > 0) return; perdidosT = 1; const eco = estado.eco; MZ.ajustarReloj(estado.mazmorras, RLJ.ahora() / 1000);
-  if (!eco.perdidos || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || (MZV.dentro() && MZV.lugar()?.clase !== 'castillo') || enPeligro() || document.querySelector('#carta-perdidos, #carta-hito:not(.fuera), #carta-vil:not(.fuera)')) return;
-  if (PER.porEnsenar(eco) && PER.pendientes(eco).length) { firmaGuia = ''; cartaPerdidos(); }
+  perdidosT -= dt; if (perdidosT > 0) return; perdidosT = 1; const eco = estado.eco; { const p = estado.ciudad && !enTutorial() ? PE.pasoEra(eco, estado.ciudad, faltaLlama()) : null; eraYa = p?.estado === 'lista' ? p : null; } MZ.ajustarReloj(estado.mazmorras, RLJ.ahora() / 1000);
+  if ((!eco.perdidos && !eraYa) || hordaActiva || alarma || finPartida || estado.final.asedio || hayVentana() || (MZV.dentro() && MZV.lugar()?.clase !== 'castillo') || enPeligro() || document.querySelector('#carta-perdidos, #carta-era, #carta-hito:not(.fuera), #carta-vil:not(.fuera)')) return;
+  if (PER.porEnsenar(eco) && PER.pendientes(eco).length) { firmaGuia = ''; cartaPerdidos(); return; }
+  if (PE.porAnunciar(eco, eraYa)) { firmaGuia = ''; cartaEra(eraYa!); guardar(); }
+}
+/** v0.99.531 (H081): ya se puede pasar de era: se dice una vez, con el botón que lleva a donde se hace */
+function cartaEra(p: PE.PasoEra) {
+  const d = document.createElement('div'), sitio = E.DEF[p.lugar].nombre; d.id = 'carta-era'; d.className = 'dlg'; d.dataset.test = 'carta-era';
+  d.innerHTML = `<div class="caja"><img src="${fotoEd(p.lugar)}" alt=""><h2>¡Puedes pasar a la ${p.nombre}!</h2><p>Tu ciudad ya tiene todo lo que pide. Se hace en la ${sitio}, cuando quieras.</p><div class="botones"><button class="primario" data-ir-era data-test="era-ir">Ir a la ${sitio}</button><button data-test="era-luego">Luego</button></div></div>`;
+  document.body.append(d); d.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) d.remove(); }); A.sonar('victoria', 0.6);
 }
 /** Por qué no se puede levantar ahora ahí (nulo = se puede). La calle ya la tenía; el dinero se mira aparte. */
 function motivoNoLevantar(b: E.Edificio): string | null {

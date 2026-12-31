@@ -28,5 +28,7 @@ export function pasoEra(e: E.Economia, ciudad: E.Ciudad, llama: { ok: boolean; t
   ];
   return { era: n + 1, nombre: sig.nombre, estado: !no ? 'lista' : no === 'Te faltan recursos.' ? 'recursos' : 'falta', pide, rec, ...s };
 }
+/** v0.99.531 (H081): ¿toca anunciar que ya se puede pasar? Una sola vez por era: lo apunta en la partida. */
+export function porAnunciar(e: E.Economia, p: PasoEra | null): boolean { if (p?.estado !== 'lista' || (e.eraAvisada ?? 0) >= p.era) return false; e.eraAvisada = p.era; return true; }
 /** ¿Está cerca de pasar? (para enseñar lo que pide sin adelantarlo demasiado): le queda un nivel de castillo o menos. */
 export const cercaDeEra = (e: E.Economia, ciudad: E.Ciudad) => { const sig = E.ERAS[E.eraDe(e)]; return !!sig && ciudad.nivel >= sig.castillo - 1; };

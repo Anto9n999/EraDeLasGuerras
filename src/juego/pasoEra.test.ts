@@ -25,6 +25,12 @@ describe('v0.99.502 (H081): el paso de era', () => {
   it('la Llama de llamas se dice cuando falta', () => {
     const e = eco(4, ['biblioteca', 'fabrica'], E.ERAS[4].coste); e.llamaLlamas = false; const p = PE.pasoEra(e, cd(12))!; expect(p.estado).toBe('falta'); expect(p.pide.find((x) => !x.ok)!.texto).toContain('Llama');
   });
+  it('se anuncia una sola vez por era, y solo cuando está todo (H081)', () => {
+    const pide = E.ERAS[3], e = eco(3, ['biblioteca', ...(pide.requiere ? [pide.requiere] : [])], pide.coste), c = cd(pide.castillo), ya = () => PE.porAnunciar(e, PE.pasoEra(e, c));
+    const oro = e.rec.oro; e.rec.oro = 0; expect(ya()).toBe(false); e.rec.oro = oro; expect(ya()).toBe(true); expect(ya()).toBe(false);
+    e.rec.oro = 0; ya(); e.rec.oro = oro; expect(ya()).toBe(false); // gastar y volver a juntar no lo repite
+    expect(PE.porAnunciar(JSON.parse(JSON.stringify(e)), PE.pasoEra(e, c))).toBe(false); expect(PE.porAnunciar({ ...e, era: 4 }, { era: 5, estado: 'lista' } as PE.PasoEra)).toBe(true); expect(PE.porAnunciar(e, null)).toBe(false);
+  });
   it('en «Qué hago ahora» va delante de todo menos del hambre', () => {
     expect(AH.PESO.eraLista).toBeLessThan(AH.PESO.prisa); expect(AH.PESO.eraLista).toBeGreaterThan(AH.PESO.hambre); expect(AH.PESO.eraRecursos).toBeLessThan(AH.PESO.prisa); expect(AH.PESO.reloj).toBeLessThan(AH.PESO.eraRecursos); // lo que tiene cuenta atrás pasa delante de juntar recursos
   });
