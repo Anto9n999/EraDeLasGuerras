@@ -18034,7 +18034,7 @@ function piezasCiudad(objs: Obj[], f: string, x: number, y: number, rango: CN.Ra
 // ---------------- v0.99.194: ASALTO A CIUDADES ENEMIGAS (asaltoCiudad.ts) ----------------
 // Murallas, puertas y torres cierran el paso a tus tropas y al Rey; todo se puede derribar; las torres disparan.
 // La ciudad se reconstruye cuando te vas (nadie tuyo cerca durante ASLT.RECONSTRUYE_S).
-const asaltosDichos = new WeakSet<ASLT.Asalto>(), asaltos = new Map<string, ASLT.Asalto>(), asaltoPorPos = new Map<string, ASLT.Asalto>(), asaltosActivos = new Set<string>();
+const asaltosDichos = new WeakSet<ASLT.Asalto>(), asaltosPocos = new WeakSet<ASLT.Asalto>(), asaltos = new Map<string, ASLT.Asalto>(), asaltoPorPos = new Map<string, ASLT.Asalto>(), asaltosActivos = new Set<string>();
 let asaltosT = 0;
 interface CiudadAsalto { clave: string; x: number; y: number; rango: CN.Rango; f: string; radio?: number; dureza: number; nombre: string }
 /** v0.99.327: el Gran Imperio Topo: su capital y sus pueblos fortín (salen de la capa subterránea). */
@@ -18272,7 +18272,10 @@ function actualizarAsaltos() {
     else if (ASLT.reconstruir(a, ahora)) { asaltos.delete(k); asaltoPorPos.delete(`${a.fx},${a.fy}`); } // te has ido: la reconstruyen
     if (!asaltosDichos.has(a) && Math.hypot(r.x - a.fx, r.y - a.fy) < a.R + 28 && asaltosActivos.has(k) && !estado.mil.navegando && estado.mil.rey.muerto <= 0) { // v0.99.535 (H113): cómo se entra, al llegar con tropa
       const van = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 25);
-      if (van.length >= ATR.MIN_TROPA) { asaltosDichos.add(a); avisar(ATR.consejoAsalto(ciudadesEnemigasCerca(140).find((q) => q.clave === k)?.nombre ?? 'la ciudad', van.filter((u) => (C.DEFU[u.tipo].asedio ?? 1) >= 2).length)); }
+      const nombre = ciudadesEnemigasCerca(140).find((q) => q.clave === k)?.nombre ?? 'La ciudad', guardia = estado.mil.unidades.filter((u) => u.campamento === k && u.vida > 0);
+      const hacen = guardia.length ? FZC.recomendada(guardia.map((u) => u.tipo), guardia[0].mult ?? 1, E.eraDe(estado.eco)) : 0;
+      if (van.length && van.length < hacen * ATR.BASTA) { if (!asaltosPocos.has(a)) { asaltosPocos.add(a); avisar(ATR.consejoPocos(nombre, van.length, hacen), 'mal'); } }
+      else if (van.length >= ATR.MIN_TROPA) { asaltosDichos.add(a); avisar(ATR.consejoAsalto(nombre, van.filter((u) => (C.DEFU[u.tipo].asedio ?? 1) >= 2).length)); }
     }
   }
 }

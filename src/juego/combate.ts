@@ -962,7 +962,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     }
   }
   { const quedan = new Map<string, Unidad[]>(); for (const u of c.unidades) if (u.casa && u.vida > 0 && u.campamento?.startsWith('fortaleza:')) quedan.set(u.campamento, [...(quedan.get(u.campamento) ?? []), u]); // v0.99.535 (H116)
-    for (const l of quedan.values()) if (l.every((u) => FO.abandona(l.length, dist(u, u.casa!)))) for (const u of l) { u.vida = 0; u.fuera = true; } }
+    for (const l of quedan.values()) if (l.length <= FO.ULTIMOS) {
+      const tuyo = (u: Unidad) => c.unidades.reduce((m, v) => (v.bando === 'rey' && v.vida > 0 ? Math.min(m, dist(u, v)) : m), dist(u, rey));
+      if (l.every((u) => FO.abandona(l.length, dist(u, u.casa!), tuyo(u)))) for (const u of l) if (FO.esCaudillo(u.var)) { u.x = u.casa!.x; u.y = u.casa!.y; } else { u.vida = 0; u.fuera = true; }
+    } }
   // --- nidos de bestias cercanos: sus guardianes deambulan alrededor ---
   const g = env.global;
   const nidos = env.tipoEn ? nidosEn(rey.x - 60, rey.y - 60, rey.x + 60, rey.y + 60, env.tipoEn, transitable).filter((n) => fueraCiudad(n, 10)) : [];
@@ -1442,7 +1445,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (de <= d.alcance + 0.9) {
         tx = u.x; ty = u.y; u.flip = aIzquierda(pz.x - u.x, pz.y - u.y);
         if (u.cd <= 0) {
-          u.cd = d.cd; u.golpe = 0.15; enCombate = true; if (puesto === 'sigue' && dist(u, rey) < 12) agr.asalto = Math.max(agr.asalto, agr.t + 8);
+          u.cd = d.cd; u.golpe = 0.15; enCombate = true;
           estr.golpear(pz.x, pz.y, d.ataque * (u.mult ?? 1) * bonoRey * (d.asedio ?? 1) ** 2 * (u.bando === 'rey' ? factorMoral(moral) : 1));
           if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: pz.x, ty: pz.y - 0.8, t: 0, dur: de / 12, lanza: u.tipo === 'lanzador', de: u.tipo });
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });

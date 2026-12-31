@@ -19,3 +19,6 @@ export function torreATiro<T extends P>(torres: readonly T[], u: P, alcance: num
 /** Lo que se dice al llegar con tropa a una ciudad enemiga, una vez por visita. */
 export const MIN_TROPA = 5;
 export const consejoAsalto = (nombre: string, asedio: number) => `Para entrar en ${nombre}, golpea la puerta o la muralla con el Rey: tu tropa la derriba mientras sigas a su lado. ${asedio ? 'Que vayan delante tus máquinas de asedio.' : 'Conviene llevar tropa que dispare y máquinas de asedio.'} Si se pone feo, aléjate y te seguirán.`;
+/** Con menos de esta parte de la tropa recomendada no se explica cómo entrar: se dice que no alcanza. */
+export const BASTA = 0.6;
+export const consejoPocos = (nombre: string, van: number, hacen: number) => `${nombre} está bien defendida: llevas ${van} ${van === 1 ? 'soldado' : 'soldados'} y harían falta unos ${hacen}. Vuelve con más tropa.`;
