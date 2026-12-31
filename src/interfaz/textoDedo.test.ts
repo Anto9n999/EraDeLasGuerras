@@ -7,7 +7,7 @@ describe('textos con el dedo', () => {
     expect(d('aprendes el grito de guerra (T).')).toBe('aprendes el grito de guerra.');
   });
   it('la tecla con algo detrás no se queda (H120)', () => {
-    expect(d('Todavía no puedes domar a esta bestia (E: qué falta)')).toBe('Todavía no puedes domar a esta bestia (toca: qué falta)'); expect(d('Excavar (E · 80 oro, 40 comida)')).toBe('Excavar (80 oro, 40 comida)');
+    expect(d('Todavía no puedes domar a esta bestia (E: qué falta)')).toBe('Todavía no puedes domar a esta bestia (toca: qué falta)'); expect(d('Excavar (E · 80 oro, 40 comida)')).toBe('Excavar (80 oro, 40 comida)'); expect(d('Pica con el Rey (E junto a las vetas)')).toBe('Pica con el Rey (junto a las vetas)');
   });
   it('cambia pulsar y hacer clic por tocar', () => {
     expect(d('Pulsa E junto a un yacimiento')).toBe('Toca el botón de acción junto a un yacimiento'); expect(d('¡Pica! Pulsa E')).toBe('¡Pica! Toca el botón de acción');

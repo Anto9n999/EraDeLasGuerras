@@ -20,6 +20,7 @@ const REGLAS: Regla[] = [
   [/¿Perdido\? Pulsa H o el botón \?/, '¿Perdido? Toca el botón ?'],
   [new RegExp(`\\s*\\((?:o )?(?:con la |tecla )?${TECLA}(?: (?:o|/) ${TECLA})*(?: o clic[^)]*)?\\)`, 'g'), ''],
   [new RegExp(`\\((?:tecla )?${TECLA}: `, 'g'), '(toca: '], [new RegExp(`\\(${TECLA} · `, 'g'), '('], // v0.99.536 (H120): «(E: qué falta)», «(E · 80 oro)»
+  [/\(E (?=junto a|sobre |en )/g, '('],
   [/\s*\(clic (?:izquierdo|derecho)[^)]*\)/g, ''],
   [new RegExp(`^(Cerrar|Volver)\\s*·\\s*${TECLA}$`), '$1'],
   [new RegExp(`\\s*·\\s*${TECLA} (?:para|=) [^·.]+`, 'g'), ''],
