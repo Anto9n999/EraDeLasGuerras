@@ -20012,7 +20012,7 @@ function flechaLlama() {
 let cajasC: { t: number; l: FLE.Caja[] } = { t: -1e9, l: [] };
 function cajasHud(): FLE.Caja[] {
   const t = performance.now(); if (t - cajasC.t < 500) return cajasC.l; const k = canvas.width / (canvas.clientWidth || innerWidth);
-  return (cajasC = { t, l: ['ci-top', 'ci-barra', 'mapa-caja', 'hud-rpg', 'guia', 'his-hud', 'joystick', 'b-espada', 'b-grito', 'b-hacha', '.hr-cab', 'barra-trazo', 'colocar-ed', 'tira-ed'].flatMap((id) => { const r = (id[0] === '.' ? document.querySelector(id) : document.getElementById(id))?.getBoundingClientRect(); return r && r.width > 4 && r.height > 4 ? [{ x0: r.left * k, y0: r.top * k, x1: r.right * k, y1: r.bottom * k }] : []; }) }).l;
+  return (cajasC = { t, l: ['ci-top', 'ci-barra', 'mapa-caja', 'hud-rpg', 'guia', 'his-hud', 'joystick', 'b-espada', 'b-grito', 'b-hacha', '.hr-cab', 'barra-trazo', 'colocar-ed', 'tira-ed', 'ci-saltos'].flatMap((id) => { const r = (id[0] === '.' ? document.querySelector(id) : document.getElementById(id))?.getBoundingClientRect(); return r && r.width > 4 && r.height > 4 ? [{ x0: r.left * k, y0: r.top * k, x1: r.right * k, y1: r.bottom * k }] : []; }) }).l;
 }
 const flechaSobra = (x: number, y: number, m: number) => FLE.seVe(x, y, cam.W, cam.H, m, cajasHud());
 const letreroFlecha = (t: string, p: { x: number; y: number; ang: number }, tam: number, color: string) => { const q = FLE.letrero(p, letrero(t, tam, color, false).width, (tam + 6) * dpr, cam.W, cam.H, cajasHud(), 30 * dpr), w = letrero(t, tam, color, false).width, h = (tam + 6) * dpr, a = FLE.apartar(q, w, h, cam.W, cam.H, cajasHud(), letrerosPuestos); if (!a) return; letrerosPuestos.push({ x0: a.x - w / 2, x1: a.x + w / 2, y0: a.y - h / 2, y1: a.y + h / 2 }); rotulo(t, a.x, a.y, tam, color); };

@@ -13,7 +13,8 @@ export function punta(x: number, y: number, W: number, H: number, m: number, caj
 }
 /** Centro del letrero (ancho `w`, alto `h`), junto a la flecha pero fuera de las cajas. */
 export function letrero(p: { x: number; y: number; ang: number }, w: number, h: number, W: number, H: number, cajas: Caja[], sep: number): { x: number; y: number } {
-  let x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, p.x - Math.cos(p.ang) * sep)); const y = Math.max(h, Math.min(H - h, p.y - Math.sin(p.ang) * sep * 0.8));
+  let x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, p.x - Math.cos(p.ang) * sep)); let y = Math.max(h, Math.min(H - h, p.y - Math.sin(p.ang) * sep * 0.8));
+  const aire = h / 2 + sep * 0.45; if (Math.abs(x - p.x) < w / 2 + sep * 0.3 && Math.abs(y - p.y) < aire) y = p.y + (p.y - aire > h && Math.sin(p.ang) >= 0 ? -aire : aire); // v0.99.528: en el móvil, el largo caía encima de su propia flecha
   for (const c of cajas) if (x + w / 2 > c.x0 && x - w / 2 < c.x1 && y + h / 2 > c.y0 && y - h / 2 < c.y1) x = c.x0 + c.x1 > W ? c.x0 - w / 2 - 6 : c.x1 + w / 2 + 6;
   return { x: Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, x)), y };
 }
