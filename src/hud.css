@@ -585,7 +585,7 @@ body.ci #guia.plegada:not([hidden]):not(#x) { display: grid; grid-template-colum
 @media (min-width: 1100px) and (min-height: 521px) { #tira-ed { max-width: min(1120px, calc(100vw - 600px)); } body.ci:has(#tira-ed:not([hidden])) #lado-izq { max-height: calc(100vh - var(--ci-alto) - var(--ci-barra)); } }
 @media (max-width: 760px), (max-height: 520px) { body.ci #guia.plegada:not([hidden]):not(#x) { border-width: 6px; border-image-width: 9px; } body.ci #guia:not(.plegada):not([hidden]):not(#x) { max-height: 60vh; overflow-y: auto; } body.ci #guia > .cab > [data-guia]:not(#x) { width: 40px; height: 40px; } body.ci #guia > .cab > .bal-av { width: auto; height: auto; border: 0; border-image: none; } #guia .pt-pie .mini { min-height: 40px; } #guia .bq { width: 40px; height: 40px; } }
 @media (max-width: 760px), (max-height: 520px) { body.ci #lado-izq { width: 290px; } body.ci #guia > .cab > .bal-av { color: #7a3a1a !important; } #guia.plegada .ah-tit > b { font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } body.ci #guia:not(.plegada) > .cab:not(#x) { display: flex; } }
-@media (max-width: 760px) { body.ci:has(#guia:not(.plegada):not([hidden])) #aviso { top: auto !important; bottom: calc(var(--ci-barra, 70px) + 60px) !important; } }
+@media (max-width: 760px) { body.ci.m-aerea:has(#guia:not(.plegada):not([hidden])) #aviso { top: auto !important; bottom: calc(var(--ci-barra, 70px) + 60px) !important; } }
 @media (max-height: 520px) { body.ci #guia:not(.plegada):not([hidden]):not(#x):not(#y) { max-height: calc(100vh - var(--ci-alto) - var(--ci-barra) - 18px); } }
 /* I063: atajos (castillo, cuartel, edificio con problemas) y detalle de cada recurso */
 body.ci #ci-saltos:not([hidden]) { display: flex; gap: 4px; pointer-events: auto; justify-self: start; } #ci-saltos > button { position: relative; width: 44px; height: 44px; min-height: 0; padding: 0; border: 6px solid transparent; border-image: url(./hud/casilla.png) 5 fill / 10px; background: none; border-radius: 0; box-shadow: 0 3px 6px #0006; display: grid; place-items: center; image-rendering: pixelated; } #ci-saltos > button:hover { border-image-source: url(./hud/casilla_sel.png); } #ci-saltos img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; } #ci-saltos img.i24 { width: 24px; height: 24px; }
@@ -831,6 +831,12 @@ body.rey-atacado [data-ci="b-vista"] { animation: rey-late 0.45s ease-in-out inf
 .aire-mata { font-weight: 700; } button:not(.primario) .aire-mata { color: var(--mal); }
 /* v0.99.536 (H120): andando con el Rey en el móvil, los avisos salían detrás de la bola de vida y de su placa: arriba, bajo los recursos */
 @media (max-width: 760px) { body.ci.m-rey:not(:has(#asedio-hud:not([hidden]))):not(:has(#tut:not([hidden]))):not(:has(#maz-info:not([hidden]))) #aviso:not(#x) { top: calc(var(--ci-alto) + 10px) !important; bottom: auto !important; } }
+/* v0.99.538 (H125): y con una tarjeta de consejo, debajo de ella; en un asedio o una mazmorra, debajo de su cartel */
+@media (max-width: 760px) {
+  body.ci.m-rey:has(#tut:not([hidden])) #aviso:not(#x) { top: max(calc(var(--ci-alto) + 10px), var(--tut-b, 0px)) !important; bottom: auto !important; }
+  body.ci.m-rey:has(#maz-info:not([hidden])) #aviso:not(#x) { top: max(calc(var(--ci-alto) + 88px), var(--tut-b, 0px)) !important; bottom: auto !important; }
+  body.ci.m-rey:has(#asedio-hud:not([hidden])) #aviso:not(#x) { top: max(calc(var(--ci-alto) + var(--as-h, 90px) + 14px), var(--tut-b, 0px)) !important; bottom: auto !important; }
+}
 /* v0.99.536: con el dedo, nada de menos de 44 de alto en lo que se toca a cada rato */
 @media (pointer: coarse) { body.ci #guia > .cab > .bal-av:not(#x), body.ci #balance > .cab .bal-av { min-width: 56px; min-height: 44px; } body.ci #barra-campos .bt, body.ci #barra-trazo .bt, body [data-ver-sitio], body.ci .ah-mas-b, #aviso .av-ver, body [data-hacer-pico], body #panel-ed [data-acc] { min-height: 44px !important; } body #panel-ed .cerrar { min-width: 44px !important; } body.ci #guia > .cab [title="Plegar"] { min-width: 44px !important; min-height: 44px !important; } #tira-ed kbd, #dock kbd, #hud-rpg kbd { display: none !important; } }
 /* v0.99.536: tableta tumbada y baja: los saltos de debajo de la tarjeta caían encima de la palanca */

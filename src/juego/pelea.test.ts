@@ -21,4 +21,8 @@ describe('v0.99.499 (H040): en plena pelea, un clic nunca abre un menú', () => 
     const css = PL.cssPelea(); for (const id of ['ci-barra', 'ci-top', 'lado-der', 'aviso', 'hud-rpg']) expect(css).toContain(`body.en-pelea #${id} *`);
     expect(css).toContain('#hud-rpg button'); expect(css).toContain('button[data-acc-rpg="equipo"]'); expect(css).toContain('body.en-pelea #tut *'); for (const id of ['dlg-rey', 'joystick', 'juego', 'carta-esc']) expect(css).not.toContain(`#${id}`);
   });
+  it('v0.99.538 (H125): andando en el móvil los avisos nunca salen abajo, y con tarjeta de consejo van debajo de ella', () => {
+    const css = readFileSync('src/hud.css', 'utf8') as string, abajo = [...css.matchAll(/([^{}]*#aviso[^{}]*)\{[^{}]*bottom: calc/g)].map((m) => m[1]);
+    expect(abajo.length).toBeGreaterThan(0); for (const s of abajo) expect(s).toContain('.m-aerea'); expect(css).toMatch(/m-rey:has\(#tut:not\(\[hidden\]\)\) #aviso:not\(#x\) \{ top: max\([^{}]*--tut-b/);
+  });
 });
