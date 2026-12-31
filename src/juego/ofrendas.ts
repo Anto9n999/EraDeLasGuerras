@@ -3,6 +3,7 @@
  *  para llegar al castillo máximo hay que haberlos encontrado todos. Los comunes primero; los de las cuevas, al final.
  *  (Los animales y las plantas se piden en la armería y el recetario: armeria.ts y recetario.ts.) */
 import * as MI from './minerales';
+import { RODEO } from './primerosPasos';
 
 export const PRIMER_NIVEL = 2, ULTIMO_NIVEL = 15;
 const NIVELES = Array.from({ length: ULTIMO_NIVEL - PRIMER_NIVEL + 1 }, (_, i) => PRIMER_NIVEL + i);
@@ -80,8 +81,9 @@ export function nivelQuePideMineral(id: string, nivelActual: number): number | n
 }
 
 /** v0.99.500: el sitio más cercano a `c` de cada mineral que falta (la tarjeta decía «cerca» a 130 casillas). Primero los ya vistos en el mapa. */
-export interface SitioVeta { id: string; x: number; y: number; d: number; visto: boolean }
-export function vetasQueFaltan(f: Falta, vetas: readonly { kind: string; x: number; y: number }[], c: { x: number; y: number }, visto: (x: number, y: number) => boolean): SitioVeta[] {
+export interface SitioVeta { id: string; x: number; y: number; d: number; visto: boolean; /** v0.99.536 (H117): hay una bestia grande al lado */ peligro?: boolean }
+export function vetasQueFaltan(f: Falta, vetas: readonly { kind: string; x: number; y: number }[], c: { x: number; y: number }, visto: (x: number, y: number) => boolean, peligro?: (x: number, y: number) => boolean): SitioVeta[] {
+  const caro = (v: SitioVeta) => v.d + (v.peligro ? RODEO : 0);
   return f.minerales.flatMap(([id]) => vetas.filter((v) => v.kind === id).map((v) => ({ id, x: v.x, y: v.y, d: Math.hypot(v.x - c.x, v.y - c.y), visto: visto(v.x, v.y) }))
-    .sort((a, b) => +b.visto - +a.visto || a.d - b.d).slice(0, 1)).sort((a, b) => a.d - b.d);
+    .sort((a, b) => +b.visto - +a.visto || a.d - b.d).slice(0, peligro ? 6 : 1).map((v) => (peligro ? { ...v, peligro: peligro(v.x, v.y) } : v)).sort((a, b) => +b.visto - +a.visto || caro(a) - caro(b)).slice(0, 1)).sort((a, b) => a.d - b.d);
 }

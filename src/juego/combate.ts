@@ -47,6 +47,7 @@ import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import * as HO from './hordas';
 import * as FO from './fortalezas';
+import * as PP from './primerosPasos';
 import * as IA from './ia';
 import * as PLZ from './plazaArmas';
 import * as AJ from './ataquesJefe';
@@ -734,7 +735,7 @@ export interface Entorno {
   /** v0.99.494: al Rey no le hace nada nadie (hay una escena delante) */ intocable?: boolean;
   /** v0.99.211: esquiva y bloqueo del Rey */ defensaRey?: (dmg: number, desde?: { x: number; y: number }) => number;
   /** v0.99.222: un enemigo acaba de herir al Rey (estados alterados: quemadura, veneno, sangrado…) */ golpeAlRey?: (u: Unidad, dmg: number) => void;
-  /** v0.99.470: el Rey iba a morir: vida con la que se queda en pie (0 = muere). supervivencia.ts */ aliento?: () => number; /** el Rey no tiene familia: las bestias grandes de cerca de casa, de una en una */ solo?: boolean;
+  /** v0.99.470: el Rey iba a morir: vida con la que se queda en pie (0 = muere). supervivencia.ts */ aliento?: () => number; /** el Rey no tiene familia: las bestias grandes de cerca de casa, de una en una */ solo?: boolean; /** v0.99.536 (H117): sitios a salvo de bestias grandes en la primera era (primerosPasos.ts) */ suave?: (x: number, y: number) => PP.Suave;
   /** v0.99.18: miasma de las Tierras Reinadas: vida que pierde el Rey por segundo. */
   miasma?: number;
   /** v0.41: nivel de altura de una casilla (terrazas): desde arriba se pega más fuerte. */
@@ -968,6 +969,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   for (const n of nidos) {
     if ((c.arrasados[n.clave] ?? 0) > env.ahora) continue;
     if (dist(n, rey) >= 45 || c.unidades.some((u) => u.nido === n.clave)) continue;
+    if (PP.esGrande(DEFU[n.especie].vida) && env.suave?.(n.x, n.y) === 'camino') continue; // H117
     const num = Math.min((B.DEFE[n.especie].guardianes ?? 99) + (g?.manada ?? 0), B.DEFE[n.especie].manada + n.nivel + (env.migracion ? 2 : 0) + (g?.manada ?? 0), env.solo && ciudad && DEFU[n.especie].vida >= BESTIA_GRANDE && dist(n, ciudad) < CERCA_CASA ? 1 : 99);
     for (let i = 0; i < num; i++) {
       const a = (i / num) * Math.PI * 2, rareza = B.rarezaSalvaje(Math.random(), g?.rareza ?? 1);
@@ -984,7 +986,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       for (let intento = 0; intento < 8; intento++) {
         const x = z.x + (Math.random() - 0.5) * 12, y = z.y + (Math.random() - 0.5) * 9;
         if (!transitable(x, y)) continue;
-        const esp = B.especieDe(z.tipo, Math.random());
+        const esp = B.especieDe(z.tipo, Math.random(), env.suave?.(z.x, z.y) ? (e) => !PP.esGrande(DEFU[e].vida) : undefined); // H117
         if (!esp) break;
         const rareza = B.rarezaSalvaje(Math.random(), g?.rareza ?? 1);
         crear(c, esp, 'salvaje', x, y, { zona: z.clave, casa: { x: z.x, y: z.y }, rareza, mult: B.MULT_RAREZA[rareza] * (g?.fiereza ?? 1), ...suelta(esp) });
@@ -1010,6 +1012,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
     }
   }
+  if (env.suave) c.unidades = c.unidades.filter((u) => { // H117: las que ya estaban en una partida empezada
+    if (u.bando !== 'salvaje' || !PP.esGrande(DEFU[u.tipo].vida) || !(u.nido || u.zona?.startsWith('z')) || u.vida < vidaMax(u)) return true; const p = u.casa ?? u, s = env.suave!(p.x, p.y); if (!s || (u.nido && s !== 'camino')) return true;
+    u.calma = Math.max(u.calma ?? 0, 3); return dist(u, rey) < PP.SIN_VERLA;
+  });
   // despawn de guardias lejanos (el campamento o el nido se quedan intactos)
   c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido && !u.zona) || u.zona === 'migra' || u.zona === 'banda' || u.zona === 'maz:dentro' || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
 

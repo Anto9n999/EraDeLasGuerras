@@ -259,9 +259,9 @@ export function olvidarGuarida() { guaridaCache = undefined; guaridaR = guaridaK
 /** Peso total de un terreno: con poco peso (solo dragones, por ejemplo) hay muy pocos nidos. */
 export const pesoTerreno = (tipo: number) => { let p = pesoDe.get(tipo); if (p === undefined) pesoDe.set(tipo, (p = especiesDe(tipo).reduce((a, e) => a + DEFE[e].peso, 0))); return p; };
 /** Especie que anida en una casilla de cierto tipo según un número al azar en [0,1) (o null). */
-export function especieDe(tipo: number, r = 0): Especie | null {
-  const c = especiesDe(tipo);
-  let u = r * pesoTerreno(tipo);
+export function especieDe(tipo: number, r = 0, vale?: (e: Especie) => boolean): Especie | null {
+  const c = vale ? especiesDe(tipo).filter(vale) : especiesDe(tipo);
+  let u = r * (vale ? c.reduce((a, e) => a + DEFE[e].peso, 0) : pesoTerreno(tipo));
   for (const e of c) { u -= DEFE[e].peso; if (u <= 0) return e; }
   return c.length ? c[c.length - 1] : null;
 }

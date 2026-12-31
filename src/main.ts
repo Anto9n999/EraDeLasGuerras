@@ -421,6 +421,7 @@ import * as EV from './juego/eventosEstacion';
 import * as ASLT from './juego/asaltoCiudad'; // v0.99.194
 import * as ATR from './juego/asaltoTropa';
 import * as CET from './juego/consejoEter';
+import * as PP from './juego/primerosPasos';
 import * as TEE from './juego/tropasEter';
 import * as FED from './juego/fichaEdificio'; // v0.99.195
 import * as EG from './juego/eventosGlobales';
@@ -7601,11 +7602,14 @@ function yacDeCiudad(c: Ciudad): MN.Yacimiento[] | null {
   setTimeout(sigue, 20); return null;
 }
 let vetasOfr: { f: string; t: number; l: OFR.SitioVeta[] } | null = null;
+/** v0.99.536 (H117): ¿vive o anda una bestia grande al lado de esa veta? En la primera era, el camino está a salvo */
+const vetaPeligrosa = (c: Ciudad) => (x: number, y: number) => !PP.suave(E.eraDe(estado.eco), { x, y }, c, [{ x, y }]) && (C.nidosEn(x - PP.PELIGRO, y - PP.PELIGRO, x + PP.PELIGRO, y + PP.PELIGRO, tipoP, transP).some((n) => PP.esGrande(C.DEFU[n.especie].vida) && Math.hypot(n.x - x, n.y - y) < PP.PELIGRO)
+  || estado.mil.unidades.some((u) => C.bestiaGrande(u) && u.vida > 0 && Math.hypot(u.x - x, u.y - y) < PP.PELIGRO));
 function vetasOfrenda(c: Ciudad): OFR.SitioVeta[] {
   const q = faltaOfrenda(c), f = `${c.nivel}|${q.minerales.map((m) => m[0]).join()}`; if (vetasOfr && vetasOfr.f === f && performance.now() - vetasOfr.t < 30000) return vetasOfr.l;
   const todas: MN.Yacimiento[] | null = q.minerales.length ? yacDeCiudad(c) : []; if (!todas) return vetasOfr?.f === f ? vetasOfr.l : [];
   const l = todas.filter((y) => MN.quedan(estado.minas, y) > 0);
-  vetasOfr = { f, t: performance.now(), l: OFR.vetasQueFaltan(q, l, c, (x, y) => NB.descubierta(niebla, x, y)) }; return vetasOfr.l;
+  vetasOfr = { f, t: performance.now(), l: OFR.vetasQueFaltan(q, l, c, (x, y) => NB.descubierta(niebla, x, y), vetaPeligrosa(c)) }; return vetasOfr.l;
 }
 const verSitio = (x: number, y: number, visto: boolean) => (visto ? ` <button class="mini" data-ver-sitio="${Math.round(x)},${Math.round(y)}">Llévame</button>` : ' <small>sin explorar</small>');
 /** v0.99.502 (H081): lo que pide la era siguiente, con lo que ya tienes */
@@ -7644,7 +7648,7 @@ function dibujarSenal() {
   ctx.beginPath(); ctx.moveTo(x, y + r); ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.4, y); ctx.lineTo(x - r * 0.4, y - r); ctx.lineTo(x + r * 0.4, y - r); ctx.lineTo(x + r * 0.4, y); ctx.lineTo(x + r, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   rotulo(senal.texto, x, y - r - 12 * dpr, 14, '#ffe6a8');
 }
-const vetasHtml = (c: Ciudad) => vetasOfrenda(c).map((v) => `<div class="dato">${esc(MI.MINERALES[v.id].nombre)}: ${rumboA(v.x, v.y)}${verSitio(v.x, v.y, v.visto)}</div>`).join('');
+const vetasHtml = (c: Ciudad) => vetasOfrenda(c).map((v) => `<div class="dato">${esc(MI.MINERALES[v.id].nombre)}: ${rumboA(v.x, v.y)}${v.peligro ? '. Ojo: hay bestias grandes al lado' : ''}${verSitio(v.x, v.y, v.visto)}</div>`).join('');
 /** v0.99.525: lo que venden los mercaderes para este castillo: algunos, y solo lo que no tiene ninguna veta a 240 casillas */
 let vendeM: { f: string; l: string[] } | null = null;
 function vendeOfrenda(c: Ciudad): string[] {
@@ -11787,7 +11791,7 @@ function dibujar() {
   dibujarCapaInfo(); // v0.99.175: mapas de información, encima de todo
   dibujarDistritos(true); // v0.77: los nombres de los barrios, por encima de los edificios
   marca('info'); pintarNiebla(ctx, cam.x - cam.W / 2 / cam.s, cam.y - cam.H / 2 / cam.s, cam.W / cam.s, cam.H / cam.s, cam.W, cam.H, 0.86); for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true); marca('niebla'); // v0.99.361: los lugares se ven por encima de la niebla
-  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); });
+  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); flechasFieras(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); });
   marca('efectos'); dibujarClima(); marca('clima');
   // fantasma del edificio a colocar
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton());
@@ -12153,7 +12157,7 @@ function dibujar3D(dt: number) {
   dibujarNumerosInfo(); dibujarCaenArboles(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
   propio(() => dibujarConvoyes(true)); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); });
+  propio(() => { dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); flechasFieras(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarConvoy(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); });
   marcoSitio(215 * e); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
   if ((colocando && cr) || (pintandoCamino && trazo === 'castillo')) dibujarReserva();
   if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), t = textoColocar(colocando, cr, no), [x0, y] = aPantalla(cam, cr.x + w / 2, cr.y), x = aLaVista(t, x0, y - 60 * e, 13); rotulo(t, x, y - 60 * e, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
@@ -12214,7 +12218,7 @@ function dibujarLejos3D(solo = 0): boolean | void {
   if (s >= 5) for (const q of lugs) if (q.rot && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -50 && x < cam.W + 200 && y < cam.H + 200) q.rot(x, y - (q.alto / 48) * 0.62 * v.cam.agr * v.cam.k - 8 * dpr); }
   for (const q of ajenas) rotuloCapital(q);
   dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
-  propio(() => { dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); }); if (colocando) dibujarIguales(false);
+  propio(() => { dibujarVentisca(); dibujarMarcasJefe(); dibujarMarea(); dibujarPecios(); dibujarTactica(); flechasHorda(); flechasFieras(); hudInfiltracion(); flechaHistoria(); flechaSaga(); flechaLlama(); dibujarClima(); barraEd(); dibujarMejorSitio(); dibujarPuertaCerrada(); }); if (colocando) dibujarIguales(false);
   if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no || flojoAhi(colocando, cr) ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
   nombresMapa(); marcoSitio(46 * dpr); if (faltaPrimeraCalle()) flechaPuerta(c!, '#fff3c4');
 }
@@ -14673,7 +14677,7 @@ function actualizarCombate(dt: number) {
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
-    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, intocable: leyendo(), golpeAlRey, tregua: treguaAhora.congela, entreHordas: DIFI().entreHordas * FN.paz(estado.final).entreHordas, aliento: alientoRey, solo: !respaldoRey(), reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
+    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, intocable: leyendo(), golpeAlRey, tregua: treguaAhora.congela, entreHordas: DIFI().entreHordas * FN.paz(estado.final).entreHordas, aliento: alientoRey, solo: !respaldoRey(), suave: estado.ciudad && E.eraDe(eco) <= 1 ? ((ci, v) => (x: number, y: number) => PP.suave(1, { x, y }, ci, v))(estado.ciudad, vetasOfrenda(estado.ciudad)) : undefined, reduccionRey: (guarecido ? 0 : estado.pueblo.dano ?? 1) * RT.multDanoRey(estado.retos) * DIFI().danoRey *(FL.activo(estado.efectos, 'piedra', RLJ.ahora()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(), sinMascara: noDomar({ tipo: 'llama_llamas', rareza: B.LEGENDARIA }), helado: Z4.hielaAqui(estado.rey.y) && !Z4.protegidoFrio(estado.z4) && !abrigo(estado.rey.x, estado.rey.y), // C020
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
@@ -20177,6 +20181,15 @@ function flechaBorde(l: { x: number; y: number; nombre: string }, x: number, y: 
   ctx.restore();
   const d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y));
   letreroFlecha(lejos ? `${l.nombre} (${d})` : l.nombre, { x: ax, y: ay, ang }, 12, letra);
+}
+/** v0.99.536 (H117): en el móvil no se ve una bestia a 12 casillas (solo caben 6 a cada lado): la grande que anda cerca, y cualquiera que venga a por el Rey, se marcan en el borde y se dicen a tiempo */
+const fierasDichas = new Set<number>();
+function flechasFieras() {
+  const r = estado.rey, m = estado.mil; if (estado.modo !== 'rey' || m.rey.muerto > 0 || enCueva || leyendo()) return;
+  const l = PP.marcar(m.unidades.flatMap((u) => (u.bando === 'salvaje' && u.vida > 0 && !(u.agotada! > 0) && Math.abs(u.x - r.x) < PP.MARCA && Math.abs(u.y - r.y) < PP.MARCA ? [{ id: u.id, x: u.x, y: u.y, vida: C.DEFU[u.tipo].vida, tras: !!u.tras, u }] : [])), r);
+  for (const q of l) { const [x, y] = aPantalla(cam, q.x, q.y), mg = 40 * dpr; if (!flechaSobra(x, y, mg)) flechaBorde({ x: q.x, y: q.y, nombre: C.DEFU[q.u.tipo].nombre }, x, y, mg, q.tras ? '#ff4a2a' : '#ffb347', q.tras ? '#ffb4a0' : '#ffe0b0'); }
+  const g = l.find((q) => PP.esGrande(q.vida) && !(q.u.calma! > 0) && !fierasDichas.has(q.id) && Math.hypot(q.x - r.x, q.y - r.y) < PP.VE); if (!g || H.nivelDe(estado.reino.xp) > PP.NIVEL_AVISO) return;
+  fierasDichas.add(g.id); avisar(PP.aviso(C.DEFU[g.u.tipo].nombre, C.esHembra(g.u.tipo), !respaldoRey() && !!DIFI().fin), 'mal');
 }
 function flechasHorda() {
   letrerosPuestos = []; if (M.enMaz(estado.rey.x, estado.rey.y)) return; // va la primera: su letrero manda (H092)
