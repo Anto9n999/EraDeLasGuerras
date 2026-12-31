@@ -7624,7 +7624,18 @@ const donde = (ts: number[]) => [...new Set(ts.map((t) => M.NOMBRE_TIPO[t]).filt
 /** v0.99.501 (H067): el pico que hay que hacerse antes de seguir, con lo que cuesta y el botón */
 function picoHtml(p: MI.Pico, porque: string) {
   const eq = estado.equipo, no = MI.motivoNoCraftear(eq, estado.eco.rec.madera, p), pide = [...p.receta.map((r) => [MI.MINERALES[r.mineral!].nombre.toLowerCase(), MI.tiene(eq, r.mineral!), r.n] as const), ['madera', Math.floor(estado.eco.rec.madera), p.madera] as const];
-  return `<div class="dato" data-test="pico-ofrenda"><b>${porque}</b> Se hace con ${pide.map(([n, t, q]) => `<span style="color:var(--${t >= q ? 'bien' : 'mal'})">${Math.min(t, q)}/${q} de ${n}</span>`).join(', ')}. <button class="mini" data-hacer-pico="${p.nivel}" ${noPuedo(no)}>Hacer el ${p.nombre.toLowerCase()}</button></div>`;
+  return `<div class="dato" data-test="pico-ofrenda"><b>${porque}</b> Se hace con ${pide.map(([n, t, q]) => `<span style="color:var(--${t >= q ? 'bien' : 'mal'})">${Math.min(t, q)}/${q} de ${n}</span>`).join(', ')}. <button class="mini" data-hacer-pico="${p.nivel}" ${noPuedo(no)}>Hacer el ${p.nombre.toLowerCase()}</button>${dondePico()}</div>`;
+}
+/** v0.99.533 (H112): dónde sale lo que falta para el pico, y la cueva más cercana que lo trae */
+function dondePico(): string {
+  const c = estado.ciudad; if (!c) return ''; const f = OFR.faltaPico(c.nivel + 1, estado.equipo); if (!f.minerales.length) return '';
+  const prof = OFR.profDe(Math.max(...f.minerales.map(([id]) => MI.MINERALES[id].tier))), q = cuevaCerca(c, prof);
+  return `<p class="nota" data-test="donde-pico">Te falta ${f.minerales.map(([id, t, n]) => `${n - t} de ${MI.MINERALES[id].nombre.toLowerCase()}`).join(' y ')}${f.minerales.some(([id]) => OFR.OFRENDAS[c.nivel + 1]?.minerales.some(([m]) => m === id)) ? ', contando la ofrenda' : ''}. ${OFR.dondeBuscar(f)}</p>${q ? `<div class="dato">Cueva de profundidad ${q.prof}: ${rumboA(q.x, q.y)}${verSitio(q.x, q.y, NB.descubierta(niebla, q.x, q.y))}</div>` : ''}`;
+}
+/** la cueva más cercana a la ciudad con esa profundidad o más (se busca una vez: las cuevas no se mueven) */
+const cuevaDeProf = new Map<string, CU.Cueva | null>();
+function cuevaCerca(c: Ciudad, prof: number): CU.Cueva | null {
+  const k = `${c.x},${c.y},${prof}`; if (!cuevaDeProf.has(k)) cuevaDeProf.set(k, CU.masCercana(c.x, c.y, prof, M.tipoEn, M.BASE / 2)); return cuevaDeProf.get(k)!;
 }
 document.addEventListener('click', (e) => { const v = (e.target as HTMLElement).closest?.<HTMLElement>('[data-hacer-pico]'); if (v) hacerPico(MI.PICOS[+v.dataset.hacerPico!]); });
 function hacerPico(p: MI.Pico) {
@@ -7647,7 +7658,12 @@ function ofrendaHtml(c: Ciudad) {
 function confinCastilloHtml(nivel: number) {
   const pc = IG.pideCastillo(nivel), eco = estado.eco;
   if (!Object.keys(pc).length) return '';
-  return `<div class="dato" style="margin-top:6px">⚙ <b>Materiales del Confín</b> <span class="nota">(saqueando los Reinos del Confín, al este)</span></div><div class="req-cast">${(Object.entries(pc) as [IG.IdMat, number][]).map(([m, n]) => { const t = IG.cuantos(eco, m), ok = t >= n; return `<span class="${ok ? 'ok' : 'no'}" title="${IG.MATERIALES[m].de}">${ok ? '✔' : '✘'} ${IG.MATERIALES[m].icono} ${IG.MATERIALES[m].nombre} ${Math.min(t, n)}/${n}</span>`; }).join('')}</div>`;
+  return `<div class="dato" style="margin-top:6px">⚙ <b>Materiales del Confín</b> <span class="nota">(casi todo, saqueando los Reinos del Confín, al este)</span></div><div class="req-cast">${(Object.entries(pc) as [IG.IdMat, number][]).map(([m, n]) => { const t = IG.cuantos(eco, m), ok = t >= n; return `<span class="${ok ? 'ok' : 'no'}" title="${IG.MATERIALES[m].de}">${ok ? '✔' : '✘'} ${IG.MATERIALES[m].icono} ${IG.MATERIALES[m].nombre} ${Math.min(t, n)}/${n}</span>`; }).join('')}</div>${dondeConfin(pc)}`;
+}
+/** v0.99.533 (H112): de dónde sale cada material que falta (solo estaba en la etiqueta, que en el móvil no se ve) */
+function dondeConfin(pc: IG.Materiales): string {
+  const l = (Object.entries(pc) as [IG.IdMat, number][]).filter(([m, n]) => IG.cuantos(estado.eco, m) < n);
+  return l.length ? `<p class="nota" data-test="donde-confin">${l.map(([m]) => `<b>${IG.MATERIALES[m].nombre}</b>: ${IG.MATERIALES[m].de}`).join('. ')}.</p>` : '';
 }
 
 // ---------------- Fundar ciudad ----------------
@@ -9459,7 +9475,7 @@ function pintarPanel() {
   let html: string;
   if (!b) {
     const sig = E.CASTILLO[c.nivel];
-    firma = `c${c.nivel}z${AZ.firma(eco)}v${vetasOfrenda(c).map((v) => `${v.x},${v.y}${+v.visto}`).join()}o${OFR.cuentaFalta(faltaOfrenda(c))}m${JSON.stringify(eco.confin?.mat ?? {})}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
+    firma = `c${c.nivel}z${AZ.firma(eco)}v${vetasOfrenda(c).map((v) => `${v.x},${v.y}${+v.visto}`).join()}o${OFR.cuentaFalta(faltaOfrenda(c))}p${OFR.faltaPico(c.nivel + 1, estado.equipo).minerales.map((m) => m[1]).join()}m${JSON.stringify(eco.confin?.mat ?? {})}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
     html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas de radio</p>
       ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="sig-cast"><b>Para subir a ${KS.nombreCastillo(c.nivel + 1).toLowerCase()}</b><small>Territorio de ${c.radio} a ${sig.radio} casillas</small>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}</div><div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${noPuedo(faltaCastillo(c, sig))}>Mejorar a nivel ${c.nivel + 1}</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}
       ${(() => { const viv = E.vivienda(eco, c), pob = Math.floor(eco.poblacion), pl = HOG.plazas(viv), tr = E.asignados(eco), li = E.libres(eco), ob = eco.obreros ?? [], oc = ob.filter((o) => o.estado !== 'libre').length, cap = E.capacidad(eco, c), cas = E.cabeCastillo(c.nivel); return PMN.medidores([
@@ -19031,7 +19047,7 @@ function entrarLugar(l: M3.Lugar, salir: (r: MZV.Resultado) => void, reliquia?: 
 function velo() { const d = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'velo' })); const t0 = performance.now(), mira = () => { const t = performance.now() - t0; if (t < 350 || (t < 4000 && faltan3)) { setTimeout(mira, 60); return; } d.classList.add('fuera'); setTimeout(() => d.remove(), 900); }; faltan3 = 1; mira(); }
 function entrarCueva(c: CU.Cueva) {
   const m = estado.mil;
-  entrarLugar(M3.deCueva(c, estado.ciudad ? faltaOfrenda(estado.ciudad).minerales.map(([id]) => id) : []), (res) => {
+  entrarLugar(M3.deCueva(c, estado.ciudad ? OFR.paraCueva(estado.ciudad.nivel + 1, estado.equipo) : []), (res) => { // H112: también lo del pico
     if (res.muerto) {
       m.rey.vida = C.vidaRey(m) * 0.3;
       for (const [k, n] of Object.entries(res.botin)) { const q = Math.ceil(n / 2); estado.equipo.minerales[k] = Math.max(0, (estado.equipo.minerales[k] ?? 0) - q); }

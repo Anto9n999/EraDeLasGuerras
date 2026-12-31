@@ -106,6 +106,20 @@ export interface MapaCueva { clave: string; prof: number; w: number; h: number; 
 function rng(sem: number) { let a = sem >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const elige = <A>(r: () => number, a: A[], pesos: number[]): A => { const tot = pesos.reduce((s, p) => s + p, 0); let u = r() * tot; for (let i = 0; i < a.length; i++) { u -= pesos[i]; if (u <= 0) return a[i]; } return a[a.length - 1]; };
 
+/** v0.99.533 (H112): la cueva más cercana a (x,y) de esa profundidad o más; null si no hay ninguna a 9.000 casillas. Mirar el terreno es lo caro: se mira solo donde el
+ *  azar pone una cueva así de honda, y de cerca a lejos. */
+export function masCercana(x: number, y: number, prof: number, tipoEn: (x: number, y: number) => number, centro = 8192): Cueva | null {
+  let hecho = 0;
+  for (const R of [400, 1200, 3000, 6000, 9000]) {
+    const l: { q: number; ci: number; cj: number }[] = [], c0 = (v: number) => Math.floor(v / CELDA_CUEVA);
+    for (let cj = c0(y - R); cj <= c0(y + R); cj++) for (let ci = c0(x - R); ci <= c0(x + R); ci++) {
+      const c = cuevaDe(ci, cj, () => TERRENO_CUEVA[0], centro); if (!c || c.prof < prof) continue; const q = Math.hypot(c.x - x, c.y - y); if (q > hecho && q <= R) l.push({ q, ci, cj });
+    }
+    for (const o of l.sort((a, b) => a.q - b.q)) { const c = cuevaDe(o.ci, o.cj, tipoEn, centro); if (c && fuera([c]).length) return c; }
+    hecho = R;
+  }
+  return null;
+}
 /** Minerales que pueden salir en una cueva de esa profundidad (niveles 2..9: los 7-9 solo aquí). */
 export function mineralesDeCueva(prof: number, zona = 1): string[] {
   const tmax = Math.min(9, prof + 4), tmin = Math.max(0, prof - 1);
